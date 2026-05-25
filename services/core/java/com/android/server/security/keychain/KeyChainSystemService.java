@@ -461,6 +461,76 @@ public class KeyChainSystemService extends SystemService {
     }
 
     /**
+     * Removes a key pair from KeyChain for the specified scope.
+     *
+     * @return {@code true} on success.
+     */
+    public boolean removeKeyPair(
+            @NonNull KeyPairAlias keyPairAlias) {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return removeDeviceKeyPair(keyPairAlias.alias);
+        } else {
+            return removeUserKeyPair(keyPairAlias.alias, keyPairAlias.userId);
+        }
+    }
+
+    /** Delegates key pair removal to the per-user KeyChain app. */
+    private boolean removeUserKeyPair(@NonNull String alias, int userId) {
+        try {
+            return withKeyChainService(
+                    userId,
+                    (keyChainService) -> {
+                        try {
+                            return keyChainService.removeKeyPair(alias);
+                        } catch (RemoteException | AssertionError e) {
+                            Slog.e(TAG, "Error removing user keypair " + alias, e);
+                            return false;
+                        }
+                    });
+        } catch (KeyChainException e) {
+            if (e.getCause() instanceof InterruptedException) {
+                Slog.w(TAG, "Interrupted while removing user keypair " + alias, e);
+                Thread.currentThread().interrupt();
+            } else {
+                Slog.e(TAG, "Error removing user key pair for alias: " + alias, e);
+            }
+            return false;
+        }
+    }
+
+    /** Removes a key pair from the device-wide keychain. */
+    private boolean removeDeviceKeyPair(@NonNull String alias) {
+        if (!Flags.enableDeviceCertificates()) {
+            Slog.w(
+                    TAG,
+                    "Device-scoped certificate removal requires "
+                            + "enable_device_certificates flag.");
+            return false;
+        }
+        if (alias.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Alias cannot be null for removeDeviceKeyPair.");
+        }
+
+        try {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
+            if (!keyStore.containsAlias(alias)) {
+                Slog.w(TAG, "Device key alias not found to delete: " + alias);
+                return false;
+            }
+            keyStore.deleteEntry(alias);
+            return true;
+        } catch (KeyStoreException
+                | NoSuchAlgorithmException
+                | CertificateException
+                | IOException e) {
+            Slog.e(TAG, "Error removing device keypair " + alias, e);
+            return false;
+        }
+    }
+
+    /**
      * Set a grant for the specified UID for an existing user-scoped key pair.
      */
     private boolean setUserGrant(int uid, @NonNull String alias, int userId, boolean granted) {

@@ -7990,7 +7990,56 @@ public class DevicePolicyManager {
     public boolean removeKeyPair(@Nullable ComponentName admin, @NonNull String alias) {
         throwIfParentInstance("removeKeyPair");
         try {
+            if (android.security.Flags.enableDeviceCertificates()) {
+                return mService.removeKeyPairWithScope(
+                        mContext.getPackageName(), alias, KeyChainManager.KEYPAIR_SCOPE_USER);
+            }
             return mService.removeKeyPair(admin, mContext.getPackageName(), alias);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * This API can be called by the following to remove a certificate and private key pair
+     * installed under a given alias, specifying whether it resides in user-specific or
+     * device-wide keychain:
+     * <ul>
+     *    <li>Device owner</li>
+     *    <li>Profile owner</li>
+     *    <li>Delegated certificate installer</li>
+     *    <li>Credential management app (user-specific keychain only)</li>
+     * </ul>
+     *
+     * <p>This method extends {@link #removeKeyPair(ComponentName, String)}, adding the
+     * {@code scope} parameter to determine if the key pair should be removed from
+     * user-specific or device-wide keychain. The calling application must hold the same
+     * permission requirements as the base method.
+     *
+     * <p>Key differences in this overload:
+     * <ul>
+     *   <li>Using {@link KeyChainManager#KEYPAIR_SCOPE_DEVICE}: The key pair will be removed
+     *       from the device-wide keychain. The caller MUST be running in an affiliated user
+     *       to manage device keys. See {@link #isAffiliatedUser}. Credential management apps
+     *       are not permitted to use this scope.
+     *   <li>Using {@link KeyChainManager#KEYPAIR_SCOPE_USER}: The key pair is removed from
+     *       the calling user's own keychain. This mirrors the behavior of the base
+     *       {@code removeKeyPair} method.
+     * </ul>
+     *
+     * @param alias The private key alias under which the certificate is installed.
+     * @param scope The scope of the key pair: {@link KeyChainManager#KEYPAIR_SCOPE_USER} or
+     *     {@link KeyChainManager#KEYPAIR_SCOPE_DEVICE}.
+     * @return {@code true} if the private key alias no longer exists, {@code false} otherwise.
+     * @throws SecurityException if the caller is not authorized.
+     */
+    @RequiresPermission(value = MANAGE_DEVICE_POLICY_CERTIFICATES, conditional = true)
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public boolean removeKeyPair(
+            @NonNull String alias, @KeyChainManager.KeyPairScope int scope) {
+        throwIfParentInstance("removeKeyPair");
+        try {
+            return mService.removeKeyPairWithScope(mContext.getPackageName(), alias, scope);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -8164,7 +8213,8 @@ public class DevicePolicyManager {
      *   <li>The {@code scope} parameter MUST be provided to define the key's visibility.
      *   <li>Using {@link KeyChainManager#KEYPAIR_SCOPE_DEVICE}: The key pair will be accessible
      *       across all affiliated users on the device. See {@link #isAffiliatedUser}. The caller
-     *       MUST be running in an affiliated user to use this scope.
+     *       MUST be running in an affiliated user to use this scope. Credential management apps
+     *       are not permitted to use this scope.
      *   <li>Using {@link KeyChainManager#KEYPAIR_SCOPE_USER}: The key pair is private to the
      *       calling user. This mirrors the behavior of the base {@code generateKeyPair} method.
      * </ul>
@@ -8181,7 +8231,7 @@ public class DevicePolicyManager {
      *     KeyChainManager#KEYPAIR_SCOPE_DEVICE}.
      * @return A non-null {@code AttestedKeyPair}.
      * @throws SecurityException if the caller is not authorized (see base method), or if {@code
-     *     KEYPAIR_SCOPE_DEVICE} is requested by a non-affiliated user.
+     *     KEYPAIR_SCOPE_DEVICE} is requested by a non-affiliated user or credential management app.
      * @throws IllegalArgumentException if parameters are invalid.
      * @throws UnsupportedOperationException if Device ID attestation or individual attestation
      *         was requested but the underlying hardware does not support it.

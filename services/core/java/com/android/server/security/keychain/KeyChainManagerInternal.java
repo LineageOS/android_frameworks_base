@@ -82,4 +82,12 @@ public abstract class KeyChainManagerInternal {
             int uid,
             @NonNull KeyPairAlias keyPairAlias,
             boolean granted);
+
+    /**
+     * Removes a key pair and certificate chain from KeyChain for the specified scope.
+     *
+     * @param keyPairAlias The identity and scope of the key pair to remove.
+     * @return true on success, false otherwise.
+     */
+    public abstract boolean removeKeyPair(@NonNull KeyPairAlias keyPairAlias);
 }

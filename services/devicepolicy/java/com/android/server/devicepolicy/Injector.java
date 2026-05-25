@@ -93,6 +93,7 @@ import com.android.server.net.NetworkPolicyManagerInternal;
 import com.android.server.pdb.PersistentDataBlockManagerInternal;
 import com.android.server.pm.PackageManagerLocal;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.security.keychain.KeyChainManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import java.io.IOException;
 import java.util.List;
@@ -134,6 +135,10 @@ class Injector {
 
     PackageManagerInternal getPackageManagerInternal() {
         return LocalServices.getService(PackageManagerInternal.class);
+    }
+
+    KeyChainManagerInternal getKeyChainManagerInternal() {
+        return LocalServices.getService(KeyChainManagerInternal.class);
     }
 
     IAccessibilityManager getIAccessibilityManager() {

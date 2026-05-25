@@ -6030,6 +6030,42 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     @Override
+    public boolean removeKeyPairWithScope(String callerPackage, String alias, int scope) {
+        if (!android.security.Flags.enableDeviceCertificates()) {
+            throw new UnsupportedOperationException("Scoped certificate APIs are disabled.");
+        }
+        final CallerIdentity caller = getCallerIdentity(callerPackage);
+        final boolean isCallerDelegate = isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
+        final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
+        Preconditions.checkCallAuthorization((mDeviceAdmins.isProfileOwner(caller)
+                || mDeviceAdmins.isDefaultDeviceOwner(caller))
+                || (isCallerDelegate || isCredentialManagementApp));
+        if (isCredentialManagementApp) {
+            Preconditions.checkCallAuthorization(
+                    isAliasInCredentialManagementAppPolicy(caller, alias),
+                    CREDENTIAL_MANAGEMENT_APP_INVALID_ALIAS_MSG);
+        }
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            if (isCredentialManagementApp) {
+                throw new SecurityException(
+                        "Credential management app cannot manage device keys.");
+            }
+            if (!mDeviceAdmins.isUserAffiliatedWithDevice(caller.getUserId())) {
+                throw new SecurityException("Only affiliated users can manage device keys.");
+            }
+        }
+        checkCanExecuteOrThrowUnsafe(DevicePolicyManager.OPERATION_REMOVE_KEY_PAIR);
+
+        KeyPairAlias keyPairAlias =
+                new KeyPairAlias(alias, caller.getUserId(), scope);
+        return mInjector.binderWithCleanCallingIdentity(() -> {
+            final KeyChainManagerInternal keyChainLocalService =
+                    mInjector.getKeyChainManagerInternal();
+            return keyChainLocalService.removeKeyPair(keyPairAlias);
+        });
+    }
+
+    @Override
     public boolean hasKeyPair(String callerPackage, String alias) {
         final CallerIdentity caller = getCallerIdentity(callerPackage);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
@@ -6397,7 +6433,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         validateKeySpecInputs(keySpec, idAttestationFlags);
 
         final CallerIdentity caller = getCallerIdentity(callerPackage);
+        final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
         if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            if (isCredentialManagementApp) {
+                throw new SecurityException(
+                        "Credential management app cannot generate device keys.");
+            }
             // Enforce affiliation for DEVICE scope
             if (!mDeviceAdmins.isUserAffiliatedWithDevice(caller.getUserId())) {
                 throw new SecurityException("Only affiliated users can generate device keys.");
@@ -6408,7 +6449,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         final boolean deviceIdAttestationRequired = attestationUtilsFlags != null;
 
         final boolean isCallerDelegate = isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
-        final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
 
         checkCallerAuthorization(caller, keySpec.getKeystoreAlias(), deviceIdAttestationRequired,
                 attestationUtilsFlags, isCallerDelegate, isCredentialManagementApp);
