@@ -72,7 +72,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -93,8 +92,7 @@ public class TrustTokenManagerService extends SystemService {
     private final Clock mClock;
     private final TrustTokenRefreshService.Scheduler mRefreshScheduler;
     private final TrustTokenCleanUpService.Scheduler mCleanUpScheduler;
-    private final AtomicReference<TrustTokenMasterKey> mMasterKey = new AtomicReference<>();
-    private final Object mMasterKeyInit = new Object();
+    private final TrustTokenMasterKey mMasterKey;
     private TrustAnchor mTrustAnchor;
     private final ReadWriteLock mTrustAnchorLock = new ReentrantReadWriteLock();
     private final Lock mTrustAnchorReadLock = mTrustAnchorLock.readLock();
@@ -111,7 +109,7 @@ public class TrustTokenManagerService extends SystemService {
     public TrustTokenManagerService(Context context) {
         this(
                 context,
-                /* masterKey= */ null,
+                TrustTokenMasterKey.fromKeyStore(MASTER_KEY_PREFIX),
                 TrustTokenSqliteDatabase.create(
                         context, context.getDatabasePath(DATABASE_NAME), Clock.SYSTEM_CLOCK),
                 Clock.SYSTEM_CLOCK);
@@ -124,9 +122,10 @@ public class TrustTokenManagerService extends SystemService {
             Clock clock) {
         super(context);
         mDatabase = database;
-        if (masterKey != null) {
-            mMasterKey.set(masterKey);
+        if (masterKey == null) {
+            masterKey = TrustTokenMasterKey.generateMasterKey(MASTER_KEY_PREFIX);
         }
+        mMasterKey = masterKey;
         mClock = clock;
         mContext = context;
         mBinder = new Stub(context);
@@ -239,27 +238,6 @@ public class TrustTokenManagerService extends SystemService {
         return mTrustAnchor;
     }
 
-    @NonNull
-    private TrustTokenMasterKey getOrInitMasterKey() {
-        TrustTokenMasterKey key = mMasterKey.get();
-        if (key != null) {
-            return key;
-        }
-        synchronized (mMasterKeyInit) {
-            if (key != null) {
-                return key;
-            }
-            key = TrustTokenMasterKey.fromKeyStore(MASTER_KEY_PREFIX);
-            if (key != null) {
-                mMasterKey.set(key);
-                return key;
-            }
-            key = TrustTokenMasterKey.generateMasterKey(MASTER_KEY_PREFIX);
-            mMasterKey.set(key);
-            return key;
-        }
-    }
-
     private boolean isOnDeviceKeyUpToDate(TrustConfiguration configuration) {
         int keyTimestamp =
                 mContext.getResources()
@@ -331,7 +309,7 @@ public class TrustTokenManagerService extends SystemService {
             } finally {
                 mTrustAnchorReadLock.unlock();
             }
-            byte[] challengeResponse = getOrInitMasterKey().sign(setWithKey.getKey(), challenge);
+            byte[] challengeResponse = mMasterKey.sign(setWithKey.getKey(), challenge);
             logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_SUCCESS).log();
             return new TrustTokenWithChallenge(
                     setWithKey.getTokenSet().asVerifiedDeviceToken(), challengeResponse);
@@ -471,7 +449,7 @@ public class TrustTokenManagerService extends SystemService {
                     try {
                         long startMs = mClock.elapsedRealtime();
                         Pair<List<TrustTokenKey>, TrustTokenBatchAttestation> keysAndAttestation =
-                                getOrInitMasterKey().generatePerTokenKeys(num, cancellation);
+                                mMasterKey.generatePerTokenKeys(num, cancellation);
                         keys = keysAndAttestation.first;
                         attestation = keysAndAttestation.second;
                         Slog.i(
