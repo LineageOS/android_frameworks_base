@@ -717,4 +717,28 @@ class DesktopScrimControllerTest : ShellTestCase() {
 
         verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, false)
     }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_STABLE_BOUNDS_LISTENER_BUGFIX)
+    fun onInit_addsDisplayWindowListener() {
+        controller.onInit()
+        verify(displayController).addDisplayWindowListener(controller)
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
+    )
+    fun onStableInsetsChanging_updateDesktopScrim() {
+        controller.onInit()
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        setUpFreeformTask(bounds = stableBounds)
+        clearInvocations(desktopScrimListener)
+
+        controller.onStableInsetsChanging(DEFAULT_DISPLAY, displayLayout)
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
+    }
 }

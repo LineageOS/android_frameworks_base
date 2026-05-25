@@ -29,6 +29,7 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
 import com.android.wm.shell.desktopmode.DesktopTasksController.SnapPosition
@@ -56,7 +57,8 @@ class DesktopScrimController(
 ) :
     KeyguardManager.KeyguardLockedStateListener,
     OverviewVisibilityChangeListener,
-    DesktopHomeScreenPeekState.OnPeekStateChangeListener {
+    DesktopHomeScreenPeekState.OnPeekStateChangeListener,
+    DisplayController.OnDisplaysChangedListener {
     private val mDesktopScrimListeners = ArrayMap<DesktopScrimListener, Executor>()
 
     private val wallpaperService: IWallpaperManager =
@@ -83,6 +85,13 @@ class DesktopScrimController(
         if (Flags.enableHomeScreenPeeking()) {
             shellInit.addInitCallback({ desktopHomeScreenPeekState.addListener(this) }, this)
         }
+        if (Flags.desktopScrimStableBoundsListenerBugfix()) {
+            displayController.addDisplayWindowListener(this)
+        }
+    }
+
+    override fun onStableInsetsChanging(displayId: Int, oldLayout: DisplayLayout) {
+        updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
     }
 
     /**
