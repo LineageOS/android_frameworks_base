@@ -116,6 +116,10 @@ class KeyGestureEventListenerTest {
         eventToSend.action = event.action
         eventToSend.displayId = event.displayId
         eventToSend.flags = event.flags
+        if (event.appAction != null) {
+            eventToSend.customizationAction =
+                AidlCustomizationAction.appAction(event.appAction!!.aidlAppAction)
+        }
         registeredListener!!.onKeyGestureEvent(eventToSend)
     }
 

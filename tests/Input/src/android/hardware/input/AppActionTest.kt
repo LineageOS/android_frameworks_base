@@ -99,4 +99,24 @@ class AppActionTest {
 
         AppAction(aidlAction) // Should throw NullPointerException
     }
+
+    @Test
+    @android.platform.test.annotations.EnableFlags(
+        com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION
+    )
+    fun testAppActionAidlConversion() {
+        val component = ComponentName("com.test", "com.test.Activity")
+        val originalAction =
+            AppAction.Builder(component, android.content.Intent.ACTION_MAIN).build()
+
+        // Marshall to AIDL
+        val aidlAction = originalAction.aidlAppAction
+
+        // Unmarshall back from AIDL
+        val rebuiltAction = AppAction(aidlAction)
+
+        assertEquals(originalAction.component, rebuiltAction.component)
+        assertEquals(originalAction.intentAction, rebuiltAction.intentAction)
+        assertNull(rebuiltAction.data)
+    }
 }

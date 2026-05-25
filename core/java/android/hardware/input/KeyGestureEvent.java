@@ -16,6 +16,8 @@
 
 package android.hardware.input;
 
+import static com.android.hardware.input.Flags.enablePoemInputCustomization;
+
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -150,6 +152,12 @@ public final class KeyGestureEvent {
     public static final int KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK = 93;
     public static final int KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK = 94;
     public static final int KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS = 95;
+    /**
+     * Key gesture type indicating a launch action triggered on behalf of a POEM package.
+     * Note: "POEM" (Peripheral OEM) refers to the developer of the physical peripheral
+     * customization application, not the Android device manufacturer.
+     */
+    public static final int KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM = 96;
 
     public static final int FLAG_CANCELLED = 1 << 0;
     public static final int FLAG_LONG_PRESS = 1 << 1;
@@ -258,7 +266,8 @@ public final class KeyGestureEvent {
             KEY_GESTURE_TYPE_PASTE,
             KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK,
             KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK,
-            KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS
+            KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS,
+            KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface KeyGestureType {
@@ -312,6 +321,8 @@ public final class KeyGestureEvent {
         private int mFlags = 0;
         @Nullable
         private AppLaunchData mAppLaunchData = null;
+        @Nullable
+        private AppAction mAppAction = null;
 
         /**
          * @see KeyGestureEvent#getDeviceId()
@@ -378,6 +389,18 @@ public final class KeyGestureEvent {
         }
 
         /**
+         * @see KeyGestureEvent#getAppAction()
+         */
+        @NonNull
+        public Builder setAppAction(@NonNull AppAction appAction) {
+            if (!enablePoemInputCustomization()) {
+                throw new IllegalStateException("Setting AppActions is not supported.");
+            }
+            mAppAction = java.util.Objects.requireNonNull(appAction, "AppAction cannot be null");
+            return this;
+        }
+
+        /**
          * Build {@link KeyGestureEvent}
          */
         public KeyGestureEvent build() {
@@ -403,6 +426,14 @@ public final class KeyGestureEvent {
                 } else {
                     throw new IllegalArgumentException("AppLaunchData type is invalid!");
                 }
+            }
+            if (enablePoemInputCustomization() && mAppAction != null) {
+                if (mKeyGestureType != KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM) {
+                    throw new IllegalStateException("AppAction payload can only be set on "
+                            + "KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM");
+                }
+                event.customizationAction = AidlCustomizationAction.appAction(
+                        mAppAction.getAidlAppAction());
             }
             return new KeyGestureEvent(event);
         }
@@ -465,6 +496,24 @@ public final class KeyGestureEvent {
                 mKeyGestureEvent.appLaunchClassName);
     }
 
+    /**
+     * @return AppAction associated with the event, only if key gesture type is
+     * {@code KEY_GESTURE_TYPE_PERIPHERAL_LAUNCH_APP}
+     */
+    @Nullable
+    public AppAction getAppAction() {
+        // TODO: b/516897760 - Add subclasses for KeyGestureEvent.
+        if (!enablePoemInputCustomization()
+                || mKeyGestureEvent.gestureType
+                    != KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM
+                || mKeyGestureEvent.customizationAction == null
+                || mKeyGestureEvent.customizationAction.getTag()
+                    != AidlCustomizationAction.appAction) {
+            return null;
+        }
+        return new AppAction(mKeyGestureEvent.customizationAction.getAppAction());
+    }
+
     @Override
     public String toString() {
         return "KeyGestureEvent { "
@@ -475,7 +524,8 @@ public final class KeyGestureEvent {
                 + "action = " + actionToString(mKeyGestureEvent.action) + ", "
                 + "displayId = " + mKeyGestureEvent.displayId + ", "
                 + "flags = " + flagsToString(mKeyGestureEvent.flags) + ", "
-                + "appLaunchData = " + getAppLaunchData()
+                + "appLaunchData = " + getAppLaunchData() + ", "
+                + "appAction = " + getAppAction()
                 + " }";
     }
 
@@ -493,8 +543,12 @@ public final class KeyGestureEvent {
                 && mKeyGestureEvent.flags == that.mKeyGestureEvent.flags
                 && Objects.equals(mKeyGestureEvent.appLaunchCategory, that.mKeyGestureEvent.appLaunchCategory)
                 && Objects.equals(mKeyGestureEvent.appLaunchRole, that.mKeyGestureEvent.appLaunchRole)
-                && Objects.equals(mKeyGestureEvent.appLaunchPackageName, that.mKeyGestureEvent.appLaunchPackageName)
-                && Objects.equals(mKeyGestureEvent.appLaunchClassName, that.mKeyGestureEvent.appLaunchClassName);
+                && Objects.equals(mKeyGestureEvent.appLaunchPackageName,
+                        that.mKeyGestureEvent.appLaunchPackageName)
+                && Objects.equals(mKeyGestureEvent.appLaunchClassName,
+                        that.mKeyGestureEvent.appLaunchClassName)
+                && Objects.equals(mKeyGestureEvent.customizationAction,
+                        that.mKeyGestureEvent.customizationAction);
     }
 
     @Override
@@ -515,6 +569,8 @@ public final class KeyGestureEvent {
                 ? mKeyGestureEvent.appLaunchPackageName.hashCode() : 0);
         _hash = 31 * _hash + (mKeyGestureEvent.appLaunchClassName != null
                 ? mKeyGestureEvent.appLaunchClassName.hashCode() : 0);
+        _hash = 31 * _hash + (mKeyGestureEvent.customizationAction != null
+                ? mKeyGestureEvent.customizationAction.hashCode() : 0);
         return _hash;
     }
 
@@ -891,6 +947,8 @@ public final class KeyGestureEvent {
                 return "KEY_GESTURE_TYPE_PASTE";
             case KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS:
                 return "KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS";
+            case KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM:
+                return "KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM";
             default:
                 return Integer.toHexString(value);
         }

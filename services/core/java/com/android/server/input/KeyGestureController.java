@@ -52,8 +52,10 @@ import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.database.ContentObserver;
 import android.hardware.display.DisplayManager;
+import android.hardware.input.AidlCustomizationAction;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlKeyGestureEvent;
+import android.hardware.input.AppAction;
 import android.hardware.input.AppLaunchData;
 import android.hardware.input.CustomizationAction;
 import android.hardware.input.CustomizationTrigger;
@@ -552,6 +554,7 @@ final class KeyGestureController {
             gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_UP);
             gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_DOWN);
             gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_MUTE);
+            gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM);
         }
 
         im.registerKeyGestureEventHandler(gesturesToRegister, new LocalKeyGestureEventHandler());
@@ -725,7 +728,8 @@ final class KeyGestureController {
                 handleKeyGesture(deviceId, new int[]{keyCode}, metaState,
                         systemShortcut.getAction().keyGestureType(),
                         KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                        focusedToken, /* flags = */0, systemShortcut.getAction().appLaunchData());
+                        focusedToken, /* flags = */0, systemShortcut.getAction().appLaunchData(),
+                        /* appAction = */null);
                 return true;
             }
         }
@@ -737,7 +741,8 @@ final class KeyGestureController {
                     handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_RECENT_APPS,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                     return true;
                 }
                 break;
@@ -746,14 +751,15 @@ final class KeyGestureController {
                     handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_APP_SWITCH,
                             KeyGestureEvent.ACTION_GESTURE_START, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                     return true;
                 } else if (!down && !hasModifiers) {
                     handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_APP_SWITCH,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
                             focusedToken, canceled ? KeyGestureEvent.FLAG_CANCELLED : 0,
-                            /* appLaunchData = */null);
+                            /* appLaunchData = */null, /* appAction = */null);
                     return true;
                 }
                 break;
@@ -765,7 +771,8 @@ final class KeyGestureController {
                                     ? KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_UP
                                     : KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_DOWN,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                     return true;
                 }
                 break;
@@ -774,7 +781,8 @@ final class KeyGestureController {
                     handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_KEYBOARD_BACKLIGHT_DOWN,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                     return true;
                 }
                 break;
@@ -783,7 +791,8 @@ final class KeyGestureController {
                     handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_KEYBOARD_BACKLIGHT_UP,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                     return true;
                 }
                 break;
@@ -793,7 +802,8 @@ final class KeyGestureController {
                     handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                                 KeyGestureEvent.KEY_GESTURE_TYPE_KEYBOARD_BACKLIGHT_TOGGLE,
                                 KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                                focusedToken, /* flags = */0, /* appLaunchData = */null);
+                                focusedToken, /* flags = */0, /* appLaunchData = */null,
+                                /* appAction = */null);
                     return true;
                 }
                 break;
@@ -802,7 +812,8 @@ final class KeyGestureController {
                     handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_ALL_APPS,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                     return true;
                 }
                 break;
@@ -814,7 +825,7 @@ final class KeyGestureController {
                             new int[]{keyCode}, metaState,
                             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_CAPS_LOCK,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId, /* flags = */0,
-                            /* appLaunchData = */null);
+                            /* appLaunchData = */null, /* appAction = */null);
                     Message msg = Message.obtain(mHandler, MSG_NOTIFY_KEY_GESTURE_EVENT,
                             eventToNotify);
                     mHandler.sendMessage(msg);
@@ -832,7 +843,8 @@ final class KeyGestureController {
                             /* modifierState = */0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_LOCK_SCREEN,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                     return true;
                 }
                 break;
@@ -842,7 +854,8 @@ final class KeyGestureController {
                             /* modifierState = */0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                     return true;
                 }
                 break;
@@ -860,12 +873,14 @@ final class KeyGestureController {
                     handleKeyGesture(event.getDeviceId(), new int[]{KeyEvent.KEYCODE_ESCAPE},
                             metaState, KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_TASK,
                             KeyGestureEvent.ACTION_GESTURE_START,
-                            displayId, focusedToken, /* flags= */0, /* appLaunchData= */ null);
+                            displayId, focusedToken, /* flags= */0, /* appLaunchData= */ null,
+                            /* appAction = */null);
                     AidlKeyGestureEvent eventToSend = createKeyGestureEvent(event.getDeviceId(),
                             new int[]{KeyEvent.KEYCODE_ESCAPE},
                             metaState, KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_TASK,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE,
-                            displayId, /* flags= */0, /* appLaunchData= */ null);
+                            displayId, /* flags= */0, /* appLaunchData= */ null,
+                            /* appAction = */null);
                     Message msg = Message.obtain(mHandler, MSG_EXIT_FOCUSED_APP, eventToSend);
                     mHandler.sendMessageDelayed(msg, LONG_PRESS_DURATION_FOR_EXIT_APP_MS);
                 } else if (!down) {
@@ -874,7 +889,8 @@ final class KeyGestureController {
                         handleKeyGesture(event.getDeviceId(), new int[]{KeyEvent.KEYCODE_ESCAPE},
                                 metaState, KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_TASK,
                                 KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId, focusedToken,
-                                KeyGestureEvent.FLAG_CANCELLED, /* appLaunchData= */ null);
+                                KeyGestureEvent.FLAG_CANCELLED, /* appLaunchData= */ null,
+                                /* appAction = */null);
                     }
                 }
                 break;
@@ -890,7 +906,8 @@ final class KeyGestureController {
                     handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                     return true;
                 }
                 break;
@@ -901,7 +918,8 @@ final class KeyGestureController {
                                 /* modifierState = */0,
                                 KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR,
                                 KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                                focusedToken, /* flags = */0, /* appLaunchData = */null);
+                                focusedToken, /* flags = */0, /* appLaunchData = */null,
+                                /* appAction = */null);
                         return true;
                     }
                 }
@@ -919,7 +937,8 @@ final class KeyGestureController {
                             /* modifierState = */0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_DO_NOT_DISTURB,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                     return true;
                 }
                 break;
@@ -935,7 +954,8 @@ final class KeyGestureController {
                                 displayId,
                                 focusedToken,
                                 /* flags= */ 0,
-                                /* appLaunchData= */ null);
+                                /* appLaunchData= */ null,
+                                /* appAction = */null);
                         return true;
                     }
                 }
@@ -946,7 +966,7 @@ final class KeyGestureController {
                     handleKeyGesture(deviceId, new int[]{keyCode}, metaState,
                             KeyGestureEvent.KEY_GESTURE_TYPE_PASTE,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, 0, null);
+                            focusedToken, 0, null, /* appAction = */null);
                 }
                 break;
             case KeyEvent.KEYCODE_PASTE:
@@ -954,7 +974,7 @@ final class KeyGestureController {
                     handleKeyGesture(deviceId, new int[]{keyCode}, metaState,
                             KeyGestureEvent.KEY_GESTURE_TYPE_PASTE,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, 0, null);
+                            focusedToken, 0, null, /* appAction = */null);
                 }
                 break;
             case KeyEvent.KEYCODE_INSERT:
@@ -962,7 +982,7 @@ final class KeyGestureController {
                     handleKeyGesture(deviceId, new int[]{keyCode}, metaState,
                             KeyGestureEvent.KEY_GESTURE_TYPE_PASTE,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, 0, null);
+                            focusedToken, 0, null, /* appAction = */null);
                 } else if (enableContextualInputTrigger()) {
                     if (firstDown && !hasModifiers) {
                         handleKeyGesture(
@@ -974,7 +994,8 @@ final class KeyGestureController {
                                 displayId,
                                 focusedToken,
                                 /* flags= */ 0,
-                                /* appLaunchData= */ null);
+                                /* appLaunchData= */ null,
+                                /* appAction = */null);
                         return true;
                     }
                 }
@@ -1023,7 +1044,8 @@ final class KeyGestureController {
                                         KeyEvent.KEYCODE_ALT_LEFT}, /* modifierState = */0,
                                 KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_CAPS_LOCK,
                                 KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                                focusedToken, /* flags = */0, /* appLaunchData = */null);
+                                focusedToken, /* flags = */0, /* appLaunchData = */null,
+                                /* appAction = */null);
 
                     } else if (mPendingMetaAction) {
                         mPendingMetaAction = false;
@@ -1032,7 +1054,8 @@ final class KeyGestureController {
                                     /* modifierState = */0,
                                     KeyGestureEvent.KEY_GESTURE_TYPE_ALL_APPS,
                                     KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                                    focusedToken, /* flags = */0, /* appLaunchData = */null);
+                                    focusedToken, /* flags = */0, /* appLaunchData = */null,
+                                    /* appAction = */null);
                         }
                     }
                 }
@@ -1049,7 +1072,8 @@ final class KeyGestureController {
                                     KeyEvent.META_ALT_ON,
                                     KeyGestureEvent.KEY_GESTURE_TYPE_RECENT_APPS_SWITCHER,
                                     KeyGestureEvent.ACTION_GESTURE_START, displayId,
-                                    focusedToken, /* flags = */0, /* appLaunchData = */null);
+                                    focusedToken, /* flags = */0, /* appLaunchData = */null,
+                                    /* appAction = */null);
                             return true;
                         }
                     }
@@ -1071,7 +1095,8 @@ final class KeyGestureController {
                                 KeyEvent.META_ALT_ON,
                                 KeyGestureEvent.KEY_GESTURE_TYPE_RECENT_APPS_SWITCHER,
                                 KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                                focusedToken, /* flags = */0, /* appLaunchData = */null);
+                                focusedToken, /* flags = */0, /* appLaunchData = */null,
+                                /* appAction = */null);
                         return true;
                     }
 
@@ -1082,7 +1107,8 @@ final class KeyGestureController {
                                         KeyEvent.KEYCODE_ALT_LEFT}, /* modifierState = */0,
                                 KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_CAPS_LOCK,
                                 KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                                focusedToken, /* flags = */0, /* appLaunchData = */null);
+                                focusedToken, /* flags = */0, /* appLaunchData = */null,
+                                /* appAction = */null);
                         return true;
                     }
                 }
@@ -1113,7 +1139,8 @@ final class KeyGestureController {
             AppLaunchData appLaunchData = result.appLaunchData();
             handleKeyGesture(deviceId, new int[]{keyCode}, metaState,
                     appLaunchData.getKeyGestureType(), KeyGestureEvent.ACTION_GESTURE_COMPLETE,
-                            displayId, focusedToken, /* flags = */ 0, appLaunchData);
+                            displayId, focusedToken, /* flags = */ 0, appLaunchData,
+                            /* appAction = */null);
             return true;
         }
 
@@ -1126,7 +1153,8 @@ final class KeyGestureController {
                         systemShortcut.getAction().keyGestureType(),
                         KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
                         focusedToken, /* flags = */0,
-                        systemShortcut.getAction().appLaunchData());
+                        systemShortcut.getAction().appLaunchData(),
+                        /* appAction = */null);
                 return true;
             }
         }
@@ -1147,7 +1175,8 @@ final class KeyGestureController {
                 handleKeyGesture(deviceId, new int[]{keyCode}, metaState,
                         customGesture.getAction().keyGestureType(),
                         KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId, focusedToken,
-                        /* flags = */0, customGesture.getAction().appLaunchData());
+                        /* flags = */0, customGesture.getAction().appLaunchData(),
+                        /* appAction = */null);
                 return true;
             }
         }
@@ -1158,7 +1187,8 @@ final class KeyGestureController {
                     handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_NOTIFICATION_PANEL,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                 }
                 return true;
             case KeyEvent.KEYCODE_SEARCH:
@@ -1167,7 +1197,8 @@ final class KeyGestureController {
                     handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_SEARCH,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                     return true;
                 }
                 break;
@@ -1178,13 +1209,15 @@ final class KeyGestureController {
                                 new int[]{keyCode}, /* modifierState = */0,
                                 KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_SYSTEM_SETTINGS,
                                 KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                                focusedToken, /* flags = */0, /* appLaunchData = */null);
+                                focusedToken, /* flags = */0, /* appLaunchData = */null,
+                                /* appAction = */null);
                     } else if (mSettingsKeyBehavior == SETTINGS_KEY_BEHAVIOR_NOTIFICATION_PANEL) {
                         handleKeyGesture(deviceId,
                                 new int[]{keyCode}, /* modifierState = */0,
                                 KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_NOTIFICATION_PANEL,
                                 KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                                focusedToken, /* flags = */0, /* appLaunchData = */null);
+                                focusedToken, /* flags = */0, /* appLaunchData = */null,
+                                /* appAction = */null);
                     }
                 }
                 return true;
@@ -1194,7 +1227,8 @@ final class KeyGestureController {
                             event.isShiftPressed() ? KeyEvent.META_SHIFT_ON : 0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_LANGUAGE_SWITCH,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                 }
                 return true;
             // Ensure system keys are fully captured (in before key capture stage, we only capture
@@ -1251,7 +1285,8 @@ final class KeyGestureController {
                                         ? KeyEvent.META_SHIFT_ON : 0),
                                 KeyGestureEvent.KEY_GESTURE_TYPE_LANGUAGE_SWITCH,
                                 KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                                focusedToken, /* flags = */0, /* appLaunchData = */null);
+                                focusedToken, /* flags = */0, /* appLaunchData = */null,
+                                /* appAction = */null);
                         return true;
                     }
                 }
@@ -1266,7 +1301,8 @@ final class KeyGestureController {
                             KeyEvent.META_CTRL_ON | KeyEvent.META_ALT_ON,
                             KeyGestureEvent.KEY_GESTURE_TYPE_ACCESSIBILITY_SHORTCUT,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                     return true;
                 }
                 break;
@@ -1281,7 +1317,8 @@ final class KeyGestureController {
                     handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                             KeyGestureEvent.KEY_GESTURE_TYPE_CLOSE_ALL_DIALOGS,
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                            focusedToken, /* flags = */0, /* appLaunchData = */null);
+                            focusedToken, /* flags = */0, /* appLaunchData = */null,
+                            /* appAction = */null);
                     return true;
                 }
                 break;
@@ -1294,14 +1331,15 @@ final class KeyGestureController {
             @KeyGestureEvent.KeyGestureType int gestureType, int action, int flags) {
         handleKeyGesture(KeyCharacterMap.VIRTUAL_KEYBOARD, keycodes, /* modifierState= */0,
                 gestureType, action, DEFAULT_DISPLAY, /* focusedToken = */null, flags,
-                /* appLaunchData = */null);
+                /* appLaunchData = */null, /* appAction = */ null);
     }
 
     private void handleTouchpadGesture(@KeyGestureEvent.KeyGestureType int keyGestureType,
             @Nullable AppLaunchData appLaunchData) {
         handleKeyGesture(KeyCharacterMap.VIRTUAL_KEYBOARD, new int[0], /* modifierState= */0,
                 keyGestureType, KeyGestureEvent.ACTION_GESTURE_COMPLETE,
-                DEFAULT_DISPLAY, /* focusedToken = */null, /* flags = */0, appLaunchData);
+                DEFAULT_DISPLAY, /* focusedToken = */null, /* flags = */0, appLaunchData,
+                /* appAction = */ null);
     }
 
     /**
@@ -1313,15 +1351,17 @@ final class KeyGestureController {
     private void invokeGesture(@KeyGestureEvent.KeyGestureType int keyGestureType, int displayId) {
         handleKeyGesture(KeyCharacterMap.VIRTUAL_KEYBOARD, /* keycodes= */new int[0],
                 /* modifierState= */0, keyGestureType, KeyGestureEvent.ACTION_GESTURE_COMPLETE,
-                displayId, /* focusedToken = */null, /* flags = */0, /* appLaunchData= */null);
+                displayId, /* focusedToken = */null, /* flags = */0, /* appLaunchData= */null,
+                /* appAction = */ null);
     }
 
     void handleKeyGesture(int deviceId, int[] keycodes, int modifierState,
             @KeyGestureEvent.KeyGestureType int gestureType, int action, int displayId,
-            @Nullable IBinder focusedToken, int flags, @Nullable AppLaunchData appLaunchData) {
+            @Nullable IBinder focusedToken, int flags, @Nullable AppLaunchData appLaunchData,
+            @Nullable AppAction appAction) {
         handleKeyGesture(
                 createKeyGestureEvent(deviceId, keycodes, modifierState, gestureType, action,
-                        displayId, flags, appLaunchData), focusedToken);
+                        displayId, flags, appLaunchData, appAction), focusedToken);
     }
 
     private void handleKeyGesture(AidlKeyGestureEvent event, @Nullable IBinder focusedToken) {
@@ -1369,12 +1409,14 @@ final class KeyGestureController {
             handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                     KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_PARTIAL_SCREENSHOT,
                     KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                    focusedToken, /* flags = */0, /* appLaunchData = */null);
+                    focusedToken, /* flags = */0, /* appLaunchData = */null,
+                    /* appAction = */null);
         } else {
             handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                     KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_SCREENSHOT,
                     KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId,
-                    focusedToken, /* flags = */0, /* appLaunchData = */null);
+                    focusedToken, /* flags = */0, /* appLaunchData = */null,
+                    /* appAction = */null);
         }
     }
 
@@ -1391,7 +1433,7 @@ final class KeyGestureController {
         //  should not rely on PWM to tell us about the gesture start and end.
         AidlKeyGestureEvent event = createKeyGestureEvent(deviceId, keycodes, modifierState,
                 gestureType, KeyGestureEvent.ACTION_GESTURE_COMPLETE, DEFAULT_DISPLAY,
-                /* flags = */0, /* appLaunchData = */null);
+                /* flags = */0, /* appLaunchData = */null, /* appAction = */null);
         mHandler.obtainMessage(MSG_NOTIFY_KEY_GESTURE_EVENT, event).sendToTarget();
     }
 
@@ -1420,15 +1462,30 @@ final class KeyGestureController {
         CustomizationAction mappedAction =
                 mInputGestureManager.getActionForPeripheralButton(
                     userId, deviceId, button);
-        if (mappedAction instanceof SystemAction systemAction) {
-            executeCustomAction(systemAction, displayId);
-        } else {
-            throw new IllegalStateException("No system action mapped for button " + button
-                    + " on device " + deviceId);
+        switch (mappedAction) {
+            case SystemAction systemAction ->
+                    executeCustomSystemAction(systemAction, displayId);
+            case AppAction appAction ->
+                    executeCustomAppAction(deviceId, appAction, displayId);
+            case null ->
+                    throw new IllegalStateException("Mapped action is null for button " + button
+                            + " on device " + deviceId);
+            default ->
+                    throw new IllegalStateException("Unknown action type mapped for button "
+                            + button + " on device " + deviceId);
         }
     }
 
-    private void executeCustomAction(SystemAction action, int displayId) {
+    private void executeCustomAppAction(int deviceId, AppAction appAction,
+            int displayId) {
+        handleKeyGesture(deviceId, /* keycodes= */new int[0],
+                /* modifierState= */0,
+                KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM,
+                KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId, /* focusedToken = */null,
+                /* flags = */0, /* appLaunchData= */null, appAction);
+    }
+
+    private void executeCustomSystemAction(SystemAction action, int displayId) {
         int actionType = action.getSystemActionType();
         switch (actionType) {
             case SystemAction.SYSTEM_ACTION_TYPE_BACK ->
@@ -1944,7 +2001,8 @@ final class KeyGestureController {
 
     private AidlKeyGestureEvent createKeyGestureEvent(int deviceId, int[] keycodes,
             int modifierState, @KeyGestureEvent.KeyGestureType int gestureType, int action,
-            int displayId, int flags, @Nullable AppLaunchData appLaunchData) {
+            int displayId, int flags, @Nullable AppLaunchData appLaunchData,
+            @Nullable AppAction appAction) {
         AidlKeyGestureEvent event = new AidlKeyGestureEvent();
         event.deviceId = deviceId;
         event.keycodes = keycodes;
@@ -1966,6 +2024,10 @@ final class KeyGestureController {
             } else {
                 throw new IllegalArgumentException("AppLaunchData type is invalid!");
             }
+        }
+        if (appAction != null) {
+            event.customizationAction = AidlCustomizationAction.appAction(
+                    appAction.getAidlAppAction());
         }
         return event;
     }
@@ -2149,6 +2211,9 @@ final class KeyGestureController {
                         mAudioManager.adjustSuggestedStreamVolume(AudioManager.ADJUST_TOGGLE_MUTE,
                                 AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
                     }
+                    break;
+                case KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM:
+                    // TODO(b/515326047): Implement app launch.
                     break;
                 default:
                     Log.w(TAG, "Received a key gesture " + event

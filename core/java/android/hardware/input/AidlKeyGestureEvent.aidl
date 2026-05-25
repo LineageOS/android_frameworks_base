@@ -16,6 +16,9 @@
 
 package android.hardware.input;
 
+import android.hardware.input.AidlCustomizationAction;
+
+
 /** @hide */
 @JavaDerive(equals=true)
 parcelable AidlKeyGestureEvent {
@@ -32,4 +35,8 @@ parcelable AidlKeyGestureEvent {
     String appLaunchRole;
     String appLaunchPackageName;
     String appLaunchClassName;
+
+    // TODO(b/516492497): Consider flattening these fields in the future to avoid the union.
+    // Set when gestureType = KEY_GESTURE_TYPE_PERIPHERAL_LAUNCH_APP
+    @nullable AidlCustomizationAction customizationAction;
 }
