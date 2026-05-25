@@ -70,4 +70,9 @@ public final class KeyChainLocalService extends KeyChainManagerInternal {
     public boolean setGrant(int uid, @NonNull KeyPairAlias keyPairAlias, boolean granted) {
         return mService.setGrant(uid, keyPairAlias, granted);
     }
+
+    @Override
+    public boolean removeKeyPair(@NonNull KeyPairAlias keyPairAlias) {
+        return mService.removeKeyPair(keyPairAlias);
+    }
 }

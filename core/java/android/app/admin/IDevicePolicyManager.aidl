@@ -679,4 +679,5 @@ interface IDevicePolicyManager {
 
     KeymasterCertificateChain generateKeyPairWithScope(in String callerPackage, in String algorithm, in ParcelableKeyGenParameterSpec keySpec,
             in int idAttestationFlags, int scope);
+    boolean removeKeyPairWithScope(in String callerPackage, String alias, int scope);
 }
