@@ -24,6 +24,7 @@ import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.icu.text.DateFormatSymbols;
 import android.icu.text.DateTimePatternGenerator;
+import android.icu.text.DecimalFormatSymbols;
 import android.icu.util.ULocale;
 import android.os.Build;
 import android.provider.Settings;
@@ -503,11 +504,13 @@ public class DateFormat {
         private final Locale mLocale;
         private final DateFormatSymbols mDfs;
         private final String[] mAmPm;
+        private final String[] mDigits;
 
         CalendarFormat(Locale locale) {
             mLocale = locale;
             mDfs = getIcuDateFormatSymbols(mLocale);
             mAmPm = mDfs.getAmPmStrings();
+            mDigits = DecimalFormatSymbols.getInstance(mLocale).getDigitStrings();
         }
 
         CharSequence format(CharSequence inFormat, Calendar inDate) {
@@ -668,8 +671,53 @@ public class DateFormat {
             return (count <= 2) ? zeroPad(year % 100, 2) : String.format(mLocale, "%d", year);
         }
 
+        /**
+         * Formats an integer with zero-padding.
+         *
+         * @param inValue the value to format
+         * @param inMinDigits the minimum number of digits to output
+         * @return the formatted string as a CharSequence
+         */
         String zeroPad(int inValue, int inMinDigits) {
+            if (0 <= inValue && inValue <= 999) {
+                return zeroPad999(inValue, inMinDigits);
+            }
             return String.format(mLocale, "%0" + inMinDigits + "d", inValue);
+        }
+
+        /**
+         * Formats an integer (up to 999) with zero-padding.
+         *
+         * <p>This method is highly optimized and specifically designed for formatting small
+         * date/time components (such as day, month, hour, minute, second).
+         *
+         * <p>It is safe to use this method across all locales because values below 1000 do not
+         * require grouping separators (e.g., thousands commas) in any supported locale.
+         * Furthermore, it correctly handles locale-specific numeral systems by accepting the
+         * localized {@code zeroDigit}.
+         *
+         * @param inValue the value to format (must be between 0 and 999)
+         * @param inMinDigits the minimum number of digits to output
+         * @return the formatted string
+         */
+        private String zeroPad999(int inValue, int inMinDigits) {
+            int stringSize = inValue >= 100 ? 3 : (inValue >= 10 ? 2 : 1);
+            int totalDigits = Math.max(inMinDigits, stringSize);
+
+            StringBuilder sb = new StringBuilder(totalDigits);
+            int padding = totalDigits - stringSize;
+            for (int i = 0; i < padding; i++) {
+                sb.append(mDigits[0]);
+            }
+
+            if (stringSize == 3) {
+                sb.append(mDigits[inValue / 100]);
+            }
+            if (stringSize >= 2) {
+                sb.append(mDigits[(inValue / 10) % 10]);
+            }
+            sb.append(mDigits[inValue % 10]);
+            return sb.toString();
         }
     }
 
