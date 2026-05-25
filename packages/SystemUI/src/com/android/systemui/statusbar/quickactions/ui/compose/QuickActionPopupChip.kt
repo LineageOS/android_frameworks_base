@@ -73,7 +73,7 @@ import com.android.systemui.statusbar.quickactions.shared.model.ChipIcon
  * the chip can show text containing contextual information.
  */
 @Composable
-fun QuickActionChip(
+fun QuickActionPopupChip(
     isSelected: Boolean,
     chipContent: ChipContent?,
     icons: List<ChipIcon>,

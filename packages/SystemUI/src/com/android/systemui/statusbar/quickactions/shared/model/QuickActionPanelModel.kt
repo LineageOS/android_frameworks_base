@@ -21,7 +21,7 @@ import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBar
 
 /**
  * A Model representing the currently active quick action panel. QuickActionPanels are panels
- * anchored to a specific QuickActionChip in the status bar.
+ * anchored to a specific QuickActionPopupChip in the status bar.
  */
 data class QuickActionPanelModel(
     val chipId: QuickActionChipId,
