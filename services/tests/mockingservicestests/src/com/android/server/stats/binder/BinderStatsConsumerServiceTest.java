@@ -27,6 +27,7 @@ import static org.mockito.Mockito.times;
 import android.os.Process;
 import android.os.binder.BinderCallsStats;
 import android.os.binder.BinderSpamStats;
+import android.os.binder.DroppedBinderStats;
 import android.os.binder.SingleSecondBinderStats;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsDisabled;
@@ -68,6 +69,7 @@ public class BinderStatsConsumerServiceTest {
     private BinderStatsConsumerService mService;
     private static final int SPAM_STATS_ATOM_ID = 1064;
     private static final int CALL_STATS_ATOM_ID = 1090;
+    private static final int DROPPED_STATS_ATOM_ID = 1370;
     private static final long TEST_START_TIME = 100_000L;
     private static final long TEST_FLUSH_TIME = TEST_START_TIME + 60_001L;
 
@@ -179,13 +181,34 @@ public class BinderStatsConsumerServiceTest {
         stats[0].cpuTimeMicrosSquaredSum = 250;
         stats[0].durationBinIndices = new byte[0];
 
-        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
+        DroppedBinderStats droppedStats = new DroppedBinderStats();
+        droppedStats.totalSeenCount = 10;
+        mService.reportSecondGranularityStats(stats, droppedStats);
 
         flushStats();
 
-        // Expect that there is no stat reported because durationBinIndices
-        // doesn't have durationCount number of entries
-        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(0));
+        // Expect that there is no regular stat reported because durationBinIndices
+        // doesn't have durationCount number of entries. Instead, it reports a dropped stat atom.
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
+
+        StatsEvent.Builder builder = StatsEvent.newBuilder().setAtomId(DROPPED_STATS_ATOM_ID);
+        builder.writeInt(10); // totalSeen
+        builder.writeInt(0); // totalReported
+        builder.writeInt(0); // queueFull
+        builder.writeInt(0); // bufferFull
+        builder.writeInt(0); // delayed
+        builder.writeInt(0); // overflow
+        builder.writeInt(0); // noSvc
+        builder.writeInt(10); // badData
+        builder.writeInt(0); // minBFull
+        builder.writeInt(0); // jvmErr
+        builder.writeInt(0); // reportFail
+        StatsEvent expectedEvent = builder.usePooledBuffer().build();
+
+        AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
+        AtomsProto.Atom actualAtom =
+                StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
+        assertEquals(expectedAtom, actualAtom);
     }
 
     @Test
@@ -690,5 +713,70 @@ public class BinderStatsConsumerServiceTest {
         binderStats.durationBinIndices = input;
         stats.add(binderStats);
         assertArrayEquals(expected, stats.getLatencyHistogram());
+    }
+
+    @Test
+    public void testReportDroppedStats() throws Exception {
+        DroppedBinderStats stats = new DroppedBinderStats();
+        stats.totalSeenCount = 28;
+        stats.queueFullCount = 1;
+        stats.bufferFullCount = 2;
+        stats.delayedStatCount = 3;
+        stats.integerOverflowCount = 4;
+        stats.serviceNotFoundCount = 5;
+        stats.jvmErrorCount = 6;
+        stats.reportingFailedCount = 7;
+
+        mService.reportSecondGranularityStats(new SingleSecondBinderStats[0], stats);
+
+        flushStats();
+
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()));
+
+        StatsEvent.Builder builder = StatsEvent.newBuilder().setAtomId(DROPPED_STATS_ATOM_ID);
+        builder.writeInt(28); // totalSeen
+        builder.writeInt(0); // totalReported
+        builder.writeInt(1); // queueFull
+        builder.writeInt(2); // bufferFull
+        builder.writeInt(3); // delayed
+        builder.writeInt(4); // overflow
+        builder.writeInt(5); // noSvc
+        builder.writeInt(0); // badData
+        builder.writeInt(0); // minBFull
+        builder.writeInt(6); // jvmErr
+        builder.writeInt(7); // reportFail
+        StatsEvent expectedEvent = builder.usePooledBuffer().build();
+
+        AtomsProto.Atom expectedAtom = StatsEventTestUtils.convertToAtom(expectedEvent);
+        AtomsProto.Atom actualAtom =
+                StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
+        assertEquals(expectedAtom, actualAtom);
+    }
+
+    @Test
+    public void testReportDroppedStats_rateLimited() throws Exception {
+        DroppedBinderStats stats = new DroppedBinderStats();
+        stats.totalSeenCount = 1;
+        stats.queueFullCount = 1;
+
+        long baseTime = android.os.SystemClock.elapsedRealtime();
+
+        mService.reportSecondGranularityStats(new SingleSecondBinderStats[0], stats);
+        // Reports because baseTime + 60_001s > 60s from 0 (or from the time inside
+        // reportSecondGranularityStats)
+        mService.maybeFlushOldValues(baseTime + 60_001L);
+
+        mService.reportSecondGranularityStats(new SingleSecondBinderStats[0], stats);
+        // diff is 30s < 60s. Should NOT report.
+        mService.maybeFlushOldValues(baseTime + 90_001L);
+
+        // Total writes should be 1!
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(1));
+
+        // Now advance time beyond interval
+        mService.maybeFlushOldValues(baseTime + 120_002L);
+
+        // Total writes should be 2!
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
     }
 }

@@ -19,6 +19,7 @@ package android.os.binder;
 import android.os.binder.BinderCallsStats;
 import android.os.binder.BinderSpamStats;
 import android.os.binder.SingleSecondBinderStats;
+import android.os.binder.DroppedBinderStats;
 
 /**
  * Service to help collect binder stats.
@@ -58,5 +59,5 @@ interface IBinderStatsConsumerService {
      * @param singleSecondBinderStats An array of {@link PerSecondBinderStats} reports to be sent
      * to statsd.
      */
-    oneway void reportSecondGranularityStats(in SingleSecondBinderStats[] singleSecondBinderStats);
+    oneway void reportSecondGranularityStats(in SingleSecondBinderStats[] singleSecondBinderStats, in DroppedBinderStats droppedStats);
 }
