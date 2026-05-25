@@ -1307,6 +1307,88 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_FIX_REDUNDANT_PRIORITY_COMPARISON)
+    public void vibrate_withNextSessionAndHigherImportanceIncoming_cancelsNextSession()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[] {1});
+        HalVibratorHelper vibratorHelper = mHalHelper.getVibratorHelper(1);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        vibratorHelper.setSupportedEffects(EFFECT_CLICK);
+        VibratorManagerService service = createSystemReadyService();
+
+        // 1. Start low priority ongoing vibration (HAPTIC_FEEDBACK)
+        VibrationEffect effect1 =
+                VibrationEffect.createWaveform(new long[] {10, 10_000}, new int[] {128, 255}, -1);
+        HalVibration vib1 = vibrate(service, effect1, HAPTIC_FEEDBACK_ATTRS);
+        assertTrue(
+                waitUntil(
+                        s -> vibratorHelper.getAmplitudes().size() == 2,
+                        service,
+                        TEST_TIMEOUT_MILLIS));
+
+        // 2. Start higher priority vibration (ALARM). It cancels 1st and is queued as mNextSession.
+        VibrationEffect effect2 =
+                VibrationEffect.createWaveform(new long[] {10, 10_000}, new int[] {128, 255}, -1);
+        HalVibration vib2 = vibrate(service, effect2, ALARM_ATTRS);
+
+        // 3. Start even higher priority vibration (RINGTONE). It should cancel 2nd and become next.
+        HalVibration vib3 =
+                vibrateAndWaitUntilFinished(
+                        service, VibrationEffect.get(EFFECT_CLICK), RINGTONE_ATTRS);
+
+        // Verify the status of vibrations
+        // vib1 was cancelled by vib2
+        assertThat(vib1.getStatus()).isEqualTo(Status.CANCELLED_SUPERSEDED);
+        // vib2 was cancelled by vib3 before starting
+        assertThat(vib2.getStatus()).isEqualTo(Status.CANCELLED_SUPERSEDED);
+        // vib3 finished successfully
+        assertThat(vib3.getStatus()).isEqualTo(Status.FINISHED);
+
+        // The click should eventually be played
+        assertTrue(
+                vibratorHelper.getEffectSegments().stream()
+                        .anyMatch(PrebakedSegment.class::isInstance));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_REDUNDANT_PRIORITY_COMPARISON)
+    public void vibrate_withNextSessionAndLowerImportanceIncoming_ignoresNewIncoming()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[] {1});
+        HalVibratorHelper vibratorHelper = mHalHelper.getVibratorHelper(1);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        vibratorHelper.setSupportedEffects(EFFECT_CLICK);
+        VibratorManagerService service = createSystemReadyService();
+
+        // 1. Start high priority ongoing vibration (ALARM)
+        VibrationEffect effect1 =
+                VibrationEffect.createWaveform(new long[] {10, 10_000}, new int[] {128, 255}, -1);
+        HalVibration vib1 = vibrate(service, effect1, ALARM_ATTRS);
+        assertTrue(
+                waitUntil(
+                        s -> vibratorHelper.getAmplitudes().size() == 2,
+                        service,
+                        TEST_TIMEOUT_MILLIS));
+
+        // 2. Start even higher priority vibration (RINGTONE). It cancels 1st and is queued as
+        // mNextSession.
+        VibrationEffect effect2 =
+                VibrationEffect.createWaveform(new long[] {10, 10_000}, new int[] {128, 255}, -1);
+        HalVibration vib2 = vibrate(service, effect2, RINGTONE_ATTRS);
+
+        // 3. Start low priority vibration (HAPTIC_FEEDBACK). It should be ignored because of
+        // RINGTONE next session.
+        HalVibration vib3 =
+                vibrateAndWaitUntilFinished(
+                        service, VibrationEffect.get(EFFECT_CLICK), HAPTIC_FEEDBACK_ATTRS);
+
+        // Verify statuses
+        assertThat(vib1.getStatus()).isEqualTo(Status.CANCELLED_SUPERSEDED);
+        assertThat(vib2.getStatus()).isEqualTo(Status.RUNNING);
+        assertThat(vib3.getStatus()).isEqualTo(Status.IGNORED_FOR_HIGHER_IMPORTANCE);
+    }
+
+    @Test
     public void vibrate_withOngoingLowerImportanceExternalVibration_cancelsOngoingVibration()
             throws Exception {
         mHalHelper.setVibratorIds(new int[]{1});

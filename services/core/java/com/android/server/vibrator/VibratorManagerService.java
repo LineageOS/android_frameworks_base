@@ -1451,12 +1451,19 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     @Nullable
     private Vibration.EndInfo shouldIgnoreForOngoingLocked(VibrationSession session) {
         if (mNextSession != null) {
-            Vibration.EndInfo vibrationEndInfo = shouldIgnoreForOngoing(session,
+            if (Flags.fixRedundantPriorityComparison()) {
+                // If next session exists, we only need to compare the priority of the new session
+                // with the next session, i.e. no need to compare with the current session because
+                // the next session ALWAYS has higher priority than the current session.
+                return shouldIgnoreForOngoing(session, mNextSession);
+            } else {
+                Vibration.EndInfo vibrationEndInfo = shouldIgnoreForOngoing(session,
                     mNextSession);
-            if (vibrationEndInfo != null) {
-                // Next vibration has higher importance than the new one, so the new vibration
-                // should be ignored.
-                return vibrationEndInfo;
+                if (vibrationEndInfo != null) {
+                    // Next vibration has higher importance than the new one, so the new vibration
+                    // should be ignored.
+                    return vibrationEndInfo;
+                }
             }
         }
 
