@@ -94,7 +94,7 @@ fun MainScreen() {
     LaunchedEffect(windowInfo.isWindowFocused) {
         if (windowInfo.isWindowFocused) {
             val permitted = hasPermission(context)
-            if (selectedDevice != null && permitted) {
+            if (currentScreen == Screen.Devices && selectedDevice != null && permitted) {
                 currentScreen = Screen.Details
             }
         }
