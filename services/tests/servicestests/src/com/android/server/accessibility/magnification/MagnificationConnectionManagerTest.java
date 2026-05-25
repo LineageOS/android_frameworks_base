@@ -39,9 +39,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.testng.Assert.assertEquals;
-import static org.testng.Assert.assertFalse;
-import static org.testng.Assert.assertTrue;
 
 import static java.lang.Float.NaN;
 
@@ -147,7 +144,7 @@ public class MagnificationConnectionManagerTest {
     @Test
     public void setConnection_connectionIsNull_wrapperIsNullAndLinkToDeath() {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
-        assertTrue(mMagnificationConnectionManager.isConnected());
+        assertThat(mMagnificationConnectionManager.isConnected()).isTrue();
         verify(mMockConnection.asBinder()).linkToDeath(any(IBinder.DeathRecipient.class), eq(0));
     }
 
@@ -156,7 +153,7 @@ public class MagnificationConnectionManagerTest {
             throws RemoteException {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
 
-        assertTrue(mMagnificationConnectionManager.isConnected());
+        assertThat(mMagnificationConnectionManager.isConnected()).isTrue();
         verify(mMockConnection.asBinder()).linkToDeath(any(IBinder.DeathRecipient.class), eq(0));
         verify(mMockConnection.getConnection()).setConnectionCallback(
                 any(IMagnificationConnectionCallback.class));
@@ -168,7 +165,7 @@ public class MagnificationConnectionManagerTest {
 
         mMockConnection.getDeathRecipient().binderDied();
 
-        assertFalse(mMagnificationConnectionManager.isConnected());
+        assertThat(mMagnificationConnectionManager.isConnected()).isFalse();
         verify(mMockConnection.asBinder()).unlinkToDeath(mMockConnection.getDeathRecipient(),
                 0);
     }
@@ -187,7 +184,7 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.setConnection(secondConnection.getConnection());
         mMockConnection.getDeathRecipient().binderDied();
 
-        assertTrue(mMagnificationConnectionManager.isConnected());
+        assertThat(mMagnificationConnectionManager.isConnected()).isTrue();
         verify(mMockConnection.asBinder()).unlinkToDeath(mMockConnection.getDeathRecipient(), 0);
         verify(secondConnection.asBinder(), never()).unlinkToDeath(
                 secondConnection.getDeathRecipient(), 0);
@@ -199,7 +196,7 @@ public class MagnificationConnectionManagerTest {
 
         mMagnificationConnectionManager.setConnection(null);
 
-        assertFalse(mMagnificationConnectionManager.isConnected());
+        assertThat(mMagnificationConnectionManager.isConnected()).isFalse();
         verify(mMockConnection.getConnection()).setConnectionCallback(null);
     }
 
@@ -257,18 +254,19 @@ public class MagnificationConnectionManagerTest {
     @Test
     public void isWindowMagnifierEnabled_hasConnectionAndEnabled_returnExpectedValue() {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
-        assertFalse(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY));
+        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY))
+                .isFalse();
 
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 2f, NaN, NaN);
 
-        assertTrue(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY));
+        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY)).isTrue();
     }
 
     @Test
     public void getPersistedScale() {
         mMagnificationConnectionManager.setConnection(mMockConnection.getConnection());
 
-        assertEquals(mMagnificationConnectionManager.getPersistedScale(TEST_DISPLAY), 2.5f);
+        assertThat(mMagnificationConnectionManager.getPersistedScale(TEST_DISPLAY)).isEqualTo(2.5f);
     }
 
     @Test
@@ -279,9 +277,9 @@ public class MagnificationConnectionManagerTest {
 
         mMagnificationConnectionManager.persistScale(TEST_DISPLAY);
 
-        assertEquals(Settings.Secure.getFloatForUser(mResolver,
+        assertThat(Settings.Secure.getFloatForUser(mResolver,
                 Settings.Secure.ACCESSIBILITY_DISPLAY_MAGNIFICATION_SCALE, 0f,
-                CURRENT_USER_ID), 2.5f);
+                CURRENT_USER_ID)).isEqualTo(2.5f);
     }
 
     @Test
@@ -293,9 +291,9 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.setScale(TEST_DISPLAY, 1.0f);
         mMagnificationConnectionManager.persistScale(TEST_DISPLAY);
 
-        assertEquals(Settings.Secure.getFloatForUser(mResolver,
+        assertThat(Settings.Secure.getFloatForUser(mResolver,
                 Settings.Secure.ACCESSIBILITY_DISPLAY_MAGNIFICATION_SCALE, 0f,
-                CURRENT_USER_ID), persistedScale);
+                CURRENT_USER_ID)).isEqualTo(persistedScale);
     }
 
     @Test
@@ -305,7 +303,7 @@ public class MagnificationConnectionManagerTest {
 
         mMagnificationConnectionManager.setScale(TEST_DISPLAY, 2.5f);
 
-        assertEquals(mMagnificationConnectionManager.getScale(TEST_DISPLAY), 2.5f);
+        assertThat(mMagnificationConnectionManager.getScale(TEST_DISPLAY)).isEqualTo(2.5f);
     }
 
     @Test
@@ -316,8 +314,8 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.setScale(TEST_DISPLAY,
                 MagnificationScaleProvider.MAX_SCALE * 2.f);
 
-        assertEquals(mMagnificationConnectionManager.getScale(TEST_DISPLAY),
-                MagnificationScaleProvider.MAX_SCALE);
+        assertThat(mMagnificationConnectionManager.getScale(TEST_DISPLAY))
+                .isEqualTo(MagnificationScaleProvider.MAX_SCALE);
     }
 
     @Test
@@ -467,7 +465,7 @@ public class MagnificationConnectionManagerTest {
         // Also verify the source bounds not changed
         final Region newRegion = new Region();
         mMagnificationConnectionManager.getMagnificationSourceBounds(TEST_DISPLAY, newRegion);
-        assertEquals(curRegion, newRegion);
+        assertThat(newRegion).isEqualTo(curRegion);
     }
 
     @Test
@@ -788,7 +786,8 @@ public class MagnificationConnectionManagerTest {
         pointersLocation[1] = new PointF(300, 400);
         MotionEvent event = generatePointersDownEvent(pointersLocation);
 
-        assertEquals(mMagnificationConnectionManager.pointersInWindow(TEST_DISPLAY, event), 1);
+        assertThat(mMagnificationConnectionManager.pointersInWindow(TEST_DISPLAY, event))
+                .isEqualTo(1);
     }
 
     @Test
@@ -823,17 +822,18 @@ public class MagnificationConnectionManagerTest {
 
         mMockConnection.getDeathRecipient().binderDied();
 
-        assertFalse(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY));
+        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY))
+                .isFalse();
     }
 
     @Test
     public void
             requestConnectionToNull_disableAllMagnifiersAndRequestWindowMagnificationConnection()
             throws RemoteException {
-        assertTrue(mMagnificationConnectionManager.requestConnection(true));
+        assertThat(mMagnificationConnectionManager.requestConnection(true)).isTrue();
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3f, NaN, NaN);
 
-        assertTrue(mMagnificationConnectionManager.requestConnection(false));
+        assertThat(mMagnificationConnectionManager.requestConnection(false)).isTrue();
 
         verify(mMockConnection.getConnection()).disableWindowMagnification(TEST_DISPLAY, null);
         verify(mMockStatusBarManagerInternal).requestMagnificationConnection(false);
@@ -841,25 +841,25 @@ public class MagnificationConnectionManagerTest {
 
     @Test
     public void requestConnection_requestWindowMagnificationConnection() throws RemoteException {
-        assertTrue(mMagnificationConnectionManager.requestConnection(true));
+        assertThat(mMagnificationConnectionManager.requestConnection(true)).isTrue();
         verify(mMockStatusBarManagerInternal).requestMagnificationConnection(true);
     }
 
     @Test
     public void isConnected_requestConnection_expectedValue() throws RemoteException {
         mMagnificationConnectionManager.requestConnection(true);
-        assertTrue(mMagnificationConnectionManager.isConnected());
+        assertThat(mMagnificationConnectionManager.isConnected()).isTrue();
 
         mMagnificationConnectionManager.requestConnection(false);
-        assertFalse(mMagnificationConnectionManager.isConnected());
+        assertThat(mMagnificationConnectionManager.isConnected()).isFalse();
     }
 
     @Test
     public void requestConnection_registerAndUnregisterBroadcastReceiver() {
-        assertTrue(mMagnificationConnectionManager.requestConnection(true));
+        assertThat(mMagnificationConnectionManager.requestConnection(true)).isTrue();
         verify(mContext).registerReceiver(any(BroadcastReceiver.class), any(IntentFilter.class));
 
-        assertTrue(mMagnificationConnectionManager.requestConnection(false));
+        assertThat(mMagnificationConnectionManager.requestConnection(false)).isTrue();
         verify(mContext).unregisterReceiver(any(BroadcastReceiver.class));
     }
 
@@ -870,12 +870,12 @@ public class MagnificationConnectionManagerTest {
 
         mMagnificationConnectionManager.requestConnection(false);
 
-        assertEquals(1f, mMagnificationConnectionManager.getScale(TEST_DISPLAY), 0);
-        assertTrue(Float.isNaN(mMagnificationConnectionManager.getCenterX(TEST_DISPLAY)));
-        assertTrue(Float.isNaN(mMagnificationConnectionManager.getCenterY(TEST_DISPLAY)));
+        assertThat(mMagnificationConnectionManager.getScale(TEST_DISPLAY)).isEqualTo(1f);
+        assertThat(mMagnificationConnectionManager.getCenterX(TEST_DISPLAY)).isNaN();
+        assertThat(mMagnificationConnectionManager.getCenterY(TEST_DISPLAY)).isNaN();
         final Region bounds = new Region();
         mMagnificationConnectionManager.getMagnificationSourceBounds(TEST_DISPLAY, bounds);
-        assertTrue(bounds.isEmpty());
+        assertThat(bounds.isEmpty()).isTrue();
     }
 
     @Test
@@ -884,8 +884,8 @@ public class MagnificationConnectionManagerTest {
         stubSetConnection(true);
         mMagnificationConnectionManager.requestConnection(true);
 
-        assertTrue(mMagnificationConnectionManager.enableWindowMagnification(
-                TEST_DISPLAY, 3f, 1, 1));
+        assertThat(mMagnificationConnectionManager.enableWindowMagnification(
+                TEST_DISPLAY, 3f, 1, 1)).isTrue();
 
         // Invoke enableWindowMagnification if the connection is connected.
         verify(mMockConnection.getConnection()).enableWindowMagnification(
@@ -902,13 +902,16 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY_2, 3f,
                 100f, 200f, null,
                 MagnificationConnectionManager.WINDOW_POSITION_AT_CENTER, SERVICE_ID);
-        assertTrue(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY));
-        assertTrue(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY_2));
+        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY)).isTrue();
+        assertThat(
+                mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY_2)).isTrue();
 
         mMagnificationConnectionManager.resetAllIfNeeded(SERVICE_ID);
 
-        assertFalse(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY));
-        assertFalse(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY_2));
+        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY))
+                .isFalse();
+        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY_2))
+                .isFalse();
     }
 
     @Test
@@ -921,13 +924,16 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY_2, 3f,
                 100f, 200f, null,
                 MagnificationConnectionManager.WINDOW_POSITION_AT_CENTER, serviceId2);
-        assertTrue(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY));
-        assertTrue(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY_2));
+        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY)).isTrue();
+        assertThat(
+                mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY_2)).isTrue();
 
         mMagnificationConnectionManager.resetAllIfNeeded(SERVICE_ID);
 
-        assertFalse(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY));
-        assertTrue(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY_2));
+        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY))
+                .isFalse();
+        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY_2))
+                .isTrue();
     }
 
     @Test
@@ -941,7 +947,8 @@ public class MagnificationConnectionManagerTest {
 
         verify(mMockConnection.getConnection()).removeMagnificationButton(TEST_DISPLAY);
         verify(mMockConnection.getConnection()).disableWindowMagnification(TEST_DISPLAY, null);
-        assertFalse(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY));
+        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY))
+                .isFalse();
     }
 
     @Test
@@ -949,8 +956,8 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.requestConnection(true);
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3f, 100f, 200f);
 
-        assertEquals(mMagnificationConnectionManager.getCenterX(TEST_DISPLAY), 100f);
-        assertEquals(mMagnificationConnectionManager.getCenterY(TEST_DISPLAY), 200f);
+        assertThat(mMagnificationConnectionManager.getCenterX(TEST_DISPLAY)).isEqualTo(100f);
+        assertThat(mMagnificationConnectionManager.getCenterY(TEST_DISPLAY)).isEqualTo(200f);
     }
 
     @Test
@@ -960,8 +967,8 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3f,
                 100f, 200f, MagnificationConnectionManager.WINDOW_POSITION_AT_CENTER);
 
-        assertEquals(mMagnificationConnectionManager.getCenterX(TEST_DISPLAY), 100f);
-        assertEquals(mMagnificationConnectionManager.getCenterY(TEST_DISPLAY), 200f);
+        assertThat(mMagnificationConnectionManager.getCenterX(TEST_DISPLAY)).isEqualTo(100f);
+        assertThat(mMagnificationConnectionManager.getCenterY(TEST_DISPLAY)).isEqualTo(200f);
 
         verify(mMockConnection.getConnection()).enableWindowMagnification(eq(TEST_DISPLAY), eq(3f),
                 eq(100f), eq(200f), eq(0f), eq(0f), notNull());
@@ -974,8 +981,8 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.enableWindowMagnification(TEST_DISPLAY, 3f,
                 100f, 200f, MagnificationConnectionManager.WINDOW_POSITION_AT_TOP_LEFT);
 
-        assertEquals(mMagnificationConnectionManager.getCenterX(TEST_DISPLAY), 100f);
-        assertEquals(mMagnificationConnectionManager.getCenterY(TEST_DISPLAY), 200f);
+        assertThat(mMagnificationConnectionManager.getCenterX(TEST_DISPLAY)).isEqualTo(100f);
+        assertThat(mMagnificationConnectionManager.getCenterY(TEST_DISPLAY)).isEqualTo(200f);
 
         verify(mMockConnection.getConnection()).enableWindowMagnification(eq(TEST_DISPLAY), eq(3f),
                 eq(100f), eq(200f), eq(-1f), eq(-1f), notNull());
@@ -989,12 +996,12 @@ public class MagnificationConnectionManagerTest {
 
         mMagnificationConnectionManager.disableWindowMagnification(TEST_DISPLAY, false);
 
-        assertEquals(1f, mMagnificationConnectionManager.getScale(TEST_DISPLAY), 0);
-        assertTrue(Float.isNaN(mMagnificationConnectionManager.getCenterX(TEST_DISPLAY)));
-        assertTrue(Float.isNaN(mMagnificationConnectionManager.getCenterY(TEST_DISPLAY)));
+        assertThat(mMagnificationConnectionManager.getScale(TEST_DISPLAY)).isEqualTo(1f);
+        assertThat(mMagnificationConnectionManager.getCenterX(TEST_DISPLAY)).isNaN();
+        assertThat(mMagnificationConnectionManager.getCenterY(TEST_DISPLAY)).isNaN();
         final Region bounds = new Region();
         mMagnificationConnectionManager.getMagnificationSourceBounds(TEST_DISPLAY, bounds);
-        assertTrue(bounds.isEmpty());
+        assertThat(bounds.isEmpty()).isTrue();
     }
 
     @Test
@@ -1004,7 +1011,8 @@ public class MagnificationConnectionManagerTest {
 
         mMagnificationConnectionManager.onDisplayRemoved(TEST_DISPLAY);
 
-        assertFalse(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY));
+        assertThat(mMagnificationConnectionManager.isWindowMagnifierEnabled(TEST_DISPLAY))
+                .isFalse();
     }
 
     @Test
@@ -1091,7 +1099,8 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 100, 100));
 
-        assertTrue(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 50, 50));
+        assertThat(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 50, 50))
+                .isTrue();
     }
 
     @Test
@@ -1099,7 +1108,8 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 100, 100));
 
-        assertFalse(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 150, 150));
+        assertThat(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 150, 150))
+                .isFalse();
     }
 
     @Test
@@ -1113,11 +1123,12 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 25, 25));
 
-        // 1. Tapping the window point (40, 40)
+        // Tapping the window point (40, 40)
         // unmagnifiedX = (40 - 50) / 2.0 + 25 = 20
         // unmagnifiedY = (40 - 50) / 2.0 + 25 = 20
         // The mapped point (20, 20) is INSIDE the IME region (0, 0, 25, 25).
-        assertTrue(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 40, 40));
+        assertThat(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 40, 40))
+                .isTrue();
     }
 
     @Test
@@ -1131,11 +1142,12 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 25, 25));
 
-        // 1. Tapping the window point (80, 80)
+        // Tapping the window point (80, 80)
         // unmagnifiedX = (80 - 50) / 2.0 + 25 = 40
         // unmagnifiedY = (80 - 50) / 2.0 + 25 = 40
         // The mapped point (40, 40) is OUTSIDE the IME region (0, 0, 25, 25).
-        assertFalse(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 80, 80));
+        assertThat(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 80, 80))
+                .isFalse();
     }
 
     @Test
@@ -1149,7 +1161,8 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 50, 50));
 
-        assertTrue(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 45, 45));
+        assertThat(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 45, 45))
+                .isTrue();
     }
 
     @Test
@@ -1163,7 +1176,8 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.onImeRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 50, 50));
 
-        assertFalse(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 100, 100));
+        assertThat(mMagnificationConnectionManager.imeRegionContains(TEST_DISPLAY, 100, 100))
+                .isFalse();
     }
 
     // NavBar Region Tests
@@ -1172,7 +1186,8 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 100, 100));
 
-        assertTrue(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 50, 50));
+        assertThat(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 50, 50))
+                .isTrue();
     }
 
     @Test
@@ -1180,7 +1195,8 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 100, 100));
 
-        assertFalse(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 150, 150));
+        assertThat(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 150, 150))
+                .isFalse();
     }
 
     @Test
@@ -1194,11 +1210,12 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 25, 25));
 
-        // 1. Tapping the window point (40, 40)
+        // Tapping the window point (40, 40)
         // unmagnifiedX = (40 - 50) / 2.0 + 25 = 20
         // unmagnifiedY = (40 - 50) / 2.0 + 25 = 20
         // The mapped point (20, 20) is INSIDE the Nav bar region (0, 0, 25, 25).
-        assertTrue(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 40, 40));
+        assertThat(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 40, 40))
+                .isTrue();
     }
 
     @Test
@@ -1212,11 +1229,12 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 25, 25));
 
-        // 1. Tapping the window point (80, 80)
+        // Tapping the window point (80, 80)
         // unmagnifiedX = (80 - 50) / 2.0 + 25 = 40
         // unmagnifiedY = (80 - 50) / 2.0 + 25 = 40
         // The mapped point (40, 40) is OUTSIDE the nav bar region (0, 0, 25, 25).
-        assertFalse(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 80, 80));
+        assertThat(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 80, 80))
+                .isFalse();
     }
 
     @Test
@@ -1230,7 +1248,8 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 50, 50));
 
-        assertTrue(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 45, 45));
+        assertThat(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 45, 45))
+                .isTrue();
     }
 
     @Test
@@ -1244,7 +1263,8 @@ public class MagnificationConnectionManagerTest {
         mMagnificationConnectionManager.onNavBarPanelRegionChanged(TEST_DISPLAY,
                 new Region(0, 0, 50, 50));
 
-        assertFalse(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 100, 100));
+        assertThat(mMagnificationConnectionManager.navBarRegionContains(TEST_DISPLAY, 100, 100))
+                .isFalse();
     }
 
     private void setupMagnificationEnvironment(float scale, Rect windowBounds, Rect sourceBounds)
