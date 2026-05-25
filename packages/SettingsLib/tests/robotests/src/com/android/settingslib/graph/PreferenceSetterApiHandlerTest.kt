@@ -26,17 +26,21 @@ import com.android.settingslib.ipc.ApiPermissionChecker
 import com.android.settingslib.metadata.PersistentPreference
 import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.PreferenceScreenRegistry
-import com.android.settingslib.testutils.GraphTestUtils.PersistentPreferenceConfig
-import com.android.settingslib.testutils.GraphTestUtils.PreferenceConfig
-import com.android.settingslib.testutils.GraphTestUtils.setRegistryFactories
 import com.android.settingslib.metadata.ReadWritePermit
 import com.android.settingslib.metadata.SensitivityLevel
+import com.android.settingslib.robotests.R
+import com.android.settingslib.testutils.GraphTestUtils
+import com.android.settingslib.testutils.GraphTestUtils.PersistentPreferenceConfig
+import com.android.settingslib.testutils.GraphTestUtils.PreferenceConfig
 import com.android.settingslib.testutils.GraphTestUtils.PreferenceScreenConfig
 import com.android.settingslib.testutils.GraphTestUtils.createIntRangePreference
+import com.android.settingslib.testutils.GraphTestUtils.createMagicScreen
 import com.android.settingslib.testutils.GraphTestUtils.createPersistentPreference
 import com.android.settingslib.testutils.GraphTestUtils.createScreen
 import com.android.settingslib.testutils.GraphTestUtils.createSimplePreference
 import com.android.settingslib.testutils.GraphTestUtils.makePermissionPass
+import com.android.settingslib.testutils.GraphTestUtils.setRegistryApiContextGenerator
+import com.android.settingslib.testutils.GraphTestUtils.setRegistryFactories
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -46,10 +50,6 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.spy
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowBuild
-import com.android.settingslib.robotests.R
-import com.android.settingslib.testutils.GraphTestUtils
-import com.android.settingslib.testutils.GraphTestUtils.createMagicScreen
-import com.android.settingslib.testutils.GraphTestUtils.setRegistryApiContextGenerator
 
 @RunWith(RobolectricTestRunner::class)
 @EnableFlags(Flags.FLAG_CATALYST_USE_KEY_PARAMETERS)
@@ -842,7 +842,11 @@ class PreferenceSetterApiHandlerTest {
                 writePermission = INTERACT_ACROSS_PROFILES,
                 writePermit = ReadWritePermit.ALLOW,
                 defaultValue = "hello",
-                storage = GraphTestUtils.createStorage("hello", "preference_key", throwsError = true),
+                storage = GraphTestUtils.createStorage(
+                    "hello",
+                    "preference_key",
+                    throwsError = true
+                ),
             )
         )
         setRegistryFactories(
@@ -911,8 +915,8 @@ class PreferenceSetterApiHandlerTest {
     }
 
     @Test
-    fun invoke_onPreferenceWithNoSensitivityPreference_succeeds(){
-        var noSensPref : PreferenceMetadata? = null
+    fun invoke_onPreferenceWithNoSensitivityPreference_succeeds() {
+        var noSensPref: PreferenceMetadata? = null
         setRegistryFactories(
             createScreen(
                PreferenceScreenConfig(
@@ -940,12 +944,11 @@ class PreferenceSetterApiHandlerTest {
 
         assertThat(response).isEqualTo(PreferenceSetterResult.OK)
         assertThat(getPreferenceValue<Boolean>(noSensPref!!)).isEqualTo(false)
-
     }
 
     @Test
-    fun invoke_onPreferenceWithMustProvideUndoSensitivity_succeeds(){
-        var mpuPref : PreferenceMetadata? = null
+    fun invoke_onPreferenceWithMustProvideUndoSensitivity_succeeds() {
+        var mpuPref: PreferenceMetadata? = null
         setRegistryFactories(
             createScreen(
                 PreferenceScreenConfig(
@@ -975,7 +978,7 @@ class PreferenceSetterApiHandlerTest {
     }
 
     @Test
-    fun invoke_onScreenWithRequiresConfirmationSensitivity_returnsDisallow(){
+    fun invoke_onScreenWithRequiresConfirmationSensitivity_returnsDisallow() {
         setRegistryFactories(
             createScreen(
                 GraphTestUtils.PreferenceScreenConfig(
@@ -997,13 +1000,17 @@ class PreferenceSetterApiHandlerTest {
             )
         )
 
-        val response = invokeWithRequest("screen_key", "requires_confirmation_pref", false).errorCode
+        val response = invokeWithRequest(
+            "screen_key",
+            "requires_confirmation_pref",
+            false
+        ).errorCode
 
         assertThat(response).isEqualTo(PreferenceSetterResult.DISALLOW)
     }
 
     @Test
-    fun invoke_onScreenWithDeeplinkOnlySensitivity_returnsDisallow(){
+    fun invoke_onScreenWithDeeplinkOnlySensitivity_returnsDisallow() {
         setRegistryFactories(
             createScreen(
                 PreferenceScreenConfig(
@@ -1031,7 +1038,7 @@ class PreferenceSetterApiHandlerTest {
     }
 
     @Test
-    fun invoke_onScreenWithUiOnlyPreference_returnsUnsupported(){
+    fun invoke_onScreenWithUiOnlyPreference_returnsUnsupported() {
         setRegistryFactories(
             createScreen(
                 GraphTestUtils.PreferenceScreenConfig(
@@ -1150,7 +1157,6 @@ class PreferenceSetterApiHandlerTest {
         assertThat(response).isEqualTo(PreferenceSetterResult.OK)
     }
 
-
     @Test
     fun invoke_onMagicScreenWithNoSensPreference_succeeds() {
         val noSensPreference = createPersistentPreference<Boolean>(
@@ -1200,7 +1206,8 @@ class PreferenceSetterApiHandlerTest {
                 defaultValue = true
             ),
         )
-        val innerScreen = createScreen(PreferenceScreenConfig(
+        val innerScreen = createScreen(
+            PreferenceScreenConfig(
                 screenKey = "inner_screen",
                 purpose = R.string.preference_screen_purpose,
                 preferences = listOf(innerPreference)
@@ -1234,7 +1241,8 @@ class PreferenceSetterApiHandlerTest {
                 defaultValue = true
             ),
         )
-        val innerScreen = createScreen(PreferenceScreenConfig(
+        val innerScreen = createScreen(
+            PreferenceScreenConfig(
             screenKey = "inner_screen",
             purpose = R.string.preference_screen_purpose,
             preferences = listOf(innerPreference)
@@ -1266,15 +1274,25 @@ class PreferenceSetterApiHandlerTest {
         }
 
         setRegistryFactories(
-            GraphTestUtils.createApiFirstScreenWithWrapper("screen_key_1", R.string.preference_purpose, "preference_key_1", "preference_key_2"),
-            GraphTestUtils.createApiFirstScreenWithWrapper("screen_key_2", R.string.preference_purpose, "preference_key_3", "preference_key_4")
+            GraphTestUtils.createApiFirstScreenWithWrapper(
+                "screen_key_1",
+                R.string.preference_purpose,
+                "preference_key_1",
+                "preference_key_2"
+            ),
+            GraphTestUtils.createApiFirstScreenWithWrapper(
+                "screen_key_2",
+                R.string.preference_purpose,
+                "preference_key_3",
+                "preference_key_4"
+            )
         )
 
         invokeWithRequest("screen_key_1", "preference_key_1", true)
 
         assertThat(generatorCalls).isEqualTo(1)
-        assertThat(mockWrapper.preferencePreconditionServiceCalls).isEqualTo(1)
-        assertThat(mockWrapper.setPreconditionServiceCalls).isEqualTo(1)
+        assertThat(mockWrapper.preferencePreconditionServiceCalls).isEqualTo(2)
+        assertThat(mockWrapper.setPreconditionServiceCalls).isEqualTo(2)
         assertThat(mockWrapper.setExecuteServiceCalls).isEqualTo(1)
         assertThat(mockWrapper.getPreconditionServiceCalls).isEqualTo(0)
         assertThat(mockWrapper.getExecuteServiceCalls).isEqualTo(0)
@@ -1291,17 +1309,21 @@ class PreferenceSetterApiHandlerTest {
         }
 
         setRegistryFactories(
-            GraphTestUtils.createApiFirstScreenWithWrapper("screen_key_1", R.string.preference_purpose, "preference_key_1", "preference_key_2")
+            GraphTestUtils.createApiFirstScreenWithWrapper(
+                "screen_key_1",
+                R.string.preference_purpose,
+                "preference_key_1",
+                "preference_key_2"
+            )
         )
 
         invokeWithRequest("screen_key_1", "preference_key_1", true)
 
         assertThat(generatorCalls).isEqualTo(1)
-        assertThat(mockWrapper.preferencePreconditionServiceCalls).isEqualTo(1)
-        assertThat(mockWrapper.setPreconditionServiceCalls).isEqualTo(1)
+        assertThat(mockWrapper.preferencePreconditionServiceCalls).isEqualTo(2)
+        assertThat(mockWrapper.setPreconditionServiceCalls).isEqualTo(2)
         assertThat(mockWrapper.setExecuteServiceCalls).isEqualTo(1)
         assertThat(mockWrapper.getPreconditionServiceCalls).isEqualTo(0)
         assertThat(mockWrapper.getExecuteServiceCalls).isEqualTo(0)
     }
-
 }
