@@ -2872,6 +2872,10 @@
     <string name="keyboard_key_home">Home</string>
     <!-- Name used to refer to the "Back" key on the keyboard. -->
     <string name="keyboard_key_back">Back</string>
+    <!-- Name used to refer to the "Brightness Up" key on the keyboard. -->
+    <string name="keyboard_key_brightness_up">Brightness Up</string>
+    <!-- Name used to refer to the "Brightness Down" key on the keyboard. -->
+    <string name="keyboard_key_brightness_down">Brightness Down</string>
     <!-- Name used to refer to the "Up" arrow key on the keyboard. -->
     <string name="keyboard_key_dpad_up" translatable="false">Up arrow</string>
     <!-- Name used to refer to the "Down" arrow key on the keyboard. -->
@@ -3040,6 +3044,10 @@
 
     <!-- User visible title for the input keyboard shortcuts list. [CHAR LIMIT=70] -->
     <string name="keyboard_shortcut_group_input">Input</string>
+    <!-- User visible title for the keyboard shortcut that increases keyboard backlight brightness. [CHAR LIMIT=70] -->
+    <string name="group_input_make_keyboard_brighter">Make keyboard brighter</string>
+    <!-- User visible title for the keyboard shortcut that decreases keyboard backlight brightness. [CHAR LIMIT=70] -->
+    <string name="group_input_dim_keyboard">Dim keyboard</string>
     <!-- User visible title for the keyboard shortcut that switches input language (next language). [CHAR LIMIT=70] -->
     <string name="input_switch_input_language_next">Switch to next language</string>
     <!-- User visible title for the keyboard shortcut that switches input language (previous language). [CHAR LIMIT=70] -->
