@@ -41,7 +41,13 @@ public final class ButtonCustomizationTrigger extends CustomizationTrigger {
     public static final int CUSTOMIZABLE_BUTTON_BACK = MotionEvent.BUTTON_BACK;
     /** Customizable Button code: Forward button. */
     public static final int CUSTOMIZABLE_BUTTON_FORWARD = MotionEvent.BUTTON_FORWARD;
-    // TODO(b/494452006): Add missing buttons - SIDE, EXTRA, TASK.
+    /** Customizable Button code: Extra button. */
+    public static final int CUSTOMIZABLE_BUTTON_EXTRA = MotionEvent.BUTTON_EXTRA;
+    /** Customizable Button code: Side button. */
+    public static final int CUSTOMIZABLE_BUTTON_SIDE = MotionEvent.BUTTON_SIDE;
+    /** Customizable Button code: Task button. */
+    public static final int CUSTOMIZABLE_BUTTON_TASK = MotionEvent.BUTTON_TASK;
+
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CUSTOMIZABLE_BUTTON_"}, value = {
