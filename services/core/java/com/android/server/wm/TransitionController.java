@@ -307,6 +307,10 @@ class TransitionController {
         mSyncEngine.addOnIdleListener(this::tryStartCollectFromQueue);
     }
 
+    /**
+     * Returns {@code true} if no transition player is available, indicating that the caller is
+     * from {@link #flushRunningTransitions}.
+     */
     boolean isFlushing() {
         return mTransitionPlayers.isEmpty();
     }

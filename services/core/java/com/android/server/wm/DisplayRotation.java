@@ -602,7 +602,7 @@ public class DisplayRotation {
         mDisplayContent.setLayoutNeeded();
         mDisplayContent.mWaitingForConfig = true;
 
-        if (mDisplayContent.mTransitionController.isShellTransitionsEnabled()) {
+        if (!mDisplayContent.mTransitionController.isFlushing()) {
             final ActionChain chain = mService.mAtmService.mChainTracker.startTransit("updateRot");
             if (!chain.isCollecting()) {
                 if (mDisplayContent.getLastHasContent()) {
