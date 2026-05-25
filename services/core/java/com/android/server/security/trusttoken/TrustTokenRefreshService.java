@@ -109,7 +109,7 @@ public class TrustTokenRefreshService extends JobService {
                     if (params.getJobId() == URGENT_REFRESH_JOB_ID) {
                         num = 100;
                     } else if (params.getJobId() == REGULAR_REFRESH_JOB_ID) {
-                        num = 5000;
+                        num = 1500;
                     }
                     var cancellation = new CancellationSignal();
                     synchronized (mCancellations) {
@@ -184,10 +184,10 @@ public class TrustTokenRefreshService extends JobService {
                 Slog.i(TAG, "A regular refresh job already exists. Do nothing.");
                 return;
             }
-            long frequencyMillis = Duration.ofDays(3).toMillis();
             JobInfo.Builder jobInfo =
                     new JobInfo.Builder(REGULAR_REFRESH_JOB_ID, REFRESH_SERVICE_COMPONENT)
-                            .setPeriodic(frequencyMillis)
+                            .setPeriodic(
+                                    Duration.ofDays(1).toMillis(), Duration.ofHours(4).toMillis())
                             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                             .setRequiresCharging(true)
                             .setBackoffCriteria(
