@@ -1085,6 +1085,16 @@ flag {
 }
 
 flag {
+    name: "enable_slide_to_desk_wallpaper_fix"
+    namespace: "lse_desktop_experience"
+    description: "Enables fix to show wallpaper during slide in from fullscreen to desk"
+    bug: "506108071"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_split_select_animation_decoupling"
     namespace: "lse_desktop_experience"
     description: "Decouple split select animation from recents"
