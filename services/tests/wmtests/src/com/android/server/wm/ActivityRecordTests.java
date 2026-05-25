@@ -100,6 +100,7 @@ import static com.android.server.wm.TaskFragment.TASK_FRAGMENT_VISIBILITY_VISIBL
 import static com.android.server.wm.TaskFragment.TASK_FRAGMENT_VISIBILITY_VISIBLE_BEHIND_TRANSLUCENT;
 import static com.android.server.wm.WindowContainer.POSITION_TOP;
 import static com.android.window.flags.Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE;
+import static com.android.window.flags.Flags.FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -144,6 +145,7 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.provider.DeviceConfig;
 import android.util.MutableBoolean;
 import android.view.DisplayInfo;
@@ -1381,6 +1383,7 @@ public class ActivityRecordTests extends WindowTestsBase {
      * Verify that finish request for non-visible activity will not prepare any transitions.
      */
     @Test
+    @RequiresFlagsDisabled(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
     public void testFinishActivityIfPossible_nonVisibleNoAppTransition() {
         registerTestTransitionPlayer();
         spyOn(mRootWindowContainer.mTransitionController);

@@ -57,6 +57,7 @@ import static android.window.TransitionInfo.FLAG_CHANGED_INTERACTIVE;
 import static android.window.TransitionInfo.FLAG_CONFIG_AT_END;
 import static android.window.TransitionInfo.FLAG_DISPLAY_HAS_ALERT_WINDOWS;
 import static android.window.TransitionInfo.FLAG_FILLS_TASK;
+import static android.window.TransitionInfo.FLAG_INVISIBLE;
 import static android.window.TransitionInfo.FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY;
 import static android.window.TransitionInfo.FLAG_IS_BEHIND_STARTING_WINDOW;
 import static android.window.TransitionInfo.FLAG_IS_DISPLAY;
@@ -4363,6 +4364,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
         @ActivityInfo.Config int mKnownConfigChanges;
         boolean mIsAlwaysOnTop;
         boolean mIsInteractive;
+        boolean mIsRemovalRequested;
 
         /** Extra information about this change. */
         @ChangeInfoFlag int mFlags = FLAG_NONE;
@@ -4390,6 +4392,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             mDisplayId = getDisplayId(origState);
             mIsAlwaysOnTop = origState.isAlwaysOnTop();
             mIsInteractive = isInteractive();
+            mIsRemovalRequested = origState.isRemovalRequested();
         }
 
         @VisibleForTesting
@@ -4422,10 +4425,12 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             }
 
             // If it's invisible and hasn't changed visibility, return true only if it's an
-            // existence change. This would create a transition even if it is not be a visible
-            // change.
+            // invisible->removed change.
+            if (isInvisibleClose()) {
+                return true;
+            }
             if (currVisible == mVisible && !mVisible) {
-                return Flags.transitInvisibleExistenceChangeV2() && mExistenceChanged;
+                return false;
             }
             return currVisible != mVisible
                     || mKnownConfigChanges != 0
@@ -4459,6 +4464,9 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             final boolean nowVisible = wc.isVisibleRequested();
             if (nowVisible == mVisible && nowVisible) {
                 return TRANSIT_CHANGE;
+            }
+            if (isInvisibleClose()) {
+                return TRANSIT_CLOSE;
             }
             if (mExistenceChanged) {
                 return nowVisible ? TRANSIT_OPEN : TRANSIT_CLOSE;
@@ -4576,6 +4584,10 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             if ((mFlags & FLAG_CHANGE_CONFIG_AT_END) != 0) {
                 flags |= FLAG_CONFIG_AT_END;
             }
+            final boolean nowVisible = wc.isVisibleRequested();
+            if (isInvisibleClose()) {
+                flags |= FLAG_INVISIBLE;
+            }
             return flags;
         }
 
@@ -4602,6 +4614,19 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                     // Lie about interactivity when in transient hide, because the task is actually
                     // not interactive, but it's reported so for the animation's duration.
                     && (mFlags & ChangeInfo.FLAG_TRANSIENT_HIDE) == 0;
+        }
+
+        /** Checks whether the change corresponds to an invisible->removed transition */
+        private boolean isInvisibleClose() {
+            return Flags.transitInvisibleExistenceChangeV2()
+                    // starts as invisible and remains invisible
+                    && !mVisible
+                    && !mContainer.isVisibleRequested()
+                    // is an existence change
+                    && mExistenceChanged
+                    // container is marked for removal in this transition
+                    && !mIsRemovalRequested
+                    && mContainer.isRemovalRequested();
         }
     }
 

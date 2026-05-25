@@ -42,6 +42,7 @@ import static android.view.WindowManager.TRANSIT_TO_FRONT;
 import static android.window.TransitionInfo.FLAG_ALWAYS_ON_TOP;
 import static android.window.TransitionInfo.FLAG_CROSS_PROFILE_OWNER_THUMBNAIL;
 import static android.window.TransitionInfo.FLAG_FILLS_TASK;
+import static android.window.TransitionInfo.FLAG_INVISIBLE;
 import static android.window.TransitionInfo.FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY;
 import static android.window.TransitionInfo.FLAG_IS_BEHIND_STARTING_WINDOW;
 import static android.window.TransitionInfo.FLAG_IS_WALLPAPER;
@@ -454,6 +455,30 @@ public class TransitionTests extends WindowTestsBase {
         // No exestence change on closing, so HIDE rather than CLOSE
         assertEquals(TRANSIT_TO_BACK,
                 info.getChange(closeTask.mRemoteToken.toWindowContainerToken()).getMode());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    public void testCreateInfo_invisibleExistenceChange() {
+        final Transition transition = createTestTransition(TRANSIT_CLOSE);
+
+        final Task closeTask = createTask(mDisplayContent);
+        final ActivityRecord closing = createActivityRecord(closeTask);
+        closing.setVisibleRequested(false); // starts invisible
+
+        transition.collectExistenceChange(closeTask);
+        transition.collect(closing);
+        closeTask.setRemovalRequested(true);
+
+        ArrayList<Transition.ChangeInfo> targets = Transition.calculateTargets(
+                transition.mParticipants, transition.mChanges);
+        TransitionInfo info = Transition.calculateTransitionInfo(0, 0, targets, mMockT);
+        assertEquals(1, info.getChanges().size());
+        // existence change of invisible task
+        final TransitionInfo.Change change = info.getChange(
+                closeTask.mRemoteToken.toWindowContainerToken());
+        assertEquals(TRANSIT_CLOSE, change.getMode());
+        assertTrue(change.hasAllFlags(FLAG_INVISIBLE));
     }
 
     @Test

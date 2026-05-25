@@ -852,6 +852,7 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
         }
         onChildVisibleRequestedChanged(child);
         onChildPositionChanged(child);
+        onChildRemovalRequestedChanged(child);
     }
 
     /**
@@ -881,6 +882,7 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
         }
         onChildVisibleRequestedChanged(null);
         onChildPositionChanged(child);
+        onChildRemovalRequestedChanged(null);
     }
 
     /**
@@ -1391,15 +1393,25 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
 
     /**
      * Set/unset the window request for removal (see {@link #isRemovalRequested}).
-     *
-     * @return `true` if the request for removal state has changed.
      */
-    boolean setRemovalRequested(boolean removalRequested) {
+    void setRemovalRequested(boolean removalRequested) {
         if (mRemovalRequested == removalRequested) {
-            return false;
+            return;
         }
         mRemovalRequested = removalRequested;
-        return true;
+
+        final WindowContainer parent = getParent();
+        if (parent != null) {
+            parent.onChildRemovalRequestedChanged(this);
+        }
+    }
+
+    /**
+     * Listen to changes of removal request on children.
+     *
+     * @param child The changed or added child. `null` if a child was removed.
+     */
+    void onChildRemovalRequestedChanged(@Nullable WindowContainer child) {
     }
 
     /**
