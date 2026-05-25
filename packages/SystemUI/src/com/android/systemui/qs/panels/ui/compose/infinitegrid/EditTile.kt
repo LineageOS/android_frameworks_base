@@ -260,6 +260,7 @@ fun DefaultEditTileGrid(
     modifier: Modifier = Modifier,
     scrollState: ScrollState = rememberScrollState(),
     onStopEditing: () -> Unit = {},
+    useSingleLineTopBar: Boolean,
     layoutTabViewModel: EditModeLayoutTabViewModel,
     layoutTabComposer: EditModeLayoutTab,
     editModeTabsComposer: EditModeTabs,
@@ -323,8 +324,9 @@ fun DefaultEditTileGrid(
             topBar = {
                 EditModeExpandableTopBar(
                     onStopEditing = onStopEditing,
+                    useSingleLineTopBar = useSingleLineTopBar,
                     subtitle = { expanded: Boolean ->
-                        if (expanded) {
+                        if (expanded && !useSingleLineTopBar) {
                             TopBarSubtitle(
                                 listState,
                                 selectionState,
@@ -378,6 +380,7 @@ fun DefaultEditTileGrid(
                                 onEditAction = onEditAction,
                                 innerPadding = innerPadding,
                                 scrollState = scrollState,
+                                useSingleLineTopBar = useSingleLineTopBar,
                             )
                         }
 
@@ -505,6 +508,7 @@ private fun EditTab(
     scrollState: ScrollState,
     selectionState: MutableSelectionState,
     onEditAction: (EditAction) -> Unit,
+    useSingleLineTopBar: Boolean,
 ) {
     AutoScrollGrid(listState, scrollState, innerPadding)
 
@@ -515,7 +519,9 @@ private fun EditTab(
         }
     }
 
-    Spacer(Modifier.height(16.dp))
+    if (!useSingleLineTopBar) {
+        Spacer(Modifier.height(16.dp).sysuiResTag("EditTabSpacer"))
+    }
 
     CurrentTilesGrid(
         listState = listState,

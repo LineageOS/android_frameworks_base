@@ -215,6 +215,7 @@ constructor(
             snapshotViewModel = snapshotViewModel,
             onStopEditing = onStopEditing,
             topBarActions = actions,
+            useSingleLineTopBar = shadeModeInteractor.isDualShade,
             layoutTabViewModel = layoutTabViewModel,
             layoutTabComposer = viewModel.editModeLayoutTabComposer,
             editModeTabsComposer = viewModel.editModeTabsComposer,
