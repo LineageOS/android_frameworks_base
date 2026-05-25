@@ -9978,6 +9978,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     private void toggleBackupServiceActive(int userId, boolean makeActive) {
+        Slogf.d(LOG_TAG,
+                "toggleBackupServiceActive: userId=%d, makeActive=%b, backupManagerValid=%b",
+                userId, makeActive, mInjector.getIBackupManager() != null);
         long ident = mInjector.binderClearCallingIdentity();
         try {
             if (mInjector.getIBackupManager() != null) {
