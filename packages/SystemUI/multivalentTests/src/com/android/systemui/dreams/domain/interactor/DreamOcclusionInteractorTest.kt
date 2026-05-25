@@ -22,6 +22,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_DREAM_OCCLUSION_REFACTOR
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.data.repository.promptRepository
+import com.android.systemui.biometrics.domain.interactor.FingerprintPropertyInteractor
 import com.android.systemui.broadcast.BroadcastSender
 import com.android.systemui.broadcast.broadcastSender
 import com.android.systemui.dreams.shared.model.OcclusionReason
@@ -40,6 +41,7 @@ import com.android.systemui.testKosmos
 import com.android.systemui.util.Assert
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.junit.Before
 import org.junit.Test
@@ -47,6 +49,7 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -56,6 +59,12 @@ class DreamOcclusionInteractorTest : SysuiTestCase() {
     private val kosmos =
         testKosmos().useUnconfinedTestDispatcher().apply {
             broadcastSender = mock<BroadcastSender>()
+            val fingerprintPropertyInteractorMock =
+                mock<FingerprintPropertyInteractor>().apply {
+                    whenever(isUdfps).thenReturn(MutableStateFlow(false))
+                    whenever(isSideFps).thenReturn(MutableStateFlow(false))
+                }
+            set("fingerprintPropertyInteractor", fingerprintPropertyInteractorMock)
         }
 
     private val Kosmos.underTest by Kosmos.Fixture { dreamOcclusionInteractor }
