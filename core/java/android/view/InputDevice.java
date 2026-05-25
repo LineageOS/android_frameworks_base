@@ -1121,6 +1121,18 @@ public final class InputDevice implements Parcelable {
         return InputManagerGlobal.getInstance().deviceHasKeys(mId, keys);
     }
 
+
+
+    /**
+     * Returns a bitmask of all buttons which can be potentially returned by
+     * {@link MotionEvent#getButtonState} for events produced by this device.
+     *
+     * @hide
+     */
+    public int getSupportedButtons() {
+        return InputManagerGlobal.getInstance().getSupportedButtons(mId);
+    }
+
     /**
      * Gets the {@link android.view.KeyEvent key code} produced by the given location on a reference
      * QWERTY keyboard layout.
