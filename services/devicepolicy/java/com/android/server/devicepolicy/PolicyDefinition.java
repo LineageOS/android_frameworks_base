@@ -33,7 +33,6 @@ import android.app.admin.PackagePolicyKey;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.PolicyKey;
 import android.app.admin.PolicyValue;
-import android.app.admin.flags.Flags;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.IntentFilter;
@@ -281,9 +280,7 @@ public final class PolicyDefinition<V> {
     static PolicyDefinition<Set<String>> PERMITTED_INPUT_METHODS =
             new PolicyDefinition<>(
                     new NoArgsPolicyKey(DevicePolicyIdentifiers.PERMITTED_INPUT_METHODS_POLICY),
-                    (Flags.usePolicyIntersectionForPermittedInputMethods()
-                            ? new StringSetIntersection()
-                            : new MostRecent<>()),
+                    new StringSetIntersection(),
                     POLICY_FLAG_LOCAL_ONLY_POLICY | POLICY_FLAG_INHERITABLE,
                     PolicyEnforcerCallbacks::noOp,
                     new PackageSetPolicySerializer());
