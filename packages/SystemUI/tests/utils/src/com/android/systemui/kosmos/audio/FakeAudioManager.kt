@@ -16,6 +16,7 @@
 
 package com.android.systemui.kosmos.audio
 
+import android.media.AudioDeviceAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -33,6 +34,35 @@ class FakeAudioManager : AudioManager() {
     fun removeDevices(devices: Array<AudioDeviceInfo>) {
         this.devices = emptyArray()
         callback?.onAudioDevicesRemoved(devices)
+    }
+
+    private var _mutingExpectedDevice: AudioDeviceAttributes? = null
+    var wasCancelMuteAwaitConnectionCalled = false
+        private set
+
+    var lastCancelledMuteAwaitDevice: AudioDeviceAttributes? = null
+        private set
+
+    fun setMutingExpectedDevice(device: AudioDeviceAttributes?) {
+        _mutingExpectedDevice = device
+    }
+
+    override fun getMutingExpectedDevice(): AudioDeviceAttributes? = _mutingExpectedDevice
+
+    override fun cancelMuteAwaitConnection(device: AudioDeviceAttributes) {
+        wasCancelMuteAwaitConnectionCalled = true
+        lastCancelledMuteAwaitDevice = device
+        if (_mutingExpectedDevice == device) {
+            _mutingExpectedDevice = null
+        }
+    }
+
+    fun reset() {
+        _mutingExpectedDevice = null
+        wasCancelMuteAwaitConnectionCalled = false
+        lastCancelledMuteAwaitDevice = null
+        devices = emptyArray()
+        callback = null
     }
 
     override fun getDevices(flags: Int): Array<AudioDeviceInfo> {

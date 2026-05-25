@@ -58,6 +58,31 @@ constructor(
                 localBluetoothManager.get(),
                 token,
             )
-            .run { LocalMediaManager(context, localBluetoothManager.get(), this, packageName) }
+            .run {
+                LocalMediaManager(
+                    context,
+                    localBluetoothManager.get(),
+                    /* infoMediaManager= */ this,
+                    packageName,
+                )
+            }
+    }
+
+    fun createForSystemRouting(userHandle: UserHandle): LocalMediaManager {
+        return InfoMediaManager.createInstance(
+                context,
+                /* packageName= */ null,
+                userHandle,
+                localBluetoothManager.get(),
+                /* token= */ null,
+            )
+            .run {
+                LocalMediaManager(
+                    context,
+                    localBluetoothManager.get(),
+                    /* infoMediaManager= */ this,
+                    /* packageName= */ null,
+                )
+            }
     }
 }
