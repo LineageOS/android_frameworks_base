@@ -903,7 +903,8 @@ class ActivityClientController extends IActivityClientController.Stub {
     }
 
     @Override
-    public void setRequestedOrientation(IBinder token, int requestedOrientation) {
+    public void setRequestedOrientation(IBinder token,
+            @ActivityInfo.ScreenOrientation int requestedOrientation) {
         final long origId = Binder.clearCallingIdentity();
         try {
             synchronized (mGlobalLock) {
@@ -916,9 +917,7 @@ class ActivityClientController extends IActivityClientController.Stub {
                 // A new Transition need to be started in case the orientation update
                 // won't make the Display to rotate.
                 Transition transition = null;
-                final int orientation = r.getRequestedConfigurationOrientation(false,
-                        requestedOrientation);
-                if (!r.handlesOrientationChangeFromDescendant(orientation)) {
+                if (!r.handlesOrientationChangeFromDescendant(requestedOrientation)) {
                     transition = r.mTransitionController.isShellTransitionsEnabled()
                             && !r.mTransitionController.isCollecting()
                             ? r.mTransitionController.createTransition(TRANSIT_CHANGE) : null;
@@ -929,6 +928,10 @@ class ActivityClientController extends IActivityClientController.Stub {
                 r.setRequestedOrientation(requestedOrientation);
 
                 if (transition != null) {
+                    if (transition.mParticipants.size() == 1 && !transition.hasChanged(r)) {
+                        transition.abort();
+                        return;
+                    }
                     r.mTransitionController.requestStartTransition(transition,
                             null /*startTask */, null /* remoteTransition */,
                             null /* displayChange */);

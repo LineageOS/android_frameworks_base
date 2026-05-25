@@ -8234,7 +8234,8 @@ final class ActivityRecord extends WindowToken {
     }
 
     @Override
-    boolean handlesOrientationChangeFromDescendant(int orientation) {
+    boolean handlesOrientationChangeFromDescendant(
+            @ActivityInfo.ScreenOrientation int orientation) {
         if (shouldIgnoreOrientationRequests()) {
             return false;
         }
