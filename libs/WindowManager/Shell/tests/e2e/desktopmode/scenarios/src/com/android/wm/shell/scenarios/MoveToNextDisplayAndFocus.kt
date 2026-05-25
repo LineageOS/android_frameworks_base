@@ -54,7 +54,9 @@ abstract class MoveToNextDisplayAndFocus() : TestScenarioBase() {
         val displayId = connectedDisplayRule.setupTestDisplay()
         wmHelper.StateSyncBuilder().withDesktopModeOnDisplay(displayId).waitForAndVerify()
         testAppInMainDisplay.enterDesktopMode(wmHelper, device)
-        testAppInExternalDisplay.launchViaIntent(wmHelper)
+        // Launch testAppInExternalDisplay on DEFAULT_DISPLAY initially; it will be moved to the
+        // external display during the test.
+        testAppInExternalDisplay.launchViaIntentOnDisplay(wmHelper, DEFAULT_DISPLAY)
         wmHelper
             .StateSyncBuilder()
             .withAppTransitionIdle()

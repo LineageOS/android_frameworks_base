@@ -19,6 +19,7 @@ package com.android.wm.shell.scenarios
 import android.app.Instrumentation
 import android.tools.Rotation
 import android.tools.traces.parsers.WindowManagerStateHelper
+import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
@@ -54,7 +55,7 @@ constructor(private val rotation: Rotation = Rotation.ROTATION_0) : TestScenario
 
     @Test
     open fun openAppWithExternalDisplayConnected() {
-        testApp.launchViaIntent(wmHelper)
+        testApp.launchViaIntentOnDisplay(wmHelper, DEFAULT_DISPLAY)
     }
 
     @After
