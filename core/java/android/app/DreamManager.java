@@ -228,7 +228,7 @@ public class DreamManager {
      *
      * @hide
      */
-    @FlaggedApi(Flags.FLAG_DREAM_HANDLES_BEING_OBSCURED)
+
     @RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)
     public void setDreamIsObscured(boolean isObscured) {
         try {

@@ -30,15 +30,7 @@ flag {
     }
 }
 
-flag {
-  name: "dream_handles_being_obscured"
-  namespace: "communal"
-  description: "This flag enables the ability for dreams to handle being obscured"
-  bug: "337302237"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
+
 
 
 flag {
