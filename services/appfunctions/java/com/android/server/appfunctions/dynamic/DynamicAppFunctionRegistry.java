@@ -34,6 +34,7 @@ import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
@@ -466,5 +467,18 @@ final class DynamicAppFunctionRegistry {
                     }
                 };
         return cancellationCallback;
+    }
+
+    /**
+     * Dumps the state of the registry.
+     */
+    public void dump(@NonNull IndentingPrintWriter pw) {
+        synchronized (mLock) {
+            pw.println("DynamicAppFunctionRegistry:");
+            pw.increaseIndent();
+            pw.println("Frozen Binders: " + (mFrozenBinders.isEmpty() ? "None" : mFrozenBinders));
+            mRegistrations.dump(pw);
+            pw.decreaseIndent();
+        }
     }
 }

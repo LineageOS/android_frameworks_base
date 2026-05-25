@@ -30,6 +30,7 @@ import android.os.Build;
 import android.os.ICancellationSignal;
 import android.os.UserHandle;
 import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 import android.util.Log;
 import android.util.SparseArray;
 
@@ -247,6 +248,25 @@ public final class MultiUserDynamicAppFunctionRegistry {
                 return;
             }
             Log.d(TAG, message + String.join(", ", identifiers));
+        }
+    }
+
+    /**
+     * Dumps the state of the registry.
+     */
+    public void dump(@NonNull IndentingPrintWriter pw) {
+        synchronized (mCrossUserLock) {
+            pw.println("MultiUserDynamicAppFunctionRegistry:");
+            pw.increaseIndent();
+            for (int i = 0; i < mPerUserRegistrations.size(); i++) {
+                int userId = mPerUserRegistrations.keyAt(i);
+                DynamicAppFunctionRegistry registry = mPerUserRegistrations.valueAt(i);
+                pw.println("User " + userId + ":");
+                pw.increaseIndent();
+                registry.dump(pw);
+                pw.decreaseIndent();
+            }
+            pw.decreaseIndent();
         }
     }
 }

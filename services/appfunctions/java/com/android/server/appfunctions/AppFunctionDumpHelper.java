@@ -38,6 +38,7 @@ import android.content.pm.UserInfo;
 import android.os.UserManager;
 import android.util.ArrayMap;
 import android.util.IndentingPrintWriter;
+import com.android.server.appfunctions.dynamic.MultiUserDynamicAppFunctionRegistry;
 
 import java.io.PrintWriter;
 import java.lang.reflect.Array;
@@ -59,14 +60,12 @@ public final class AppFunctionDumpHelper {
     @RequiresPermission(
             anyOf = {Manifest.permission.CREATE_USERS, Manifest.permission.MANAGE_USERS})
     public static void dumpAppFunctionsState(
-            @NonNull Context context, @NonNull PrintWriter w, @NonNull String[] args) {
+            @NonNull Context context, @NonNull IndentingPrintWriter pw, @NonNull String[] args) {
         UserManager userManager = context.getSystemService(UserManager.class);
         if (userManager == null) {
-            w.println("Couldn't retrieve UserManager.");
+            pw.println("Couldn't retrieve UserManager.");
             return;
         }
-
-        IndentingPrintWriter pw = new IndentingPrintWriter(w);
 
         List<UserInfo> userInfos = userManager.getAliveUsers();
         for (UserInfo userInfo : userInfos) {
@@ -82,7 +81,6 @@ public final class AppFunctionDumpHelper {
                     isVerboseMode(args));
             pw.decreaseIndent();
         }
-        pw.println("Dumped all app functions for unlocked users.");
     }
 
     private static boolean isVerboseMode(String[] args) {
@@ -166,7 +164,8 @@ public final class AppFunctionDumpHelper {
                 } else {
                     pw.println(result.getGenericDocument().getSchemaType() + ": ");
                     pw.increaseIndent();
-                    writeGenericDocumentProperties(pw, result.getGenericDocument());
+                    writeGenericDocumentProperties(
+                            pw, result.getGenericDocument(), /* hasNext= */ false);
                     pw.decreaseIndent();
                 }
             }
@@ -214,14 +213,17 @@ public final class AppFunctionDumpHelper {
 
         pw.println("Static Metadata:");
         pw.increaseIndent();
-        writeGenericDocumentProperties(pw, joinedSearchResult.getGenericDocument());
+        writeGenericDocumentProperties(
+                pw, joinedSearchResult.getGenericDocument(), /* hasNext= */ false);
         pw.decreaseIndent();
 
         pw.println("Runtime Metadata:");
         pw.increaseIndent();
         if (!joinedSearchResult.getJoinedResults().isEmpty()) {
             writeGenericDocumentProperties(
-                    pw, joinedSearchResult.getJoinedResults().getFirst().getGenericDocument());
+                    pw,
+                    joinedSearchResult.getJoinedResults().getFirst().getGenericDocument(),
+                    /* hasNext= */ false);
         } else {
             pw.println("No runtime metadata found.");
         }
@@ -231,25 +233,26 @@ public final class AppFunctionDumpHelper {
     }
 
     private static void writeGenericDocumentProperties(
-            IndentingPrintWriter pw, GenericDocument genericDocument) {
+            IndentingPrintWriter pw, GenericDocument genericDocument, boolean hasNext) {
         Set<String> propertyNames = genericDocument.getPropertyNames();
         pw.println("{");
         pw.increaseIndent();
         for (String propertyName : propertyNames) {
             Object propertyValue = genericDocument.getProperty(propertyName);
-            pw.print("\"" + propertyName + "\"" + ": [");
 
             if (propertyValue instanceof GenericDocument[]) {
                 GenericDocument[] documentValues = (GenericDocument[]) propertyValue;
+                pw.println("\"" + propertyName + "\"" + ": [");
+                pw.increaseIndent();
                 for (int i = 0; i < documentValues.length; i++) {
                     GenericDocument documentValue = documentValues[i];
-                    writeGenericDocumentProperties(pw, documentValue);
-                    if (i != documentValues.length - 1) {
-                        pw.print(", ");
-                    }
-                    pw.println();
+                    writeGenericDocumentProperties(
+                            pw, documentValue, /* hasNext= */ i != documentValues.length - 1);
                 }
+                pw.decreaseIndent();
+                pw.println("]");
             } else {
+                pw.print("\"" + propertyName + "\"" + ": [");
                 int propertyArrLength = Array.getLength(propertyValue);
                 for (int i = 0; i < propertyArrLength; i++) {
                     Object propertyElement = Array.get(propertyValue, i);
@@ -264,10 +267,14 @@ public final class AppFunctionDumpHelper {
                         pw.print(", ");
                     }
                 }
+                pw.println("]");
             }
-            pw.println("]");
         }
         pw.decreaseIndent();
-        pw.println("}");
+        if (hasNext) {
+            pw.println("},");
+        } else {
+            pw.println("}");
+        }
     }
 }
