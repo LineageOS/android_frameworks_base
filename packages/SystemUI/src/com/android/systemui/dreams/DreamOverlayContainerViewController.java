@@ -16,7 +16,7 @@
 
 package com.android.systemui.dreams;
 
-import static android.service.dreams.Flags.dreamHandlesBeingObscured;
+
 
 import static com.android.keyguard.BouncerPanelExpansionCalculator.aboutToShowBouncerProgress;
 import static com.android.keyguard.BouncerPanelExpansionCalculator.getDreamAlphaScaledExpansion;
@@ -291,7 +291,7 @@ public class DreamOverlayContainerViewController extends
         mView.getRootSurfaceControl().setTouchableRegion(touchableRegion);
         touchableRegion.recycle();
 
-        if (dreamHandlesBeingObscured() && !DreamOcclusionRefactor.isEnabled()) {
+        if (!DreamOcclusionRefactor.isEnabled()) {
             mFlowHandle = collectFlow(
                     mView,
                     FlowKt.distinctUntilChanged(combineFlows(

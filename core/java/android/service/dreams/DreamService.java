@@ -18,7 +18,7 @@ package android.service.dreams;
 
 import static android.service.dreams.Flags.FLAG_USER_SELECTABLE_METADATA;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
-import static android.service.dreams.Flags.dreamHandlesBeingObscured;
+
 import static android.service.dreams.Flags.dreamHandlesConfirmKeys;
 import static android.service.dreams.Flags.userSelectableMetadata;
 
@@ -1896,9 +1896,7 @@ public class DreamService extends Service implements Window.Callback {
         public void comeToFront() {
             final long token = Binder.clearCallingIdentity();
             try {
-                if (!dreamHandlesBeingObscured()) {
-                    return;
-                }
+
                 post(DreamService::comeToFront);
             } finally {
                 Binder.restoreCallingIdentity(token);

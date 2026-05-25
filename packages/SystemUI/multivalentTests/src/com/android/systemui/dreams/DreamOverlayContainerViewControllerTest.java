@@ -357,11 +357,9 @@ public class DreamOverlayContainerViewControllerTest extends SysuiTestCase {
         verify(mBouncerlessScrimController).removeCallback(any());
     }
 
-    @EnableFlags(android.service.dreams.Flags.FLAG_DREAM_HANDLES_BEING_OBSCURED)
     @Test
-    public void testOnViewAttachedSucceedsWhenDreamHandlesBeingObscuredFlagEnabled() {
-        // This test will catch failures in presubmit when the dream_handles_being_obscured flag is
-        // enabled.
+    public void testOnViewAttachedSucceedsWhenDreamHandlesBeingObscured() {
+        // This test will catch failures in presubmit when the dream handles being obscured.
         mController.onViewAttached();
     }
 

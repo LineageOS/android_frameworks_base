@@ -288,7 +288,6 @@ public class DreamServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DREAM_HANDLES_BEING_OBSCURED)
     public void testComeToFront() throws Exception {
         TestDreamEnvironment environment = new TestDreamEnvironment.Builder(mTestableLooper)
                 .setDreamOverlayPresent(true)
@@ -305,7 +304,6 @@ public class DreamServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DREAM_HANDLES_BEING_OBSCURED)
     public void testComeToFront_noOverlay() throws Exception {
         // Dream environment with no overlay present
         TestDreamEnvironment environment = new TestDreamEnvironment.Builder(mTestableLooper)

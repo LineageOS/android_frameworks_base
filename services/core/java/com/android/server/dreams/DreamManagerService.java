@@ -21,7 +21,6 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
 import static android.service.dreams.Flags.allowDreamWithChargeLimit;
-import static android.service.dreams.Flags.dreamHandlesBeingObscured;
 import static android.service.dreams.Flags.dreamsSwitcher;
 import static android.service.dreams.Flags.dreamsV2;
 import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_PLAYLIST_CHANGED;
@@ -782,9 +781,7 @@ public final class DreamManagerService extends SystemService {
     }
 
     private boolean dreamIsFrontmost() {
-        // Dreams were always considered frontmost before they began tracking whether they are
-        // obscured.
-        return !dreamHandlesBeingObscured() || mController.dreamIsFrontmost();
+        return mController.dreamIsFrontmost();
     }
 
     protected void requestStartDreamFromShell() {
@@ -1764,9 +1761,6 @@ public final class DreamManagerService extends SystemService {
 
         @Override
         public void setDreamIsObscured(boolean isObscured) {
-            if (!dreamHandlesBeingObscured()) {
-                return;
-            }
 
             checkPermission(android.Manifest.permission.WRITE_DREAM_STATE);
 
