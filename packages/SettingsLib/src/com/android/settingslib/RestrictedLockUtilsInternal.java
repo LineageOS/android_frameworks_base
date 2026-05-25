@@ -1101,7 +1101,7 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
      * Check if there are restrictions on an application from being a Credential Manager provider.
      *
      * @return EnforcedAdmin Object containing the enforced admin component and admin user details,
-     * or {@code null} if the setting is not managed.
+     *     or {@code null} if the setting is not managed.
      */
     public static @Nullable EnforcedAdmin checkIfApplicationCanBeCredentialManagerProvider(
             @NonNull Context context, @NonNull String packageName) {
@@ -1112,19 +1112,28 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
             return null;
         }
 
-        EnforcedAdmin admin = RestrictedLockUtilsInternal.getDeviceOwner(context);
+        // 1. Check if the current user has a Profile Owner (Handles DO, BYOD, COPE, and MUM UC)
+        EnforcedAdmin admin =
+                RestrictedLockUtils.getProfileOrDeviceOwner(
+                        context, UserHandle.of(context.getUserId()));
         if (admin != null) {
             return admin;
         }
+
+        // 2. If running on the parent profile, check if the managed profile is enforcing it
         int profileId = getManagedProfileId(context, context.getUserId());
-        return RestrictedLockUtils.getProfileOrDeviceOwner(context, UserHandle.of(profileId));
+        if (profileId != UserHandle.USER_NULL) {
+            return RestrictedLockUtils.getProfileOrDeviceOwner(context, UserHandle.of(profileId));
+        }
+
+        return null;
     }
 
     /**
      * Check if there are restrictions on an application from being a Credential Manager provider.
      *
-     * @return PolicyEnforcementInfo Object containing the enforced admin component and admin
-     * user details or {@code null} if the setting is not managed.
+     * @return PolicyEnforcementInfo Object containing the enforced admin component and admin user
+     *     details or {@code null} if the setting is not managed.
      */
     public static @NonNull PolicyEnforcementInfo checkIfApplicationCanBeCredentialManagerProvider(
             @NonNull Context context, @NonNull String packageName, int userId) {
@@ -1137,6 +1146,14 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
         }
 
         EnforcingAdmin admin = getProfileOrDeviceOwnerAdmin(context, UserHandle.of(userId));
+        if (admin != null) {
+            return new PolicyEnforcementInfo(List.of(admin));
+        }
+
+        int profileId = getManagedProfileId(context, userId);
+        if (profileId != UserHandle.USER_NULL) {
+            admin = getProfileOrDeviceOwnerAdmin(context, UserHandle.of(profileId));
+        }
         if (admin == null) {
             return new PolicyEnforcementInfo(Collections.emptyList());
         }
