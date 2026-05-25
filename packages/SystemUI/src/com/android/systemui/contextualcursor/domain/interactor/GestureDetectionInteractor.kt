@@ -425,6 +425,12 @@ constructor(
         // Additionally, we may choose to require a higher sample count as an optimization.
         if (positions.size < max(2, MIN_SAMPLE_COUNT_IN_WINDOW)) return false
 
+        // Compute and score the Speed feature as pass / fail.
+        // Check this feature first as it's the cheapest and can be used as an early gate.
+        val diffSpeed = computeFeaturePeakSpeed(positions, parameters.minPeakSpeedDipms)
+        val conditionSpeed = diffSpeed >= 0
+        if (!conditionSpeed) return false
+
         // Use the pixels to DIP conversion ratio for the current display.
         val ratioPxToDp = getPxDipRatioForDisplay(positions.last().pos.displayId)
 
@@ -434,21 +440,29 @@ constructor(
         val conditionPath = diffPath >= 0
         if (!conditionPath) return false
 
-        // Compute and score the Speed feature as pass / fail.
-        val diffSpeed = computeFeaturePeakSpeed(positions, parameters.minPeakSpeedDipms)
-        val conditionSpeed = diffSpeed >= 0
-        if (!conditionSpeed) return false
-
         // Compute and score the Turn feature as pass / fail.
         val diffTurn = computeFeatureSharpTurns(positions, parameters.minTurnCount, null)
         val conditionTurn = diffTurn >= 0
         if (!conditionTurn) return false
 
+        // If (and ONLY IF) the flag for logging feedback is enabled AND an event was detected,
+        // then we log the cursor positions in this window to the system log for feedback
+        // collection. The feedback flag is set to false by default, and we will only enable it
+        // for specific cases.
+        if (getLoggingForFeedbackParameter()) {
+            val logString =
+                positions.joinToString(separator = " ") {
+                    "(${it.pos.x},${it.pos.y},${it.timestamp})"
+                }
+            Log.i(TAG, "Window Positions on Trigger: $logString")
+        }
         return true
     }
 
     // TODO: b/511877695 - Read the current sensitivity setting value.
     fun currentLevelV2Parameters() = repository.parameters.v2.level2
+
+    fun getLoggingForFeedbackParameter() = repository.parameters.loggingForFeedback
 
     data class TimedPosition(
         // Cursor position with timestamp for when we queried the position from the repository.
@@ -482,8 +496,6 @@ constructor(
 
     // TODO b/484184229 - Create flags for trigger parameters.
     companion object {
-        private const val MIN_SAMPLE_COUNT_IN_WINDOW = 3
-
         // Cooldown between the last positive trigger event and next detection cycle.
         const val COOLDOWN_MS = 1000L
 
@@ -499,6 +511,13 @@ constructor(
         // Maximum length of the diagonal of the bounding box around a cursor path.
         // It can be used to optionally penalize large cursor paths.
         private const val MAX_BOUNDING_BOX_DIAG_DIP = 350
+
+        // Minimum number of samples in the window before detection is run.
+        private const val MIN_SAMPLE_COUNT_IN_WINDOW = 3
+
+        // Minimum speed when turning to be considered a sharp turn.
+        // Set this to be very low as we want to accept slow turns but not complete stops.
+        private const val MIN_TURN_SPEED_DIP_MS = 0.005f
 
         // A multiplicative factor to control how severely to penalize large cursor paths.
         private const val BOUNDING_BOX_PENALTY = 4.0f
