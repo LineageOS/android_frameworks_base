@@ -29,6 +29,7 @@ import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.dreams.DreamLogger
 import com.android.systemui.dreams.data.repository.DreamRepository
 import com.android.systemui.dreams.shared.model.OcclusionReason
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.dagger.DreamLog
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
@@ -70,6 +71,7 @@ constructor(
     private val sceneInteractor: LegacySceneInteractor,
     private val broadcastSender: BroadcastSender,
     promptCredentialInteractor: PromptCredentialInteractor,
+    private val keyguardInteractor: KeyguardInteractor,
     @param:UiBackground private val bgDispatcher: CoroutineDispatcher,
     @DreamLog logBuffer: LogBuffer,
     @param:Application private val applicationScope: CoroutineScope,
@@ -96,16 +98,23 @@ constructor(
      */
     val occlusionReasons: StateFlow<Set<OcclusionReason>> = dreamRepository.occlusionReasons
 
+    private val nonDreamSceneShowing: Flow<Boolean> =
+        combine(keyguardInteractor.isDreaming, sceneInteractor.currentScene) {
+            isDreaming,
+            currentScene ->
+            isDreaming && currentScene != Scenes.Dream
+        }
+
     private val occlusionReasonsFlow: Flow<Set<OcclusionReason>> =
         combine(
-                sceneInteractor.currentScene,
+                nonDreamSceneShowing,
                 sceneInteractor.currentOverlays,
                 alternateBouncerInteractor.isVisible,
                 promptCredentialInteractor.isShowing,
                 _dreamSwitcherDialogShowing,
-            ) { currentScene, currentOverlays, altBouncer, biometricPrompt, dialog ->
+            ) { isNonDreamSceneShowing, currentOverlays, altBouncer, biometricPrompt, dialog ->
                 setOfNotNull(
-                    OcclusionReason.NON_DREAM_SCENE.takeIf { currentScene != Scenes.Dream },
+                    OcclusionReason.NON_DREAM_SCENE.takeIf { isNonDreamSceneShowing },
                     OcclusionReason.OVERLAY_OVER_DREAM.takeIf { currentOverlays.isNotEmpty() },
                     OcclusionReason.ALTERNATE_BOUNCER.takeIf { altBouncer },
                     OcclusionReason.BIOMETRIC_PROMPT.takeIf { biometricPrompt },

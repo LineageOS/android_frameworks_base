@@ -20,6 +20,7 @@ import com.android.systemui.biometrics.domain.interactor.promptCredentialInterac
 import com.android.systemui.bouncer.domain.interactor.alternateBouncerInteractor
 import com.android.systemui.broadcast.broadcastSender
 import com.android.systemui.dreams.data.repository.dreamRepository
+import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.testDispatcher
@@ -36,6 +37,7 @@ val Kosmos.dreamOcclusionInteractor: DreamOcclusionInteractor by
             dreamRepository = dreamRepository,
             sceneInteractor = sceneInteractor,
             broadcastSender = broadcastSender,
+            keyguardInteractor = keyguardInteractor,
             applicationScope = applicationCoroutineScope,
             bgDispatcher = testDispatcher,
             logBuffer = logcatLogBuffer(),
