@@ -2737,6 +2737,7 @@ class DesktopTasksController(
         } else {
             moveTaskToFront(task, remoteTransition, unminimizeReason)
         }
+
     }
 
     /**
