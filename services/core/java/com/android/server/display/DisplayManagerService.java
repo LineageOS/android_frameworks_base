@@ -1254,12 +1254,6 @@ public final class DisplayManagerService extends SystemService {
                 if (procs == null) {
                     return;
                 }
-                for (int i = 0; i < procs.size(); i++) {
-                    CallbackRecord cb = procs.valueAt(i);
-                    if (cb != null) {
-                        cb.setImportance(importance);
-                    }
-                }
                 if (cached) {
                     setCachedLocked(procs);
                 } else {
@@ -4981,7 +4975,6 @@ public final class DisplayManagerService extends SystemService {
 
         // Process states: a process is ready to receive events if it is neither cached nor
         // frozen.
-        private volatile int mImportance = ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED;
         @GuardedBy("mCallback")
         private boolean mCached;
         @GuardedBy("mCallback")
@@ -4998,11 +4991,6 @@ public final class DisplayManagerService extends SystemService {
             mCached = false;
             mFrozen = false;
             mAlive = true;
-            if (mActivityManagerInternal != null) {
-                int procState = mActivityManagerInternal.getUidProcessState(uid);
-                mImportance =
-                        ActivityManager.RunningAppProcessInfo.procStateToImportance(procState);
-            }
 
             try {
                 callback.asBinder().addFrozenStateChangeCallback(this);
@@ -5021,27 +5009,16 @@ public final class DisplayManagerService extends SystemService {
             mPackageName = packageNames == null ? null : packageNames[0];
         }
 
-        @VisibleForTesting
-        void setImportance(int importance) {
-            mImportance = importance;
-        }
-
         public boolean shouldReceiveRefreshRateWithChangeUpdate(int eventMask) {
             if (mFlags.isRefreshRateEventForForegroundAppsEnabled()
-                    && (eventMask & DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED) != 0) {
-                if (Flags.deferRefreshRateEventsForSleepingApps()) {
-                    return mImportance <= mMaxImportanceForRRCallbacks
-                            || mUid <= Process.SYSTEM_UID;
-                } else {
-                    if (mActivityManagerInternal != null) {
-                        int procState = mActivityManagerInternal.getUidProcessState(mUid);
-                        int importance = ActivityManager.RunningAppProcessInfo
-                                .procStateToImportance(procState);
-                        return importance <= mMaxImportanceForRRCallbacks
-                                || mUid <= Process.SYSTEM_UID;
-                    }
-                }
+                    && (eventMask & DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED) != 0
+                    && mActivityManagerInternal != null) {
+                int procState = mActivityManagerInternal.getUidProcessState(mUid);
+                int importance = ActivityManager.RunningAppProcessInfo
+                        .procStateToImportance(procState);
+                return importance <= mMaxImportanceForRRCallbacks || mUid <= Process.SYSTEM_UID;
             }
+
             return true;
         }
 
@@ -5226,39 +5203,22 @@ public final class DisplayManagerService extends SystemService {
                 }
             }
 
-            int rrEvent = eventMask & DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED;
-
-            // We want to keep the refresh rate event in the pending events list if the app is not
-            // in the foreground
-            if (rrEvent != 0 && !shouldReceiveRefreshRateWithChangeUpdate(rrEvent)) {
-                if (Flags.deferRefreshRateEventsForSleepingApps()) {
-                    // Defer the refresh rate event
-                    synchronized (mCallback) {
-                        addDisplayEvents(displayId, rrEvent);
-                    }
-                    // Remove it from the mask to transmit now
-                    eventMask &= ~DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED;
-
-                    if (extraLogging(mPackageName)) {
-                        Slog.i(TAG,
-                                "Deferring refresh rate event because the pid is not in "
-                                        + "the foreground. uid " + mUid + " pid " + mPid);
-                    }
-                } else {
-                    // Remove it from the mask to transmit now (discard)
-                    eventMask &= ~DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED;
-                    if (extraLogging(mPackageName)) {
-                        Slog.i(TAG,
-                                "Not sending refresh rate event because the pid is not in "
-                                        + "the foreground. New eventMask " + eventMask
-                                        + ", mInternalEventFlagsMask:" + mInternalEventFlagsMask
-                                        + " uid " + mUid + " pid " + mPid);
-                    }
+            if (!shouldReceiveRefreshRateWithChangeUpdate(eventMask)) {
+                // The client is not visible to the user and is not a system service, so do nothing.
+                // Remove the DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED from the
+                // mask
+                eventMask = eventMask
+                        & ~DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED;
+                if (extraLogging(mPackageName)) {
+                    Slog.i(TAG,
+                            "Not sending refresh rate event because the pid is not in "
+                                    + "the foreground. New eventMask " + eventMask
+                                    + ", mInternalEventFlagsMask:" + mInternalEventFlagsMask
+                                    + " uid " + mUid + " pid " + mPid);
                 }
-            }
-
-            if (eventMask == 0) {
-                return 0;
+                if (eventMask == 0) {
+                    return 0;
+                }
             }
 
             try {
@@ -5539,53 +5499,9 @@ public final class DisplayManagerService extends SystemService {
                 }
 
                 if (mPendingDisplayEvents != null && !mPendingDisplayEvents.isEmpty()) {
-                    if (Flags.deferRefreshRateEventsForSleepingApps()) {
-                        ArrayList<Event> toTransmit = new ArrayList<>();
-                        for (int i = 0; i < mPendingDisplayEvents.size(); i++) {
-                            Event event = mPendingDisplayEvents.get(i);
-                            if (event instanceof PendingDisplayEvent displayEvent) {
-                                int eventMask = displayEvent.eventMask;
-                                int rrEvent = eventMask & DisplayManagerGlobal
-                                        .EVENT_DISPLAY_REFRESH_RATE_CHANGED;
-                                int otherEvents = eventMask & ~DisplayManagerGlobal
-                                        .EVENT_DISPLAY_REFRESH_RATE_CHANGED;
-
-                                int eventsToTransmit = otherEvents;
-                                if (rrEvent != 0
-                                        && shouldReceiveRefreshRateWithChangeUpdate(rrEvent)) {
-                                    eventsToTransmit |= rrEvent;
-                                }
-
-                                if (eventsToTransmit != 0) {
-                                    toTransmit.add(new PendingDisplayEvent(displayEvent.displayId,
-                                            eventsToTransmit));
-                                    // Update the event in the queue to remove what we are
-                                    // transmitting
-                                    int remaining = eventMask & ~eventsToTransmit;
-                                    if (remaining == 0) {
-                                        mPendingDisplayEvents.remove(i);
-                                        i--; // Adjust index after remove
-                                    } else {
-                                        mPendingDisplayEvents.set(i,
-                                                new PendingDisplayEvent(displayEvent.displayId,
-                                                        remaining));
-                                    }
-                                }
-                            } else {
-                                // Snapshot is always dispatchable
-                                toTransmit.add(event);
-                                mPendingDisplayEvents.remove(i);
-                                i--;
-                            }
-                        }
-                        if (!toTransmit.isEmpty()) {
-                            pendingDisplayEvents = toTransmit.toArray(new Event[0]);
-                        }
-                    } else {
-                        pendingDisplayEvents = new Event[mPendingDisplayEvents.size()];
-                        pendingDisplayEvents = mPendingDisplayEvents.toArray(pendingDisplayEvents);
-                        mPendingDisplayEvents.clear();
-                    }
+                    pendingDisplayEvents = new Event[mPendingDisplayEvents.size()];
+                    pendingDisplayEvents = mPendingDisplayEvents.toArray(pendingDisplayEvents);
+                    mPendingDisplayEvents.clear();
                 }
 
                 pendingTopology = mPendingTopology;
@@ -5602,8 +5518,8 @@ public final class DisplayManagerService extends SystemService {
                                         + displayEvent.displayId + "/"
                                         + eventMask + " to " + mUid + "/" + mPid);
                             }
-                            if (!Flags.deferRefreshRateEventsForSleepingApps()
-                                    && !shouldReceiveRefreshRateWithChangeUpdate(eventMask)) {
+
+                            if (!shouldReceiveRefreshRateWithChangeUpdate(eventMask)) {
                                 // Remove the DisplayManagerGlobal
                                 // .EVENT_DISPLAY_REFRESH_RATE_CHANGED from the mask
                                 eventMask = eventMask
