@@ -73,11 +73,6 @@ public class DisplayManagerFlags {
             DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT::isTrue
     );
 
-    private final FlagState mSubscribeGranularDisplayEvents = new FlagState(
-            Flags.FLAG_SUBSCRIBE_GRANULAR_DISPLAY_EVENTS,
-            Flags::subscribeGranularDisplayEvents
-    );
-
     private final FlagState mFramerateOverrideTriggersRrCallbacks = new FlagState(
             Flags.FLAG_FRAMERATE_OVERRIDE_TRIGGERS_RR_CALLBACKS,
             Flags::framerateOverrideTriggersRrCallbacks
@@ -147,13 +142,6 @@ public class DisplayManagerFlags {
     }
 
     /**
-     * @return {@code true} if the flag for subscribing to granular display events is enabled
-     */
-    public boolean isSubscribeGranularDisplayEventsEnabled() {
-        return mSubscribeGranularDisplayEvents.isEnabled();
-    }
-
-    /**
      * @return {@code true} if the flag triggering refresh rate callbacks when framerate is
      * overridden is enabled
      */
@@ -215,7 +203,6 @@ public class DisplayManagerFlags {
         pw.println(" " + mSensorBasedBrightnessThrottling);
         pw.println(" " + mBlockAutobrightnessChangesOnStylusUsage);
         pw.println(" " + mGetSupportedRefreshRatesFlagState);
-        pw.println(" " + mSubscribeGranularDisplayEvents);
         pw.println(" " + mEnableDisplayContentModeManagementFlagState);
         pw.println(" " + mFramerateOverrideTriggersRrCallbacks);
         pw.println(" " + mRefreshRateEventForForegroundApps);
