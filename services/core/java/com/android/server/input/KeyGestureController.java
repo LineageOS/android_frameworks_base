@@ -30,6 +30,7 @@ import static android.view.WindowManagerPolicyConstants.FLAG_INTERACTIVE;
 
 import static com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints;
 import static com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut;
+import static com.android.hardware.input.Flags.enablePoemInputCustomization;
 import static com.android.hardware.input.Flags.enableNew26q2Keycodes;
 import static com.android.hardware.input.Flags.enableNew26q3Keycodes;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
@@ -62,6 +63,7 @@ import android.hardware.input.InputGestureData;
 import android.hardware.input.InputManager;
 import android.hardware.input.KeyGestureEvent;
 import android.hardware.input.SystemAction;
+import android.media.AudioManager;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -110,6 +112,7 @@ import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -225,6 +228,7 @@ final class KeyGestureController {
     final AccessibilityShortcutController mAccessibilityShortcutController;
     private final InputGestureManager mInputGestureManager;
     private final DisplayManager mDisplayManager;
+    private final AudioManager mAudioManager;
     @GuardedBy("mInputDataStore")
     private final InputDataStore mInputDataStore;
     private static final Object mUserLock = new Object();
@@ -291,6 +295,7 @@ final class KeyGestureController {
         mAccessibilityShortcutController = injector.getAccessibilityShortcutController(mContext,
                 mHandler);
         mDisplayManager = Objects.requireNonNull(mContext.getSystemService(DisplayManager.class));
+        mAudioManager = Objects.requireNonNull(mContext.getSystemService(AudioManager.class));
         mInputDataStore = inputDataStore;
         mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
         initBehaviors();
@@ -536,12 +541,20 @@ final class KeyGestureController {
     @SuppressLint("MissingPermission")
     private void initKeyGestures() {
         InputManager im = Objects.requireNonNull(mContext.getSystemService(InputManager.class));
-        im.registerKeyGestureEventHandler(
-                List.of(KeyGestureEvent.KEY_GESTURE_TYPE_ACCESSIBILITY_SHORTCUT_CHORD,
-                        KeyGestureEvent.KEY_GESTURE_TYPE_ACCESSIBILITY_SHORTCUT,
-                        KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_SCREENSHOT,
-                        KeyGestureEvent.KEY_GESTURE_TYPE_SCREENSHOT_CHORD),
-                new LocalKeyGestureEventHandler());
+        List<Integer> gesturesToRegister = new ArrayList<>(List.of(
+                KeyGestureEvent.KEY_GESTURE_TYPE_ACCESSIBILITY_SHORTCUT_CHORD,
+                KeyGestureEvent.KEY_GESTURE_TYPE_ACCESSIBILITY_SHORTCUT,
+                KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_SCREENSHOT,
+                KeyGestureEvent.KEY_GESTURE_TYPE_SCREENSHOT_CHORD
+        ));
+
+        if (enablePoemInputCustomization()) {
+            gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_UP);
+            gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_DOWN);
+            gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_MUTE);
+        }
+
+        im.registerKeyGestureEventHandler(gesturesToRegister, new LocalKeyGestureEventHandler());
     }
 
     public boolean interceptKeyBeforeQueueing(KeyEvent event, @PolicyFlag int policyFlags) {
@@ -1430,10 +1443,18 @@ final class KeyGestureController {
             }
             case SystemAction.SYSTEM_ACTION_TYPE_LOCK ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_LOCK_SCREEN, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PLAY_PAUSE,
-                 SystemAction.SYSTEM_ACTION_TYPE_MEDIA_NEXT,
-                 SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PREVIOUS ->
-                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_MEDIA_KEY, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PLAY_PAUSE -> {
+                // Call dispatch directly till we address unification in b/516641593.
+                dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+            }
+            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_NEXT -> {
+                // Call dispatch directly till we address unification in b/516641593.
+                dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT);
+            }
+            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PREVIOUS -> {
+                // Call dispatch directly till we address unification in b/516641593.
+                dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+            }
             case SystemAction.SYSTEM_ACTION_TYPE_PRINT_SCREEN ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_SCREENSHOT, displayId);
             case SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE -> invokeGesture(
@@ -2049,6 +2070,26 @@ final class KeyGestureController {
         }
     }
 
+    // TODO(b/516641593): Unify this with PhoneWindowManager's handling of media keys.
+    private void dispatchMediaKey(int keycode) {
+        long now = SystemClock.uptimeMillis();
+
+        KeyEvent downEvent = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keycode,
+                /* repeatCount= */ 0, /* metaState= */ 0,
+                KeyCharacterMap.VIRTUAL_KEYBOARD, /* scancode= */ 0,
+                KeyEvent.FLAG_FROM_SYSTEM | KeyEvent.FLAG_VIRTUAL_HARD_KEY,
+                InputDevice.SOURCE_KEYBOARD);
+
+        KeyEvent upEvent = new KeyEvent(now, now, KeyEvent.ACTION_UP, keycode,
+                /* repeatCount= */ 0, /* metaState= */ 0,
+                KeyCharacterMap.VIRTUAL_KEYBOARD, /* scancode= */ 0,
+                KeyEvent.FLAG_FROM_SYSTEM | KeyEvent.FLAG_VIRTUAL_HARD_KEY,
+                InputDevice.SOURCE_KEYBOARD);
+
+        mAudioManager.dispatchMediaKeyEvent(downEvent);
+        mAudioManager.dispatchMediaKeyEvent(upEvent);
+    }
+
     private class LocalKeyGestureEventHandler implements InputManager.KeyGestureEventHandler {
 
         @Override
@@ -2085,6 +2126,28 @@ final class KeyGestureController {
                                         SCREENSHOT_KEY_CHORD,
                                         event.getDisplayId()),
                                 getScreenshotChordLongPressDelay());
+                    }
+                    break;
+                // The following volume gesture types are used for peripheral customization.
+                // Regular volume key presses are handled in PhoneWindowManager.
+                // TODO(b/516641593): Unify volume key behavior with PhoneWindowManager's
+                // handling of volume keys.
+                case KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_UP:
+                    if (enablePoemInputCustomization() && complete) {
+                        mAudioManager.adjustSuggestedStreamVolume(AudioManager.ADJUST_RAISE,
+                                AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
+                    }
+                    break;
+                case KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_DOWN:
+                    if (enablePoemInputCustomization() && complete) {
+                        mAudioManager.adjustSuggestedStreamVolume(AudioManager.ADJUST_LOWER,
+                                AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
+                    }
+                    break;
+                case KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_MUTE:
+                    if (enablePoemInputCustomization() && complete) {
+                        mAudioManager.adjustSuggestedStreamVolume(AudioManager.ADJUST_TOGGLE_MUTE,
+                                AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
                     }
                     break;
                 default:
