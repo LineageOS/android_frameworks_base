@@ -39,4 +39,7 @@ enum SystemActionType {
     VOLUME_DOWN = 15,
     VOLUME_MUTE = 16,
     VOLUME_UP = 17,
+    DO_NOTHING = 18,
+    CLOSE_WINDOW = 19,
+    PARTIAL_SCREENSHOT = 20,
 }

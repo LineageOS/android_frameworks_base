@@ -17,6 +17,7 @@
 package android.hardware.input;
 
 import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
+import static com.android.internal.util.Preconditions.checkArgument;
 
 import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
@@ -162,6 +163,30 @@ public final class SystemAction extends CustomizationAction {
     public static final int SYSTEM_ACTION_TYPE_VOLUME_UP = 17;
 
     /**
+     * System Action type: Do nothing.
+     * <p>
+     * Specifies that no action should occur when the peripheral input is triggered,
+     * effectively swallowing the default hardware behavior.
+     */
+    public static final int SYSTEM_ACTION_TYPE_DO_NOTHING = 18;
+
+    /**
+     * System Action type: Close window.
+     * <p>
+     * Specifies the action to close the actively focused window workspace when the
+     * peripheral input is triggered.
+     */
+    public static final int SYSTEM_ACTION_TYPE_CLOSE_WINDOW = 19;
+
+    /**
+     * System Action type: Partial Screenshot.
+     * <p>
+     * Specifies the action to activate the system region capture utility to take a partial
+     * screenshot when the peripheral input is triggered.
+     */
+    public static final int SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT = 20;
+
+    /**
      * @hide
      */
     @IntDef(prefix = "SYSTEM_ACTION_TYPE_", value = {
@@ -181,7 +206,10 @@ public final class SystemAction extends CustomizationAction {
             SYSTEM_ACTION_TYPE_SHOW_DESKTOP,
             SYSTEM_ACTION_TYPE_VOLUME_DOWN,
             SYSTEM_ACTION_TYPE_VOLUME_MUTE,
-            SYSTEM_ACTION_TYPE_VOLUME_UP
+            SYSTEM_ACTION_TYPE_VOLUME_UP,
+            SYSTEM_ACTION_TYPE_DO_NOTHING,
+            SYSTEM_ACTION_TYPE_CLOSE_WINDOW,
+            SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SystemActionType {
@@ -200,10 +228,9 @@ public final class SystemAction extends CustomizationAction {
      */
     public SystemAction(@SystemActionType int systemActionType) {
         // Manual validation because @SystemActionType is SOURCE-retained.
-        if (systemActionType < SYSTEM_ACTION_TYPE_BACK
-                || systemActionType > SYSTEM_ACTION_TYPE_VOLUME_UP) {
-            throw new IllegalArgumentException("Invalid SystemActionType: " + systemActionType);
-        }
+        checkArgument(systemActionType >= SYSTEM_ACTION_TYPE_BACK
+                && systemActionType <= SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT,
+                "Invalid SystemActionType: %s",  systemActionType);
 
         mAidlSystemAction = new AidlSystemAction();
         mAidlSystemAction.actionType = systemActionType;

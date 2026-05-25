@@ -1436,7 +1436,8 @@ final class KeyGestureController {
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_MEDIA_KEY, displayId);
             case SystemAction.SYSTEM_ACTION_TYPE_PRINT_SCREEN ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_SCREENSHOT, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE -> invokeGesture(
+            case SystemAction.SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT,
+                 SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE -> invokeGesture(
                     KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_PARTIAL_SCREENSHOT, displayId);
             case SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_HOME, displayId);
@@ -1446,9 +1447,12 @@ final class KeyGestureController {
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_MUTE, displayId);
             case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_UP, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_DO_NOTHING ->
+                Slog.d(TAG, "Consuming key event for DO_NOTHING action.");
             case SystemAction.SYSTEM_ACTION_TYPE_FORWARD,
                  SystemAction.SYSTEM_ACTION_TYPE_DICTATION,
-                 SystemAction.SYSTEM_ACTION_TYPE_EMOJI_MENU -> {
+                 SystemAction.SYSTEM_ACTION_TYPE_EMOJI_MENU,
+                 SystemAction.SYSTEM_ACTION_TYPE_CLOSE_WINDOW -> {
                 Slog.d(TAG, "System action type is currently unsupported: " + actionType);
                 // TODO(b/515326047): Implement unsupported system actions.
             }
