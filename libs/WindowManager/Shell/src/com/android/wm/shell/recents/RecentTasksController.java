@@ -367,6 +367,10 @@ public class RecentTasksController implements TaskStackListenerCallback,
     public void onTaskRemoved(RunningTaskInfo taskInfo) {
         // Remove any split pairs associated with this task
         removeSplitPair(taskInfo.taskId);
+
+        // Prune task focus time from cache
+        mFocusTransitionObserver.onTaskRemoved(taskInfo.taskId);
+
         notifyRunningTaskVanished(taskInfo);
         if (!enableShellTopTaskTracking()) {
             // Only notify recent tasks changed if we aren't already notifying the visible tasks

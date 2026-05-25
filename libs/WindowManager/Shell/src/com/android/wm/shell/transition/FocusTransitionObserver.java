@@ -301,6 +301,14 @@ public class FocusTransitionObserver {
                         isFocusedGlobally)));
     }
 
+    /**
+     * Removes the given task ID from the task focus times array so that the ID can be later
+     * reused.
+     */
+    public void onTaskRemoved(int taskId) {
+        mTaskFocusTimes.delete(taskId);
+    }
+
     private void notifyFocusedDisplayChanged() {
         notifyFocusedDisplayChangedToRemote();
         ProtoLog.v(
