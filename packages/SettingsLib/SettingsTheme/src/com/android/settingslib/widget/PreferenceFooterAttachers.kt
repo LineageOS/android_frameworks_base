@@ -1,3 +1,4 @@
+
 /*
  * Copyright (C) 2025 The Android Open Source Project
  *
@@ -15,9 +16,12 @@
  */
 package com.android.settingslib.widget
 
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.text.method.LinkMovementMethod
+import android.view.TouchDelegate
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.DrawableRes
@@ -79,6 +83,10 @@ fun bindFooter(holder: PreferenceViewHolder, data: FooterData?) {
         return // Views not found, do nothing.
     }
 
+    // Reset card root's touch delegate to null during binding to prevent recycling delegate leaks.
+    val cardRoot = holder.itemView
+    cardRoot.touchDelegate = null
+
     val hasImage = data?.image != null
     val hasText = data?.text != null && data.text.text.isNotEmpty()
 
@@ -116,7 +124,46 @@ fun bindFooter(holder: PreferenceViewHolder, data: FooterData?) {
         } else {
             textView.setPaddingRelative(0, textView.paddingTop, textView.paddingEnd, textView.paddingBottom)
         }
+
         textView.visibility = View.VISIBLE
+
+        // Expand touch target to 48dp dynamically using a TouchDelegate registered on the CARD ROOT (holder.itemView).
+        // Setting it on the card root view ensures that the 48dp target is completely unclipped by intermediate small
+        // parent containers (like the footer container which is only 20dp high visually), resolving all touch clipping.
+        cardRoot.post {
+            val rect = Rect()
+
+            // Convert coordinates from textView coordinates space to cardRoot coordinate space:
+            val childScreenPos = IntArray(2)
+            textView.getLocationOnScreen(childScreenPos)
+            val parentScreenPos = IntArray(2)
+            cardRoot.getLocationOnScreen(parentScreenPos)
+
+            val localTop = childScreenPos[1] - parentScreenPos[1]
+            val localLeft = childScreenPos[0] - parentScreenPos[0]
+
+            val density = cardRoot.resources.displayMetrics.density
+            val targetSizePx = (48 * density).toInt()
+
+            val currentHeightPx = textView.height
+            val currentWidthPx = textView.width
+
+            val textLayoutParams = textView.layoutParams as ViewGroup.MarginLayoutParams
+            val marginBottom = textLayoutParams.bottomMargin
+
+            // Align bottom of touch target exactly with visual card bottom:
+            val localBottom = localTop + currentHeightPx + marginBottom
+            val targetHeightPx = maxOf(targetSizePx, currentHeightPx + marginBottom)
+
+            rect.bottom = localBottom
+            rect.top = localBottom - targetHeightPx
+
+            val widthExpansion = maxOf(0, targetSizePx - currentWidthPx) / 2
+            rect.left = localLeft - widthExpansion
+            rect.right = localLeft + currentWidthPx + widthExpansion
+
+            cardRoot.touchDelegate = TouchDelegate(rect, textView)
+        }
     } else {
         textView.visibility = View.GONE
     }
