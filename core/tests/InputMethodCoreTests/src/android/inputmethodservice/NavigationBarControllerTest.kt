@@ -142,6 +142,37 @@ class NavigationBarControllerTest {
     }
 
     @Test
+    fun testOnSystemBarAppearanceChanged_overrideTintAnimation() {
+        runOnMainSync {
+            // 1. Initial appearance is 0. Change appearance to light navigation bars.
+            controller.onSystemBarAppearanceChanged(APPEARANCE_LIGHT_NAVIGATION_BARS)
+        }
+        clearInvocations(navigationBarView)
+
+        runOnMainSync {
+            // 2. Change appearance back to 0.
+            controller.onSystemBarAppearanceChanged(0)
+        }
+
+        // ... mTintAnimator is now running ...
+
+        runOnMainSync {
+            // 3. Change appearance to Light again. This should override the previous animation.
+            controller.onSystemBarAppearanceChanged(APPEARANCE_LIGHT_NAVIGATION_BARS)
+        }
+
+        // setDarkIntensity(1.0f) should be called twice, once when the animator starts in step 2,
+        // and once explicitly in step 3.
+        verify(navigationBarView, times(2)).setDarkIntensity(1.0f)
+
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        // If the animator from step 2 was NOT cancelled, it would eventually call
+        // setDarkIntensity(0.0f). Verify that 0.0f was NOT called after the last update.
+        verify(navigationBarView, times(0)).setDarkIntensity(0.0f)
+    }
+
+    @Test
     fun testOnNavButtonFlagsChanged_drawsImeNavBar() {
         val flags = IME_DRAWS_IME_NAV_BAR
         runOnMainSync {

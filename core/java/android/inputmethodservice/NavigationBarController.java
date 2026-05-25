@@ -537,6 +537,11 @@ public final class NavigationBarController implements Window.DecorCallback,
             return;
         }
 
+        // Cancels any running animation if a new one is gonna be started.
+        if (mTintAnimator != null) {
+            mTintAnimator.cancel();
+        }
+
         final float targetDarkIntensity = calculateTargetDarkIntensity(mAppearance,
                 mDrawLegacyNavigationBarBackground);
         if (prevAppearance == 0) {
@@ -545,9 +550,6 @@ public final class NavigationBarController implements Window.DecorCallback,
             return;
         }
 
-        if (mTintAnimator != null) {
-            mTintAnimator.cancel();
-        }
         mTintAnimator = ValueAnimator.ofFloat(mDarkIntensity, targetDarkIntensity);
         mTintAnimator.addUpdateListener(
                 animation -> setIconTintInternal((Float) animation.getAnimatedValue()));
