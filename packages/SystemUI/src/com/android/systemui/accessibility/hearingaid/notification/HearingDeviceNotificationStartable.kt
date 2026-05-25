@@ -74,7 +74,11 @@ constructor(
     @MainImmediate private val mainScope: CoroutineScope,
     @Application private val applicationScope: CoroutineScope,
     private val localBluetoothManager: LocalBluetoothManager?,
-) : CoreStartable, CachedBluetoothDevice.Callback, PresetController.PresetControlCallback {
+) :
+    CoreStartable,
+    CachedBluetoothDevice.Callback,
+    PresetController.PresetControlCallback,
+    AmbientVolumeController.AmbientVolumeControlCallback {
 
     private var targetDevice: CachedBluetoothDevice? = null
     private val trackedDevices = mutableSetOf<CachedBluetoothDevice>()
@@ -83,6 +87,7 @@ constructor(
     private var displayState: DisplayState = DisplayState.STATUS
     private var feedbackText: String? = null
     private var resetToStatusJob: Job? = null
+    private var ambientTargetDevice: TargetDevice = TargetDevice.LEFT
 
     enum class DisplayState {
         STATUS,
@@ -109,7 +114,7 @@ constructor(
                     }
             }
             if (ambientVolumeController == null) {
-                ambientVolumeController = AmbientVolumeController(manager.profileManager, null)
+                ambientVolumeController = AmbientVolumeController(manager.profileManager, this)
             }
         }
 
@@ -129,6 +134,9 @@ constructor(
                 addAction(ACTION_PRESET_NEXT)
                 addAction(ACTION_PRESET_NEXT_LEFT)
                 addAction(ACTION_PRESET_NEXT_RIGHT)
+                addAction(ACTION_AMBIENT_TOGGLE)
+                addAction(ACTION_AMBIENT_DOWN)
+                addAction(ACTION_AMBIENT_UP)
             }
         return broadcastDispatcher
             .broadcastFlow(intentFilter, UserHandle.ALL, Context.RECEIVER_NOT_EXPORTED) { intent, _
@@ -149,6 +157,15 @@ constructor(
                     }
                     ACTION_PRESET_NEXT_RIGHT -> {
                         handlePresetNext(TargetDevice.RIGHT)
+                    }
+                    ACTION_AMBIENT_TOGGLE -> {
+                        handleAmbientToggle()
+                    }
+                    ACTION_AMBIENT_DOWN -> {
+                        handleAmbientAdjust(-1)
+                    }
+                    ACTION_AMBIENT_UP -> {
+                        handleAmbientAdjust(1)
                     }
                 }
             }
@@ -188,18 +205,23 @@ constructor(
         val devicesToAdd = currentDevices - trackedDevices
         devicesToRemove.forEach { device ->
             device.unregisterCallback(this)
+            ambientVolumeController?.unregisterCallback(device.device)
             trackedDevices.remove(device)
             dismissController.removeDevice(device.address)
         }
         devicesToAdd.forEach { device ->
             device.registerCallback(mainExecutor, this)
+            ambientVolumeController?.registerCallback(mainExecutor, device.device)
             trackedDevices.add(device)
         }
     }
 
     private fun clearTrackedDevices() {
         targetDevice = null
-        trackedDevices.forEach { it.unregisterCallback(this) }
+        trackedDevices.forEach { device ->
+            device.unregisterCallback(this)
+            ambientVolumeController?.unregisterCallback(device.device)
+        }
         trackedDevices.clear()
         dismissController.reset()
     }
@@ -241,13 +263,29 @@ constructor(
             presetCachedDevices.any { it.getDeviceSide() == SIDE_LEFT } &&
                 presetCachedDevices.any { it.getDeviceSide() == SIDE_RIGHT }
 
+        val ambientCachedDevices =
+            cachedDevices.filter {
+                ambientVolumeController?.isAmbientControlAvailable(it.device) == true
+            }
+        val supportsAmbient = ambientCachedDevices.isNotEmpty()
+        val isAmbientIdentical = isAmbientIdentical(ambientCachedDevices)
+        val isAmbientBilateral =
+            ambientCachedDevices.any { it.getDeviceSide() == SIDE_LEFT } &&
+                ambientCachedDevices.any { it.getDeviceSide() == SIDE_RIGHT }
+        val isAmbientToggleActive = supportsAmbient && isAmbientBilateral && !isAmbientIdentical
+        if (isAmbientIdentical) {
+            ambientTargetDevice = TargetDevice.UNIFIED
+        } else if (ambientTargetDevice == TargetDevice.UNIFIED) {
+            ambientTargetDevice = TargetDevice.LEFT
+        }
+
         val textMessage =
             when {
                 displayState == DisplayState.FEEDBACK -> {
                     feedbackText ?: ""
                 }
                 else -> {
-                    val batteryMessage = getBatteryMessage(device)
+                    val batteryMessage = getBatteryMessage(device, isAmbientToggleActive)
                     val statusMessage = getStatusMessage(device)
                     if (batteryMessage.isEmpty()) {
                         statusMessage
@@ -280,7 +318,33 @@ constructor(
                     }
                 )
 
-        if (supportsPreset) {
+        if (supportsAmbient) {
+            ambientVolumeController?.let { controller ->
+                val targetDevice =
+                    ambientCachedDevices
+                        .find {
+                            when (ambientTargetDevice) {
+                                TargetDevice.LEFT -> it.getDeviceSide() == SIDE_LEFT
+                                TargetDevice.RIGHT -> it.getDeviceSide() == SIDE_RIGHT
+                                else -> false
+                            }
+                        }
+                        ?.device ?: ambientCachedDevices.first().device
+                val min = controller.getAmbientMin(targetDevice)
+                val max = controller.getAmbientMax(targetDevice)
+                val current = controller.getAmbient(targetDevice)
+                val percentage = if (max > min) ((current - min) * 100) / (max - min) else 0
+                builder.setProgress(100, percentage, false)
+            }
+
+            if (isAmbientBilateral && !isAmbientIdentical) {
+                builder.addAction(device, ACTION_AMBIENT_TOGGLE)
+            } else if (supportsPreset && isPresetIdentical) {
+                builder.addAction(device, ACTION_PRESET_NEXT)
+            }
+            builder.addAction(device, ACTION_AMBIENT_DOWN)
+            builder.addAction(device, ACTION_AMBIENT_UP)
+        } else if (supportsPreset) {
             if (isPresetIdentical) {
                 builder.addAction(device, ACTION_PRESET_NEXT)
             } else if (isPresetBilateral) {
@@ -350,6 +414,50 @@ constructor(
         selectPresetForDevices(targetDevices.map { it.device }, nextPreset.index)
     }
 
+    private fun handleAmbientToggle() {
+        ambientTargetDevice =
+            when (ambientTargetDevice) {
+                TargetDevice.LEFT -> TargetDevice.RIGHT
+                else -> TargetDevice.LEFT
+            }
+        refreshNotification()
+    }
+
+    private fun handleAmbientAdjust(direction: Int) {
+        val controller = ambientVolumeController ?: return
+        val targetDevices =
+            when (ambientTargetDevice) {
+                TargetDevice.UNIFIED -> trackedDevices
+                TargetDevice.LEFT -> trackedDevices.filter { it.getDeviceSide() == SIDE_LEFT }
+                TargetDevice.RIGHT -> trackedDevices.filter { it.getDeviceSide() == SIDE_RIGHT }
+            }
+
+        if (targetDevices.isEmpty()) return
+        for (device in targetDevices) {
+            val min = controller.getAmbientMin(device.device)
+            val max = controller.getAmbientMax(device.device)
+            val current = controller.getAmbient(device.device)
+            val step = maxOf(1, (max - min) * 5 / 100)
+            val targetVolume = (current + (direction * step)).coerceIn(min, max)
+            controller.setAmbient(device.device, targetVolume)
+        }
+
+        val sampleDevice = targetDevices.first().device
+        val min = controller.getAmbientMin(sampleDevice)
+        val max = controller.getAmbientMax(sampleDevice)
+        val current = controller.getAmbient(sampleDevice)
+        val percentage = if (max > min) ((current - min) * 100) / (max - min) else 0
+
+        val feedbackResId =
+            when (ambientTargetDevice) {
+                TargetDevice.UNIFIED ->
+                    R.string.accessibility_hearing_device_ambient_change_feedback
+                TargetDevice.LEFT -> R.string.accessibility_hearing_device_ambient_left_feedback
+                TargetDevice.RIGHT -> R.string.accessibility_hearing_device_ambient_right_feedback
+            }
+        showFeedback(context.getString(feedbackResId, percentage))
+    }
+
     private fun selectPresetForDevices(devices: Collection<BluetoothDevice>, presetIndex: Int) {
         val controller = presetController ?: return
         for (device in devices) {
@@ -392,6 +500,23 @@ constructor(
         }
     }
 
+    private fun isAmbientIdentical(devices: Collection<CachedBluetoothDevice>): Boolean {
+        val controller = ambientVolumeController ?: return true
+        val ambientDevices = devices.filter { controller.isAmbientControlAvailable(it.device) }
+        if (ambientDevices.size <= 1) return true
+
+        val first = ambientDevices.first()
+        val firstMin = controller.getAmbientMin(first.device)
+        val firstMax = controller.getAmbientMax(first.device)
+        val firstVal = controller.getAmbient(first.device)
+
+        return ambientDevices.drop(1).all {
+            controller.getAmbientMin(it.device) == firstMin &&
+                controller.getAmbientMax(it.device) == firstMax &&
+                controller.getAmbient(it.device) == firstVal
+        }
+    }
+
     private fun showFeedback(text: String) {
         feedbackText = text
         displayState = DisplayState.FEEDBACK
@@ -412,9 +537,30 @@ constructor(
                 ACTION_PRESET_NEXT -> R.string.accessibility_hearing_device_preset_change
                 ACTION_PRESET_NEXT_LEFT -> R.string.accessibility_hearing_device_preset_left
                 ACTION_PRESET_NEXT_RIGHT -> R.string.accessibility_hearing_device_preset_right
+                ACTION_AMBIENT_DOWN -> R.string.accessibility_hearing_device_ambient_down
+                ACTION_AMBIENT_UP -> R.string.accessibility_hearing_device_ambient_up
+                ACTION_AMBIENT_TOGGLE -> {
+                    if (ambientTargetDevice == TargetDevice.LEFT) {
+                        R.string.accessibility_hearing_device_ambient_left
+                    } else {
+                        R.string.accessibility_hearing_device_ambient_right
+                    }
+                }
                 else -> R.string.accessibility_hearing_device_preset_change
             }
-        val iconResId = R.drawable.ic_hearing_device_preset
+        val iconResId =
+            when (action) {
+                ACTION_AMBIENT_DOWN -> R.drawable.ic_remove
+                ACTION_AMBIENT_UP -> R.drawable.ic_add
+                ACTION_AMBIENT_TOGGLE -> {
+                    if (ambientTargetDevice == TargetDevice.LEFT) {
+                        R.drawable.ic_hearing_aid_left
+                    } else {
+                        R.drawable.ic_hearing_aid_right
+                    }
+                }
+                else -> R.drawable.ic_hearing_device_preset
+            }
         addAction(
             Notification.Action.Builder(
                     Icon.createWithResource(context, iconResId),
@@ -463,12 +609,29 @@ constructor(
         )
     }
 
-    private fun getBatteryMessage(device: CachedBluetoothDevice): String {
+    private fun getBatteryMessage(
+        device: CachedBluetoothDevice,
+        isAmbientToggleActive: Boolean = false,
+    ): String {
         device.batteryLevelsInfo?.let { info ->
             val leftLevel = info.leftBatteryLevel
             val rightLevel = info.rightBatteryLevel
             val isLeftValid = leftLevel != BluetoothDevice.BATTERY_LEVEL_UNKNOWN
             val isRightValid = rightLevel != BluetoothDevice.BATTERY_LEVEL_UNKNOWN
+
+            if (isAmbientToggleActive) {
+                if (ambientTargetDevice == TargetDevice.LEFT && isLeftValid) {
+                    return context.getString(
+                        R.string.accessibility_hearing_device_left_battery_level,
+                        Utils.formatPercentage(leftLevel),
+                    )
+                } else if (ambientTargetDevice == TargetDevice.RIGHT && isRightValid) {
+                    return context.getString(
+                        R.string.accessibility_hearing_device_right_battery_level,
+                        Utils.formatPercentage(rightLevel),
+                    )
+                }
+            }
 
             when {
                 isLeftValid && isRightValid ->
@@ -557,6 +720,40 @@ constructor(
 
     override fun onCommandFailedFromRemote() {}
 
+    // AmbientVolumeController.AmbientVolumeControlCallback
+    override fun onVolumeControlServiceConnected() {
+        mainExecutor.execute { checkConnectedDevices(bluetoothRepository.connectedDevices.value) }
+    }
+
+    override fun onAmbientChanged(device: BluetoothDevice, gainSettings: Int) {
+        mainExecutor.execute {
+            // Skip remote feedback if showing local tap feedback to prevent flickers
+            if (displayState == DisplayState.FEEDBACK) {
+                refreshNotification()
+                return@execute
+            }
+
+            val targetDevice = this.targetDevice ?: return@execute
+            val controller = ambientVolumeController ?: return@execute
+            val min = controller.getAmbientMin(device)
+            val max = controller.getAmbientMax(device)
+            val percentage = if (max > min) ((gainSettings - min) * 100) / (max - min) else 0
+
+            val cachedDevice = trackedDevices.find { it.device == device } ?: targetDevice
+            val feedbackResId =
+                when (cachedDevice.getDeviceSide()) {
+                    SIDE_LEFT -> R.string.accessibility_hearing_device_ambient_left_feedback
+                    SIDE_RIGHT -> R.string.accessibility_hearing_device_ambient_right_feedback
+                    else -> R.string.accessibility_hearing_device_ambient_change_feedback
+                }
+            showFeedback(context.getString(feedbackResId, percentage))
+        }
+    }
+
+    override fun onMuteChanged(device: BluetoothDevice, mute: Int) {}
+
+    override fun onCommandFailed(device: BluetoothDevice) {}
+
     companion object {
         private const val TAG = "HearingDeviceNotificationStartable"
         private const val CHANNEL_ID = "hearing_device_status"
@@ -575,6 +772,12 @@ constructor(
             "com.android.systemui.accessibility.hearingaid.notification.PRESET_NEXT_LEFT"
         private const val ACTION_PRESET_NEXT_RIGHT =
             "com.android.systemui.accessibility.hearingaid.notification.PRESET_NEXT_RIGHT"
+        private const val ACTION_AMBIENT_TOGGLE =
+            "com.android.systemui.accessibility.hearingaid.notification.AMBIENT_TOGGLE"
+        private const val ACTION_AMBIENT_DOWN =
+            "com.android.systemui.accessibility.hearingaid.notification.AMBIENT_DOWN"
+        private const val ACTION_AMBIENT_UP =
+            "com.android.systemui.accessibility.hearingaid.notification.AMBIENT_UP"
 
         private const val FEEDBACK_TEXT_DURATION_MS = 2000L
     }

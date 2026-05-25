@@ -5270,6 +5270,22 @@
     <!-- Feedback text shown after successfully changing right presets [CHAR LIMIT=NONE] -->
     <string name="accessibility_hearing_device_preset_right_feedback">Right preset: <xliff:g id="preset_name" example="Outdoor">%s</xliff:g></string>
 
+    <!-- Notification action button to decrease ambient volume for hearing devices [CHAR LIMIT=30] -->
+    <string name="accessibility_hearing_device_ambient_down">Surrounding volume down</string>
+    <!-- Notification action button to increase ambient volume for hearing devices [CHAR LIMIT=30] -->
+    <string name="accessibility_hearing_device_ambient_up">Surrounding volume up</string>
+    <!-- Notification action button to target left hearing device [CHAR LIMIT=30] -->
+    <string name="accessibility_hearing_device_ambient_left">Left side</string>
+    <!-- Notification action button to target right hearing device [CHAR LIMIT=30] -->
+    <string name="accessibility_hearing_device_ambient_right">Right side</string>
+
+    <!-- Feedback text shown after successfully changing ambient volume [CHAR LIMIT=NONE] -->
+    <string name="accessibility_hearing_device_ambient_change_feedback">Surrounding volume: <xliff:g id="volume_level" example="80">%d</xliff:g>%%</string>
+    <!-- Feedback text shown after successfully changing left ambient volume [CHAR LIMIT=NONE] -->
+    <string name="accessibility_hearing_device_ambient_left_feedback">Left surrounding volume: <xliff:g id="volume_level" example="80">%d</xliff:g>%%</string>
+    <!-- Feedback text shown after successfully changing right ambient volume [CHAR LIMIT=NONE] -->
+    <string name="accessibility_hearing_device_ambient_right_feedback">Right surrounding volume: <xliff:g id="volume_level" example="80">%d</xliff:g>%%</string>
+
     <!-- Label for the 'Edit' action in the more options menu. Tapping this takes you to the edit accessibility shortcuts page. [CHAR LIMIT=NONE] -->
     <string name="more_options_edit">Edit</string>
     <!-- Label for the 'Move' action in the more options menu. This action allows the user to change the position of the floating menu. [CHAR LIMIT=NONE] -->
