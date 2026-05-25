@@ -2170,6 +2170,7 @@ public abstract class OomAdjuster {
     /**
      * @return the audio capability from a client (of a service binding or provider).
      */
+    // LINT.IfChange(getAudioCapabilitiesFromClient)
     protected int getAudioCapabilitiesFromClient(ProcessRecordInternal client) {
         // Similar to bfsl/cpu, there isn't a compelling reason to prevent the capability
         // to control/play audio from propagating through binds: if the client has the
@@ -2177,6 +2178,7 @@ public abstract class OomAdjuster {
         // (e.g. TTS).
         return client.getCurCapability() & PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
     }
+    // LINT.ThenChange(CapabilityController.java:evaluateAudioPolicy)
 
     /** Inform the oomadj observer of changes to oomadj. Used by tests. */
     @GuardedBy("mServiceLock")

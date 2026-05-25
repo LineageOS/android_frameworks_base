@@ -169,7 +169,8 @@ final class CapabilityController {
         final int fgsType = node.getForegroundServiceType(index);
         @ProcessCapability int result = PROCESS_CAPABILITY_NONE;
         // Any FGS grants audio control if the flag is enabled.
-        if (roForegroundAudioControl()) {
+        if (roForegroundAudioControl()
+                && node.getCurProcState() <= PROCESS_STATE_BOUND_FOREGROUND_SERVICE) {
             result |= PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
         }
 
@@ -193,7 +194,10 @@ final class CapabilityController {
 
         return result;
     }
-    // LINT.ThenChange(OomAdjusterImpl.java:getForegroundServiceCapability)
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:getForegroundServiceCapability|
+    //     OomAdjusterImpl.java:computeOomAdjLSP_revokeBfslAndAudio
+    // )
 
     /** Evaluates process capabilities based on its process state. */
     // LINT.IfChange(evaluateProcStatePolicy)
@@ -336,10 +340,16 @@ final class CapabilityController {
     }
 
     /** Evaluates whether a {@link ServiceBindingEdge} propagates audio control. */
-    private static @ProcessCapability int evaluateAudioPolicy(@NonNull ServiceBindingEdge unused) {
-        // Always propagate audio control.
-        return PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
+    // LINT.IfChange(evaluateAudioPolicy)
+    private static @ProcessCapability int evaluateAudioPolicy(@NonNull ServiceBindingEdge edge) {
+        final @ProcessState int procState = edge.getTarget().getCurProcState();
+        return procState > PROCESS_STATE_BOUND_FOREGROUND_SERVICE
+                ? PROCESS_CAPABILITY_NONE : PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
     }
+    // LINT.ThenChange(
+    //     OomAdjuster.java:getAudioCapabilitiesFromClient|
+    //     OomAdjusterImpl.java:computeServiceHostOomAdjLSP_revokeBfslAndAudio
+    // )
 
     /** Evaluates whether a {@link ServiceBindingEdge} propagates CPU time capabilities. */
     private static @ProcessCapability int evaluateCpuTimePolicy(@NonNull ServiceBindingEdge edge) {
