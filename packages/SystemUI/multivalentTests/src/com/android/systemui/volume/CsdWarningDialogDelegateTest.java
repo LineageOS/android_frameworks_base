@@ -29,13 +29,11 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.media.AudioManager;
-import android.platform.test.annotations.EnableFlags;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.messages.nano.SystemMessageProto;
-import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.plugins.VolumeDialog;
@@ -109,7 +107,6 @@ public class CsdWarningDialogDelegateTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SOUNDDOSE_CUSTOMIZATION)
     public void create1XCsdDialogWithActionsAndUndoIntent_willRegisterReceiverAndUndoVolume() {
         Intent undoIntent = new Intent(VolumeDialog.ACTION_VOLUME_UNDO)
                 .setPackage(mContext.getPackageName());
@@ -133,7 +130,6 @@ public class CsdWarningDialogDelegateTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SOUNDDOSE_CUSTOMIZATION)
     public void deleteNotificationIntent_willUnregisterAllReceivers() {
         Intent undoIntent = new Intent(VolumeDialog.ACTION_VOLUME_UNDO)
                 .setPackage(mContext.getPackageName());
