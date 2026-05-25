@@ -2022,7 +2022,10 @@ public class DisplayRotationTests {
 
             field = WindowContainer.class.getDeclaredField("mTransitionController");
             field.setAccessible(true);
-            field.set(mMockDisplayContent, mock(TransitionController.class));
+            final TransitionController transitionController = mock(TransitionController.class);
+            // Disable transition.
+            when(transitionController.isFlushing()).thenReturn(true);
+            field.set(mMockDisplayContent, transitionController);
 
             field = DisplayContent.class.getDeclaredField("mRemoteDisplayChangeController");
             field.setAccessible(true);
