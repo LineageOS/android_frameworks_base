@@ -16,11 +16,14 @@
 
 package com.android.server.input.data
 
+import android.hardware.input.AidlUriSystemAction
 import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.CustomizationAction
 import android.hardware.input.CustomizationTrigger
 import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.SystemAction
+import android.hardware.input.UriSystemAction
+import android.net.Uri
 import android.platform.test.annotations.Presubmit
 import android.util.Xml
 import android.view.KeyEvent
@@ -59,6 +62,16 @@ class PeripheralCustomizationPersistedDataTest {
 
     @Test
     fun writeListToXml_writesCorrectXml() {
+        val testUri = Uri.parse("https://www.google.com")
+        val testOemPkg = "com.oem.peripheral"
+        val testOemUid = 10123
+        val aidlAction =
+            AidlUriSystemAction().apply {
+                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL
+                uri = testUri
+                oemPackageName = testOemPkg
+                oemUid = testOemUid
+            }
         val record =
             PeripheralCustomizationRecord(
                 TEST_VENDOR_ID,
@@ -72,6 +85,7 @@ class PeripheralCustomizationPersistedDataTest {
                     ButtonCustomizationTrigger(
                         ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_BACK
                     ) to SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+                    KeyCustomizationTrigger(KeyEvent.KEYCODE_F3) to UriSystemAction(aidlAction),
                 ),
             )
 
@@ -101,6 +115,11 @@ class PeripheralCustomizationPersistedDataTest {
                         <button-trigger button="${ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_BACK}" />
                         <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_BACK}" />
                     </customization>
+                    <customization>
+                        <key-trigger keycode="${KeyEvent.KEYCODE_F3}" />
+                        <uri-system-action type="${UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL}"
+                            uri="$testUri" oemPackage="$testOemPkg" oemUid="$testOemUid" />
+                    </customization>
                 </peripheral>
             </peripheral-device-customizations>
             """
@@ -111,6 +130,16 @@ class PeripheralCustomizationPersistedDataTest {
 
     @Test
     fun readListFromXml_readsCorrectXml() {
+        val testUri = "content://com.android.externalstorage.documents/document/primary%3ADocuments"
+        val testOemPkg = "com.oem.peripheral"
+        val testOemUid = 10123
+        val aidlAction =
+            AidlUriSystemAction().apply {
+                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER
+                uri = Uri.parse(testUri)
+                oemPackageName = testOemPkg
+                oemUid = testOemUid
+            }
         val xmlString =
             """
             <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
@@ -124,6 +153,11 @@ class PeripheralCustomizationPersistedDataTest {
                     <customization>
                         <button-trigger button="${ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD}" />
                         <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_BACK}" />
+                    </customization>
+                    <customization>
+                        <key-trigger keycode="${KeyEvent.KEYCODE_F4}" />
+                        <uri-system-action type="${UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER}"
+                            uri="$testUri" oemPackage="$testOemPkg" oemUid="$testOemUid" />
                     </customization>
                 </peripheral>
             </peripheral-device-customizations>
@@ -147,6 +181,8 @@ class PeripheralCustomizationPersistedDataTest {
                 SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
                 ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD),
                 SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+                KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F4),
+                UriSystemAction(aidlAction),
             )
     }
 
