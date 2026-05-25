@@ -362,6 +362,18 @@ android_test_helper_app {
 }
 
 android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetPerProcessDuplicateState",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetPerProcessDuplicateState.xml",
+}
+
+android_test_helper_app {
     name: "PackageParserTestAppMemoryBudgetPerProcessInvalidMaxMb",
     srcs: ["**/*.java"],
     dex_preopt: {

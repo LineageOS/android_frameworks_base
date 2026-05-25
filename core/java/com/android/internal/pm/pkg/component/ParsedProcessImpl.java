@@ -104,8 +104,8 @@ public class ParsedProcessImpl implements ParsedProcess, Parcelable {
     /**
      * Adds a process-specific memory budget.
      */
-    public void addMemoryBudget(MemoryBudget memoryBudget) {
-        memoryBudgets.add(memoryBudget);
+    public void addMemoryBudget(@NonNull MemoryBudget memoryBudget) {
+        MemoryBudget.addBudget(memoryBudgets, memoryBudget);
     }
 
 
