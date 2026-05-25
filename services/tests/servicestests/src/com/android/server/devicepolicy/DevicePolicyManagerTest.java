@@ -11550,4 +11550,26 @@ public class DevicePolicyManagerTest extends DpmTestBase {
             reset(getServices().settings);
         }
     }
+
+    @Test
+    public void testSendDeviceManagementAppCommand_toDeviceController() throws Exception {
+        when(getServices()
+                .roleManagerForMock
+                .getRoleHoldersAsUser(
+                        RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT, UserHandle.SYSTEM))
+                .thenReturn(List.of("com.example.dc"));
+
+        mContext.binder.callingPid = DpmMockContext.SYSTEM_PID;
+        dpms.sendDeviceManagementAppCommand(DeviceAdminReceiver.ACTION_NETWORK_LOGS_AVAILABLE, null,
+                UserHandle.USER_SYSTEM);
+
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mContext.spiedContext).sendBroadcastAsUser(
+                intentCaptor.capture(), eq(UserHandle.SYSTEM));
+
+        Intent capturedIntent = intentCaptor.getValue();
+        assertThat(capturedIntent.getAction())
+                .isEqualTo(DeviceAdminReceiver.ACTION_NETWORK_LOGS_AVAILABLE);
+        assertThat(capturedIntent.getPackage()).isEqualTo("com.example.dc");
+    }
 }

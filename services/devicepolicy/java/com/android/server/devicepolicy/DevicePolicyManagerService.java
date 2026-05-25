@@ -1807,6 +1807,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         mLockSettingsInternal = injector.getLockSettingsInternal();
         // TODO: why does SecurityLogMonitor need to be created even when mHasFeature == false?
         mSecurityLogMonitor = new SecurityLogMonitor(this, mHandler);
+        if (Flags.policyStreamliningNetworkLoggingEnabled()
+                && Flags.multiUserManagementReporting()) {
+            mNetworkLogger = new NetworkLogger(this, mInjector.getPackageManagerInternal());
+        }
 
         mHasFeature = mInjector.hasFeature();
         mIsWatch = mInjector.getPackageManager()
@@ -9215,7 +9219,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 /* inForeground */ false);
     }
 
-    void sendDeviceOwnerOrProfileOwnerCommand(String action, Bundle extras, int userId) {
+    void sendDeviceManagementAppCommand(String action, Bundle extras, int userId) {
         if (userId == UserHandle.USER_ALL) {
             if (getHeadlessDeviceOwnerModeForDeviceOwner()
                     == HEADLESS_DEVICE_OWNER_MODE_SINGLE_USER) {
@@ -9238,7 +9242,31 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         if (receiverComponent == null) {
             receiverComponent = mDeviceAdmins.getOwnerComponent(userId);
         }
-        sendActiveAdminCommand(action, extras, userId, receiverComponent, inForeground);
+
+        if (receiverComponent != null) {
+            sendActiveAdminCommand(action, extras, userId, receiverComponent, inForeground);
+        } else {
+            sendManagementAppCommand(action, extras, inForeground, userId);
+        }
+    }
+
+    private void sendManagementAppCommand(String action, Bundle extras,
+            boolean inForeground, int userId) {
+        String appPackageName = getDeviceManagementRoleHolder(UserHandle.of(userId));
+
+        if (appPackageName == null) {
+            Slogf.wtf(LOG_TAG, "sendManagementAppCommand() aborting because "
+                    + "appPackageName is null on user " + userId);
+            return;
+        }
+
+        final Intent intent = prepareAdminBroadcastIntent(action, extras, inForeground);
+        intent.setPackage(appPackageName);
+        if (VERBOSE_LOG) {
+            Slogf.v(LOG_TAG, "sendManagementAppCommand(): broadcasting " + action
+                    + " to " + appPackageName + " on user " + userId);
+        }
+        mContext.sendBroadcastAsUser(intent, UserHandle.of(userId));
     }
 
     private void sendProfileOwnerCommand(String action, Bundle extras, @UserIdInt int userId) {
@@ -9248,15 +9276,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     private void sendActiveAdminCommand(String action, Bundle extras,
             @UserIdInt int userId, ComponentName receiverComponent, boolean inForeground) {
-        final Intent intent = new Intent(action);
+        final Intent intent = prepareAdminBroadcastIntent(action, extras, inForeground);
         intent.setComponent(receiverComponent);
-        if (extras != null) {
-            intent.putExtras(extras);
-        }
-        if (inForeground) {
-            intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
-        }
-
         if (VERBOSE_LOG) {
             Slogf.v(LOG_TAG, "sendActiveAdminCommand(): broadcasting " + action + " to "
                     + receiverComponent.flattenToShortString() + " on user " + userId);
@@ -9293,6 +9314,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
             mContext.sendBroadcastAsUser(intent, UserHandle.of(deviceOwnerUserId));
         }
+    }
+
+    private Intent prepareAdminBroadcastIntent(String action, Bundle extras, boolean inForeground) {
+        final Intent intent = new Intent(action);
+        if (extras != null) {
+            intent.putExtras(extras);
+        }
+        if (inForeground) {
+            intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
+        }
+        intent.addFlags(Intent.FLAG_RECEIVER_INCLUDE_BACKGROUND);
+        return intent;
     }
 
     void setDeviceOwnerRemoteBugreportUriAndHash(String bugreportUri, String bugreportHash) {
@@ -19389,23 +19422,31 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             boolean shouldSendNotification = false;
             synchronized (getLockObject()) {
                 if (active) {
-                    // TODO(b/515300275): Update constructor when NetworkLogger is per-user
-                    if (mNetworkLogger == null) {
-                        mNetworkLogger = new NetworkLogger(this,
-                                mInjector.getPackageManagerInternal(),
-                                getNetworkLoggingEnabledUser(loggingEnabledUserId));
-                        if (mNetworkTelemetrySource != null) {
-                            mNetworkLogger.setAdvancedSecurityTelemetrySource(
-                                    mNetworkTelemetrySource);
+                    if (Flags.policyStreamliningNetworkLoggingEnabled()
+                            && Flags.multiUserManagementReporting()) {
+                        if (!mNetworkLogger.setLoggingEnabled(
+                                getNetworkLoggingEnabledUser(loggingEnabledUserId), active)) {
+                            Slogf.wtf(LOG_TAG, "Network logging could not be updated.");
+                            return;
+                        }
+                    } else {
+                        if (mNetworkLogger == null) {
+                            mNetworkLogger = new NetworkLogger(this,
+                                    mInjector.getPackageManagerInternal(),
+                                    getNetworkLoggingEnabledUser(loggingEnabledUserId));
+                            if (mNetworkTelemetrySource != null) {
+                                mNetworkLogger.setAdvancedSecurityTelemetrySource(
+                                        mNetworkTelemetrySource);
+                            }
+                        }
+                        if (!mNetworkLogger.startNetworkLogging()) {
+                            mNetworkLogger = null;
+                            Slogf.wtf(LOG_TAG, "Network logging could not be started.");
+                            return;
                         }
                     }
-                    // TODO(b/515300275): Update startNetworkLogging to be per-user
-                    if (!mNetworkLogger.startNetworkLogging()) {
-                        mNetworkLogger = null;
-                        Slogf.wtf(LOG_TAG, "Network logging could not be started.");
-                        return;
-                    }
                     maybePauseDeviceWideLoggingLocked();
+
                     if (Flags.policyStreamliningNetworkLoggingEnabled()) {
                         if (!mNetworkLoggingActiveUsers.contains(loggingEnabledUserId)) {
                             shouldSendNotification =
@@ -19419,6 +19460,14 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     }
                 } else {
                     if (Flags.policyStreamliningNetworkLoggingEnabled()) {
+                        if (Flags.multiUserManagementReporting()) {
+                            if (!mNetworkLogger.setLoggingEnabled(
+                                    getNetworkLoggingEnabledUser(loggingEnabledUserId), active)) {
+                                Slogf.wtf(LOG_TAG, "Network logging could not be updated.");
+                                return;
+                            }
+                        }
+
                         mNetworkLoggingActiveUsers.remove(loggingEnabledUserId);
                         DevicePolicyData policyData =
                                 mDeviceAdmins.getUserData(loggingEnabledUserId);
@@ -19427,13 +19476,17 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         saveSettingsLocked(loggingEnabledUserId);
 
                         if (mNetworkLoggingActiveUsers.isEmpty()) {
-                            if (mNetworkLogger != null && !mNetworkLogger.stopNetworkLogging()) {
-                                Slogf.wtf(LOG_TAG, "Network logging could not be stopped.");
+                            if (!Flags.multiUserManagementReporting()) {
+                                if (mNetworkLogger != null
+                                        && !mNetworkLogger.stopNetworkLogging()) {
+                                    Slogf.wtf(LOG_TAG, "Network logging could not be stopped.");
+                                }
+                                mNetworkLogger = null;
                             }
-                            mNetworkLogger = null;
                         }
                     } else {
-                        if (mNetworkLogger != null && !mNetworkLogger.stopNetworkLogging()) {
+                        if (mNetworkLogger != null
+                                        && !mNetworkLogger.stopNetworkLogging()) {
                             Slogf.wtf(LOG_TAG, "Network logging could not be stopped.");
                         }
                         mNetworkLogger = null;
@@ -19462,7 +19515,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      * @param loggingEnabledUserId The user ID where network logging is enabled.
      */
     private @UserIdInt int getNetworkLoggingEnabledUser(@UserIdInt int loggingEnabledUserId) {
-        if (mDeviceAdmins.hasDeviceOwner() && getDeviceOwnerUserId() == loggingEnabledUserId) {
+        if (mDeviceAdmins.hasDeviceOwner()
+                && mDeviceAdmins.getDeviceOwnerUserId() == loggingEnabledUserId) {
             return UserHandle.USER_ALL;
         }
         return loggingEnabledUserId;
@@ -19562,8 +19616,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         // are deleted.
         if (targetUserId == UserHandle.USER_ALL || targetUserId == userId) {
             if (mNetworkLogger != null) {
-                // TODO(b/515300275): Pass targetUserId when NetworkLogger supports MUM
-                mNetworkLogger.discardLogs();
+                if (Flags.multiUserManagementReporting()) {
+                    mNetworkLogger.discardLogs(targetUserId);
+                } else {
+                    mNetworkLogger.discardLogs();
+                }
             }
         }
         // TODO: We should discard pre-boot security logs here too, as otherwise those
@@ -19615,7 +19672,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             return admin != null && admin.isNetworkLoggingEnabled;
         }
     }
-
 
     @VisibleForTesting
     @Nullable
@@ -19684,8 +19740,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 policyData.mLastNetworkLogsRetrievalTime = currentTime;
                 saveSettingsLocked(caller.getUserId());
             }
-            // TODO(b/515300275): Pass targetUserId to retrieveLogs when NetworkLogger supports MUM
-            return mNetworkLogger.retrieveLogs(batchToken);
+            if (Flags.multiUserManagementReporting()) {
+                int targetUserId = getNetworkLoggingEnabledUser(caller.getUserId());
+                return mNetworkLogger.retrieveLogs(targetUserId, batchToken);
+            } else {
+                return mNetworkLogger.retrieveLogs(batchToken);
+            }
         }
     }
 
@@ -22506,11 +22566,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     @Nullable
     private String getRoleHolderPackageNameOnUser(Context context, String role, UserHandle user) {
-        RoleManager roleManager = context.getSystemService(RoleManager.class);
-
         // Calling identity needs to be cleared as this method is used in the permissions checks.
         return mInjector.binderWithCleanCallingIdentity(() -> {
-            List<String> roleHolders = roleManager.getRoleHoldersAsUser(role, user);
+            List<String> roleHolders = mInjector.roleManagerGetRoleHoldersAsUser(role, user);
             if (roleHolders.isEmpty()) {
                 return null;
             }

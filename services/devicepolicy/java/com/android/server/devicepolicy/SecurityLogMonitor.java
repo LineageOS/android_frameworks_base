@@ -313,7 +313,7 @@ class SecurityLogMonitor implements Runnable {
 
         Slog.i(TAG, "Resumed.");
         try {
-            notifyDeviceOwnerOrProfileOwnerIfNeeded(false /* force */);
+            notifyDeviceManagementAppIfNeeded(false /* force */);
         } catch (InterruptedException e) {
             Log.w(TAG, "Thread interrupted.", e);
         }
@@ -556,7 +556,7 @@ class SecurityLogMonitor implements Runnable {
                 newLogs.clear();
 
                 if (mLegacyLogEnabled) {
-                    notifyDeviceOwnerOrProfileOwnerIfNeeded(force);
+                    notifyDeviceManagementAppIfNeeded(force);
                 }
             } catch (IOException e) {
                 Log.e(TAG, "Failed to read security log", e);
@@ -578,9 +578,9 @@ class SecurityLogMonitor implements Runnable {
         Slog.i(TAG, "MonitorThread exit.");
     }
 
-    private void notifyDeviceOwnerOrProfileOwnerIfNeeded(boolean force)
+    private void notifyDeviceManagementAppIfNeeded(boolean force)
             throws InterruptedException {
-        boolean allowRetrievalAndNotifyDOOrPO = false;
+        boolean allowRetrievalAndNotifyDeviceManagementApp = false;
         mLock.lockInterruptibly();
         try {
             if (mPaused) {
@@ -590,16 +590,16 @@ class SecurityLogMonitor implements Runnable {
             if (logSize >= BUFFER_ENTRIES_NOTIFICATION_LEVEL || (force && logSize > 0)) {
                 // Allow DO to retrieve logs if too many pending logs or if forced.
                 if (!mAllowedToRetrieve) {
-                    allowRetrievalAndNotifyDOOrPO = true;
+                    allowRetrievalAndNotifyDeviceManagementApp = true;
                 }
                 if (DEBUG) Slog.d(TAG, "Number of log entries over threshold: " + logSize);
             }
             if (logSize > 0 && SystemClock.elapsedRealtime() >= mNextAllowedRetrievalTimeMillis) {
                 // Rate limit reset
-                allowRetrievalAndNotifyDOOrPO = true;
+                allowRetrievalAndNotifyDeviceManagementApp = true;
                 if (DEBUG) Slog.d(TAG, "Timeout reached");
             }
-            if (allowRetrievalAndNotifyDOOrPO) {
+            if (allowRetrievalAndNotifyDeviceManagementApp) {
                 mAllowedToRetrieve = true;
                 // Set the timeout to retry the notification if the DO misses it.
                 mNextAllowedRetrievalTimeMillis =
@@ -608,9 +608,9 @@ class SecurityLogMonitor implements Runnable {
         } finally {
             mLock.unlock();
         }
-        if (allowRetrievalAndNotifyDOOrPO) {
-            Slog.i(TAG, "notify DO or PO");
-            mService.sendDeviceOwnerOrProfileOwnerCommand(
+        if (allowRetrievalAndNotifyDeviceManagementApp) {
+            Slog.i(TAG, "notify device management app (DO, PO, DC)");
+            mService.sendDeviceManagementAppCommand(
                     DeviceAdminReceiver.ACTION_SECURITY_LOGS_AVAILABLE, null, mEnabledUser);
         }
     }
