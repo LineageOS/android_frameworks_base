@@ -55,9 +55,12 @@ import android.hardware.usb.UsbInterface;
 import android.hardware.usb.UsbManager;
 import android.hardware.usb.UsbPort;
 import android.hardware.usb.UsbPortStatus;
+import android.hardware.usb.AoaConnectionOutputHandle;
+import android.hardware.usb.AoaConnectionInputHandle;
 import android.hardware.usb.aoa.AccessoryHandshakeState;
 import android.hardware.usb.aoa.AccessoryMetadata;
 import android.hardware.usb.aoa.AoaInitializationStatus;
+import android.hardware.usb.aoa.AoaStreamOutputHandle;
 import android.hardware.usb.aoa.IUsbAoa;
 import android.hardware.usb.aoa.IUsbAoaCallback;
 import android.hardware.usb.gadget.V1_0.GadgetFunction;
@@ -2914,6 +2917,80 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             Slog.e(TAG, "RemoteException calling getMaxPacketSize", e);
         }
         return maxPacketSize;
+    }
+
+    public AoaConnectionOutputHandle openAccessoryForOutputStreamEncapsulated(
+            UsbAccessory accessory, UsbUserPermissionManager permissions,
+            String packageName, int pid, int uid) {
+        UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
+        if (currentAccessory == null) {
+            throw new IllegalArgumentException("no accessory attached");
+        }
+        if (!currentAccessory.equals(accessory)) {
+            String error =
+                    accessory.toString() + " does not match current accessory " + currentAccessory;
+            throw new IllegalArgumentException(error);
+        }
+        permissions.checkPermission(accessory, packageName, pid, uid);
+
+        if (mEnableAoaUserspaceImplementation) {
+            try {
+                IUsbAoa service = getUsbAoaService();
+                if (service != null) {
+                    AoaStreamOutputHandle handle =
+                            service.openAccessoryForOutputStreamEncapsulated();
+                    if (handle != null) {
+                        if (handle.fd == null) {
+                            Slog.e(TAG, "UAOA daemon returned handle with null FD in "
+                                    + "openAccessoryForOutputStreamEncapsulated");
+                            return null;
+                        }
+                        AoaConnectionOutputHandle connection = new AoaConnectionOutputHandle();
+                        connection.fd = handle.fd;
+                        connection.maxPacketSize = handle.maxPacketSize;
+                        connection.isAccessoryFfsEnabled = mEnableAoaUserspaceImplementation;
+                        return connection;
+                    }
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "RemoteException calling openAccessoryForOutputStreamEncapsulated",
+                        e);
+            }
+        }
+        return null;
+    }
+
+    public AoaConnectionInputHandle openAccessoryForInputStreamEncapsulated(
+            UsbAccessory accessory, UsbUserPermissionManager permissions,
+            String packageName, int pid, int uid) {
+        UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
+        if (currentAccessory == null) {
+            throw new IllegalArgumentException("no accessory attached");
+        }
+        if (!currentAccessory.equals(accessory)) {
+            String error =
+                    accessory.toString() + " does not match current accessory " + currentAccessory;
+            throw new IllegalArgumentException(error);
+        }
+        permissions.checkPermission(accessory, packageName, pid, uid);
+
+        if (mEnableAoaUserspaceImplementation) {
+            try {
+                IUsbAoa service = getUsbAoaService();
+                if (service != null) {
+                    ParcelFileDescriptor fd = service.openAccessoryForInputStream();
+                    if (fd != null) {
+                        AoaConnectionInputHandle connection = new AoaConnectionInputHandle();
+                        connection.fd = fd;
+                        connection.isAccessoryFfsEnabled = mEnableAoaUserspaceImplementation;
+                        return connection;
+                    }
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "RemoteException calling openAccessoryForInputStream", e);
+            }
+        }
+        return null;
     }
 
     public boolean isAccessoryFfsEnabled() {

@@ -45,6 +45,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.hardware.usb.AoaConnectionOutputHandle;
+import android.hardware.usb.AoaConnectionInputHandle;
 import android.hardware.usb.IBc12TypeListener;
 import android.hardware.usb.IDisplayPortAltModeInfoListener;
 import android.hardware.usb.IPowerProfileInfoListener;
@@ -609,6 +611,68 @@ public class UsbService extends IUsbManager.Stub {
         } finally {
             restoreCallingIdentity(ident);
         }
+    }
+
+    /* opens the currently attached USB accessory to write to (device mode) with encapsulated
+     * handle */
+    @Override
+    public AoaConnectionOutputHandle openAccessoryForOutputStreamEncapsulated(
+            UsbAccessory accessory, String packageName) {
+
+        if (mDeviceManager != null) {
+            int uid = Binder.getCallingUid();
+            int pid = Binder.getCallingPid();
+            int user = UserHandle.getUserId(uid);
+
+            final long ident = clearCallingIdentity();
+            try {
+                synchronized (mLock) {
+                    if (mUserManager.isSameProfileGroup(user, mCurrentUserId)) {
+                        return mDeviceManager.openAccessoryForOutputStreamEncapsulated(
+                                accessory, getPermissionsForUser(user), packageName,
+                                pid, uid);
+                    } else {
+                        Slog.w(
+                                TAG,
+                                "Cannot open " + accessory + " for user " + user
+                                        + " as user is not active.");
+                    }
+                }
+            } finally {
+                restoreCallingIdentity(ident);
+            }
+        }
+
+        return null;
+    }
+
+    /* opens the currently attached USB accessory to read from (device mode) with encapsulated
+     * handle */
+    @Override
+    public AoaConnectionInputHandle openAccessoryForInputStreamEncapsulated(
+            UsbAccessory accessory, String packageName) {
+        if (mDeviceManager != null) {
+            int uid = Binder.getCallingUid();
+            int pid = Binder.getCallingPid();
+            int user = UserHandle.getUserId(uid);
+
+            final long ident = clearCallingIdentity();
+            try {
+                synchronized (mLock) {
+                    if (mUserManager.isSameProfileGroup(user, mCurrentUserId)) {
+                        return mDeviceManager.openAccessoryForInputStreamEncapsulated(
+                                accessory, getPermissionsForUser(user), packageName,
+                                pid, uid);
+                    } else {
+                        Slog.w(TAG, "Cannot open " + accessory + " for user " + user
+                                        + " as user is not active.");
+                    }
+                }
+            } finally {
+                restoreCallingIdentity(ident);
+            }
+        }
+        return null;
     }
 
     /* Checks if accessory FFS is enabled */
