@@ -438,6 +438,9 @@ constructor(
     }
 
     fun tryToLaunchMediaApplication(view: View) {
+        if (Flags.enableOutputSwitcherInteractionLogging()) {
+            mMetricLogger.logInteractionTapMetadata()
+        }
         val controller = mDialogTransitionAnimator.createActivityTransitionController(view)
         getAppLaunchIntent()?.apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -636,7 +639,7 @@ constructor(
         }
 
         if (Flags.enableOutputSwitcherInteractionLogging()) {
-            mMetricLogger.logInteractionSelectDevice(device)
+            mMetricLogger.logInteractionTransferPlayback(device)
         }
         mMetricLogger.updateOutputEndPoints(getCurrentConnectedMediaDevice(), device)
         mBackgroundExecutor.execute {

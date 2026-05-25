@@ -1177,13 +1177,34 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
 
     @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
     @Test
-    fun connectDevice_triggersLogInteractionSelectDevice() {
+    fun connectDevice_triggersLogInteractionTransferPlayback() {
         val spyMediaOutputMetricLogger = spy(mMediaSwitchingController.mMetricLogger)
         mMediaSwitchingController.mMetricLogger = spyMediaOutputMetricLogger
 
         mMediaSwitchingController.connectDevice(mMediaDevice1)
 
-        verify(spyMediaOutputMetricLogger).logInteractionSelectDevice(mMediaDevice1)
+        verify(spyMediaOutputMetricLogger).logInteractionTransferPlayback(mMediaDevice1)
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
+    @Test
+    fun tryToLaunchMediaApplication_triggersLogInteractionTapMetadata() {
+        val userHandle = UserHandle.of(25)
+        val mediaSwitchingController = createMediaSwitchingController(userHandle = userHandle)
+        val spyMediaOutputMetricLogger = spy(mediaSwitchingController.mMetricLogger)
+        mediaSwitchingController.mMetricLogger = spyMediaOutputMetricLogger
+        mDialogTransitionAnimator.stub {
+            on { createActivityTransitionController(mDialogLaunchView) } doReturn mController
+        }
+        val intent = Intent(Intent.ACTION_MAIN)
+        val userPackageManager =
+            mock<PackageManager> { on { getLaunchIntentForPackage(mPackageName) } doReturn intent }
+        createUserContext(userHandle, packageManager = userPackageManager)
+        mediaSwitchingController.start(mCallback)
+
+        mediaSwitchingController.tryToLaunchMediaApplication(mDialogLaunchView)
+
+        verify(spyMediaOutputMetricLogger).logInteractionTapMetadata()
     }
 
     @Test
