@@ -444,7 +444,8 @@ public final class UserTypeFactory {
                 .setIsSubjectToSwitchableUserMax(false)
                 .setDefaultRestrictions(getDefaultKioskUserRestrictions())
                 .setDefaultUserProperties(new UserProperties.Builder()
-                        .setItemsRestrictedOnHomeScreen(true));
+                        .setItemsRestrictedOnHomeScreen(true)
+                        .setShowInUserSwitcher(UserProperties.SHOW_IN_USER_SWITCHER_NO));
     }
 
     /**

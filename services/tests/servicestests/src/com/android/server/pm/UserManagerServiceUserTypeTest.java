@@ -188,6 +188,9 @@ public class UserManagerServiceUserTypeTest {
         expect.withMessage("areItemsRestrictedOnHomeScreen()")
                 .that(type.getDefaultUserPropertiesReference().areItemsRestrictedOnHomeScreen())
                 .isTrue();
+        expect.withMessage("getShowInUserSwitcher()")
+                .that(type.getDefaultUserPropertiesReference().getShowInUserSwitcher())
+                .isEqualTo(UserProperties.SHOW_IN_USER_SWITCHER_NO);
     }
 
     @Test
@@ -232,6 +235,7 @@ public class UserManagerServiceUserTypeTest {
                 .setShowInSettings(900)
                 .setShowInSharingSurfaces(20)
                 .setShowInQuietMode(30)
+                .setShowInUserSwitcher(42)
                 .setInheritDevicePolicy(340)
                 .setDeleteAppWithParent(true)
                 .setAlwaysVisible(true)
@@ -346,6 +350,9 @@ public class UserManagerServiceUserTypeTest {
                 .isEqualTo(20);
         expect.withMessage("getShowInQuietMode()")
                 .that(type.getDefaultUserPropertiesReference().getShowInQuietMode()).isEqualTo(30);
+        expect.withMessage("getShowInUserSwitcher()")
+                .that(type.getDefaultUserPropertiesReference().getShowInUserSwitcher())
+                .isEqualTo(42);
         expect.withMessage("getInheritDevicePolicy()").that(type.getDefaultUserPropertiesReference()
                 .getInheritDevicePolicy()).isEqualTo(340);
         expect.withMessage("getDeleteAppWithParent()")
