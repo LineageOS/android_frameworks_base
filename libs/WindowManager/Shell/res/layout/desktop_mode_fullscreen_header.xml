@@ -41,7 +41,8 @@
             android:layout_height="@dimen/desktop_mode_caption_icon_size"
             android:layout_gravity="center_vertical"
             android:layout_marginStart="6dp"
-            android:clickable="true"
+            android:clickable="false"
+            android:focusable="false"
             android:importantForAccessibility="no"
             android:scaleType="centerCrop"/>
 
@@ -56,7 +57,8 @@
             android:layout_marginStart="8dp"
             android:singleLine="true"
             android:ellipsize="end"
-            android:clickable="true"
+            android:clickable="false"
+            android:focusable="false"
             android:importantForAccessibility="no"
             tools:text="Gmail"/>
 
@@ -66,7 +68,8 @@
             android:layout_width="@dimen/desktop_mode_header_expand_menu_error_image_size"
             android:layout_height="@dimen/desktop_mode_header_expand_menu_error_image_size"
             android:layout_marginStart="@dimen/desktop_mode_header_expand_menu_error_image_margin"
-            android:clickable="true"
+            android:clickable="false"
+            android:focusable="false"
             android:screenReaderFocusable="false"
             android:importantForAccessibility="no"
             android:contentDescription="@null"
@@ -79,7 +82,8 @@
             android:src="@drawable/ic_baseline_expand_more_16"
             android:background="@null"
             android:scaleType="fitCenter"
-            android:clickable="true"
+            android:clickable="false"
+            android:focusable="false"
             android:screenReaderFocusable="false"
             android:importantForAccessibility="no"
             android:contentDescription="@null"
