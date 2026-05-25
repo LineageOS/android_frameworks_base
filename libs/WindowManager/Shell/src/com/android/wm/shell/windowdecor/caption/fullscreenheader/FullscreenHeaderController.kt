@@ -568,7 +568,12 @@ class FullscreenHeaderController(
                     desktopModeUiEventLogger = desktopModeUiEventLogger,
                     captionView = viewHolder.rootView,
                     captionWidth = captionLayoutResult.captionWidth,
-                    captionHeight = captionLayoutResult.captionHeight,
+                    captionHeight =
+                        if (Flags.enableHandleMenuBelowHeader()) {
+                            dimensions.height
+                        } else {
+                            captionLayoutResult.captionHeight
+                        },
                     captionX = captionLayoutResult.captionX,
                     // Add top padding to the caption Y so that the menu is shown over what is the
                     // actual contents of the caption, ignoring padding.
