@@ -17,6 +17,7 @@
 package com.android.hardware.input.test.app
 
 import android.content.Context
+import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.SystemAction
 import android.view.KeyEvent
 import com.android.hardware.input.test.app.model.ActionOption
@@ -27,71 +28,71 @@ object CustomizableTriggers {
     val CUSTOMIZABLE_KEYCODES =
         intArrayOf(
             // Standard Function Keys
-            KeyEvent.KEYCODE_F1,
-            KeyEvent.KEYCODE_F2,
-            KeyEvent.KEYCODE_F3,
-            KeyEvent.KEYCODE_F4,
-            KeyEvent.KEYCODE_F5,
-            KeyEvent.KEYCODE_F6,
-            KeyEvent.KEYCODE_F7,
-            KeyEvent.KEYCODE_F8,
-            KeyEvent.KEYCODE_F9,
-            KeyEvent.KEYCODE_F10,
-            KeyEvent.KEYCODE_F11,
-            KeyEvent.KEYCODE_F12,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F3,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F4,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F5,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F6,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F7,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F8,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F9,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F10,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F11,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F12,
 
             // Extended Function Keys
-            KeyEvent.KEYCODE_F13,
-            KeyEvent.KEYCODE_F14,
-            KeyEvent.KEYCODE_F15,
-            KeyEvent.KEYCODE_F16,
-            KeyEvent.KEYCODE_F17,
-            KeyEvent.KEYCODE_F18,
-            KeyEvent.KEYCODE_F19,
-            KeyEvent.KEYCODE_F20,
-            KeyEvent.KEYCODE_F21,
-            KeyEvent.KEYCODE_F22,
-            KeyEvent.KEYCODE_F23,
-            KeyEvent.KEYCODE_F24,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F13,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F14,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F15,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F16,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F17,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F18,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F19,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F20,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F21,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F22,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F23,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F24,
 
             // System and UI Navigation
-            KeyEvent.KEYCODE_BACK,
-            KeyEvent.KEYCODE_FORWARD,
-            KeyEvent.KEYCODE_MENU,
-            KeyEvent.KEYCODE_MOVE_HOME,
-            KeyEvent.KEYCODE_SEARCH,
-            KeyEvent.KEYCODE_SYSRQ,
-            KeyEvent.KEYCODE_FULLSCREEN,
-            KeyEvent.KEYCODE_SCREENSHOT,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_BACK,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_FORWARD,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_MENU,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_MOVE_HOME,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_SEARCH,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_SYSRQ,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_FULLSCREEN,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_SCREENSHOT,
 
             // Volume and Media Controls
-            KeyEvent.KEYCODE_VOLUME_UP,
-            KeyEvent.KEYCODE_VOLUME_DOWN,
-            KeyEvent.KEYCODE_VOLUME_MUTE,
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
-            KeyEvent.KEYCODE_MEDIA_STOP,
-            KeyEvent.KEYCODE_MEDIA_NEXT,
-            KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_VOLUME_UP,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_VOLUME_DOWN,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_VOLUME_MUTE,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_MEDIA_STOP,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_MEDIA_NEXT,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_MEDIA_PREVIOUS,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_MEDIA_EJECT,
 
-            // Hardware Controls
-            KeyEvent.KEYCODE_BRIGHTNESS_UP,
-            KeyEvent.KEYCODE_BRIGHTNESS_DOWN,
+            // Hardware Control
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_BRIGHTNESS_UP,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_BRIGHTNESS_DOWN,
 
             // Application Launchers
-            KeyEvent.KEYCODE_CALCULATOR,
-            KeyEvent.KEYCODE_CALENDAR,
-            KeyEvent.KEYCODE_CONTACTS,
-            KeyEvent.KEYCODE_MUSIC,
-            KeyEvent.KEYCODE_EXPLORER,
-            KeyEvent.KEYCODE_ENVELOPE,
-            KeyEvent.KEYCODE_BOOKMARK,
-            KeyEvent.KEYCODE_CAMERA,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_CALCULATOR,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_CALENDAR,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_CONTACTS,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_MUSIC,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_EXPLORER,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_ENVELOPE,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_BOOKMARK,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_CAMERA,
 
             // Assistant and Input Tools
-            KeyEvent.KEYCODE_ASSIST,
-            KeyEvent.KEYCODE_DICTATE,
-            KeyEvent.KEYCODE_NEW,
-            KeyEvent.KEYCODE_EMOJI_PICKER,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_ASSIST,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_DICTATE,
+            KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_NEW,
         )
 
     fun getAllTriggerOptions(context: Context): List<TriggerOption> =

@@ -18,6 +18,7 @@ package com.android.hardware.input.test.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +28,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
@@ -57,10 +60,9 @@ fun DetailScreen(
     onAdd: () -> Unit,
     onBack: () -> Unit,
     onDelete: (Mapping) -> Unit,
+    onDeleteAll: () -> Unit,
 ) {
     if (device == null) return
-
-    androidx.compose.ui.platform.LocalContext.current
 
     Column(modifier = Modifier.fillMaxSize().background(colorResource(R.color.app_background))) {
         Row(
@@ -86,125 +88,145 @@ fun DetailScreen(
             )
         }
 
-        Column(modifier = Modifier.padding(AppDimensions.RowPadding())) {
-            Row(
-                modifier = Modifier.fillMaxWidth().appCard().padding(AppDimensions.RowPadding()),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier.appAvatar().size(AppDimensions.AvatarSize()),
-                    contentAlignment = Alignment.Center,
+        Column(modifier = Modifier.padding(AppDimensions.RowPadding()).fillMaxSize()) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth().appCard().padding(AppDimensions.RowPadding()),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val icon = stringResource(R.string.device_icon_keyboard)
-                    Text(text = icon, fontSize = AppDimensions.IconLabelFontSize())
+                    Box(
+                        modifier = Modifier.appAvatar().size(AppDimensions.AvatarSize()),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val icon = stringResource(R.string.device_icon_keyboard)
+                        Text(text = icon, fontSize = AppDimensions.IconLabelFontSize())
+                    }
+                    Column(modifier = Modifier.padding(start = AppDimensions.RowPadding())) {
+                        Text(
+                            text = device.name,
+                            color = Color.White,
+                            fontSize = AppDimensions.TextFont(),
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = device.type.toString(),
+                            color = Color.Gray,
+                            fontSize = AppDimensions.SmallFont(),
+                        )
+                    }
                 }
-                Column(modifier = Modifier.padding(start = AppDimensions.RowPadding())) {
+
+                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = device.name,
+                        text = stringResource(R.string.existing_customizations),
                         color = Color.White,
-                        fontSize = AppDimensions.TextFont(),
+                        fontSize = AppDimensions.TitleFontSize(),
                         fontWeight = FontWeight.Bold,
                     )
-                    Text(
-                        text = device.type.toString(),
-                        color = Color.Gray,
-                        fontSize = AppDimensions.SmallFont(),
-                    )
+                    if (mappings.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.remove_all_button),
+                            color = colorResource(R.color.remove_red),
+                            fontSize = AppDimensions.SmallFont(),
+                            fontWeight = FontWeight.Bold,
+                            modifier =
+                                Modifier.clickable { onDeleteAll() }
+                                    .padding(AppDimensions.Spacing()),
+                        )
+                    }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_normal)))
-
-            Text(
-                text = stringResource(R.string.existing_customizations),
-                color = Color.White,
-                fontSize = AppDimensions.TitleFontSize(),
-                fontWeight = FontWeight.Bold,
-            )
-
-            Spacer(modifier = Modifier.height(AppDimensions.Spacing()))
-
-            if (mappings.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.no_customizations),
-                    color = Color.Gray,
-                    fontSize = AppDimensions.TextFont(),
-                )
-            } else {
-                mappings.forEach { mapping ->
-                    androidx.compose.material3.Surface(
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .padding(
-                                    vertical = dimensionResource(R.dimen.spacing_small).div(2f)
-                                ),
-                        shape =
-                            androidx.compose.foundation.shape.RoundedCornerShape(
-                                AppDimensions.CardCorner()
-                            ),
-                        color = colorResource(R.color.card_border),
-                        border =
-                            androidx.compose.foundation.BorderStroke(
-                                dimensionResource(R.dimen.spacing_small).div(8f),
-                                colorResource(R.color.card_border),
-                            ),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(AppDimensions.RowPadding()),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = mapping.triggerLabel,
-                                    color = colorResource(R.color.button_accent),
-                                    fontSize = AppDimensions.MappingFont(),
-                                    fontWeight = FontWeight.Bold,
-                                )
-
-                                Text(
-                                    text = " ➔ ",
-                                    color = Color.Gray,
-                                    modifier =
-                                        Modifier.padding(horizontal = AppDimensions.Spacing()),
-                                )
-
-                                Text(
-                                    text = mapping.actionLabel,
-                                    color = Color.White,
-                                    fontSize = AppDimensions.MappingFont(),
-                                    fontWeight = FontWeight.Medium,
-                                )
-                            }
-                            Text(
-                                text = stringResource(R.string.remove_button),
-                                color = colorResource(R.color.remove_red),
-                                fontSize = AppDimensions.TextFont(),
-                                fontWeight = FontWeight.Bold,
+                Spacer(modifier = Modifier.height(AppDimensions.Spacing()))
+                if (mappings.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.no_customizations),
+                        color = Color.Gray,
+                        fontSize = AppDimensions.TextFont(),
+                    )
+                } else {
+                    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                        items(mappings) { mapping ->
+                            androidx.compose.material3.Surface(
                                 modifier =
-                                    Modifier.padding(start = AppDimensions.Spacing())
-                                        .clickable { onDelete(mapping) }
+                                    Modifier.fillMaxWidth()
                                         .padding(
                                             vertical =
-                                                dimensionResource(R.dimen.spacing_small)
-                                                    .div(AppDimensions.PaddingDivisor)
+                                                dimensionResource(R.dimen.spacing_small).div(2f)
                                         ),
-                            )
+                                shape =
+                                    androidx.compose.foundation.shape.RoundedCornerShape(
+                                        AppDimensions.CardCorner()
+                                    ),
+                                color = colorResource(R.color.card_border),
+                                border =
+                                    androidx.compose.foundation.BorderStroke(
+                                        dimensionResource(R.dimen.spacing_small).div(8f),
+                                        colorResource(R.color.card_border),
+                                    ),
+                            ) {
+                                Row(
+                                    modifier =
+                                        Modifier.fillMaxWidth().padding(AppDimensions.RowPadding()),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = mapping.triggerLabel,
+                                            color = colorResource(R.color.button_accent),
+                                            fontSize = AppDimensions.MappingFont(),
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.mapping_separator),
+                                            color = Color.Gray,
+                                            modifier =
+                                                Modifier.padding(
+                                                    horizontal = AppDimensions.Spacing()
+                                                ),
+                                        )
+                                        Text(
+                                            text = mapping.actionLabel,
+                                            color = Color.White,
+                                            fontSize = AppDimensions.MappingFont(),
+                                            fontWeight = FontWeight.Medium,
+                                        )
+                                    }
+                                    Text(
+                                        text = stringResource(R.string.remove_button),
+                                        color = colorResource(R.color.remove_red),
+                                        fontSize = AppDimensions.TextFont(),
+                                        fontWeight = FontWeight.Bold,
+                                        modifier =
+                                            Modifier.padding(start = AppDimensions.Spacing())
+                                                .clickable { onDelete(mapping) }
+                                                .padding(
+                                                    vertical =
+                                                        dimensionResource(R.dimen.spacing_small)
+                                                            .div(AppDimensions.PaddingDivisor)
+                                                ),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.weight(AppDimensions.FullWeight))
 
             Button(
                 onClick = onAdd,
                 modifier =
                     Modifier.fillMaxWidth()
                         .height(AppDimensions.ButtonHeight())
-                        .padding(bottom = AppDimensions.RowPadding()),
+                        .padding(bottom = dimensionResource(R.dimen.spacing_normal)),
                 colors =
                     ButtonDefaults.buttonColors(
                         containerColor = colorResource(R.color.button_accent),
