@@ -282,9 +282,7 @@ public class SystemBackupAgent extends BackupAgentHelper {
         }
         if (isHelperEligibleForUser(keyPrefix)) {
             addHelper(keyPrefix, helper);
-            if (Flags.enableMetricsSystemBackupAgents()) {
-                helper.setLogger(mLogger);
-            }
+            helper.setLogger(mLogger);
             if (Flags.enableRestoreAnyVersionSystemBackupAgent() && mSourceSdk > -1) {
                 helper.setSourceVersion(mSourceSdk);
             }
