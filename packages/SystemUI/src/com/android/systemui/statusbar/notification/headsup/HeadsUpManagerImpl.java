@@ -798,6 +798,9 @@ public class HeadsUpManagerImpl
                 continue;
             }
             String snoozeKey = entry.mEntry.getSnoozeKey(mUser);
+            if (snoozeKey == null) {
+                continue;
+            }
             mLogger.logPackageSnoozed(snoozeKey);
             mSnoozedPackages.put(snoozeKey, mSystemClock.elapsedRealtime() + mSnoozeLengthMs);
             debugLog("Snoozing: " + snoozeKey);
