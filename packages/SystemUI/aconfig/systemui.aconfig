@@ -585,16 +585,6 @@ flag {
 }
 
 flag {
-  name: "expand_heads_up_on_inline_reply"
-  namespace: "systemui"
-  description: "Expands heads up notification when users clicks reply button and activate inline reply"
-  bug: "346976443"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
     name: "expand_qs_bypass_enabled"
     namespace: "systemui"
     description: "Allows QS to expand even if lock screen bypass is enabled"

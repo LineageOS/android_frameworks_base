@@ -145,86 +145,6 @@ public class StatusBarRemoteInputCallbackTest extends SysuiTestCase {
     }
 
     @Test
-    @DisableFlags(ExpandHeadsUpOnInlineReply.FLAG_NAME)
-    public void onMakeExpandedVisibleForRemoteInput_collapsedGroup_expandGroupExpansion() {
-        // GIVEN
-        final Runnable onExpandedVisibleRunner = mock(Runnable.class);
-
-        final ExpandableNotificationRow enr = mock(ExpandableNotificationRow.class);
-        final NotificationContentView privateLayout = mock(NotificationContentView.class);
-        final NotificationEntry enrEntry = mock(NotificationEntry.class);
-        final NotificationEntryAdapter enrEntryAdapter = mock(NotificationEntryAdapter.class);
-
-        when(enr.getPrivateLayout()).thenReturn(privateLayout);
-        when(enr.getEntryAdapter()).thenReturn(enrEntryAdapter);
-        when(enr.isChildInGroup()).thenReturn(true);
-        when(enr.areChildrenExpanded()).thenReturn(false);
-
-        // WHEN
-        mRemoteInputCallback.onMakeExpandedVisibleForRemoteInput(
-                enr, mock(View.class), false, onExpandedVisibleRunner);
-
-        // THEN
-        verify(mGroupExpansionManager).toggleGroupExpansion(enrEntryAdapter);
-        verify(enr).setUserExpanded(true);
-        verify(privateLayout).setOnExpandedVisibleListener(onExpandedVisibleRunner);
-    }
-
-    @Test
-    @DisableFlags(ExpandHeadsUpOnInlineReply.FLAG_NAME)
-    public void onMakeExpandedVisibleForRemoteInput_expandedGroup_setUserExpandedTrue() {
-        // GIVEN
-        final Runnable onExpandedVisibleRunner = mock(Runnable.class);
-
-        final ExpandableNotificationRow enr = mock(ExpandableNotificationRow.class);
-        final NotificationContentView privateLayout = mock(NotificationContentView.class);
-        final NotificationEntry enrEntry = mock(NotificationEntry.class);
-        final NotificationEntryAdapter enrEntryAdapter = mock(NotificationEntryAdapter.class);
-
-        when(enr.getPrivateLayout()).thenReturn(privateLayout);
-        when(enr.getEntryAdapter()).thenReturn(enrEntryAdapter);
-        when(enr.isChildInGroup()).thenReturn(true);
-        when(enr.areChildrenExpanded()).thenReturn(true);
-
-        // WHEN
-        mRemoteInputCallback.onMakeExpandedVisibleForRemoteInput(
-                enr, mock(View.class), false, onExpandedVisibleRunner);
-
-        // THEN
-        verify(mGroupExpansionManager, never())
-                .toggleGroupExpansion(any(NotificationEntryAdapter.class));
-        verify(enr).setUserExpanded(true);
-        verify(privateLayout).setOnExpandedVisibleListener(onExpandedVisibleRunner);
-    }
-
-    @Test
-    @DisableFlags(ExpandHeadsUpOnInlineReply.FLAG_NAME)
-    public void onMakeExpandedVisibleForRemoteInput_nonGroupNotifications_setUserExpandedTrue() {
-        // GIVEN
-        final Runnable onExpandedVisibleRunner = mock(Runnable.class);
-
-        final ExpandableNotificationRow enr = mock(ExpandableNotificationRow.class);
-        final NotificationContentView privateLayout = mock(NotificationContentView.class);
-        final NotificationEntry enrEntry = mock(NotificationEntry.class);
-        final NotificationEntryAdapter enrEntryAdapter = mock(NotificationEntryAdapter.class);
-
-        when(enr.getPrivateLayout()).thenReturn(privateLayout);
-        when(enr.getEntryAdapter()).thenReturn(enrEntryAdapter);
-        when(enr.isChildInGroup()).thenReturn(false);
-
-        // WHEN
-        mRemoteInputCallback.onMakeExpandedVisibleForRemoteInput(
-                enr, mock(View.class), false, onExpandedVisibleRunner);
-
-        // THEN
-        verify(mGroupExpansionManager, never())
-                .toggleGroupExpansion(any(NotificationEntryAdapter.class));
-        verify(enr).setUserExpanded(true);
-        verify(privateLayout).setOnExpandedVisibleListener(onExpandedVisibleRunner);
-    }
-
-    @Test
-    @EnableFlags(ExpandHeadsUpOnInlineReply.FLAG_NAME)
     public void onMakeExpandedVisibleForRemoteInput_notExpandedGroup_toggleExpansion() {
         // GIVEN
         final Runnable onExpandedVisibleRunner = mock(Runnable.class);
@@ -250,7 +170,6 @@ public class StatusBarRemoteInputCallbackTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(ExpandHeadsUpOnInlineReply.FLAG_NAME)
     public void onMakeExpandedVisibleForRemoteInput_expandedGroup_notToggleExpansion() {
         // GIVEN
         final Runnable onExpandedVisibleRunner = mock(Runnable.class);
@@ -277,7 +196,6 @@ public class StatusBarRemoteInputCallbackTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(ExpandHeadsUpOnInlineReply.FLAG_NAME)
     public void onMakeExpandedVisibleForRemoteInput_notExpandedNotification_toggleExpansion() {
         // GIVEN
         final Runnable onExpandedVisibleRunner = mock(Runnable.class);
@@ -306,7 +224,6 @@ public class StatusBarRemoteInputCallbackTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(ExpandHeadsUpOnInlineReply.FLAG_NAME)
     public void onMakeExpandedVisibleForRemoteInput_expandedNotification_notToggleExpansion() {
         // GIVEN
         final Runnable onExpandedVisibleRunner = mock(Runnable.class);
@@ -335,7 +252,6 @@ public class StatusBarRemoteInputCallbackTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(ExpandHeadsUpOnInlineReply.FLAG_NAME)
     public void onMakeExpandedVisibleForRemoteInput_notExpandedPinnedHUN_toggleExpansion() {
         // GIVEN
         final Runnable onExpandedVisibleRunner = mock(Runnable.class);
@@ -363,7 +279,6 @@ public class StatusBarRemoteInputCallbackTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(ExpandHeadsUpOnInlineReply.FLAG_NAME)
     public void onMakeExpandedVisibleForRemoteInput_expandedPinnedHUN_notToggleExpansion() {
         // GIVEN
         final Runnable onExpandedVisibleRunner = mock(Runnable.class);

@@ -65,7 +65,6 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntry.
 import com.android.systemui.statusbar.notification.collection.render.NotificationVisibilityProvider;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.stack.shared.NotificationLocationHelperKt;
-import com.android.systemui.statusbar.phone.ExpandHeadsUpOnInlineReply;
 import com.android.systemui.statusbar.policy.RemoteInputUriController;
 import com.android.systemui.statusbar.policy.RemoteInputView;
 import com.android.systemui.util.ListenerSet;
@@ -418,81 +417,9 @@ public class NotificationRemoteInputManager implements CoreStartable {
             PendingIntent pendingIntent, @Nullable EditedSuggestionInfo editedSuggestionInfo,
             @Nullable String userMessageContent,
             @Nullable AuthBypassPredicate authBypassCheck) {
-        if (ExpandHeadsUpOnInlineReply.isEnabled()) {
-            return activateRemoteInputOnExpanded(view, inputs, input, pendingIntent,
-                    editedSuggestionInfo, userMessageContent,
-                    authBypassCheck);
-        }
-
-        ViewParent p = view.getParent();
-        RemoteInputView riv = null;
-        ExpandableNotificationRow row = null;
-        while (p != null) {
-            if (p instanceof View) {
-                View pv = (View) p;
-                if (pv.getId() == com.android.internal.R.id.status_bar_latest_event_content) {
-                    riv = findRemoteInputView(pv);
-                    row = (ExpandableNotificationRow) pv.getTag(R.id.row_tag_for_content_view);
-                    break;
-                }
-            }
-            p = p.getParent();
-        }
-
-        if (row == null) {
-            return false;
-        }
-
-        row.setUserExpanded(true);
-
-        final boolean deferBouncer = authBypassCheck != null;
-        if (!deferBouncer && showBouncerForRemoteInput(view, pendingIntent, row)) {
-            return true;
-        }
-
-        if (riv != null && !riv.isAttachedToWindow()) {
-            // the remoteInput isn't attached to the window anymore :/ Let's focus on the expanded
-            // one instead if it's available
-            riv = null;
-        }
-        if (riv == null) {
-            riv = findRemoteInputView(row.getPrivateLayout().getExpandedChild());
-            if (riv == null) {
-                return false;
-            }
-        }
-        if (riv == row.getPrivateLayout().getExpandedRemoteInput()
-                && !row.getPrivateLayout().getExpandedChild().isShown()) {
-            // The expanded layout is selected, but it's not shown yet, let's wait on it to
-            // show before we do the animation.
-            mCallback.onMakeExpandedVisibleForRemoteInput(row, view, deferBouncer, () -> {
-                activateRemoteInput(view, inputs, input, pendingIntent, editedSuggestionInfo,
-                        userMessageContent, authBypassCheck);
-            });
-            return true;
-        }
-
-        if (!riv.isAttachedToWindow()) {
-            // if we still didn't find a view that is attached, let's abort.
-            return false;
-        }
-
-        riv.getController().setPendingIntent(pendingIntent);
-        riv.getController().setRemoteInput(input);
-        riv.getController().setRemoteInputs(inputs);
-        riv.getController().setEditedSuggestionInfo(editedSuggestionInfo);
-        riv.focusAnimated();
-        if (userMessageContent != null) {
-            riv.setEditTextContent(userMessageContent);
-        }
-        if (deferBouncer) {
-            final ExpandableNotificationRow finalRow = row;
-            riv.getController().setBouncerChecker(() ->
-                    !authBypassCheck.canSendRemoteInputWithoutBouncer()
-                            && showBouncerForRemoteInput(view, pendingIntent, finalRow));
-        }
-
-        return true;
+        return activateRemoteInputOnExpanded(view, inputs, input, pendingIntent,
+                editedSuggestionInfo, userMessageContent,
+                authBypassCheck);
     }
 
     /**
