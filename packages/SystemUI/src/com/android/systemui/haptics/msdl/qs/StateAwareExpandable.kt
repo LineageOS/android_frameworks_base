@@ -153,12 +153,9 @@ fun Expandable.withStateAwareness(
                     }
                 }
             }
-        object : Expandable by delegate {
-            override val transitionSources: Set<TransitionSource>
-                get() = liveWrappingSet
-        }
+        delegate.fromStateAwareTransitionSources(liveWrappingSet)
     } else {
-        val transitionSources =
+        val wrappedSources =
             delegate.transitionSources.mapTo(mutableSetOf()) { source ->
                 source.stateAwareTransitionSource(
                     onDialogDrawingStart,
@@ -167,9 +164,53 @@ fun Expandable.withStateAwareness(
                     onActivityLaunchTransitionEnd,
                 )
             }
-        object : Expandable by delegate {
-            override val transitionSources: Set<TransitionSource>
-                get() = transitionSources
-        }
+        delegate.fromStateAwareTransitionSources(wrappedSources)
     }
 }
+
+private fun Expandable.fromStateAwareTransitionSources(sources: Set<TransitionSource>): Expandable =
+    object : Expandable by this {
+        override val transitionSources: Set<TransitionSource>
+            get() = sources
+
+        override fun activityTransitionController(
+            launchCujType: Int?
+        ): ActivityTransitionAnimator.Controller? {
+            return activityTransitionController(
+                launchCujType,
+                cookie = null,
+                component = null,
+                returnCujType = null,
+                isEphemeral = true,
+            )
+        }
+
+        override fun activityTransitionController(
+            launchCujType: Int?,
+            cookie: ActivityTransitionAnimator.TransitionCookie?,
+            component: ComponentName?,
+            returnCujType: Int?,
+            isEphemeral: Boolean,
+        ): ActivityTransitionAnimator.Controller? {
+            return transitionSources
+                .firstOrNull()
+                ?.activityTransitionController(
+                    launchCujType,
+                    cookie,
+                    component,
+                    returnCujType,
+                    isEphemeral,
+                )
+        }
+
+        override fun dialogTransitionController(
+            cuj: DialogCuj?
+        ): DialogTransitionAnimator.Controller? {
+            val controller =
+                transitionSources.firstOrNull()?.dialogTransitionController(cuj) ?: return null
+            return object : DialogTransitionAnimator.Controller by controller {
+                override val dialogIdentity: Any
+                    get() = this
+            }
+        }
+    }
