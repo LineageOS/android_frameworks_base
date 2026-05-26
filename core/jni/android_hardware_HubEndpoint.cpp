@@ -496,7 +496,6 @@ static jintArray android_hardware_HubEndpoint_createDataFlowInfo(JNIEnv* env, jo
                     (std::string("Failed to map producer region: ") + alloc.status().str())
                             .c_str());
 
-    constexpr size_t kBlockCapacityInBytes = 1024;
     EndpointId endpointId = resource->getEndpointId();
     RemoteNotifyArgs args = {.fn = pw::bind_member<&HubEndpointResource::notifyOffloadConsumer>(
                                      resource),
@@ -506,28 +505,34 @@ static jintArray android_hardware_HubEndpoint_createDataFlowInfo(JNIEnv* env, jo
     std::optional<std::variant<UntypedProducer, VariableDataProducer>> producer = std::nullopt;
     size_t queueOffset;
     bool isFixedSize = elementSize > 0;
-    std::optional<std::pair<size_t, size_t>> fixedSizeConfig = std::nullopt;
-    size_t minBlockCount = 1;
-    size_t maxBlockCount = kBlockCapacityInBytes;
-    if (isFixedSize) {
-        fixedSizeConfig =
-                std::make_pair(static_cast<size_t>(elementSize), static_cast<size_t>(alignment));
-        size_t minElementSize = static_cast<size_t>(elementSize) * minElementCount;
-        RETURN_ON_FALSE(minElementSize <= INT32_MAX, nullptr, "minElementSize > INT32_MAX");
-        size_t maxElementSize = static_cast<size_t>(elementSize) * maxElementCount;
-        RETURN_ON_FALSE(maxElementSize <= INT32_MAX, nullptr, "maxElementSize > INT32_MAX");
-        minBlockCount = 1 + (minElementSize - 1) / kBlockCapacityInBytes;
-        maxBlockCount = 1 + (maxElementSize - 1) / kBlockCapacityInBytes;
+
+    // Calculate the block capacity for both variable and fixed size producers, in units of
+    // bytes or elements, respectively. The target is to grow roughly kMaxBlockCountTarget times
+    // if needed. This matches what is done in CHRE.
+    // TODO(b/500044217): This will be replaced with a more robust solution
+    constexpr size_t kMinBlockCount = 1;
+    constexpr size_t kMaxBlockCountTarget = 4;
+
+    // Rounds up the block capacity to the nearest multiple of kMaxBlockCountTarget.
+    size_t blockCapacity = maxElementCount / kMaxBlockCountTarget;
+    if (maxElementCount % kMaxBlockCountTarget != 0) {
+        blockCapacity += kMaxBlockCountTarget;
+    }
+    if (blockCapacity < static_cast<size_t>(minElementCount)) {
+        blockCapacity = minElementCount;
+    }
+
+    size_t maxBlockCount = maxElementCount / blockCapacity;
+    if (maxElementCount % blockCapacity != 0) {
+        ++maxBlockCount;
     }
 
     if (isFixedSize) {
         pw::Result<UntypedProducer> producerRes =
-                UntypedProducer::createRemote(alloc.value(),
-                                              kBlockCapacityInBytes /
-                                                      static_cast<size_t>(elementSize),
+                UntypedProducer::createRemote(alloc.value(), blockCapacity,
                                               static_cast<size_t>(elementSize),
                                               static_cast<size_t>(alignment), maxBlockCount,
-                                              minBlockCount, resource->getNotifier(),
+                                              kMinBlockCount, resource->getNotifier(),
                                               std::move(args));
         if (!producerRes.ok()) {
             resource->getRegionManager()->unmapHostProducerRegion(regionId);
@@ -538,9 +543,9 @@ static jintArray android_hardware_HubEndpoint_createDataFlowInfo(JNIEnv* env, jo
         producer = std::move(*producerRes);
     } else {
         pw::Result<VariableDataProducer> producerRes =
-                VariableDataProducer::createRemote(alloc.value(), kBlockCapacityInBytes,
-                                                   maxBlockCount, minBlockCount,
-                                                   resource->getNotifier(), std::move(args));
+                VariableDataProducer::createRemote(alloc.value(), blockCapacity, maxBlockCount,
+                                                   kMinBlockCount, resource->getNotifier(),
+                                                   std::move(args));
         if (!producerRes.ok()) {
             resource->getRegionManager()->unmapHostProducerRegion(regionId);
             ALOGE("createDataFlowInfo: Failed to create variable size producer: %s",
