@@ -476,14 +476,22 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             }
         }
 
+        final Task sourceTaskForLaunchRoot =
+                Flags.enableDesktopFirstPolicySourceAwareLaunchRootBugfix()
+                                && source != null
+                                && source.getTask() != null
+                                && source.getTask().getTaskDisplayArea() == taskDisplayArea
+                        ? source.getTask()
+                        : null;
+
         final Task launchRootCandidateFreeform = taskDisplayArea.getLaunchRootTask(
                 WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_STANDARD,
-                /* options= */ null, /* sourceTask= */ null, /* launchFlags= */ 0
+                /* options= */ null, sourceTaskForLaunchRoot, /* launchFlags= */ 0
         );
 
         final Task launchRootCandidateUndefined = taskDisplayArea.getLaunchRootTask(
                 WINDOWING_MODE_UNDEFINED, ACTIVITY_TYPE_STANDARD,
-                /* options= */ null, /* sourceTask= */ null, /* launchFlags= */ 0
+                /* options= */ null, sourceTaskForLaunchRoot, /* launchFlags= */ 0
         );
         if (launchRootCandidateFreeform != launchRootCandidateUndefined
                 && launchRootCandidateUndefined != null
