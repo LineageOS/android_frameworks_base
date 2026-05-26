@@ -3212,6 +3212,12 @@
     <!-- Label for media player in edit mode layout tab [CHAR LIMIT=60] -->
     <string name="qs_layout_media_player">Media player</string>
 
+    <!-- Label for the tiles grid in edit mode layout tab [CHAR LIMIT=60] -->
+    <string name="qs_layout_tiles_grid">Tiles grid</string>
+
+    <!-- Label for the brightness slider in edit mode layout tab [CHAR LIMIT=60] -->
+    <string name="qs_layout_brightness">Brightness slider</string>
+
     <!-- Label for placing tiles in edit mode for QS [CHAR LIMIT=60] -->
     <string name="tap_to_position_tile">Tap to position tile</string>
 

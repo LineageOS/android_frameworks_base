@@ -16,9 +16,22 @@
 
 package com.android.systemui.qs.panels.shared.model
 
+import androidx.annotation.StringRes
+import com.android.systemui.res.R
+
 /** Represents a movable part of the QS shade. */
 enum class QsShadeComponent {
     BRIGHTNESS,
     TILES_GRID,
     MEDIA,
 }
+
+/** Returns the string resource ID for the label of this component. */
+@get:StringRes
+val QsShadeComponent.labelRes: Int
+    get() =
+        when (this) {
+            QsShadeComponent.BRIGHTNESS -> R.string.qs_layout_brightness
+            QsShadeComponent.TILES_GRID -> R.string.qs_layout_tiles_grid
+            QsShadeComponent.MEDIA -> R.string.qs_layout_media_player
+        }
