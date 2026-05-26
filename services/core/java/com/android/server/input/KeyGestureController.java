@@ -66,6 +66,7 @@ import android.hardware.input.IKeyGestureEventListener;
 import android.hardware.input.IKeyGestureHandler;
 import android.hardware.input.InputGestureData;
 import android.hardware.input.InputManager;
+import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.KeyGestureEvent;
 import android.hardware.input.SystemAction;
 import android.media.AudioManager;
@@ -280,6 +281,16 @@ final class KeyGestureController {
     private final SparseIntArray mSupportedKeyGestureToPidMap = new SparseIntArray();
 
     private final ArrayDeque<KeyGestureEvent> mLastHandledEvents = new ArrayDeque<>();
+
+    /**
+     * Tracks the active consumed keys per peripheral device.
+     * Maps {@code deviceId} to a set of {@code keyCode}s that are currently pressed down and
+     * have triggered a customization action on key DOWN.
+     * This mapping is used to ensure that subsequent repeat DOWN events and the final UP/CANCELED
+     * events for these keys are consumed without querying the database again, ensuring UP events
+     * are properly balanced with DOWN events.
+     */
+    private final SparseArray<Set<Integer>> mConsumedKeysForPeripheralDevice = new SparseArray<>();
 
     private final UserManagerInternal mUserManagerInternal;
     private WindowManagerInternal mWindowManagerInternal;
@@ -1140,6 +1151,20 @@ final class KeyGestureController {
         final int deviceId = event.getDeviceId();
         final boolean firstDown = down && repeatCount == 0;
 
+        // Acquire mUserLock once at the start to get the current userId
+        final int userId;
+        synchronized (mUserLock) {
+            userId = mCurrentUserId;
+        }
+
+        // Intercept peripheral key customizations
+        if (enablePoemInputCustomization() && isCustomizablePeripheralKey(event)
+                && interceptPeripheralKeyCustomization(userId, deviceId, displayId,
+                        keyCode, down, firstDown, hasModifiers)) {
+            // KeyEvent was consumed.
+            return true;
+        }
+
         // Handle App launch shortcuts
         AppLaunchShortcutManager.InterceptKeyResult result = mAppLaunchShortcutManager.interceptKey(
                 event);
@@ -1175,13 +1200,10 @@ final class KeyGestureController {
             return true;
         }
 
-        // Handle custom shortcuts
+        // Handle custom shortcuts (uses local userId, no lock needed here anymore)
         if (firstDown) {
-            InputGestureData customGesture;
-            synchronized (mUserLock) {
-                customGesture = mInputGestureManager.getCustomGestureForKeyEvent(mCurrentUserId,
-                        event);
-            }
+            InputGestureData customGesture = mInputGestureManager.getCustomGestureForKeyEvent(
+                    userId, event);
             if (customGesture != null) {
                 handleKeyGesture(deviceId, new int[]{keyCode}, metaState,
                         customGesture.getAction().keyGestureType(),
@@ -2328,6 +2350,71 @@ final class KeyGestureController {
                     Log.w(TAG, "Received a key gesture " + event
                             + " that was not registered by this handler");
             }
+        }
+    }
+
+    private boolean isCustomizablePeripheralKey(KeyEvent event) {
+        final int keyCode = event.getKeyCode();
+        if (!KeyCustomizationTrigger.isValidKeyCode(keyCode)) {
+            return false;
+        }
+        InputDevice device = getInputDevice(event.getDeviceId());
+        if (device == null || !device.isPhysicalDevice() || !device.isExternal()) {
+            return false;
+        }
+        if ((device.getSources() & InputDevice.SOURCE_KEYBOARD) != InputDevice.SOURCE_KEYBOARD) {
+            return false;
+        }
+        return true;
+    }
+
+    private boolean interceptPeripheralKeyCustomization(int userId, int deviceId,
+            int displayId, int keyCode, boolean down, boolean firstDown, boolean hasModifiers) {
+        Set<Integer> consumedKeys = mConsumedKeysForPeripheralDevice.get(deviceId);
+
+        if (down) {
+            if (consumedKeys != null && consumedKeys.contains(keyCode)) {
+                return true; // Consume repeats
+            }
+            if (firstDown && !hasModifiers) {
+                CustomizationAction mappedAction = mInputGestureManager.getActionForPeripheralKey(
+                        userId, deviceId, keyCode);
+                if (mappedAction != null) {
+                    if (consumedKeys == null) {
+                        consumedKeys = new HashSet<>();
+                        mConsumedKeysForPeripheralDevice.put(deviceId, consumedKeys);
+                    }
+                    consumedKeys.add(keyCode);
+                    // Offload heavy action execution
+                    mHandler.post(() -> executePeripheralKeyAction(
+                            deviceId, keyCode, mappedAction, displayId));
+                    return true;
+                }
+            }
+        } else {
+            // UP or CANCELED
+            if (consumedKeys != null && consumedKeys.contains(keyCode)) {
+                consumedKeys.remove(keyCode);
+                if (consumedKeys.isEmpty()) {
+                    mConsumedKeysForPeripheralDevice.remove(deviceId);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void executePeripheralKeyAction(int deviceId, int keyCode,
+            CustomizationAction mappedAction, int displayId) {
+        switch (mappedAction) {
+            case SystemAction systemAction -> executeCustomSystemAction(systemAction, displayId);
+            case AppAction appAction ->
+                executeCustomAppAction(deviceId, appAction, displayId);
+            case null ->
+                throw new IllegalStateException("Mapped action is null for keycode " + keyCode
+                    + " on device " + deviceId);
+            default -> throw new IllegalStateException("Unknown customization action type: "
+                    + mappedAction);
         }
     }
 

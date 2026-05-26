@@ -878,6 +878,27 @@ final class InputGestureManager {
         }
     }
 
+    /**
+     * Retrieves the customized action mapped to a peripheral key.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     * @param keyCode The key code.
+     * @return The customized action, or null if no customization exists.
+     */
+    @Nullable
+    public CustomizationAction getActionForPeripheralKey(@UserIdInt int userId,
+            int deviceId, int keyCode) {
+        synchronized (mGestureLock) {
+            var userCustomizations = mPeripheralCustomizations.get(userId);
+            var deviceCustomizations = userCustomizations != null
+                    ? userCustomizations.get(deviceId) : null;
+            return deviceCustomizations != null ? deviceCustomizations.get(
+                    makePeripheralTriggerKey(CustomizationTrigger.TRIGGER_TYPE_KEY, keyCode))
+                    : null;
+        }
+    }
+
     public void dump(IndentingPrintWriter ipw) {
         ipw.println("InputGestureManager:");
         ipw.increaseIndent();
