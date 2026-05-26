@@ -17,6 +17,7 @@
 package android.provider;
 
 import android.Manifest;
+import android.annotation.BroadcastBehavior;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
@@ -40,14 +41,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.database.ContentObserver;
 import android.database.Cursor;
-import android.database.sqlite.SqliteWrapper;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteQueryBuilder;
+import android.database.sqlite.SqliteWrapper;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Process;
-import android.os.UserHandle;
 import android.telephony.CarrierConfigManager;
 import android.telephony.Rlog;
 import android.telephony.ServiceState;
@@ -65,8 +64,8 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -1459,6 +1458,8 @@ public final class Telephony {
              *   subscription.</li>
              *   <li><em>"errorCode"</em> - An optional int error code associated with receiving
              *   the message.</li>
+             *   <li><em>"NETWORK_SECURITY_EVENT_ALERT_CATEGORY"</em> - An optional int indicating
+             *   the {@link NetworkSecurityEvent.AlertCategory} detected for the SMS message.</li>
              * </ul>
              *
              * <p>The extra values can be extracted using
@@ -1489,6 +1490,8 @@ public final class Telephony {
              * <ul>
              *   <li><em>"pdus"</em> - An Object[] of byte[]s containing the PDUs
              *   that make up the message.</li>
+             *   <li><em>"NETWORK_SECURITY_EVENT_ALERT_CATEGORY"</em> - An optional int indicating
+             *   the {@link NetworkSecurityEvent.AlertCategory} detected for the SMS message.</li>
              * </ul>
              *
              * <p>The extra values can be extracted using
@@ -1507,6 +1510,35 @@ public final class Telephony {
             @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
             public static final String SMS_RECEIVED_ACTION =
                     "android.provider.Telephony.SMS_RECEIVED";
+
+            /**
+             * Broadcast Action: A new text-based SMS message has been received
+             * by the device while connected to an insecure base station.
+             * This intent will be delivered to the Safety Center. The intent will have the
+             * following extra values:</p>
+             *
+             * <ul>
+             *   <li><em>"messageId"</em> - A unique identifier for the SMS message.</li>
+             *   <li><em>"event"</em> - A NetworkSecurityEvent describing the concern with the
+             *   network connection and other metadata for the security event.</li>
+             * </ul>
+             *
+             * <p>The extra values can be extracted using
+             * {@link #getMessagesFromIntent(Intent)}.</p>
+             *
+             * <p>If a BroadcastReceiver encounters an error while processing
+             * this intent it should set the result code appropriately.</p>
+             *
+             *
+             * <p>Requires {@link android.Manifest.permission#RECEIVE_RADIO_NETWORK_SECURITY_EVENT}
+             *  to receive.</p>
+             */
+            @SystemApi
+            @FlaggedApi(Flags.FLAG_SMS_NETWORK_SECURITY_EVENTS)
+            @BroadcastBehavior(protectedBroadcast = true)
+            @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
+            public static final String ACTION_SMS_NETWORK_SECURITY_EVENT_RECEIVED =
+                    "android.provider.action.SMS_NETWORK_SECURITY_EVENT_RECEIVED";
 
             /**
              * Broadcast Action: A new data based SMS message has been received

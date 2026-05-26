@@ -412,6 +412,7 @@ package android {
     field public static final String RECEIVE_DATA_ACTIVITY_CHANGE = "android.permission.RECEIVE_DATA_ACTIVITY_CHANGE";
     field public static final String RECEIVE_DEVICE_CUSTOMIZATION_READY = "android.permission.RECEIVE_DEVICE_CUSTOMIZATION_READY";
     field public static final String RECEIVE_EMERGENCY_BROADCAST = "android.permission.RECEIVE_EMERGENCY_BROADCAST";
+    field @FlaggedApi("com.android.internal.telephony.flags.sms_network_security_events") public static final String RECEIVE_RADIO_NETWORK_SECURITY_EVENT = "android.permission.RECEIVE_RADIO_NETWORK_SECURITY_EVENT";
     field @FlaggedApi("android.permission.flags.voice_activation_permission_apis") public static final String RECEIVE_SANDBOX_TRIGGER_AUDIO = "android.permission.RECEIVE_SANDBOX_TRIGGER_AUDIO";
     field public static final String RECEIVE_WIFI_CREDENTIAL_CHANGE = "android.permission.RECEIVE_WIFI_CREDENTIAL_CHANGE";
     field public static final String RECORD_BACKGROUND_AUDIO = "android.permission.RECORD_BACKGROUND_AUDIO";
@@ -14282,6 +14283,7 @@ package android.provider {
 
   public static final class Telephony.Sms.Intents {
     field public static final String ACTION_SMS_EMERGENCY_CB_RECEIVED = "android.provider.action.SMS_EMERGENCY_CB_RECEIVED";
+    field @FlaggedApi("com.android.internal.telephony.flags.sms_network_security_events") public static final String ACTION_SMS_NETWORK_SECURITY_EVENT_RECEIVED = "android.provider.action.SMS_NETWORK_SECURITY_EVENT_RECEIVED";
   }
 
   public final class TimeZoneRulesDataContract {
@@ -18068,6 +18070,8 @@ package android.telephony {
 
   public class SmsMessage {
     method @Nullable public static android.telephony.SmsMessage createFromNativeSmsSubmitPdu(@NonNull byte[], boolean);
+    method @FlaggedApi("com.android.internal.telephony.flags.sms_network_security_events") @Nullable @RequiresPermission(android.Manifest.permission.RECEIVE_RADIO_NETWORK_SECURITY_EVENT) public static android.telephony.SmsMessage createFromPdu(@NonNull byte[], @NonNull String, @Nullable android.telephony.NetworkSecurityEvent);
+    method @FlaggedApi("com.android.internal.telephony.flags.sms_network_security_events") @Nullable public android.telephony.NetworkSecurityEvent getNetworkSecurityEvent();
     method @Nullable public static android.telephony.SmsMessage.SubmitPdu getSmsPdu(int, int, @Nullable String, @NonNull String, @NonNull String, long);
     method @NonNull @RequiresPermission(android.Manifest.permission.BLUETOOTH_PRIVILEGED) public static byte[] getSubmitPduEncodedMessage(boolean, @NonNull String, @NonNull String, int, @IntRange(from=0) int, @IntRange(from=0) int, @IntRange(from=0, to=255) int, @IntRange(from=1, to=255) int, @IntRange(from=1, to=255) int);
   }
@@ -18507,6 +18511,8 @@ package android.telephony {
     field public static final int ENABLE_NR_DUAL_CONNECTIVITY_SUCCESS = 0; // 0x0
     field public static final String EXTRA_ANOMALY_DESCRIPTION = "android.telephony.extra.ANOMALY_DESCRIPTION";
     field public static final String EXTRA_ANOMALY_ID = "android.telephony.extra.ANOMALY_ID";
+    field @FlaggedApi("com.android.internal.telephony.flags.sms_network_security_events") @RequiresPermission(android.Manifest.permission.RECEIVE_RADIO_NETWORK_SECURITY_EVENT) public static final String EXTRA_NETWORK_SECURITY_EVENT = "android.telephony.extra.NETWORK_SECURITY_EVENT";
+    field @FlaggedApi("com.android.internal.telephony.flags.sms_network_security_events") public static final String EXTRA_NETWORK_SECURITY_EVENT_ALERT_CATEGORY = "android.telephony.extra.NETWORK_SECURITY_EVENT_ALERT_CATEGORY";
     field public static final String EXTRA_PHONE_IN_ECM_STATE = "android.telephony.extra.PHONE_IN_ECM_STATE";
     field public static final String EXTRA_PHONE_IN_EMERGENCY_CALL = "android.telephony.extra.PHONE_IN_EMERGENCY_CALL";
     field @FlaggedApi("com.android.internal.telephony.flags.support_ims_registration_event_download") public static final String EXTRA_SETUP_EVENT_LIST = "android.telephony.extra.SETUP_EVENT_LIST";

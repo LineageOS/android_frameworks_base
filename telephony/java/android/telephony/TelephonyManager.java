@@ -15680,6 +15680,27 @@ public class TelephonyManager {
             "android.telephony.extra.LAST_KNOWN_NETWORK_COUNTRY";
 
     /**
+     * Optional extra for {@link #ACTION_SMS_NETWORK_SECURITY_EVENT_RECEIVED}
+     * containing a {@link NetworkSecurityEvent} indicating the SMS was received with a network
+     * security event.
+     */
+    @FlaggedApi(Flags.FLAG_SMS_NETWORK_SECURITY_EVENTS)
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.RECEIVE_RADIO_NETWORK_SECURITY_EVENT)
+    public static final String EXTRA_NETWORK_SECURITY_EVENT =
+            "android.telephony.extra.NETWORK_SECURITY_EVENT";
+
+    /**
+     * Optional extra for {@link #ACTION_SMS_RECEIVED} and {@link #ACTION_SMS_DELIVERED} containing
+     * a {@link NetworkSecurityEvent.AlertCategory} indicating the SMS was received with a network
+     * security event.
+     */
+    @FlaggedApi(Flags.FLAG_SMS_NETWORK_SECURITY_EVENTS)
+    @SystemApi
+    public static final String EXTRA_NETWORK_SECURITY_EVENT_ALERT_CATEGORY =
+            "android.telephony.extra.NETWORK_SECURITY_EVENT_ALERT_CATEGORY";
+
+    /**
      * Indicate if the user is allowed to use multiple SIM cards at the same time to register
      * on the network (e.g. Dual Standby or Dual Active) when the device supports it, or if the
      * usage is restricted. This API is used to prevent usage of multiple SIM card, based on

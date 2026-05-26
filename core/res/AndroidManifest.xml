@@ -767,6 +767,7 @@
     <protected-broadcast android:name="android.provider.Telephony.WAP_PUSH_RECEIVED" />
     <protected-broadcast android:name="android.provider.Telephony.SMS_CB_RECEIVED" />
     <protected-broadcast android:name="android.provider.action.SMS_EMERGENCY_CB_RECEIVED" />
+    <protected-broadcast android:name="android.provider.action.SMS_NETWORK_SECURITY_EVENT_RECEIVED" />
     <protected-broadcast android:name="android.provider.Telephony.SMS_SERVICE_CATEGORY_PROGRAM_DATA_RECEIVED" />
     <protected-broadcast android:name="android.provider.Telephony.SECRET_CODE" />
     <protected-broadcast android:name="com.android.internal.stk.command" />
@@ -10692,6 +10693,16 @@
         android:protectionLevel="internal|role"
         android:featureFlag="android.permission.flags.registered_app_store">
     </permission>
+    <!-- Permission needed to ensure that only the system process can receive network security
+         events.
+         @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_SMS_NETWORK_SECURITY_EVENTS)
+         @SystemApi
+         @hide
+    -->
+    <permission
+        android:name="android.permission.RECEIVE_RADIO_NETWORK_SECURITY_EVENT"
+        android:protectionLevel="signature|privileged"
+      android:featureFlag="com.android.internal.telephony.flags.sms_network_security_events"/>
 
     <!-- Allows only the default PackageInstaller app to check if an installation session is for
          a registered app store or to get registered app store details.
