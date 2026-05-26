@@ -254,9 +254,17 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
                 return;
             }
             mHasReceivedBattery = true;
-            mLevel = (int) ((float) BATTERY_FULL
+
+            // Prevent divide-by-0 errors
+            int maximumLevel = intent.getIntExtra(BatteryManager.EXTRA_SCALE, BATTERY_FULL);
+            if (maximumLevel <= 0) {
+                maximumLevel = BATTERY_FULL;
+            }
+
+            mLevel = BATTERY_FULL
                     * intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0)
-                    / intent.getIntExtra(BatteryManager.EXTRA_SCALE, BATTERY_FULL));
+                    / maximumLevel;
+
             int previousPluggedChargingSource = mPluggedChargingSource;
             mPluggedChargingSource = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
             mPluggedIn = mPluggedChargingSource != 0;
