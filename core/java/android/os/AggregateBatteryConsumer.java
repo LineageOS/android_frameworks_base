@@ -17,6 +17,7 @@
 package android.os;
 
 import android.annotation.NonNull;
+import android.util.Slog;
 
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
@@ -34,6 +35,8 @@ import java.io.PrintWriter;
  */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class AggregateBatteryConsumer extends BatteryConsumer {
+    private static final String TAG = "AggregateBatteryConsumer";
+
     static final int CONSUMER_TYPE_AGGREGATE = 0;
 
     static final int COLUMN_INDEX_SCOPE = BatteryConsumer.COLUMN_COUNT;
@@ -111,16 +114,26 @@ public final class AggregateBatteryConsumer extends BatteryConsumer {
 
         /**
          * Sets the total power included in this aggregate.
+         * Negative values are ignored.
          */
         public Builder setConsumedPower(double consumedPowerMah) {
+            if (consumedPowerMah < 0) {
+                Slog.wtfStack(TAG, "Negative consumedPowerMah: " + consumedPowerMah + " skipped");
+                return this;
+            }
             mData.putDouble(COLUMN_INDEX_CONSUMED_POWER, consumedPowerMah);
             return this;
         }
 
         /**
          * Adds the total power included in this aggregate.
+         * Negative values are ignored.
          */
         public Builder addConsumedPower(double consumedPowerMah) {
+            if (consumedPowerMah < 0) {
+                Slog.wtfStack(TAG, "Negative consumedPowerMah: " + consumedPowerMah + " skipped");
+                return this;
+            }
             mData.putDouble(COLUMN_INDEX_CONSUMED_POWER,
                     mData.getDouble(COLUMN_INDEX_CONSUMED_POWER) + consumedPowerMah);
             return this;
