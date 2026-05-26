@@ -75,7 +75,6 @@ import android.window.DesktopExperienceFlags.DesktopExperienceFlag
 import android.window.DesktopExperienceFlags.ENABLE_BUG_FIXES_FOR_SECONDARY_DISPLAY
 import android.window.DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX
 import android.window.DesktopExperienceFlags.ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY
-import android.window.DesktopModeFlags.ENABLE_DESKTOP_WALLPAPER_ACTIVITY_FOR_SYSTEM_USER
 import android.window.RemoteTransition
 import android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON
 import android.window.TaskSnapshotManager
@@ -3933,69 +3932,34 @@ class DesktopTasksController(
 
     private fun addWallpaperActivity(displayId: Int, wct: WindowContainerTransaction) {
         logV("addWallpaperActivity")
-        if (ENABLE_DESKTOP_WALLPAPER_ACTIVITY_FOR_SYSTEM_USER.isTrue) {
-
-            // If the wallpaper activity for this display already exists, let's reorder it to top.
-            val wallpaperActivityToken = desktopWallpaperActivityTokenProvider.getToken(displayId)
-            if (wallpaperActivityToken != null) {
-                wct.reorder(wallpaperActivityToken, /* onTop= */ true)
-                return
-            }
-            val intent = Intent(context, DesktopWallpaperActivity::class.java)
-            if (ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY.isTrue) {
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                intent.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-            }
-            val options =
-                ActivityOptions.makeBasic().apply {
-                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
-                    pendingIntentBackgroundActivityStartMode =
-                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
-                    if (ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY.isTrue) {
-                        launchDisplayId = displayId
-                    }
-                }
-            val pendingIntent =
-                PendingIntent.getActivity(
-                    context,
-                    /* requestCode = */ 0,
-                    intent,
-                    PendingIntent.FLAG_IMMUTABLE,
-                )
-            wct.sendPendingIntent(pendingIntent, intent, options.toBundle())
-        } else {
-            val userId = shellController.currentUserId
-            val userHandle = UserHandle.of(userId)
-            val userContext = context.createContextAsUser(userHandle, /* flags= */ 0)
-            val intent = Intent(userContext, DesktopWallpaperActivity::class.java)
-            if (
-                desktopWallpaperActivityTokenProvider.getToken(displayId) == null &&
-                    ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY.isTrue
-            ) {
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                intent.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-            }
-            intent.putExtra(Intent.EXTRA_USER_HANDLE, userId)
-            val options =
-                ActivityOptions.makeBasic().apply {
-                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
-                    pendingIntentBackgroundActivityStartMode =
-                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
-                    if (ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY.isTrue) {
-                        launchDisplayId = displayId
-                    }
-                }
-            val pendingIntent =
-                PendingIntent.getActivityAsUser(
-                    userContext,
-                    /* requestCode= */ 0,
-                    intent,
-                    PendingIntent.FLAG_IMMUTABLE,
-                    /* options= */ null,
-                    userHandle,
-                )
-            wct.sendPendingIntent(pendingIntent, intent, options.toBundle())
+        // If the wallpaper activity for this display already exists, let's reorder it to top.
+        val wallpaperActivityToken = desktopWallpaperActivityTokenProvider.getToken(displayId)
+        if (wallpaperActivityToken != null) {
+            wct.reorder(wallpaperActivityToken, /* onTop= */ true)
+            return
         }
+        val intent = Intent(context, DesktopWallpaperActivity::class.java)
+        if (ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY.isTrue) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            intent.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+        }
+        val options =
+            ActivityOptions.makeBasic().apply {
+                launchWindowingMode = WINDOWING_MODE_FULLSCREEN
+                pendingIntentBackgroundActivityStartMode =
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
+                if (ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY.isTrue) {
+                    launchDisplayId = displayId
+                }
+            }
+        val pendingIntent =
+            PendingIntent.getActivity(
+                context,
+                /* requestCode = */ 0,
+                intent,
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+        wct.sendPendingIntent(pendingIntent, intent, options.toBundle())
     }
 
     private fun moveWallpaperActivityToBack(wct: WindowContainerTransaction, displayId: Int) {
@@ -4126,11 +4090,7 @@ class DesktopTasksController(
         val shouldHandleWallpaperAndHome =
             !skipWallpaperAndHomeOrdering && !desktopState.shouldShowHomeBehindDesktop
         if (shouldHandleWallpaperAndHome) {
-            if (ENABLE_DESKTOP_WALLPAPER_ACTIVITY_FOR_SYSTEM_USER.isTrue) {
-                moveWallpaperActivityToBack(wct, displayId)
-            } else {
-                removeWallpaperTask(wct, displayId)
-            }
+            moveWallpaperActivityToBack(wct, displayId)
             if (shouldEndUpAtHome) {
                 // If the transition should end up with user going to home, launch home with a
                 // pending intent.

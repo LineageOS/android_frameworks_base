@@ -22,7 +22,6 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.ComponentName
 import android.content.Intent
 import android.os.IBinder
-import android.platform.test.annotations.DisableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowManager.TRANSIT_CLOSE
@@ -156,34 +155,6 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
                 transition,
                 listOf(task.taskId),
                 isLastTask = false,
-            )
-        verify(mixedHandler).addPendingMixedTransition(pendingTransition)
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_WALLPAPER_ACTIVITY_FOR_SYSTEM_USER)
-    fun backNavigation_withCloseTransitionLastTask_wallpaperActivityClosed_taskMinimized() {
-        val task = createTaskInfo(1)
-        val deskId = 0
-        val transition = mock<IBinder>()
-        whenever(taskRepository.getActiveDeskId(task.displayId)).thenReturn(deskId)
-        whenever(taskRepository.getDeskIdForTask(task.taskId)).thenReturn(deskId)
-        whenever(taskRepository.isActiveTask(task.taskId)).thenReturn(true)
-        whenever(taskRepository.isClosingTask(task.taskId)).thenReturn(false)
-        whenever(backAnimationController.latestTriggerBackTask).thenReturn(task.taskId)
-
-        transitionObserver.onTransitionReady(
-            transition = transition,
-            info = createBackNavigationTransition(task, TRANSIT_CLOSE, true),
-        )
-
-        verify(taskRepository)
-            .minimizeTaskInDesk(displayId = task.displayId, deskId = deskId, taskId = task.taskId)
-        val pendingTransition =
-            DesktopMixedTransitionHandler.PendingMixedTransition.Minimize(
-                transition,
-                listOf(task.taskId),
-                isLastTask = true,
             )
         verify(mixedHandler).addPendingMixedTransition(pendingTransition)
     }
