@@ -19632,7 +19632,14 @@ public class TelephonyManager {
     @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
     @SystemApi
     public static final class SimAutoPinManagementException extends Exception {
+
+        /** Indicates that the number of remaining PIN attempts is not applicable or unknown. */
+        @SystemApi
+        @FlaggedApi(android.security.Flags.FLAG_SIM_PIN_AUTO_MANAGEMENT_ADDITIONS)
+        public static final int NOT_APPLICABLE = -1;
+
         private final int mErrorCode;
+        private final int mAttemptsRemaining;
 
         /**
          * Create a SimAutoPinManagementException with a given error code.
@@ -19646,22 +19653,49 @@ public class TelephonyManager {
          */
         @VisibleForTesting
         public SimAutoPinManagementException(int errorCode) {
+            this(errorCode, NOT_APPLICABLE);
+        }
+
+        /**
+         * Create a SimAutoPinManagementException with a given error code and attempts remaining.
+         *
+         * @param errorCode The error code. This could be {@link SimPinEnrollmentResult} if the
+         *                  error is for an enrollment request, {@link SimPinUnenrollmentResult} if
+         *                  the error is for an unenrollment request, or
+         *                  {@link GetAutoManagedPinResult} if the error is for a request to
+         *                  retrieve the SIM PIN.
+         * @param attemptsRemaining The number of remaining PIN attempts, or
+         *                          {@link #NOT_APPLICABLE}.
+         */
+        @TestApi
+        @FlaggedApi(android.security.Flags.FLAG_SIM_PIN_AUTO_MANAGEMENT_ADDITIONS)
+        public SimAutoPinManagementException(int errorCode, int attemptsRemaining) {
             mErrorCode = errorCode;
+            mAttemptsRemaining = attemptsRemaining;
         }
 
         /**
          * Get the error code returned from the call related to automatic SIM PIN management.
          *
          * @return The error code, which could be {@link SimPinEnrollmentResult} if the
-         *          error is for an enrollment request, {@link SimPinUnenrollmentResult} if
-         *          the error is for an unenrollment request, or
-         *          {@link GetAutoManagedPinResult} if the error is for a request to
-         *          retrieve the SIM PIN.
+         *         error is for an enrollment request, {@link SimPinUnenrollmentResult} if
+         *         the error is for an unenrollment request, or
+         *         {@link GetAutoManagedPinResult} if the error is for a request to
+         *         retrieve the SIM PIN.
          */
         @SystemApi
         @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
         public int getErrorCode() {
             return mErrorCode;
+        }
+
+        /**
+         * @return The number of remaining PIN attempts, or {@link #NOT_APPLICABLE}.
+         */
+        @SystemApi
+        @FlaggedApi(android.security.Flags.FLAG_SIM_PIN_AUTO_MANAGEMENT_ADDITIONS)
+        public int getAttemptsRemaining() {
+            return mAttemptsRemaining;
         }
     }
 
@@ -19716,9 +19750,22 @@ public class TelephonyManager {
                     executor.execute(() -> Binder.withCleanCallingIdentity(() ->
                             callback.onResult(generatedPin)));
                 } else {
+                    SimAutoPinManagementException exception;
+
+                    if (android.security.Flags.simPinAutoManagementAdditions()) {
+                        // Extract the attempts remaining from the bundle. Default to -1 if missing.
+                        int attemptsRemaining = resultData != null
+                                ? resultData.getInt(KEY_MANAGED_SIM_PIN_ENROLLMENT_ATTEMPTS, -1)
+                                : -1;
+                        exception = new SimAutoPinManagementException(resultCode,
+                                attemptsRemaining);
+                    } else {
+                        exception = new SimAutoPinManagementException(resultCode);
+                    }
+
                     executor.execute(() -> Binder.withCleanCallingIdentity(() ->
-                            callback.onError(
-                                    new SimAutoPinManagementException(resultCode))));
+                            callback.onError(exception)
+                    ));
                 }
             }
         };
@@ -19826,9 +19873,22 @@ public class TelephonyManager {
                     executor.execute(() -> Binder.withCleanCallingIdentity(() ->
                             callback.onResult(null)));
                 } else {
+                    SimAutoPinManagementException exception;
+
+                    if (android.security.Flags.simPinAutoManagementAdditions()) {
+                        // Extract the attempts remaining from the bundle. Default to -1 if missing.
+                        int attemptsRemaining = resultData != null
+                                ? resultData.getInt(KEY_MANAGED_SIM_PIN_ENROLLMENT_ATTEMPTS, -1)
+                                : -1;
+                        exception = new SimAutoPinManagementException(resultCode,
+                                attemptsRemaining);
+                    } else {
+                        exception = new SimAutoPinManagementException(resultCode);
+                    }
+
                     executor.execute(() -> Binder.withCleanCallingIdentity(() ->
-                            callback.onError(
-                                    new SimAutoPinManagementException(resultCode))));
+                            callback.onError(exception)
+                    ));
                 }
             }
         };

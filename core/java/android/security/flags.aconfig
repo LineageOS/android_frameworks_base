@@ -305,6 +305,14 @@ flag {
 }
 
 flag {
+    name: "sim_pin_auto_management_additions"
+    namespace: "security"
+    description: "Adds new necessary APIs for automatic management of SIM PIN"
+    bug: "381850338"
+    is_exported: true
+}
+
+flag {
     name: "enable_get_lockout_end_time_for_special_user_ids"
     namespace: "security"
     description: "Allow retrieval of lockout end time for FRP and repair mode special user ids"

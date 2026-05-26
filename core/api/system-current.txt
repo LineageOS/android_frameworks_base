@@ -18548,7 +18548,9 @@ package android.telephony {
   }
 
   @FlaggedApi("android.security.auto_sim_pin_management") public static final class TelephonyManager.SimAutoPinManagementException extends Exception {
+    method @FlaggedApi("android.security.sim_pin_auto_management_additions") public int getAttemptsRemaining();
     method @FlaggedApi("android.security.auto_sim_pin_management") public int getErrorCode();
+    field @FlaggedApi("android.security.sim_pin_auto_management_additions") public static final int NOT_APPLICABLE = -1; // 0xffffffff
   }
 
   @FlaggedApi("com.android.server.telecom.flags.telecom_resolve_hidden_dependencies") public class TelephonyRegistryManager {
