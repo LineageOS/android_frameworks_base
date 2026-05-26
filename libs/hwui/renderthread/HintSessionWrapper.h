@@ -34,7 +34,7 @@ namespace renderthread {
 class RenderThread;
 
 // NOTE also update libs/hwui/platform/host/renderthread/HintSessionWrapper.cpp
-class HintSessionWrapper {
+class HintSessionWrapper : public std::enable_shared_from_this<HintSessionWrapper> {
 public:
     friend class HintSessionWrapperTests;
 
@@ -50,9 +50,7 @@ public:
     void destroy();
     void setHintSessionEnabled(bool enabled);
     bool alive();
-    nsecs_t getLastUpdate();
-    void delayedDestroy(renderthread::RenderThread& rt, nsecs_t delay,
-                        std::shared_ptr<HintSessionWrapper> wrapperPtr);
+    void delayedDestroy(renderthread::RenderThread& rt, nsecs_t delay);
     // Must be called on Render thread. Otherwise can cause a race condition.
     void setActiveFunctorThreads(std::vector<pid_t> threadIds);
 
@@ -64,8 +62,11 @@ private:
     std::optional<std::shared_future<int>> mSetThreadsFuture;
 
     int mResetsSinceLastReport = 0;
-    nsecs_t mLastFrameNotification = 0;
     nsecs_t mLastTargetWorkDuration = 0;
+
+    // Updated to the current timestamp when HintSessionWrapper methods are called. Used in
+    // delayedDestroy to prevent destroying sessions that are reused before the delay expires.
+    nsecs_t mLastUpdate = 0;
 
     pid_t mUiThreadId;
     pid_t mRenderThreadId;

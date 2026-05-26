@@ -195,7 +195,7 @@ void CanvasContext::destroy() {
     destroyHardwareResources();
     mAnimationContext->destroy();
     mRenderThread.cacheManager().onContextStopped(this);
-    mHintSessionWrapper->delayedDestroy(mRenderThread, 2_s, mHintSessionWrapper);
+    mHintSessionWrapper->delayedDestroy(mRenderThread, 2_s);
 }
 
 static void setBufferCount(ANativeWindow* window) {

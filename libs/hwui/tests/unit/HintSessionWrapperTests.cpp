@@ -128,7 +128,7 @@ protected:
             // Guaranteed to be scheduled first, allows destruction to start
             rt.queue().postDelayed(0_ms, [&] { blockDestroyCallUntil.get_future().wait(); });
             // Guaranteed to be scheduled second, destroys the session
-            mWrapper->delayedDestroy(rt, 1_ms, mWrapper);
+            mWrapper->delayedDestroy(rt, 1_ms);
             // This is guaranteed to be queued after the destroy, signals that destruction is done
             rt.queue().postDelayed(1_ms, [&] { waitForDestroyFinished.set_value(1); });
         });

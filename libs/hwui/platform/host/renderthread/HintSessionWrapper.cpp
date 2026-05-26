@@ -51,12 +51,7 @@ bool HintSessionWrapper::alive() {
     return false;
 }
 
-nsecs_t HintSessionWrapper::getLastUpdate() {
-    return -1;
-}
-
-void HintSessionWrapper::delayedDestroy(RenderThread& rt, nsecs_t delay,
-                                        std::shared_ptr<HintSessionWrapper> wrapperPtr) {}
+void HintSessionWrapper::delayedDestroy(RenderThread& rt, nsecs_t delay) {}
 
 void HintSessionWrapper::setActiveFunctorThreads(std::vector<pid_t> threadIds) {}
 
