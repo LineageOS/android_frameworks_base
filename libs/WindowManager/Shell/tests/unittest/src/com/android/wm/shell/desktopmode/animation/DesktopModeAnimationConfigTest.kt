@@ -106,7 +106,33 @@ class DesktopModeAnimationConfigTest : ShellTestCase() {
     }
 
     @Test
-    fun durations_areCached() {
+    fun getMinimizeWindowDuration_readsFromResources() {
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(
+                R.integer.desktop_mode_default_minimize_duration_ms,
+                MINIMIZE_WINDOW_DURATION_OVERRIDE,
+            )
+        val testConfig = DesktopModeAnimationConfig(mContext, mockDisplayController)
+        assertThat(testConfig.getMinimizeWindowDuration())
+            .isEqualTo(MINIMIZE_WINDOW_DURATION_OVERRIDE.toLong())
+    }
+
+    @Test
+    fun getMinimizeWindowTaskbarOffsetDp_readsFromResources() {
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(
+                R.integer.desktop_mode_default_minimize_offset_dp,
+                MINIMIZE_WINDOW_TASKBAR_OFFSET_OVERRIDE,
+            )
+        val testConfig = DesktopModeAnimationConfig(mContext, mockDisplayController)
+        assertThat(testConfig.getMinimizeWindowTaskbarOffsetDp())
+            .isEqualTo(MINIMIZE_WINDOW_TASKBAR_OFFSET_OVERRIDE.toLong())
+    }
+
+    @Test
+    fun properties_areCached() {
         // Access methods multiple times for default display
         config.getToggleResizeDuration()
         config.getToggleResizeDuration()
@@ -117,18 +143,28 @@ class DesktopModeAnimationConfigTest : ShellTestCase() {
         config.getToFullscreenDuration()
         config.getToFullscreenDuration()
 
+        config.getMinimizeWindowDuration()
+        config.getMinimizeWindowDuration()
+
+        config.getMinimizeWindowTaskbarOffsetDp()
+        config.getMinimizeWindowTaskbarOffsetDp()
+
         // Verify each resource was fetched only once
         verify(mockResources, times(1)).getInteger(R.integer.desktop_mode_toggle_resize_duration_ms)
         verify(mockResources, times(1)).getInteger(R.integer.to_desktop_animation_duration_ms)
         verify(mockResources, times(1)).getInteger(R.integer.to_fullscreen_animation_duration_ms)
+        verify(mockResources, times(1))
+            .getInteger(R.integer.desktop_mode_default_minimize_duration_ms)
+        verify(mockResources, times(1))
+            .getInteger(R.integer.desktop_mode_default_minimize_offset_dp)
     }
 
     @Test
-    fun durations_areCachedPerDisplay() {
-        // Access durations for default display
+    fun properties_areCachedPerDisplay() {
+        // Access properties for default display
         assertThat(config.getToggleResizeDuration()).isEqualTo(DEFAULT_DISPLAY_DURATION.toLong())
 
-        // Access durations for display 2
+        // Access properties for display 2
         assertThat(config.getToggleResizeDuration(SECONDARY_DISPLAY_ID))
             .isEqualTo(SECONDARY_DISPLAY_DURATION.toLong())
 
@@ -144,7 +180,7 @@ class DesktopModeAnimationConfigTest : ShellTestCase() {
 
     @Test
     fun onDisplayRemoved_clearsCache() {
-        // Access durations for display 2 to cache it
+        // Access properties for display 2 to cache it
         config.getToggleResizeDuration(SECONDARY_DISPLAY_ID)
 
         // Clear invocations to easily count again
@@ -153,7 +189,7 @@ class DesktopModeAnimationConfigTest : ShellTestCase() {
         // Simulate display removed
         displayListenerCaptor.lastValue.onDisplayRemoved(SECONDARY_DISPLAY_ID)
 
-        // Access durations again for display 2
+        // Access properties again for display 2
         config.getToggleResizeDuration(SECONDARY_DISPLAY_ID)
 
         // Verify resources were fetched a second time because the cache was cleared
@@ -168,5 +204,7 @@ class DesktopModeAnimationConfigTest : ShellTestCase() {
         const val TOGGLE_RESIZE_DURATION_OVERRIDE = 123
         const val TO_DESKTOP_DURATION_OVERRIDE = 456
         const val TO_FULLSCREEN_DURATION_OVERRIDE = 789
+        const val MINIMIZE_WINDOW_DURATION_OVERRIDE = 357
+        const val MINIMIZE_WINDOW_TASKBAR_OFFSET_OVERRIDE = 100
     }
 }

@@ -56,6 +56,17 @@ constructor(private val context: Context, private val displayController: Display
     fun getToFullscreenDuration(displayId: Int = Display.DEFAULT_DISPLAY): Long =
         getDisplayConfig(displayId).toFullscreenDuration
 
+    /** Returns the default duration for minimizing a desktop window on the specified display. */
+    fun getMinimizeWindowDuration(displayId: Int = Display.DEFAULT_DISPLAY): Long =
+        getDisplayConfig(displayId).minimizeWindowDuration
+
+    /**
+     * Returns the taskbar vertical settle offset in dp for minimizing a desktop window on the
+     * specified display.
+     */
+    fun getMinimizeWindowTaskbarOffsetDp(displayId: Int = Display.DEFAULT_DISPLAY): Long =
+        getDisplayConfig(displayId).minimizeWindowTaskbarOffsetDp
+
     private fun getDisplayConfig(displayId: Int): CachedConfig {
         var config = configs.get(displayId)
         if (config == null) {
@@ -83,5 +94,11 @@ constructor(private val context: Context, private val displayController: Display
             context.resources.getInteger(R.integer.to_desktop_animation_duration_ms).toLong()
         val toFullscreenDuration: Long =
             context.resources.getInteger(R.integer.to_fullscreen_animation_duration_ms).toLong()
+        val minimizeWindowDuration: Long =
+            context.resources
+                .getInteger(R.integer.desktop_mode_default_minimize_duration_ms)
+                .toLong()
+        val minimizeWindowTaskbarOffsetDp: Long =
+            context.resources.getInteger(R.integer.desktop_mode_default_minimize_offset_dp).toLong()
     }
 }
