@@ -20,7 +20,6 @@ import android.annotation.EnforcePermission;
 import android.annotation.PermissionManuallyEnforced;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -32,8 +31,6 @@ import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
-import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.refiner.IRefineCallback;
 import android.service.personalcontext.refiner.IRefiner;
@@ -43,7 +40,6 @@ import androidx.annotation.NonNull;
 
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.OperatingModeProvider;
-import com.android.server.personalcontext.RefinerWorkflow;
 import com.android.server.personalcontext.component.Refiner;
 
 import java.util.Collections;
@@ -128,14 +124,6 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
     @Override
     public void refine(
             @NonNull Set<PublishedContextHint> inputHints,
-            @NonNull Consumer<Set<ContextHint>> callback,
-            @NonNull RefinerWorkflow.InsightConsumer insightCallback) {
-        refine(inputHints, callback);
-    }
-
-    /** Actual refine implementation. */
-    public void refine(
-            @NonNull Set<PublishedContextHint> inputHints,
             @NonNull Consumer<Set<ContextHint>> callback) {
         if (!isAllowed(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION)) {
             Slog.w(TAG, getComponentName() + " is not allowed to receive hints.");
@@ -168,15 +156,5 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
                 callback.accept(Collections.emptySet());
             }
         });
-    }
-
-    @Override
-    public void handleEvent(@NonNull String packageName, @NonNull InsightEvent event) {
-        throw new IllegalStateException("Refiners do not support feedback");
-    }
-
-    @Override
-    public void handleFeedback(PublishedContextInsight insight, Bundle feedback) {
-        throw new IllegalStateException("Refiners do not support feedback");
     }
 }

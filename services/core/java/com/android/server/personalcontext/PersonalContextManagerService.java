@@ -76,8 +76,8 @@ import com.android.internal.util.DumpUtils;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
-import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Renderer;
+import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.notifications.ContextActionResolver;
 import com.android.server.personalcontext.notifications.NotificationActionFactory;
@@ -792,15 +792,16 @@ public class PersonalContextManagerService extends SystemService {
 
         final UUID componentId = event.getInsight().getPublisherComponentId();
 
-        final Refiner refiner = userState.componentManager.getRefinerById(componentId);
-        if (refiner == null) {
+        final Understander understander =
+                userState.componentManager.getUnderstanderById(componentId);
+        if (understander == null) {
             Slog.e(
                     TAG,
                     "No component found with ID " + componentId + " when reporting insight event");
             return;
         }
 
-        refiner.handleEvent(originatingPackageName, event);
+        understander.handleEvent(originatingPackageName, event);
     }
 
     private void updateEmbeddedClientInfo(

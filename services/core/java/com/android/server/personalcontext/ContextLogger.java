@@ -76,8 +76,8 @@ public class ContextLogger implements
 
     /** Called when a set of hints is sent to a refiner. */
     @Override
-    public void onHintsSentToRefiner(
-            long flowId, Collection<PublishedContextHint> hints, Refiner refiner) {
+    public void onHintsSentToComponent(
+            long flowId, Collection<PublishedContextHint> hints, Component component) {
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
@@ -85,7 +85,7 @@ public class ContextLogger implements
             flowTimeline.addStringDetail(
                     "Hint workflow %s sent %s hints to refiner/understander", flowId, hints.size());
 
-            flowTimeline.addComponentDetail(refiner);
+            flowTimeline.addComponentDetail(component);
             flowTimeline.addHintListDetail(hints);
         });
     }

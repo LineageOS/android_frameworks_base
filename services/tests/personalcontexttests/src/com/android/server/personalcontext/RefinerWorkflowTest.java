@@ -116,7 +116,7 @@ public class RefinerWorkflowTest {
             invocation.getArgument(1, Consumer.class).accept(emptySet());
             return null;
         })
-                .when(refiner).refine(any(), any(), any());
+                .when(refiner).refine(any(), any());
 
         RefinerWorkflow.start(
                 provider,
@@ -132,7 +132,7 @@ public class RefinerWorkflowTest {
                 mock(RefinerWorkflow.InsightConsumer.class));
 
         verify(listener).onRefinerWorkflowStarted(anyLong(), any());
-        verify(listener).onHintsSentToRefiner(anyLong(), any(), eq(refiner));
+        verify(listener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
         verify(listener).onRefinerWorkflowFinished(anyLong());
         verify(listener, never()).onRefinerWorkflowError(anyLong(), any());
     }
@@ -163,14 +163,14 @@ public class RefinerWorkflowTest {
             }
             return null;
         })
-                .when(refiner1).refine(any(), any(), any());
+                .when(refiner1).refine(any(), any());
 
         doAnswer(invocation -> {
             final Consumer<Set<ContextHint>> callback = invocation.getArgument(1, Consumer.class);
             callback.accept(emptySet());
             return null;
         })
-                .when(refiner2).refine(any(), any(), any());
+                .when(refiner2).refine(any(), any());
 
         doReturn(Set.of(refiner1, refiner2)).when(provider).getRefiners();
 
@@ -184,8 +184,8 @@ public class RefinerWorkflowTest {
                 mock(RefinerWorkflow.InsightConsumer.class));
 
         verify(listener).onRefinerWorkflowStarted(anyLong(), any());
-        verify(listener).onHintsSentToRefiner(anyLong(), any(), eq(refiner1));
-        verify(listener, times(2)).onHintsSentToRefiner(anyLong(), any(), eq(refiner2));
+        verify(listener).onHintsSentToComponent(anyLong(), any(), eq(refiner1));
+        verify(listener, times(2)).onHintsSentToComponent(anyLong(), any(), eq(refiner2));
         verify(listener).onHintsReceivedFromRefiner(anyLong(), any(), eq(refiner1));
         verify(listener).onRefinerWorkflowFinished(anyLong());
         verify(listener, never()).onRefinerWorkflowError(anyLong(), any());
@@ -217,7 +217,7 @@ public class RefinerWorkflowTest {
                 mock(RefinerWorkflow.InsightConsumer.class));
 
         verify(listener).onRefinerWorkflowStarted(anyLong(), any());
-        verify(listener).onHintsSentToRefiner(anyLong(), any(), eq(refiner));
+        verify(listener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
         verify(listener, never()).onHintsReceivedFromRefiner(anyLong(), any(), eq(refiner));
         verify(listener, never()).onRefinerWorkflowFinished(anyLong());
 
