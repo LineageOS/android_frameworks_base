@@ -256,6 +256,8 @@ public class PipTaskListener implements ShellTaskOrganizer.TaskListener,
         default void onOverlayActionsChanged(List<RemoteAction> overlayActions,
                 RemoteAction primaryOverlayAction) {
         }
+
+
     }
 
     @VisibleForTesting

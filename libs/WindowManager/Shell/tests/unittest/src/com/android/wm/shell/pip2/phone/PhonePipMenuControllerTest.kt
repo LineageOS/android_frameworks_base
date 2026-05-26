@@ -53,6 +53,7 @@ import org.mockito.ArgumentCaptor
 import org.mockito.Mockito.atLeastOnce
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
@@ -131,7 +132,7 @@ class PhonePipMenuControllerTest : ShellTestCase() {
         phonePipMenuController.attach(mock())
 
         val viewCaptor = ArgumentCaptor.forClass(View::class.java)
-        verify(systemWindows).addView(viewCaptor.capture(), any(), any(), any())
+        verify(systemWindows).addView(viewCaptor.capture(), any(), any(), any(), anyOrNull())
         assertTrue(viewCaptor.value is StandardPipMenuView)
     }
 
@@ -142,7 +143,7 @@ class PhonePipMenuControllerTest : ShellTestCase() {
         phonePipMenuController.attach(mock())
 
         val viewCaptor = ArgumentCaptor.forClass(View::class.java)
-        verify(systemWindows).addView(viewCaptor.capture(), any(), any(), any())
+        verify(systemWindows).addView(viewCaptor.capture(), any(), any(), any(), anyOrNull())
         assertTrue(viewCaptor.value is StandardPipMenuView)
     }
 
@@ -154,7 +155,8 @@ class PhonePipMenuControllerTest : ShellTestCase() {
         phonePipMenuController.attach(mock())
 
         val viewCaptor = ArgumentCaptor.forClass(View::class.java)
-        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+        verify(systemWindows, atLeastOnce())
+            .addView(viewCaptor.capture(), any(), any(), any(), anyOrNull())
         assertTrue(viewCaptor.value is PipUmoMenuView)
     }
 
@@ -165,7 +167,7 @@ class PhonePipMenuControllerTest : ShellTestCase() {
         phonePipMenuController.attach(mock())
 
         val viewCaptor = ArgumentCaptor.forClass(View::class.java)
-        verify(systemWindows).addView(viewCaptor.capture(), any(), any(), any())
+        verify(systemWindows).addView(viewCaptor.capture(), any(), any(), any(), anyOrNull())
         assertTrue(viewCaptor.value is StandardPipMenuView)
 
         // Add primary action
@@ -175,7 +177,8 @@ class PhonePipMenuControllerTest : ShellTestCase() {
         // Verify view is swapped (detach + attach)
         verify(systemWindows).removeView(any())
         // addView should be called a second time
-        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+        verify(systemWindows, atLeastOnce())
+            .addView(viewCaptor.capture(), any(), any(), any(), anyOrNull())
         assertTrue(viewCaptor.allValues.last() is PipUmoMenuView)
     }
 
@@ -192,7 +195,8 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     fun setOverlayActions_withActions_hidesSettingsButton() {
         phonePipMenuController.attach(mock())
         val viewCaptor = ArgumentCaptor.forClass(View::class.java)
-        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+        verify(systemWindows, atLeastOnce())
+            .addView(viewCaptor.capture(), any(), any(), any(), anyOrNull())
         val pipMenuView = viewCaptor.value as StandardPipMenuView
 
         val settingsButton = pipMenuView.findViewById<View>(R.id.settings)
@@ -209,7 +213,8 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     fun setOverlayActions_withoutActions_restoresSettingsButton() {
         phonePipMenuController.attach(mock())
         val viewCaptor = ArgumentCaptor.forClass(View::class.java)
-        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+        verify(systemWindows, atLeastOnce())
+            .addView(viewCaptor.capture(), any(), any(), any(), anyOrNull())
         val pipMenuView = viewCaptor.value as StandardPipMenuView
 
         val settingsButton = pipMenuView.findViewById<View>(R.id.settings)
@@ -232,7 +237,8 @@ class PhonePipMenuControllerTest : ShellTestCase() {
 
         phonePipMenuController.attach(mock())
         val viewCaptor = ArgumentCaptor.forClass(View::class.java)
-        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+        verify(systemWindows, atLeastOnce())
+            .addView(viewCaptor.capture(), any(), any(), any(), anyOrNull())
 
         val overlayActions = listOf(createRemoteAction("Action1"))
         phonePipMenuController.setOverlayActions(overlayActions, null)
@@ -249,7 +255,8 @@ class PhonePipMenuControllerTest : ShellTestCase() {
 
         phonePipMenuController.attach(mock())
         val viewCaptor = ArgumentCaptor.forClass(View::class.java)
-        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+        verify(systemWindows, atLeastOnce())
+            .addView(viewCaptor.capture(), any(), any(), any(), anyOrNull())
         val pipMenuView = viewCaptor.value as StandardPipMenuView
 
         // Set overlay actions
@@ -272,7 +279,8 @@ class PhonePipMenuControllerTest : ShellTestCase() {
     fun onPipTransitionStateChanged_changingBounds_hidesOverlayMenu() {
         phonePipMenuController.attach(mock())
         val viewCaptor = ArgumentCaptor.forClass(View::class.java)
-        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+        verify(systemWindows, atLeastOnce())
+            .addView(viewCaptor.capture(), any(), any(), any(), anyOrNull())
         val pipMenuView = viewCaptor.value as StandardPipMenuView
 
         // Set overlay actions
