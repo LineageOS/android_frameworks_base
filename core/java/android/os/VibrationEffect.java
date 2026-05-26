@@ -794,6 +794,8 @@ public abstract class VibrationEffect implements Parcelable {
     /**
      * Implementation of {@link VibrationEffect} described by a composition of one or more
      * {@link VibrationEffectSegment}, with an optional index to represent repeating effects.
+     *
+     * <p>Instances of this class are immutable.
      */
     @TestApi
     public static final class Composed extends VibrationEffect {
@@ -816,6 +818,14 @@ public abstract class VibrationEffect implements Parcelable {
          * are skipped.
          */
         private final long mRepeatingDurationMillis;
+
+        private static final Function<VibrationEffectSegment, Long> DEFAULT_DURATION_FN =
+                VibrationEffectSegment::getDuration;
+        // Cached duration for the default duration function to avoid recalculation.
+        // This is safe because Composed effects are immutable, and the default
+        // duration function does not depend on external state like VibratorInfo.
+        // 0 indicates uninitialized, as valid durations are positive or -1.
+        private volatile long mCachedDuration = 0;
 
         /** @hide */
         Composed(@NonNull Parcel in) {
@@ -1101,7 +1111,7 @@ public abstract class VibrationEffect implements Parcelable {
 
         @Override
         public long getDuration() {
-            return getDuration(VibrationEffectSegment::getDuration);
+            return getDuration(DEFAULT_DURATION_FN);
         }
 
         /** @hide */
@@ -1121,7 +1131,8 @@ public abstract class VibrationEffect implements Parcelable {
          */
         public long getEstimatedDuration() {
             if (isTimelineAnchored() && Flags.compositionApi()) {
-                return getTimelineAnchoredDuration(VibrationEffect::getEstimatedDurationForSegment);
+                return getTimelineAnchoredDuration(
+                        mSegments, VibrationEffect::getEstimatedDurationForSegment);
             }
             if (isLegacyPrimitiveComposition()) {
                 return getLegacyPrimitiveCompositionDuration(
@@ -1168,30 +1179,50 @@ public abstract class VibrationEffect implements Parcelable {
             if (mRepeatIndex >= 0) {
                 return Long.MAX_VALUE;
             }
+            long cachedDuration = mCachedDuration;
+            // Cache is only valid for the default duration function as it is stateless
+            // and Composed effects are immutable.
+            if (durationFn == DEFAULT_DURATION_FN && cachedDuration != 0) {
+                return cachedDuration;
+            }
+            long duration;
             if (isTimelineAnchored() && Flags.compositionApi()) {
-                return getTimelineAnchoredDuration(durationFn);
+                duration = getTimelineAnchoredDuration(mSegments, durationFn);
+            } else if (isLegacyPrimitiveComposition()) {
+                duration = getLegacyPrimitiveCompositionDuration(durationFn);
+            } else {
+                duration = calculateTotalDuration(mSegments, durationFn);
             }
-            if (isLegacyPrimitiveComposition()) {
-                return getLegacyPrimitiveCompositionDuration(durationFn);
+            if (durationFn == DEFAULT_DURATION_FN) {
+                mCachedDuration = duration;
             }
-            return calculateTotalDuration(mSegments, durationFn);
+            return duration;
         }
 
-        private long getTimelineAnchoredDuration(
+        private static long getTimelineAnchoredDuration(
+                List<VibrationEffectSegment> segments,
                 Function<VibrationEffectSegment, Long> durationFn) {
-            List<Event> events = getEvents();
-            if (events.isEmpty()) {
+            if (segments.isEmpty()) {
                 return 0;
             }
-            Event lastEvent = events.get(events.size() - 1);
+            int lastStartIdx = 0;
+            long lastEventStartTime = 0;
+            for (int i = segments.size() - 1; i >= 0; i--) {
+                long currentStartTime = segments.get(i).getStartTimeMillis();
+                if (currentStartTime >= 0) {
+                    lastStartIdx = i;
+                    lastEventStartTime = currentStartTime;
+                    break;
+                }
+            }
             long lastEventDuration =
                     calculateTotalDuration(
-                            ((VibrationEffect.Composed) lastEvent.getEffect()).getSegments(),
+                            segments.subList(lastStartIdx, segments.size()),
                             durationFn);
             if (lastEventDuration < 0) {
                 return -1;
             }
-            return lastEvent.getStartTimeMillis() + lastEventDuration;
+            return lastEventStartTime + lastEventDuration;
         }
 
         // Only used for legacy primitive compositions, i.e. when isLegacyPrimitiveComposition() is
