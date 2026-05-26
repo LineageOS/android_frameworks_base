@@ -1869,7 +1869,7 @@ public class BiometricService extends SystemService {
                         getContext(), mBiometricCameraManager, mUserManager,
                         mVirtualDeviceManagerInternal, true /* authenticationRequested */);
 
-                if (Flags.bpComputerControlled() && mVirtualDeviceManagerInternal != null
+                if (mVirtualDeviceManagerInternal != null
                         && promptInfo.shouldNotifyVdmAuthenticationRequested()) {
                     mVirtualDeviceManagerInternal.onAuthenticationPrompt(
                             promptInfo.getDisplayId(), opPackageName);

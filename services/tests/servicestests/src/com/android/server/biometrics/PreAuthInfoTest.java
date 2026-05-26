@@ -159,7 +159,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testAuthentication_whenComputerControlledDisplayAndBiometricsAvailable()
             throws RemoteException {
         when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(DISPLAY_ID))
@@ -185,7 +184,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testAuthentication_whenComputerControlledDisplayAndBiometricsUnavailable()
             throws RemoteException {
         when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(DISPLAY_ID))
@@ -212,7 +210,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testAuthentication_whenComputerControlledDisplayAndOneSensorAvailable()
             throws RemoteException {
         when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(DISPLAY_ID))
@@ -237,7 +234,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testVdmInternalNotify_whenComputerControlledDisplayAndAuthenticationRequested()
             throws RemoteException {
         when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(DISPLAY_ID))
@@ -260,7 +256,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.server.biometrics.Flags.FLAG_BP_COMPUTER_CONTROLLED)
     public void testVdmInternalNotNotify_whenComputerControlledDisplay()
             throws RemoteException {
         when(mVirtualDeviceManagerInternal.isActiveComputerControlDisplay(DISPLAY_ID))
