@@ -19,8 +19,8 @@ package com.android.server.dreams;
 import static android.os.PowerManager.USER_ACTIVITY_EVENT_OTHER;
 import static android.os.PowerManager.USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS;
 import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_TEST_REQUESTED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED;
 import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
-
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -178,7 +178,7 @@ public class DreamControllerTest {
         mLooper.dispatchAll();
 
         // Verify that dream service is called to detach.
-        verify(mListener).onDreamStopped(any());
+        verify(mListener).onDreamStopped(any(), eq(DREAM_STOP_REASON_POWER_MANAGER_REQUESTED));
     }
 
     @Test
@@ -352,7 +352,7 @@ public class DreamControllerTest {
 
         // Verify that the dream is stopped.
         verify(mIDreamService).detach();
-        verify(mListener).onDreamStopped(any());
+        verify(mListener).onDreamStopped(any(), eq(DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED));
         verify(mListener, never()).onDreamStarted(any());
     }
 

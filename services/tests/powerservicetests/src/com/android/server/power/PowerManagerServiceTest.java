@@ -41,6 +41,8 @@ import static android.service.dreams.Flags.FLAG_DREAMS_V2;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doThrow;
 import static com.android.server.deviceidle.Flags.FLAG_DISABLE_WAKELOCKS_IN_LIGHT_IDLE;
 import static com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS;
+import static com.android.server.power.feature.flags.Flags.FLAG_DREAM_FAILURE_FALLBACK_ENABLED;
+import static com.android.server.power.feature.flags.Flags.FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED;
 import static com.android.server.power.PowerManagerService.DisplayGroupPowerChangeListener.DISPLAY_GROUP_ADDED;
 import static com.android.server.power.PowerManagerService.DisplayGroupPowerChangeListener.DISPLAY_GROUP_REMOVED;
 
@@ -2362,7 +2364,7 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
     }
 
-    @DisableFlags(Flags.FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED)
+    @DisableFlags(FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED)
     @Test
     public void testDreamStateChange_withIntentReceiver_handlesDreamStartAndStopEvents() {
         setDreamsActivateOnSleep(true);
@@ -2398,7 +2400,7 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
     }
 
-    @EnableFlags(Flags.FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED)
+    @EnableFlags(FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED)
     @Test
     public void testDreamStateChange_handlesDreamStartedAndStopped() {
         setDreamsActivateOnSleep(true);
@@ -2420,10 +2422,93 @@ public class PowerManagerServiceTest {
 
         // Notify dream stopped after the attentive timeout.
         when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
-        mDreamListener.onDreamingStopped();
+        mDreamListener.onDreamingStopped(DreamManagerInternal.DREAM_STOP_REASON_DREAM_FINISHED);
         advanceTime(10000);
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+    }
+
+    @EnableFlags({FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED, FLAG_DREAM_FAILURE_FALLBACK_ENABLED})
+    @Test
+    public void testDreamFailure_immediateFailure_goesToDozing() {
+        createService();
+        startSystem();
+        setPluggedIn(true);
+
+        doAnswer(invocation -> {
+            // Success for dozing, fails for dreaming.
+            when(mDreamManagerInternalMock.isDreaming()).thenReturn(invocation.getArgument(0));
+            return null;
+        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyInt());
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        forceDream();
+        advanceTime(100); // Allow handleSandman() to be called asynchronously
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @EnableFlags({FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED, FLAG_DREAM_FAILURE_FALLBACK_ENABLED})
+    @Test
+    public void testDreamFailure_asyncFailure_goesToDozing() {
+        createService();
+        startSystem();
+        setPluggedIn(true);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        forceDream();
+        advanceTime(100); // Allow handleSandman() to be called asynchronously
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Notify dream failed before the attentive timeout.
+        when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
+        mDreamListener.onDreamingStopped(
+                DreamManagerInternal.DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED);
+        advanceTime(100); // Allow handleSandman() to be called asynchronously
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @EnableFlags({FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED, FLAG_DREAM_FAILURE_FALLBACK_ENABLED})
+    @Test
+    public void testDreamFailure_notStartDreamFailure_wakesUpDevice() {
+        createService();
+        startSystem();
+        setPluggedIn(true);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        forceDream();
+        advanceTime(100); // Allow handleSandman() to be called asynchronously
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Notify dream failed before the attentive timeout.
+        when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
+        mDreamListener.onDreamingStopped(DreamManagerInternal.DREAM_STOP_REASON_UNKNOWN);
+        advanceTime(100); // Allow handleSandman() to be called asynchronously
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+    }
+
+    @DisableFlags(Flags.FLAG_DREAM_FAILURE_FALLBACK_ENABLED)
+    @Test
+    public void testDreamFailure_flagDisabled_wakesUpDevice() {
+        createService();
+        startSystem();
+        setPluggedIn(true);
+
+        doAnswer(invocation -> {
+            // Success for dozing, fails for dreaming.
+            when(mDreamManagerInternalMock.isDreaming()).thenReturn(invocation.getArgument(0));
+            return null;
+        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyInt());
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        forceDream();
+        advanceTime(100); // Allow handleSandman() to be called asynchronously
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
     }
 
     @SuppressWarnings("GuardedBy")

@@ -139,3 +139,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "dream_failure_fallback_enabled"
+    namespace: "power"
+    description: "Enable fallback behaviour when dream fails to start"
+    bug: "458631623"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

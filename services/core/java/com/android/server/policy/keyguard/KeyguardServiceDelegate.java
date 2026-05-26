@@ -136,7 +136,7 @@ public class KeyguardServiceDelegate {
                 }
 
                 @Override
-                public void onDreamingStopped() {
+                public void onDreamingStopped(@DreamManagerInternal.DreamStopReason int reason) {
                     KeyguardServiceDelegate.this.onDreamingStopped();
                 }
             };

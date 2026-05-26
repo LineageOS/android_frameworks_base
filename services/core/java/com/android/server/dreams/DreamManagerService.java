@@ -675,8 +675,8 @@ public final class DreamManagerService extends SystemService {
         notifyDreamStateListeners(listener -> listener.onDreamingStarted());
     }
 
-    private void reportDreamingStopped() {
-        notifyDreamStateListeners(listener -> listener.onDreamingStopped());
+    private void reportDreamingStopped(@DreamStopReason int reason) {
+        notifyDreamStateListeners(listener -> listener.onDreamingStopped(reason));
     }
 
     private void notifyDreamStateListeners(
@@ -1270,14 +1270,14 @@ public final class DreamManagerService extends SystemService {
         }
 
         @Override
-        public void onDreamStopped(Binder token) {
+        public void onDreamStopped(Binder token, @DreamStopReason int stopReason) {
             synchronized (mLock) {
                 if (mCurrentDream != null && mCurrentDream.token == token) {
                     cleanupDreamLocked();
                 }
             }
 
-            reportDreamingStopped();
+            reportDreamingStopped(stopReason);
         }
     };
 

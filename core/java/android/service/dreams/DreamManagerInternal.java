@@ -132,6 +132,18 @@ public abstract class DreamManagerInternal {
         };
     }
 
+    /** Returns true if the given dream stop reason indicates a failure to start a dream. */
+    public static boolean isDreamStartFailure(@DreamStopReason int reason) {
+        return switch (reason) {
+            case DREAM_STOP_REASON_SLOW_TO_CONNECT,
+                 DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED,
+                 DREAM_STOP_REASON_BIND_TO_SERVICE_FAILED,
+                 DREAM_STOP_REASON_BIND_TO_SERVICE_FORBIDDEN,
+                 DREAM_STOP_REASON_START_ACTIVITY_FAILED -> true;
+            default -> false;
+        };
+    }
+
     /**
      * Called by the power manager to start a dream.
      *
@@ -211,7 +223,7 @@ public abstract class DreamManagerInternal {
         /**
          * Called when dreaming has stopped.
          */
-        default void onDreamingStopped() {
+        default void onDreamingStopped(@DreamStopReason int reason) {
         }
     }
 }
