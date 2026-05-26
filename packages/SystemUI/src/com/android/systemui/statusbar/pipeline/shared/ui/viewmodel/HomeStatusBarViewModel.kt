@@ -86,6 +86,7 @@ import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBar
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconsViewModel
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor
 import com.android.wm.shell.windowdecor.WindowDecorations
 import dagger.assisted.AssistedFactory
@@ -260,6 +261,9 @@ interface HomeStatusBarViewModel : Activatable {
     /** True if the sign out button is currently visible. */
     val isSignOutButtonVisible: Boolean
 
+    /** True if the current user is a guest. */
+    val isGuestUser: Boolean
+
     /** Notifies that the current user should be signed out. */
     fun onSignOut()
 
@@ -312,6 +316,7 @@ constructor(
     private val uiEventLogger: StatusBarChipsUiEventLogger,
     deviceProvisioningInteractor: DeviceProvisioningInteractor,
     private val userLogoutInteractor: UserLogoutInteractor,
+    private val selectedUserInteractor: SelectedUserInteractor,
     private val scrollToTopInteractor: ScrollToTopInteractor,
     private val windowDecorations: Optional<WindowDecorations>,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
@@ -656,6 +661,13 @@ constructor(
                 flowOf(false)
             }
             .hydratedStateOf(initialValue = false)
+
+    override val isGuestUser: Boolean by
+        selectedUserInteractor.selectedUserInfo
+            .map { it.isGuest }
+            .hydratedStateOf(
+                initialValue = selectedUserInteractor.isGuestUser(),
+            )
 
     override fun onSignOut() {
         logger.d { "onSignOut" }

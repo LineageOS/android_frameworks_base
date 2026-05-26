@@ -338,7 +338,10 @@ private fun EndSide(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (viewModel.isSignOutButtonVisible) {
-            SignOutButton(onSignOut = viewModel::onSignOut)
+            SignOutButton(
+                onSignOut = viewModel::onSignOut,
+                isGuestUser = viewModel.isGuestUser,
+            )
         }
 
         val chipsVisibilityModel = viewModel.ongoingActivityChips
@@ -589,7 +592,7 @@ private fun QuickSettingsChip(
 }
 
 @Composable
-private fun SignOutButton(onSignOut: () -> Unit) {
+private fun SignOutButton(onSignOut: () -> Unit, isGuestUser: Boolean) {
     Button(
         onClick = onSignOut,
         contentPadding = PaddingValues(horizontal = DesktopStatusBar.Dimensions.ElementSpacing / 2),
@@ -605,7 +608,7 @@ private fun SignOutButton(onSignOut: () -> Unit) {
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
-            text = stringResource(com.android.internal.R.string.global_action_logout),
+            text = stringResource(if (isGuestUser) com.android.internal.R.string.global_action_exit_guest else com.android.internal.R.string.global_action_logout),
             modifier = Modifier.wrapContentHeight(unbounded = true),
         )
     }
