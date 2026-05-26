@@ -307,7 +307,12 @@ fun DefaultEditTileGrid(
         }
     }
 
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior =
+        if (useSingleLineTopBar) {
+            TopAppBarDefaults.pinnedScrollBehavior()
+        } else {
+            TopAppBarDefaults.enterAlwaysScrollBehavior()
+        }
     // Using current and available tiles to avoid the remove button's state rapidly toggling off and
     // on when adding a new tile
     val isTileRemovable: (TileSpec) -> Boolean by rememberUpdatedState { spec ->
