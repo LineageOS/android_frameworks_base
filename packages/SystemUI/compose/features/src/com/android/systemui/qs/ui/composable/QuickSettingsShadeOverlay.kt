@@ -458,7 +458,7 @@ private fun ContentScope.QuickSettingsLayout(
                                                 isTransparencyEnabled
                                             ),
                                     ),
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
                                 dimensions =
                                     QuickSettingsShade.Dimensions.brightnessSliderDimensions,
                             )

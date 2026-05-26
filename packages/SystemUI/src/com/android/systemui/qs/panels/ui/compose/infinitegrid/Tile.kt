@@ -324,7 +324,7 @@ fun ContentScope.Tile(
                             iconProvider = iconProvider,
                             color = colors.icon,
                             modifier =
-                                Modifier.align(Alignment.Center).bounceScale {
+                                Modifier.bounceScale {
                                     currentBounceableInfo.bounceable.iconBounceScale
                                 },
                         )
@@ -396,6 +396,7 @@ fun TileContainer(
     isDualTarget: Boolean,
     interactionSource: MutableInteractionSource?,
     modifier: Modifier = Modifier,
+    contentAlignment: Alignment = Alignment.Center,
     enabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -414,6 +415,7 @@ fun TileContainer(
                     enabled = enabled,
                 )
                 .tileTestTag(iconOnly),
+        contentAlignment = contentAlignment,
         content = content,
     )
 }
@@ -432,7 +434,8 @@ fun SmallStaticTile(
             .clip(TileDefaults.animateTileShapeAsState(uiState).value)
             .background(colors.background)
             .size(TileHeight)
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
         SmallTileContent(
             iconProvider = { getTileIcon(icon = iconProvider) },
@@ -457,7 +460,8 @@ fun LargeStaticTile(
             .background(colors.background)
             .height(TileHeight)
             .clickable(onClick = onClick)
-            .largeTilePadding()
+            .largeTilePadding(),
+        contentAlignment = Alignment.Center,
     ) {
         LargeTileContent(
             label = uiState.label,

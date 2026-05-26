@@ -1434,14 +1434,14 @@ private fun AvailableTileGridCell(
                         enabled = !cell.isCurrent,
                         onClick = onClick,
                         onClickLabel = clickLabel,
-                    )
+                    ),
+                contentAlignment = Alignment.Center,
             ) {
                 // Icon
                 SmallTileContent(
                     iconProvider = { cell.icon },
                     color = colors.icon,
                     animateToEnd = true,
-                    modifier = Modifier.align(Alignment.Center),
                 )
             }
 
@@ -1568,7 +1568,14 @@ fun EditTile(
                         }
 
                     layout(constraints.maxWidth, constraints.maxHeight) {
-                        placeable.placeRelative(startPadding.roundToInt(), 0)
+                        placeable.placeRelative(
+                            x = startPadding.roundToInt(),
+                            y =
+                                Alignment.CenterVertically.align(
+                                    size = placeable.height,
+                                    space = constraints.maxHeight,
+                                ),
+                        )
                     }
                 }
                 .largeTilePadding(),
@@ -1577,14 +1584,14 @@ fun EditTile(
         Box(
             Modifier.size(ToggleTargetSize).thenIf(tile.isDualTarget) {
                 Modifier.drawBehind { drawCircle(colors.iconBackground, alpha = progress()) }
-            }
+            },
+            contentAlignment = Alignment.Center,
         ) {
             SmallTileContent(
                 iconProvider = { tile.icon },
                 color = colors.icon,
                 animateToEnd = true,
                 size = { CommonTileDefaults.SmallTileIconSize - iconSizeDiff * progress() },
-                modifier = Modifier.align(Alignment.Center),
             )
         }
 
