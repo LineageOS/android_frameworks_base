@@ -123,6 +123,7 @@ fun DesktopStatusBar(
         modifier =
             modifier
                 .fillMaxSize()
+                .sysuiResTag("status_bar")
                 .then(
                     if (!Flags.enableDesktopCalendarOverlay()) {
                         // TODO(b/500271894): Move this padding to clickable Row below (after
