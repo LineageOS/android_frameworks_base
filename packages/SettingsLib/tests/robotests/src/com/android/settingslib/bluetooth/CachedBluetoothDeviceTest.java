@@ -2944,7 +2944,6 @@ public class CachedBluetoothDeviceTest {
     }
 
     @Test
-    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_FIX_BATTERY_LEVEL_IN_CONNECTION_SUMMARY)
     public void getConnectionSummary_notConnectedWithAllTimeBattery_returnsAllTimeBatteryInfo() {
         // Arrange: device is not connected, supports battery all the time, and has battery info
         updateProfileStatus(mPanProfile, BluetoothProfile.STATE_DISCONNECTED);
@@ -2972,7 +2971,6 @@ public class CachedBluetoothDeviceTest {
     }
 
     @Test
-    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_FIX_BATTERY_LEVEL_IN_CONNECTION_SUMMARY)
     public void getConnectionSummary_connectedWithAllTimeBattery_returnsStandardSummary() {
         // Arrange
         updateProfileStatus(mLeAudioProfile, BluetoothProfile.STATE_CONNECTED);
@@ -2997,7 +2995,6 @@ public class CachedBluetoothDeviceTest {
     }
 
     @Test
-    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_FIX_BATTERY_LEVEL_IN_CONNECTION_SUMMARY)
     public void getConnectionSummary_notConnectedAndNotSupportAllTimeBattery_returnsNull() {
         // Arrange
         when(mCachedDevice.getProfiles()).thenReturn(new ArrayList<>());
@@ -3022,7 +3019,6 @@ public class CachedBluetoothDeviceTest {
     }
 
     @Test
-    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_FIX_BATTERY_LEVEL_IN_CONNECTION_SUMMARY)
     public void getConnectionSummary_notConnectedWithAllTimeBatteryButNoLevels_returnsNull() {
         // Arrange
         updateProfileStatus(mPanProfile, BluetoothProfile.STATE_DISCONNECTED);
