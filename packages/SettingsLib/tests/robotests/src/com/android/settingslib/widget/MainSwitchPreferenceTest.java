@@ -106,15 +106,18 @@ public class MainSwitchPreferenceTest {
     }
 
     @Test
-    public void onBindViewHolder_disablesFocusOnMainSwitchBar() {
-        // MainSwitchBar is focusable by default. This test ensures MainSwitchPreference
-        // disables it to prevent duplicate focus stops on the preference and the switch bar.
-        assertThat(mMainSwitchBar.isFocusable()).isTrue();
+    public void onBindViewHolder_preventsDuplicateFocus() {
+        // This test ensures MainSwitchPreference disables focus on the item view
+        // to prevent duplicate focus stops on the preference and the switch bar.
+        mHolder.itemView.setFocusable(true);
+        assertThat(mHolder.itemView.isFocusable()).isTrue();
 
         // Bind the preference to the view holder.
         mPreference.onBindViewHolder(mHolder);
 
-        // Verify that the MainSwitchBar is no longer focusable.
-        assertThat(mMainSwitchBar.isFocusable()).isFalse();
+        // Verify that the ItemView is no longer focusable.
+        assertThat(mHolder.itemView.isFocusable()).isFalse();
+        // Verify that the MainSwitchBar is focusable.
+        assertThat(mMainSwitchBar.isFocusable()).isTrue();
     }
 }
