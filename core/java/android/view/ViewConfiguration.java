@@ -406,6 +406,12 @@ public class ViewConfiguration {
      */
     private static final long FLING_ACCUMULATION_TIME_MS = 50L;
 
+    /**
+     * The timeout interval since the scroller was finished/aborted within which consecutive flings
+     * are allowed to accumulate velocity. Given in milliseconds.
+     */
+    private static final long FLING_ACCUMULATION_TIMEOUT_MS = 200L;
+
     private static ResourceCache sResourceCache = new ResourceCache();
 
     private final boolean mConstructedWithContext;
@@ -455,6 +461,7 @@ public class ViewConfiguration {
     private final float mScaledFlingAccumulationThreshold;
     private final float mScaledFlingMaximumAccumulatedVelocity;
     private final long mFlingAccumulationTimeMillis;
+    private final long mFlingAccumulationTimeoutMillis;
 
     private int mDeviceId = Context.DEVICE_ID_INVALID;
 
@@ -522,6 +529,7 @@ public class ViewConfiguration {
         mScaledFlingAccumulationThreshold = FLING_VELOCITY_ACCUMULATION_THRESHOLD_DP;
         mScaledFlingMaximumAccumulatedVelocity = FLING_MAX_VELOCITY_ACCUMULATED_DP;
         mFlingAccumulationTimeMillis = FLING_ACCUMULATION_TIME_MS;
+        mFlingAccumulationTimeoutMillis = FLING_ACCUMULATION_TIMEOUT_MS;
     }
 
     /**
@@ -677,6 +685,7 @@ public class ViewConfiguration {
                 sizeAndDensity * FLING_VELOCITY_ACCUMULATION_THRESHOLD_DP;
         mScaledFlingMaximumAccumulatedVelocity = sizeAndDensity * FLING_MAX_VELOCITY_ACCUMULATED_DP;
         mFlingAccumulationTimeMillis = FLING_ACCUMULATION_TIME_MS;
+        mFlingAccumulationTimeoutMillis = FLING_ACCUMULATION_TIMEOUT_MS;
 
         mDeviceId = context.getDeviceId();
     }
@@ -1168,6 +1177,17 @@ public class ViewConfiguration {
     @FlaggedApi(Flags.FLAG_PHYSICAL_SCROLLING)
     public long getFlingAccumulationTimeMillis() {
         return mFlingAccumulationTimeMillis;
+    }
+
+    /**
+     * @return The timeout interval since the scroller was finished/aborted within which consecutive
+     *     flings are allowed to accumulate velocity. For the user to add velocity to an ongoing
+     *     fling, they must be touching the screen for no longer than this number of milliseconds
+     *     before releasing the follow-up fling.
+     */
+    @FlaggedApi(Flags.FLAG_PHYSICAL_SCROLLING)
+    public long getFlingAccumulationTimeoutMillis() {
+        return mFlingAccumulationTimeoutMillis;
     }
 
     /**

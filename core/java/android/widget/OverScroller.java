@@ -99,8 +99,8 @@ public class OverScroller {
         }
         mFlywheel = flywheel;
         mClock = clock;
-        mScrollerX = new SplineOverScroller(context, clock);
-        mScrollerY = new SplineOverScroller(context, clock);
+        mScrollerX = new SplineOverScroller(context, clock, flywheel);
+        mScrollerY = new SplineOverScroller(context, clock, flywheel);
     }
 
     /**
@@ -607,6 +607,9 @@ public class OverScroller {
 
         private KinematicScrollerSystem mKinematicScrollerSystem;
         private final LongSupplier mClock;
+        private boolean mFlywheel;
+        private long mFinishedTime;
+        private long mFlingAccumulationTimeoutMillis;
 
         private static float DECELERATION_RATE = (float) (Math.log(0.78) / Math.log(0.9));
         private static final float INFLEXION = 0.35f; // Tension lines cross at (INFLEXION, 1)
@@ -661,9 +664,10 @@ public class OverScroller {
             mFlingFriction = friction;
         }
 
-        SplineOverScroller(Context context, LongSupplier clock) {
+        SplineOverScroller(Context context, LongSupplier clock, boolean flywheel) {
             mFinished = true;
             mClock = clock;
+            mFlywheel = flywheel;
             final float ppi = context.getResources().getDisplayMetrics().density * 160.0f;
             mPhysicalCoeff = SensorManager.GRAVITY_EARTH // g (m/s^2)
                     * 39.37f // inch/meter
@@ -675,6 +679,8 @@ public class OverScroller {
 
             if ((physicalScrolling() && physicalScrollingFeature())) {
                 mKinematicScrollerSystem = KinematicScrollerSystem.createDefaultScroller(context);
+                mFlingAccumulationTimeoutMillis =
+                        ViewConfiguration.get(context).getFlingAccumulationTimeoutMillis();
             }
         }
 
@@ -731,6 +737,7 @@ public class OverScroller {
             // TODO: restore when WebView uses the fast fling implemented in this class.
             // mCurrVelocity = 0.0f;
             mFinished = true;
+            mFinishedTime = mClock.getAsLong();
         }
 
         void setFinalPosition(int position) {
@@ -800,23 +807,56 @@ public class OverScroller {
             mOver = over;
             mMin = min;
             mMax = max;
+
+            long time = mClock.getAsLong();
+            boolean recent = (time - mFinishedTime) < mFlingAccumulationTimeoutMillis;
+
+            if (mKinematicScrollerSystem != null) {
+                boolean allowVelocityAccumulation = mFlywheel
+                        && mState == KINEMATIC_FLING
+                        && (!mFinished || recent);
+
+                mStartTime = time;
+                mStart = start;
+                mCurrentPosition = start;
+                mSplineDuration = 0;
+                mState = KINEMATIC_FLING;
+
+                if (allowVelocityAccumulation) {
+                    mKinematicScrollerSystem.accumulateVelocityOrRestart(
+                            velocity, 0, mStartTime);
+                } else {
+                    mKinematicScrollerSystem.reset();
+                    mKinematicScrollerSystem.setInitialState(
+                            0, velocity, mStartTime);
+                }
+
+                if (mKinematicScrollerSystem.isAccumulatingVelocity()) {
+                    mFinished = false;
+                } else {
+                    mCurrVelocity = mVelocity = velocity;
+                    if (start > max || start < min) {
+                        mFinished = false;
+                        startAfterEdge(start, min, max, velocity);
+                        return;
+                    }
+                    mFinished = false;
+                }
+
+                mFinal = mStart + (int) mKinematicScrollerSystem.estimateStablePosition();
+                mDuration =
+                        (int) (mKinematicScrollerSystem.estimateStableTimeMillis() - mStartTime);
+                return;
+            }
+
             mFinished = false;
             mCurrVelocity = mVelocity = velocity;
             mDuration = mSplineDuration = 0;
-            mStartTime = mClock.getAsLong();
+            mStartTime = time;
             mCurrentPosition = mStart = start;
 
             if (start > max || start < min) {
                 startAfterEdge(start, min, max, velocity);
-                return;
-            }
-
-            if (mKinematicScrollerSystem != null) {
-                mState = KINEMATIC_FLING;
-                mKinematicScrollerSystem.setInitialState(0, velocity, mStartTime);
-                mFinal = mStart + (int) mKinematicScrollerSystem.estimateStablePosition();
-                mDuration =
-                        (int) (mKinematicScrollerSystem.estimateStableTimeMillis() - mStartTime);
                 return;
             }
 

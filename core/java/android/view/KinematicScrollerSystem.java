@@ -48,11 +48,11 @@ public interface KinematicScrollerSystem {
      * numerical outputs of the scroller.
      *
      * <p>The system also supports a controlled and smooth velocity accumulation behavior. While in
-     * motion, the caller can use the {@link #addVelocity(float)} method to add velocity into the
-     * system during its deceleration. The system will apply an exponential "charge" behavior that
-     * will smoothly accumulate velocity until it reaches the requested target value. If no further
-     * accumulations are requested, the system will resume its deceleration behavior starting from
-     * the newly accumulated velocity.
+     * motion, the caller can use the {@link #accumulateVelocityOrRestart(float, float, long)}
+     * method to add velocity into the system during its deceleration. The system will apply an
+     * exponential "charge" behavior that will smoothly accumulate velocity until it reaches the
+     * requested target value. If no further accumulations are requested, the system will resume its
+     * deceleration behavior starting from the newly accumulated velocity.
      *
      * @param laminarDecelerationFactor Controls the exponential decay of velocity above the
      *     velocity deceleration threshold. This decay reflects laminar flow motion. This parameter
@@ -63,8 +63,8 @@ public interface KinematicScrollerSystem {
      *     Below the threshold, an additional constant deceleration is applied. It is given in units
      *     of [U/second].
      * @param velocityAccumulationThreshold The minimum velocity that this model would accept to be
-     *     accumulated when called to {@link #addVelocity(float)}. It is given in units of
-     *     [U/second] and must be a positive magnitude.
+     *     accumulated when initiating velocity accumulation. It is given in units of [U/second] and
+     *     ust be a positive magnitude.
      * @param maximumAccumulatedVelocity The maximum velocity (above the current velocity) of the
      *     system that could be accumulated. It is given in units of [U/second] and must be a
      *     positive magnitude.
@@ -142,23 +142,12 @@ public interface KinematicScrollerSystem {
     void advanceTo(long timeMillis);
 
     /**
-     * Adds velocity to the internal state of the system.
-     *
-     * <p>This function should be used to provide more velocity into the system while it is in
-     * motion, thus providing more energy and affecting its movement.
-     *
-     * <p>The additional velocity should be in the same direction that the system is already moving,
-     * otherwise, the request to add more velocity will be ignored.
-     *
-     * @param extraVelocity Additional velocity to input into the system.
-     */
-    void addVelocity(float extraVelocity);
-
-    /**
      * Sets the initial position, velocity, and time that the system will advance from.
      *
      * <p>These are the initial conditions that the system will use in computation to derive new
-     * positions and velocities when called to {@link #advanceTo(long)}.
+     * positions and velocities when called to {@link #advanceTo(long)}. This method does not
+     * perform any velocity accumulation or reset any ongoing accumulation. To attempt velocity
+     * accumulation, use {@link #accumulateVelocityOrRestart(float, float, long)}.
      *
      * @param initialPosition The initial position.
      * @param initialVelocity The initial velocity.
@@ -167,13 +156,45 @@ public interface KinematicScrollerSystem {
     void setInitialState(float initialPosition, float initialVelocity, long initialTimeMillis);
 
     /**
+     * Attempts to accumulate the given {@code extraVelocity} onto the current velocity of the
+     * system, provided they are in the same direction.
+     *
+     * <p>If the system is decelerating, the magnitude of the given velocity must be above the
+     * accumulation threshold (see {@link ViewConfiguration#getScaledFlingAccumulationThreshold()}).
+     * If the system is already accumulating velocity, the new velocity will be accumulated.
+     * However, the accumulation will never exceed the maximum accumulated velocity set by the
+     * system. If the conditions for velocity accumulation are met, the system will transition to an
+     * accelerating state towards the accumulated target velocity, starting from the current
+     * velocity and the given {@code startPosition} and {@code startTimeMillis}.
+     *
+     * <p>If the accumulation checks fail, the system will reset any ongoing accumulation and
+     * restart the motion by setting the initial state to the given {@code startPosition},
+     * {@code extraVelocity} (as the new initial velocity), and {@code startTimeMillis}.
+     *
+     * @param extraVelocity The velocity to be accumulated.
+     * @param startPosition The position to restart from if accumulation fails, or the starting
+     *     position for the accelerated motion if accumulation succeeds.
+     * @param startTimeMillis The time in milliseconds to restart from if accumulation fails, or
+     *     the starting time for the accelerated motion if accumulation succeeds.
+     */
+    void accumulateVelocityOrRestart(
+            float extraVelocity, float startPosition, long startTimeMillis);
+
+    /**
      * Resets the system to a ground state by resetting the internal position, velocity, and time
      * variables to zero.
      *
-     * <p>If an initial state was previously set via {@link #setInitialState(float, float, long)},
-     * it will be cleared.
+     * <p>If an initial state was previously set via {@link #setInitialState(float, float, long)}
+     * or {@link #accumulateVelocityOrRestart(float, float, long)}, it will be cleared.
      */
     void reset();
+
+    /**
+     * Determines if the system is currently accumulating velocity (accelerating).
+     *
+     * @return {@code true} if the system is accumulating velocity; {@code false} otherwise.
+     */
+    boolean isAccumulatingVelocity();
 
     /**
      * Determines if the system is stable and no longer in motion.
@@ -185,7 +206,8 @@ public interface KinematicScrollerSystem {
 
     /**
      * Estimates the stable position of the system if left to advance undisturbed from an initial
-     * state (via {@link #setInitialState(float, float, long)}) towards its stable state.
+     * state (via {@link #setInitialState(float, float, long)} or
+     * {@link #accumulateVelocityOrRestart(float, float, long)}) towards its stable state.
      *
      * @return The estimated stable position of the system.
      */
@@ -193,7 +215,9 @@ public interface KinematicScrollerSystem {
 
     /**
      * Estimates the time until the system reaches stability if left to advance undisturbed from an
-     * initial state (via {@link #setInitialState(float, float, long)}) towards its stable state.
+     * initial state (via {@link #setInitialState(float, float, long)} or
+     * {@link #accumulateVelocityOrRestart(float, float, long)}) towards its stable
+     * state.
      *
      * @return The estimated time until the system reaches stability.
      */

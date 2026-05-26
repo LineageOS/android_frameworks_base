@@ -54179,7 +54179,7 @@ package android.view {
   }
 
   @FlaggedApi("android.view.flags.physical_scrolling") public interface KinematicScrollerSystem {
-    method public void addVelocity(float);
+    method public void accumulateVelocityOrRestart(float, float, long);
     method public void advanceTo(long);
     method public void copyFrom(@NonNull android.view.KinematicScrollerSystem);
     method @NonNull public static android.view.KinematicScrollerSystem createDefaultScroller(@NonNull android.content.Context);
@@ -54189,6 +54189,7 @@ package android.view {
     method public float getCurrentPosition();
     method public long getCurrentTimeMillis();
     method public float getCurrentVelocity();
+    method public boolean isAccumulatingVelocity();
     method public boolean isStable();
     method public void reset();
     method public void setInitialState(float, float, long);
@@ -56168,6 +56169,7 @@ package android.view {
     method @Deprecated public static int getEdgeSlop();
     method @Deprecated public static int getFadingEdgeLength();
     method @FlaggedApi("android.view.flags.physical_scrolling") public long getFlingAccumulationTimeMillis();
+    method @FlaggedApi("android.view.flags.physical_scrolling") public long getFlingAccumulationTimeoutMillis();
     method @FlaggedApi("android.view.flags.physical_scrolling") public float getFlingLaminarDeceleration();
     method @FlaggedApi("android.view.flags.hw_rotary_navigation") public int getFocusTraversalThreshold(int, int, int);
     method @Deprecated public static long getGlobalActionKeyTimeout();
