@@ -303,6 +303,16 @@ flag {
 }
 
 flag {
+    name: "enable_close_task_policy_check_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Enables the policy check in closeTask() to prevent accidental closing of fullscreen or split screen tasks that won't enter desktop mode, while ensuring desktop tasks remain closeable."
+    bug: "493074938"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_connected_displays_wallpaper_presentations"
     namespace: "lse_desktop_experience"
     description: "Enables wallpaper presentations shown in connected displays."
