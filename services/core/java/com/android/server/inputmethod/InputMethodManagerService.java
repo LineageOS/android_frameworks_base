@@ -1572,10 +1572,26 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     void registerImeRequestedChangedListener() {
         mWindowManagerInternal.setOnImeRequestedChangedListener(
                 (windowToken, imeVisible, statsToken) -> {
-                    if (imeVisible) {
-                        showCurrentInputInternal(windowToken, statsToken, false /* forceShow */);
+                    if (Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                        mHandler.post(() -> {
+                            if (imeVisible) {
+                                showCurrentInputInternal(
+                                        windowToken,
+                                        statsToken,
+                                        false /* forceShow */);
+                            } else {
+                                hideCurrentInputInternal(windowToken, statsToken);
+                            }
+                        });
                     } else {
-                        hideCurrentInputInternal(windowToken, statsToken);
+                        if (imeVisible) {
+                            showCurrentInputInternal(
+                                    windowToken,
+                                    statsToken,
+                                    false /* forceShow */);
+                        } else {
+                            hideCurrentInputInternal(windowToken, statsToken);
+                        }
                     }
                 });
     }
@@ -1931,9 +1947,20 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 getInputMethodNavButtonFlagsLocked(userData);
         final SessionState session = userData.mCurClient.mCurSession;
         setEnabledSessionLocked(session, userData);
-        session.mIme.startInput(startInputToken, userData.mCurInputConnection,
-                userData.mCurEditorInfo, restarting, navButtonFlags,
-                userData.mCurImeBackCallbackReceiver);
+        if (Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()
+                && (userData.mCurEditorInfo == null || userData.mCurEditorInfo.inputType == 0)) {
+            mHandler.post(() -> {
+                synchronized (ImfLock.class) {
+                    session.mIme.startInput(startInputToken, userData.mCurInputConnection,
+                            userData.mCurEditorInfo, restarting, navButtonFlags,
+                            userData.mCurImeBackCallbackReceiver);
+                }
+            });
+        } else {
+            session.mIme.startInput(startInputToken, userData.mCurInputConnection,
+                    userData.mCurEditorInfo, restarting, navButtonFlags,
+                    userData.mCurImeBackCallbackReceiver);
+        }
         // Calculating imeTargetStale can be done as a part of updateImeTargetWindow(), but it's
         // only when optimizeImeInputTargetUpdate is enabled. For now, we perform separate calls.
         final boolean imeTargetStale = Flags.forceHideForStaleWindow()
@@ -3956,6 +3983,10 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 isStartInputByWindowGainFocus, toolType);
         final var visibilityStateComputer = userData.mVisibilityStateComputer;
         visibilityStateComputer.setWindowState(windowToken, targetWindowState);
+
+        if (Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches() && !sameWindowFocused) {
+            mWindowManagerInternal.updateImeTargetWindow(windowToken);
+        }
 
         if (sameWindowFocused && isTextEditor) {
             ProtoLog.v(IMMS_DEBUG,
