@@ -16,17 +16,19 @@
 
 package com.android.systemui.media.dialog.ui.model
 
-import android.graphics.drawable.Drawable
-import androidx.core.graphics.drawable.IconCompat
+import android.graphics.drawable.Icon
 
 /** Data of the currently playing media. */
-data class MediaMetadata(
+data class UiMediaMetadata(
     /** Title of the media used as a header title, usually song title. */
-    val title: CharSequence,
+    val title: CharSequence?,
     /** Secondary text used as a header subtitle, usually artist or album name. */
     val subtitle: CharSequence?,
-    /** Optional thumbnail of the album to be displayed. */
-    val albumArt: IconCompat?,
+    /**
+     * Optional artwork or thumbnail of the playing media (such as album art for music or video
+     * thumbnail for video streams) to be displayed in the dialog header.
+     */
+    val albumArt: Icon?,
     /** Small icon of the source app in which the media is playing from. */
-    val appIcon: Drawable?,
+    val appIcon: Icon?,
 )

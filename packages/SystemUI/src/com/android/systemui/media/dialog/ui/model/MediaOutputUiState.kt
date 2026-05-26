@@ -25,7 +25,7 @@ data class MediaOutputUiState(
      * Data class containing all of the metadata required for the header part of the dialog based on
      * the currently playing media. Can be null when the it's not loaded yet.
      */
-    val metadata: MediaMetadata?,
+    val metadata: UiMediaMetadata?,
     /** Color scheme to render the Output Switcher dialog background in. */
     val colorScheme: DialogColorScheme,
     /** List of media related items in the Output Switcher. */
@@ -37,4 +37,6 @@ data class MediaOutputUiState(
     val quickAccessShelfButtonList: List<QuickAccessShelfButton>,
     /** The current state of the stop button. */
     val stopActionState: StopActionState,
+    /** True if the media session is stopped or terminated. */
+    val isStopped: Boolean = false,
 )

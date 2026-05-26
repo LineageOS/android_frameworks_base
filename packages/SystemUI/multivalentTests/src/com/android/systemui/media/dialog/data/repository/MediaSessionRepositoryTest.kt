@@ -34,7 +34,7 @@ import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.media.controls.util.FakeMediaControllerFactory
 import com.android.systemui.media.controls.util.fakeMediaControllerFactory
-import com.android.systemui.media.dialog.data.model.MediaMetadata
+import com.android.systemui.media.dialog.data.model.MediaSessionState
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -60,7 +60,7 @@ import org.mockito.kotlin.verify
 @RunWith(AndroidJUnit4::class)
 class MediaSessionRepositoryTest : SysuiTestCase() {
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val mPackageName = "com.test.pkg"
+    private val packageName = "com.test.pkg"
     private val TEST_TITLE = "Test Title"
     private val NEW_TEST_TITLE = "New Title"
     private val TEST_ARTIST = "Test Artist"
@@ -74,7 +74,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
     private val token = session.sessionToken
     private val mediaController =
         mock<MediaController> {
-            on { packageName } doReturn mPackageName
+            on { packageName } doReturn packageName
             on { sessionToken } doReturn token
         }
     private val mediaSessionManager = mock<MediaSessionManager>()
@@ -123,29 +123,30 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
                 on { getMetadata() }.doReturn(metadata)
                 on { getPlaybackState() }.doReturn(playbackState)
             }
-            var latestMetadata: MediaMetadata? = null
+            var latestState: MediaSessionState? = null
 
             backgroundScope.launch {
                 mediaSessionRepository
-                    .getMediaSessionState(mPackageName, token, userHandle)
-                    .collect { latestMetadata = it }
+                    .getMediaSessionState(packageName, token, userHandle)
+                    .collect { latestState = it }
             }
             runCurrent()
 
-            assertThat(latestMetadata?.title).isEqualTo(TEST_TITLE)
-            assertThat(latestMetadata?.subtitle).isEqualTo(TEST_ARTIST)
-            assertThat(latestMetadata?.isPlaying).isTrue()
+            assertThat(latestState?.metadata?.title).isEqualTo(TEST_TITLE)
+            assertThat(latestState?.metadata?.subtitle).isEqualTo(TEST_ARTIST)
+            assertThat(latestState?.isStopped).isFalse()
         }
 
     @Test
     fun getMediaSessionState_nullTokenAndPackage_returnsNullAndCloses() =
         testScope.runTest {
-            val firstMetadata =
+            val firstState =
                 mediaSessionRepository
                     .getMediaSessionState(packageName = null, token = null, userHandle = userHandle)
                     .first()
 
-            assertThat(firstMetadata).isNull()
+            assertThat(firstState.metadata).isNull()
+            assertThat(firstState.isStopped).isFalse()
         }
 
     @Test
@@ -176,17 +177,17 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
                 on { getMetadata() }.doReturn(metadata)
                 on { getPlaybackState() }.doReturn(playbackState)
             }
-            var latestMetadata: MediaMetadata? = null
+            var latestState: MediaSessionState? = null
 
             backgroundScope.launch {
                 mediaSessionRepository
-                    .getMediaSessionState(mPackageName, token = null, otherUserHandle)
-                    .collect { latestMetadata = it }
+                    .getMediaSessionState(packageName, token = null, otherUserHandle)
+                    .collect { latestState = it }
             }
             runCurrent()
 
-            assertThat(latestMetadata?.title).isEqualTo(TEST_TITLE)
-            assertThat(latestMetadata?.isPlaying).isTrue()
+            assertThat(latestState?.metadata?.title).isEqualTo(TEST_TITLE)
+            assertThat(latestState?.isStopped).isFalse()
         }
 
     @Test
@@ -199,11 +200,11 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
                     .putString(FrameworkMetadata.METADATA_KEY_ARTIST, TEST_ARTIST)
                     .build()
             mediaController.stub { on { getMetadata() }.doReturn(metadata) }
-            var latestMetadata: MediaMetadata? = null
+            var latestState: MediaSessionState? = null
             backgroundScope.launch {
                 mediaSessionRepository
-                    .getMediaSessionState(mPackageName, token, userHandle)
-                    .collect { latestMetadata = it }
+                    .getMediaSessionState(packageName, token, userHandle)
+                    .collect { latestState = it }
             }
             runCurrent()
             verify(mediaController).registerCallback(callbackCaptor.capture(), any())
@@ -216,45 +217,8 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
             capturedCallback.onMetadataChanged(newMetadata)
             runCurrent()
 
-            assertThat(latestMetadata?.title).isEqualTo(NEW_TEST_TITLE)
-        }
-
-    @Test
-    fun onPlaybackStateChanged_emitsNewPlaybackState() =
-        testScope.runTest {
-            val callbackCaptor = argumentCaptor<MediaController.Callback>()
-            val playbackState =
-                PlaybackState.Builder()
-                    .setState(
-                        PlaybackState.STATE_PLAYING,
-                        /* position= */ 0L,
-                        /* playbackSpeed = */ 1f,
-                    )
-                    .build()
-            mediaController.stub { on { getPlaybackState() }.doReturn(playbackState) }
-            var latestMetadata: MediaMetadata? = null
-            backgroundScope.launch {
-                mediaSessionRepository
-                    .getMediaSessionState(mPackageName, token, userHandle)
-                    .collect { latestMetadata = it }
-            }
-            runCurrent()
-            verify(mediaController).registerCallback(callbackCaptor.capture(), any())
-            val capturedCallback = callbackCaptor.firstValue
-            val pausedState =
-                PlaybackState.Builder()
-                    .setState(
-                        PlaybackState.STATE_PAUSED,
-                        /* position= */ 0L,
-                        /* playbackSpeed = */ 1f,
-                    )
-                    .build()
-            mediaController.stub { on { getPlaybackState() } doReturn pausedState }
-
-            capturedCallback.onPlaybackStateChanged(pausedState)
-            runCurrent()
-
-            assertThat(latestMetadata?.isPlaying).isFalse()
+            assertThat(latestState?.metadata?.title).isEqualTo(NEW_TEST_TITLE)
+            assertThat(latestState?.isStopped).isFalse()
         }
 
     @Test
@@ -273,7 +237,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
             var emitCount = 0
             backgroundScope.launch {
                 mediaSessionRepository
-                    .getMediaSessionState(mPackageName, token, userHandle)
+                    .getMediaSessionState(packageName, token, userHandle)
                     .collect { emitCount++ }
             }
             runCurrent()
@@ -302,7 +266,7 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
             val callbackCaptor = argumentCaptor<MediaController.Callback>()
             val collectionJob = launch {
                 mediaSessionRepository
-                    .getMediaSessionState(mPackageName, token, userHandle)
+                    .getMediaSessionState(packageName, token, userHandle)
                     .collect {}
             }
             runCurrent()
@@ -313,5 +277,80 @@ class MediaSessionRepositoryTest : SysuiTestCase() {
             runCurrent()
 
             verify(mediaController, atLeastOnce()).unregisterCallback(capturedCallback)
+        }
+
+    @Test
+    fun onPlaybackStateChanged_toStopped_emitsShouldDismissTrue() =
+        testScope.runTest {
+            val callbackCaptor = argumentCaptor<MediaController.Callback>()
+            val metadata =
+                FrameworkMetadata.Builder()
+                    .putString(FrameworkMetadata.METADATA_KEY_TITLE, TEST_TITLE)
+                    .build()
+            val playbackState =
+                PlaybackState.Builder()
+                    .setState(
+                        PlaybackState.STATE_PLAYING,
+                        /* position= */ 0L,
+                        /* playbackSpeed = */ 1f,
+                    )
+                    .build()
+            mediaController.stub {
+                on { getMetadata() } doReturn metadata
+                on { getPlaybackState() } doReturn playbackState
+            }
+            var latestState: MediaSessionState? = null
+            backgroundScope.launch {
+                mediaSessionRepository
+                    .getMediaSessionState(packageName, token, userHandle)
+                    .collect { latestState = it }
+            }
+            runCurrent()
+            verify(mediaController).registerCallback(callbackCaptor.capture(), any())
+            val capturedCallback = callbackCaptor.firstValue
+            val stoppedState =
+                PlaybackState.Builder()
+                    .setState(
+                        PlaybackState.STATE_STOPPED,
+                        /* position= */ 0L,
+                        /* playbackSpeed = */ 1f,
+                    )
+                    .build()
+            mediaController.stub { on { getPlaybackState() } doReturn stoppedState }
+
+            capturedCallback.onPlaybackStateChanged(stoppedState)
+            runCurrent()
+
+            assertThat(latestState?.isStopped).isTrue()
+        }
+
+    @Test
+    fun onSessionDestroyed_emitsShouldDismissTrue() =
+        testScope.runTest {
+            val callbackCaptor = argumentCaptor<MediaController.Callback>()
+            val playbackState =
+                PlaybackState.Builder()
+                    .setState(
+                        PlaybackState.STATE_PLAYING,
+                        /* position= */ 0L,
+                        /* playbackSpeed = */ 1f,
+                    )
+                    .build()
+            mediaController.stub { on { getPlaybackState() }.doReturn(playbackState) }
+            var latestState: MediaSessionState? = null
+            backgroundScope.launch {
+                mediaSessionRepository
+                    .getMediaSessionState(packageName, token, userHandle)
+                    .collect { latestState = it }
+            }
+            runCurrent()
+            verify(mediaController).registerCallback(callbackCaptor.capture(), any())
+            val capturedCallback = callbackCaptor.firstValue
+
+            capturedCallback.onSessionDestroyed()
+            runCurrent()
+
+            assertThat(latestState?.metadata).isNull()
+            assertThat(latestState?.isStopped).isTrue()
         }
 }
