@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package com.android.settingslib.volume.data.repository
+package com.android.systemui.media.data.repository
 
 import android.media.session.MediaController
 import android.media.session.MediaController.PlaybackInfo
@@ -24,8 +24,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.bluetooth.BluetoothEventManager
 import com.android.settingslib.bluetooth.LocalBluetoothManager
-import com.android.settingslib.volume.shared.FakeAudioManagerEventsReceiver
+import com.android.systemui.SysuiTestCase
+import com.android.systemui.volume.FakeAudioManagerEventsReceiver
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
@@ -41,9 +43,10 @@ import org.mockito.MockitoAnnotations
 
 @RunWith(AndroidJUnit4::class)
 @SmallTest
-class MediaControllerRepositoryImplTest {
+class MediaControllerRepositoryImplTest : SysuiTestCase() {
 
     @Mock private lateinit var mediaSessionManager: MediaSessionManager
+    @Mock private lateinit var mediaSessionManagerRepository: MediaSessionManagerRepository
     @Mock private lateinit var localBluetoothManager: LocalBluetoothManager
     @Mock private lateinit var eventManager: BluetoothEventManager
 
@@ -83,10 +86,14 @@ class MediaControllerRepositoryImplTest {
         `when`(remotePlaybackInfo.playbackType).thenReturn(PlaybackInfo.PLAYBACK_TYPE_REMOTE)
         `when`(localPlaybackInfo.playbackType).thenReturn(PlaybackInfo.PLAYBACK_TYPE_LOCAL)
 
+        `when`(mediaSessionManagerRepository.activeMediaChanges()).thenReturn(emptyFlow())
+        `when`(mediaSessionManagerRepository.defaultRemoteSessionChanged()).thenReturn(emptyFlow())
+
         underTest =
             MediaControllerRepositoryImpl(
                 eventsReceiver,
                 mediaSessionManager,
+                mediaSessionManagerRepository,
                 localBluetoothManager,
                 testScope.backgroundScope,
                 testScope.testScheduler,

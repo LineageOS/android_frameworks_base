@@ -14,16 +14,18 @@
  * limitations under the License.
  */
 
-package com.android.settingslib.volume.data.repository
+package com.android.systemui.media.data.repository
 
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import com.android.settingslib.bluetooth.LocalBluetoothManager
 import com.android.settingslib.bluetooth.headsetAudioModeChanges
-import com.android.settingslib.media.session.activeMediaChanges
-import com.android.settingslib.media.session.defaultRemoteSessionChanged
 import com.android.settingslib.volume.shared.AudioManagerEventsReceiver
 import com.android.settingslib.volume.shared.model.AudioManagerEvent
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Background
+import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,20 +52,24 @@ interface MediaControllerRepository {
     val activeSessions: StateFlow<List<MediaController>>
 }
 
-class MediaControllerRepositoryImpl(
+@SysUISingleton
+class MediaControllerRepositoryImpl
+@Inject
+constructor(
     audioManagerEventsReceiver: AudioManagerEventsReceiver,
     private val mediaSessionManager: MediaSessionManager,
+    private val mediaSessionManagerRepository: MediaSessionManagerRepository,
     localBluetoothManager: LocalBluetoothManager?,
-    coroutineScope: CoroutineScope,
-    backgroundContext: CoroutineContext,
+    @Application coroutineScope: CoroutineScope,
+    @Background backgroundContext: CoroutineContext,
 ) : MediaControllerRepository {
 
     override val activeSessions: StateFlow<List<MediaController>> =
         merge(
-                mediaSessionManager.defaultRemoteSessionChanged.map {
+                mediaSessionManagerRepository.defaultRemoteSessionChanged().map {
                     mediaSessionManager.getActiveSessions(null)
                 },
-                mediaSessionManager.activeMediaChanges.filterNotNull(),
+                mediaSessionManagerRepository.activeMediaChanges().filterNotNull(),
                 localBluetoothManager?.headsetAudioModeChanges?.map {
                     mediaSessionManager.getActiveSessions(null)
                 } ?: emptyFlow(),

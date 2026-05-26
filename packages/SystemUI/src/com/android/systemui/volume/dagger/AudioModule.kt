@@ -41,6 +41,7 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.volume.shared.VolumeLogger
 import dagger.Module
 import dagger.Provides
+import java.util.concurrent.Executor
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 
@@ -76,12 +77,14 @@ interface AudioModule {
             audioManager: AudioManager,
             contentResolver: ContentResolver,
             @Background coroutineContext: CoroutineContext,
+            @Background backgroundExecutor: Executor,
             @Application coroutineScope: CoroutineScope,
         ): AudioRepository =
             AudioRepositoryImpl(
                 intentsReceiver,
                 audioManager,
                 contentResolver,
+                backgroundExecutor,
                 coroutineContext,
                 coroutineScope,
             )
