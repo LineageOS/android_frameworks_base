@@ -155,6 +155,7 @@ java_defaults {
     kotlincflags: ["-Xjvm-default=all"],
     manifest: "AndroidManifest.xml",
     plugins: ["dagger2-compiler"],
+    enable_ksp: true,
     use_resource_processor: true,
     lint: {
         extra_check_modules: [
