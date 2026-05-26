@@ -287,6 +287,8 @@ public class TvExtensionDbHelper extends SQLiteOpenHelper {
                 + " INTEGER DEFAULT 0, "
                 + InteractiveSettings.COLUMN_IS_ATSC_3_0_SUPPORTED
                 + " INTEGER DEFAULT 0, "
+                + InteractiveSettings.COLUMN_IS_AEAS_ENABLED
+                + " INTEGER DEFAULT 1, "
                 + InteractiveSettings.COLUMN_IS_AEAS_AUDIO_ENABLED
                 + " INTEGER DEFAULT 0, "
                 + InteractiveSettings.COLUMN_SIGNED_SIGNAL_CHECK_ENABLED
@@ -307,6 +309,8 @@ public class TvExtensionDbHelper extends SQLiteOpenHelper {
                 + " BETWEEN 0 AND 1), "
                 + "CHECK (" + InteractiveSettings.COLUMN_HBBTV_ENABLE + " BETWEEN 0 AND 1), "
                 + "CHECK (" + InteractiveSettings.COLUMN_IS_ATSC_3_0_SUPPORTED
+                + " BETWEEN 0 AND 1),"
+                + "CHECK (" + InteractiveSettings.COLUMN_IS_AEAS_ENABLED
                 + " BETWEEN 0 AND 1),"
                 + "CHECK (" + InteractiveSettings.COLUMN_IS_AEAS_AUDIO_ENABLED
                 + " BETWEEN 0 AND 1),"

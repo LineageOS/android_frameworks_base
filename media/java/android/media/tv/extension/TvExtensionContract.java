@@ -1375,6 +1375,12 @@ public class TvExtensionContract {
         public static final String COLUMN_IS_ATSC_3_0_SUPPORTED = "is_atsc_3_0_supported";
 
         /**
+         * Whether AEAS is enabled. Value is 0 (disabled) or 1 (enabled).
+         * @hide
+         */
+        public static final String COLUMN_IS_AEAS_ENABLED = "is_aeas_enabled";
+
+        /**
          * Whether AEAS audio setting is enabled. Value is 0 (disabled, text only) or 1 (enabled).
          * @hide
          */
