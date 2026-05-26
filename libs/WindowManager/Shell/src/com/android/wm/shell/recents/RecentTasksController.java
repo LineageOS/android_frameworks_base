@@ -378,6 +378,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
         // Remove any split pairs associated with this task
         removeSplitPair(taskInfo.taskId);
 
+        // TODO(b/463244329): Remove this when b/463244329 is fixed
         // Prune task focus time from cache
         mFocusTransitionObserver.onTaskRemoved(taskInfo.taskId);
 
