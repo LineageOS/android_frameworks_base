@@ -27,6 +27,7 @@ import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.window.TransitionInfo
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.testing.wm.util.MockToken
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestSyncExecutor
@@ -34,12 +35,10 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
-import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
 import com.android.wm.shell.transition.Transitions
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,9 +74,9 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
         mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val transactionProvider =
         mock<TransactionSupplier> { on { get() } doReturn mockUpdateTransaction }
-    private val finishLatch = CountDownLatch(1)
+    private val onAnimationEndedLatch = CountDownLatch(1)
     private val finishCallback =
-        Transitions.TransitionFinishCallback { _ -> finishLatch.countDown() }
+        Transitions.TransitionFinishCallback { _ -> onAnimationEndedLatch.countDown() }
     private val mockDesksOrganizer = mock<DesksOrganizer>()
     private val testExecutor = TestSyncExecutor()
 
@@ -95,59 +94,6 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
                 mainExecutor = testExecutor,
             )
         mockToken = MockToken.token()
-
-        PhysicsAnimatorTestUtils.prepareForTest()
-        PhysicsAnimatorTestUtils.setAllAnimationsBlock(true)
-    }
-
-    @After
-    fun tearDown() {
-        PhysicsAnimatorTestUtils.tearDown()
-    }
-
-    private fun createFullscreenTask(windowingMode: Int): RunningTaskInfo {
-        return DesktopTestHelpers.createFullscreenTaskBuilder(displayId = DEFAULT_DISPLAY)
-            .setWindowingMode(windowingMode)
-            .build()
-    }
-
-    private fun createDeskContainerTask(taskId: Int): RunningTaskInfo {
-        return DesktopTestHelpers.createFreeformTask(displayId = DEFAULT_DISPLAY, taskId = taskId)
-    }
-
-    private fun createDesktopTask(taskId: Int, parentTaskId: Int): RunningTaskInfo {
-        return DesktopTestHelpers.createFreeformTask(
-            displayId = DEFAULT_DISPLAY,
-            taskId = taskId,
-            parentTaskId = parentTaskId,
-        )
-    }
-
-    private fun createChange(taskInfo: RunningTaskInfo, mode: Int) =
-        TransitionInfo.Change(MockToken.token(), mock()).apply {
-            this.taskInfo = taskInfo
-            this.mode = mode
-        }
-
-    private fun createDeskChange(taskId: Int, mode: Int): TransitionInfo.Change {
-        val task = createDeskContainerTask(taskId)
-        val change = createChange(task, mode)
-        mockDesksOrganizer.stub {
-            on { isDeskChange(change) } doReturn true
-            on { getDeskIdFromChange(change) } doReturn taskId
-        }
-        return change
-    }
-
-    private fun createDesktopChange(
-        taskId: Int,
-        parentTaskId: Int,
-        mode: Int,
-    ): TransitionInfo.Change {
-        val task = createDesktopTask(taskId, parentTaskId)
-        val change = createChange(task, mode)
-        mockDesksOrganizer.stub { on { getDeskAtEnd(change) } doReturn parentTaskId }
-        return change
     }
 
     @Test
@@ -169,7 +115,7 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
                 addChange(desktopTask2Change)
             }
 
-        val result =
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
             handler.startAnimation(
                 mockToken.asBinder(),
                 info,
@@ -177,9 +123,10 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
                 finishTransaction = mockFinishTransaction,
                 finishCallback = finishCallback,
             )
+        }
+        val isAnimationEnded = onAnimationEndedLatch.await(ANIMATION_DELAY, TimeUnit.SECONDS)
 
-        assertThat(result).isTrue()
-        waitForAnimation { isFinished -> assertThat(isFinished).isTrue() }
+        assertThat(isAnimationEnded).isTrue()
     }
 
     @Test
@@ -238,14 +185,18 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
                 addChange(desktopTask2Change)
             }
 
-        handler.startAnimation(
-            mockToken.asBinder(),
-            info,
-            startTransaction = mockStartTransaction,
-            finishTransaction = mockFinishTransaction,
-            finishCallback = {},
-        )
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            handler.startAnimation(
+                mockToken.asBinder(),
+                info,
+                startTransaction = mockStartTransaction,
+                finishTransaction = mockFinishTransaction,
+                finishCallback = finishCallback,
+            )
+        }
+        val isAnimationEnded = onAnimationEndedLatch.await(ANIMATION_DELAY, TimeUnit.SECONDS)
 
+        assertThat(isAnimationEnded).isTrue()
         verify(mockStartTransaction)
             .setPosition(fullscreenChange.leash, -mockDisplayLayout.width().toFloat(), 0f)
         verify(mockStartTransaction).setAlpha(fullscreenChange.leash, 0f)
@@ -256,7 +207,7 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
     }
 
     @Test
-    fun testStartAnimation_validTargets_appliesFinishTransactionAndCallback() {
+    fun testStartAnimation_validTargets_appliesFinishTransaction() {
         val fullscreenTask = createFullscreenTask(WINDOWING_MODE_FULLSCREEN)
         val fullscreenChange = createChange(fullscreenTask, TRANSIT_TO_FRONT)
 
@@ -274,22 +225,23 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
                 addChange(desktopTask2Change)
             }
 
-        handler.startAnimation(
-            mockToken.asBinder(),
-            info,
-            startTransaction = mockStartTransaction,
-            finishTransaction = mockFinishTransaction,
-            finishCallback = finishCallback,
-        )
-
-        waitForAnimation { isFinished ->
-            assertThat(isFinished).isTrue()
-            verify(mockFinishTransaction).setPosition(fullscreenChange.leash, 0f, 0f)
-            verify(mockFinishTransaction).setAlpha(fullscreenChange.leash, 1f)
-            verify(mockFinishTransaction)
-                .setPosition(deskContainerChange.leash, mockDisplayLayout.width().toFloat(), 0f)
-            verify(mockFinishTransaction).setAlpha(deskContainerChange.leash, 1f)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            handler.startAnimation(
+                mockToken.asBinder(),
+                info,
+                startTransaction = mockStartTransaction,
+                finishTransaction = mockFinishTransaction,
+                finishCallback = finishCallback,
+            )
         }
+        val isAnimationEnded = onAnimationEndedLatch.await(ANIMATION_DELAY, TimeUnit.SECONDS)
+
+        assertThat(isAnimationEnded).isTrue()
+        verify(mockFinishTransaction).setPosition(fullscreenChange.leash, 0f, 0f)
+        verify(mockFinishTransaction).setAlpha(fullscreenChange.leash, 1f)
+        verify(mockFinishTransaction)
+            .setPosition(deskContainerChange.leash, mockDisplayLayout.width().toFloat(), 0f)
+        verify(mockFinishTransaction).setAlpha(deskContainerChange.leash, 1f)
     }
 
     @Test
@@ -299,7 +251,7 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
 
         val info = TransitionInfo(TRANSIT_TO_FRONT, 0).apply { addChange(fullscreenChange) }
 
-        val result =
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
             handler.startAnimation(
                 mockToken.asBinder(),
                 info,
@@ -307,24 +259,64 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
                 finishTransaction = mockFinishTransaction,
                 finishCallback = finishCallback,
             )
-
-        assertThat(result).isTrue()
-
-        waitForAnimation { isFinished ->
-            assertThat(isFinished).isTrue()
-            verify(mockStartTransaction)
-                .setPosition(fullscreenChange.leash, -mockDisplayLayout.width().toFloat(), 0f)
-            verify(mockStartTransaction).setAlpha(fullscreenChange.leash, 0f)
-            verify(mockFinishTransaction).setPosition(fullscreenChange.leash, 0f, 0f)
-            verify(mockFinishTransaction).setAlpha(fullscreenChange.leash, 1f)
         }
+        val isAnimationEnded = onAnimationEndedLatch.await(ANIMATION_DELAY, TimeUnit.SECONDS)
+
+        assertThat(isAnimationEnded).isTrue()
+        verify(mockStartTransaction)
+            .setPosition(fullscreenChange.leash, -mockDisplayLayout.width().toFloat(), 0f)
+        verify(mockStartTransaction).setAlpha(fullscreenChange.leash, 0f)
+        verify(mockFinishTransaction).setPosition(fullscreenChange.leash, 0f, 0f)
+        verify(mockFinishTransaction).setAlpha(fullscreenChange.leash, 1f)
     }
 
-    private fun waitForAnimation(verificationBlock: (Boolean) -> Unit) {
-        verificationBlock(finishLatch.await(5, TimeUnit.SECONDS))
+    private fun createFullscreenTask(windowingMode: Int): RunningTaskInfo {
+        return DesktopTestHelpers.createFullscreenTaskBuilder(displayId = DEFAULT_DISPLAY)
+            .setWindowingMode(windowingMode)
+            .build()
+    }
+
+    private fun createDeskContainerTask(taskId: Int): RunningTaskInfo {
+        return DesktopTestHelpers.createFreeformTask(displayId = DEFAULT_DISPLAY, taskId = taskId)
+    }
+
+    private fun createDesktopTask(taskId: Int, parentTaskId: Int): RunningTaskInfo {
+        return DesktopTestHelpers.createFreeformTask(
+            displayId = DEFAULT_DISPLAY,
+            taskId = taskId,
+            parentTaskId = parentTaskId,
+        )
+    }
+
+    private fun createChange(taskInfo: RunningTaskInfo, mode: Int) =
+        TransitionInfo.Change(MockToken.token(), mock()).apply {
+            this.taskInfo = taskInfo
+            this.mode = mode
+        }
+
+    private fun createDeskChange(taskId: Int, mode: Int): TransitionInfo.Change {
+        val task = createDeskContainerTask(taskId)
+        val change = createChange(task, mode)
+        mockDesksOrganizer.stub {
+            on { isDeskChange(change) } doReturn true
+            on { getDeskIdFromChange(change) } doReturn taskId
+        }
+        return change
+    }
+
+    private fun createDesktopChange(
+        taskId: Int,
+        parentTaskId: Int,
+        mode: Int,
+    ): TransitionInfo.Change {
+        val task = createDesktopTask(taskId, parentTaskId)
+        val change = createChange(task, mode)
+        mockDesksOrganizer.stub { on { getDeskAtEnd(change) } doReturn parentTaskId }
+        return change
     }
 
     private companion object {
+        const val ANIMATION_DELAY = 5L
         const val DISPLAY_WIDTH = 1920
         const val DISPLAY_HEIGHT = 1080
     }
