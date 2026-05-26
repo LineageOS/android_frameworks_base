@@ -65,6 +65,26 @@ public class PowerKeyGestureTests extends ShortcutKeyTestBase {
     }
 
     /**
+     * Power key down pokes user activity when screen is on.
+     */
+    @Test
+    public void testPowerKeyDownPokesUserActivity() {
+        mPhoneWindowManager.overrideDisplayState(Display.STATE_ON);
+        sendKey(KEYCODE_POWER);
+        mPhoneWindowManager.assertUserActivityPoked();
+    }
+
+    /**
+     * Power key down does not poke user activity when screen is off.
+     */
+    @Test
+    public void testPowerKeyDownDoesNotPokeUserActivityWhenNotInteractive() {
+        mPhoneWindowManager.overrideDisplayState(Display.STATE_OFF);
+        sendKey(KEYCODE_POWER);
+        mPhoneWindowManager.assertUserActivityNotPoked();
+    }
+
+    /**
      * Power single press to start dreaming when so configured.
      */
     @Test
