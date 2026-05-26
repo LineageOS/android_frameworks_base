@@ -93,6 +93,16 @@ flag {
 }
 
 flag {
+    name: "prevent_clipping_smart_action_buttons"
+    namespace: "notifications"
+    description: "Avoid clipping GI effects in smart action button by setting clipChildren and clipToPadding to false on their parent/container views."
+    bug: "512999751"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "umo_heads_up"
     namespace: "notifications"
     description: "Shows UMO in the heads-up space when the headline media chip is tapped."
