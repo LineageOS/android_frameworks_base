@@ -277,7 +277,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock lateinit var dragAndDropTransitionHandler: DesktopModeDragAndDropTransitionHandler
     @Mock
     lateinit var toggleResizeDesktopTaskTransitionHandler: ToggleResizeDesktopTaskTransitionHandler
-    @Mock lateinit var dragToDesktopTransitionHandler: DragToDesktopTransitionHandler
+    @Mock lateinit var dragToDesktopTransitionHandler: SpringDragToDesktopTransitionHandler
     @Mock lateinit var mMockDesktopImmersiveController: DesktopImmersiveController
     @Mock lateinit var mDesktopFullscreenRequestHandler: DesktopFullscreenRequestHandler
     @Mock lateinit var splitScreenController: SplitScreenController
@@ -12224,6 +12224,54 @@ class DesktopTasksControllerTest : ShellTestCase() {
         assertThat(excludeTaskIdCaptor.lastValue).isEqualTo(task.taskId)
         assertThat(targetDeskIdCaptor.lastValue).isEqualTo(deskId)
         assertThat(ignoreVisibilityCaptor.lastValue).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_VISIBILITY_DURING_VEILED_RESIZE)
+    fun onDragPositioningEnd_resizable_snapRight_suppressesCleanup() {
+        val task = setUpFreeformTask()
+        task.isResizeable = true
+        val spyController = spy(controller)
+        whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
+        whenever(desktopModeVisualIndicator.updateIndicatorType(anyOrNull()))
+            .thenReturn(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_RIGHT_INDICATOR)
+
+        val needCleanup =
+            spyController.onDragPositioningEnd(
+                taskInfo = task,
+                taskSurface = mockSurface,
+                inputCoordinate = PointF(200f, 200f),
+                currentDragBounds = Rect(100, 100, 500, 500),
+                validDragArea = Rect(0, 0, 1000, 1000),
+                dragStartBounds = Rect(100, 100, 500, 500),
+                motionEvent = motionEvent,
+            )
+
+        assertThat(needCleanup).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_VISIBILITY_DURING_VEILED_RESIZE)
+    fun onDragPositioningEnd_nonResizable_snapRight_doesNotSuppressCleanup() {
+        val task = setUpFreeformTask()
+        task.isResizeable = false
+        val spyController = spy(controller)
+        whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
+        whenever(desktopModeVisualIndicator.updateIndicatorType(anyOrNull()))
+            .thenReturn(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_RIGHT_INDICATOR)
+
+        val needCleanup =
+            spyController.onDragPositioningEnd(
+                taskInfo = task,
+                taskSurface = mockSurface,
+                inputCoordinate = PointF(200f, 200f),
+                currentDragBounds = Rect(100, 100, 500, 500),
+                validDragArea = Rect(0, 0, 1000, 1000),
+                dragStartBounds = Rect(100, 100, 500, 500),
+                motionEvent = motionEvent,
+            )
+
+        assertThat(needCleanup).isTrue()
     }
 
     private companion object {
