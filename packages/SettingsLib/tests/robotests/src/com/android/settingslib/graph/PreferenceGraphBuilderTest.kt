@@ -47,6 +47,9 @@ import com.android.settingslib.metadata.preferencesapi.SetConfig
 import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget
 import com.android.settingslib.testutils.GraphTestUtils
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.runBlocking
+import com.android.settingslib.metadata.PreferenceScreenMetadataFactory
+import com.android.settingslib.metadata.PreferenceScreenCoordinate
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -66,6 +69,9 @@ class PreferenceGraphBuilderTest {
     @Before
     fun setUp() {
         originalProvider = CatalystFlagProviderFactory.getInstance()
+        GraphTestUtils.setRegistryApiContextGenerator { context ->
+            GraphTestUtils.MockApiContext(context)
+        }
     }
 
     private open class TestPreference(
@@ -759,6 +765,40 @@ class PreferenceGraphBuilderTest {
 
         assertThat(proto.hasValueDescriptor()).isTrue()
         assertThat(proto.valueDescriptor.possibleValuesList).isNotEmpty()
+    }
+
+    @Test(timeout = 35000)
+    fun addPreferenceScreen_resolutionHangs_respectsTimeoutAndReturnsFalse() = runBlocking {
+        val hangingScreen = object : PreferenceScreenMetadata {
+            override val bindingKey: String = "hanging_screen"
+            override val key: String = "hanging_screen"
+            override val purpose: Int = 0
+            override fun fragmentClass(): Class<out Fragment>? = null
+
+            override fun getPreferenceHierarchy(
+                context: Context,
+                coroutineScope: CoroutineScope
+            ): PreferenceHierarchy {
+                try {
+                    Thread.sleep(60000) // Sleep for 1 minute (simulating hang)
+                } catch (e: InterruptedException) {
+                    // Expected when future is cancelled
+                }
+                return preferenceHierarchy(context) {}
+            }
+        }
+
+        val factory = object : PreferenceScreenMetadataFactory {
+            override fun create(context: Context): PreferenceScreenMetadata = hangingScreen
+        }
+
+        val request = GetPreferenceGraphRequest()
+        val builder = PreferenceGraphBuilder.of(context, 0, 0, request, this)
+
+        val result = builder.addPreferenceScreen("hanging_screen", factory)
+
+        // Verify it returned false (failed to resolve due to timeout)
+        assertThat(result).isFalse()
     }
 
     companion object {
