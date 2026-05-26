@@ -167,6 +167,7 @@ import com.android.wm.shell.desktopmode.education.data.AppToWebEducationDatastor
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTouchMonitorManager;
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy;
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler;
 import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
@@ -929,6 +930,7 @@ public abstract class WMShellModule {
             LauncherApps launcherApps,
             TransitionStateHolder transitionStateHolder,
             DesksController desksController,
+            DeskExitPolicy deskExitPolicy,
             Optional<DesktopTasksTransitionObserver> desktopTasksTransitionObserver,
             SnapController snapController,
             DesktopRemoteListener desktopRemoteListener,
@@ -995,6 +997,7 @@ public abstract class WMShellModule {
                 launcherApps,
                 transitionStateHolder,
                 desksController,
+                deskExitPolicy,
                 desktopTasksTransitionObserver.get(),
                 snapController,
                 desktopRemoteListener,
