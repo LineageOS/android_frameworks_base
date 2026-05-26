@@ -126,3 +126,13 @@ flag {
         purpose: PURPOSE_FEATURE
     }
 }
+
+flag {
+    namespace: "haptics"
+    name: "fix_click_fallback_amplitude_issue"
+    description: "Fix max amplitude issue for click effect fallback."
+    bug: "512304905"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
