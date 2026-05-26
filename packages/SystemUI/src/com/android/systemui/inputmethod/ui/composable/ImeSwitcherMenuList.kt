@@ -315,6 +315,11 @@ private fun ImeSwitcherMenuListItemNew(
             )
         } else if (item.hasDivider) {
             Spacer(modifier = Modifier.size(specs.itemDividerSize))
+        } else if (index == 0) {
+            // When the first selectable item does not provide header or divider flags, a fallback
+            // spacer is added. Otherwise, the element would appear too close to the title of the
+            // dialog.
+            Spacer(modifier = Modifier.size(specs.firstItemFallbackDividerSize))
         }
 
         val isSelected = index == viewModel.selectedIndex.intValue
@@ -417,6 +422,7 @@ private data class LayoutSpecs(
     val iconOrShortLabelSize: Dp,
     val iconOrShortLabelPadding: PaddingValues,
     val itemDividerSize: Dp,
+    val firstItemFallbackDividerSize: Dp,
     val showSelectedIcon: Boolean,
     val itemBackgroundColor: Color,
     val itemSelectedBackgroundColor: Color,
@@ -484,6 +490,7 @@ private object LayoutSpecsDefaults {
             iconOrShortLabelPadding =
                 PaddingValues(start = 8.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
             itemDividerSize = 16.dp,
+            firstItemFallbackDividerSize = 8.dp,
             showSelectedIcon = true,
             itemBackgroundColor = MaterialTheme.colorScheme.surface,
             itemSelectedBackgroundColor = MaterialTheme.colorScheme.secondaryContainer,
