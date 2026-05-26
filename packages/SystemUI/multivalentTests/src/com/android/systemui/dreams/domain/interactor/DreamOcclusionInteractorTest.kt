@@ -27,6 +27,7 @@ import com.android.systemui.broadcast.BroadcastSender
 import com.android.systemui.broadcast.broadcastSender
 import com.android.systemui.dreams.shared.model.OcclusionReason
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.keyguard.data.repository.keyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.collectLastValue
@@ -78,6 +79,8 @@ class DreamOcclusionInteractorTest : SysuiTestCase() {
 
         // Start idle on the dream scene
         kosmos.setSceneTransition(Idle(Scenes.Dream))
+        // Default dreaming to true for occlusion tests
+        kosmos.keyguardRepository.setDreaming(true)
     }
 
     @Test
@@ -100,6 +103,18 @@ class DreamOcclusionInteractorTest : SysuiTestCase() {
 
             setSceneTransition(Idle(Scenes.Communal))
             assertThat(occlusionReasons).containsExactly(OcclusionReason.NON_DREAM_SCENE)
+        }
+
+    @Test
+    fun isOccluded_nonDreamSceneButNotDreaming_false() =
+        kosmos.runTest {
+            val occlusionReasons by collectLastValue(underTest.occlusionReasons)
+            // Simulate the dream startup phase: not dreaming yet, scene is not Scenes.Dream
+            kosmos.keyguardRepository.setDreaming(false)
+            setSceneTransition(Idle(Scenes.Communal))
+
+            // Verification: Dream should not report as occluded/obscured
+            assertThat(occlusionReasons).isEmpty()
         }
 
     @Test

@@ -33,6 +33,7 @@ import com.android.systemui.dreams.shared.model.DreamItemModel
 import com.android.systemui.dreams.shared.model.DreamPlaylistModel
 import com.android.systemui.dreams.shared.model.OcclusionReason
 import com.android.systemui.dreams.ui.DreamSwitcherDialogDelegate
+import com.android.systemui.keyguard.data.repository.keyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.runTest
@@ -121,6 +122,9 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
     fun setUp() {
         activatableJob = with(kosmos) { underTest.activateIn(testScope) }
         onTeardown { activatableJob.cancel() }
+
+        // Default dreaming to true for occlusion tests
+        kosmos.keyguardRepository.setDreaming(true)
     }
 
     @Test
