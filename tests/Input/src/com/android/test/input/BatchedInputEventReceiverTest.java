@@ -26,6 +26,8 @@ import static org.mockito.Mockito.doAnswer;
 
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.platform.test.flag.junit.FlagsParameterization;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.BatchedInputEventReceiver;
 import android.view.Choreographer;
 import android.view.InputChannel;
@@ -37,12 +39,16 @@ import com.android.compatibility.common.util.PollingCheck;
 import com.android.cts.input.BlockingQueueEventVerifier;
 import com.android.cts.input.MotionEventBuilder;
 import com.android.cts.input.PointerBuilder;
+import com.android.input.flags.Flags;
 
 import org.hamcrest.Matcher;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+import org.junit.runners.Parameterized.Parameters;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
@@ -52,8 +58,27 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 
+@RunWith(Parameterized.class)
 public class BatchedInputEventReceiverTest {
     private static final String TAG = "BatchedInputEventReceiverTest";
+
+    /**
+     * Provides parameters for the parameterized test.
+     */
+    @Parameters(name = "{0}")
+    public static java.util.List<FlagsParameterization> data() {
+        return FlagsParameterization.allCombinationsOf(Flags.FLAG_MIGRATE_TO_NEW_INPUT_CONSUMER);
+    }
+
+    private final FlagsParameterization mFlags;
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule;
+
+    public BatchedInputEventReceiverTest(FlagsParameterization flags) {
+        mFlags = flags;
+        mSetFlagsRule = new SetFlagsRule(mFlags);
+    }
 
     private static class TestBatchedInputEventReceiver extends BatchedInputEventReceiver {
         // If set, event receiver will disable, and then immediately enable batching after handling

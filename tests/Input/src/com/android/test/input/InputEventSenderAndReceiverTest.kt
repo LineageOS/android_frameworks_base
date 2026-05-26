@@ -19,16 +19,23 @@ package com.android.test.input
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.platform.test.flag.junit.FlagsParameterization
+import android.platform.test.flag.junit.SetFlagsRule
 import android.view.InputChannel
 import android.view.InputEvent
 import android.view.InputEventReceiver
 import android.view.KeyEvent
 import com.android.cts.input.inputeventmatchers.withKeyAction
 import com.android.cts.input.inputeventmatchers.withKeyCode
+import com.android.input.flags.Flags
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
+import org.junit.runners.Parameterized.Parameters
 
 private fun assertKeyEvent(expected: KeyEvent, received: KeyEvent) {
     assertEquals(expected.action, received.action)
@@ -78,14 +85,22 @@ private class DisposingInputEventReceiver(channel: InputChannel, looper: Looper)
     }
 }
 
-class InputEventSenderAndReceiverTest {
+@RunWith(Parameterized::class)
+class InputEventSenderAndReceiverTest(private val mFlags: FlagsParameterization) {
     companion object {
         private const val TAG = "InputEventSenderAndReceiverTest"
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun data(): List<FlagsParameterization> =
+            FlagsParameterization.allCombinationsOf(Flags.FLAG_MIGRATE_TO_NEW_INPUT_CONSUMER)
     }
 
     private val mHandlerThread = HandlerThread("Process input events")
     private lateinit var mReceiver: SpyInputEventReceiver
     private lateinit var mSender: SpyInputEventSender
+
+    @get:Rule val mSetFlagsRule = SetFlagsRule(mFlags)
 
     @Before
     fun setUp() {
