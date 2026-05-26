@@ -307,7 +307,7 @@ private fun CardCarouselContent(
             if (behavior.isCarouselScrollingEnabled) {
                 viewModel.cards.size
             } else {
-                1
+                minOf(1, viewModel.cards.size)
             }
         }
     var userTappedIndex by remember { mutableStateOf<Int?>(null) }

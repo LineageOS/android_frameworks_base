@@ -16,6 +16,8 @@
 
 package com.android.systemui.notifications.ui
 
+import androidx.compose.ui.geometry.Rect
+
 /**
  * A pair of top and bottom Y-coordinates.
  *
@@ -27,3 +29,6 @@ data class YSpace(@JvmField val top: Float, @JvmField val bottom: Float) {
         val Zero = YSpace(0f, 0f)
     }
 }
+
+val Rect.ySpace: YSpace
+    get() = YSpace(top, bottom)

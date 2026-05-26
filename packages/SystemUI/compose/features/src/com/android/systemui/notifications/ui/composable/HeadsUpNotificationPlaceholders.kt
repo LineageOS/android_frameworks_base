@@ -54,6 +54,9 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.modifiers.onUnplaced
 import com.android.compose.modifiers.thenIf
 import com.android.compose.modifiers.width
+import com.android.systemui.media.remedia.ui.compose.Media
+import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
+import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
@@ -76,6 +79,24 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
     viewModel: NotificationsPlaceholderViewModel,
     modifier: Modifier = Modifier,
 ) {
+    val umoHunVm = viewModel.umoHunViewModel
+    if (umoHunVm != null) {
+        Media(
+            viewModelFactory = umoHunVm.mediaViewModelFactory,
+            presentationStyle = MediaPresentationStyle.Default,
+            behavior =
+                MediaUiBehavior(isCarouselDismissible = false, isCarouselScrollingEnabled = false),
+            onDismissed = { /* TODO(449675584): Support dismissal */ },
+            location = Media.Location.STATUS_BAR_POPUP,
+            expansion = { 1f },
+            modifier =
+                Modifier.onPlaced { coords: LayoutCoordinates ->
+                        val rawBounds = coords.rawBoundsInWindow()
+                        umoHunVm.setBounds(rawBounds)
+                    }
+                    .onUnplaced { umoHunVm.setBounds(null) },
+        )
+    }
     Box(
         modifier =
             modifier
@@ -84,9 +105,9 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
                 .notificationHeadsUpHeight(stackScrollView)
                 .debugBackground(viewModel, DEBUG_HUN_COLOR)
                 .onPlaced { coordinates: LayoutCoordinates ->
-                    // Note: boundsInWindow doesn't scroll off the screen, so use rawBoundsInWindow,
-                    // which can scroll off screen while snoozing.
-                    val rawBounds = coordinates.rawBoundsInWindow()
+                    // Note: [boundsInWindow] doesn't scroll off the screen, so use
+                    // [rawYSpaceInWindow], which can scroll off-screen while snoozing.
+                    val rawBounds = coordinates.rawYSpaceInWindow()
                     viewModel.setHeadsUpBounds(rawBounds)
                     debugLog(viewModel) {
                         "$tag.HUNS onPlaced: size=${coordinates.size} bounds=$rawBounds"
@@ -111,9 +132,6 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
  * A version of [HeadsUpNotificationPlaceholder] that can be swiped up off the top edge of the
  * screen by the user. When swiped up, the heads up notification is snoozed.
  *
- * @param useStackBounds Whether to communicate stackBounds updated to the [stackScrollView]. This
- *   should be `true` when content rendering the regular stack is not setting draw bounds anymore,
- *   but HUNs can still appear.
  * @param stackScrollView The legacy view that hosts the notification stack.
  * @param viewModel The view model for placeholder state.
  * @param modifier The [Modifier] to be applied to this placeholder.

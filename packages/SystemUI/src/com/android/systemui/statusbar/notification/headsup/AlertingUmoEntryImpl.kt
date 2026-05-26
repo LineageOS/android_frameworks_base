@@ -70,7 +70,7 @@ class AlertingUmoEntryImpl(val session: MediaSessionModel) : AlertingAdapter {
     override fun getSnoozeKey(userId: Int): String? = null
 
     override fun hasMismatchedEntry(other: AlertingAdapter): Boolean =
-        other !is AlertingUmoEntryImpl
+        other !is AlertingUmoEntryImpl || other.session.key != session.key
 
     override fun hasMismatchedEntry(entry: NotificationEntry): Boolean = true
 
@@ -107,6 +107,10 @@ class AlertingUmoEntryImpl(val session: MediaSessionModel) : AlertingAdapter {
         // no-op
     }
 
+    /**
+     * Sets the bounds of the UMO alert on-screen, for use in determining the
+     * [touchable region][writeTouchableRegion].
+     */
     fun setBounds(rawBounds: Rect?) {
         bounds = rawBounds
     }
