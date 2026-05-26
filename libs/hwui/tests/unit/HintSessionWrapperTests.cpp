@@ -191,6 +191,7 @@ void HintSessionWrapperTests::MockHintSessionBinding::init() {
 
 void HintSessionWrapperTests::TearDown() {
     // Ensure that anything running on RT is completely finished
+    TestUtils::runOnRenderThread([](renderthread::RenderThread&) {});
     mWrapper = nullptr;
     sMockBinding = nullptr;
 }
