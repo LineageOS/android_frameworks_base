@@ -84,12 +84,6 @@ flag {
   bug: "347123256"
 }
 
-flag {
-  name: "identity_check_watch"
-  namespace: "biometrics_framework"
-  description: "This flag is for the integration of Identity Check with Watch"
-  bug: "397954948"
-}
 
 flag {
   name: "clear_fallback_option"

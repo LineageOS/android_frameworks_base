@@ -49,7 +49,6 @@ import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.hardware.biometrics.BiometricsProtoEnums;
-import android.hardware.biometrics.Flags;
 import android.hardware.biometrics.IBiometricSensorReceiver;
 import android.hardware.biometrics.IBiometricServiceReceiver;
 import android.hardware.biometrics.IBiometricSysuiReceiver;
@@ -310,7 +309,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
     }
 
     void goToInitialState() throws RemoteException {
-        if (Flags.identityCheckWatch() && mPromptInfo.isIdentityCheckActive()
+        if (mPromptInfo.isIdentityCheckActive()
                 && mPromptInfo.isDeviceCredentialAllowed()) {
             mWatchRangingHelper.startWatchRanging();
         }
@@ -977,9 +976,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
                         mContext.getOpPackageName(),
                         mAuthenticatedSensorId, mUserId, byteToken);
             }
-            if (Flags.identityCheckWatch()) {
-                mWatchRangingHelper.cancelWatchRanging();
-            }
+            mWatchRangingHelper.cancelWatchRanging();
 
             // ensure everything is cleaned up when dismissed
             cancelAllSensors();
@@ -1000,10 +997,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
             return true;
         }
 
-        if (Flags.identityCheckWatch()) {
-            mWatchRangingHelper.cancelWatchRanging();
-        }
-
+        mWatchRangingHelper.cancelWatchRanging();
         mCancelled = true;
 
         final boolean authStarted = mState == STATE_AUTH_CALLED

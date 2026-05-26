@@ -2825,11 +2825,9 @@ public final class SystemServer implements Dumpable {
                     mSystemServiceManager.startService(SecureLockDeviceService.Lifecycle.class);
                     t.traceEnd();
                 }
-                if (android.hardware.biometrics.Flags.identityCheckWatch()) {
-                    t.traceBegin("StartWatchRangingService.Lifecycle");
-                    mSystemServiceManager.startService(WatchRangingService.Lifecycle.class);
-                    t.traceEnd();
-                }
+                t.traceBegin("StartWatchRangingService.Lifecycle");
+                mSystemServiceManager.startService(WatchRangingService.Lifecycle.class);
+                t.traceEnd();
                 if (android.companion.Flags.supportAiAgent()) {
                     t.traceBegin("AgentAuthService.Lifecycle");
                     mSystemServiceManager.startService(AgentAuthService.Lifecycle.class);

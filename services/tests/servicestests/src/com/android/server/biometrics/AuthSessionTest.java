@@ -59,7 +59,6 @@ import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricManager.Authenticators;
 import android.hardware.biometrics.BiometricsProtoEnums;
 import android.hardware.biometrics.ComponentInfoInternal;
-import android.hardware.biometrics.Flags;
 import android.hardware.biometrics.IBiometricAuthenticator;
 import android.hardware.biometrics.IBiometricSensorReceiver;
 import android.hardware.biometrics.IBiometricServiceReceiver;
@@ -75,7 +74,6 @@ import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserManager;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.security.KeyStoreAuthorization;
@@ -252,7 +250,6 @@ public class AuthSessionTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_WATCH)
     public void testIdentityCheckAuthSession_startWatchRanging() throws RemoteException {
         setupFace(0 /* id */, false /* confirmationAlwaysRequired */,
                 mock(IBiometricAuthenticator.class));
@@ -274,7 +271,6 @@ public class AuthSessionTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_WATCH)
     public void testIdentityCheckAuthSession_onDialogDismissed_cancelWatchRanging()
             throws RemoteException {
         setupFace(0 /* id */, false /* confirmationAlwaysRequired */,
@@ -297,7 +293,6 @@ public class AuthSessionTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_WATCH)
     public void testIdentityCheckAuthSession_onCancelAuth_cancelWatchRanging()
             throws RemoteException {
         setupFace(0 /* id */, false /* confirmationAlwaysRequired */,
