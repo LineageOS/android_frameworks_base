@@ -419,6 +419,14 @@ enum OomChangeReasonEnum {
   OOM_ADJ_REASON_BATCH_UPDATE_REQUEST = 26;
 }
 
+enum ServiceRestartReason {
+  SERVICE_RESTART_REASON_UNKNOWN = 0;
+  SERVICE_RESTART_REASON_START_REQUESTED = 1;
+  SERVICE_RESTART_REASON_CONNECTION = 2;
+  SERVICE_RESTART_REASON_FORCED = 3;
+  SERVICE_RESTART_REASON_PERSISTENT = 4;
+}
+
 message AndroidBroadcastEvent {
   // The package uid of the broadcast receiver.
   optional int32 receiver_uid = 1;
@@ -617,6 +625,11 @@ message AndroidServiceStateChangedEvent {
   optional int32 bind_id = 5;
   // Type of foreground service.
   optional int32 foreground_service_type = 6;
+  // UID of the app accessing the service.
+  optional int32 caller_uid = 7;
+  // PID of the app accessing the service.
+  optional int32 caller_pid = 8;
+  optional ServiceRestartReason reason_enum = 9;
 }
 
 message AndroidProviderStateChangedEvent {

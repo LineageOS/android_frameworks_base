@@ -23,12 +23,12 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import android.app.AppGlobals;
 import android.app.ApplicationExitInfo;
@@ -41,6 +41,7 @@ import android.content.pm.IPackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ProviderInfo;
 import android.content.pm.UserProperties;
+import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.UserHandle;
@@ -55,6 +56,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
 import com.android.server.am.psc.PlatformCompatCache;
+import com.android.server.am.psc.OomAdjuster;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.pm.UserManagerInternal;
@@ -165,9 +167,10 @@ public final class ContentProviderHelperTest {
         mService.mActivityTaskManager = spy(new ActivityTaskManagerService(context));
         mService.mAtmInternal = spy(mService.mActivityTaskManager.getAtmInternal());
         mService.mPackageManagerInt = mPmi;
+        mService.mOomAdjuster = mock(OomAdjuster.class);
+        doReturn(true).when(mService).validateAssociationAllowedLocked(
+                anyString(), anyInt(), anyString(), anyInt(), anyInt());
 
-        when(mService.validateAssociationAllowedLocked(anyString(), anyInt(), anyString(), anyInt(),
-                anyInt())).thenReturn(true);
         mHelper = new ContentProviderHelper(mService, true);
     }
 
@@ -214,6 +217,7 @@ public final class ContentProviderHelperTest {
 
         // Assign a mock provider to bypass the external client wait loop in getContentProviderImpl
         cpr.mProvider = mock(IContentProvider.class);
+        cpr.mProc = mock(ProcessRecord.class);
 
         // Pre-populate mProviderMap
         mHelper.getProviderMap().putProviderByClass(comp, cpr);
@@ -264,15 +268,14 @@ public final class ContentProviderHelperTest {
         ProviderInfo providerInfo = createProviderInfo(TEST_PACKAGE_NAME, TEST_PROVIDER_CLASS,
                 TEST_PROVIDER_NAME, 0);
 
-        when(mPackageManager.resolveContentProvider(eq(TEST_PROVIDER_NAME), anyInt(),
-                eq(SECONDARY_USER_ID)))
-                .thenReturn(providerInfo);
+        doReturn(providerInfo).when(mPackageManager).resolveContentProvider(
+                eq(TEST_PROVIDER_NAME), anyLong(), eq(SECONDARY_USER_ID));
 
-        when(mService.isSingleton(any(), any(), any(), anyInt())).thenReturn(false);
-        when(mService.isSystemUserOnly(anyInt())).thenReturn(true);
+        doReturn(false).when(mService).isSingleton(any(), any(), any(), anyInt());
+        doReturn(true).when(mService).isSystemUserOnly(anyInt());
 
-        assertNull(mHelper.getContentProviderExternalUnchecked(
-                TEST_PROVIDER_NAME, null, callingUid, "test", SECONDARY_USER_ID));
+        assertNull(mHelper.getContentProviderExternalUnchecked(TEST_PROVIDER_NAME, null,
+                callingUid, Binder.getCallingPid(), "test", SECONDARY_USER_ID));
     }
 
     @Test
@@ -288,15 +291,14 @@ public final class ContentProviderHelperTest {
 
         registerPublishedProvider(providerInfo, false);
 
-        when(mPackageManager.resolveContentProvider(eq(TEST_PROVIDER_NAME), anyInt(),
-                eq(UserHandle.USER_SYSTEM)))
-                .thenReturn(providerInfo);
+        doReturn(providerInfo).when(mPackageManager).resolveContentProvider(
+                eq(TEST_PROVIDER_NAME), anyLong(), eq(UserHandle.USER_SYSTEM));
 
-        when(mService.isSingleton(any(), any(), any(), anyInt())).thenReturn(false);
-        when(mService.isSystemUserOnly(anyInt())).thenReturn(true);
+        doReturn(false).when(mService).isSingleton(any(), any(), any(), anyInt());
+        doReturn(true).when(mService).isSystemUserOnly(anyInt());
 
-        assertNotNull(mHelper.getContentProviderExternalUnchecked(
-                TEST_PROVIDER_NAME, null, callingUid, "test", UserHandle.USER_SYSTEM));
+        assertNotNull(mHelper.getContentProviderExternalUnchecked(TEST_PROVIDER_NAME, null,
+                callingUid, Binder.getCallingPid(), "test", UserHandle.USER_SYSTEM));
     }
 
     @Test
@@ -313,16 +315,15 @@ public final class ContentProviderHelperTest {
         // Singletons run in system user space (User 0)
         registerPublishedProvider(providerInfo, true);
 
-        when(mPackageManager.resolveContentProvider(eq(TEST_PROVIDER_NAME), anyInt(),
-                eq(SECONDARY_USER_ID)))
-                .thenReturn(providerInfo);
+        doReturn(providerInfo).when(mPackageManager).resolveContentProvider(
+                eq(TEST_PROVIDER_NAME), anyLong(), eq(SECONDARY_USER_ID));
 
-        when(mService.isSingleton(any(), any(), any(), anyInt())).thenReturn(true);
-        when(mService.isValidSingletonCall(anyInt(), anyInt())).thenReturn(true);
-        when(mService.isSystemUserOnly(anyInt())).thenReturn(true);
+        doReturn(true).when(mService).isSingleton(any(), any(), any(), anyInt());
+        doReturn(true).when(mService).isValidSingletonCall(anyInt(), anyInt());
+        doReturn(true).when(mService).isSystemUserOnly(anyInt());
 
-        assertNotNull(mHelper.getContentProviderExternalUnchecked(
-                TEST_PROVIDER_NAME, null, callingUid, "test", SECONDARY_USER_ID));
+        assertNotNull(mHelper.getContentProviderExternalUnchecked(TEST_PROVIDER_NAME, null,
+                callingUid, Binder.getCallingPid(), "test", SECONDARY_USER_ID));
     }
 
     @Test
@@ -336,17 +337,17 @@ public final class ContentProviderHelperTest {
         providerInfo.exported = true;
         providerInfo.processName = "system";
 
+        providerInfo.applicationInfo.uid = callingUid;
         registerPublishedProvider(providerInfo, false);
 
-        when(mPackageManager.resolveContentProvider(eq(TEST_PROVIDER_NAME), anyInt(),
-                eq(SECONDARY_USER_ID)))
-                .thenReturn(providerInfo);
+        doReturn(providerInfo).when(mPackageManager).resolveContentProvider(
+                eq(TEST_PROVIDER_NAME), anyLong(), eq(SECONDARY_USER_ID));
 
-        when(mService.isSingleton(any(), any(), any(), anyInt())).thenReturn(false);
-        when(mService.isSystemUserOnly(anyInt())).thenReturn(true);
+        doReturn(false).when(mService).isSingleton(any(), any(), any(), anyInt());
+        doReturn(true).when(mService).isSystemUserOnly(anyInt());
 
-        assertNotNull(mHelper.getContentProviderExternalUnchecked(
-                TEST_PROVIDER_NAME, null, callingUid, "test", SECONDARY_USER_ID));
+        assertNotNull(mHelper.getContentProviderExternalUnchecked(TEST_PROVIDER_NAME, null,
+                callingUid, Binder.getCallingPid(), "test", SECONDARY_USER_ID));
     }
 
     @Test
@@ -360,16 +361,16 @@ public final class ContentProviderHelperTest {
         providerInfo.exported = true;
         providerInfo.processName = "system";
 
+        providerInfo.applicationInfo.uid = callingUid;
         registerPublishedProvider(providerInfo, false);
 
-        when(mPackageManager.resolveContentProvider(eq(TEST_PROVIDER_NAME), anyInt(),
-                eq(SECONDARY_USER_ID)))
-                .thenReturn(providerInfo);
+        doReturn(providerInfo).when(mPackageManager).resolveContentProvider(
+                eq(TEST_PROVIDER_NAME), anyLong(), eq(SECONDARY_USER_ID));
 
-        when(mService.isSingleton(any(), any(), any(), anyInt())).thenReturn(false);
-        when(mService.isSystemUserOnly(anyInt())).thenReturn(false);
+        doReturn(false).when(mService).isSingleton(any(), any(), any(), anyInt());
+        doReturn(false).when(mService).isSystemUserOnly(anyInt());
 
-        assertNotNull(mHelper.getContentProviderExternalUnchecked(
-                TEST_PROVIDER_NAME, null, callingUid, "test", SECONDARY_USER_ID));
+        assertNotNull(mHelper.getContentProviderExternalUnchecked(TEST_PROVIDER_NAME, null,
+                callingUid, Binder.getCallingPid(), "test", SECONDARY_USER_ID));
     }
 }

@@ -21,12 +21,21 @@ import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_GET_PROVIDER;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_REMOVE_PROVIDER;
 import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_PROVIDER;
 import static android.content.ContentProvider.isAuthorityRedirectedForCloneProfile;
+import static android.os.PerfettoCategories.PROVIDER_STATE_CATEGORY;
+import static android.os.Process.INVALID_PID;
 import static android.os.Process.PROC_CHAR;
 import static android.os.Process.PROC_OUT_LONG;
 import static android.os.Process.PROC_PARENS;
 import static android.os.Process.PROC_SPACE_TERM;
 import static android.os.Process.SYSTEM_UID;
 
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProviderStateChangedEvent.AUTHORITY;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProviderStateChangedEvent.CALLER_PID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProviderStateChangedEvent.CALLER_UID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProviderStateChangedEvent.IS_STABLE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProviderStateChangedEvent.PID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProviderStateChangedEvent.UID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.PROVIDER_STATE_CHANGED_EVENT;
 import static com.android.internal.util.FrameworkStatsLog.GET_TYPE_ACCESSED_WITHOUT_PERMISSION;
 import static com.android.internal.util.FrameworkStatsLog.GET_TYPE_ACCESSED_WITHOUT_PERMISSION__LOCATION__AM_FRAMEWORK_PERMISSION;
 import static com.android.internal.util.FrameworkStatsLog.PROVIDER_ACQUISITION_EVENT_REPORTED;
@@ -86,6 +95,7 @@ import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.os.TimeoutRecord;
 import com.android.internal.util.ArrayUtils;
@@ -109,6 +119,8 @@ import java.util.Objects;
  */
 public class ContentProviderHelper {
     private static final String TAG = "ContentProviderHelper";
+
+    private static final String PROVIDER_STATE_TRACK_NAME = "content_provider";
 
     private final ActivityManagerService mService;
 
@@ -143,13 +155,14 @@ public class ContentProviderHelper {
         // The incoming user check is now handled in checkContentProviderPermissionLocked() to deal
         // with cross-user grant.
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         if (callingPackage != null && mService.mAppOpsService.checkPackage(
                 callingUid, callingPackage) != AppOpsManager.MODE_ALLOWED) {
             throw new SecurityException("Given calling package " + callingPackage
                     + " does not match caller's uid " + callingUid);
         }
-        return getContentProviderImpl(caller, name, null, callingUid, callingPackage,
-                null, stable, userId);
+        return getContentProviderImpl(
+                caller, name, null, callingUid, callingPid, callingPackage, null, stable, userId);
     }
 
     ContentProviderHolder getContentProviderExternal(
@@ -157,21 +170,21 @@ public class ContentProviderHelper {
         mService.enforceCallingPermission(
                 android.Manifest.permission.ACCESS_CONTENT_PROVIDERS_EXTERNALLY,
                 "Do not have permission in call getContentProviderExternal()");
-        userId = mService.mUserController.handleIncomingUser(
-                Binder.getCallingPid(), Binder.getCallingUid(), userId,
-                false, ActivityManagerInternal.ALLOW_FULL_ONLY, "getContentProvider", null);
+        userId = mService.mUserController.handleIncomingUser(Binder.getCallingPid(),
+                Binder.getCallingUid(), userId, false, ActivityManagerInternal.ALLOW_FULL_ONLY,
+                "getContentProvider", null);
         return getContentProviderExternalUnchecked(name, token, Binder.getCallingUid(),
-                tag != null ? tag : "*external*", userId);
+                Binder.getCallingPid(), tag != null ? tag : "*external*", userId);
     }
 
-    ContentProviderHolder getContentProviderExternalUnchecked(String name,
-            IBinder token, int callingUid, String callingTag, int userId) {
-        return getContentProviderImpl(null, name, token, callingUid, null, callingTag,
-                true, userId);
+    ContentProviderHolder getContentProviderExternalUnchecked(String name, IBinder token,
+            int callingUid, int callingPid, String callingTag, int userId) {
+        return getContentProviderImpl(
+                null, name, token, callingUid, callingPid, null, callingTag, true, userId);
     }
 
-    private ContentProviderHolder getContentProviderImpl(IApplicationThread caller,
-            String name, IBinder token, int callingUid, String callingPackage, String callingTag,
+    private ContentProviderHolder getContentProviderImpl(IApplicationThread caller, String name,
+            IBinder token, int callingUid, int callingPid, String callingPackage, String callingTag,
             boolean stable, int userId) {
         ContentProviderRecord cpr = null;
         ContentProviderConnection conn = null;
@@ -318,9 +331,9 @@ public class ContentProviderHelper {
                     checkTime(startTime, "getContentProviderImpl: incProviderCountLocked");
 
                     // Return the provider instance right away since it already exists.
-                    conn = incProviderCountLocked(r, cpr, token, callingUid, callingPackage,
-                            callingTag, stable, true, startTime, mService.mProcessList,
-                            expectedUserId);
+                    conn = incProviderCountLocked(r, cpr, token, callingUid, callingPid,
+                            callingPackage, callingTag, stable, true, startTime,
+                            mService.mProcessList, expectedUserId);
 
                     checkTime(startTime, "getContentProviderImpl: before updateOomAdj");
                     final int verifiedAdj = cpr.mProc.getVerifiedAdj();
@@ -622,8 +635,9 @@ public class ContentProviderHelper {
                 }
 
                 mProviderMap.putProviderByName(name, cpr);
-                conn = incProviderCountLocked(r, cpr, token, callingUid, callingPackage, callingTag,
-                        stable, false, startTime, mService.mProcessList, expectedUserId);
+                conn = incProviderCountLocked(r, cpr, token, callingUid, callingPid, callingPackage,
+                        callingTag, stable, false, startTime, mService.mProcessList,
+                        expectedUserId);
                 if (conn != null) {
                     conn.waiting = true;
                 }
@@ -827,6 +841,20 @@ public class ContentProviderHelper {
                 dst.mRestartCount = 0;
                 if (hasProviderConnectionLocked(r)) {
                     r.mProfile.addHostingComponentType(HOSTING_COMPONENT_TYPE_PROVIDER);
+                }
+
+                if (android.os.Flags.perfettoSdkTracingV3()) {
+                    PerfettoTrace.instant(PROVIDER_STATE_CATEGORY, "provider_published")
+                            .usingProcessNamedTrack(
+                                    PROVIDER_STATE_TRACK_NAME.hashCode(), PROVIDER_STATE_TRACK_NAME)
+                            .beginProto()
+                            .beginNested(PROVIDER_STATE_CHANGED_EVENT)
+                            .addField(UID, r.uid)
+                            .addField(PID, r.getPid())
+                            .addField(AUTHORITY, dst.mProviderInfo.authority)
+                            .endNested()
+                            .endProto()
+                            .emit();
                 }
             }
 
@@ -1067,8 +1095,8 @@ public class ContentProviderHelper {
                 ? Binder.clearCallingIdentity() : 0;
         final ContentProviderHolder holder;
         try {
-            holder = getContentProviderExternalUnchecked(name, null /* token */, callingUid,
-                    "*getmimetype*", safeUserId);
+            holder = getContentProviderExternalUnchecked(
+                    name, null /* token */, callingUid, callingPid, "*getmimetype*", safeUserId);
         } finally {
             if (ident != 0) {
                 Binder.restoreCallingIdentity(ident);
@@ -1231,10 +1259,11 @@ public class ContentProviderHelper {
         }
 
         final String name = uri.getAuthority();
+        final int callingPid = Binder.getCallingPid();
         final long ident = Binder.clearCallingIdentity();
         ContentProviderHolder holder = null;
         try {
-            holder = getContentProviderExternalUnchecked(name, null, callingUid,
+            holder = getContentProviderExternalUnchecked(name, null, callingUid, callingPid,
                     "*checkContentProviderUriPermission*", userId);
             if (holder != null) {
 
@@ -1477,8 +1506,9 @@ public class ContentProviderHelper {
     @GuardedBy("mService")
     private ContentProviderConnection incProviderCountLocked(ProcessRecord r,
             final ContentProviderRecord cpr, IBinder externalProcessToken, int callingUid,
-            String callingPackage, String callingTag, boolean stable, boolean updateLru,
-            long startTime, ProcessList processList, @UserIdInt int expectedUserId) {
+            int callingPid, String callingPackage, String callingTag, boolean stable,
+            boolean updateLru, long startTime, ProcessList processList,
+            @UserIdInt int expectedUserId) {
         if (r == null) {
             cpr.addExternalProcessHandleLocked(externalProcessToken, callingUid, callingTag);
             return null;
@@ -1505,6 +1535,24 @@ public class ContentProviderHelper {
         mService.mProcessStateController.addProviderConnection(r, conn);
         mService.startAssociationLocked(r.uid, r.processName, r.getProcState(),
                 cpr.mUid, cpr.mAppInfo.longVersionCode, cpr.name, cpr.mProviderInfo.processName);
+
+        if (android.os.Flags.perfettoSdkTracingV3()) {
+            PerfettoTrace.instant(PROVIDER_STATE_CATEGORY, "provider_acquired")
+                    .usingProcessNamedTrack(
+                            PROVIDER_STATE_TRACK_NAME.hashCode(), PROVIDER_STATE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(PROVIDER_STATE_CHANGED_EVENT)
+                    .addField(UID, cpr.mUid)
+                    .addField(PID, cpr.mProc == null ? INVALID_PID : cpr.mProc.getPid())
+                    .addField(AUTHORITY, cpr.mProviderInfo.authority)
+                    .addField(CALLER_UID, callingUid)
+                    .addField(CALLER_PID, callingPid)
+                    .addField(IS_STABLE, stable ? 1 : 0)
+                    .endNested()
+                    .endProto()
+                    .emit();
+        }
+
         if (updateLru && cpr.mProc != null && r.getSetAdj() <= PERCEPTIBLE_LOW_APP_ADJ) {
             // If this is a perceptible app accessing the provider, make
             // sure to count it as being accessed and thus back up on
@@ -1583,6 +1631,28 @@ public class ContentProviderHelper {
             if (updateOomAdj && mService.mOomAdjuster.evaluateProviderConnectionRemoval(conn.client,
                     cpr.mProc)) {
                 mService.updateOomAdjLocked(conn.provider.mProc, OOM_ADJ_REASON_REMOVE_PROVIDER);
+            }
+
+            if (android.os.Flags.perfettoSdkTracingV3()) {
+                final int clientUid = conn.client.uid;
+                final int clientPid = conn.client.getPid();
+                final ContentProviderRecord targetCpr = conn.provider;
+
+                PerfettoTrace.instant(PROVIDER_STATE_CATEGORY, "provider_released")
+                        .usingProcessNamedTrack(
+                                PROVIDER_STATE_TRACK_NAME.hashCode(), PROVIDER_STATE_TRACK_NAME)
+                        .beginProto()
+                        .beginNested(PROVIDER_STATE_CHANGED_EVENT)
+                        .addField(UID, targetCpr.mUid)
+                        .addField(PID,
+                                targetCpr.mProc == null ? INVALID_PID : targetCpr.mProc.getPid())
+                        .addField(AUTHORITY, targetCpr.mProviderInfo.authority)
+                        .addField(CALLER_UID, clientUid)
+                        .addField(CALLER_PID, clientPid)
+                        .addField(IS_STABLE, stable ? 1 : 0)
+                        .endNested()
+                        .endProto()
+                        .emit();
             }
         }
     }
@@ -1821,6 +1891,20 @@ public class ContentProviderHelper {
      */
     boolean removeDyingProviderLocked(ProcessRecord proc, ContentProviderRecord cpr,
             boolean always) {
+        if (android.os.Flags.perfettoSdkTracingV3()) {
+            PerfettoTrace.instant(PROVIDER_STATE_CATEGORY, "provider_died")
+                    .usingProcessNamedTrack(
+                            PROVIDER_STATE_TRACK_NAME.hashCode(), PROVIDER_STATE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(PROVIDER_STATE_CHANGED_EVENT)
+                    .addField(UID, cpr.mUid)
+                    .addField(PID, cpr.mProc == null ? INVALID_PID : cpr.mProc.getPid())
+                    .addField(AUTHORITY, cpr.mProviderInfo.authority)
+                    .endNested()
+                    .endProto()
+                    .emit();
+        }
+
         boolean inLaunching = mLaunchingProviders.contains(cpr);
         if (inLaunching && !always && ++cpr.mRestartCount > ContentProviderRecord.MAX_RETRY_COUNT) {
             // It's being launched but we've reached maximum attempts, force the removal

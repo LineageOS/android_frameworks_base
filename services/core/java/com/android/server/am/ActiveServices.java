@@ -55,6 +55,7 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE;
+import static android.os.PerfettoCategories.SERVICE_STATE_CATEGORY;
 import static android.os.PowerExemptionManager.REASON_ACTIVE_DEVICE_ADMIN;
 import static android.os.PowerExemptionManager.REASON_ACTIVITY_STARTER;
 import static android.os.PowerExemptionManager.REASON_ACTIVITY_VISIBILITY_GRACE_PERIOD;
@@ -80,7 +81,6 @@ import static android.os.PowerExemptionManager.REASON_PACKAGE_INSTALLER;
 import static android.os.PowerExemptionManager.REASON_PROC_STATE_PERSISTENT;
 import static android.os.PowerExemptionManager.REASON_PROC_STATE_PERSISTENT_UI;
 import static android.os.PowerExemptionManager.REASON_PROC_STATE_TOP;
-import static android.os.PowerExemptionManager.REASON_USER_DPC;
 import static android.os.PowerExemptionManager.REASON_ROLE_EMERGENCY;
 import static android.os.PowerExemptionManager.REASON_SERVICE_LAUNCH;
 import static android.os.PowerExemptionManager.REASON_START_ACTIVITY_FLAG;
@@ -92,6 +92,7 @@ import static android.os.PowerExemptionManager.REASON_SYSTEM_UID;
 import static android.os.PowerExemptionManager.REASON_TEMP_ALLOWED_WHILE_IN_USE;
 import static android.os.PowerExemptionManager.REASON_TILE_ONCLICK;
 import static android.os.PowerExemptionManager.REASON_UID_VISIBLE;
+import static android.os.PowerExemptionManager.REASON_USER_DPC;
 import static android.os.PowerExemptionManager.TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED;
 import static android.os.PowerExemptionManager.getReasonCodeFromProcState;
 import static android.os.PowerExemptionManager.reasonCodeToString;
@@ -103,6 +104,21 @@ import static android.os.Process.SYSTEM_UID;
 import static android.os.Process.ZYGOTE_POLICY_FLAG_EMPTY;
 import static android.os.Process.ZYGOTE_POLICY_FLAG_NATIVE_PROCESS;
 
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.CALLER_PID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.CALLER_UID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.COMPONENT_NAME;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.FOREGROUND_SERVICE_TYPE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.INTENT_ACTION;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.PID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.REASON_ENUM;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.UID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.FG_SERVICE_STATE_CHANGED_EVENT;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.SERVICE_STATE_CHANGED_EVENT;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.SERVICE_RESTART_REASON_FORCED;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.SERVICE_RESTART_REASON_CONNECTION;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.SERVICE_RESTART_REASON_PERSISTENT;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.SERVICE_RESTART_REASON_START_REQUESTED;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.SERVICE_RESTART_REASON_UNKNOWN;
 import static com.android.internal.messages.nano.SystemMessageProto.SystemMessage.NOTE_FOREGROUND_SERVICE_BG_LAUNCH;
 import static com.android.internal.util.FrameworkStatsLog.FOREGROUND_SERVICE_STATE_CHANGED__FGS_NOTIFICATION_PERMISSION_STATE__FGS_NOTIFICATION_PERMISSION_DECLARED_AND_GRANTED;
 import static com.android.internal.util.FrameworkStatsLog.FOREGROUND_SERVICE_STATE_CHANGED__FGS_NOTIFICATION_PERMISSION_STATE__FGS_NOTIFICATION_PERMISSION_DECLARED_BUT_DENIED;
@@ -248,6 +264,7 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.procstats.ServiceState;
 import com.android.internal.content.PackageMonitor;
+import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.internal.notification.SystemNotificationChannels;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.os.TimeoutRecord;
@@ -295,6 +312,14 @@ public final class ActiveServices {
     private static final String TAG_MU = TAG + POSTFIX_MU;
     static final String TAG_SERVICE = TAG + POSTFIX_SERVICE;
     private static final String TAG_SERVICE_EXECUTING = TAG + POSTFIX_SERVICE_EXECUTING;
+
+    private static final String SERVICE_STATE_TRACK_NAME = "service_state_changed";
+    private static final String FG_SERVICE_STATE_TRACK_NAME = "fgs_state_changed";
+
+    private static final String SERVICE_RESTART_REASON_START_REQUESTED_STR = "start-requested";
+    private static final String SERVICE_RESTART_REASON_CONNECTION_STR = "connection";
+    private static final String SERVICE_RESTART_REASON_FORCED_STR = "forced";
+    private static final String SERVICE_RESTART_REASON_PERSISTENT_STR = "persistent";
 
     private static final boolean DEBUG_DELAYED_SERVICE = DEBUG_SERVICE;
     private static final boolean DEBUG_DELAYED_STARTS = DEBUG_DELAYED_SERVICE;
@@ -793,7 +818,7 @@ public final class ActiveServices {
                     try {
                         final ServiceRecord.StartItem si = r.pendingStarts.get(0);
                         startServiceInnerLocked(this, si.intent, r, false, true, si.callingId,
-                                si.mCallingProcessName, si.mCallingProcessState,
+                                si.callingPid, si.mCallingProcessName, si.mCallingProcessState,
                                 r.isStartRequested(), si.mCallingPackageName);
                     } catch (TransactionTooLargeException e) {
                         // Ignore, nobody upstack cares.
@@ -1277,8 +1302,9 @@ public final class ActiveServices {
         mAm.mProcessStateController.setStartRequested(r, true);
         r.delayedStop = false;
         r.fgRequired = fgRequired;
-        r.pendingStarts.add(new ServiceRecord.StartItem(r, false, r.makeNextStartId(),
-                service, neededGrants, callingUid, callingProcessName, callingPackage,
+
+        r.pendingStarts.add(new ServiceRecord.StartItem(r, false, r.makeNextStartId(), service,
+                neededGrants, callingUid, callingPid, callingProcessName, callingPackage,
                 callingProcessState));
 
         // We want to allow scheduling user-initiated jobs when the app is running a
@@ -1383,8 +1409,8 @@ public final class ActiveServices {
             r.allowBgActivityStartsOnServiceStart(backgroundStartPrivileges);
         }
         ComponentName cmp = startServiceInnerLocked(smap, service, r, callerFg, addToStarting,
-                callingUid, callingProcessName, callingProcessState,
-                wasStartRequested, callingPackage);
+                callingUid, callingPid, callingProcessName, callingProcessState, wasStartRequested,
+                callingPackage);
         return cmp;
     }
 
@@ -1595,9 +1621,9 @@ public final class ActiveServices {
     }
 
     ComponentName startServiceInnerLocked(ServiceMap smap, Intent service, ServiceRecord r,
-            boolean callerFg, boolean addToStarting, int callingUid, String callingProcessName,
-            int callingProcessState, boolean wasStartRequested, String callingPackage)
-            throws TransactionTooLargeException {
+            boolean callerFg, boolean addToStarting, int callingUid, int callingPid,
+            String callingProcessName, int callingProcessState, boolean wasStartRequested,
+            String callingPackage) throws TransactionTooLargeException {
         synchronized (mAm.mProcessStats.mLock) {
             final ServiceState stracker = r.getTracker();
             if (stracker != null) {
@@ -1664,6 +1690,23 @@ public final class ActiveServices {
                 firstLaunch,
                 0L /* TODO: stoppedDuration */);
 
+        if (android.os.Flags.perfettoSdkTracingV3()) {
+            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_start")
+                    .usingProcessNamedTrack(
+                            SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                    .addField(UID, getServiceUid(r))
+                    .addField(PID, r.getHostPid())
+                    .addField(COMPONENT_NAME, r.shortInstanceName)
+                    .addField(INTENT_ACTION, service.getAction())
+                    .addField(CALLER_UID, callingUid)
+                    .addField(CALLER_PID, callingPid)
+                    .endNested()
+                    .endProto()
+                    .emit();
+        }
+
         if (r.isStartRequested() && addToStarting) {
             boolean first = smap.mStartingBackground.size() == 0;
             smap.mStartingBackground.add(r);
@@ -1727,6 +1770,21 @@ public final class ActiveServices {
             final int uid = getServiceUid(service);
             final String packageName = service.name.getPackageName();
             final String serviceName = service.name.getClassName();
+
+            if (android.os.Flags.perfettoSdkTracingV3()) {
+                PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_stop")
+                        .usingProcessNamedTrack(
+                                SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                        .beginProto()
+                        .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                        .addField(UID, uid)
+                        .addField(PID, service.getHostPid())
+                        .addField(COMPONENT_NAME, service.shortInstanceName)
+                        .endNested()
+                        .endProto()
+                        .emit();
+            }
+
             FrameworkStatsLog.write(FrameworkStatsLog.SERVICE_STATE_CHANGED, uid, packageName,
                     serviceName, FrameworkStatsLog.SERVICE_STATE_CHANGED__STATE__STOP);
             mAm.mBatteryStatsService.noteServiceStopRunning(uid, packageName, serviceName);
@@ -2788,6 +2846,21 @@ public final class ActiveServices {
                         }
                         mAm.mProcessStateController.setIsForegroundService(r, true);
 
+                        if (android.os.Flags.perfettoSdkTracingV3()) {
+                            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "fgs_start")
+                                    .usingProcessNamedTrack(FG_SERVICE_STATE_TRACK_NAME.hashCode(),
+                                            FG_SERVICE_STATE_TRACK_NAME)
+                                    .beginProto()
+                                    .beginNested(FG_SERVICE_STATE_CHANGED_EVENT)
+                                    .addField(UID, getServiceUid(r))
+                                    .addField(PID, r.getHostPid())
+                                    .addField(COMPONENT_NAME, r.shortInstanceName)
+                                    .addField(FOREGROUND_SERVICE_TYPE, foregroundServiceType)
+                                    .endNested()
+                                    .endProto()
+                                    .emit();
+                        }
+
                         // The logging of FOREGROUND_SERVICE_STATE_CHANGED__STATE__ENTER event could
                         // be deferred, make a copy of mAllowStartForeground and
                         // mAllowWhileInUsePermissionInFgs.
@@ -2917,6 +2990,21 @@ public final class ActiveServices {
                 }
 
                 mAm.mProcessStateController.setIsForegroundService(r, false);
+
+                if (android.os.Flags.perfettoSdkTracingV3()) {
+                    PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "fgs_stop")
+                            .usingProcessNamedTrack(FG_SERVICE_STATE_TRACK_NAME.hashCode(),
+                                    FG_SERVICE_STATE_TRACK_NAME)
+                            .beginProto()
+                            .beginNested(FG_SERVICE_STATE_CHANGED_EVENT)
+                            .addField(UID, getServiceUid(r))
+                            .addField(PID, r.getHostPid())
+                            .addField(COMPONENT_NAME, r.shortInstanceName)
+                            .endNested()
+                            .endProto()
+                            .emit();
+                }
+
                 r.mFgsExitTime = SystemClock.uptimeMillis();
                 synchronized (mAm.mProcessStats.mLock) {
                     final ServiceState stracker = r.getTracker();
@@ -4559,6 +4647,23 @@ public final class ActiveServices {
                     firstLaunch,
                     0L /* TODO */);
 
+            if (android.os.Flags.perfettoSdkTracingV3()) {
+                PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_binding")
+                        .usingProcessNamedTrack(
+                                SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                        .beginProto()
+                        .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                        .addField(UID, getServiceUid(s))
+                        .addField(PID, s.getHostPid())
+                        .addField(COMPONENT_NAME, s.shortInstanceName)
+                        .addField(INTENT_ACTION, service.getAction())
+                        .addField(CALLER_UID, callingUid)
+                        .addField(CALLER_PID, callingPid)
+                        .endNested()
+                        .endProto()
+                        .emit();
+            }
+
             if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "Bind " + s + " with " + b
                     + ": received=" + b.intent.received
                     + " apps=" + b.intent.apps.size()
@@ -4649,6 +4754,21 @@ public final class ActiveServices {
         try {
             if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "PUBLISHING " + r
                     + " " + b.intent.getIntent() + ": " + service);
+
+            if (r != null && android.os.Flags.perfettoSdkTracingV3()) {
+                PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_published")
+                        .usingProcessNamedTrack(
+                                SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                        .beginProto()
+                        .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                        .addField(UID, getServiceUid(r))
+                        .addField(PID, r.getHostPid())
+                        .addField(COMPONENT_NAME, r.shortInstanceName)
+                        .endNested()
+                        .endProto()
+                        .emit();
+            }
+
             if (r != null) {
                 if (b != null && !b.received) {
                     b.binder = service;
@@ -4789,6 +4909,27 @@ public final class ActiveServices {
         }
 
         final int callingPid = mAm.mInjector.getCallingPid();
+        final int callingUid = mAm.mInjector.getCallingUid();
+
+        if (clist.size() > 0) {
+            final ConnectionRecord r = clist.get(0);
+            if (android.os.Flags.perfettoSdkTracingV3()) {
+                PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_unbinding")
+                        .usingProcessNamedTrack(
+                                SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                        .beginProto()
+                        .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                        .addField(UID, getServiceUid(r.binding.service))
+                        .addField(PID, r.binding.service.getHostPid())
+                        .addField(COMPONENT_NAME, r.binding.service.shortInstanceName)
+                        .addField(CALLER_UID, callingUid)
+                        .addField(CALLER_PID, callingPid)
+                        .endNested()
+                        .endProto()
+                        .emit();
+            }
+        }
+
         final long origId = mAm.mInjector.clearCallingIdentity();
         try (var unused = mAm.mProcessStateController.startServiceBatchSession(
                 OOM_ADJ_REASON_UNBIND_SERVICE)) {
@@ -5707,16 +5848,19 @@ public final class ActiveServices {
                     si.removeUriPermissionsLocked();
                     if (si.intent == null) {
                         // We'll generate this again if needed.
-                    } else if (!allowCancel || (si.deliveryCount < ServiceRecord.MAX_DELIVERY_COUNT
-                            && si.doneExecutingCount < ServiceRecord.MAX_DONE_EXECUTING_COUNT)) {
+                    } else if (!allowCancel
+                            || (si.deliveryCount < ServiceRecord.MAX_DELIVERY_COUNT
+                                    && si.doneExecutingCount
+                                            < ServiceRecord.MAX_DONE_EXECUTING_COUNT)) {
                         r.pendingStarts.add(0, si);
                         long dur = SystemClock.uptimeMillis() - si.deliveredTime;
                         dur *= 2;
                         if (minDuration < dur) minDuration = dur;
                         if (resetTime < dur) resetTime = dur;
                     } else {
-                        Slog.w(TAG, "Canceling start item " + si.intent + " in service "
-                                + r.shortInstanceName);
+                        Slog.w(TAG,
+                                "Canceling start item " + si.intent + " in service "
+                                        + r.shortInstanceName);
                         canceled = true;
                     }
                 }
@@ -5729,9 +5873,11 @@ public final class ActiveServices {
                     // Nothing to restart.
                     return false;
                 }
-                reason = (r.isStartRequested() && !shouldStop) ? "start-requested" : "connection";
+                reason = (r.isStartRequested() && !shouldStop)
+                        ? SERVICE_RESTART_REASON_START_REQUESTED_STR
+                        : SERVICE_RESTART_REASON_CONNECTION_STR;
             } else {
-                reason = "always";
+                reason = SERVICE_RESTART_REASON_FORCED_STR;
             }
 
             r.totalRestartCount++;
@@ -5782,7 +5928,7 @@ public final class ActiveServices {
             r.restartDelay = 0;
             r.mEarliestRestartTime = 0;
             r.nextRestartTime = now;
-            reason = "persistent";
+            reason = SERVICE_RESTART_REASON_PERSISTENT_STR;
         }
 
         r.mRestartSchedulingTime = now;
@@ -5812,7 +5958,36 @@ public final class ActiveServices {
 
         performScheduleRestartLocked(r, "Scheduling", reason, now);
 
+        if (android.os.Flags.perfettoSdkTracingV3()) {
+            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_restart_scheduled")
+                    .usingProcessNamedTrack(
+                            SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                    .addField(UID, getServiceUid(r))
+                    .addField(PID, r.getHostPid())
+                    .addField(COMPONENT_NAME, r.shortInstanceName)
+                    .addField(REASON_ENUM, serviceRestartReasonToProtoEnum(reason))
+                    .endNested()
+                    .endProto()
+                    .emit();
+        }
+
         return true;
+    }
+
+    private static int serviceRestartReasonToProtoEnum(String reason) {
+        if (reason == null) {
+            return SERVICE_RESTART_REASON_UNKNOWN;
+        }
+        return switch (reason) {
+            case SERVICE_RESTART_REASON_START_REQUESTED_STR ->
+                SERVICE_RESTART_REASON_START_REQUESTED;
+            case SERVICE_RESTART_REASON_CONNECTION_STR -> SERVICE_RESTART_REASON_CONNECTION;
+            case SERVICE_RESTART_REASON_FORCED_STR -> SERVICE_RESTART_REASON_FORCED;
+            case SERVICE_RESTART_REASON_PERSISTENT_STR -> SERVICE_RESTART_REASON_PERSISTENT;
+            default -> SERVICE_RESTART_REASON_UNKNOWN;
+        };
     }
 
     private int calculateRestartDurationJitterMs() {
@@ -6644,8 +6819,8 @@ public final class ActiveServices {
         // pending arguments, then fake up one so its onStartCommand() will
         // be called.
         if (r.isStartRequested() && r.callStart && r.pendingStarts.size() == 0) {
-            r.pendingStarts.add(new ServiceRecord.StartItem(r, false, r.makeNextStartId(),
-                    null, null, 0, null, null, ActivityManager.PROCESS_STATE_UNKNOWN));
+            r.pendingStarts.add(new ServiceRecord.StartItem(r, false, r.makeNextStartId(), null,
+                    null, 0, 0, null, null, ActivityManager.PROCESS_STATE_UNKNOWN));
         }
 
         sendServiceArgsLocked(r, execInFg, r.wasOomAdjUpdated());
@@ -6680,8 +6855,8 @@ public final class ActiveServices {
             while (r.pendingStarts.size() > 0) {
                 ServiceRecord.StartItem si = r.pendingStarts.remove(0);
                 if (DEBUG_SERVICE) {
-                    Slog.v(TAG_SERVICE, "Sending arguments to: "
-                            + r + " " + r.intent + " args=" + si.intent);
+                    Slog.v(TAG_SERVICE,
+                            "Sending arguments to: " + r + " " + r.intent + " args=" + si.intent);
                 }
                 if (si.intent == null && N > 1) {
                     // If somehow we got a dummy null intent in the middle,
@@ -6694,12 +6869,11 @@ public final class ActiveServices {
                 r.deliveredStarts.add(si);
                 si.deliveryCount++;
                 if (si.neededGrants != null) {
-                    mAm.mUgmInternal.grantUriPermissionUncheckedFromIntent(si.neededGrants,
-                            si.getUriPermissionsLocked());
+                    mAm.mUgmInternal.grantUriPermissionUncheckedFromIntent(
+                            si.neededGrants, si.getUriPermissionsLocked());
                 }
-                mAm.grantImplicitAccess(r.userId, si.intent, si.callingId,
-                        UserHandle.getAppId(getServiceUid(r))
-                );
+                mAm.grantImplicitAccess(
+                        r.userId, si.intent, si.callingId, UserHandle.getAppId(getServiceUid(r)));
                 bumpServiceExecutingLocked(r, execInFg, "start",
                         OOM_ADJ_REASON_NONE /* use "none" to avoid extra oom adj */,
                         false, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
@@ -6912,6 +7086,20 @@ public final class ActiveServices {
                     msg.obj = args;
                     mAm.mHandler.sendMessage(msg);
                 }
+            }
+
+            if (android.os.Flags.perfettoSdkTracingV3()) {
+                PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_destroy")
+                        .usingProcessNamedTrack(
+                                SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                        .beginProto()
+                        .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                        .addField(UID, getServiceUid(r))
+                        .addField(PID, r.getHostPid())
+                        .addField(COMPONENT_NAME, r.shortInstanceName)
+                        .endNested()
+                        .endProto()
+                        .emit();
             }
 
             if (DEBUG_SERVICE) {
@@ -7134,6 +7322,22 @@ public final class ActiveServices {
         IBinder binder = c.conn.asBinder();
         AppBindRecord b = c.binding;
         ServiceRecord s = b.service;
+
+        if (android.os.Flags.perfettoSdkTracingV3()) {
+            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_connection_removed")
+                    .usingProcessNamedTrack(
+                            SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                    .addField(UID, getServiceUid(s))
+                    .addField(PID, s.getHostPid())
+                    .addField(COMPONENT_NAME, s.shortInstanceName)
+                    .addField(CALLER_UID, b.client.uid)
+                    .addField(CALLER_PID, b.client.getPid())
+                    .endNested()
+                    .endProto()
+                    .emit();
+        }
 
         @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy =
                 SERVICE_BIND_OOMADJ_POLICY_LEGACY;
@@ -7819,7 +8023,7 @@ public final class ActiveServices {
                         stopServiceLocked(sr, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
                     } else {
                         sr.pendingStarts.add(new ServiceRecord.StartItem(sr, true,
-                                sr.getLastStartId(), baseIntent, null, 0, null, null,
+                                sr.getLastStartId(), baseIntent, null, 0, 0, null, null,
                                 ActivityManager.PROCESS_STATE_UNKNOWN));
                         if (sr.getHostProcess() != null && sr.getHostProcess().isThreadReady()) {
                             // We always run in the foreground, since this is called as
