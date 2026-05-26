@@ -144,7 +144,9 @@ public class EmbeddedInsightRenderer implements Renderer {
                     unregisterInsightSurfaceClient(clientInfo.getId());
                 }, 0);
             } catch (RemoteException e) {
-                throw e.rethrowFromSystemServer();
+                Slog.e(
+                        TAG,
+                        "Error linking to client death (id=" + clientInfo.getId() + ")", e);
             }
         });
     }

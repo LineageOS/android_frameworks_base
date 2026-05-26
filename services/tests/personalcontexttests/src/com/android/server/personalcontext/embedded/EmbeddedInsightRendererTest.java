@@ -20,7 +20,9 @@ import static android.service.personalcontext.embedded.InsightSurfaceSessionExce
 
 import static com.android.server.personalcontext.util.InsightUtils.fakePublishInsight;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -74,6 +76,38 @@ public class EmbeddedInsightRendererTest {
     public void testRegisterInsightSurfaceClient() {
         final InsightSurfaceClientInfo client = createClient();
         mEmbeddedInsightRenderer.registerInsightSurfaceClient(client);
+    }
+
+    @Test
+    public void testRegisterInsightSurfaceClient_RemoteException_NoExceptionThrown()
+            throws RemoteException {
+        IInsightSurfaceClient mockClient = mock(IInsightSurfaceClient.class);
+        android.os.IBinder mockBinder = mock(android.os.IBinder.class);
+        when(mockClient.asBinder()).thenReturn(mockBinder);
+        doThrow(new RemoteException()).when(mockBinder).linkToDeath(any(), eq(0));
+
+        final InsightSurfaceClientInfo client = createClient(UUID.randomUUID(), mockClient);
+        mEmbeddedInsightRenderer.registerInsightSurfaceClient(client);
+    }
+
+    @Test
+    public void testClientDies_unregistersClient() throws RemoteException {
+        IInsightSurfaceClient mockClient = mock(IInsightSurfaceClient.class);
+        android.os.IBinder mockBinder = mock(android.os.IBinder.class);
+        when(mockClient.asBinder()).thenReturn(mockBinder);
+        ArgumentCaptor<android.os.IBinder.DeathRecipient> deathRecipientCaptor =
+                ArgumentCaptor.forClass(android.os.IBinder.DeathRecipient.class);
+
+        final InsightSurfaceClientInfo client = createClient(UUID.randomUUID(), mockClient);
+        mEmbeddedInsightRenderer.registerInsightSurfaceClient(client);
+
+        verify(mockBinder).linkToDeath(deathRecipientCaptor.capture(), eq(0));
+        when(mClientRegistry.removeClient(client.getId())).thenReturn(client);
+
+        // Trigger the death notification.
+        deathRecipientCaptor.getValue().binderDied();
+
+        verify(mClientRegistry).removeClient(client.getId());
     }
 
     @Test
