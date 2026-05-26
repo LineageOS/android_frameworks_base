@@ -18,14 +18,12 @@ package android.app.admin;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_APPS_CONTROL;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ASSIST_CONTENT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_BLUETOOTH;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_SAFETY_APPS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FUN;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT;
@@ -60,6 +58,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.admin.flags.Flags;
+import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.DateTime;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
@@ -150,9 +149,7 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
     public static final int SCREEN_CAPTURE_ALLOWED = 2;
 
-    /**
-     * Possible values {@link SCREEN_CAPTURE}
-     */
+    /** Possible values {@link SCREEN_CAPTURE} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -326,9 +323,7 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
     public static final int WIFI_NETWORK_SELECTION_MANAGED_ONLY = 3;
 
-    /**
-     * Possible values for {@link #WIFI_NETWORK_SELECTION}
-     */
+    /** Possible values for {@link #WIFI_NETWORK_SELECTION} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -380,9 +375,7 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_INSTALL)
     public static final int APP_INSTALL_DISALLOWED = 2;
 
-    /**
-     * Possible values {@link APP_INSTALL}
-     */
+    /** Possible values {@link APP_INSTALL} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -426,9 +419,7 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_UNINSTALL)
     public static final int APP_UNINSTALL_DISALLOWED = 2;
 
-    /**
-     * Possible values {@link APP_UNINSTALL}
-     */
+    /** Possible values {@link APP_UNINSTALL} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -472,9 +463,7 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_EASTER_EGGS)
     public static final int EASTER_EGGS_ALLOWED = 2;
 
-    /**
-     * Possible values {@link EASTER_EGGS}
-     */
+    /** Possible values {@link EASTER_EGGS} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -512,9 +501,7 @@ public final class PolicyIdentifier<T> {
     public static final PolicyIdentifier<Integer> EASTER_EGGS =
             new PolicyIdentifier<>("EASTER_EGGS");
 
-    /**
-     * Possible values {@link FACTORY_RESET}
-     */
+    /** Possible values {@link FACTORY_RESET} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -569,9 +556,7 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
     public static final int BLUETOOTH_SHARING_ALLOWED = 2;
 
-    /**
-     * Possible values {@link BLUETOOTH_SHARING}
-     */
+    /** Possible values {@link BLUETOOTH_SHARING} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -617,9 +602,7 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD)
     public static final int UNIVERSAL_CLIPBOARD_ALLOWED = 2;
 
-    /**
-     * Possible values {@link UNIVERSAL_CLIPBOARD}
-     */
+    /** Possible values {@link UNIVERSAL_CLIPBOARD} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -671,9 +654,7 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
     public static final int ASSIST_CONTENT_ALLOWED = 2;
 
-    /**
-     * Possible values for {@link #ASSIST_CONTENT}.
-     */
+    /** Possible values for {@link #ASSIST_CONTENT}. */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -725,9 +706,7 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
     public static final int SAFE_BOOT_ALLOWED = 2;
 
-    /**
-     * Possible values {@link SAFE_BOOT}
-     */
+    /** Possible values {@link SAFE_BOOT} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -776,9 +755,7 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
     public static final int USER_CONFIGURED_VPN_ALLOWED = 2;
 
-    /**
-     * Possible values {@link #USER_CONFIGURED_VPN}
-     */
+    /** Possible values {@link #USER_CONFIGURED_VPN} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -825,60 +802,6 @@ public final class PolicyIdentifier<T> {
                             }))
     public static final PolicyIdentifier<Integer> USER_CONFIGURED_VPN =
             new PolicyIdentifier<>("USER_CONFIGURED_VPN");
-
-    /** Application verification is enforced and the user can not turn it off. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
-    public static final int VERIFY_APPS_ENFORCED = 1;
-
-    /** Application verification is not enforced and the user can choose whether to enable it. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
-    public static final int VERIFY_APPS_USER_CHOICE = 2;
-
-    /**
-     * Possible values {@link #VERIFY_APPS}
-     */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"VERIFY_APPS_"},
-            value = {
-                VERIFY_APPS_ENFORCED,
-                VERIFY_APPS_USER_CHOICE,
-            })
-    public @interface VerifyAppsValue {}
-
-    /**
-     * Policy that controls whether application verification is enforced. When enforced, the user
-     * can not turn off application verification.
-     *
-     * <p>Note: This policy shares internal state with {@link
-     * android.os.UserManager#ENSURE_VERIFY_APPS}. Using both simultaneously will cause undefined
-     * behavior.
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
-    @NonNull
-    @EnumPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_DEVICE},
-                            affectedResource = RESOURCE_DEVICE_WIDE,
-                            requiredPermission = MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES,
-                            requiredCrossUserPermission =
-                                    MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL,
-                            allowedRoles = @AllowedRoles(deviceController = ALLOWED),
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            financedDeviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            fullUserProfileOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED)),
-            intDef = VerifyAppsValue.class,
-            defaultValue = VERIFY_APPS_USER_CHOICE,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
-    public static final PolicyIdentifier<Integer> VERIFY_APPS =
-            new PolicyIdentifier<>("VERIFY_APPS");
 
     // Make sure to update the policy metadata file when updating the definitions
     // above by running the following command:
@@ -940,4 +863,29 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
     @NonNull
     public static final PolicyIdentifier<Integer> AUTO_TIME_ZONE = DateTime.AUTO_TIME_ZONE;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
+    public static final int VERIFY_APPS_ENFORCED = 1;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
+    public static final int VERIFY_APPS_USER_CHOICE = 2;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"VERIFY_APPS_"},
+            value = {
+                VERIFY_APPS_ENFORCED,
+                VERIFY_APPS_USER_CHOICE,
+            })
+    public @interface VerifyAppsValue {}
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
+    @NonNull
+    public static final PolicyIdentifier<Integer> VERIFY_APPS =
+            AdvancedSecurityOverrides.VERIFY_APPS;
 }
