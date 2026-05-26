@@ -27,7 +27,6 @@ import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_OPEN
 import android.view.WindowManager.TRANSIT_TO_BACK
-import android.window.DesktopModeFlags.ENABLE_DESKTOP_WALLPAPER_ACTIVITY_FOR_SYSTEM_USER
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
@@ -192,20 +191,12 @@ class DesktopTasksTransitionObserver(
             desktopWallpaperActivityTokenProvider
                 .getToken(lastSeenTransitionToCloseWallpaper.displayId)
                 ?.let { wallpaperActivityToken ->
-                    if (ENABLE_DESKTOP_WALLPAPER_ACTIVITY_FOR_SYSTEM_USER.isTrue()) {
-                        transitions.startTransition(
-                            TRANSIT_TO_BACK,
-                            WindowContainerTransaction()
-                                .reorder(wallpaperActivityToken, /* onTop= */ false),
-                            null,
-                        )
-                    } else {
-                        transitions.startTransition(
-                            TRANSIT_CLOSE,
-                            WindowContainerTransaction().removeTask(wallpaperActivityToken),
-                            null,
-                        )
-                    }
+                    transitions.startTransition(
+                        TRANSIT_TO_BACK,
+                        WindowContainerTransaction()
+                            .reorder(wallpaperActivityToken, /* onTop= */ false),
+                        null,
+                    )
                 }
             transitionToCloseWallpaper = null
         }
