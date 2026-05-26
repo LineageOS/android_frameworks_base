@@ -101,7 +101,7 @@ constructor(
         }
     }
 
-    abstract inner class RegionLayout(val viewModel: LockscreenUpperRegionViewModel) {
+    abstract class RegionLayout(val viewModel: LockscreenUpperRegionViewModel) {
         @Composable abstract fun LockscreenScope<ContentScope>.Layout(modifier: Modifier = Modifier)
 
         @Composable
@@ -354,7 +354,7 @@ constructor(
                             if (viewModel.notificationsHorizontalAlignment == Alignment.End) {
                                 SmallClockStart_NotifsEnd_MediaEnd()
                             } else {
-                                SmallClockStart_NotifsStart_MediaStart()
+                                SmallClockEnd_NotifsStart_MediaStart()
                             }
                         }
                         ShadeMode.Split -> SmallClockStart_NotifsEnd_MediaStart()
@@ -396,15 +396,15 @@ constructor(
         }
 
         @Composable
-        private fun LockscreenScope<ContentScope>.SmallClockStart_NotifsStart_MediaStart(
+        private fun LockscreenScope<ContentScope>.SmallClockEnd_NotifsStart_MediaStart(
             modifier: Modifier = Modifier
         ) {
             TwoColumn(modifier) {
                 StartColumn {
-                    LockscreenElement(Region.Clock.Small)
                     MediaCarousel(Modifier.align(Alignment.Start))
                     Notifications(aodAlignment = Alignment.TopStart)
                 }
+                EndColumn { LockscreenElement(Region.Clock.Small) }
             }
         }
 
