@@ -21,16 +21,15 @@ import android.hardware.biometrics.BiometricFaceConstants
 import android.hardware.biometrics.BiometricSourceType
 import android.os.PowerManager
 import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS
 import android.service.dreams.Flags.FLAG_DREAMS_V2
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.keyguard.keyguardUpdateMonitor
 import com.android.keyguard.trustManager
 import com.android.systemui.Flags
-import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.data.repository.CameraInfo
 import com.android.systemui.biometrics.data.repository.facePropertyRepository
@@ -88,10 +87,16 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class DeviceEntryFaceAuthInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     private val kosmos = testKosmos()
 
@@ -1018,7 +1023,11 @@ class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
     companion object {
         private const val primaryUserId = 1
         private val primaryUser = UserInfo(primaryUserId, "test user", UserInfo.FLAG_PRIMARY)
-
         private val secondaryUser = UserInfo(2, "secondary user", 0)
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun flagsParameterization() =
+            FlagsParameterization.allCombinationsOf(Flags.FLAG_FACE_AUTH_AVOID_DROPPED_STATUSES)
     }
 }

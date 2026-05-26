@@ -18,6 +18,7 @@ package com.android.systemui.deviceentry.domain.interactor
 
 import android.content.res.Resources
 import android.hardware.biometrics.BiometricFaceConstants
+import com.android.systemui.Flags
 import com.android.systemui.biometrics.FaceHelpMessageDebouncer
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -31,6 +32,7 @@ import java.util.Arrays
 import java.util.stream.Collectors
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -55,41 +57,45 @@ constructor(
             .boxed()
             .collect(Collectors.toSet())
 
-    val authenticationStatus: StateFlow<FaceAuthenticationStatus?> =
-        repository.authenticationStatus
-            .transform { authenticationStatus ->
-                if (authenticationStatus is AcquiredFaceAuthenticationStatus) {
-                    if (
-                        authenticationStatus.acquiredInfo ==
-                            BiometricFaceConstants.FACE_ACQUIRED_START
-                    ) {
-                        faceHelpMessageDebouncer.startNewFaceAuthSession(
-                            authenticationStatus.createdAt
-                        )
-                    }
+    private val authenticationStatusFlow: Flow<FaceAuthenticationStatus?> =
+        repository.authenticationStatus.transform { authenticationStatus ->
+            if (authenticationStatus is AcquiredFaceAuthenticationStatus) {
+                if (
+                    authenticationStatus.acquiredInfo == BiometricFaceConstants.FACE_ACQUIRED_START
+                ) {
+                    faceHelpMessageDebouncer.startNewFaceAuthSession(authenticationStatus.createdAt)
                 }
-
-                if (authenticationStatus is HelpFaceAuthenticationStatus) {
-                    if (!faceAcquiredInfoIgnoreList.contains(authenticationStatus.msgId)) {
-                        faceHelpMessageDebouncer.addMessage(authenticationStatus)
-                    }
-
-                    val messageToShow =
-                        faceHelpMessageDebouncer.getMessageToShow(
-                            atTimestamp = authenticationStatus.createdAt,
-                        )
-                    if (messageToShow != null) {
-                        emit(messageToShow)
-                    }
-
-                    return@transform
-                }
-
-                emit(authenticationStatus)
             }
-            .stateIn(
-                scope = applicationScope,
-                started = SharingStarted.WhileSubscribed(),
-                initialValue = null,
-            )
+
+            if (authenticationStatus is HelpFaceAuthenticationStatus) {
+                if (!faceAcquiredInfoIgnoreList.contains(authenticationStatus.msgId)) {
+                    faceHelpMessageDebouncer.addMessage(authenticationStatus)
+                }
+
+                val messageToShow =
+                    faceHelpMessageDebouncer.getMessageToShow(
+                        atTimestamp = authenticationStatus.createdAt
+                    )
+                if (messageToShow != null) {
+                    emit(messageToShow)
+                }
+
+                return@transform
+            }
+
+            emit(authenticationStatus)
+        }
+    private val authenticationStatusStateFlow: StateFlow<FaceAuthenticationStatus?> =
+        authenticationStatusFlow.stateIn(
+            scope = applicationScope,
+            started = SharingStarted.WhileSubscribed(),
+            initialValue = null,
+        )
+
+    val authenticationStatus: Flow<FaceAuthenticationStatus?> =
+        if (Flags.faceAuthAvoidDroppedStatuses()) {
+            authenticationStatusFlow
+        } else {
+            authenticationStatusStateFlow
+        }
 }

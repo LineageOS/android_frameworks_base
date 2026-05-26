@@ -22,8 +22,9 @@ import android.hardware.biometrics.BiometricFaceConstants.FACE_ERROR_HW_UNAVAILA
 import android.hardware.biometrics.BiometricFaceConstants.FACE_ERROR_TIMEOUT
 import android.hardware.fingerprint.FingerprintManager
 import android.os.UserHandle
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.accessibility.data.repository.fakeAccessibilityRepository
 import com.android.systemui.biometrics.FaceHelpMessageDebouncer
@@ -56,20 +57,26 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class BiometricMessageInteractorTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class BiometricMessageInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
+
     private val kosmos = testKosmos()
     private val testScope = kosmos.testScope
-    private val underTest = kosmos.biometricMessageInteractor
-
-    private val fingerprintPropertyRepository = kosmos.fingerprintPropertyRepository
-    private val fingerprintAuthRepository = kosmos.deviceEntryFingerprintAuthRepository
-    private val faceAuthRepository = kosmos.fakeDeviceEntryFaceAuthRepository
-    private val biometricSettingsRepository = kosmos.biometricSettingsRepository
-    private val faceHelpMessageDeferral = kosmos.faceHelpMessageDeferral
-    private val accessibilityRepository = kosmos.fakeAccessibilityRepository
+    private val underTest by lazy { kosmos.biometricMessageInteractor }
+    private val fingerprintPropertyRepository by lazy { kosmos.fingerprintPropertyRepository }
+    private val fingerprintAuthRepository by lazy { kosmos.deviceEntryFingerprintAuthRepository }
+    private val faceAuthRepository by lazy { kosmos.fakeDeviceEntryFaceAuthRepository }
+    private val biometricSettingsRepository by lazy { kosmos.biometricSettingsRepository }
+    private val faceHelpMessageDeferral by lazy { kosmos.faceHelpMessageDeferral }
+    private val accessibilityRepository by lazy { kosmos.fakeAccessibilityRepository }
 
     @Test
     fun fingerprintErrorMessage() =
@@ -86,6 +93,7 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
                     msg = "test",
                 )
             )
+            runCurrent()
 
             // THEN fingerprintErrorMessage is updated
             assertThat(fingerprintErrorMessage?.message).isEqualTo("test")
@@ -106,6 +114,7 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
                     msg = "lockout",
                 )
             )
+            runCurrent()
 
             // THEN fingerprintError is updated
             assertThat(fingerprintErrorMessage).isInstanceOf(FingerprintLockoutMessage::class.java)
@@ -124,6 +133,7 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
                     msg = "test",
                 )
             )
+            runCurrent()
 
             // THEN fingerprintErrorMessage isn't update - it's still null
             assertThat(fingerprintErrorMessage).isNull()
@@ -144,6 +154,7 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
                     msg = "test",
                 )
             )
+            runCurrent()
 
             // THEN fingerprintHelpMessage is updated
             assertThat(fingerprintHelpMessage?.message).isEqualTo("test")
@@ -164,6 +175,7 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
                     msg = "test",
                 )
             )
+            runCurrent()
 
             // THEN fingerprintHelpMessage isn't update - it's still null
             assertThat(fingerprintHelpMessage).isNull()
@@ -187,6 +199,7 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
 
             // WHEN authentication status fail
             fingerprintAuthRepository.setAuthenticationStatus(FailFingerprintAuthenticationStatus)
+            runCurrent()
 
             // THEN fingerprintFailMessage is updated
             assertThat(fingerprintFailMessage?.message)
@@ -215,6 +228,7 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
 
             // WHEN authentication status fail
             fingerprintAuthRepository.setAuthenticationStatus(FailFingerprintAuthenticationStatus)
+            runCurrent()
 
             // THEN fingerprintFailMessage is updated to udfps message
             assertThat(fingerprintFailMessage?.message)
@@ -257,6 +271,7 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
 
             // WHEN authentication status fail
             faceAuthRepository.setAuthenticationStatus(FailedFaceAuthenticationStatus())
+            runCurrent()
 
             // THEN fingerprintFailedMessage doesn't update - it's still null
             assertThat(faceFailedMessage).isNull()
@@ -273,9 +288,11 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
             // GIVEN face only enrolled
             biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
             biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(false)
+            runCurrent()
 
             // WHEN authentication status fail
             faceAuthRepository.setAuthenticationStatus(FailedFaceAuthenticationStatus())
+            runCurrent()
 
             // THEN fingerprintFailedMessage is updated
             assertThat(faceFailedMessage).isNotNull()
@@ -309,6 +326,7 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
                     createdAt = FaceHelpMessageDebouncer.DEFAULT_WINDOW_MS,
                 )
             )
+            runCurrent()
 
             // THEN fingerprintHelpMessage is updated
             assertThat(faceHelpMessage).isNotNull()
@@ -333,6 +351,7 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
             faceAuthRepository.setAuthenticationStatus(
                 HelpFaceAuthenticationStatus(msg = "Move left", msgId = FACE_ACQUIRED_TOO_RIGHT)
             )
+            runCurrent()
 
             // THEN fingerprintHelpMessage is NOT updated
             assertThat(faceHelpMessage).isNull()
@@ -355,6 +374,7 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
             faceAuthRepository.setAuthenticationStatus(
                 HelpFaceAuthenticationStatus(msg = "Move left", msgId = FACE_ACQUIRED_TOO_RIGHT)
             )
+            runCurrent()
 
             // THEN fingerprintHelpMessage is NOT updated
             assertThat(faceHelpMessage).isNull()
@@ -369,6 +389,7 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
             faceAuthRepository.setAuthenticationStatus(
                 ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_HW_UNAVAILABLE, msg = "test")
             )
+            runCurrent()
 
             // THEN faceErrorMessage isn't updated - it's still null since it was suppressed
             assertThat(faceErrorMessage).isNull()
@@ -379,13 +400,15 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
         testScope.runTest {
             val faceErrorMessage by collectLastValue(underTest.faceMessage)
 
+            // GIVEN face is allowed
+            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+            runCurrent()
+
             // WHEN authentication status error is FACE_ERROR_HW_UNAVAILABLE
             faceAuthRepository.setAuthenticationStatus(
                 ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_HW_UNAVAILABLE, msg = "test")
             )
-
-            // GIVEN face is allowed
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+            runCurrent()
 
             // THEN faceErrorMessage is updated
             assertThat(faceErrorMessage?.message).isEqualTo("test")
@@ -426,13 +449,15 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
         testScope.runTest {
             val faceErrorMessage by collectLastValue(underTest.faceMessage)
 
+            // GIVEN face is allowed
+            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+            runCurrent()
+
             // WHEN authentication status error is FACE_ERROR_TIMEOUT
             faceAuthRepository.setAuthenticationStatus(
                 ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_TIMEOUT, msg = "test")
             )
-
-            // GIVEN face is allowed
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+            runCurrent()
 
             // THEN faceErrorMessage is updated
             assertThat(faceErrorMessage).isInstanceOf(FaceTimeoutMessage::class.java)
@@ -445,16 +470,25 @@ class BiometricMessageInteractorTest : SysuiTestCase() {
             whenever(faceHelpMessageDeferral.getDeferredMessage()).thenReturn("deferredMessage")
             val faceErrorMessage by collectLastValue(underTest.faceMessage)
 
+            // GIVEN face is allowed
+            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+            runCurrent()
+
             // WHEN authentication status error is FACE_ERROR_TIMEOUT
             faceAuthRepository.setAuthenticationStatus(
                 ErrorFaceAuthenticationStatus(msgId = FACE_ERROR_TIMEOUT, msg = "test")
             )
-
-            // GIVEN face is allowed
-            biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+            runCurrent()
 
             // THEN faceErrorMessage is updated to deferred message instead of timeout message
             assertThat(faceErrorMessage).isNotInstanceOf(FaceTimeoutMessage::class.java)
             assertThat(faceErrorMessage?.message).isEqualTo("deferredMessage")
         }
+
+    companion object {
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun flagsParameterization() =
+            FlagsParameterization.allCombinationsOf(Flags.FLAG_FACE_AUTH_AVOID_DROPPED_STATUSES)
+    }
 }

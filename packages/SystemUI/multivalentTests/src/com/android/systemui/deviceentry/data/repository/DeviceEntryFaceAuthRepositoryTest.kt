@@ -33,17 +33,17 @@ import android.hardware.face.FaceSensorProperties
 import android.hardware.face.FaceSensorPropertiesInternal
 import android.os.CancellationSignal
 import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.internal.logging.InstanceId.fakeInstanceId
 import com.android.internal.logging.UiEventLogger
 import com.android.internal.logging.uiEventLogger
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.faceManager
 import com.android.systemui.bouncer.data.repository.fakeKeyguardBouncerRepository
-import com.android.systemui.bouncer.domain.interactor.alternateBouncerInteractor
 import com.android.systemui.bouncer.domain.interactor.bouncerIsNotShowing
 import com.android.systemui.bouncer.domain.interactor.bouncerIsShowing
 import com.android.systemui.concurrency.fakeExecutor
@@ -61,7 +61,6 @@ import com.android.systemui.deviceentry.shared.model.FaceAuthenticationStatus
 import com.android.systemui.deviceentry.shared.model.FaceDetectionStatus
 import com.android.systemui.deviceentry.shared.model.SuccessFaceAuthenticationStatus
 import com.android.systemui.display.data.repository.displayRepository
-import com.android.systemui.display.domain.interactor.displayStateInteractor
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.FakeFeatureFlags
@@ -73,12 +72,10 @@ import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.data.repository.fakeTrustRepository
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
-import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.StatusBarState
 import com.android.systemui.keyguard.shared.model.TransitionState
 import com.android.systemui.keyguard.shared.model.TransitionStep
-import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.SessionTracker
 import com.android.systemui.log.sessionTracker
@@ -123,11 +120,18 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class DeviceEntryFaceAuthRepositoryTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class DeviceEntryFaceAuthRepositoryTest(flags: FlagsParameterization) : SysuiTestCase() {
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
+
     private val kosmos = testKosmos()
     @JvmField @Rule var mockitoRule: MockitoRule = MockitoJUnit.rule()
 
@@ -149,7 +153,6 @@ class DeviceEntryFaceAuthRepositoryTest : SysuiTestCase() {
 
     @Captor
     private lateinit var faceLockoutResetCallback: ArgumentCaptor<FaceManager.LockoutResetCallback>
-    private val testDispatcher by lazy { kosmos.testDispatcher }
 
     private val bypassController by lazy { kosmos.keyguardBypassController }
     private val faceManager by lazy { kosmos.faceManager }
@@ -174,11 +177,8 @@ class DeviceEntryFaceAuthRepositoryTest : SysuiTestCase() {
     private val keyguardRepository by lazy { kosmos.fakeKeyguardRepository }
     private val powerInteractor by lazy { kosmos.powerInteractor }
     private val keyguardInteractor by lazy { kosmos.keyguardInteractor }
-    private val alternateBouncerInteractor by lazy { kosmos.alternateBouncerInteractor }
-    private val displayStateInteractor by lazy { kosmos.displayStateInteractor }
     private val bouncerRepository by lazy { kosmos.fakeKeyguardBouncerRepository }
     private val displayRepository by lazy { kosmos.displayRepository }
-    private val keyguardTransitionInteractor by lazy { kosmos.keyguardTransitionInteractor }
     private lateinit var featureFlags: FakeFeatureFlags
 
     private var wasAuthCancelled = false
@@ -449,7 +449,6 @@ class DeviceEntryFaceAuthRepositoryTest : SysuiTestCase() {
     @Test
     fun multipleCancelCallsShouldNotCauseMultipleCancellationStatusBeingEmitted() =
         testScope.runTest {
-            initCollectors()
             allPreconditionsToRunFaceAuthAreTrue()
             val emittedValues by collectValues(underTest.authenticationStatus)
 
@@ -1319,7 +1318,6 @@ class DeviceEntryFaceAuthRepositoryTest : SysuiTestCase() {
         testScope.runTest {
             initCollectors()
             allPreconditionsToRunFaceAuthAreTrue()
-            val isAuthRunning by collectLastValue(underTest.isAuthRunning)
 
             underTest.requestAuthenticate(FaceAuthUiEvent.FACE_AUTH_CAMERA_AVAILABLE_CHANGED)
             underTest.cancel()
@@ -1329,8 +1327,26 @@ class DeviceEntryFaceAuthRepositoryTest : SysuiTestCase() {
             advanceTimeBy(DeviceEntryFaceAuthRepositoryImpl.DEFAULT_CANCEL_SIGNAL_TIMEOUT)
             runCurrent()
 
-            assertThat(isAuthRunning).isEqualTo(true)
+            assertThat(authRunning()).isEqualTo(true)
             faceAuthenticateIsCalled()
+        }
+
+    @EnableFlags(Flags.FLAG_FACE_AUTH_AVOID_DROPPED_STATUSES)
+    @Test
+    fun allFaceAuthStatusesGetPropagated() =
+        testScope.runTest {
+            allPreconditionsToRunFaceAuthAreTrue()
+            val authenticationStatuses by collectValues(underTest.authenticationStatus)
+
+            underTest.requestAuthenticate(FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER)
+            faceAuthenticateIsCalled()
+
+            val numAcquiredMessages = 5
+            for (i in 1..numAcquiredMessages) {
+                authenticationCallback.value.onAuthenticationAcquired(i)
+                authenticationCallback.value.onAuthenticationHelp(i, "helpText")
+            }
+            assertThat(authenticationStatuses.size).isEqualTo(numAcquiredMessages * 2)
         }
 
     private suspend fun TestScope.testGatingCheckForFaceAuth(
@@ -1551,7 +1567,11 @@ class DeviceEntryFaceAuthRepositoryTest : SysuiTestCase() {
         const val primaryUserId = 1
         val keyguardSessionId = fakeInstanceId(10)!!
         val primaryUser = UserInfo(primaryUserId, "test user", FLAG_PRIMARY)
-
         val secondaryUser = UserInfo(2, "secondary user", 0)
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun flagsParameterization() =
+            FlagsParameterization.allCombinationsOf(Flags.FLAG_FACE_AUTH_AVOID_DROPPED_STATUSES)
     }
 }
