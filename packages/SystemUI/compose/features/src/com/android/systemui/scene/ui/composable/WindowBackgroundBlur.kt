@@ -71,6 +71,9 @@ fun WindowBackgroundBlur(
         )
 
     ObserveReads {
-        viewModel.requestWindowBackgroundBlur(BlurEffect(animatedBlurRadius, animatedScale))
+        viewModel.requestWindowBackgroundBlur(
+            transitionState = transitionState,
+            blurEffect = BlurEffect(animatedBlurRadius, animatedScale),
+        )
     }
 }
