@@ -17,6 +17,7 @@
 package android.libcore;
 
 import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
 import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
@@ -48,23 +49,27 @@ public class ArrayListIterationPerfTest {
     @Test
     public void timeArrayListIterationIndexed() {
         final BenchmarkState state = mBenchmarkRule.getState();
+        int sum = 0;
         while (state.keepRunning()) {
-            int sum = 0;
+            sum = 0;
             ArrayList<Foo> list = mList;
             int len = list.size();
             for (int i = 0; i < len; ++i) {
                 sum += list.get(i).mSplat;
             }
         }
+        BlackHole.consume(sum);
     }
     @Test
     public void timeArrayListIterationForEach() {
         final BenchmarkState state = mBenchmarkRule.getState();
+        int sum = 0;
         while (state.keepRunning()) {
-            int sum = 0;
+            sum = 0;
             for (Foo a : mList) {
                 sum += a.mSplat;
             }
         }
+        BlackHole.consume(sum);
     }
 }

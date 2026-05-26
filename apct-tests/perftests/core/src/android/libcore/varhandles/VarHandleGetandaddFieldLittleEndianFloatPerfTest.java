@@ -17,6 +17,7 @@
 package android.libcore.varhandles;
 
 import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
 import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
@@ -45,11 +46,12 @@ public class VarHandleGetandaddFieldLittleEndianFloatPerfTest {
 
     @Test
     public void run() {
-        float x;
+        float x = 3.14f;
         final BenchmarkState state = mBenchmarkRule.getState();
         while (state.keepRunning()) {
             x = (float) mVh.getAndAdd(this, 2.17f);
             x = (float) mVh.getAndAdd(this, 2.17f);
         }
+        BlackHole.consume(x);
     }
 }

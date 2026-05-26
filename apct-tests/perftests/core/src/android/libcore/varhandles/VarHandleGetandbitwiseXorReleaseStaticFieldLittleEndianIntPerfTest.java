@@ -17,6 +17,7 @@
 package android.libcore.varhandles;
 
 import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
 import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
@@ -45,11 +46,12 @@ public class VarHandleGetandbitwiseXorReleaseStaticFieldLittleEndianIntPerfTest 
 
     @Test
     public void run() {
-        int x;
+        int x = 0;
         final BenchmarkState state = mBenchmarkRule.getState();
         while (state.keepRunning()) {
             x = (int) mVh.getAndBitwiseXorRelease(~42);
             x = (int) mVh.getAndBitwiseXorRelease(~42);
         }
+        BlackHole.consume(x);
     }
 }

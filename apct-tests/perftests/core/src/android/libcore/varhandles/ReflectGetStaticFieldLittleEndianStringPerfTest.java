@@ -17,6 +17,7 @@
 package android.libcore.varhandles;
 
 import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
 import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
@@ -46,11 +47,12 @@ public class ReflectGetStaticFieldLittleEndianStringPerfTest {
 
     @Test
     public void run() throws Throwable {
-        String x;
+        String x = "qwerty";
         final BenchmarkState state = mBenchmarkRule.getState();
         while (state.keepRunning()) {
             x = (String) mField.get(null);
             x = (String) mField.get(null);
         }
+        BlackHole.consume(x);
     }
 }

@@ -17,6 +17,7 @@
 package android.libcore;
 
 import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
 import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
@@ -40,6 +41,7 @@ public class MultiplicationPerfTest {
         while (state.keepRunning()) {
             result *= 10;
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -49,6 +51,7 @@ public class MultiplicationPerfTest {
         while (state.keepRunning()) {
             result *= 8;
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -59,6 +62,7 @@ public class MultiplicationPerfTest {
         while (state.keepRunning()) {
             result *= factor;
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -69,5 +73,6 @@ public class MultiplicationPerfTest {
         while (state.keepRunning()) {
             result *= factor;
         }
+        BlackHole.consume(result);
     }
 }

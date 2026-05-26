@@ -17,6 +17,7 @@
 package android.libcore;
 
 import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
 import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
@@ -44,5 +45,6 @@ public class StringDexCachePerfTest {
             v += s.length();
             ++count;
         }
+        BlackHole.consume(v);
     }
 }

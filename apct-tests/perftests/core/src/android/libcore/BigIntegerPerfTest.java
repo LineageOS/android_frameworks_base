@@ -17,6 +17,7 @@
 package android.libcore;
 
 import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
 import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
@@ -116,6 +117,8 @@ public class BigIntegerPerfTest {
                 BigInteger newRes = refRes.shiftLeft(30).add(BigInteger.valueOf(i)).shiftRight(30);
                 // The time-consuming part:
                 String newString = newRes.toString();
+                BlackHole.consume(refString);
+                BlackHole.consume(newString);
             }
         }
     }
