@@ -242,6 +242,20 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
     }
 
     @Test
+    public void testWriteToParcel() {
+        NotificationRule rule = createFullRule(101, "name", false);
+
+        Parcel parcel = Parcel.obtain();
+        rule.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        NotificationRule actual = NotificationRule.CREATOR.createFromParcel(parcel);
+
+        assertThat(actual).isEqualTo(rule);
+
+    }
+
+    @Test
     public void addRule() {
         NotificationRule rule = createRule(100, true);
         underTest.addNotificationRule(mUser.id, 0, rule);

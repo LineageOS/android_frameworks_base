@@ -1223,7 +1223,6 @@ package android.app {
   @FlaggedApi("android.app.nm_contextual_display_launch") public final class NotificationRule implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public android.app.NotificationRule.Action getAction();
-    method @NonNull public java.util.List<android.app.NotificationRule.Condition> getConditions();
     method @NonNull public java.util.List<android.app.NotificationRule.Filter> getFilters();
     method public int getId();
     method public boolean isEnabled();
@@ -1237,12 +1236,8 @@ package android.app {
 
   @FlaggedApi("android.app.nm_contextual_display_launch") public static final class NotificationRule.Action implements android.os.Parcelable {
     method public int describeContents();
-    method @Nullable public String getDynamicBundleEmojiIcon();
-    method @Nullable public String getDynamicBundleName();
     method @ColorInt public int getLightColorOverride();
-    method @NonNull public java.util.List<String> getModeBreakthroughIds();
     method public int getPrimaryAction();
-    method @Nullable public android.net.Uri getSoundHapticOverride();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.NotificationRule.Action> CREATOR;
     field public static final int PRIMARY_ACTION_BLOCK = 5; // 0x5
@@ -1257,11 +1252,7 @@ package android.app {
     ctor public NotificationRule.Action.Builder(@NonNull android.app.NotificationRule.Action);
     ctor public NotificationRule.Action.Builder(int);
     method @NonNull public android.app.NotificationRule.Action build();
-    method @NonNull public android.app.NotificationRule.Action.Builder setDynamicBundleEmojiIcon(@Nullable String);
-    method @NonNull public android.app.NotificationRule.Action.Builder setDynamicBundleName(@Nullable String);
     method @NonNull public android.app.NotificationRule.Action.Builder setLightColorOverride(@ColorInt int);
-    method @NonNull public android.app.NotificationRule.Action.Builder setModeBreakthroughIds(@Nullable java.util.List<String>);
-    method @NonNull public android.app.NotificationRule.Action.Builder setSoundHapticOverride(@Nullable android.net.Uri);
   }
 
   @FlaggedApi("android.app.nm_contextual_display_launch") public static final class NotificationRule.Builder {
@@ -1269,98 +1260,28 @@ package android.app {
     ctor public NotificationRule.Builder(@IntRange(from=100, to=125) int, @NonNull android.app.NotificationRule.Action);
     method @NonNull public android.app.NotificationRule build();
     method @NonNull public android.app.NotificationRule.Builder setAction(@NonNull android.app.NotificationRule.Action);
-    method @NonNull public android.app.NotificationRule.Builder setConditions(@Nullable java.util.List<android.app.NotificationRule.Condition>);
     method @NonNull public android.app.NotificationRule.Builder setEnabled(boolean);
     method @NonNull public android.app.NotificationRule.Builder setFilters(@Nullable java.util.List<android.app.NotificationRule.Filter>);
   }
 
-  @FlaggedApi("android.app.nm_contextual_display_launch") public static final class NotificationRule.Condition implements android.os.Parcelable {
-    method @NonNull public static android.app.NotificationRule.Condition createLocationCondition(double, double, float);
-    method @NonNull public static android.app.NotificationRule.Condition createOneTimeCondition(@NonNull java.time.LocalDateTime, @NonNull java.time.LocalDateTime);
-    method @NonNull public static android.app.NotificationRule.Condition createTimeCondition(@NonNull java.util.List<Integer>, @IntRange(from=0, to=23) int, @IntRange(from=0, to=59) int, @IntRange(from=0, to=23) int, @IntRange(from=0, to=59) int);
-    method public int describeContents();
-    method public int getConditionType();
-    method @NonNull public java.util.List<Integer> getDays();
-    method public int getEndHour();
-    method public int getEndMinute();
-    method public double getLatitude();
-    method public double getLongitude();
-    method @Nullable public java.time.LocalDateTime getOneTimeEnd();
-    method @Nullable public java.time.LocalDateTime getOneTimeStart();
-    method public float getRadiusMeters();
-    method public int getStartHour();
-    method public int getStartMinute();
-    method public void writeToParcel(@NonNull android.os.Parcel, int);
-    field public static final int CONDITION_TYPE_LOCATION = 1; // 0x1
-    field public static final int CONDITION_TYPE_ONE_TIME = 3; // 0x3
-    field public static final int CONDITION_TYPE_TIME = 2; // 0x2
-    field public static final int CONDITION_TYPE_UNKNOWN = 0; // 0x0
-    field @NonNull public static final android.os.Parcelable.Creator<android.app.NotificationRule.Condition> CREATOR;
-  }
-
   @FlaggedApi("android.app.nm_contextual_display_launch") public static final class NotificationRule.Filter implements android.os.Parcelable {
     method public int describeContents();
-    method @NonNull public java.util.List<Integer> getAppStoreCategories();
-    method @NonNull public java.util.List<String> getCategories();
-    method public int getContactLevel();
-    method @NonNull public java.util.List<android.net.Uri> getContacts();
-    method public int getConversationLevel();
     method @NonNull public java.util.List<Integer> getExcludedPackageUids();
-    method public int getFlags();
     method @NonNull public java.util.List<Integer> getIncludedPackageUids();
-    method @NonNull public java.util.List<String> getKeywords();
-    method public int getMessageType();
-    method @NonNull public java.util.List<android.app.NotificationRule.PerUserPackageIdentifier> getShortcutIds();
     method @NonNull public java.util.List<Integer> getStaticBundleTypes();
     method @NonNull public java.util.List<android.os.UserHandle> getUsers();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
-    field public static final int APP_STORE_CATEGORY_ANY = 0; // 0x0
-    field public static final int APP_STORE_CATEGORY_ENTERTAINMENT = 2; // 0x2
-    field public static final int APP_STORE_CATEGORY_FINANCE = 5; // 0x5
-    field public static final int APP_STORE_CATEGORY_FOOD_AND_DRINK = 4; // 0x4
-    field public static final int APP_STORE_CATEGORY_GAMES = 8; // 0x8
-    field public static final int APP_STORE_CATEGORY_MAPS_AND_NAV = 7; // 0x7
-    field public static final int APP_STORE_CATEGORY_MUSIC_AND_AUDIO = 3; // 0x3
-    field public static final int APP_STORE_CATEGORY_SHOPPING = 1; // 0x1
-    field public static final int APP_STORE_CATEGORY_SPORTS = 6; // 0x6
-    field public static final int CONTACT_LEVEL_ANY = 0; // 0x0
-    field public static final int CONTACT_LEVEL_CONTACT = 1; // 0x1
-    field public static final int CONTACT_LEVEL_STARRED = 2; // 0x2
-    field public static final int CONVERSATION_LEVEL_ANY = 0; // 0x0
-    field public static final int CONVERSATION_LEVEL_PRIORITY = 1; // 0x1
     field @NonNull public static final android.os.Parcelable.Creator<android.app.NotificationRule.Filter> CREATOR;
-    field public static final int MESSAGE_TYPE_ANY = 0; // 0x0
-    field public static final int MESSAGE_TYPE_DIRECT = 1; // 0x1
-    field public static final int MESSAGE_TYPE_GROUP = 2; // 0x2
   }
 
   @FlaggedApi("android.app.nm_contextual_display_launch") public static final class NotificationRule.Filter.Builder {
     ctor public NotificationRule.Filter.Builder();
     ctor public NotificationRule.Filter.Builder(@NonNull android.app.NotificationRule.Filter);
     method @NonNull public android.app.NotificationRule.Filter build();
-    method @NonNull public android.app.NotificationRule.Filter.Builder setAppStoreCategories(@NonNull java.util.List<Integer>);
-    method @NonNull public android.app.NotificationRule.Filter.Builder setCategories(@Nullable java.util.List<String>);
-    method @NonNull public android.app.NotificationRule.Filter.Builder setContactLevel(int);
-    method @NonNull public android.app.NotificationRule.Filter.Builder setContacts(@Nullable java.util.List<android.net.Uri>);
-    method @NonNull public android.app.NotificationRule.Filter.Builder setConversationLevel(int);
     method @NonNull public android.app.NotificationRule.Filter.Builder setExcludedPackageUids(@Nullable java.util.List<Integer>);
-    method @NonNull public android.app.NotificationRule.Filter.Builder setFlags(int);
     method @NonNull public android.app.NotificationRule.Filter.Builder setIncludedPackageUids(@Nullable java.util.List<Integer>);
-    method @NonNull public android.app.NotificationRule.Filter.Builder setKeywords(@Nullable java.util.List<String>);
-    method @NonNull public android.app.NotificationRule.Filter.Builder setMessageType(int);
-    method @NonNull public android.app.NotificationRule.Filter.Builder setShortcutIds(@Nullable java.util.List<android.app.NotificationRule.PerUserPackageIdentifier>);
     method @NonNull public android.app.NotificationRule.Filter.Builder setStaticBundleTypes(@Nullable java.util.List<Integer>);
     method @NonNull public android.app.NotificationRule.Filter.Builder setUsers(@Nullable java.util.List<android.os.UserHandle>);
-  }
-
-  @FlaggedApi("android.app.nm_contextual_display_launch") public static final class NotificationRule.PerUserPackageIdentifier implements android.os.Parcelable {
-    ctor public NotificationRule.PerUserPackageIdentifier(@NonNull android.os.UserHandle, @NonNull String, @NonNull String);
-    method public int describeContents();
-    method @NonNull public String getIdentifier();
-    method @NonNull public String getPackageName();
-    method @NonNull public android.os.UserHandle getUser();
-    method public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @NonNull public static final android.os.Parcelable.Creator<android.app.NotificationRule.PerUserPackageIdentifier> CREATOR;
   }
 
   public final class RemoteLockscreenValidationResult implements android.os.Parcelable {
