@@ -383,6 +383,26 @@ public class UsbAuthManagerTest {
     }
 
     @Test
+    public void testLogin_bootedUntilScreenUnlocked() throws Exception {
+        // We start booted.
+        assertEquals(mUsbAuthManager.getSystemState(), UsbAuthorizationSystemState.BOOTED);
+
+        // Displaying lock screen without a logged in user should remain booted.
+        mUsbAuthManager.onUpdateScreenLockedState(true);
+        assertEquals(mUsbAuthManager.getSystemState(), UsbAuthorizationSystemState.BOOTED);
+
+        // We shouldn't go from BOOTED to SCREEN_LOCKED without going through LOGGED_IN first.
+        mUsbAuthManager.onUpdateLoggedInState(true, TEST_USER_ID_FULL_ADMIN);
+        assertEquals(mUsbAuthManager.getSystemState(), UsbAuthorizationSystemState.BOOTED);
+
+        mUsbAuthManager.onUpdateScreenLockedState(false);
+        assertEquals(mUsbAuthManager.getSystemState(), UsbAuthorizationSystemState.LOGGED_IN);
+
+        mUsbAuthManager.onUpdateScreenLockedState(true);
+        assertEquals(mUsbAuthManager.getSystemState(), UsbAuthorizationSystemState.SCREEN_LOCKED);
+    }
+
+    @Test
     public void testLoginFullUser_screenUnlocked_isLoggedIn() throws Exception {
         reset(mService);
         mUsbAuthManager.onUpdateLoggedInState(true, TEST_USER_ID_FULL_ADMIN);
@@ -393,16 +413,31 @@ public class UsbAuthManagerTest {
 
     @Test
     public void testLoginFullUser_screenLocked_isScreenLocked() throws Exception {
+        // First get to logged in by setting user and no screen lock.
         mUsbAuthManager.onUpdateLoggedInState(true, TEST_USER_ID_FULL_ADMIN);
+        mUsbAuthManager.onUpdateScreenLockedState(false);
+
+        // Now lock the screen.
         mUsbAuthManager.onUpdateScreenLockedState(true);
         verify(mService).setSystemState(UsbAuthorizationSystemState.SCREEN_LOCKED);
     }
 
     @Test
-    public void testLoginGuestUser_screenUnlocked_isScreenLocked() throws Exception {
-        mUsbAuthManager.onUpdateLoggedInState(true, TEST_USER_ID_FULL_ADMIN);
-        reset(mService);
+    public void testLoginGuestUser_booted_isBooted() throws Exception {
+        mUsbAuthManager.onUpdateLoggedInState(true, TEST_USER_ID_GUEST);
+        mUsbAuthManager.onUpdateScreenLockedState(false);
 
+        verify(mService).setSystemState(UsbAuthorizationSystemState.BOOTED);
+    }
+
+    @Test
+    public void testLoginGuestUser_screenUnlocked_isScreenLocked() throws Exception {
+        // Log in and lock screen
+        mUsbAuthManager.onUpdateLoggedInState(true, TEST_USER_ID_FULL_ADMIN);
+        mUsbAuthManager.onUpdateScreenLockedState(false);
+        mUsbAuthManager.onUpdateScreenLockedState(true);
+
+        // Switch to guest user
         mUsbAuthManager.onUpdateLoggedInState(true, TEST_USER_ID_GUEST);
         mUsbAuthManager.onUpdateScreenLockedState(false);
 
@@ -604,9 +639,11 @@ public class UsbAuthManagerTest {
                 ArgumentCaptor.forClass(Notification.class);
 
         // Put system into screen locked state.
-        mUsbAuthManager.onUpdateScreenLockedState(true);
         mUsbAuthManager.onUpdateLoggedInState(true, TEST_USER_ID_FULL_ADMIN);
+        mUsbAuthManager.onUpdateScreenLockedState(false);
+        mUsbAuthManager.onUpdateScreenLockedState(true);
         verify(mService).setSystemState(UsbAuthorizationSystemState.SCREEN_LOCKED);
+        reset(mService);
 
         // Now send a DenyDefer notice and expect notification to be created
         mUsbAuthManager
@@ -679,8 +716,9 @@ public class UsbAuthManagerTest {
         mUsbAuthManager.usbDeviceAdded(fake1.deviceAddress);
 
         // Put system into screen locked state.
-        mUsbAuthManager.onUpdateScreenLockedState(true);
         mUsbAuthManager.onUpdateLoggedInState(true, TEST_USER_ID_FULL_ADMIN);
+        mUsbAuthManager.onUpdateScreenLockedState(false);
+        mUsbAuthManager.onUpdateScreenLockedState(true);
         verify(mService).setSystemState(UsbAuthorizationSystemState.SCREEN_LOCKED);
 
         // Expect notification to be started when we get the deny + defer.
@@ -1066,9 +1104,10 @@ public class UsbAuthManagerTest {
         fingerprints = mUsbAuthManager.getPersistedFingerprintsCopyForTesting();
         assertEquals(2, fingerprints.size());
 
-        // Go into locked state
-        mUsbAuthManager.onUpdateScreenLockedState(true);
+        // Go into locked state by first unlocking and then locking.
         mUsbAuthManager.onUpdateLoggedInState(true, TEST_USER_ID_FULL_ADMIN);
+        mUsbAuthManager.onUpdateScreenLockedState(false);
+        mUsbAuthManager.onUpdateScreenLockedState(true);
         verify(mService).setSystemState(UsbAuthorizationSystemState.SCREEN_LOCKED);
 
         // On entering locked (from BOOTED), we should have removed the stale entry.
