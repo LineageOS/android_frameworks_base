@@ -107,6 +107,34 @@ public class RavenwoodTestStats {
         return "";
     }
 
+    /**
+     * Convert something like "void android.system.Os.fchmod(java.io.FileDescriptor, int)"
+     * to "android.system.Os#fchmod"
+     */
+    private static String formatToReasonStyle(String signature) {
+        if (signature == null || signature.isEmpty()) {
+            return "";
+        }
+
+        // 1. Remove everything from the opening parenthesis onward
+        int parenIndex = signature.indexOf('(');
+        String withoutArgs = parenIndex != -1 ? signature.substring(0, parenIndex) : signature;
+
+        // 2. Remove modifiers and return types by taking the last space-separated word
+        String[] tokens = withoutArgs.trim().split("\\s+");
+        String classAndMethod = tokens[tokens.length - 1];
+
+        // 3. Replace the last '.' with '#'
+        int lastDotIndex = classAndMethod.lastIndexOf('.');
+        if (lastDotIndex != -1) {
+            return classAndMethod.substring(0, lastDotIndex) + "#" +
+                    classAndMethod.substring(lastDotIndex + 1);
+        }
+
+        // Fallback just in case there were no dots
+        return classAndMethod;
+    }
+
     record SourceLocation(Description testDescription, String filename, int line) {
     }
 
@@ -155,7 +183,10 @@ public class RavenwoodTestStats {
                         ex = getInstance().normalizeClassInitError(error);
                     }
                     var cause = ex.getCause();
-                    if (cause == null) {
+                    if (cause == null || cause instanceof MessageWasPostedHereStackTrace) {
+                        if (ex instanceof NoSuchMethodError) {
+                            return formatToReasonStyle(ex.getMessage());
+                        }
                         if (ex instanceof ClassNotFoundException) {
                             return ex.getMessage();
                         }
