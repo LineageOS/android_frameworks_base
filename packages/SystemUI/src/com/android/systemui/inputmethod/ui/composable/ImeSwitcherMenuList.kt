@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -258,7 +259,10 @@ private fun SubtypeIconOrShortLabel(
             item.subtypeShortLabel?.let { text ->
                 Text(
                     text = text.toString(),
-                    modifier = modifier.wrapContentHeight(Alignment.CenterVertically),
+                    modifier =
+                        modifier.wrapContentHeight(Alignment.CenterVertically).semantics {
+                            hideFromAccessibility()
+                        },
                     style =
                         MaterialTheme.typography.labelSmallEmphasized.copy(
                             fontSize =
