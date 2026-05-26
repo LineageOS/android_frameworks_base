@@ -1084,7 +1084,14 @@ class Task extends TaskFragment {
             // task as having a true root activity.
             rootWasReset = true;
         }
+        final int oldUserId = mUserId;
         mUserId = UserHandle.getUserId(info.getUid());
+
+        if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
+            if (oldUserId != mUserId) {
+                getRootTask().updateBgUserVisibleTaskTracking(oldUserId);
+            }
+        }
         if (android.security.Flags.appLockCore() && realActivity != null) {
             mRealActivityAppLockEnabled =
                     mAtmService.getPackageManagerInternalLocked().isPackageAppLockEnabled(
@@ -1220,6 +1227,30 @@ class Task extends TaskFragment {
 
         if (oldParent != null && newParent == null) {
             cleanUpResourcesForDestroy(oldParent);
+        }
+
+        if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
+            final TaskDisplayArea oldTda = (oldParent != null)
+                    ? oldParent.asTaskDisplayArea() : null;
+            if (oldTda != null) {
+                // We use the top leaf task's userId to ensure consistent attribution for
+                // container root tasks (e.g. Split screen) that may always have mUserId = 0.
+                final int leafUserId = getTopLeafTask().mUserId;
+                if (mRootWindowContainer.shouldTrackBgUserVisibleTasks(leafUserId,
+                        oldTda.getDisplayId())) {
+                    final TaskDisplayArea newTda = (newParent != null)
+                            ? newParent.asTaskDisplayArea() : null;
+                    // If it was a root task but is no longer on that display (moved or removed).
+                    // Note: We don't exclude Home/Recents here because if they were added to the
+                    // collection during a user switch, we still need to prune them when they
+                    // are removed.
+                    if (oldTda != newTda && (newTda == null
+                            || oldTda.getDisplayId() != newTda.getDisplayId())) {
+                        mRootWindowContainer.removeBgUserVisibleRootTask(leafUserId,
+                                oldTda.getDisplayId(), mTaskId);
+                    }
+                }
+            }
         }
 
         if (display != null) {
@@ -2272,6 +2303,39 @@ class Task extends TaskFragment {
         // so they must be updated when density changes.
         if (getConfiguration().densityDpi != prevDensityDpi) {
             updateTaskDescription();
+        }
+    }
+
+    /**
+     * Updates the background user visible task tracking when the task's identity (User ID or
+     * Activity Type) changes.
+     */
+    private void updateBgUserVisibleTaskTracking(int oldUserId) {
+        if (!isRootTask() || !isAttached()) {
+            return;
+        }
+        final TaskDisplayArea tda = getDisplayArea();
+        if (tda == null) {
+            return;
+        }
+
+        // 1. Remove from old user if it was tracked.
+        if (oldUserId != UserHandle.USER_NULL) {
+            mRootWindowContainer.removeBgUserVisibleRootTask(oldUserId, tda.getDisplayId(),
+                    mTaskId);
+        }
+
+        // 2. Add to current user if it should be tracked.
+        // We track the top visible task for background user sessions to ensure their
+        // visual state is preserved. We use the top leaf task's userId to ensure that
+        // container root tasks (e.g. Split screen) are correctly attributed to the
+        // user whose app is actually visible.
+        final int topLeafTaskUserId = getTopLeafTask().mUserId;
+        if (this == tda.getTopRootTask()
+                && mRootWindowContainer.shouldTrackBgUserVisibleTasks(topLeafTaskUserId,
+                tda.getDisplayId())) {
+            mRootWindowContainer.addBgUserVisibleRootTask(topLeafTaskUserId, tda.getDisplayId(),
+                    mTaskId);
         }
     }
 
@@ -7030,7 +7094,8 @@ class Task extends TaskFragment {
             return this;
         }
 
-        private Builder setUserId(int userId) {
+        @VisibleForTesting
+        Builder setUserId(int userId) {
             mUserId = userId;
             return this;
         }

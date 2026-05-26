@@ -117,6 +117,7 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.os.storage.StorageManager;
 import android.provider.Settings;
 import android.service.voice.IVoiceInteractionSession;
@@ -249,7 +250,16 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     int mCurrentUser;
     /** Root task id of the front root task when user switched, indexed by userId. */
     SparseIntArray mUserRootTaskInFront = new SparseIntArray(2);
+    /** Root task ids of the visible root tasks when user switched, indexed by userId. */
+    // TODO(b/502084379): remove it along with the restore_task_state_per_display flag removal.
     SparseArray<IntArray> mUserVisibleRootTasks = new SparseArray<>();
+
+    /**
+     * Root task ids of the visible root tasks when user switched, indexed by userId and displayId.
+     */
+    @VisibleForTesting
+    final SparseArray<SparseArray<IntArray>> mUserVisibleRootTasksPerDisplay =
+            new SparseArray<>();
     @Nullable
     DeviceStateAutoRotateSettingController mDeviceStateAutoRotateSettingController;
 
@@ -1955,19 +1965,51 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         // will also cause all tasks to be moved to the fullscreen root task at a position that is
         // appropriate.
         removeRootTasksInWindowingModes(WINDOWING_MODE_PINNED);
-        final IntArray visibleRootTasks = new IntArray();
-        forAllRootTasks(rootTask -> {
-            // If the task is visible, it should have activities that are visible to
-            // the current user, so don't check for task's user id since it is
-            // redundant and might accidentally exclude a non-leaf tasks that
-            // aren't associated with one particular user.
-            final boolean restoreTask = rootTask.isVisible();
-            // Only preserve the rootTask that is on the home display
-            if (restoreTask && rootTask.isOnHomeDisplay()) {
-                visibleRootTasks.add(rootTask.getRootTaskId());
-            }
-        }, /* traverseTopToBottom */ false);
-        mUserVisibleRootTasks.put(mCurrentUser, visibleRootTasks);
+
+        if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
+            final SparseArray<IntArray> visibleRootTasksPerDisplay = new SparseArray<>();
+            forAllDisplays(displayContent -> {
+                // Only capture state for displays the outgoing user is allowed to see.
+                // We cannot use mWmService.mUmInternal.isUserVisible here because the system-wide
+                // current user in UserManager may have already transitioned to the new user.
+                // Using RootWindowContainer's mCurrentUser with isUserVisible would yield
+                // incorrect results during this transitional phase.
+                if (!isDisplayVisibleToCurrentUser(displayContent.mDisplayId)) {
+                    return;
+                }
+                final IntArray visibleRootTasks = new IntArray();
+                displayContent.forAllRootTasks(rootTask -> {
+                    // Only track visible root tasks for the current user or their profiles.
+                    // This intentionally excludes background visible users (e.g. passengers in
+                    // Automotive) to ensure their restoration state remains isolated.
+                    // We use the top leaf task's userId to ensure that container root tasks
+                    // (e.g. Split screen) are correctly attributed to the user whose app is
+                    // actually visible, rather than defaulting to User 0.
+                    if (rootTask.isVisible()
+                            && isCurrentUserOrProfile(rootTask.getTopLeafTask().mUserId)) {
+                        visibleRootTasks.add(rootTask.getRootTaskId());
+                    }
+                }, /* traverseTopToBottom */ false);
+                if (visibleRootTasks.size() > 0) {
+                    visibleRootTasksPerDisplay.put(displayContent.mDisplayId, visibleRootTasks);
+                }
+            });
+            mUserVisibleRootTasksPerDisplay.put(mCurrentUser, visibleRootTasksPerDisplay);
+        } else {
+            final IntArray visibleRootTasks = new IntArray();
+            forAllRootTasks(rootTask -> {
+                // If the task is visible, it should have activities that are visible to
+                // the current user, so don't check for task's user id since it is
+                // redundant and might accidentally exclude a non-leaf tasks that
+                // aren't associated with one particular user.
+                final boolean restoreTask = rootTask.isVisible();
+                // Only preserve the rootTask that is on the home display
+                if (restoreTask && rootTask.isOnHomeDisplay()) {
+                    visibleRootTasks.add(rootTask.getRootTaskId());
+                }
+            }, /* traverseTopToBottom */ false);
+            mUserVisibleRootTasks.put(mCurrentUser, visibleRootTasks);
+        }
 
         mCurrentUser = userId;
 
@@ -1978,32 +2020,77 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             rootTask.switchUser(userId);
         });
 
-
-        if (topFocusedRootTask != null && isAlwaysVisibleUser(topFocusedRootTask.mUserId)
-                && topFocusedRootTask.isOnHomeDisplay()) {
+        if (topFocusedRootTask != null && isAlwaysVisibleUser(topFocusedRootTask.mUserId)) {
             Slog.i(TAG, "Persisting top task because it belongs to an always-visible user");
             // For a normal user-switch, we will restore the new user's task. But if the pre-switch
             // top task is an always-visible (Communal) one, keep it even after the switch.
-            final IntArray rootTasks = mUserVisibleRootTasks.get(mCurrentUser, new IntArray());
-            rootTasks.add(focusRootTaskId);
-            mUserVisibleRootTasks.put(mCurrentUser, rootTasks);
-
+            if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
+                final int displayId = topFocusedRootTask.getDisplayId();
+                final SparseArray<IntArray> userTasks =
+                        getPreviousUserVisibleRootTasks(mCurrentUser);
+                final IntArray rootTasks = userTasks.get(displayId, new IntArray());
+                rootTasks.add(focusRootTaskId);
+                userTasks.put(displayId, rootTasks);
+            } else {
+                if (topFocusedRootTask.isOnHomeDisplay()) {
+                    final IntArray rootTasks =
+                            mUserVisibleRootTasks.get(mCurrentUser, new IntArray());
+                    rootTasks.add(focusRootTaskId);
+                    mUserVisibleRootTasks.put(mCurrentUser, rootTasks);
+                }
+            }
         }
 
-        final IntArray rootTaskIdsToRestore = mUserVisibleRootTasks.get(userId);
         boolean homeInFront = false;
-        if (rootTaskIdsToRestore == null || rootTaskIdsToRestore.size() == 0) {
-            // If there are no root tasks saved, try restore id 0 which should create and launch
-            // the home task.
-            handleRootTaskLaunchOnUserSwitch(/* restoreRootTaskId */INVALID_TASK_ID);
-            homeInFront = true;
-        } else {
-            for (int i = 0; i < rootTaskIdsToRestore.size(); i++) {
-                handleRootTaskLaunchOnUserSwitch(rootTaskIdsToRestore.get(i));
-            }
+        if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
+            final SparseArray<IntArray> userTasks = mUserVisibleRootTasksPerDisplay.get(userId);
+            forAllDisplays(display -> {
+                // Only restore state to displays the incoming user is allowed to see.
+                // At this point, the system-wide state should have caught up, so we can use
+                // isUserVisible for the target user.
+                if (!mWmService.mUmInternal.isUserVisible(userId, display.mDisplayId)) {
+                    return;
+                }
+                boolean restored = false;
+                if (userTasks != null) {
+                    final IntArray rootTaskIdsToRestore = userTasks.get(display.mDisplayId);
+                    if (rootTaskIdsToRestore != null) {
+                        for (int j = 0; j < rootTaskIdsToRestore.size(); j++) {
+                            if (restoreRootTaskOnDisplay(rootTaskIdsToRestore.get(j),
+                                    display.mDisplayId)) {
+                                restored = true;
+                            }
+                        }
+                    }
+                }
+
+                // If the display HAD saved tasks but none could be restored or not saved tasks,
+                // launch home as a fallback if the display supports it.
+                if (!restored && display.getDefaultTaskDisplayArea().canHostHomeTask()) {
+                    resumeHomeActivity(/* prev */ null, "switchUserOnDisplay",
+                            display.getDefaultTaskDisplayArea());
+                }
+            });
+            final Task topFocusedTask = getTopDisplayFocusedRootTask();
             // Check if the top task is type home
-            final int topRootTaskId = rootTaskIdsToRestore.get(rootTaskIdsToRestore.size() - 1);
-            homeInFront = isHomeTask(topRootTaskId);
+            homeInFront = topFocusedTask != null && topFocusedTask.isActivityTypeHome();
+            // Clear the stored state after it has been restored.
+            mUserVisibleRootTasksPerDisplay.remove(userId);
+        } else {
+            final IntArray rootTaskIdsToRestore = mUserVisibleRootTasks.get(userId);
+            if (rootTaskIdsToRestore == null || rootTaskIdsToRestore.size() == 0) {
+                // If there are no root tasks saved, try restore id 0 which should create and launch
+                // the home task.
+                handleRootTaskLaunchOnUserSwitch(/* restoreRootTaskId */ INVALID_TASK_ID);
+                homeInFront = true;
+            } else {
+                for (int i = 0; i < rootTaskIdsToRestore.size(); i++) {
+                    handleRootTaskLaunchOnUserSwitch(rootTaskIdsToRestore.get(i));
+                }
+                // Check if the top task is type home
+                final int topRootTaskId = rootTaskIdsToRestore.get(rootTaskIdsToRestore.size() - 1);
+                homeInFront = isHomeTask(topRootTaskId);
+            }
         }
         return homeInFront;
     }
@@ -2026,6 +2113,18 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
     }
 
+    private boolean restoreRootTaskOnDisplay(int restoreRootTaskId, int displayId) {
+        final Task rootTask = getRootTask(restoreRootTaskId);
+
+        if (rootTask != null && isCurrentUserOrProfile(rootTask.getTopLeafTask().mUserId)
+                && rootTask.getDisplayArea() != null
+                && rootTask.getDisplayId() == displayId) {
+            rootTask.moveToFront("switchUserOnDisplay");
+            return true;
+        }
+        return false;
+    }
+
     /** Returns whether the given user is to be always-visible (e.g. a communal profile). */
     private boolean isAlwaysVisibleUser(@UserIdInt int userId) {
         final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
@@ -2033,8 +2132,109 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         return properties != null && properties.getAlwaysVisible();
     }
 
+    /**
+     * Returns whether the given display is visible to the current user.
+     * This check is optimized for the state-saving phase of a user switch.
+     */
+    private boolean isDisplayVisibleToCurrentUser(int displayId) {
+        // The current user is always visible on the default display.
+        if (displayId == DEFAULT_DISPLAY) {
+            return true;
+        }
+        // If visible background users (MUMD) are NOT enabled, then all secondary displays
+        // also belong to the current user.
+        if (!UserManager.isVisibleBackgroundUsersEnabled()) {
+            return true;
+        }
+        // On MUMD devices, we check if the user assigned to the display is a visible full
+        // background user.
+        final int assignedUserId = mWmService.mUmInternal.getUserAssignedToDisplay(displayId);
+        return !mWmService.mUmInternal.isVisibleBackgroundFullUser(assignedUserId);
+    }
+
+    /**
+     * Returns whether the given {@code userId} is the current user or a profile of the
+     * current user.
+     */
+    boolean isCurrentUserOrProfile(@UserIdInt int userId) {
+        return getProfileParentId(userId) == mCurrentUser;
+    }
+
+    private int getProfileParentId(@UserIdInt int userId) {
+        return mWindowManager.mUmInternal.getProfileParentId(userId);
+    }
+
     void removeUser(int userId) {
         mUserVisibleRootTasks.delete(userId);
+        mUserVisibleRootTasksPerDisplay.delete(userId);
+    }
+
+    /**
+     * Returns whether the given {@code userId} and {@code displayId} should be tracked for
+     * per-display task visibility restoration.
+     */
+    boolean shouldTrackBgUserVisibleTasks(int userId, int displayId) {
+        if (displayId == INVALID_DISPLAY) {
+            return false;
+        }
+        final int parentId = getProfileParentId(userId);
+        // Since the system user cannot transition into a visible background full user, we
+        // only handle the restoration of background users that switch in coordination with
+        // the system user.
+        return parentId != mCurrentUser
+                && !mWmService.mUmInternal.isVisibleBackgroundFullUser(parentId);
+    }
+
+    /**
+     * Adds a root task to the per-display visible root task list for a background user.
+     * Please use {@link #shouldTrackBgUserVisibleTasks(int, int)} to make sure the root task
+     * should be traced first.
+     *
+     * @see #shouldTrackBgUserVisibleTasks(int, int)
+     */
+    void addBgUserVisibleRootTask(int userId, int displayId, int rootTaskId) {
+        final int parentId = getProfileParentId(userId);
+        final SparseArray<IntArray> userTasks = getPreviousUserVisibleRootTasks(parentId);
+        final IntArray tasks = userTasks.get(displayId, new IntArray());
+
+        // Ensure the task is added to the top (end) of the list.
+        final int index = tasks.indexOf(rootTaskId);
+        if (index != -1) {
+            tasks.remove(index);
+        }
+        tasks.add(rootTaskId);
+        userTasks.put(displayId, tasks);
+    }
+
+    /**
+     * Removes a root task from the per-display visible root task list for a background user.
+     * Please use {@link #shouldTrackBgUserVisibleTasks(int, int)} to make sure the root task
+     * should be traced first.
+     *
+     * @see #shouldTrackBgUserVisibleTasks(int, int)
+     */
+    void removeBgUserVisibleRootTask(int userId, int displayId, int rootTaskId) {
+        final int parentId = getProfileParentId(userId);
+        final SparseArray<IntArray> userTasks = mUserVisibleRootTasksPerDisplay.get(parentId);
+        if (userTasks == null) {
+            return;
+        }
+
+        final IntArray tasks = userTasks.get(displayId);
+        if (tasks != null) {
+            final int index = tasks.indexOf(rootTaskId);
+            if (index != -1) {
+                tasks.remove(index);
+                // Remove the display entry if it no longer has any tracked tasks.
+                if (tasks.size() == 0) {
+                    userTasks.remove(displayId);
+                    // Also remove the user entry if they no longer have tasks on any display.
+                    if (userTasks.size() == 0) {
+                        mUserVisibleRootTasksPerDisplay.remove(parentId);
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -2042,6 +2242,12 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
      * used root task is the focused root task)
      */
     void updateUserRootTask(int userId, Task rootTask) {
+        if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
+            // Background user visible root tasks are now tracked reactively via
+            // Task#onParentChanged and TaskDisplayArea#onChildPositionChanged.
+            return;
+        }
+
         if (userId != mCurrentUser) {
             if (rootTask == null) {
                 rootTask = getDefaultTaskDisplayArea().getOrCreateRootHomeTask();
@@ -2061,6 +2267,19 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             rootTasks.add(rootTask.getRootTaskId());
             mUserVisibleRootTasks.put(userId, rootTasks);
         }
+    }
+
+    /**
+     * Gets the visible root tasks for a user from {@link #mUserVisibleRootTasksPerDisplay}.
+     * Creates a new entry if it doesn't exist.
+     */
+    private SparseArray<IntArray> getPreviousUserVisibleRootTasks(int userId) {
+        SparseArray<IntArray> userTasks = mUserVisibleRootTasksPerDisplay.get(userId);
+        if (userTasks == null) {
+            userTasks = new SparseArray<>();
+            mUserVisibleRootTasksPerDisplay.put(userId, userTasks);
+        }
+        return userTasks;
     }
 
     /**
