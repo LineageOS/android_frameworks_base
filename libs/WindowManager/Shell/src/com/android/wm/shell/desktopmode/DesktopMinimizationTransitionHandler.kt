@@ -148,7 +148,7 @@ class DesktopMinimizationTransitionHandler(
                         )
                         val iconPositions =
                             iconBounds.map { bounds ->
-                                bounds?.let { PointF(bounds.exactCenterX(), bounds.exactCenterY()) }
+                                bounds?.let { PointF(bounds.exactCenterX(), bounds.top.toFloat()) }
                             }
                         val positionMap = taskIds.zip(iconPositions).toMap()
                         animators +=

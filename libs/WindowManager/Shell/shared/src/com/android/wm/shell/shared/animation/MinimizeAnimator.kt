@@ -53,7 +53,7 @@ object MinimizeAnimator {
     private val fullOpacityMinimizeBoundsAnimationDef =
         WindowAnimator.BoundsAnimationParams(
             durationMs = 250,
-            targetOffsetYDp = -50f,
+            targetOffsetYDp = -10f,
             targetScale = 0.2f,
             interpolator = Interpolators.EMPHASIZED_ACCELERATE,
             windowPositionTiming = AnimationTiming.START,
@@ -65,7 +65,7 @@ object MinimizeAnimator {
      * @param onAnimFinish finish-callback for the animation, note that this is called on the same
      *   thread as the animation itself.
      * @param animationHandler the Handler that the animation is running on.
-     * @param targetPosition the target position to animate (the center of) the task towards. When
+     * @param targetPosition the target position to animate (the bottom of) the task towards. When
      *   this parameter is set the returned animator does not include an alpha animation.
      */
     @JvmStatic
@@ -93,7 +93,7 @@ object MinimizeAnimator {
                 boundsAnimDef,
                 change,
                 transaction,
-                targetPosition,
+                targetBottomPosition = targetPosition,
             )
         val listener =
             object : Animator.AnimatorListener {
