@@ -1382,6 +1382,8 @@ public class VibratorManagerServiceTest {
                 vibrateAndWaitUntilFinished(
                         service, VibrationEffect.get(EFFECT_CLICK), HAPTIC_FEEDBACK_ATTRS);
 
+        vib1.waitForEnd();
+
         // Verify statuses
         assertThat(vib1.getStatus()).isEqualTo(Status.CANCELLED_SUPERSEDED);
         assertThat(vib2.getStatus()).isEqualTo(Status.RUNNING);
