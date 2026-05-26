@@ -281,9 +281,13 @@ public class SupervisionManager {
      * supervision is disabled.
      *
      * @hide
+     * @deprecated Multiple applications can now hold the {@link
+     * android.app.role.RoleManager#ROLE_SUPERVISION} role. To find all apps with this role,
+     * please use {@link android.app.role.RoleManager#getRoleHolders(String)}.
      */
     @UserHandleAware
     @Nullable
+    @Deprecated
     public String getActiveSupervisionAppPackage() {
         if (mService != null) {
             try {

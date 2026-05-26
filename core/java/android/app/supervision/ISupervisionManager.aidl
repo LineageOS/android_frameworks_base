@@ -32,6 +32,7 @@ interface ISupervisionManager {
     Intent createConfirmSupervisionCredentialsIntent(int userId);
     boolean isSupervisionEnabledForUser(int userId);
     void setSupervisionEnabledForUser(int userId, boolean enabled);
+    @JavaPassthrough(annotation="@Deprecated")
     String getActiveSupervisionAppPackage(int userId);
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)")
     boolean shouldAllowBypassingSupervisionRoleQualification();

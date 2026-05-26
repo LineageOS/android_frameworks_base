@@ -244,9 +244,14 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
     /**
      * Returns the package name of the active supervision app or null if supervision is disabled.
+     *
+     * @deprecated Multiple applications can now hold the {@link
+     * android.app.role.RoleManager#ROLE_SUPERVISION} role. To find all apps with this role,
+     * please use {@link android.app.role.RoleManager#getRoleHolders(String)}.
      */
     @Override
     @Nullable
+    @Deprecated
     public String getActiveSupervisionAppPackage(@UserIdInt int userId) {
         if (UserHandle.getUserId(Binder.getCallingUid()) != userId) {
             enforcePermission(INTERACT_ACROSS_USERS);
@@ -1537,18 +1542,31 @@ public class SupervisionService extends ISupervisionManager.Stub {
             if (!areAllRequiredServicesAvailable()) {
                 return false;
             }
+            String[] packages = mPackageManager.getPackagesForUid(uid);
+            if (packages == null) {
+                return false;
+            }
             int userId = UserHandle.getUserId(uid);
+            if (Flags.useRoleHoldersForIsActiveSupervisionApp()) {
+                synchronized (getLockObject()) {
+                    SupervisionUserData data = getUserDataLocked(userId);
+                    for (var packageName : packages) {
+                        if (data.supervisionEnabled &&
+                                data.supervisionRoleHolders.contains(packageName)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
             String supervisionAppPackage = getActiveSupervisionAppPackage(userId);
             if (supervisionAppPackage == null) {
                 return false;
             }
-
-            String[] packages = mPackageManager.getPackagesForUid(uid);
-            if (packages != null) {
-                for (var packageName : packages) {
-                    if (supervisionAppPackage.equals(packageName)) {
-                        return true;
-                    }
+            for (var packageName : packages) {
+                if (supervisionAppPackage.equals(packageName)) {
+                    return true;
                 }
             }
             return false;
