@@ -531,6 +531,16 @@ flag {
 }
 
 flag {
+    name: "clear_back_animations_on_cancelled_navigation"
+    namespace: "windowing_frontend"
+    description: "Clear up back animations when cancelled navigation"
+    bug: "516638000"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "offload_set_top_on_back_invoked"
   namespace: "windowing_frontend"
   description: "Offload setTopOnBackInvokedCallback to a background thread"

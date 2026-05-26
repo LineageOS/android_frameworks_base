@@ -957,7 +957,8 @@ class BackNavigationController {
             if (isMonitorForRemote()) {
                 mObserver.sendResult(null /* result */);
             }
-            if (isMonitorAnimation() && canCancelAnimations()) {
+            if ((com.android.window.flags.Flags.clearBackAnimationsOnCancelledNavigation()
+                    || isMonitorAnimation()) && canCancelAnimations()) {
                 clearBackAnimations(true /* cancel */);
             }
             if (mCurrentAnimationBuilder != null) {
