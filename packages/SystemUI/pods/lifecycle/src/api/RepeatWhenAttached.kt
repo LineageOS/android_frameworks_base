@@ -105,7 +105,8 @@ public fun View.repeatWhenAttached(
                         view = view,
                         coroutineContext = lifecycleCoroutineContext,
                         block = block,
-                        useSeparateThreadUnsafe = !assertOnUiThread,
+                        useSeparateThreadUnsafe =
+                            !assertOnUiThread || view.isSeparateUiThread(),
                     )
             }
 
@@ -122,7 +123,8 @@ public fun View.repeatWhenAttached(
                 view = view,
                 coroutineContext = lifecycleCoroutineContext,
                 block = block,
-                useSeparateThreadUnsafe = !assertOnUiThread,
+                useSeparateThreadUnsafe =
+                    !assertOnUiThread || view.isSeparateUiThread(),
             )
     }
 
@@ -344,6 +346,11 @@ private fun View.assertOnUiThread() {
     } else {
         Assert.isMainThread()
     }
+}
+
+private fun View.isSeparateUiThread(): Boolean {
+    val h = this.handler
+    return h != null && h.looper != Looper.getMainLooper()
 }
 
 private val View.isAttached
