@@ -68,6 +68,8 @@ interface NativeInputManagerService {
 
     boolean hasKeys(int deviceId, int sourceMask, int[] keyCodes, boolean[] keyExists);
 
+    int getSupportedButtons(int deviceId, int sourceMask);
+
     int getKeyCodeForKeyLocation(int deviceId, int locationKeyCode);
 
     InputChannel createInputChannel(String name);
@@ -432,6 +434,9 @@ interface NativeInputManagerService {
         @Override
         public native boolean hasKeys(int deviceId, int sourceMask, int[] keyCodes,
                 boolean[] keyExists);
+
+        @Override
+        public native int getSupportedButtons(int deviceId, int sourceMask);
 
         @Override
         public native int getKeyCodeForKeyLocation(int deviceId, int locationKeyCode);

@@ -627,9 +627,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         }
 
         for (InputDevice device : devices) {
-            // TODO(b/494447882): Add InputDevice#hasButton() method to validate buttons
-            // present on the device.
-            if (device.supportsSource(InputDevice.SOURCE_MOUSE)) {
+            if (device.supportsSource(InputDevice.SOURCE_MOUSE)
+                    && (device.getSupportedButtons() & buttonCode) == buttonCode) {
                 return true;
             }
         }

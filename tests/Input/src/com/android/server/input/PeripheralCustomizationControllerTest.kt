@@ -1085,6 +1085,7 @@ class PeripheralCustomizationControllerTest {
     @Test
     fun testIsButtonAllowedForCustomization_returnsTrueForAllowedButton() {
         `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+        `when`(mInputDevice1.supportedButtons).thenReturn(MotionEvent.BUTTON_TERTIARY)
 
         val isAllowed =
             mPeripheralCustomizationController.isButtonAllowedForCustomization(
@@ -1099,6 +1100,8 @@ class PeripheralCustomizationControllerTest {
     @Test
     fun testIsButtonAllowedForCustomization_returnsFalseForDisallowedButton() {
         `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+        `when`(mInputDevice1.supportedButtons).thenReturn(MotionEvent.BUTTON_PRIMARY)
+
         val isAllowed =
             mPeripheralCustomizationController.isButtonAllowedForCustomization(
                 TEST_VENDOR_ID,

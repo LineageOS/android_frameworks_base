@@ -2592,6 +2592,16 @@ static jboolean nativeHasKeys(JNIEnv* env, jobject nativeImplObj, jint deviceId,
     return result;
 }
 
+static jint nativeGetSupportedButtons(JNIEnv* env, jobject nativeImplObj, jint deviceId,
+                                      jint sourceMask) {
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+    const std::bitset<32> supportedButtons =
+            im->getInputManager()->getReader().getSupportedButtons(deviceId,
+                                                                   static_cast<uint32_t>(
+                                                                           sourceMask));
+    return static_cast<jint>(supportedButtons.to_ulong());
+}
+
 static jint nativeGetKeyCodeForKeyLocation(JNIEnv* env, jobject nativeImplObj, jint deviceId,
                                            jint locationKeyCode) {
     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
@@ -3673,6 +3683,7 @@ static const JNINativeMethod gInputManagerMethods[] = {
         {"requestPolicyInterceptionForButtons", "(II)V",
          (void*)nativeRequestPolicyInterceptionForButtons},
         {"hasKeys", "(II[I[Z)Z", (void*)nativeHasKeys},
+        {"getSupportedButtons", "(II)I", (void*)nativeGetSupportedButtons},
         {"getKeyCodeForKeyLocation", "(II)I", (void*)nativeGetKeyCodeForKeyLocation},
         {"createInputChannel", "(Ljava/lang/String;)Landroid/view/InputChannel;",
          (void*)nativeCreateInputChannel},
