@@ -44,6 +44,7 @@ import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekS
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTouchMonitor;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTouchMonitorManager;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTransitionHandler;
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy;
 import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
 import com.android.wm.shell.shared.annotations.ShellAnimationThread;
@@ -228,5 +229,15 @@ public class DesktopModule {
     ) {
         return new SlideToDeskFromFullscreenTransitionHandler(displayController,
                 transactionSupplier, animExecutor, mainExecutor);
+    }
+
+    @WMSingleton
+    @Provides
+    static DeskExitPolicy provideDeskExitPolicy(
+            @NonNull DesktopState desktopState,
+            @NonNull RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
+            @DynamicOverride @NonNull DesktopUserRepositories desktopUserRepositories) {
+        return new DeskExitPolicy(desktopState, rootTaskDisplayAreaOrganizer,
+                desktopUserRepositories);
     }
 }

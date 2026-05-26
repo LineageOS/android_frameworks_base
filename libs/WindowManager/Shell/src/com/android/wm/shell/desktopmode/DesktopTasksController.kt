@@ -151,11 +151,14 @@ import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
+import com.android.wm.shell.desktopmode.multidesks.DeskExitAction
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DeskTransition
 import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
+import com.android.wm.shell.desktopmode.multidesks.isDeactivationAction
 import com.android.wm.shell.desktopmode.multidesks.OnDeskRemovedListener
 import com.android.wm.shell.desktopmode.multidesks.PreserveDisplayRequestHandler
 import com.android.wm.shell.draganddrop.DragAndDropController
@@ -287,6 +290,7 @@ class DesktopTasksController(
     private val launcherApps: LauncherApps,
     private val transitionStateHolder: TransitionStateHolder,
     private val desksController: DesksController,
+    private val deskExitPolicy: DeskExitPolicy,
     private val desktopTasksTransitionObserver: DesktopTasksTransitionObserver,
     private val snapController: SnapController,
     private val desktopRemoteListener: DesktopRemoteListener,
@@ -3980,39 +3984,36 @@ class DesktopTasksController(
         }
     }
 
+    private fun getDeskExitAction(
+        triggerTaskId: Int,
+        displayId: Int,
+        userId: Int,
+        forceExitDesktop: Boolean = false,
+    ): DeskExitAction {
+        return deskExitPolicy.getDeskExitAction(
+            triggerTaskId = triggerTaskId,
+            deskId = userRepositories.getProfile(userId).getDeskIdForTask(triggerTaskId),
+            displayId = displayId,
+            userId = userId,
+            forceExitDesktop = forceExitDesktop,
+            forceRemoveDesk = false,
+        )
+    }
+
     private fun willExitDesktop(
         triggerTaskId: Int,
         displayId: Int,
         userId: Int,
         forceExitDesktop: Boolean,
     ): Boolean {
-        if (forceExitDesktop) {
-            // |forceExitDesktop| is true when the callers knows we'll exit desktop, such as when
-            // explicitly going fullscreen, so there's no point in checking the desktop state.
-            return true
-        }
-        val isLastTask =
-            isOnlyVisibleNonClosingTask(
-                taskId = triggerTaskId,
+        val action =
+            getDeskExitAction(
+                triggerTaskId = triggerTaskId,
                 displayId = displayId,
                 userId = userId,
+                forceExitDesktop = forceExitDesktop,
             )
-        if (!isLastTask) {
-            return false
-        }
-        // Do not exit desktop on last task removal on secondary displays because it is preferable
-        // to stay in an empty desk that in the secondary home launcher that has no workspace and
-        // looks like an empty desk but won't behave like one. See b/448829063.
-        return displayId == DEFAULT_DISPLAY
-    }
-
-    private fun isOnlyVisibleNonClosingTask(taskId: Int, displayId: Int, userId: Int): Boolean {
-        val repository = userRepositories.getProfile(userId)
-        return if (ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY.isTrue) {
-            repository.isOnlyVisibleNonClosingTask(taskId, displayId)
-        } else {
-            repository.isOnlyVisibleNonClosingTask(taskId)
-        }
+        return action.isDeactivationAction()
     }
 
     private fun performDesktopExitCleanupIfNeeded(
@@ -4106,9 +4107,13 @@ class DesktopTasksController(
             }
         }
         val shouldRemoveDesk =
-            forceRemoveDesk ||
-                (removingLastTaskId != null &&
-                    !rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(displayId))
+            deskExitPolicy.shouldRemoveDesk(
+                forceRemoveDesk = forceRemoveDesk,
+                triggerTaskId = removingLastTaskId,
+                deskId = deskId,
+                displayId = displayId,
+                userId = userId,
+            )
         return if (shouldRemoveDesk) {
             addDeskRemovalChanges(
                 wct = wct,

@@ -155,6 +155,7 @@ import com.android.wm.shell.desktopmode.desktopfirst.TOUCH_FIRST_DISPLAY_WINDOWI
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DeskTransition
 import com.android.wm.shell.desktopmode.multidesks.DesksController
@@ -352,6 +353,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     private lateinit var shellDesktopState: FakeShellDesktopState
     private lateinit var desktopConfig: FakeDesktopConfig
     private lateinit var desksController: DesksController
+    private lateinit var deskExitPolicy: DeskExitPolicy
     private lateinit var snapController: SnapController
 
     private val shellExecutor = TestShellExecutor()
@@ -523,6 +525,13 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 shellTaskOrganizer,
             )
 
+        deskExitPolicy =
+            DeskExitPolicy(
+                desktopState,
+                rootTaskDisplayAreaOrganizer,
+                userRepositories,
+            )
+
         controller = createController()
         controller.setSplitScreenController(splitScreenController)
         controller.freeformTaskTransitionStarter = freeformTaskTransitionStarter
@@ -621,6 +630,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             launcherApps,
             transitionStateHolder,
             desksController,
+            deskExitPolicy,
             desktopTasksTransitionObserver,
             snapController,
             desktopRemoteListener,
