@@ -241,36 +241,19 @@ constructor(
         @Composable
         override fun LockscreenScope<ContentScope>.Layout(modifier: Modifier) {
             val clockSize = logDecision("WideLayout: ClockSize") { viewModel.clockSize }
+            val isTwoColumn = logDecision("WideLayout: TwoColumn") { viewModel.isTwoColumn }
 
-            val isTwoColumn =
-                logDecision("WideLayout: TwoColumn") {
-                    when {
-                        clockSize == ClockSize.SMALL -> Decision(true, "clockSize == SMALL")
-                        !viewModel.isDozing &&
-                            (viewModel.isNotificationStackActive || viewModel.isMediaVisible) -> {
-                            Decision(
-                                true,
-                                "!isDozing && (isNotificationStackActive || isMediaVisible)",
-                            )
-                        }
-                        viewModel.isDozing && viewModel.isHeadsUpNotificationActive ->
-                            Decision(true, "isDozing && isHeadsUpNotificationActive")
-                        viewModel.isDozing && viewModel.isPromotedNotificationActive ->
-                            Decision(true, "isDozing && isPromotedNotificationActive")
-                        else -> Decision(false, "Default Case")
-                    }
-                }
-
-            var widePadding = dimensionResource(R.dimen.upper_region_wide_horizontal_padding)
-            if (viewModel.shadeMode == ShadeMode.Dual) {
-                widePadding =
+            val widePadding =
+                if (viewModel.shadeMode is ShadeMode.Dual) {
                     max(
-                        widePadding,
+                        dimensionResource(R.dimen.upper_region_wide_horizontal_padding),
                         WindowInsets.safeContent
                             .asPaddingValues()
                             .calculateStartPadding(LocalLayoutDirection.current),
                     )
-            }
+                } else {
+                    dimensionResource(R.dimen.upper_region_wide_horizontal_padding)
+                }
 
             NestedScenes(
                 sceneKey =

@@ -51,25 +51,10 @@ constructor(
 ) : HydratedActivatable() {
     data class Decision<T>(val choice: T, val reason: String)
 
-    private val keyguardMediaViewModel: KeyguardMediaViewModel by lazy {
-        keyguardMediaViewModelFactory.create()
-    }
-
-    val isDozing: Boolean by keyguardInteractor.isDozing.hydratedStateOf()
-
-    val isMediaVisible: Boolean
-        get() = keyguardMediaViewModel.isMediaVisible
-
     val isNotificationStackActive: Boolean by
         activeNotificationsInteractor.areAnyNotificationsPresent.hydratedStateOf(
             initialValue = activeNotificationsInteractor.areAnyNotificationsPresentValue
         )
-
-    val isHeadsUpNotificationActive: Boolean by
-        headsUpNotificationInteractor.isHeadsUpOrAnimatingAway.hydratedStateOf(initialValue = false)
-
-    val isPromotedNotificationActive: Boolean by
-        clockInteractor.isAodPromotedNotificationPresent.hydratedStateOf(initialValue = false)
 
     val unfoldTranslations: UnfoldTranslations =
         object : UnfoldTranslations {
@@ -101,6 +86,10 @@ constructor(
             }
             .hydratedStateOf(initialValue = false)
 
+    private val keyguardMediaViewModel: KeyguardMediaViewModel by lazy {
+        keyguardMediaViewModelFactory.create()
+    }
+
     private val forcedClockSize: ClockSize? by
         clockInteractor.forcedClockSize.hydratedStateOf(initialValue = null)
 
@@ -116,12 +105,34 @@ constructor(
                         when {
                             narrowLayout && isNotificationStackActive ->
                                 Decision(ClockSize.SMALL, "isNotificationStackActive")
-                            isMediaVisible -> Decision(ClockSize.SMALL, "isMediaVisible")
+                            keyguardMediaViewModel.isMediaVisible ->
+                                Decision(ClockSize.SMALL, "isMediaVisible")
                             else -> Decision(ClockSize.LARGE, "Default Case")
                         }
                     }
                 }
         }
+
+    private val isDozing: Boolean by keyguardInteractor.isDozing.hydratedStateOf()
+
+    private val isHeadsUpNotificationActive: Boolean by
+        headsUpNotificationInteractor.isHeadsUpOrAnimatingAway.hydratedStateOf(initialValue = false)
+
+    private val isPromotedNotificationActive: Boolean by
+        clockInteractor.isAodPromotedNotificationPresent.hydratedStateOf(initialValue = false)
+
+    val isTwoColumn: Decision<Boolean>
+        get() =
+            when {
+                clockSize.choice == ClockSize.SMALL -> Decision(true, "clockSize == SMALL")
+                !isDozing && (isNotificationStackActive || keyguardMediaViewModel.isMediaVisible) ->
+                    Decision(true, "!isDozing && (isNotificationStackActive || isMediaVisible)")
+                isDozing && isHeadsUpNotificationActive ->
+                    Decision(true, "isDozing && isHeadsUpNotificationActive")
+                isDozing && isPromotedNotificationActive ->
+                    Decision(true, "isDozing && isPromotedNotificationActive")
+                else -> Decision(false, "Default Case")
+            }
 
     override suspend fun onActivated() {
         coroutineScope { launch { keyguardMediaViewModel.activate() } }
