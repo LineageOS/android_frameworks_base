@@ -29,13 +29,12 @@ import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.app.admin.IntentFilterPolicyKey;
 import android.app.admin.LockTaskPolicy;
-import android.app.admin.PackageIdentifier;
 import android.app.admin.PackagePermissionPolicyKey;
 import android.app.admin.PackagePolicyKey;
-import android.app.admin.PolicyIdentifier;
 import android.app.admin.PolicyKey;
 import android.app.admin.UserRestrictionPolicyKey;
 import android.app.admin.flags.Flags;
+import android.app.admin.policy.DateTime;
 import android.app.usage.UsageStatsManagerInternal;
 import android.content.ComponentName;
 import android.content.Context;
@@ -62,12 +61,11 @@ import com.android.internal.infra.AndroidFuture;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.widget.LockPatternUtils;
-import com.android.server.contentrestriction.ContentRestrictionManagerInternal;
 import com.android.server.LocalServices;
+import com.android.server.contentrestriction.ContentRestrictionManagerInternal;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.utils.Slogf;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -309,8 +307,8 @@ public final class PolicyEnforcerCallbacks {
             return false;
         }
         if (Flags.policyStreamliningAutoTime()) {
-            return policy == PolicyIdentifier.AUTO_TIME_ENABLED_UNENFORCED
-                    || policy == PolicyIdentifier.AUTO_TIME_ENABLED;
+            return policy == DateTime.AUTO_TIME_ENABLED_UNENFORCED
+                    || policy == DateTime.AUTO_TIME_ENABLED;
         }
 
         return policy == DevicePolicyManager.AUTO_TIME_ENABLED;
@@ -321,8 +319,8 @@ public final class PolicyEnforcerCallbacks {
             return false;
         }
         if (Flags.policyStreamliningAutoTimeZone()) {
-            return policy == PolicyIdentifier.AUTO_TIME_ZONE_ENABLED_UNENFORCED
-                    || policy == PolicyIdentifier.AUTO_TIME_ZONE_ENABLED;
+            return policy == DateTime.AUTO_TIME_ZONE_ENABLED_UNENFORCED
+                    || policy == DateTime.AUTO_TIME_ZONE_ENABLED;
         }
 
         return policy == DevicePolicyManager.AUTO_TIME_ZONE_ENABLED;
