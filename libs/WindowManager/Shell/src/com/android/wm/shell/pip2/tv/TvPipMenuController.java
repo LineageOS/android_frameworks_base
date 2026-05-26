@@ -27,7 +27,6 @@ import android.content.IntentFilter;
 import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Handler;
-import android.view.Gravity;
 import android.view.SurfaceControl;
 import android.view.View;
 import android.view.ViewRootImpl;
@@ -45,7 +44,6 @@ import com.android.wm.shell.common.pip.PipMenuController;
 import com.android.wm.shell.pip.tv.TvPipActionsProvider;
 import com.android.wm.shell.pip.tv.TvPipBoundsState;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
-import com.android.wm.shell.shared.pip.PipFlags;
 
 import java.util.List;
 
@@ -199,15 +197,11 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
         attachPipMenuView();
 
         int pipMenuBorderWidth = mContext.getResources()
-                .getDimensionPixelSize(R.dimen.pip_menu_border_width);
+                .getDimensionPixelSize(R.dimen.pip2_menu_border_width);
         mTvPipBoundsState.setPipMenuPermanentDecorInsets(Insets.of(-pipMenuBorderWidth,
                 -pipMenuBorderWidth, -pipMenuBorderWidth, -pipMenuBorderWidth));
-        if (showEduText) {
-            int pipEduTextHeight = mContext.getResources()
-                    .getDimensionPixelSize(R.dimen.pip_menu_edu_text_view_height);
-            mTvPipBoundsState.setPipMenuTemporaryDecorInsets(Insets.of(0, 0, 0, -pipEduTextHeight));
-        } else {
-            mTvPipBoundsState.setPipMenuTemporaryDecorInsets(Insets.NONE);
+        if (mPipMenuView != null) {
+            mPipMenuView.setEduTextVisibility(showEduText);
         }
     }
 
@@ -660,29 +654,6 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
     // Start {@link TvPipMenuView.Delegate} methods
 
     @Override
-    public void onCloseEduText() {
-        mTvPipBoundsState.setPipMenuTemporaryDecorInsets(Insets.NONE);
-        if (mDelegate != null) {
-            mDelegate.closeEduText();
-        }
-    }
-
-    /**
-     * Forces a menu bounds update specifically for PiP2 when the PiP window is anchored to the top.
-     * This compensates for cases where the transition framework doesn't trigger a
-     * resize because the content bounds remain static while the decoration/drawer changes.
-     */
-    @Override
-    public void onCloseEduTextMenuBoundsChange() {
-        if (PipFlags.isPip2ExperimentEnabled()) {
-            int gravity = mTvPipBoundsState.getTvPipGravity();
-            if ((gravity & Gravity.TOP) == Gravity.TOP) {
-                updateMenuBounds(mTvPipBoundsState.getBounds());
-            }
-        }
-    }
-
-    @Override
     public void onExitCurrentMenuMode() {
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                 "%s: onExitCurrentMenuMode - mCurrentMenuMode=%s", TAG, getMenuModeString());
@@ -714,8 +685,6 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
         void onInMoveModeChanged();
 
         void onMenuClosed();
-
-        void closeEduText();
     }
 
     private class PipMenuSurfaceChangedCallback implements ViewRootImpl.SurfaceChangedCallback {

@@ -234,16 +234,12 @@ public class TvPipTransition extends PipTransitionController implements
         tvPipBoundsState.setBoundsStateForEntry(pipTask.topActivity, pipTask.topActivityInfo,
                 pipParams, mPipBoundsAlgorithm);
 
-        // Temporarily add insets for menu border and edu text height during bounds calculation
-        // since the task leash is not yet available and menu cannot be attached here.
+        // Temporarily add insets for menu border during bounds calculation since the task leash is
+        // not yet available and menu cannot be attached here.
         int pipMenuBorderWidth = mContext.getResources()
-                .getDimensionPixelSize(R.dimen.pip_menu_border_width);
+                .getDimensionPixelSize(R.dimen.pip2_menu_border_width);
         tvPipBoundsState.setPipMenuPermanentDecorInsets(Insets.of(-pipMenuBorderWidth,
                 -pipMenuBorderWidth, -pipMenuBorderWidth, -pipMenuBorderWidth));
-        final int pipEduTextHeight = mContext.getResources()
-                .getDimensionPixelSize(R.dimen.pip_menu_edu_text_view_height);
-        tvPipBoundsState.setPipMenuTemporaryDecorInsets(Insets.of(0, 0, 0,
-                -pipEduTextHeight));
 
         // Calculate the final PiP bounds.
         final Rect entryBounds =
@@ -252,7 +248,6 @@ public class TvPipTransition extends PipTransitionController implements
 
         // Undo the insets.
         tvPipBoundsState.setPipMenuPermanentDecorInsets(Insets.NONE);
-        tvPipBoundsState.setPipMenuTemporaryDecorInsets(Insets.NONE);
 
         // Create the transaction that tells the core to pin task and move to final bounds.
         WindowContainerToken token = pipChange.getTaskFragmentToken();

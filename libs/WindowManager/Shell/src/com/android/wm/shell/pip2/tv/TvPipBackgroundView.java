@@ -53,7 +53,7 @@ class TvPipBackgroundView extends FrameLayout {
 
     TvPipBackgroundView(@NonNull Context context) {
         super(context, null, 0, 0);
-        inflate(context, R.layout.tv_pip_menu_background, this);
+        inflate(context, R.layout.tv_pip2_menu_background, this);
 
         mBackgroundView = findViewById(R.id.background_view);
 

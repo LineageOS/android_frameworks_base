@@ -23,7 +23,6 @@ import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE;
 
 import android.animation.Animator;
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
@@ -32,7 +31,6 @@ import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.SpannedString;
 import android.text.TextUtils;
-import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.TextView;
@@ -47,30 +45,30 @@ import com.android.wm.shell.pip.tv.TvPipInterpolators;
 import java.util.Arrays;
 
 /**
- * The edu text drawer shows the user a hint for how to access the Picture-in-Picture menu.
- * It displays a text in a drawer below the Picture-in-Picture window. The drawer has the same
+ * The edu text layer shows the user a hint for how to access the Picture-in-Picture menu.
+ * It displays a text in a layer overlaying the Picture-in-Picture window. The layer has the same
  * width as the Picture-in-Picture window. Depending on the Picture-in-Picture mode, there might
  * not be enough space to fit the whole educational text in the available space. In such cases we
- * apply a marquee animation to the TextView inside the drawer.
+ * apply a marquee animation to the TextView inside the layer.
  *
- * The drawer is shown temporarily giving the user enough time to read it, after which it slides
- * shut. We show the text for a duration calculated based on whether the text is marqueed or not.
+ * The layer is shown temporarily giving the user enough time to read it, after which it fades
+ * out. We show the text for a duration calculated based on whether the text is marqueed or not.
  */
-class TvPipMenuEduTextDrawer extends FrameLayout {
-    private static final String TAG = "TvPip2MenuEduTextDrawer";
+class TvPipMenuEduTextLayer extends FrameLayout {
+    private static final String TAG = "TvPip2MenuEduTextLayer";
 
     private static final float MARQUEE_DP_PER_SECOND = 30; // Copy of TextView.MARQUEE_DP_PER_SECOND
     private static final int MARQUEE_RESTART_DELAY = 1200; // Copy of TextView.MARQUEE_DELAY
     private final float mMarqueeAnimSpeed; // pixels per ms
 
-    private final Runnable mCloseDrawerRunnable = this::closeDrawer;
+    private final Runnable mCloseLayerRunnable = this::closeLayer;
     private final Runnable mStartScrollEduTextRunnable = this::startScrollEduText;
 
     private final Handler mMainHandler;
     private final Listener mListener;
     private final TextView mEduTextView;
 
-    TvPipMenuEduTextDrawer(@NonNull Context context, Handler mainHandler, Listener listener) {
+    TvPipMenuEduTextLayer(@NonNull Context context, Handler mainHandler, Listener listener) {
         super(context, null, 0, 0);
 
         mListener = listener;
@@ -82,12 +80,12 @@ class TvPipMenuEduTextDrawer extends FrameLayout {
                         / 1000f;
 
         mEduTextView = new TextView(mContext);
-        setupDrawer();
+        setupLayer();
     }
 
-    private void setupDrawer() {
+    private void setupLayer() {
         final int eduTextHeight = mContext.getResources().getDimensionPixelSize(
-                R.dimen.pip_menu_edu_text_view_height);
+                R.dimen.pip2_menu_edu_text_view_height);
         final int marqueeRepeatLimit = mContext.getResources()
                 .getInteger(R.integer.pip_edu_text_scroll_times);
 
@@ -97,7 +95,7 @@ class TvPipMenuEduTextDrawer extends FrameLayout {
         mEduTextView.setClickable(false);
         mEduTextView.setText(createEduTextString());
         mEduTextView.setSingleLine();
-        mEduTextView.setTextAppearance(R.style.TvPipEduText);
+        mEduTextView.setTextAppearance(R.style.TvPip2EduText);
         mEduTextView.setEllipsize(TextUtils.TruncateAt.MARQUEE);
         mEduTextView.setMarqueeRepeatLimit(marqueeRepeatLimit);
         mEduTextView.setHorizontallyScrolling(true);
@@ -105,7 +103,8 @@ class TvPipMenuEduTextDrawer extends FrameLayout {
         mEduTextView.setSelected(false);
         addView(mEduTextView);
 
-        setLayoutParams(new LayoutParams(MATCH_PARENT, eduTextHeight, CENTER));
+        setLayoutParams(new LayoutParams(MATCH_PARENT, MATCH_PARENT));
+        setBackground(mContext.getDrawable(R.drawable.tv_pip2_edu_text_gradient));
         setClipChildren(true);
     }
 
@@ -117,17 +116,13 @@ class TvPipMenuEduTextDrawer extends FrameLayout {
         scheduleLifecycleEvents();
     }
 
-    int getEduTextDrawerHeight() {
-        return getVisibility() == GONE ? 0 : getHeight();
-    }
-
     private void scheduleLifecycleEvents() {
         final int startScrollDelay = mContext.getResources().getInteger(
                 R.integer.pip_edu_text_start_scroll_delay);
         if (isEduTextMarqueed()) {
             mMainHandler.postDelayed(mStartScrollEduTextRunnable, startScrollDelay);
         }
-        mMainHandler.postDelayed(mCloseDrawerRunnable, startScrollDelay + getEduTextShowDuration());
+        mMainHandler.postDelayed(mCloseLayerRunnable, startScrollDelay + getEduTextShowDuration());
         mEduTextView.getViewTreeObserver().addOnWindowAttachListener(
                 new ViewTreeObserver.OnWindowAttachListener() {
                     @Override
@@ -138,7 +133,7 @@ class TvPipMenuEduTextDrawer extends FrameLayout {
                     public void onWindowDetached() {
                         mEduTextView.getViewTreeObserver().removeOnWindowAttachListener(this);
                         mMainHandler.removeCallbacks(mStartScrollEduTextRunnable);
-                        mMainHandler.removeCallbacks(mCloseDrawerRunnable);
+                        mMainHandler.removeCallbacks(mCloseLayerRunnable);
                     }
                 });
     }
@@ -210,65 +205,49 @@ class TvPipMenuEduTextDrawer extends FrameLayout {
     }
 
     /**
-     * Closes the edu text drawer if it hasn't been closed yet
+     * Closes the edu text layer if it hasn't been closed yet
      */
     void closeIfNeeded() {
-        if (mMainHandler.hasCallbacks(mCloseDrawerRunnable)) {
+        if (mMainHandler.hasCallbacks(mCloseLayerRunnable)) {
             ProtoLog.d(WM_SHELL_PICTURE_IN_PICTURE,
-                    "%s: close(), closing the edu text drawer because of user action", TAG);
-            mMainHandler.removeCallbacks(mCloseDrawerRunnable);
-            mCloseDrawerRunnable.run();
+                    "%s: close(), closing the edu text layer because of user action", TAG);
+            mMainHandler.removeCallbacks(mCloseLayerRunnable);
+            mCloseLayerRunnable.run();
         } else {
-            // Do nothing, the drawer has already been closed
+            // Do nothing, the layer has already been closed
         }
     }
 
-    private void closeDrawer() {
-        ProtoLog.i(WM_SHELL_PICTURE_IN_PICTURE, "%s: closeDrawer()", TAG);
-        final int eduTextFadeExitAnimationDuration = mContext.getResources().getInteger(
-                R.integer.pip_edu_text_view_exit_animation_duration);
-        final int eduTextSlideExitAnimationDuration = mContext.getResources().getInteger(
+    private void closeLayer() {
+        ProtoLog.i(WM_SHELL_PICTURE_IN_PICTURE, "%s: closeLayer()", TAG);
+        final int eduTextWindowExitAnimationDuration = mContext.getResources().getInteger(
                 R.integer.pip_edu_text_window_exit_animation_duration);
 
-        // Start fading out the edu text
-        mEduTextView.animate()
+        // Start animation to close the layer by fading it out (both gradient and text)
+        this.animate()
                 .alpha(0f)
+                .setDuration(eduTextWindowExitAnimationDuration)
                 .setInterpolator(TvPipInterpolators.EXIT)
-                .setDuration(eduTextFadeExitAnimationDuration)
+                .setListener(new Animator.AnimatorListener() {
+                    @Override
+                    public void onAnimationStart(@NonNull Animator animator) {
+                    }
+
+                    @Override
+                    public void onAnimationEnd(@NonNull Animator animator) {
+                        onCloseEduTextAnimationEnd();
+                    }
+
+                    @Override
+                    public void onAnimationCancel(@NonNull Animator animator) {
+                        onCloseEduTextAnimationEnd();
+                    }
+
+                    @Override
+                    public void onAnimationRepeat(@NonNull Animator animator) {
+                    }
+                })
                 .start();
-
-        // Start animation to close the drawer by animating its height to 0
-        final ValueAnimator heightAnimator = ValueAnimator.ofInt(getHeight(), 0);
-        heightAnimator.setDuration(eduTextSlideExitAnimationDuration);
-        heightAnimator.setInterpolator(TvPipInterpolators.BROWSE);
-        heightAnimator.addUpdateListener(animator -> {
-            final ViewGroup.LayoutParams params = getLayoutParams();
-            params.height = (int) animator.getAnimatedValue();
-            setLayoutParams(params);
-            mListener.onCloseEduTextAnimationUpdate();
-        });
-        heightAnimator.addListener(new Animator.AnimatorListener() {
-            @Override
-            public void onAnimationStart(@NonNull Animator animator) {
-            }
-
-            @Override
-            public void onAnimationEnd(@NonNull Animator animator) {
-                onCloseEduTextAnimationEnd();
-            }
-
-            @Override
-            public void onAnimationCancel(@NonNull Animator animator) {
-                onCloseEduTextAnimationEnd();
-            }
-
-            @Override
-            public void onAnimationRepeat(@NonNull Animator animator) {
-            }
-        });
-        heightAnimator.start();
-
-        mListener.onCloseEduTextAnimationStart();
     }
 
     public void onCloseEduTextAnimationEnd() {
@@ -285,7 +264,8 @@ class TvPipMenuEduTextDrawer extends FrameLayout {
         Arrays.stream(eduText.getSpans(0, eduText.length(), Annotation.class)).findFirst()
                 .ifPresent(annotation -> {
                     final Drawable icon =
-                            getResources().getDrawable(R.drawable.home_icon, mContext.getTheme());
+                            getResources().getDrawable(R.drawable.tv_pip2_home_icon,
+                                    mContext.getTheme());
                     if (icon != null) {
                         icon.mutate();
                         icon.setBounds(0, 0, icon.getIntrinsicWidth(), icon.getIntrinsicHeight());
@@ -300,11 +280,9 @@ class TvPipMenuEduTextDrawer extends FrameLayout {
     }
 
     /**
-     * A listener for edu text drawer event states.
+     * A listener for edu text layer event states.
      */
     interface Listener {
-        void onCloseEduTextAnimationStart();
-        void onCloseEduTextAnimationUpdate();
         void onCloseEduTextAnimationEnd();
     }
 

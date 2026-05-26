@@ -34,4 +34,15 @@
 
     <color name="tv_pip_edu_text">#99D2E3FC</color>
     <color name="tv_pip_edu_text_home_icon">#D2E3FC</color>
+
+    <color name="tv_pip2_menu_focus_border">#B6C2CC</color>
+    <color name="tv_pip2_menu_background">#313A41</color>
+    <color name="tv_pip2_edu_text">#B6C2CC</color>
+    <color name="tv_pip2_edu_text_home_icon">#E4F3FF</color>
+    <color name="tv_pip2_edu_text_home_icon_outline">#33DFF3FF</color>
+    <color name="tv_pip2_edu_text_home_icon_background">#5213181D</color>
+
+    <color name="tv_pip2_edu_text_gradient_start">#1A000000</color>
+    <color name="tv_pip2_edu_text_gradient_center">#33000000</color>
+    <color name="tv_pip2_edu_text_gradient_end">#FF000000</color>
 </resources>
