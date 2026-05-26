@@ -408,3 +408,27 @@ android_test_helper_app {
     },
     manifest: "AndroidManifestMemoryBudgetPerProcessInvalidAdditionalBytes.xml",
 }
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetPerProcessMissingPkgBudget",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetPerProcessMissingPkgBudget.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetPerProcessPkgBudgetOrdering",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetPerProcessPkgBudgetOrdering.xml",
+}

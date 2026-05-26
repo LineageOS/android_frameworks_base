@@ -17,6 +17,7 @@
     xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     package="com.android.servicestests.apps.packageparserapp">
     <application>
+        <memory-budget androidprv:maxMb="100" />
         <processes>
             <process android:process=":background">
                 <memory-budget
