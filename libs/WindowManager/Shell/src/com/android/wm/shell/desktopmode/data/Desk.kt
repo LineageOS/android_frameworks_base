@@ -44,6 +44,8 @@ data class Desk(
     val activeTasks: ArraySet<Int> = ArraySet(),
     val visibleTasks: ArraySet<Int> = ArraySet(),
     val minimizedTasks: ArraySet<Int> = ArraySet(),
+    // Minimized tasks for which we expect a call to onNonTransitionTaskClosing()
+    val nonTransitionRemovalMinimizedTasks: ArraySet<Int> = ArraySet(),
     // TODO(b/332682201): Remove when the repository state is updated via TransitionObserver
     val closingTasks: ArraySet<Int> = ArraySet(),
     val freeformTasksInZOrder: ArrayList<Int> = ArrayList(),
@@ -69,6 +71,7 @@ data class Desk(
                 activeTasks = ArraySet(activeTasks),
                 visibleTasks = ArraySet(visibleTasks),
                 minimizedTasks = ArraySet(minimizedTasks),
+                nonTransitionRemovalMinimizedTasks = ArraySet(nonTransitionRemovalMinimizedTasks),
                 closingTasks = ArraySet(closingTasks),
                 freeformTasksInZOrder = ArrayList(freeformTasksInZOrder),
                 fullImmersiveTaskId = fullImmersiveTaskId,
@@ -89,6 +92,7 @@ data class Desk(
         activeTasks.clear()
         visibleTasks.clear()
         minimizedTasks.clear()
+        nonTransitionRemovalMinimizedTasks.clear()
         closingTasks.clear()
         freeformTasksInZOrder.clear()
         fullImmersiveTaskId = null

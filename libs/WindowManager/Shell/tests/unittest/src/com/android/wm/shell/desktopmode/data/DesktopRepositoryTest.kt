@@ -1374,6 +1374,76 @@ class DesktopRepositoryTest : ShellTestCase() {
     }
 
     @Test
+    fun minimizeTask_notTaskRemoval_doesNotMarkAsMinimizedTaskRemoval() {
+        val deskId = 6
+        val taskId = 10
+        repo.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        repo.addTaskToDesk(
+            DEFAULT_DISPLAY,
+            deskId = deskId,
+            taskId = taskId,
+            isVisible = true,
+            taskBounds = TEST_TASK_BOUNDS,
+        )
+
+        repo.minimizeTaskInDesk(
+            displayId = DEFAULT_DISPLAY,
+            deskId = deskId,
+            taskId = taskId,
+            isTaskRemoval = false,
+        )
+
+        assertThat(repo.isNonTransitionRemovalMinimizedTask(taskId = taskId)).isFalse()
+    }
+
+    @Test
+    fun minimizeTask_isTaskRemoval_marksAsMinimizedTaskRemoval() {
+        val deskId = 6
+        val taskId = 10
+        repo.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        repo.addTaskToDesk(
+            DEFAULT_DISPLAY,
+            deskId = deskId,
+            taskId = taskId,
+            isVisible = true,
+            taskBounds = TEST_TASK_BOUNDS,
+        )
+
+        repo.minimizeTaskInDesk(
+            displayId = DEFAULT_DISPLAY,
+            deskId = deskId,
+            taskId = taskId,
+            isTaskRemoval = true,
+        )
+
+        assertThat(repo.isNonTransitionRemovalMinimizedTask(taskId = taskId)).isTrue()
+    }
+
+    @Test
+    fun unminimizeTask_clearsMinimizedTaskRemovals() {
+        val deskId = 6
+        val taskId = 10
+        repo.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        repo.addTaskToDesk(
+            DEFAULT_DISPLAY,
+            deskId = deskId,
+            taskId = taskId,
+            isVisible = true,
+            taskBounds = TEST_TASK_BOUNDS,
+        )
+        repo.minimizeTaskInDesk(
+            displayId = DEFAULT_DISPLAY,
+            deskId = deskId,
+            taskId = taskId,
+            isTaskRemoval = true,
+        )
+
+        repo.unminimizeTask(displayId = DEFAULT_DISPLAY, taskId = taskId)
+
+        assertThat(repo.isNonTransitionRemovalMinimizedTask(taskId = 0)).isFalse()
+    }
+
+    @Test
     fun unminimizeTask_nonExistentTask_doesntCrash() {
         repo.unminimizeTask(displayId = 0, taskId = 0)
 

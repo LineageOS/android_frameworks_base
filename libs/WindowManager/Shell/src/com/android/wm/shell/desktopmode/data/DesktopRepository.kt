@@ -718,6 +718,12 @@ class DesktopRepository(
     }
 
     /**
+     * Returns whether the given task is minimized as a result of a non-transition removal action.
+     */
+    fun isNonTransitionRemovalMinimizedTask(taskId: Int) =
+        desksSequence().any { taskId in it.nonTransitionRemovalMinimizedTasks }
+
+    /**
      * Checks if a task is the only visible, non-closing, non-minimized task on the active desk of
      * the given display, or any display's active desk if [displayId] is [INVALID_DISPLAY].
      *
@@ -1084,12 +1090,33 @@ class DesktopRepository(
         minimizeTaskInDesk(displayId, deskId, taskId)
     }
 
-    /** Minimizes the task in its desk. */
-    fun minimizeTaskInDesk(displayId: Int, deskId: Int, taskId: Int) {
-        logD("MinimizeTaskInDesk: displayId=%d deskId=%d, task=%d", displayId, deskId, taskId)
+    /**
+     * Minimizes the task in its desk.
+     *
+     * @param isTaskRemoval whether the given task is being minimized as the result of a task
+     *   removal (this prevents the task from being fully removed when we receive its
+     *   onTaskVanished() callback).
+     */
+    fun minimizeTaskInDesk(
+        displayId: Int,
+        deskId: Int,
+        taskId: Int,
+        isTaskRemoval: Boolean = false,
+    ) {
+        logD(
+            "MinimizeTaskInDesk: displayId=%d deskId=%d, task=%d, isTaskRemoval=%b",
+            displayId,
+            deskId,
+            taskId,
+            isTaskRemoval,
+        )
         val desk = desktopData.getDesk(deskId)
         desk?.minimizedTasks?.add(taskId)
             ?: logD("Minimize task: No active desk found for task: taskId=%d", taskId)
+        if (isTaskRemoval) {
+            desk?.nonTransitionRemovalMinimizedTasks?.add(taskId)
+                ?: logD("Minimize task (task-removal): No desk found for task: taskId=%d", taskId)
+        }
         updateTaskInDesk(displayId, deskId, taskId, isVisible = false, taskBounds = null)
         if (desk?.transientDesk == true) return
         updatePersistentRepository(displayId)
@@ -1108,6 +1135,20 @@ class DesktopRepository(
         logD("Unminimize Task from desk: deskId=%d, taskId=%d", deskId, taskId)
         if (desktopData.getDesk(deskId)?.minimizedTasks?.remove(taskId) != true) {
             logW("Unminimize Task: deskId=%d, taskId=%d, no task data", deskId, taskId)
+        }
+        desktopData.getDesk(deskId)?.nonTransitionRemovalMinimizedTasks?.remove(taskId)
+    }
+
+    /**
+     * Mark the given task as ready for removal.
+     *
+     * This should only be used for tasks minimized as the result of a (back-navigation) task
+     * removal, see [isNonTransitionRemovalMinimizedTask].
+     */
+    fun markNonTransitionRemovalDoneForTask(taskId: Int) {
+        logD("Mark minimized task ready for removal: taskId=%d", taskId)
+        desktopData.forAllDesks { desk ->
+            desktopData.getDesk(desk.deskId)?.nonTransitionRemovalMinimizedTasks?.remove(taskId)
         }
     }
 
@@ -1415,6 +1456,8 @@ class DesktopRepository(
                     pw.println(desk.freeformTasksInZOrder.toDumpString())
                     pw.print("$desksPrefix  minimizedTasks=")
                     pw.println(desk.minimizedTasks.toDumpString())
+                    pw.print("$desksPrefix  nonTransitionMinimizedTasks=")
+                    pw.println(desk.nonTransitionRemovalMinimizedTasks.toDumpString())
                     pw.print("$desksPrefix  fullImmersiveTaskId=")
                     pw.println(desk.fullImmersiveTaskId)
                     pw.print("$desksPrefix  topTransparentFullscreenTaskData=")
