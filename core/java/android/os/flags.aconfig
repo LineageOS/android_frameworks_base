@@ -220,6 +220,13 @@ flag {
 }
 
 flag {
+    name: "early_init_egl_driver"
+    namespace: "gpu"
+    description: "Whether to immediately initialize egl driver after GraphicsEnvironment setup"
+    bug: "512126823"
+}
+
+flag {
     name: "enable_angle_deny_list"
     namespace: "gpu"
     description: "Whether to use native driver for apps in the denylist"
