@@ -35,7 +35,9 @@ import android.annotation.RequiresNoPermission;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.ActivityOptions;
+import android.app.ActivityTaskManager;
 import android.app.AppOpsManager;
 import android.app.KeyguardManager;
 import android.app.Notification;
@@ -84,6 +86,7 @@ import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Slog;
+import android.util.SparseBooleanArray;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.KeyEvent;
@@ -252,21 +255,22 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final PermissionManagerServiceInterface mPermissionManager;
     private final ComputerControlPendingIntentFactory mPendingIntentFactory;
     private final ComputerControlStatsController mStatsController;
+    private final ActivityTaskManager mActivityTaskManager;
     @Nullable private final AppInteractionService mAppInteractionService;
 
     @GuardedBy("mAllowlistedPackages")
     @VisibleForTesting
     final Set<String> mAllowlistedPackages = new ArraySet<>();
 
-    /** Task IDs that are authorized for content visibility. */
-    @GuardedBy("mAllowedTaskIds")
-    private final Set<Integer> mAllowedTaskIds = new ArraySet<>();
+    /** Cache representing whether screenshot is authorized for each Task ID. */
+    @GuardedBy("mScreenshotAllowedTaskIds")
+    private final SparseBooleanArray mScreenshotAllowedTaskIds = new SparseBooleanArray();
 
     /**
      * Whether screenshot is allowed depending on if the top activity is allowlisted.
      * Null indicates display is empty.
      */
-    @GuardedBy("mAllowedTaskIds")
+    @GuardedBy("mScreenshotAllowedTaskIds")
     @Nullable
     private Boolean mIsTopActivityScreenshotAllowed = null;
 
@@ -506,6 +510,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 ActivityTaskManagerInternal.class);
         mInputManagerInternal = LocalServices.getService(InputManagerInternal.class);
         mDisplayManagerGlobal = displayManagerGlobal;
+        mActivityTaskManager = context.getSystemService(ActivityTaskManager.class);
         mStatsController = new ComputerControlStatsController(
                 context.getPackageManager(), request.attributionSource(), request.params());
         if (android.app.appfunctions.flags.Flags.enableAppInteractionApi()) {
@@ -783,7 +788,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     void monitor() {
         synchronized (mAllowlistedPackages) { /* no-op */ }
-        synchronized (mAllowedTaskIds) { /* no-op */ }
+        synchronized (mScreenshotAllowedTaskIds) { /* no-op */ }
         synchronized (mNotificationLock) { /* no-op */ }
         synchronized (mWindowDrawLock) { /* no-op */ }
         synchronized (mInputInteractionLock) { /* no-op */ }
@@ -1329,7 +1334,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 return;
             }
 
-            synchronized (mAllowedTaskIds) {
+            synchronized (mScreenshotAllowedTaskIds) {
                 if (mIsTopActivityScreenshotAllowed == null) {
                     Slog.w(TAG, "Screenshot blocked: There is no top activity on the display.");
                     deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
@@ -1406,6 +1411,54 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             return topActivities.get(0).getTaskId();
         }
         return -1;
+    }
+
+    @Nullable
+    private ActivityManager.RunningTaskInfo getRunningTaskInfo(int taskId) {
+        if (mActivityTaskManager != null) {
+            List<ActivityManager.RunningTaskInfo> tasks =
+                    mActivityTaskManager.getTasks(
+                            Integer.MAX_VALUE, /* filterOnlyVisibleRecents= */ false,
+                            /* keepIntentExtra= */ false, mVirtualDisplayId);
+            for (int i = 0; i < tasks.size(); i++) {
+                ActivityManager.RunningTaskInfo task = tasks.get(i);
+                if (task.taskId == taskId) {
+                    return task;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Checks whether screenshot capture is authorized for the top task in the virtual display.
+     *
+     * <p><b>Side Effect:</b> Calling this method queries active tasks and updates the internal
+     * task authorization state cache {@code mScreenshotAllowedTaskIds}.
+     */
+    @GuardedBy("mScreenshotAllowedTaskIds")
+    private boolean isTaskScreenshotAllowedLocked() {
+        int taskId = getTopTaskId(mVirtualDisplayId);
+        if (taskId == -1) {
+            Slog.w(TAG, "Failed to get top task ID in isTaskScreenshotAllowedLocked");
+            return false;
+        }
+
+        int index = mScreenshotAllowedTaskIds.indexOfKey(taskId);
+        if (index >= 0) {
+            return mScreenshotAllowedTaskIds.valueAt(index);
+        }
+
+        ActivityManager.RunningTaskInfo taskInfo = getRunningTaskInfo(taskId);
+        if (taskInfo == null || taskInfo.baseActivity == null) {
+            mScreenshotAllowedTaskIds.put(taskId, false);
+            return false;
+        }
+
+        boolean isBaseAllowed = isActivityLaunchAllowed(taskInfo.baseActivity,
+                mRequest.ownerUserId());
+        mScreenshotAllowedTaskIds.put(taskId, isBaseAllowed);
+        return isBaseAllowed;
     }
 
     private void onWindowsDrawnCallback(boolean success,
@@ -1871,23 +1924,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             Slog.v(TAG, "Top activity changed to " + topActivity + " for user " + userId);
             cancelDisplayEmptyScheduledAction();
 
-            // If this new activity belongs to a package the session is authorized to control,
-            // we should trust it, even if it's a secondary task (like a new Chrome window).
-            synchronized (mAllowedTaskIds) {
-                boolean isPackageAllowed = mRequest.params().getTargetPackageNames()
-                        .contains(topActivity.getPackageName());
-                int taskId = isPackageAllowed ? getTopTaskId(mVirtualDisplayId) : -1;
-                if (taskId != -1) {
-                    mAllowedTaskIds.add(taskId);
-                }
+            final boolean isTopActivityLaunchAllowed = isActivityLaunchAllowed(topActivity, userId);
 
-                // Screenshots are only allowed if the package is valid AND we have a valid Task ID
-                mIsTopActivityScreenshotAllowed = (taskId != -1);
+            synchronized (mScreenshotAllowedTaskIds) {
+                mIsTopActivityScreenshotAllowed = isTopActivityLaunchAllowed
+                        || isTaskScreenshotAllowedLocked();
             }
 
             // If we have a new top activity which is allowed, then attempt a transition to the
             // active state.
-            if (isActivityLaunchAllowed(topActivity, userId)) {
+            if (isTopActivityLaunchAllowed) {
                 mLifecycle.updateLifecycleState((config) -> {
                     config.mBlockingActivityPackage = null;
                 });
@@ -1907,8 +1953,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     () -> close(CLOSE_REASON_SESSION_EMPTY),
                     CLOSE_ON_DISPLAY_EMPTY_TIMEOUT_MS,
                     TimeUnit.MILLISECONDS);
-            synchronized (mAllowedTaskIds) {
-                mAllowedTaskIds.clear();
+            synchronized (mScreenshotAllowedTaskIds) {
+                mScreenshotAllowedTaskIds.clear();
                 mIsTopActivityScreenshotAllowed = null;
             }
         }
