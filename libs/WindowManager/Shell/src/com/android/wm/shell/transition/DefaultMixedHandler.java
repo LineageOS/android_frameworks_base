@@ -431,7 +431,8 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
     @Override
     public Transitions.RequestResult handleRequestOnly(@NonNull IBinder transition,
             @NonNull TransitionRequestInfo request) {
-        if (mDisplayDisconnectHandler != null && willHandleDisplayDisconnect(request)) {
+        if (mDisplayDisconnectHandler != null && willHandleDisplayDisconnect(request)
+                && com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
             // Send out display disconnect separately to the disconnect handler first and then
             // to other handlers, this is needed because display disconnect handler might consume
             // it before other handlers have a chance to process other display updates mixed into
