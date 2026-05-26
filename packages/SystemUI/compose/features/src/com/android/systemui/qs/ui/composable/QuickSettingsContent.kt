@@ -37,6 +37,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -45,6 +46,7 @@ import com.android.compose.gesture.gesturesDisabled
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
 import com.android.systemui.brightness.ui.compose.ContainerColors
+import com.android.systemui.common.ui.composable.motionDriverOnCoordinates
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.ui.compose.Media
@@ -119,10 +121,23 @@ fun ContentScope.QuickSettingsContent(
 
                 Box {
                     GridAnchor()
+                    val enableRevealEffect = TileRevealFlag.isEnabledInSingleShade
+                    val revealModifier =
+                        if (enableRevealEffect) {
+                            Modifier.motionDriverOnCoordinates("QSArea") {
+                                viewModel.scrimViewModel.scrimOffset(it)?.y
+                                    ?: it.findRootCoordinates().size.height.toFloat()
+                            }
+                        } else {
+                            Modifier
+                        }
+
                     TileGrid(
                         viewModel.tileGridViewModel,
                         listening = { listening },
-                        modifier = Modifier.element(Elements.QuickSettingsTiles),
+                        modifier =
+                            Modifier.element(Elements.QuickSettingsTiles).then(revealModifier),
+                        enableRevealEffect = enableRevealEffect,
                     )
                 }
             },

@@ -53,6 +53,7 @@ import com.android.systemui.qs.panels.ui.compose.toolbar.EditModeButton
 import com.android.systemui.qs.panels.ui.viewmodel.PaginatedGridViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.EditModeButtonViewModel
+import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import javax.inject.Inject
 
@@ -136,15 +137,20 @@ constructor(
                 pageSpacing = if (pages.size > 1) InterPageSpacing else 0.dp,
                 beyondViewportPageCount = 1,
                 verticalAlignment = Alignment.Top,
-            ) {
-                val page = pages[it]
+            ) { pageIndex ->
+                val page = pages[pageIndex]
 
                 with(delegateGridLayout) {
                     TileGrid(
                         tiles = page,
                         modifier = Modifier,
                         listening = listening,
-                        enableRevealEffect = false,
+                        enableRevealEffect =
+                            if (TileRevealFlag.isEnabledInSingleShade && pageIndex == 0) {
+                                enableRevealEffect
+                            } else {
+                                false
+                            },
                     )
                 }
             }

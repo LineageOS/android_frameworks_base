@@ -30,7 +30,10 @@ import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -39,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.approachLayout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -53,6 +57,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
 import com.android.mechanics.behavior.verticalExpandContainerBackground
 import com.android.mechanics.compose.modifier.motionDriver
+import com.android.mechanics.compose.modifier.rememberMotionDriverState
 import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.OverlayPanel.Colors
@@ -143,12 +148,16 @@ fun ContentScope.VerticalExpandContainer(
                 .thenIf(addShadow) {
                     Modifier.shadow(elevation = 6.dp, shape = RoundedCornerShape(panelSpec.radius))
                 }
-                .thenIf(TileRevealFlag.isEnabled) {
-                    Modifier.motionDriver(
-                        contentScope = this@VerticalExpandContainer,
-                        label = "VerticalExpandContainer",
-                    )
-                }
+                .then(
+                    if (TileRevealFlag.isEnabledInDualShade) {
+                        var containerHeight by remember { mutableFloatStateOf(Float.NaN) }
+                        Modifier.onSizeChanged { containerHeight = it.height.toFloat() }
+                            .motionDriver(
+                                state = rememberMotionDriverState(input = { containerHeight }),
+                                label = "VerticalExpandContainer",
+                            )
+                    } else Modifier
+                )
                 .width(Dimensions.PanelWidth)
                 // TODO(440566878): Investigate if this can be optimized by replacing with
                 // onLayoutRectChanged.

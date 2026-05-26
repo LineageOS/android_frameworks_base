@@ -112,7 +112,7 @@ constructor(
         ) { spanIndex, column, isFirstInColumn, isLastInColumn ->
             val it = sizedTiles[spanIndex]
 
-            Element(it.tile.spec.toElementKey(), Modifier) {
+            Element(it.tile.spec.toElementKey(enableRevealEffect), Modifier) {
                 Tile(
                     tile = it.tile,
                     iconOnly = iconTilesViewModel.isIconTile(it.tile.spec),

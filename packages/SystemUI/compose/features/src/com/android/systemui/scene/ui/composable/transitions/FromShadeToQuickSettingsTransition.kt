@@ -14,6 +14,7 @@ import com.android.systemui.media.remedia.ui.compose.Media.Elements.MediaCarouse
 import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements
 import com.android.systemui.qs.shared.ui.QuickSettings.SHARED_TILE_PICKER_THRESHOLD
+import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ui.composable.ShadeHeader
 import kotlin.time.Duration.Companion.milliseconds
@@ -35,7 +36,12 @@ fun TransitionBuilder.shadeToQuickSettingsTransition(
     timestampRange(endMillis = 83) { fade(Elements.FooterActions) }
 
     fractionRange(start = 0.43f, end = 1f - SHARED_TILE_PICKER_THRESHOLD) {
-        fade(Elements.QuickSettingsContent)
+        if (TileRevealFlag.isEnabledInSingleShade) {
+            fade(Elements.BrightnessSlider)
+            fade(QsTileElementNoRevealMatcher)
+        } else {
+            fade(Elements.QuickSettingsContent)
+        }
     }
 
     anchoredTranslate(Elements.QuickSettingsContent, Elements.GridAnchor)
@@ -94,6 +100,14 @@ fun TransitionBuilder.quickSettingsToShadeTransition(
 }
 
 private val DefaultDuration = 500.milliseconds
+
+private val QsTileElementNoRevealMatcher =
+    object : ElementMatcher {
+        override fun matches(key: ElementKey, content: ContentKey): Boolean {
+            return content != Scenes.Shade &&
+                Elements.TileElementNoRevealMatcher.matches(key, content)
+        }
+    }
 
 private val QqsTileElementMatcher =
     object : ElementMatcher {

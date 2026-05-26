@@ -544,7 +544,7 @@ private fun ContentScope.QuickSettingsLayout(
                 TileGrid(
                     viewModel = qsContainerViewModel.tileGridViewModel,
                     modifier = Modifier.fillMaxWidth(),
-                    enableRevealEffect = TileRevealFlag.isEnabled,
+                    enableRevealEffect = TileRevealFlag.isEnabledInDualShade,
                 )
             },
         )
