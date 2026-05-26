@@ -754,6 +754,8 @@ private fun ContentScope.CardForegroundContent(
         modifier =
             modifier
                 .combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = ripple(color = Color.Black),
                     onClick = { viewModel.onClick(expandable) },
                     onLongClick = viewModel.onLongClick,
                 )
