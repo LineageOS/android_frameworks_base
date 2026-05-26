@@ -124,6 +124,7 @@ android_test {
         ":PackageParserTestAppMemoryBudgetInvalidAdditionalBytes",
         ":PackageParserTestAppMemoryBudgetDuplicateState",
         ":PackageParserTestAppMemoryBudgetPerProcess",
+        ":PackageParserTestAppMemoryBudgetPerProcessDuplicateState",
         ":PackageParserTestAppMemoryBudgetPerProcessInvalidMaxMb",
         ":PackageParserTestAppMemoryBudgetPerProcessInvalidAdditionalBytes",
     ],

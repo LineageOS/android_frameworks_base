@@ -204,6 +204,8 @@ public class PackageParserTest {
             "PackageParserTestAppMemoryBudgetDuplicateState.apk";
     private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_APK =
             "PackageParserTestAppMemoryBudgetPerProcess.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_DUPLICATE_STATE_APK =
+            "PackageParserTestAppMemoryBudgetPerProcessDuplicateState.apk";
     private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_INVALID_MAX_MB_APK =
             "PackageParserTestAppMemoryBudgetPerProcessInvalidMaxMb.apk";
     private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_INVALID_ADDITIONAL_BYTES_APK =
@@ -927,6 +929,28 @@ public class PackageParserTest {
             assertEquals(50, b.getMaxMb());
             assertEquals(MemoryBudget.STATE_BACKGROUND, b.getState());
             assertEquals(10, b.getAdditionalBytesPerDisplayPixel());
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetPerProcessDuplicateState() throws Exception {
+        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_DUPLICATE_STATE_APK);
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+
+            Map<String, ParsedProcess> procs = pkg.getProcesses();
+            assertEquals(1, procs.size());
+
+            List<MemoryBudget> budgets = procs.values().iterator().next().getMemoryBudgets();
+            // We expect the duplicate state budget to be overridden, leaving only 1 budget.
+            assertEquals(1, budgets.size());
+
+            MemoryBudget b = budgets.get(0);
+            assertEquals(200, b.getMaxMb()); // Last one wins (200MB)
+            assertEquals(MemoryBudget.STATE_FOREGROUND, b.getState());
         } finally {
             testFile.delete();
         }
