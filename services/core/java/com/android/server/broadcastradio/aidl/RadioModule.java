@@ -17,6 +17,7 @@
 package com.android.server.broadcastradio.aidl;
 
 import android.annotation.Nullable;
+import android.annotation.NonNull;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.hardware.broadcastradio.AmFmRegionConfig;
@@ -49,6 +50,7 @@ import com.android.server.utils.Slogf;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 
@@ -84,6 +86,31 @@ final class RadioModule {
      */
     @GuardedBy("mLock")
     private final ArraySet<TunerSession> mAidlTunerSessions = new ArraySet<>();
+
+    private final IBinder.DeathRecipient mDeathRecipient = new IBinder.DeathRecipient() {
+        @Override
+        public void binderDied() {
+            Slogf.wtf(TAG, "binderDied() without binder is called");
+        }
+
+        @Override
+        public void binderDied(@NonNull IBinder who) {
+            mLogger.logRadioEvent("Death recipient triggered for TunerSession");
+            Slogf.w(TAG, "TunerSession client died, closing session");
+            TunerSession deadSession = null;
+            synchronized (mLock) {
+                for (int i = 0; i < mAidlTunerSessions.size(); i++) {
+                    if (mAidlTunerSessions.valueAt(i).mCallback.asBinder() == who) {
+                        deadSession = mAidlTunerSessions.valueAt(i);
+                        break;
+                    }
+                }
+            }
+            if (deadSession != null) {
+                deadSession.close();
+            }
+        }
+    };
 
     /**
      * Callback registered with the HAL to relay callbacks to AIDL clients.
@@ -274,6 +301,17 @@ final class RadioModule {
                 }
             }
         }
+        IBinder binder = userCb.asBinder();
+        if (binder != null) {
+            try {
+                binder.linkToDeath(mDeathRecipient, 0);
+            } catch (RemoteException ex) {
+                mLogger.logRadioEvent("TunerSession client binder already died");
+                Slogf.e(TAG, ex, "TunerSession client binder already died");
+                tunerSession.close();
+                return null;
+            }
+        }
         // Propagate state to new client.
         // Note: These callbacks are invoked while holding mLock to prevent race conditions
         // with new callbacks from the HAL.
@@ -411,6 +449,14 @@ final class RadioModule {
     private void onTunerSessionsClosedLocked(TunerSession... tunerSessions) {
         for (TunerSession tunerSession : tunerSessions) {
             mAidlTunerSessions.remove(tunerSession);
+            IBinder binder = tunerSession.mCallback.asBinder();
+            if (binder != null) {
+                try {
+                    binder.unlinkToDeath(mDeathRecipient, 0);
+                } catch (NoSuchElementException ex) {
+                    Slogf.w(TAG, "Death recipient already unlinked");
+                }
+            }
         }
         onTunerSessionProgramListFilterChanged(null);
         if (mAidlTunerSessions.isEmpty()) {
