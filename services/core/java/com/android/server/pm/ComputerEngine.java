@@ -1533,7 +1533,7 @@ public class ComputerEngine implements Computer {
             return null;
         }
 
-        if (!Flags.systemAppNotReturnedIfNotInstalledForUser()
+        if (!Flags.returnOnlySystemAppsInstalledInUser()
                 && (flags & MATCH_UNINSTALLED_PACKAGES) != 0 && ps.isSystem()) {
             flags |= MATCH_ANY_USER;
         }
@@ -4739,7 +4739,7 @@ public class ComputerEngine implements Computer {
             for (PackageStateInternal ps : packageStates.values()) {
                 ApplicationInfo ai;
                 long effectiveFlags = flags;
-                if (!Flags.systemAppNotReturnedIfNotInstalledForUser() && ps.isSystem()) {
+                if (!Flags.returnOnlySystemAppsInstalledInUser() && ps.isSystem()) {
                     effectiveFlags |= PackageManager.MATCH_ANY_USER;
                 }
                 if (ps.getPkg() != null) {

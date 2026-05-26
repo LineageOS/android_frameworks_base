@@ -209,7 +209,7 @@ public final class ComputerEngineTest {
     }
 
     @Test
-    @EnableFlags(android.content.pm.Flags.FLAG_SYSTEM_APP_NOT_RETURNED_IF_NOT_INSTALLED_FOR_USER)
+    @EnableFlags(android.content.pm.Flags.FLAG_RETURN_ONLY_SYSTEM_APPS_INSTALLED_IN_USER)
     public void testGetInstalledPackages_systemAppNotReturnedIfNotInstalled() {
         // All the apps will be returned since all are installed in User0.
         PackageInfoList pkgInfoListUser1 = mCe.getInstalledPackages(MATCH_UNINSTALLED_PACKAGES, 1);
@@ -236,7 +236,7 @@ public final class ComputerEngineTest {
     }
 
     @Test
-    @DisableFlags(android.content.pm.Flags.FLAG_SYSTEM_APP_NOT_RETURNED_IF_NOT_INSTALLED_FOR_USER)
+    @DisableFlags(android.content.pm.Flags.FLAG_RETURN_ONLY_SYSTEM_APPS_INSTALLED_IN_USER)
     public void testGetInstalledPackages_systemAppReturnedIfInstalledForAnyUser_flagDisabled() {
         // All the apps will be returned since all are installed in User0.
         PackageInfoList pkgInfoListUser1 = mCe.getInstalledPackages(MATCH_UNINSTALLED_PACKAGES, 1);
@@ -264,7 +264,7 @@ public final class ComputerEngineTest {
     }
 
     @Test
-    @EnableFlags(android.content.pm.Flags.FLAG_SYSTEM_APP_NOT_RETURNED_IF_NOT_INSTALLED_FOR_USER)
+    @EnableFlags(android.content.pm.Flags.FLAG_RETURN_ONLY_SYSTEM_APPS_INSTALLED_IN_USER)
     public void testGetInstalledApplications_systemAppNotReturnedIfNotInstalled() {
         // All the apps will be returned since all are installed in User0.
         List<ApplicationInfo> appInfoListUser1 = mCe.getInstalledApplications(
@@ -292,7 +292,7 @@ public final class ComputerEngineTest {
     }
 
     @Test
-    @DisableFlags(android.content.pm.Flags.FLAG_SYSTEM_APP_NOT_RETURNED_IF_NOT_INSTALLED_FOR_USER)
+    @DisableFlags(android.content.pm.Flags.FLAG_RETURN_ONLY_SYSTEM_APPS_INSTALLED_IN_USER)
     public void testGetInstalledApplications_systemAppReturnedIfInstalledForAnyUser_flagDisabled() {
         // All the apps will be returned since all are installed in User0.
         List<ApplicationInfo> appInfoListUser1 = mCe.getInstalledApplications(
