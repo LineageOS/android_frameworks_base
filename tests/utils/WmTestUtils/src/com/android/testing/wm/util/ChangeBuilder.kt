@@ -109,6 +109,11 @@ class ChangeBuilder {
         return this
     }
 
+    fun setSnapshot(snapshot: SurfaceControl?, luma: Float): ChangeBuilder {
+        change.setSnapshot(snapshot, luma)
+        return this
+    }
+
     /** @return the constructed [TransitionInfo.Change]. */
     fun build(): TransitionInfo.Change {
         if (change.startDisplayId == INVALID_DISPLAY) {

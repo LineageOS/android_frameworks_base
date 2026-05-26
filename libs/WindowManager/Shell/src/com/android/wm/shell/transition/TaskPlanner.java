@@ -101,7 +101,7 @@ public class TaskPlanner implements ITransitionPlanner {
                     mTransactionPool, mMainExecutor, mRoundedContentBounds);
             if (transitionWindowAnimation == null) {
                 transitionWindowAnimation = new TransitionWindowAnimation(mMainExecutor,
-                        mAnimExecutor);
+                        mAnimExecutor, mTransactionPool);
             }
             transitionWindowAnimation.addWindowAnimation(winAnim);
             plan.setAnimation(change.getContainer(), transitionWindowAnimation);

@@ -250,6 +250,8 @@ public class Transitions implements RemoteCallable<Transitions>,
     private final ActivityPlanner mActivityPlanner;
     @Nullable
     private final TaskPlanner mTaskPlanner;
+    @Nullable
+    private final RotationPlanner mRotationPlanner;
 
     /** List of possible handlers. Ordered by specificity (eg. tapped back to front). */
     private final ArrayList<TransitionHandler> mHandlers = new ArrayList<>();
@@ -420,14 +422,18 @@ public class Transitions implements RemoteCallable<Transitions>,
             mTaskPlanner = new TaskPlanner(context, pool,
                     displayController, displayInsetsController, mainExecutor,
                     animExecutor);
+            mRotationPlanner = new RotationPlanner(context, pool,
+                    displayController, mainExecutor, animExecutor);
 
             addPlanner(mMixpatchLegacyPlanner);
             addPlanner(mActivityPlanner);
             addPlanner(mTaskPlanner);
+            addPlanner(mRotationPlanner);
         } else {
             mMixpatcher = null;
             mActivityPlanner = null;
             mTaskPlanner = null;
+            mRotationPlanner = null;
         }
     }
 

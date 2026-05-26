@@ -17,6 +17,9 @@
 package com.android.wm.shell.transition;
 
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+import static android.view.WindowManager.TRANSIT_CHANGE;
+import static android.window.TransitionInfo.FLAG_IS_WALLPAPER;
+import static android.window.TransitionInfo.FLAG_SHOW_WALLPAPER;
 
 import android.annotation.NonNull;
 import android.content.Context;
@@ -72,7 +75,7 @@ public class PlannerAnimationHelper {
         final TransitionInfo.Root animRoot = plannableInfo.getRoot(
                 TransitionUtil.rootIndexFor(change, plannableInfo));
         final Rect boundsForOffset = isClosingType
-                        ? change.getStartAbsBounds() : change.getEndAbsBounds();
+                ? change.getStartAbsBounds() : change.getEndAbsBounds();
 
         final Point animRelOffset = new Point(
                 boundsForOffset.left - animRoot.getOffset().x,
@@ -110,5 +113,42 @@ public class PlannerAnimationHelper {
             }
         }
         return -1;
+    }
+
+    /**
+     * Does `info` only contain translucent visibility changes (CHANGEs are ignored). We select
+     * different animations and z-orders for these
+     */
+    public static boolean isOnlyTranslucent(@NonNull TransitionInfo info) {
+        int translucentOpen = 0;
+        int translucentClose = 0;
+        for (int i = info.getChanges().size() - 1; i >= 0; --i) {
+            final TransitionInfo.Change change = info.getChanges().get(i);
+            if (change.getMode() == TRANSIT_CHANGE) continue;
+            if (change.hasFlags(android.window.TransitionInfo.FLAG_TRANSLUCENT)) {
+                if (TransitionUtil.isOpeningType(change.getMode())) {
+                    translucentOpen += 1;
+                } else {
+                    translucentClose += 1;
+                }
+            } else {
+                return false;
+            }
+        }
+        return (translucentOpen + translucentClose) > 0;
+    }
+
+    /**
+     * Determines if there is a wallpaper transition or not.
+     */
+    public static boolean hasWallpaper(TransitionInfo info) {
+        for (int i = info.getChanges().size() - 1; i >= 0; --i) {
+            final TransitionInfo.Change change = info.getChanges().get(i);
+            if ((change.getFlags() & FLAG_SHOW_WALLPAPER) != 0
+                    || (change.getFlags() & FLAG_IS_WALLPAPER) != 0) {
+                return true;
+            }
+        }
+        return false;
     }
 }
