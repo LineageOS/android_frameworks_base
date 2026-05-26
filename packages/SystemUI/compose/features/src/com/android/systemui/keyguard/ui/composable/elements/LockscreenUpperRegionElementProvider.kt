@@ -95,7 +95,7 @@ constructor(
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
             val viewModel = rememberViewModel("LockscreenUpperRegion") { viewModelFactory.create() }
             val layout =
-                if (viewModel.isFullWidthShade) NarrowLayout(viewModel) else WideLayout(viewModel)
+                if (viewModel.narrowLayout) NarrowLayout(viewModel) else WideLayout(viewModel)
 
             with(layout) { Layout() }
         }
@@ -195,17 +195,7 @@ constructor(
     inner class NarrowLayout(viewModel: LockscreenUpperRegionViewModel) : RegionLayout(viewModel) {
         @Composable
         override fun LockscreenScope<ContentScope>.Layout(modifier: Modifier) {
-            val clockSize =
-                logDecision("NarrowLayout: ClockSize") {
-                    viewModel.evaluateClockSize {
-                        when {
-                            viewModel.isNotificationStackActive ->
-                                Decision(ClockSize.SMALL, "isNotificationStackActive")
-                            viewModel.isMediaVisible -> Decision(ClockSize.SMALL, "isMediaVisible")
-                            else -> Decision(ClockSize.LARGE, "Default Case")
-                        }
-                    }
-                }
+            val clockSize = logDecision("NarrowLayout: ClockSize") { viewModel.clockSize }
 
             val narrowPadding =
                 dimensionResource(R.dimen.notification_side_paddings_single) +
@@ -250,17 +240,7 @@ constructor(
     inner class WideLayout(viewModel: LockscreenUpperRegionViewModel) : RegionLayout(viewModel) {
         @Composable
         override fun LockscreenScope<ContentScope>.Layout(modifier: Modifier) {
-            val clockSize =
-                logDecision("WideLayout: ClockSize") {
-                    viewModel.evaluateClockSize {
-                        when {
-                            viewModel.shadeMode == ShadeMode.Dual ->
-                                Decision(ClockSize.LARGE, "shadeMode == ShadeMode.Dual")
-                            viewModel.isMediaVisible -> Decision(ClockSize.SMALL, "isMediaVisible")
-                            else -> Decision(ClockSize.LARGE, "Default Case")
-                        }
-                    }
-                }
+            val clockSize = logDecision("WideLayout: ClockSize") { viewModel.clockSize }
 
             val isTwoColumn =
                 logDecision("WideLayout: TwoColumn") {
