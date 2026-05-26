@@ -2816,7 +2816,7 @@ package android.app.people {
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class FeatureSpec implements android.os.Parcelable {
     method public int describeContents();
-    method @Nullable public android.app.people.Feature getDefaultValue();
+    method @Nullable public android.app.people.Feature getDefaultFeature();
     method @NonNull public android.app.people.Expression getFormula();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.people.FeatureSpec> CREATOR;
@@ -2825,7 +2825,7 @@ package android.app.people {
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class FeatureSpec.Builder {
     ctor public FeatureSpec.Builder(@NonNull android.app.people.Expression);
     method @NonNull public android.app.people.FeatureSpec build();
-    method @NonNull public android.app.people.FeatureSpec.Builder setDefaultValue(@Nullable android.app.people.Feature);
+    method @NonNull public android.app.people.FeatureSpec.Builder setDefaultFeature(@Nullable android.app.people.Feature);
   }
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class GetPeopleByIdRequest implements android.os.Parcelable {
