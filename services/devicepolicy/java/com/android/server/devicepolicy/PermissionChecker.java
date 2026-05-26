@@ -229,6 +229,10 @@ public class PermissionChecker implements IPermissionChecker {
                 MANAGE_DEVICE_POLICY_ACROSS_USERS);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_APP_FUNCTIONS,
                 MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        if (Flags.policyStreamliningAssistContent()) {
+            CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_ASSIST_CONTENT,
+                    MANAGE_DEVICE_POLICY_ACROSS_USERS);
+        }
 
         // These permissions may grant access to user data and therefore must be protected with
         // MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL for cross-user calls.
