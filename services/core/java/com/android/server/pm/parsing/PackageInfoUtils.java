@@ -924,10 +924,10 @@ public class PackageInfoUtils {
             return false;
         }
 
-        // If available for the target user, or if systemAppNotReturnedIfNotInstalledForUser
+        // If available for the target user, or if returnOnlySystemAppsInstalledInUser
         // flag is disabled trying to match uninstalled packages and it's a system app.
         return PackageUserStateUtils.isAvailable(state, flags)
-                || (!Flags.systemAppNotReturnedIfNotInstalledForUser()
+                || (!Flags.returnOnlySystemAppsInstalledInUser()
                 && pkgSetting.isSystem() && matchUninstalledOrHidden(flags));
     }
 
