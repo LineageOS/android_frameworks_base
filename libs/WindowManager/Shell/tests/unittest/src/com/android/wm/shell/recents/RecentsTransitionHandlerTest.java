@@ -50,6 +50,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -112,6 +113,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -406,14 +408,17 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
                 transition, createTransitionInfo(), new StubTransaction(), new StubTransaction(),
                 mock(Transitions.TransitionFinishCallback.class));
 
+        final SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
         mRecentsTransitionHandler.findController(transition).merge(
                 mergeTransitionInfo,
-                new StubTransaction(),
+                startT,
                 new StubTransaction(),
                 mock(Transitions.TransitionFinishCallback.class));
         mMainExecutor.flushAll();
 
-        verify(animationRunner).onTasksAppeared(
+        InOrder inOrder = inOrder(startT, animationRunner);
+        inOrder.verify(startT).apply();
+        inOrder.verify(animationRunner).onTasksAppeared(
                 /* appearedTargets= */ any(), eq(mergeTransitionInfo));
     }
 

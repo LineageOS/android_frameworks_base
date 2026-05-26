@@ -1133,7 +1133,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
                         "[%d] RecentsController.merge: TRANSIT_END_RECENTS_TRANSITION",
                         mInstanceId);
-                consumeMerge(info, startT, finishT, finishCallback);
+                consumeMerge(startT, finishT, finishCallback, null /* action */);
                 return;
             } else if (mPendingFinishTransition != null) {
                 // This transition is interrupting a pending finish that was already sent, so
@@ -1555,17 +1555,24 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 return;
             }
 
+            final Runnable notifyAppearedTargets;
             // Notify Launcher of the new opening tasks if necessary
             if (appearedTargets != null) {
-                try {
-                    ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
-                            "[%d] RecentsController.merge: calling onTasksAppeared", mInstanceId);
-                    final RemoteAnimationTarget[] targets = appearedTargets.toArray(
-                            new RemoteAnimationTarget[0]);
-                    mListener.onTasksAppeared(targets, info);
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "Error sending appeared tasks to recents animation", e);
-                }
+                final ArrayList<RemoteAnimationTarget> finalAppearedTargets = appearedTargets;
+                notifyAppearedTargets = () -> {
+                    try {
+                        ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
+                                "[%d] RecentsController.merge: calling onTasksAppeared",
+                                mInstanceId);
+                        final RemoteAnimationTarget[] targets = finalAppearedTargets.toArray(
+                                new RemoteAnimationTarget[0]);
+                        mListener.onTasksAppeared(targets, info);
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Error sending appeared tasks to recents animation", e);
+                    }
+                };
+            } else {
+                notifyAppearedTargets = null;
             }
 
             // At this point, we are accepting the merge. Note that this has to be called at the end
@@ -1573,23 +1580,30 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
             // can trigger subsequent queued transitions to run, including a transition that
             // finishes the recents transition (so we can't rely on referencing any recents
             // controller state after merging).
-            consumeMerge(info, startT, finishT, wrappedCallback);
+            consumeMerge(startT, finishT, wrappedCallback, notifyAppearedTargets);
         }
 
         /**
          * Consumes the merge of the other given transition.
          */
-        private void consumeMerge(TransitionInfo info, SurfaceControl.Transaction startT,
-                SurfaceControl.Transaction finishT,
-                Transitions.TransitionFinishCallback finishCallback) {
+        private void consumeMerge(@NonNull SurfaceControl.Transaction startT,
+                @NonNull SurfaceControl.Transaction finishT,
+                @NonNull Transitions.TransitionFinishCallback finishCallback,
+                @Nullable Runnable action) {
             ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
-                    "[%d] RecentsController.merge: consuming merge",
-                    mInstanceId);
+                    "[%d] RecentsController.merge: consuming merge", mInstanceId);
 
+            // Apply the start transaction before running any actions related to the merge
             startT.apply();
+
             // Since we're accepting the merge, update the finish transaction so that changes via
             // that transaction will be applied on top of those of the merged transitions
             mFinishTransaction = finishT;
+
+            // Run necessary actions and notify transitions we are merging
+            if (action != null) {
+                action.run();
+            }
             finishCallback.onTransitionFinished(null /* wct */);
         }
 
