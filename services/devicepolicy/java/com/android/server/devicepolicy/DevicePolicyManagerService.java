@@ -375,7 +375,6 @@ import android.app.admin.UserRestrictionPolicyKey;
 import android.app.admin.WifiSsidPolicy;
 import android.app.admin.flags.Flags;
 import android.app.admin.metadata.GeneratedPolicyMetadata;
-import android.app.admin.policy.DateTime;
 import android.app.backup.IBackupManager;
 import android.app.role.OnRoleHoldersChangedListener;
 import android.app.role.RoleManager;
@@ -8812,7 +8811,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 IntegerPolicyValue.createIfNotDefault(
                      policy, DevicePolicyManager.AUTO_TIME_NOT_CONTROLLED_BY_POLICY);
         mDevicePolicyEngine.setOrRemoveGlobalPolicy(
-                getPolicyDefinitionForIdentifier(DateTime.AUTO_TIME), enforcingAdmin, value);
+                getPolicyDefinitionForIdentifier(PolicyIdentifier.AUTO_TIME),
+                enforcingAdmin, value);
         if (value != null) {
             DevicePolicyEventLogger.createEvent(DevicePolicyEnums.SET_AUTO_TIME)
                     .setAdmin(caller.getPackageName())
@@ -8835,19 +8835,20 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         mPermissions.enforce(SET_TIME, caller, UserHandle.USER_ALL);
         EnforcingAdmin enforcingAdmin = getEnforcingAdmin(caller);
         Integer state = mDevicePolicyEngine.getGlobalPolicySetByAdmin(
-                        getPolicyDefinitionForIdentifier(DateTime.AUTO_TIME), enforcingAdmin);
+                getPolicyDefinitionForIdentifier(PolicyIdentifier.AUTO_TIME),
+                enforcingAdmin);
         if (state == null) {
             return DevicePolicyManager.AUTO_TIME_NOT_CONTROLLED_BY_POLICY;
         }
 
         switch (state) {
-            case DateTime.AUTO_TIME_ENABLED:
-            case DateTime.AUTO_TIME_ENABLED_UNENFORCED:
+            case PolicyIdentifier.AUTO_TIME_ENABLED:
+            case PolicyIdentifier.AUTO_TIME_ENABLED_UNENFORCED:
                 return DevicePolicyManager.AUTO_TIME_ENABLED;
-            case DateTime.AUTO_TIME_DISABLED:
-            case DateTime.AUTO_TIME_DISABLED_UNENFORCED:
+            case PolicyIdentifier.AUTO_TIME_DISABLED:
+            case PolicyIdentifier.AUTO_TIME_DISABLED_UNENFORCED:
                 return DevicePolicyManager.AUTO_TIME_DISABLED;
-            case DateTime.AUTO_TIME_USER_CHOICE:
+            case PolicyIdentifier.AUTO_TIME_USER_CHOICE:
             default:
                 return DevicePolicyManager.AUTO_TIME_NOT_CONTROLLED_BY_POLICY;
         }
@@ -8917,7 +8918,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 IntegerPolicyValue.createIfNotDefault(
                         policy, DevicePolicyManager.AUTO_TIME_ZONE_NOT_CONTROLLED_BY_POLICY);
         mDevicePolicyEngine.setOrRemoveGlobalPolicy(
-                getPolicyDefinitionForIdentifier(DateTime.AUTO_TIME_ZONE), enforcingAdmin, value);
+                getPolicyDefinitionForIdentifier(PolicyIdentifier.AUTO_TIME_ZONE),
+                enforcingAdmin,
+                value);
 
         if (value != null) {
             DevicePolicyEventLogger.createEvent(DevicePolicyEnums.SET_AUTO_TIME_ZONE)
@@ -8941,19 +8944,19 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         mPermissions.enforce(SET_TIME_ZONE, caller, UserHandle.USER_ALL);
         EnforcingAdmin enforcingAdmin = getEnforcingAdmin(caller);
         Integer state = mDevicePolicyEngine.getGlobalPolicySetByAdmin(
-                        getPolicyDefinitionForIdentifier(DateTime.AUTO_TIME_ZONE), enforcingAdmin);
+                getPolicyDefinitionForIdentifier(PolicyIdentifier.AUTO_TIME_ZONE), enforcingAdmin);
         if(state == null){
             return DevicePolicyManager.AUTO_TIME_ZONE_NOT_CONTROLLED_BY_POLICY;
         }
 
         switch (state) {
-            case DateTime.AUTO_TIME_ZONE_ENABLED:
-            case DateTime.AUTO_TIME_ZONE_ENABLED_UNENFORCED:
+            case PolicyIdentifier.AUTO_TIME_ZONE_ENABLED:
+            case PolicyIdentifier.AUTO_TIME_ZONE_ENABLED_UNENFORCED:
                 return DevicePolicyManager.AUTO_TIME_ZONE_ENABLED;
-            case DateTime.AUTO_TIME_ZONE_DISABLED:
-            case DateTime.AUTO_TIME_ZONE_DISABLED_UNENFORCED:
+            case PolicyIdentifier.AUTO_TIME_ZONE_DISABLED:
+            case PolicyIdentifier.AUTO_TIME_ZONE_DISABLED_UNENFORCED:
                 return DevicePolicyManager.AUTO_TIME_ZONE_DISABLED;
-            case DateTime.AUTO_TIME_ZONE_USER_CHOICE:
+            case PolicyIdentifier.AUTO_TIME_ZONE_USER_CHOICE:
             default:
                 return DevicePolicyManager.AUTO_TIME_NOT_CONTROLLED_BY_POLICY;
         }

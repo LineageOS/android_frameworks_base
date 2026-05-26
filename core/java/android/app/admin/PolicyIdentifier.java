@@ -33,6 +33,8 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_VPN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_WIFI;
+import static android.Manifest.permission.SET_TIME;
+import static android.Manifest.permission.SET_TIME_ZONE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
@@ -58,7 +60,6 @@ import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.flags.Flags;
-import android.app.admin.policy.DateTime;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -194,6 +195,85 @@ public final class PolicyIdentifier<T> {
     public static final PolicyIdentifier<Integer> SCREEN_CAPTURE =
             new PolicyIdentifier<>("SCREEN_CAPTURE");
 
+    /** The user can choose whether the time is automatically obtained from the network or not. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
+    public static final int AUTO_TIME_USER_CHOICE =
+            DevicePolicyManager.AUTO_TIME_NOT_CONTROLLED_BY_POLICY;
+
+    /**
+     * The admin has disabled the time to be automatically obtained from the network. This is not
+     * enforced and the user can still enable it.
+     *
+     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link
+     * #AUTO_TIME_DISABLED} instead.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
+    public static final int AUTO_TIME_DISABLED_UNENFORCED = DevicePolicyManager.AUTO_TIME_DISABLED;
+
+    /**
+     * The admin has enabled the time to be automatically obtained from the network. This is not
+     * enforced and the user can still disable it.
+     *
+     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link
+     * #AUTO_TIME_ENABLED} instead.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
+    public static final int AUTO_TIME_ENABLED_UNENFORCED = DevicePolicyManager.AUTO_TIME_ENABLED;
+
+    /**
+     * The admin has disabled the time to be automatically obtained from the network. This is
+     * enforced and the user cannot enable it.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
+    public static final int AUTO_TIME_DISABLED = 3;
+
+    /**
+     * The admin has enabled the time to be automatically obtained from the network. This is
+     * enforced and the user cannot disable it.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
+    public static final int AUTO_TIME_ENABLED = 4;
+
+    /**
+     * Possible values {@link AUTO_TIME}
+     *
+     * @hide
+     */
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"AUTO_TIME_"},
+            value = {
+                AUTO_TIME_USER_CHOICE,
+                AUTO_TIME_DISABLED_UNENFORCED,
+                AUTO_TIME_ENABLED_UNENFORCED,
+                AUTO_TIME_DISABLED,
+                AUTO_TIME_ENABLED,
+            })
+    public @interface AutoTimeValue {}
+
+    /** Policy that controls whether the time is automatically obtained from the network or not. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_DEVICE_WIDE,
+                            requiredPermission = SET_TIME,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = AutoTimeValue.class,
+            defaultValue = AUTO_TIME_USER_CHOICE,
+            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<Integer> AUTO_TIME = new PolicyIdentifier<>("AUTO_TIME");
+
     /** Specifies that the user is allowed to transfer managed eSIMs from the device. */
     @FlaggedApi(Flags.FLAG_MANAGED_ESIM_OUTGOING_TRANSFER_POLICY)
     public static final int MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED = 1;
@@ -306,6 +386,91 @@ public final class PolicyIdentifier<T> {
             resolutionMechanism = @ListResolutionMechanism(union = true))
     public static final PolicyIdentifier<List<PackageIdentifier>> CONTENT_SAFETY_APPS =
             new PolicyIdentifier<>("CONTENT_SAFETY_APPS");
+
+    /** The user can choose whether the device's time zone is set automatically or not. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
+    public static final int AUTO_TIME_ZONE_USER_CHOICE =
+            DevicePolicyManager.AUTO_TIME_ZONE_NOT_CONTROLLED_BY_POLICY;
+
+    /**
+     * The admin has disabled automatic time zone detection. This is not enforced and the user can
+     * still enable it.
+     *
+     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link
+     * #AUTO_TIME_ZONE_DISABLED} instead.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
+    public static final int AUTO_TIME_ZONE_DISABLED_UNENFORCED =
+            DevicePolicyManager.AUTO_TIME_ZONE_DISABLED;
+
+    /**
+     * The admin has enabled the time zone to be automatically obtained from the network. This is
+     * not enforced and the user can still disable it.
+     *
+     * <p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link
+     * #AUTO_TIME_ZONE_ENABLED} instead.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
+    public static final int AUTO_TIME_ZONE_ENABLED_UNENFORCED =
+            DevicePolicyManager.AUTO_TIME_ZONE_ENABLED;
+
+    /**
+     * The admin has disabled automatic time zone detection. This is enforced and the user cannot
+     * enable it.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
+    public static final int AUTO_TIME_ZONE_DISABLED = 3;
+
+    /**
+     * The admin has enabled the time zone to be automatically obtained from the network. This is
+     * enforced and the user cannot disable it.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
+    public static final int AUTO_TIME_ZONE_ENABLED = 4;
+
+    /**
+     * Possible values {@link #AUTO_TIME_ZONE}
+     *
+     * @hide
+     */
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"AUTO_TIME_ZONE_"},
+            value = {
+                AUTO_TIME_ZONE_USER_CHOICE,
+                AUTO_TIME_ZONE_DISABLED_UNENFORCED,
+                AUTO_TIME_ZONE_ENABLED_UNENFORCED,
+                AUTO_TIME_ZONE_DISABLED,
+                AUTO_TIME_ZONE_ENABLED,
+            })
+    public @interface AutoTimeZoneValue {}
+
+    /**
+     * Policy that controls whether the device's time zone is set automatically, e.g. obtained from
+     * network or location.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_DEVICE_WIDE,
+                            requiredPermission = SET_TIME_ZONE,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = AutoTimeZoneValue.class,
+            defaultValue = AUTO_TIME_ZONE_USER_CHOICE,
+            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<Integer> AUTO_TIME_ZONE =
+            new PolicyIdentifier<>("AUTO_TIME_ZONE");
 
     /** The device can connect to any Wi-Fi network. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
@@ -833,6 +998,13 @@ public final class PolicyIdentifier<T> {
     public static final PolicyIdentifier<Integer> USER_CONFIGURED_VPN =
             new PolicyIdentifier<>("USER_CONFIGURED_VPN");
 
+    // Make sure to update the policy metadata file when updating the definitions above by running
+    // the following commands:
+    // m framework-minus-apex
+    // cp out/soong/.intermediates/frameworks/base/framework-minus-apex/android_common/javac
+    // /*/anno/android/processor/devicepolicy/policies.textproto
+    // frameworks/base/tools/policymetadata/policies.textproto
+
     /** Application verification is enforced and the user can not turn it off. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
     public static final int VERIFY_APPS_ENFORCED = 1;
@@ -888,121 +1060,5 @@ public final class PolicyIdentifier<T> {
     public static final PolicyIdentifier<Integer> VERIFY_APPS =
             new PolicyIdentifier<>("VERIFY_APPS");
 
-    // Make sure to update the policy metadata file when updating the definitions
-    // above by running the following command:
-    //
-    // m export_policies_textproto dist &&
-    // cp out/dist/policies.textproto \
-    // frameworks/base/tools/policymetadata/policies.textproto
-    //
     // LINT.ThenChange(/tools/policymetadata/policies.textproto)
-
-    /**
-     * Will be removed when callers are updated to use the new location.
-     *
-     * @deprecated
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
-    @Deprecated
-    public static final int AUTO_TIME_USER_CHOICE = DateTime.AUTO_TIME_USER_CHOICE;
-
-    /**
-     * Will be removed when callers are updated to use the new location.
-     *
-     * @deprecated
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
-    @Deprecated
-    public static final int AUTO_TIME_DISABLED_UNENFORCED = DateTime.AUTO_TIME_DISABLED_UNENFORCED;
-
-    /**
-     * Will be removed when callers are updated to use the new location.
-     *
-     * @deprecated
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
-    @Deprecated
-    public static final int AUTO_TIME_ENABLED_UNENFORCED = DateTime.AUTO_TIME_ENABLED_UNENFORCED;
-
-    /**
-     * Will be removed when callers are updated to use the new location.
-     *
-     * @deprecated
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
-    @Deprecated
-    public static final int AUTO_TIME_DISABLED = DateTime.AUTO_TIME_DISABLED;
-
-    /**
-     * Will be removed when callers are updated to use the new location.
-     *
-     * @deprecated
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
-    @Deprecated
-    public static final int AUTO_TIME_ENABLED = DateTime.AUTO_TIME_ENABLED;
-
-    /**
-     * Will be removed when callers are updated to use the new location.
-     *
-     * @deprecated
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
-    @Deprecated
-    public static final PolicyIdentifier<Integer> AUTO_TIME = DateTime.AUTO_TIME;
-
-    /**
-     * Will be removed when callers are updated to use the new location.
-     *
-     * @deprecated
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
-    public static final int AUTO_TIME_ZONE_USER_CHOICE = DateTime.AUTO_TIME_ZONE_USER_CHOICE;
-
-    /**
-     * Will be removed when callers are updated to use the new location.
-     *
-     * @deprecated
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
-    @Deprecated
-    public static final int AUTO_TIME_ZONE_DISABLED_UNENFORCED =
-            DateTime.AUTO_TIME_ZONE_DISABLED_UNENFORCED;
-
-    /**
-     * Will be removed when callers are updated to use the new location.
-     *
-     * @deprecated
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
-    @Deprecated
-    public static final int AUTO_TIME_ZONE_ENABLED_UNENFORCED =
-            DateTime.AUTO_TIME_ZONE_ENABLED_UNENFORCED;
-
-    /**
-     * Will be removed when callers are updated to use the new location.
-     *
-     * @deprecated
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
-    @Deprecated
-    public static final int AUTO_TIME_ZONE_DISABLED = DateTime.AUTO_TIME_ZONE_DISABLED;
-
-    /**
-     * Will be removed when callers are updated to use the new location.
-     *
-     * @deprecated
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
-    @Deprecated
-    public static final int AUTO_TIME_ZONE_ENABLED = DateTime.AUTO_TIME_ZONE_ENABLED;
-
-    /**
-     * Will be removed when callers are updated to use the new location.
-     *
-     * @deprecated
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
-    @Deprecated
-    public static final PolicyIdentifier<Integer> AUTO_TIME_ZONE = DateTime.AUTO_TIME_ZONE;
 }
