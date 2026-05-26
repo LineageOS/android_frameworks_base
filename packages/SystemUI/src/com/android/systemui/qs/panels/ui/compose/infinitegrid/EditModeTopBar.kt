@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -85,6 +86,7 @@ import com.android.systemui.res.R
  * @param actions Additional actions to show regardless of [collapsibleActions]
  */
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun EditModeExpandableTopBar(
     onStopEditing: () -> Unit,
     subtitle: @Composable (expanded: Boolean) -> Unit,
