@@ -48,14 +48,12 @@ import com.android.systemui.statusbar.window.StatusBarWindowControllerStore
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
-import org.mockito.Mock
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.spy
-import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
-import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 @FlakyTest(bugId = 406551872)
@@ -68,13 +66,13 @@ class PhoneStatusBarViewTest : SysuiTestCase() {
     private val systemIconsContainer: View
         get() = view.requireViewById(R.id.system_icons)
 
-    @Mock private lateinit var windowController: StatusBarWindowController
-    @Mock private lateinit var windowControllerStore: StatusBarWindowControllerStore
-    @Mock private lateinit var longPressGestureDetector: StatusBarLongPressGestureDetector
+    private val windowController = mock<StatusBarWindowController>()
+    private val windowControllerStore = mock<StatusBarWindowControllerStore>()
+    private val longPressGestureDetector = mock<StatusBarLongPressGestureDetector>()
+    private val mockViewRootImpl = mock<ViewRootImpl>()
 
     @Before
     fun setUp() {
-        MockitoAnnotations.initMocks(this)
         whenever(windowControllerStore.defaultDisplay).thenReturn(windowController)
         context.ensureTestableResources()
         view = spy(createStatusBarView(context))
@@ -477,6 +475,22 @@ class PhoneStatusBarViewTest : SysuiTestCase() {
 
         // Assert touch event is handled by status bar
         verify(touchEventHandler).onTouchEvent(event)
+    }
+
+    @Test
+    fun onDetachedFromWindow_viewRootImplNull_doesNotCrash() {
+        whenever(view.viewRootImpl).thenReturn(null)
+
+        view.onDetachedFromWindow()
+    }
+
+    @Test
+    fun onDetachedFromWindow_viewRootImplNotNull_clearsTouchableRegion() {
+        whenever(view.viewRootImpl).thenReturn(mockViewRootImpl)
+
+        view.onDetachedFromWindow()
+
+        verify(mockViewRootImpl).setTouchableRegion(null)
     }
 
     private class TestTouchEventHandler : Gefingerpoken {
