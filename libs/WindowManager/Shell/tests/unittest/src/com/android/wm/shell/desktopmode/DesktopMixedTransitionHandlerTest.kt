@@ -53,6 +53,7 @@ import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.common.ClientFullscreenRequestController
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.desktopmode.DesktopMixedTransitionHandler.PendingMixedTransition
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
@@ -128,6 +129,8 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     private val startTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val finishTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val slideInFromDeskToFullscreenHandler = mock<SlideInFromDeskToFullscreenHandler>()
+    private val desktopToHomeAnimation = mock<DesktopToHomeAnimation>()
+    @Mock lateinit var transactionSupplier: TransactionSupplier
 
     private lateinit var desktopFullscreenRequestHandler: TestDesktopFullscreenRequestHandler
     private lateinit var mixedHandler: DesktopMixedTransitionHandler
@@ -188,7 +191,12 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 slideToDeskFromFullscreenTransitionHandler,
                 slideInFromDeskToFullscreenHandler,
                 desksOrganizer,
+                desktopToHomeAnimation,
+                transactionSupplier,
             )
+        whenever(desktopToHomeAnimation.handleTransition(any(), any(), any(), any(), any(), any()))
+            .thenReturn(false)
+        whenever(transactionSupplier.get()).thenReturn(StubTransaction())
     }
 
     @Test
@@ -1297,6 +1305,48 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             baseIntent =
                 Intent().apply { component = DesktopWallpaperActivity.wallpaperActivityComponent }
         }
+
+    @Test
+    fun startAnimation_desktopToHomeTransition_handledByAnimation() {
+        val transition = Binder()
+        val info = TransitionInfo(TRANSIT_OPEN, 0)
+        whenever(desktopToHomeAnimation.handleTransition(any(), any(), any(), any(), any(), any()))
+            .thenReturn(true)
+
+        val started =
+            mixedHandler.startAnimation(
+                transition = transition,
+                info = info,
+                startTransaction = mock(),
+                finishTransaction = mock(),
+                finishCallback = {},
+            )
+
+        assertTrue("Should handle transition", started)
+        verify(desktopToHomeAnimation)
+            .handleTransition(eq(transition), eq(info), any(), any(), any(), any())
+    }
+
+    @Test
+    fun startAnimation_nonDesktopToHomeTransition_ignoredByAnimation() {
+        val transition = Binder()
+        val info = TransitionInfo(TRANSIT_OPEN, 0)
+        whenever(desktopToHomeAnimation.handleTransition(any(), any(), any(), any(), any(), any()))
+            .thenReturn(false)
+
+        val started =
+            mixedHandler.startAnimation(
+                transition = transition,
+                info = info,
+                startTransaction = mock(),
+                finishTransaction = mock(),
+                finishCallback = {},
+            )
+
+        assertFalse("Should not handle transition", started)
+        verify(desktopToHomeAnimation)
+            .handleTransition(eq(transition), eq(info), any(), any(), any(), any())
+    }
 
     /** A test handler that immediately finishes the animation. */
     private class TestDesktopFullscreenRequestHandler(

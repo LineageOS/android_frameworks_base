@@ -36,6 +36,7 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
+import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
@@ -78,6 +79,8 @@ class DesktopMixedTransitionHandler(
         SlideToDeskFromFullscreenTransitionHandler,
     private val slideInFromDeskToFullscreenHandler: SlideInFromDeskToFullscreenHandler,
     private val desksOrganizer: DesksOrganizer,
+    private val desktopToHomeAnimation: DesktopToHomeAnimation,
+    private val transactionSupplier: TransactionSupplier,
 ) : MixedTransitionHandler, FreeformTaskTransitionStarter {
 
     init {
@@ -301,6 +304,25 @@ class DesktopMixedTransitionHandler(
         finishTransaction: SurfaceControl.Transaction,
         finishCallback: TransitionFinishCallback,
     ): Boolean {
+        if (
+            desktopToHomeAnimation.handleTransition(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+            ) { finishCb ->
+                dispatchToLeftoverHandler(
+                    transition,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    finishCb,
+                )
+            }
+        ) {
+            return true
+        }
         // This might be a core based transition that might cause a desk switch.
         return animateSwitchDeskTransitionIfNeeded(
                 transition,
