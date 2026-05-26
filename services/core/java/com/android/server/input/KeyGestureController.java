@@ -45,13 +45,16 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
+import android.app.ActivityOptions;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
 import android.content.PermissionChecker;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.database.ContentObserver;
 import android.hardware.display.DisplayManager;
+import android.hardware.input.AidlAppAction;
 import android.hardware.input.AidlCustomizationAction;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlKeyGestureEvent;
@@ -96,6 +99,7 @@ import com.android.internal.R;
 import com.android.internal.accessibility.AccessibilityShortcutController;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.os.BackgroundThread;
 import com.android.internal.policy.IShortcutService;
 import com.android.internal.policy.KeyInterceptionInfo;
 import com.android.internal.util.ScreenshotHelper;
@@ -104,6 +108,8 @@ import com.android.server.LocalServices;
 import com.android.server.UiThread;
 import com.android.server.input.data.InputDataStore;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.wm.ActivityTaskManagerInternal;
+import com.android.server.wm.SafeActivityOptions;
 import com.android.server.wm.WindowManagerInternal;
 
 import org.xmlpull.v1.XmlPullParserException;
@@ -196,6 +202,7 @@ final class KeyGestureController {
     private static final int INTERCEPT_STAGE_SHORTCUTS_AFTER_KEY_CAPTURE = 1;
     private static final int INTERCEPT_STAGE_UNHANDLED_SHORTCUTS = 2;
 
+
     private final Map<Integer, InterceptKeyStage> mInterceptStages = Map.of(
             INTERCEPT_STAGE_SHORTCUTS_BEFORE_KEY_CAPTURE, new InterceptKeyStage() {
                 @Override
@@ -231,6 +238,8 @@ final class KeyGestureController {
     private final InputGestureManager mInputGestureManager;
     private final DisplayManager mDisplayManager;
     private final AudioManager mAudioManager;
+    private ActivityTaskManagerInternal mAtmInternal;
+    private final Handler mBackgroundHandler;
     @GuardedBy("mInputDataStore")
     private final InputDataStore mInputDataStore;
     private static final Object mUserLock = new Object();
@@ -299,6 +308,7 @@ final class KeyGestureController {
         mDisplayManager = Objects.requireNonNull(mContext.getSystemService(DisplayManager.class));
         mAudioManager = Objects.requireNonNull(mContext.getSystemService(AudioManager.class));
         mInputDataStore = inputDataStore;
+        mBackgroundHandler = injector.getBackgroundHandler();
         mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
         initBehaviors();
         initKeyCombinationRules();
@@ -533,6 +543,7 @@ final class KeyGestureController {
 
     public void systemRunning() {
         mWindowManagerInternal = LocalServices.getService(WindowManagerInternal.class);
+        mAtmInternal = LocalServices.getService(ActivityTaskManagerInternal.class);
         mSettingsObserver.observe();
         mAppLaunchShortcutManager.init();
         mInputGestureManager.init(mAppLaunchShortcutManager.getBookmarks());
@@ -2120,8 +2131,83 @@ final class KeyGestureController {
         mInputGestureManager.dump(ipw);
     }
 
+    private int getCurrentUserId() {
+        synchronized (mUserLock) {
+            return mCurrentUserId;
+        }
+    }
+
+    private boolean isUserSetupComplete() {
+        return Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                Settings.Secure.USER_SETUP_COMPLETE, 0, getCurrentUserId()) != 0;
+    }
+
+    private void executeAppAction(@Nullable AidlAppAction appAction, int displayId) {
+        if (appAction == null || appAction.component == null) {
+            Slog.w(TAG, "Skipping app customization execution: null appAction or component");
+            return;
+        }
+
+        final int currentUserId = getCurrentUserId();
+        final int baseAppId = UserHandle.getAppId(appAction.oemUid);
+        final int oemUid = UserHandle.getUid(currentUserId, baseAppId);
+        final String targetPackageName = appAction.component.getPackageName();
+
+        mBackgroundHandler.post(() -> {
+            if (!isUserSetupComplete()
+                    || mWindowManagerCallbacks.isKeyguardLocked(displayId)) {
+                Slog.w(TAG, "Skipping app customization execution: User setup not complete or "
+                        + "keyguard is locked. isUserSetupComplete=" + isUserSetupComplete()
+                        + ", isKeyguardLocked="
+                        + mWindowManagerCallbacks.isKeyguardLocked(displayId));
+                return;
+            }
+            Intent intent = new Intent();
+            intent.setComponent(appAction.component);
+            intent.setAction(appAction.action);
+            intent.setData(appAction.data);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+            ActivityOptions options = ActivityOptions.makeBasic();
+            options.setLaunchDisplayId(displayId);
+            options.setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+
+            final int callingPid = Process.myPid();
+            final int callingUid = Process.myUid();
+
+            try {
+                mAtmInternal.startActivityInPackage(
+                        oemUid,
+                        /* realCallingPid= */ callingPid,
+                        /* realCallingUid= */ callingUid,
+                        targetPackageName,
+                        /* callingFeatureId= */ null,
+                        intent,
+                        /* resolvedType= */ null,
+                        /* resultTo= */ null,
+                        /* resultWho= */ null,
+                        /* requestCode= */ 0,
+                        /* startFlags= */ 0,
+                        new SafeActivityOptions(options, callingPid, callingUid),
+                        currentUserId,
+                        /* inTask= */ null,
+                        "executeAppAction",
+                        /* validateIncomingUser= */ false,
+                        /* originatingPendingIntent= */ null,
+                        /* allowBalExemptionForSystemProcess= */ true);
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to execute app customization activity launch", e);
+            }
+        });
+    }
+
     @VisibleForTesting
     static class Injector {
+        Handler getBackgroundHandler() {
+            return BackgroundThread.getHandler();
+        }
+
         AccessibilityShortcutController getAccessibilityShortcutController(Context context,
                 Handler handler) {
             return new AccessibilityShortcutController(context, handler, UserHandle.USER_SYSTEM);
@@ -2213,7 +2299,10 @@ final class KeyGestureController {
                     }
                     break;
                 case KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM:
-                    // TODO(b/515326047): Implement app launch.
+                    if (complete) {
+                        executeAppAction(event.getAppAction().getAidlAppAction(),
+                                event.getDisplayId());
+                    }
                     break;
                 default:
                     Log.w(TAG, "Received a key gesture " + event
