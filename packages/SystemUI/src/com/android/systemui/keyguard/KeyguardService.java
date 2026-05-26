@@ -652,12 +652,6 @@ public class KeyguardService extends Service {
             }
         }
 
-        @Override // Binder interface
-        public void setSwitchingUser(boolean switching) {
-            trace("setSwitchingUser switching=" + switching);
-            mKeyguardViewMediator.setSwitchingUser(switching);
-        }
-
         /**
          * @deprecated This binder call is not listened to anymore. Instead the current user is
          * tracked in SelectedUserInteractor.getSelectedUserId()

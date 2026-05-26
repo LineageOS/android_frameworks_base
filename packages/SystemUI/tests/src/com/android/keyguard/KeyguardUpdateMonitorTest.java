@@ -1355,6 +1355,20 @@ public class KeyguardUpdateMonitorTest extends SysuiTestCase {
         testMultiUserLockout_whenUserSwitches(BiometricConstants.BIOMETRIC_LOCKOUT_NONE);
     }
 
+    @Test
+    public void testUserSwitching() {
+        assertThat(mKeyguardUpdateMonitor.isSwitchingUser()).isFalse();
+
+        mKeyguardUpdateMonitor.handleBeforeUserSwitching(10 /* user */, () -> {});
+        assertThat(mKeyguardUpdateMonitor.isSwitchingUser()).isTrue();
+
+        mKeyguardUpdateMonitor.handleUserSwitching(10 /* user */, () -> {});
+        assertThat(mKeyguardUpdateMonitor.isSwitchingUser()).isTrue();
+
+        mKeyguardUpdateMonitor.handleUserSwitchComplete(10 /* user */);
+        assertThat(mKeyguardUpdateMonitor.isSwitchingUser()).isFalse();
+    }
+
     private void testMultiUserLockout_whenUserSwitches(
             @BiometricConstants.LockoutMode int fingerprintLockoutMode) {
         final int newUser = 12;

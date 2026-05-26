@@ -6444,7 +6444,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
     @Override
     public void setSwitchingUser(boolean switching) {
-        mKeyguardDelegate.setSwitchingUser(switching);
         if (switching) {
             dismissKeyboardShortcutsMenu();
         }

@@ -685,21 +685,6 @@ public class KeyguardServiceDelegate {
     }
 
     /**
-     * Sets whether a user switch is in progress.
-     *
-     * @param switching the new switching state.
-     */
-    public void setSwitchingUser(boolean switching) {
-        if (mKeyguardService != null) {
-            try {
-                mKeyguardService.setSwitchingUser(switching);
-            } catch (RemoteException e) {
-                Slog.w(TAG, "Remote Exception", e);
-            }
-        }
-    }
-
-    /**
      * Notifies that the activity behind has now been drawn and it's safe to remove the wallpaper
      * and Keyguard flag.
      *
