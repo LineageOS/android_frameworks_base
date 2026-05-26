@@ -16,12 +16,29 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import com.android.systemui.agenticon.data.repository.AgentIconDemoCommandRepository
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentIconModel
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.demomode.domain.interactor.DemoModeInteractor
 import javax.inject.Inject
 
 @SysUISingleton
-class AgentIconInteractorImpl @Inject constructor() : AgentIconInteractor {
+class AgentIconInteractorImpl
+@Inject
+constructor(
+    private val demoModeInteractor: DemoModeInteractor,
+    private val agentIconDemoCommandRepository: AgentIconDemoCommandRepository,
+) : AgentIconInteractor {
     override val agentIconState: AgentIconModel
-        get() = AgentIconModel.Gone
+        get() {
+            return if (!StatusBarAgentIcon.isEnabled) {
+                AgentIconModel.Gone
+            } else if (demoModeInteractor.isInDemoMode) {
+                agentIconDemoCommandRepository.demoAgentIconState
+            } else {
+                // TODO: b/512445704 - Implement real agent icon support.
+                AgentIconModel.Gone
+            }
+        }
 }

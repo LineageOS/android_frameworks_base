@@ -25,3 +25,8 @@ java_library {
         "com.android.systemui-api",
     ],
 }
+
+filegroup {
+    name: "com.android.systemui.demomode_fixtureFiles",
+    defaults: ["sysui_fixtureFiles"],
+}

@@ -16,12 +16,21 @@
 
 package com.android.systemui.agenticon
 
+import com.android.systemui.CoreStartable
+import com.android.systemui.agenticon.data.repository.AgentIconDemoCommandRepository
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractorImpl
 import dagger.Binds
 import dagger.Module
+import dagger.multibindings.ClassKey
+import dagger.multibindings.IntoMap
 
 @Module
 interface AgentIconModule {
     @Binds fun bindInteractor(impl: AgentIconInteractorImpl): AgentIconInteractor
+
+    @Binds
+    @IntoMap
+    @ClassKey(AgentIconDemoCommandRepository::class)
+    fun bindDemoCommandAsCoreStartable(impl: AgentIconDemoCommandRepository): CoreStartable
 }

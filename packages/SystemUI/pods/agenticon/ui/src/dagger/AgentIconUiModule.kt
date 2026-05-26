@@ -18,10 +18,17 @@ package com.android.systemui.agenticon.ui
 
 import com.android.systemui.agenticon.ui.composable.AgentIcon
 import com.android.systemui.agenticon.ui.composable.AgentIconImpl
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModelImpl
 import dagger.Binds
 import dagger.Module
 
 @Module
 interface AgentIconUiModule {
-    @Binds public fun bindAgentIcon(impl: AgentIconImpl): AgentIcon
+    @Binds fun bindAgentIcon(impl: AgentIconImpl): AgentIcon
+
+    @Binds
+    fun bindAgentIconViewModelFactory(
+        impl: AgentIconViewModelImpl.Factory
+    ): AgentIconViewModel.Factory
 }
