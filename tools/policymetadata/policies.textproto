@@ -159,8 +159,8 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "AUTO_TIME"
-    class_name: "DateTime"
-    package_name: "android.app.admin.policy"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
   }
   type {
     class_name: "Integer"
@@ -169,21 +169,21 @@ policy_metadata {
   documentation: "Policy that controls whether the time is automatically obtained from the network or not."
   type_specific_metadata {
     enum_metadata {
-      int_def_name: "android.app.admin.policy.DateTime.AutoTimeValue"
+      int_def_name: "android.app.admin.PolicyIdentifier.AutoTimeValue"
       documentation: "Possible values {@link AUTO_TIME}\n\n@hide"
       values {
         field_name {
           field_name: "AUTO_TIME_USER_CHOICE"
-          class_name: "DateTime"
-          package_name: "android.app.admin.policy"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
         }
         documentation: "The user can choose whether the time is automatically obtained from the network or not."
       }
       values {
         field_name {
           field_name: "AUTO_TIME_DISABLED_UNENFORCED"
-          class_name: "DateTime"
-          package_name: "android.app.admin.policy"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
         }
         int_value: 1
         documentation: "The admin has disabled the time to be automatically obtained from the network. This is not\nenforced and the user can still enable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link\n#AUTO_TIME_DISABLED} instead."
@@ -191,8 +191,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "AUTO_TIME_ENABLED_UNENFORCED"
-          class_name: "DateTime"
-          package_name: "android.app.admin.policy"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
         }
         int_value: 2
         documentation: "The admin has enabled the time to be automatically obtained from the network. This is not\nenforced and the user can still disable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link\n#AUTO_TIME_ENABLED} instead."
@@ -200,8 +200,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "AUTO_TIME_DISABLED"
-          class_name: "DateTime"
-          package_name: "android.app.admin.policy"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
         }
         int_value: 3
         documentation: "The admin has disabled the time to be automatically obtained from the network. This is\nenforced and the user cannot enable it."
@@ -209,8 +209,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "AUTO_TIME_ENABLED"
-          class_name: "DateTime"
-          package_name: "android.app.admin.policy"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
         }
         int_value: 4
         documentation: "The admin has enabled the time to be automatically obtained from the network. This is\nenforced and the user cannot disable it."
@@ -233,8 +233,8 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "AUTO_TIME_ZONE"
-    class_name: "DateTime"
-    package_name: "android.app.admin.policy"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
   }
   type {
     class_name: "Integer"
@@ -243,21 +243,21 @@ policy_metadata {
   documentation: "Policy that controls whether the device\'s time zone is set automatically, e.g. obtained from\nnetwork or location."
   type_specific_metadata {
     enum_metadata {
-      int_def_name: "android.app.admin.policy.DateTime.AutoTimeZoneValue"
+      int_def_name: "android.app.admin.PolicyIdentifier.AutoTimeZoneValue"
       documentation: "Possible values {@link #AUTO_TIME_ZONE}\n\n@hide"
       values {
         field_name {
           field_name: "AUTO_TIME_ZONE_USER_CHOICE"
-          class_name: "DateTime"
-          package_name: "android.app.admin.policy"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
         }
         documentation: "The user can choose whether the device\'s time zone is set automatically or not."
       }
       values {
         field_name {
           field_name: "AUTO_TIME_ZONE_DISABLED_UNENFORCED"
-          class_name: "DateTime"
-          package_name: "android.app.admin.policy"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
         }
         int_value: 1
         documentation: "The admin has disabled automatic time zone detection. This is not enforced and the user can\nstill enable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link\n#AUTO_TIME_ZONE_DISABLED} instead."
@@ -265,8 +265,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "AUTO_TIME_ZONE_ENABLED_UNENFORCED"
-          class_name: "DateTime"
-          package_name: "android.app.admin.policy"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
         }
         int_value: 2
         documentation: "The admin has enabled the time zone to be automatically obtained from the network. This is\nnot enforced and the user can still disable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link\n#AUTO_TIME_ZONE_ENABLED} instead."
@@ -274,8 +274,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "AUTO_TIME_ZONE_DISABLED"
-          class_name: "DateTime"
-          package_name: "android.app.admin.policy"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
         }
         int_value: 3
         documentation: "The admin has disabled automatic time zone detection. This is enforced and the user cannot\nenable it."
@@ -283,8 +283,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "AUTO_TIME_ZONE_ENABLED"
-          class_name: "DateTime"
-          package_name: "android.app.admin.policy"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
         }
         int_value: 4
         documentation: "The admin has enabled the time zone to be automatically obtained from the network. This is\nenforced and the user cannot disable it."
