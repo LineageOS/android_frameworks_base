@@ -145,7 +145,7 @@ class FullscreenHeaderViewHolder(
                 DesktopModeTransitionSource.FULLSCREEN_HEADER,
             )
         }
-        if (Flags.enableHideMinimizeButtonInFullscreen()) {
+        if (!Flags.enableHideMinimizeButtonInFullscreen()) {
             minimizeWindowButton.throttleFirstClicks(CLICK_DELAY) { v ->
                 windowDecorationActions.onMinimize(currentTaskInfo)
             }

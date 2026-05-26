@@ -18,12 +18,15 @@ package com.android.wm.shell.windowdecor.caption.fullscreenheader
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.AppCompatTaskInfo
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
@@ -39,7 +42,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -146,6 +151,57 @@ class FullscreenHeaderViewHolderTest : ShellTestCase() {
             View.IMPORTANT_FOR_ACCESSIBILITY_NO,
             viewHolder.rootView.importantForAccessibility,
         )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HIDE_MINIMIZE_BUTTON_IN_FULLSCREEN)
+    fun minimizeButton_flagEnabled_isGoneAndDoesNotTriggerMinimize() {
+        val viewHolder = createViewHolder()
+        viewHolder.bindData(
+            FullscreenHeaderViewHolder.HeaderData(
+                taskInfo = mockTaskInfo,
+                hasGlobalFocus = true,
+                enableMaximizeLongClick = true,
+                isCaptionVisible = true,
+            )
+        )
+
+        val minimizeWindowButton = viewHolder.rootView.requireViewById<View>(R.id.minimize_window)
+
+        // Verify it is GONE
+        assertEquals(View.GONE, minimizeWindowButton.visibility)
+
+        // Try to click it (even though it's gone, to verify listener is not registered or doesn't
+        // trigger)
+        minimizeWindowButton.performClick()
+
+        // Verify onMinimize is NOT called
+        verify(mockWindowDecorationActions, never()).onMinimize(any())
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_HIDE_MINIMIZE_BUTTON_IN_FULLSCREEN)
+    fun minimizeButton_flagDisabled_isVisibleAndTriggersMinimize() {
+        val viewHolder = createViewHolder()
+        viewHolder.bindData(
+            FullscreenHeaderViewHolder.HeaderData(
+                taskInfo = mockTaskInfo,
+                hasGlobalFocus = true,
+                enableMaximizeLongClick = true,
+                isCaptionVisible = true,
+            )
+        )
+
+        val minimizeWindowButton = viewHolder.rootView.requireViewById<View>(R.id.minimize_window)
+
+        // Verify it is VISIBLE
+        assertEquals(View.VISIBLE, minimizeWindowButton.visibility)
+
+        // Perform click
+        minimizeWindowButton.performClick()
+
+        // Verify onMinimize IS called
+        verify(mockWindowDecorationActions).onMinimize(mockTaskInfo)
     }
 
     private fun createViewHolder() =
