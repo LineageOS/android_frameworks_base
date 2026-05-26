@@ -16,23 +16,32 @@
 
 package com.android.server.companion.datatransfer.continuity.universalclipboard.transfer;
 
+import static com.android.server.testutils.TestUtils.flushLoopers;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.when;
 
 import android.content.ClipData;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
+import android.os.TestLooperManager;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -52,13 +61,27 @@ public class ClipDataTransferManagerTest {
 
     @Mock private ClipDataEncoder mClipDataEncoder;
 
+    private TestLooperManager mTestLooperManager;
+    private Handler mHandler;
     private ClipDataTransferManager mClipDataTransferManager;
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
+        mTestLooperManager =
+                InstrumentationRegistry.getInstrumentation()
+                        .acquireLooperManager(Looper.getMainLooper());
+        mHandler = new Handler(Looper.getMainLooper());
+        TimeoutManager timeoutManager = new TimeoutManager(mHandler);
         mClipDataTransferManager =
-                new ClipDataTransferManager(mClipDataEncoder, MAX_CHUNK_SIZE, MAX_CHUNK_COUNT);
+                new ClipDataTransferManager(
+                        mClipDataEncoder, MAX_CHUNK_SIZE, MAX_CHUNK_COUNT, timeoutManager);
+    }
+
+    @After
+    public void tearDown() {
+        flushLoopers(mTestLooperManager);
+        mTestLooperManager.release();
     }
 
     @Test
@@ -86,6 +109,65 @@ public class ClipDataTransferManagerTest {
     @Test
     public void testStartTransfer_returnsFalseIfExpectedChunkCountIsTooLarge() {
         assertFalse(mClipDataTransferManager.startTransfer("transfer_id", MAX_CHUNK_COUNT + 1));
+    }
+
+    @Test
+    public void testStartTransfer_schedulesTimeout() {
+        String transferId = "transfer_id";
+        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
+
+        Message msg = mTestLooperManager.poll();
+        assertNotNull("Message should be scheduled", msg);
+        assertEquals(transferId, msg.obj);
+        assertNull("Should only be one message", mTestLooperManager.poll());
+    }
+
+    @Test
+    public void testProcessChunk_resetsTimeout() {
+        String transferId = "transfer_id";
+        assertTrue(mClipDataTransferManager.startTransfer(transferId, 2));
+
+        assertNull(mClipDataTransferManager.processChunk(transferId, 0, new byte[1]));
+
+        Message msg = mTestLooperManager.poll();
+        assertNotNull("Message should be scheduled", msg);
+        assertEquals(transferId, msg.obj);
+        assertNull("Old message should have been cancelled", mTestLooperManager.poll());
+    }
+
+    @Test
+    public void testProcessChunk_completesTransfer_cancelsTimeout() throws IOException {
+        String transferId = "transfer_id";
+        EncodedClipData encodedClipData =
+                new EncodedClipData.Builder()
+                        .setIsSensitive(false)
+                        .setTimestampMs(1000L)
+                        .addItem(new EncodedClipDataItem.Builder().setText("text").build())
+                        .build();
+
+        List<byte[]> chunks = Proto.toChunkedBytes(encodedClipData, 1);
+
+        assertTrue(mClipDataTransferManager.startTransfer(transferId, chunks.size()));
+
+        for (int i = 0; i < chunks.size() - 1; i++) {
+            mClipDataTransferManager.processChunk(transferId, i, chunks.get(i));
+        }
+
+        mClipDataTransferManager.processChunk(transferId, chunks.size() - 1, chunks.getLast());
+
+        assertNull("Timeout should be cancelled on completion", mTestLooperManager.poll());
+    }
+
+    @Test
+    public void testTimeout_removesTransfer() {
+        String transferId = "transfer_id";
+        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
+
+        Message msg = mTestLooperManager.poll();
+        assertNotNull("Message should be scheduled", msg);
+        mTestLooperManager.execute(msg);
+
+        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
     }
 
     @Test

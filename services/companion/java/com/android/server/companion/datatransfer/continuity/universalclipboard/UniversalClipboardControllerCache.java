@@ -22,9 +22,11 @@ import android.content.Context;
 import android.content.IClipboard;
 import android.os.ServiceManager;
 
+import com.android.internal.os.BackgroundThread;
 import com.android.server.companion.datatransfer.continuity.MultiUserResourceCache;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.ClipDataTransferManager;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.TimeoutManager;
 
 import java.util.Objects;
 
@@ -42,7 +44,11 @@ public class UniversalClipboardControllerCache
         mContext = Objects.requireNonNull(context);
         mClipDataEncoder = new ClipDataEncoder();
         mClipDataTransferManager =
-                new ClipDataTransferManager(mClipDataEncoder, MAX_CHUNK_SIZE, MAX_CHUNK_COUNT);
+                new ClipDataTransferManager(
+                        mClipDataEncoder,
+                        MAX_CHUNK_SIZE,
+                        MAX_CHUNK_COUNT,
+                        new TimeoutManager(BackgroundThread.getHandler()));
     }
 
     @Override

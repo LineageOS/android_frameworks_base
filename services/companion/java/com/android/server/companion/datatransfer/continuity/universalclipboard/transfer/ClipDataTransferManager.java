@@ -38,15 +38,20 @@ public class ClipDataTransferManager {
     private final int mMaxChunkSize;
     private final int mMaxChunkCount;
     private final ClipDataEncoder mClipDataEncoder;
+    private final TimeoutManager mTimeoutManager;
 
     @GuardedBy("mActiveTransfers")
     private final Map<String, byte[][]> mActiveTransfers = new ArrayMap<>();
 
     public ClipDataTransferManager(
-            @NonNull ClipDataEncoder clipDataEncoder, int maxChunkSize, int maxChunkCount) {
+            @NonNull ClipDataEncoder clipDataEncoder,
+            int maxChunkSize,
+            int maxChunkCount,
+            @NonNull TimeoutManager timeoutManager) {
         mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
         mMaxChunkSize = maxChunkSize;
         mMaxChunkCount = maxChunkCount;
+        mTimeoutManager = Objects.requireNonNull(timeoutManager);
     }
 
     /**
@@ -76,8 +81,24 @@ public class ClipDataTransferManager {
             }
 
             mActiveTransfers.put(transferId, new byte[expectedChunkCount][]);
+            resetTimer(transferId);
         }
         return true;
+    }
+
+    private void resetTimer(String transferId) {
+        mTimeoutManager.resetTimer(
+                transferId,
+                () -> {
+                    synchronized (mActiveTransfers) {
+                        if (mActiveTransfers.containsKey(transferId)) {
+                            Slog.w(
+                                    TAG,
+                                    "Timeout waiting for transfer to complete for " + transferId);
+                            mActiveTransfers.remove(transferId);
+                        }
+                    }
+                });
     }
 
     /**
@@ -118,14 +139,16 @@ public class ClipDataTransferManager {
 
             chunks[chunkId] = chunk;
 
-            for (int i = 0; i < chunks.length; i++) {
-                if (chunks[i] == null) {
+            for (byte[] bytes : chunks) {
+                if (bytes == null) {
+                    resetTimer(transferId);
                     return null;
                 }
             }
 
             Slog.i(TAG, "Transfer completed for ID: " + transferId);
             mActiveTransfers.remove(transferId);
+            mTimeoutManager.cancelTimer(transferId);
         }
 
         try {
