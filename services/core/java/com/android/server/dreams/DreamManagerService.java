@@ -78,6 +78,8 @@ import android.os.UserManager;
 import android.provider.Settings;
 import android.service.dreams.DreamItem;
 import android.service.dreams.DreamManagerInternal;
+import android.service.dreams.DreamManagerInternal.DreamManagerPolicyListener;
+import android.service.dreams.DreamManagerInternal.DreamManagerStateListener;
 import android.service.dreams.DreamManagerInternal.DreamStartReason;
 import android.service.dreams.DreamManagerInternal.DreamStopReason;
 import android.service.dreams.DreamPlaylist;
@@ -153,8 +155,10 @@ public final class DreamManagerService extends SystemService {
     private final boolean mDismissDreamOnActivityStart;
     private final boolean mDreamsOnlyEnabledForDockUser;
 
-    private final CopyOnWriteArrayList<DreamManagerInternal.DreamManagerStateListener>
+    private final CopyOnWriteArrayList<DreamManagerStateListener>
             mDreamManagerStateListeners = new CopyOnWriteArrayList<>();
+    private final CopyOnWriteArrayList<DreamManagerPolicyListener>
+            mDreamManagerPolicyListeners = new CopyOnWriteArrayList<>();
 
     private final DreamPlaylistUpdater mDreamPlaylistUpdater;
 
@@ -469,6 +473,11 @@ public final class DreamManagerService extends SystemService {
     @Override
     public void onStart() {
         publishBinderService(DreamService.DREAM_SERVICE, new BinderService(mContext));
+        publishLocalService();
+    }
+
+    @VisibleForTesting
+    void publishLocalService() {
         publishLocalService(DreamManagerInternal.class, new LocalService());
     }
 
@@ -667,23 +676,24 @@ public final class DreamManagerService extends SystemService {
     }
 
     private void reportKeepDreamingWhenUnpluggingChanged(boolean keepDreaming) {
-        notifyDreamStateListeners(
-                listener -> listener.onKeepDreamingWhenUnpluggingChanged(keepDreaming));
+        notifyDreamListeners(
+                listener -> listener.onKeepDreamingWhenUnpluggingChanged(keepDreaming),
+                mDreamManagerPolicyListeners);
     }
 
     private void reportDreamingStarted() {
-        notifyDreamStateListeners(listener -> listener.onDreamingStarted());
+        notifyDreamListeners(listener -> listener.onDreamingStarted(), mDreamManagerStateListeners);
     }
 
     private void reportDreamingStopped(@DreamStopReason int reason) {
-        notifyDreamStateListeners(listener -> listener.onDreamingStopped(reason));
+        notifyDreamListeners(
+                listener -> listener.onDreamingStopped(reason),
+                mDreamManagerStateListeners);
     }
 
-    private void notifyDreamStateListeners(
-            Consumer<DreamManagerInternal.DreamManagerStateListener> notifier) {
+    private <T> void notifyDreamListeners(Consumer<T> notifier, CopyOnWriteArrayList<T> listeners) {
         mHandler.post(() -> {
-            for (DreamManagerInternal.DreamManagerStateListener listener
-                    : mDreamManagerStateListeners) {
+            for (T listener : listeners) {
                 notifier.accept(listener);
             }
         });
@@ -1941,6 +1951,16 @@ public final class DreamManagerService extends SystemService {
         @Override
         public void registerDreamManagerStateListener(DreamManagerStateListener listener) {
             mDreamManagerStateListeners.add(listener);
+        }
+
+        @Override
+        public void unregisterDreamManagerStateListener(DreamManagerStateListener listener) {
+            mDreamManagerStateListeners.remove(listener);
+        }
+
+        @Override
+        public void registerDreamManagerPolicyListener(DreamManagerPolicyListener listener) {
+            mDreamManagerPolicyListeners.add(listener);
             // Initialize the listener's state.
             boolean shouldKeepDreaming;
             synchronized (mLock) {
@@ -1950,8 +1970,8 @@ public final class DreamManagerService extends SystemService {
         }
 
         @Override
-        public void unregisterDreamManagerStateListener(DreamManagerStateListener listener) {
-            mDreamManagerStateListeners.remove(listener);
+        public void unregisterDreamManagerPolicyListener(DreamManagerPolicyListener listener) {
+            mDreamManagerPolicyListeners.remove(listener);
         }
     }
 
