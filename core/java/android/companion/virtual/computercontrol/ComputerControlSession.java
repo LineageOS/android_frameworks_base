@@ -429,7 +429,7 @@ public final class ComputerControlSession implements AutoCloseable {
     }
 
     /**
-     * Launches an application using the provided intent in the computer control
+     * Starts an activity using the provided intent in the computer control
      * session.
      *
      * @param intent the intent to launch. Must have a package or component set.
@@ -439,9 +439,9 @@ public final class ComputerControlSession implements AutoCloseable {
      *                display will be overridden by the session.
      * @throws IllegalArgumentException if the intent does not have a package or component set.
      */
-    public void launchApplication(@NonNull Intent intent, @Nullable Bundle options) {
+    public void startActivity(@NonNull Intent intent, @Nullable Bundle options) {
         try {
-            mSession.launchApplicationWithIntent(intent, options);
+            mSession.startActivity(intent, options);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

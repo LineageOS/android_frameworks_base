@@ -857,7 +857,7 @@ public class ComputerControlSessionImplTest {
     @Test
     @DisableFlags(android.companion.virtualdevice.flags.Flags
             .FLAG_FIX_COMPUTER_CONTROL_START_ACTIVITY_IDENTITY)
-    public void launchApplicationWithIntent_withFlagDisabled_throwsException()
+    public void startActivity_withFlagDisabled_throwsException()
             throws RemoteException {
         createComputerControlSession(mDefaultParams);
         Intent intent = new Intent(Intent.ACTION_MAIN)
@@ -865,14 +865,14 @@ public class ComputerControlSessionImplTest {
                 .setClassName(TARGET_PACKAGE_1, TARGET_CLASS);
 
         assertThrows(UnsupportedOperationException.class,
-                () -> mSession.launchApplicationWithIntent(intent, /* options= */ null));
+                () -> mSession.startActivity(intent, /* options= */ null));
     }
 
 
     @Test
     @EnableFlags(android.companion.virtualdevice.flags.Flags
             .FLAG_FIX_COMPUTER_CONTROL_START_ACTIVITY_IDENTITY)
-    public void launchApplicationWithIntent_withFlagEnabled_launchesApplication()
+    public void startActivity_withFlagEnabled_startsActivity()
             throws RemoteException {
         createComputerControlSession(mDefaultParams);
         when(mOwnerPackageManager.queryIntentActivities(any(), any()))
@@ -881,7 +881,7 @@ public class ComputerControlSessionImplTest {
                 .addCategory(Intent.CATEGORY_LAUNCHER)
                 .setClassName(TARGET_PACKAGE_1, TARGET_CLASS);
 
-        mSession.launchApplicationWithIntent(intent, /* options= */ null);
+        mSession.startActivity(intent, /* options= */ null);
 
         assertLaunchedApplication(TARGET_PACKAGE_1);
     }
