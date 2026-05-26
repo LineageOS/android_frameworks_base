@@ -27,6 +27,7 @@ import android.hardware.input.AidlAppAction;
 import android.hardware.input.AidlCustomizationAction;
 import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlPeripheralCustomizationData;
+import android.hardware.input.AidlUriSystemAction;
 import android.hardware.input.AppAction;
 import android.hardware.input.ButtonCustomizationTrigger;
 import android.hardware.input.CustomizationAction;
@@ -35,6 +36,8 @@ import android.hardware.input.InputDeviceIdentifier;
 import android.hardware.input.InputManager;
 import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.SystemAction;
+import android.hardware.input.UriSystemAction;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.Looper;
@@ -286,30 +289,52 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         List<InputDevice> devices = validateAndGetDevices(data.vendorId, data.productId);
         CustomizationTrigger trigger = createCustomizationTrigger(
                 data.vendorId, data.productId, data.trigger);
-
+        // Capture the resolved package string for the calling UID. The raw calling UID is also
+        // used. For tools sharing UIDs (android:sharedUserId), oemPackageName resolves arbitrarily
+        // based on boot scan sequences. Storing the true calling UID enables deterministic profile
+        // matching during background execution to eliminate package array ordering ambiguity.
+        String callingPackageName = getCallingPackageName(callingUid);
         PeripheralCustomizationRecord dataToSave;
         CustomizationAction customizationAction;
         switch (data.action.getTag()) {
             case AidlCustomizationAction.systemAction -> {
-                dataToSave = createSystemActionRecord(userId, data.vendorId, data.productId,
-                            trigger, data.action.getSystemAction(), callingUid);
                 customizationAction = new SystemAction(data.action.getSystemAction().actionType);
             }
             case AidlCustomizationAction.appAction -> {
-                dataToSave = createAppActionRecord(userId, data.vendorId, data.productId,
-                            trigger, data.action.getAppAction(), callingUid);
-                customizationAction = new AppAction(data.action.getAppAction());
+                AidlAppAction aidlAppAction = data.action.getAppAction();
+                if (callingPackageName.isEmpty()) {
+                    throw new SecurityException("No packages associated with calling UID");
+                }
+                validateAppActionPermissions(userId, aidlAppAction, callingUid);
+                aidlAppAction.oemPackageName = callingPackageName;
+                aidlAppAction.oemUid = callingUid;
+                customizationAction = new AppAction(aidlAppAction);
+            }
+            case AidlCustomizationAction.uriSystemAction -> {
+                AidlUriSystemAction aidlUriAction = data.action.getUriSystemAction();
+                if (callingPackageName.isEmpty()) {
+                    throw new SecurityException("No packages associated with calling UID");
+                }
+                validateUriPermissions(aidlUriAction.uri, callingUid, Binder.getCallingPid());
+                aidlUriAction.oemPackageName = callingPackageName;
+                aidlUriAction.oemUid = callingUid;
+                customizationAction = new UriSystemAction(aidlUriAction);
             }
             default ->
-                    throw new IllegalArgumentException(
-                            "Unsupported action tag: " + data.action.getTag());
+                    throw new IllegalArgumentException("Unsupported action tag: "
+                            + data.action.getTag());
         }
+
+        dataToSave = createActionRecord(userId, data.vendorId, data.productId,
+                trigger, customizationAction, callingPackageName);
 
         switch (trigger) {
             case KeyCustomizationTrigger keyTrigger -> {
                 if (data.action.getTag() == AidlCustomizationAction.systemAction) {
                     var systemAction = new SystemAction(data.action.getSystemAction().actionType);
                     applySystemActionRemapping(userId, devices, keyTrigger, systemAction);
+                } else if (data.action.getTag() == AidlCustomizationAction.uriSystemAction) {
+                    //TODO(b/503220746): Call KeyGestureController to register the gesture event.
                 }
             }
             case ButtonCustomizationTrigger buttonTrigger -> {
@@ -322,6 +347,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
             }
             default -> throw new IllegalArgumentException("Unsupported trigger type: " + trigger);
         }
+
         mIoHandler.sendMessage(mIoHandler.obtainMessage(
                 MSG_PERSIST_PERIPHERAL_CUSTOMIZATIONS, userId, 0, dataToSave));
     }
@@ -348,30 +374,40 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         }
     }
 
-    private PeripheralCustomizationRecord createSystemActionRecord(@UserIdInt int userId,
+    private PeripheralCustomizationRecord createActionRecord(@UserIdInt int userId,
             int vendorId, int productId, @NonNull CustomizationTrigger trigger,
-            @NonNull android.hardware.input.AidlSystemAction aidlSystemAction, int callingUid) {
+            @NonNull CustomizationAction action, @NonNull String packageName) {
         synchronized (mUserLock) {
             PeripheralCustomizationRecord pData = getOrCreateLocalCustomizationDataLocked(
-                    userId, vendorId, productId, getCallingPackageName(callingUid));
-            pData.keyRemappingMap().put(trigger,
-                    new SystemAction(aidlSystemAction.actionType));
+                    userId, vendorId, productId, packageName);
+            pData.keyRemappingMap().put(trigger, action);
             return new PeripheralCustomizationRecord(pData);
         }
     }
 
-    private PeripheralCustomizationRecord createAppActionRecord(@UserIdInt int userId,
-            int vendorId, int productId, @NonNull CustomizationTrigger trigger,
+    private void validateUriPermissions(@Nullable Uri uri, int callingUid, int callingPid) {
+        if (uri == null) {
+            return;
+        }
+
+        int uriPermission = mContext.checkUriPermission(
+                uri,
+                callingPid,
+                callingUid,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+        );
+
+        if (uriPermission != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            throw new SecurityException("Caller does not have permission to access URI: " + uri);
+        }
+    }
+
+    private void validateAppActionPermissions(@UserIdInt int userId,
             @NonNull AidlAppAction aidlAppAction, int callingUid) {
         Objects.requireNonNull(aidlAppAction.action, "action must not be null");
         if (!android.content.Intent.ACTION_MAIN.equals(aidlAppAction.action)
                 && !android.content.Intent.ACTION_VIEW.equals(aidlAppAction.action)) {
             throw new IllegalArgumentException("Only ACTION_MAIN or ACTION_VIEW are supported");
-        }
-
-        String oemPackageName = getCallingPackageName(callingUid);
-        if (oemPackageName.isEmpty()) {
-            throw new SecurityException("No packages associated with calling UID");
         }
 
         try {
@@ -381,10 +417,12 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                             .getActivityInfo(
                                     aidlAppAction.component,
                                     android.content.pm.PackageManager.ComponentInfoFlags.of(0));
+
             if (!activityInfo.exported && activityInfo.applicationInfo.uid != callingUid) {
                 throw new SecurityException("Target component is not exported: "
                         + aidlAppAction.component);
             }
+
             if (activityInfo.permission != null) {
                 int permission = mContext.checkPermission(
                         activityInfo.permission,
@@ -402,32 +440,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                     + aidlAppAction.component);
         }
 
-        if (aidlAppAction.data != null) {
-            int uriPermission = mContext.checkUriPermission(
-                    aidlAppAction.data,
-                    Binder.getCallingPid(),
-                    callingUid,
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-            );
-            if (uriPermission != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                throw new SecurityException("Caller does not have permission to access URI: "
-                        + aidlAppAction.data);
-            }
-        }
-        // Capture both the resolved package string and the underlying raw verified calling UID.
-        // For tools sharing UIDs (android:sharedUserId), oemPackageName resolves arbitrarily based
-        // on boot scan sequences. Storing the true calling UID enables deterministic profile
-        // matching during background execution to eliminate package array ordering ambiguity
-        // entirely.
-        aidlAppAction.oemPackageName = oemPackageName;
-        aidlAppAction.oemUid = callingUid;
-
-        synchronized (mUserLock) {
-            PeripheralCustomizationRecord pData = getOrCreateLocalCustomizationDataLocked(
-                    userId, vendorId, productId, oemPackageName);
-            pData.keyRemappingMap().put(trigger, new AppAction(aidlAppAction));
-            return new PeripheralCustomizationRecord(pData);
-        }
+        validateUriPermissions(aidlAppAction.data, callingUid, Binder.getCallingPid());
     }
 
     @GuardedBy("mUserLock")
@@ -490,8 +503,6 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 for (InputDevice device : devices) {
                     mInputDeviceRemapper.removePeripheralKeyRemapping(
                             userId, device.getIdentifier(), keyTrigger.getKeyCode());
-                    mKeyGestureController.unregisterPeripheralCustomization(
-                            userId, device.getId(), keyTrigger);
                 }
             }
             case ButtonCustomizationTrigger buttonTrigger -> {
@@ -594,30 +605,12 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 return null;
             }
 
-            return switch (action) {
-                case SystemAction systemAction -> {
-                    AidlPeripheralCustomizationData data = new AidlPeripheralCustomizationData();
-                    data.vendorId = vendorId;
-                    data.productId = productId;
-                    data.trigger = trigger;
-                    data.action =
-                            AidlCustomizationAction.systemAction(
-                                    systemAction.getAidlSystemAction());
-                    yield data;
-                }
-                case AppAction appAction -> {
-                    AidlPeripheralCustomizationData data = new AidlPeripheralCustomizationData();
-                    data.vendorId = vendorId;
-                    data.productId = productId;
-                    data.trigger = trigger;
-                    data.action = AidlCustomizationAction.appAction(appAction.getAidlAppAction());
-                    yield data;
-                }
-                default -> {
-                    Slog.w(TAG, "Unknown CustomizationAction type: " + action.getClass());
-                    yield null;
-                }
-            };
+            AidlPeripheralCustomizationData data = new AidlPeripheralCustomizationData();
+            data.vendorId = vendorId;
+            data.productId = productId;
+            data.trigger = trigger;
+            data.action = toAidlCustomizationAction(action);
+            return data;
         }
     }
 
@@ -653,41 +646,34 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                     continue;
                 }
 
-                AidlPeripheralCustomizationData data = switch (action) {
-                    case SystemAction systemAction -> {
-                        AidlPeripheralCustomizationData aidlData =
-                                new AidlPeripheralCustomizationData();
-                        aidlData.vendorId = vendorId;
-                        aidlData.productId = productId;
-                        aidlData.trigger = entry.getKey().getAidlTrigger();
-                        aidlData.action =
-                                AidlCustomizationAction.systemAction(
-                                        systemAction.getAidlSystemAction());
-                        yield aidlData;
-                    }
-                    case AppAction appAction -> {
-                        AidlPeripheralCustomizationData aidlData =
-                                new AidlPeripheralCustomizationData();
-                        aidlData.vendorId = vendorId;
-                        aidlData.productId = productId;
-                        aidlData.trigger = entry.getKey().getAidlTrigger();
-                        aidlData.action =
-                                AidlCustomizationAction.appAction(
-                                        appAction.getAidlAppAction());
-                        yield aidlData;
-                    }
-                    default ->
-                            throw new IllegalArgumentException(
-                                    "Unknown CustomizationAction type: "
-                                            + action.getClass().getName());
-                };
+                AidlPeripheralCustomizationData aidlData = new AidlPeripheralCustomizationData();
+                aidlData.vendorId = vendorId;
+                aidlData.productId = productId;
+                aidlData.trigger = entry.getKey().getAidlTrigger();
+                aidlData.action = toAidlCustomizationAction(action);
 
-                if (data != null) {
-                    customizations.add(data);
+                if (aidlData.action != null) {
+                    customizations.add(aidlData);
                 }
             }
         }
         return customizations;
+    }
+
+    @Nullable
+    private AidlCustomizationAction toAidlCustomizationAction(@NonNull CustomizationAction action) {
+        return switch (action) {
+            case SystemAction systemAction ->
+                    AidlCustomizationAction.systemAction(systemAction.getAidlSystemAction());
+            case AppAction appAction ->
+                    AidlCustomizationAction.appAction(appAction.getAidlAppAction());
+            case UriSystemAction usa ->
+                    AidlCustomizationAction.uriSystemAction(usa.getAidlUriSystemAction());
+            default -> {
+                throw new IllegalArgumentException("Unknown CustomizationAction type: "
+                        + action.getClass().getName());
+            }
+        };
     }
 
     public boolean isButtonAllowedForCustomization(int vendorId, int productId,
