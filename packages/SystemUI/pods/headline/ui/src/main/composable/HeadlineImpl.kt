@@ -90,6 +90,8 @@ import com.android.compose.modifiers.thenIf
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
+import com.android.systemui.compose.modifiers.sysUiResTagContainer
+import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorOffset
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorSize
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHeight
@@ -149,6 +151,7 @@ fun Headline(
         Box(
             modifier =
                 modifier
+                    .sysUiResTagContainer()
                     .fillMaxWidth()
                     .alignWithCutout(LocalDisplayCutout.current, minHeight = HeadlineHeight)
         ) {
@@ -217,7 +220,7 @@ private fun ContentScope.GoneScene(onNewBounds: (Rect) -> Unit, modifier: Modifi
     val elementKey = otherContent?.let { it as SceneKey }?.toHeadlineItemKey()?.toPillElementKey()
 
     // Draw the largest possible circle that is centered and fits the max parent constraints.
-    Box(modifier.fillMaxSize()) {
+    Box(modifier.sysuiResTag("headline_gone").fillMaxSize()) {
         // We wrap the shared element in a non-shared parent Box of size 0.dp to bypass
         // the shared element placement delay in SceneTransitionLayout, ensuring bounds
         // are reported on the very first frame of the transition
@@ -280,6 +283,7 @@ private fun ContentScope.HeadlinePill(
         // TODO(b/489457110): Support expandables
         modifier =
             modifier
+                .sysuiResTag(item.key.key.toString())
                 .element(item.key.toPillElementKey())
                 .border(OutlineWidth, MaterialTheme.colorScheme.outline, CircleShape)
                 .clip(CircleShape)

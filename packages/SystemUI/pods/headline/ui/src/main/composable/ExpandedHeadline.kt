@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.android.systemui.compose.modifiers.sysUiResTagContainer
+import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorSize
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHeight
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.MaxHeadlineCompactChipWidth
@@ -70,7 +72,7 @@ fun ExpandedHeadline(
         LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized,
     ) {
         Row(
-            modifier = modifier.height(HeadlineHeight),
+            modifier = modifier.sysUiResTagContainer().height(HeadlineHeight),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val limit = state.items.size.coerceAtMost(4)
@@ -89,7 +91,8 @@ fun ExpandedHeadline(
 
                     Box(
                         modifier =
-                            Modifier.layout { measurable, constraints ->
+                            Modifier.sysuiResTag(chip.item.key.key.toString())
+                                .layout { measurable, constraints ->
                                     val maxWidthPx = maxWidth.roundToPx()
                                     val paddingPx = padding.roundToPx()
 
