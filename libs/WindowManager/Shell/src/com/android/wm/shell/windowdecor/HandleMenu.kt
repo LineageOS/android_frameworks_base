@@ -386,7 +386,12 @@ private constructor(
             if (isViewAboveStatusBar && Flags.enableFullscreenWindowControls()) {
                 // Use the global position for fullscreen/split screen tasks.
                 menuX = globalMenuPosition.x
-                menuY = globalMenuPosition.y
+                menuY =
+                    if (Flags.enableHandleMenuBelowHeader() && shouldOffsetMenuBelowCaption) {
+                        globalMenuPosition.y + captionHeight
+                    } else {
+                        globalMenuPosition.y
+                    }
             } else {
                 // Align the handle menu to the start of the header.
                 menuX =
