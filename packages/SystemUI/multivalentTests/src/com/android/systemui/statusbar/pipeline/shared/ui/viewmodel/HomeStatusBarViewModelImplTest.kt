@@ -24,6 +24,7 @@ import android.app.StatusBarManager.DISABLE_NONE
 import android.app.StatusBarManager.DISABLE_NOTIFICATION_ICONS
 import android.app.StatusBarManager.DISABLE_SYSTEM_INFO
 import android.content.testableContext
+import android.content.pm.UserInfo
 import android.graphics.Rect
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -1637,6 +1638,22 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
             fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
 
             assertThat(underTest.isNotificationsChipClickable).isTrue()
+        }
+
+    @Test
+    fun isGuestUser_returnsGuestUserStatus() =
+        kosmos.runTest {
+            val guestUserInfo = UserInfo(10, "Guest", null, 0, android.os.UserManager.USER_TYPE_FULL_GUEST)
+            kosmos.fakeUserRepository.setUserInfos(listOf(guestUserInfo))
+            kosmos.fakeUserRepository.setSelectedUserInfo(guestUserInfo)
+
+            assertThat(underTest.isGuestUser).isTrue()
+
+            val secondaryUserInfo = UserInfo(11, "FullUser", null, 0, android.os.UserManager.USER_TYPE_FULL_SECONDARY)
+            kosmos.fakeUserRepository.setUserInfos(listOf(secondaryUserInfo))
+            kosmos.fakeUserRepository.setSelectedUserInfo(secondaryUserInfo)
+
+            assertThat(underTest.isGuestUser).isFalse()
         }
 
     @Test
