@@ -48,7 +48,6 @@ import com.android.wm.shell.common.pip.PipMediaController.ActionListener;
 import com.android.wm.shell.common.pip.PipMenuController;
 import com.android.wm.shell.common.pip.PipUiEventLogger;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
-import com.android.wm.shell.shared.pip.PipFlags;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -533,12 +532,6 @@ public class PhonePipMenuController implements PipMenuController,
      * @return the best set of actions to show in the PiP menu.
      */
     private List<RemoteAction> resolveMenuActions() {
-        // If UMO Experience is enabled, default to MediaSession actions if present.
-        // Note that mMediaActions can be pulled asynchronously, we use the active media session
-        // check here instead.
-        if (PipFlags.isPipUmoExperienceEnabled() && mMediaController.hasActiveMediaSession()) {
-            return mMediaActions;
-        }
         if (isValidActions(mAppActions)) {
             return mAppActions;
         }

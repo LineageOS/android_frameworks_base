@@ -345,7 +345,9 @@ object PipUtils {
         pw.println("$prefix$TAG")
         val innerPrefix1 = "$prefix  "
         val innerPrefix2 = "$innerPrefix1  "
-        pw.println("${innerPrefix1}isPipUmoExperienceEnabled=${PipFlags.isPipUmoExperienceEnabled}")
+        pw.println(
+            "${innerPrefix1}isPipUmoExperienceEnabled=${android.app.Flags.enablePipUmoExperience()}"
+        )
         pw.println("${innerPrefix1}isPip2ExperimentEnabled=${PipFlags.isPip2ExperimentEnabled}")
         pw.println("${innerPrefix2}enablePip2=${Flags.enablePip2()}")
         pw.println("${innerPrefix2}enablePip2OnTv=${Flags.enablePip2OnTv()}")

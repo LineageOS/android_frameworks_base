@@ -27,13 +27,6 @@ flag {
 }
 
 flag {
-    name: "enable_pip_umo_experience"
-    namespace: "multitasking"
-    description: "Enables new UMO experience for PiP menu"
-    bug: "307998712"
-}
-
-flag {
     name: "enable_bubble_bar"
     namespace: "multitasking"
     description: "Enables the new bubble bar UI for tablets"
