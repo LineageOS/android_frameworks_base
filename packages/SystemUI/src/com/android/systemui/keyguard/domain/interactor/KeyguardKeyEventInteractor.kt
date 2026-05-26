@@ -147,7 +147,10 @@ constructor(
             }
             StatusBarState.KEYGUARD -> {
                 if (SceneContainerFlag.isEnabled) {
-                    deviceEntryInteractor.attemptDeviceEntry(loggingReason)
+                    deviceEntryInteractor.attemptDeviceEntry(
+                        loggingReason = loggingReason,
+                        skipShowingAlternateBouncer = true,
+                    )
                 } else {
                     statusBarKeyguardViewManager.showPrimaryBouncer(
                         true,
