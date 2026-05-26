@@ -1078,6 +1078,16 @@ flag {
 }
 
 flag {
+    name: "enable_shell_slide_in_for_running_task_from_taskbar"
+    namespace: "lse_desktop_experience"
+    description: "Enabled animating slide in to running task on Shell when switching via taskbar."
+    bug: "514622300"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_shell_thread_lint_check"
     namespace: "lse_desktop_experience"
     description: "Enables annotation to check invoking thread in Shell."
