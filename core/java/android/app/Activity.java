@@ -2386,7 +2386,7 @@ public class Activity extends ContextThemeWrapper
      * @hide
      */
     @Override
-    public int getNextAutofillId() {
+    public final int getNextAutofillId() {
         return getAutofillClientController().getNextAutofillId();
     }
 
@@ -3826,7 +3826,7 @@ public class Activity extends ContextThemeWrapper
      */
     @Deprecated
     @UnsupportedAppUsage
-    public void setPersistent(boolean isPersistent) {
+    public final void setPersistent(boolean isPersistent) {
     }
 
     /**
@@ -8799,7 +8799,7 @@ public class Activity extends ContextThemeWrapper
     /**
      * @hide
      */
-    public void dispatchEnterAnimationComplete() {
+    public final void dispatchEnterAnimationComplete() {
         onEnterAnimationComplete();
         if (getWindow() != null && getWindow().getDecorView() != null) {
             View decorView = getWindow().getDecorView();
@@ -9833,7 +9833,7 @@ public class Activity extends ContextThemeWrapper
      * @see #setOverlayWithDecorCaptionEnabled(boolean)
      * @hide
      */
-    public boolean isOverlayWithDecorCaptionEnabled() {
+    public final boolean isOverlayWithDecorCaptionEnabled() {
         return mWindow.isOverlayWithDecorCaptionEnabled();
     }
 
@@ -9845,7 +9845,7 @@ public class Activity extends ContextThemeWrapper
      * maximize and close action buttons.
      * @hide
      */
-    public void setOverlayWithDecorCaptionEnabled(boolean enabled) {
+    public final void setOverlayWithDecorCaptionEnabled(boolean enabled) {
         mWindow.setOverlayWithDecorCaptionEnabled(enabled);
     }
 
@@ -10063,7 +10063,7 @@ public class Activity extends ContextThemeWrapper
      *
      * @hide
      */
-    public void enableTaskLocaleOverride() {
+    public final void enableTaskLocaleOverride() {
         ActivityClient.getInstance().enableTaskLocaleOverride(mToken);
     }
 
@@ -10072,7 +10072,7 @@ public class Activity extends ContextThemeWrapper
      * @hide
      */
     @RequiresPermission(INTERNAL_SYSTEM_WINDOW)
-    public void setActivityRecordInputSinkEnabled(boolean enabled) {
+    public final void setActivityRecordInputSinkEnabled(boolean enabled) {
         ActivityClient.getInstance().setActivityRecordInputSinkEnabled(mToken, enabled);
     }
 
