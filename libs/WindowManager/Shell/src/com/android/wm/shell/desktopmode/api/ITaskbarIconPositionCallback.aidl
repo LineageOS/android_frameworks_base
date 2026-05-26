@@ -16,10 +16,10 @@
 
 package com.android.wm.shell.desktopmode.api;
 
-import android.graphics.PointF;
+import android.graphics.Rect;
 
 /** Result callback for ITaskbarIconPositionFetcher */
 interface ITaskbarIconPositionCallback {
-    /** Provides the positions of (the mid-points of) the icons for a set of tasks. */
-    void onTaskbarIconPositionResult(in List<PointF> taskPositions);
+    /** Provides the bounds of the icons for a set of tasks. */
+    void onTaskbarIconBoundsResult(in List<Rect> tasksBounds);
 }

@@ -19,6 +19,7 @@ package com.android.wm.shell.desktopmode
 import android.animation.Animator
 import android.content.Context
 import android.graphics.PointF
+import android.graphics.Rect
 import android.os.Handler
 import android.os.IBinder
 import android.os.SystemProperties
@@ -133,19 +134,23 @@ class DesktopMinimizationTransitionHandler(
             TAG,
             taskIds,
         )
-        positionLocator.getIconCenterPositions(
+        positionLocator.getIconBounds(
             taskIds.toIntArray(),
             displayIds.toIntArray(),
             object : ITaskbarIconPositionCallback.Stub() {
-                override fun onTaskbarIconPositionResult(taskPositions: List<PointF>) {
+                override fun onTaskbarIconBoundsResult(iconBounds: List<Rect?>) {
                     mainExecutor.execute {
                         ProtoLog.v(
                             WM_SHELL_DESKTOP_MODE,
-                            "%s: onTaskbarIconPositionResult taskPositions=%s",
+                            "%s: onTaskbarIconPositionResult iconBounds=%s",
                             TAG,
-                            taskPositions,
+                            iconBounds,
                         )
-                        val positionMap = taskIds.zip(taskPositions).toMap()
+                        val iconPositions =
+                            iconBounds.map { bounds ->
+                                bounds?.let { PointF(bounds.exactCenterX(), bounds.exactCenterY()) }
+                            }
+                        val positionMap = taskIds.zip(iconPositions).toMap()
                         animators +=
                             minimizeChanges.map { minimizeChange ->
                                 createMinimizeAnimation(

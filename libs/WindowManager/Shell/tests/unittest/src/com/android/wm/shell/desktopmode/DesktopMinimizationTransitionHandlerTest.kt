@@ -195,7 +195,7 @@ class DesktopMinimizationTransitionHandlerTest : ShellTestCase() {
 
         assertTrue("Should animate going to back freeform task minimize transition", animates)
         verify(startTransaction).apply()
-        verify(taskbarIconPositionLocator).getIconCenterPositions(any(), any(), any())
+        verify(taskbarIconPositionLocator).getIconBounds(any(), any(), any())
     }
 
     private fun createTransitionInfo(
