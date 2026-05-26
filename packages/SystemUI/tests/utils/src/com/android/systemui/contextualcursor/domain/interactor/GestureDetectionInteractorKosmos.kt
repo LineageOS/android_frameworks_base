@@ -21,6 +21,7 @@ import com.android.systemui.display.domain.interactor.displayWindowPropertiesInt
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.backgroundScope
+import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
 import com.android.systemui.util.time.fakeSystemClock
 import com.google.android.systemui.contextualcursor.data.repository.gestureDetectionRepository
 
@@ -31,5 +32,6 @@ val Kosmos.gestureDetectionInteractor by Fixture {
         fakeSystemClock,
         backgroundScope,
         gestureDetectionRepository,
+        secureSettingsRepository,
     )
 }

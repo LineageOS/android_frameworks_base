@@ -16,7 +16,9 @@
 
 package com.android.systemui.contextualcursor.domain.interactor
 
+import android.provider.Settings
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import android.view.MotionEvent
 import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
 import com.android.systemui.contextualcursor.data.repository.GestureDetectionRepository
@@ -30,13 +32,16 @@ import javax.inject.Inject
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class GestureDetectionInteractor
@@ -47,6 +52,7 @@ constructor(
     private val systemClock: SystemClock,
     @param:Background private val backgroundScope: CoroutineScope,
     private val repository: GestureDetectionRepository,
+    private val secureSettingsRepository: SecureSettingsRepository,
 ) {
     enum class DetectionVersion {
         // V2 detector consist of if-then-else checks on hard thresholds.
@@ -62,6 +68,15 @@ constructor(
 
     private val listeners = ConcurrentHashMap.newKeySet<OnShakeGestureListener>()
     private var detectionJob: Job? = null
+
+    private val sensitivity =
+        secureSettingsRepository
+            .intSetting(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 2)
+            .stateIn(
+                scope = backgroundScope,
+                started = SharingStarted.Eagerly,
+                initialValue = 2,
+            )
 
     fun addShakeGestureListener(listener: OnShakeGestureListener) {
         val wasEmpty = listeners.isEmpty()
@@ -459,8 +474,15 @@ constructor(
         return true
     }
 
-    // TODO: b/511877695 - Read the current sensitivity setting value.
-    fun currentLevelV2Parameters() = repository.parameters.v2.level2
+    @VisibleForTesting
+    fun currentLevelV2Parameters() =
+        when (sensitivity.value) {
+            0 -> repository.parameters.v2.level0
+            1 -> repository.parameters.v2.level1
+            2 -> repository.parameters.v2.level2
+            3 -> repository.parameters.v2.level3
+            else -> repository.parameters.v2.level2
+        }
 
     fun getLoggingForFeedbackParameter() = repository.parameters.loggingForFeedback
 
