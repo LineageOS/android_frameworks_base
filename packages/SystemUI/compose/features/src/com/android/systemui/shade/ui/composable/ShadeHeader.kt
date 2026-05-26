@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.LowestZIndexContentPicker
@@ -624,6 +625,7 @@ private fun ContentScope.Clock(
         val clockModifier: Modifier =
             modifier
                 .wrapContentWidth(unbounded = true)
+                .zIndex(1f)
                 .graphicsLayer {
                     scaleX = animatedScale
                     scaleY = animatedScale
