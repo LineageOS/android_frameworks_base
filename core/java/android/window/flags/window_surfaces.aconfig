@@ -95,13 +95,6 @@ flag {
 }
 
 flag {
-    name: "system_content_priority"
-    namespace: "window_surfaces"
-    description: "Enable prioritization for windows based on the importance of the content, from the system perspective."
-    bug: "431285755"
-}
-
-flag {
     name: "deprecate_surface_animation_frame_callback"
     namespace: "window_surfaces"
     description: "Utilize postVsyncCallback from Choreographer for SurfaceAnimationRunner allowing more precise scheduling via vsyncId."

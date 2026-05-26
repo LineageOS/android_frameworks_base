@@ -7073,7 +7073,7 @@ public class WindowManagerService extends IWindowManager.Stub
     boolean updateFocusedWindowLocked(int mode, boolean updateInputWindows) {
         Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "wmUpdateFocus");
         boolean changed = mRoot.updateFocusedWindowLocked(mode, updateInputWindows);
-        if (changed && Flags.systemContentPriority()) {
+        if (changed) {
             DisplayContent dc = mRoot.getTopFocusedDisplayContent();
             if (dc != null && updateWindowInteractionHistoryByFocus(dc.mCurrentFocus)) {
                 scheduleAnimationLocked();
