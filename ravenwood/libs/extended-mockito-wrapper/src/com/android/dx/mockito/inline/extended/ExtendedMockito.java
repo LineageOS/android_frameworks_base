@@ -126,26 +126,14 @@ public class ExtendedMockito extends Mockito {
     }
 
     public static StaticInOrder inOrder(Object... mocks) {
-        StaticMockitoSession session = getSession();
-        List<Object> transformedMocks = new ArrayList<>();
-        for (Object mock : mocks) {
-            if (mock instanceof Class<?> clazz) {
-                if (session != null) {
-                    Object marker = session.getMarker(clazz);
-                    if (marker != null) {
-                        transformedMocks.add(marker);
-                    }
-                }
-            } else {
-                transformedMocks.add(mock);
-            }
-        }
-        return new StaticInOrder(Mockito.inOrder(transformedMocks.toArray()));
+        throw new RavenwoodUnsupportedApiException().setReason(
+                "com.android.dx.mockito.inline.extended.ExtendedMockito#inOrder");
     }
 
     @SuppressWarnings("CheckReturnValue")
     public static void spyOn(Object toSpy) {
-        spy(toSpy);
+        throw new RavenwoodUnsupportedApiException().setReason(
+                "com.android.dx.mockito.inline.extended.ExtendedMockito#spyOn");
     }
 
     public static void verify(MockedVoidMethod method) {

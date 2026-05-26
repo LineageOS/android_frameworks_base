@@ -31,6 +31,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
 import android.app.ActivityManager;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.ravenwood.RavenwoodRule;
 
 import com.android.dx.mockito.inline.extended.StaticInOrder;
@@ -94,6 +95,7 @@ public class RavenwoodExtendedMockitoTest {
     }
 
     @Test
+    @DisabledOnRavenwood(reason = "ExtendedMockito.inOrder")
     public void testInOrder() {
         var session = mockitoSession()
                 .strictness(Strictness.LENIENT)
@@ -141,6 +143,13 @@ public class RavenwoodExtendedMockitoTest {
         } finally {
             session.finishMocking();
         }
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "ExtendedMockito.spyOn")
+    public void testSpyOn() {
+        TestClass val = new TestClass();
+        com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn(val);
     }
 
     public static class Inner {
