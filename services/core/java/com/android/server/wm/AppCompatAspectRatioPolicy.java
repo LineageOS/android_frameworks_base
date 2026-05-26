@@ -43,7 +43,7 @@ import android.util.proto.ProtoOutputStream;
 import com.android.window.flags.Flags;
 
 /**
- * Encapsulate app compat policy logic related to aspect ratio.
+ * Encapsulates app compat policy logic related to aspect ratio.
  */
 class AppCompatAspectRatioPolicy {
 
@@ -83,7 +83,7 @@ class AppCompatAspectRatioPolicy {
         final float letterboxAspectRatioOverride =
                 mAppCompatOverrides.getAspectRatioOverrides()
                         .getFixedOrientationLetterboxAspectRatio(newParentConfig);
-        // Aspect ratio as suggested by the system. Apps requested mix/max aspect ratio will
+        // Aspect ratio as suggested by the system. Apps requested min/max aspect ratio will
         // be respected in #applyAspectRatio.
         if (isDefaultMultiWindowLetterboxAspectRatioDesired(newParentConfig)) {
             return DEFAULT_LETTERBOX_ASPECT_RATIO_FOR_MULTI_WINDOW;

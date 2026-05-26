@@ -40,7 +40,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.util.function.Supplier;
 
 /**
- * Encapsulate logic about app compat reachability.
+ * Encapsulates logic about app compat reachability.
  */
 class AppCompatReachabilityPolicy {
 
@@ -79,7 +79,7 @@ class AppCompatReachabilityPolicy {
     }
 
     /**
-     * To handle reachability a supplier for the current letterox inner bounds is required.
+     * To handle reachability a supplier for the current letterbox inner bounds is required.
      * <p/>
      * @param letterboxInnerBoundsSupplier The supplier for the letterbox inner bounds.
      */

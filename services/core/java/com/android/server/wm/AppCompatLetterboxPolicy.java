@@ -75,7 +75,7 @@ class AppCompatLetterboxPolicy {
         mActivityRecord = activityRecord;
         mLetterboxPolicyState = new ShellLetterboxPolicyState();
         mAppCompatRoundedCorners = new AppCompatRoundedCorners(mActivityRecord,
-                this::ieEligibleForRoundedCorners);
+                this::isEligibleForRoundedCorners);
         mAppCompatConfiguration = appCompatConfiguration;
     }
 
@@ -124,7 +124,7 @@ class AppCompatLetterboxPolicy {
     }
 
     /**
-     * Whether this activity is eligible for letterbox eduction.
+     * Whether this activity is eligible for letterbox education.
      *
      * <p>Conditions that need to be met:
      *
@@ -297,7 +297,7 @@ class AppCompatLetterboxPolicy {
         }
     }
 
-    private boolean ieEligibleForRoundedCorners(@NonNull WindowState mainWindow) {
+    private boolean isEligibleForRoundedCorners(@NonNull WindowState mainWindow) {
         return isLetterboxedNotForDisplayCutout(mainWindow)
                 && !isFreeformActivityMatchParentAppBoundsHeight();
     }

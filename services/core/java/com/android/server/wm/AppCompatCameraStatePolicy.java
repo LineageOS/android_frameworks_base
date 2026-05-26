@@ -42,7 +42,7 @@ interface AppCompatCameraStatePolicy {
      * Notifies the compat listener that camera is closed.
      *
      * <p>Due to delays in notifying that camera is closed (currently 2 seconds), and the cause of
-     * camera close could the that the task is closed, the app process and/or task might be null. As
+     * camera close could be that the task is closed, the app process and/or task might be null. As
      * parts of camera compat are done on activity level, application level, or even camera compat
      * policy level, the policies are notified even if the task or app are not active anymore.
      *

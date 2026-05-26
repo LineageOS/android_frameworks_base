@@ -34,7 +34,7 @@ import com.android.window.flags.Flags;
 import java.io.PrintWriter;
 
 /**
- * Encapsulate policy logic related to app compat display rotation.
+ * Encapsulates policy logic related to app compat display rotation.
  */
 class AppCompatCameraPolicy {
 

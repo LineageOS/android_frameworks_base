@@ -132,7 +132,7 @@ final class AppCompatCameraDisplayRotationPolicy implements AppCompatCameraState
     /**
      * Determines orientation for Camera compatibility.
      *
-     * <p>The goal of this function is to compute a orientation which would align orientations of
+     * <p>The goal of this function is to compute an orientation which would align orientations of
      * portrait app window and natural orientation of the device and set opposite to natural
      * orientation for a landscape app window. This is one of the strongest assumptions that apps
      * make when they implement camera previews. Since app and natural display orientations aren't

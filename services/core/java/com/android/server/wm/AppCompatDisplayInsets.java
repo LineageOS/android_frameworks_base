@@ -45,7 +45,7 @@ class AppCompatDisplayInsets {
     private final int mWidth;
     /** The container height on rotation 0. */
     private final int mHeight;
-    /** Whether the {@link Task} windowingMode represents a floating window*/
+    /** Whether the {@link Task} windowingMode represents a floating window */
     final boolean mIsFloating;
     /**
      * Whether is letterboxed because of fixed orientation or aspect ratio when

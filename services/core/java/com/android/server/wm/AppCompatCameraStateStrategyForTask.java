@@ -133,7 +133,7 @@ class AppCompatCameraStateStrategyForTask {
      * {@link AppCompatCameraStateStrategyForTask#notifyPolicyCameraClosedIfNeeded} after a delay.
      *
      * <p>The {@link AppCompatCameraStateStrategyForTask} should track which camera operations have
-     * beenstarted (delayed), as camera opened/closed operations often compete with each other, and
+     * been started (delayed), as camera opened/closed operations often compete with each other, and
      * due to built-in delays can cause different order of these operations when they are finally
      * processed. Examples of quickly closing and opening the camera: activity relaunch due to
      * configuration change, switching front/back cameras, new app requesting camera and taking the

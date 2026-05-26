@@ -39,7 +39,7 @@ import android.graphics.Rect;
 import com.android.window.flags.Flags;
 
 /**
- * Encapsulate overrides and configurations about app compat reachability.
+ * Encapsulates overrides and configurations about app compat reachability.
  */
 class AppCompatReachabilityOverrides {
 
@@ -75,7 +75,7 @@ class AppCompatReachabilityOverrides {
 
     /**
      * Provides the multiplier to use when calculating the position of a letterboxed app after
-     * an horizontal reachability event (double tap). The method takes the current state of the
+     * a horizontal reachability event (double tap). The method takes the current state of the
      * device (e.g. device in book mode) into account.
      * </p>
      *

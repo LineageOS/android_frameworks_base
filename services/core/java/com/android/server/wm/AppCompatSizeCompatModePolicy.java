@@ -44,7 +44,7 @@ import java.util.function.DoubleSupplier;
 import java.util.function.Function;
 
 /**
- * Encapsulate logic related to the SizeCompatMode.
+ * Encapsulates logic related to the SizeCompatMode.
  */
 class AppCompatSizeCompatModePolicy {
 
@@ -58,7 +58,7 @@ class AppCompatSizeCompatModePolicy {
     private boolean mInSizeCompatModeForBounds = false;
     /**
      * The scale to fit at least one side of the activity to its parent. If the activity uses
-     * 1920x1080, and the actually size on the screen is 960x540, then the scale is 0.5.
+     * 1920x1080, and the actual size on the screen is 960x540, then the scale is 0.5.
      */
     private float mSizeCompatScale = 1f;
 
@@ -370,7 +370,7 @@ class AppCompatSizeCompatModePolicy {
         // ---------#--------------#-----
         //          #              #
         //          ################
-        // The application is still layouted in "#" since it was launched, and it will be visually
+        // The application is still laid out in "#" since it was launched, and it will be visually
         // scaled and positioned to "*".
 
         final Rect resolvedAppBounds = resolvedConfig.windowConfiguration.getAppBounds();

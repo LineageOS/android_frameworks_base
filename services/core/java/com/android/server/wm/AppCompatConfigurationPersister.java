@@ -123,7 +123,7 @@ class AppCompatConfigurationPersister {
     }
 
     /**
-     * Startes the persistence queue
+     * Starts the persistence queue
      */
     void start() {
         mPersisterQueue.startPersisting();

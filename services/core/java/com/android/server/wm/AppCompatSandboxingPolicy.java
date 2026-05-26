@@ -43,7 +43,7 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.window.flags.Flags;
 
 /**
- * Encapsulate logic related to sandboxing for app compatibility.
+ * Encapsulates logic related to sandboxing for app compatibility.
  */
 class AppCompatSandboxingPolicy {
 

@@ -41,7 +41,7 @@ import com.android.server.wm.utils.OptPropFactory;
 import java.util.function.BooleanSupplier;
 
 /**
- * Encapsulate app compat logic about resizability.
+ * Encapsulates app compat logic about resizability.
  */
 class AppCompatResizeOverrides {
 

@@ -685,7 +685,7 @@ final class AppCompatConfiguration {
     }
 
     /**
-     * Resets blur raidus for {@link #LETTERBOX_BACKGROUND_WALLPAPER} option returned by {@link
+     * Resets blur radius for {@link #LETTERBOX_BACKGROUND_WALLPAPER} option returned by {@link
      * #getLetterboxBackgroundType()} to {@link
      * com.android.internal.R.dimen.config_letterboxBackgroundWallpaperBlurRadius}.
      */
@@ -1258,11 +1258,11 @@ final class AppCompatConfiguration {
 
     /** Calculates a new letterboxPositionForHorizontalReachability value and updates the store */
     private void updatePositionForHorizontalReachability(boolean isDeviceInBookMode,
-            Function<Integer, Integer> newHorizonalPositionFun) {
+            Function<Integer, Integer> newHorizontalPositionFun) {
         final int letterboxPositionForHorizontalReachability =
                 mAppCompatConfigurationPersister.getLetterboxPositionForHorizontalReachability(
                         isDeviceInBookMode);
-        final int nextHorizontalPosition = newHorizonalPositionFun.apply(
+        final int nextHorizontalPosition = newHorizontalPositionFun.apply(
                 letterboxPositionForHorizontalReachability);
         mAppCompatConfigurationPersister.setLetterboxPositionForHorizontalReachability(
                 isDeviceInBookMode, nextHorizontalPosition);
