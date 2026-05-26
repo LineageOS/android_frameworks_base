@@ -43,8 +43,8 @@ interface IComputerControlSession {
     /** Launches an application on the trusted virtual display. */
     void launchApplication(in String packageName, in String className);
 
-    /** Launches an application on the trusted virtual display. */
-    void launchApplicationWithIntent(in Intent intent, in Bundle options);
+    /** Starts and Activity on the trusted virtual display. */
+    void startActivity(in Intent intent, in Bundle options);
 
     /** Hand over full control of the automation session to the user. */
     void handOverApplications();

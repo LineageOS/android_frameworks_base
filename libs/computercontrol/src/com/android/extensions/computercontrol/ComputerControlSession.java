@@ -317,7 +317,7 @@ public final class ComputerControlSession implements AutoCloseable {
     }
 
     /**
-     * Launches an application using the provided intent in the computer control
+     * Starts an activity using the provided intent in the computer control
      * session.
      *
      * @param intent the intent to launch. Must have a package or component set.
@@ -328,8 +328,8 @@ public final class ComputerControlSession implements AutoCloseable {
      *
      * @throws IllegalArgumentException if the intent does not have a package or component set.
      */
-    public void launchApplication(@NonNull Intent intent, @Nullable Bundle options) {
-        mSession.launchApplication(intent, options);
+    public void startActivity(@NonNull Intent intent, @Nullable Bundle options) {
+        mSession.startActivity(intent, options);
     }
 
     /**

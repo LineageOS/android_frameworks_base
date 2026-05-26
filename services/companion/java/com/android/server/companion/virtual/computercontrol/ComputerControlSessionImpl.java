@@ -823,11 +823,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     @Override
     @SuppressLint("AndroidFrameworkRequiresPermission")
-    public void launchApplicationWithIntent(@NonNull Intent intent, @Nullable Bundle options)
+    public void startActivity(@NonNull Intent intent, @Nullable Bundle options)
             throws RemoteException {
         if (!android.companion.virtualdevice.flags.Flags
                 .fixComputerControlStartActivityIdentity()) {
-            throw new UnsupportedOperationException("launchApplicationWithIntent is not supported");
+            throw new UnsupportedOperationException("startActivity is not supported");
         }
         // The supplied intent has to be an explicit intent
         String packageName = intent.getComponent() != null

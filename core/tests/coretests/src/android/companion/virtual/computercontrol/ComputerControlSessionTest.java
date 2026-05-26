@@ -227,11 +227,11 @@ public class ComputerControlSessionTest {
     }
 
     @Test
-    public void launchApplication_withIntent_launchesApplicationWithIntent()
+    public void startActivity_startsActivityWithIntent()
             throws RemoteException {
         Intent intent = new Intent(Intent.ACTION_MAIN).setPackage(TARGET_PACKAGE);
-        mSession.launchApplication(intent, null);
-        verify(mMockSession).launchApplicationWithIntent(intent, null);
+        mSession.startActivity(intent, null);
+        verify(mMockSession).startActivity(intent, null);
     }
 
     @Test
