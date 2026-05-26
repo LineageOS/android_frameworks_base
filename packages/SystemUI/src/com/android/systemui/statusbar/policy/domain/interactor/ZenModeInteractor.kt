@@ -194,12 +194,8 @@ constructor(
 
     suspend fun getModeIcon(mode: ZenMode): Icon.Loaded {
         val zenIcon = iconLoader.getIcon(context, mode).await()
-        val drawable = zenIcon.drawable
-        // Return a copy of the icon, to prevent callers from making changes that will be reflected
-        // everywhere.
-        val drawableCopy = drawable.constantState?.newDrawable()?.mutate() ?: drawable.mutate()
         return Icon.Loaded(
-            drawable = drawableCopy,
+            drawable = zenIcon.drawable,
             contentDescription = ContentDescription.Loaded(mode.name),
             packageName = zenIcon.key.resPackage,
             resId = zenIcon.key.resId,
