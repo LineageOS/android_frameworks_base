@@ -17,6 +17,7 @@
 package com.android.systemui.media.remedia.ui.compose
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
@@ -25,11 +26,14 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.withoutVisualEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerType
@@ -62,6 +66,7 @@ fun SwipeToReveal(
     revealedContent: @Composable BoxScope.(revealAmount: () -> Float) -> Unit,
     isSwipingEnabled: Boolean,
     modifier: Modifier = Modifier,
+    canShowRevealContent: () -> Boolean = { true },
 ) {
     // This composable supports an overscroll effect, to make it possible for the user to
     // "stretch" the UI when the side is fully revealed but the user keeps trying to reveal it
@@ -86,10 +91,20 @@ fun SwipeToReveal(
         revealedContentBoxWidth.value.toFloat()
     }
 
+    val currentCanShowRevealContent by rememberUpdatedState(canShowRevealContent)
+    LaunchedEffect(Unit) {
+        snapshotFlow { currentCanShowRevealContent() }
+            .collect { canShow ->
+                if (!canShow && revealedContentDragController.offset != 0f) {
+                    revealedContentDragController.reset()
+                }
+            }
+    }
+
     Box(
         modifier =
             modifier.nestedDraggable(
-                enabled = isSwipingEnabled,
+                enabled = isSwipingEnabled && currentCanShowRevealContent(),
                 draggable =
                     remember {
                         object : NestedDraggable {
@@ -202,6 +217,14 @@ private class RevealedContentDragController(
     val offset: Float
         get() = offsetAnimatable.value
 
+    suspend fun reset() {
+        lastTarget = 0f
+        shouldConsumePreScrolls = false
+        autoStopNestedDrags = false
+        range = 0f..1f
+        offsetAnimatable.animateTo(0f, animationSpec = tween())
+    }
+
     fun shouldConsumePreScrolls(sign: Float): Boolean {
         if (!shouldConsumePreScrolls) return false
 
@@ -254,6 +277,7 @@ private class RevealedContentDragController(
         val newTarget = lastTarget
 
         scope.launch { offsetAnimatable.animateTo(newTarget) }
+
         return velocity
     }
 }

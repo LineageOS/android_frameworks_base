@@ -64,6 +64,7 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.animateContentFloatAsState
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
 import com.android.compose.animation.scene.transitions
 import com.android.compose.gesture.gesturesDisabled
@@ -223,6 +224,16 @@ private fun ContentScope.QuickSettingsScene(
     val animatedBlurRadiusPx: Float by
         animateFloatAsState(targetValue = targetBlur, label = "QS-blurRadius")
 
+    val isTransitioningFromQuickSettingsToShade: Boolean by
+        remember(layoutState) {
+            derivedStateOf {
+                isTransitioningFromQuickSettingsToShade(
+                    layoutState.transitionState,
+                    layoutState.currentTransition,
+                )
+            }
+        }
+
     Box(modifier.fillMaxSize().blur("QS-scene") { animatedBlurRadiusPx }) {
         // This is the background for the whole scene, as the elements don't necessarily provide
         // a background that extends to the edges.
@@ -274,6 +285,7 @@ private fun ContentScope.QuickSettingsScene(
                         viewModel,
                         headerViewModel,
                         this@QuickSettingsScene.verticalOverscrollEffect,
+                        { isTransitioningFromQuickSettingsToShade },
                     )
                 }
             }
@@ -353,6 +365,7 @@ private fun ContentScope.QuickSettingsContent(
     viewModel: QuickSettingsSceneContentViewModel,
     headerViewModel: ShadeHeaderViewModel,
     verticalOverscrollEffect: OverscrollEffect,
+    isTransitioningFromQuickSettingsToShade: () -> Boolean,
 ) {
     val cutoutLocation = LocalDisplayCutout.current().location
 
@@ -430,9 +443,11 @@ private fun ContentScope.QuickSettingsContent(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     QuickSettingsContent(
-                        viewModel.qsContainerViewModel,
-                        mediaInRow,
-                        Modifier.padding(horizontal = shadeHorizontalPadding),
+                        viewModel = viewModel.qsContainerViewModel,
+                        mediaInRow = mediaInRow,
+                        isTransitioningFromQuickSettingsToShade =
+                            isTransitioningFromQuickSettingsToShade,
+                        modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
                     )
                 }
             }
@@ -448,4 +463,12 @@ private fun ContentScope.QuickSettingsContent(
             )
         }
     }
+}
+
+private fun isTransitioningFromQuickSettingsToShade(
+    transitionState: TransitionState,
+    currentTransition: TransitionState.Transition?,
+): Boolean {
+    return transitionState.isTransitioning(from = Scenes.QuickSettings, to = Scenes.Shade) &&
+        currentTransition?.progress?.let { it in 0f..0.5f } == true
 }

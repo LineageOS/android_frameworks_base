@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -64,6 +65,7 @@ fun ContentScope.QuickSettingsContent(
     viewModel: QuickSettingsContainerViewModel,
     mediaInRow: Boolean,
     modifier: Modifier = Modifier,
+    isTransitioningFromQuickSettingsToShade: () -> Boolean = { false },
     mediaSquishiness: () -> Float = { 1f },
 ) {
     // Create the QsShadeComponentsViewModel only if layout mode is enabled
@@ -127,6 +129,8 @@ fun ContentScope.QuickSettingsContent(
         media =
             @Composable {
                 if (isAlwaysComposedContentVisible()) {
+                    val currentIsTransitioningFromQuickSettingsToShade by
+                        rememberUpdatedState(isTransitioningFromQuickSettingsToShade)
                     Element(key = Media.Elements.MediaCarousel, modifier = Modifier) {
                         Media(
                             viewModelFactory = viewModel.mediaViewModelFactory,
@@ -135,6 +139,11 @@ fun ContentScope.QuickSettingsContent(
                             onDismissed = viewModel::onMediaSwipeToDismiss,
                             mediaSquishiness = mediaSquishiness,
                             location = Media.Location.QS,
+                            canShowMediaSettings = {
+                                !QuickSettingsContainerViewModel.mediaUiBehavior
+                                    .isCarouselDismissible &&
+                                    !currentIsTransitioningFromQuickSettingsToShade()
+                            },
                         )
                     }
                 } else {
