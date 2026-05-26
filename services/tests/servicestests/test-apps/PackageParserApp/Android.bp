@@ -302,6 +302,18 @@ android_test_helper_app {
 }
 
 android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetFutureAttribute",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetFutureAttribute.xml",
+}
+
+android_test_helper_app {
     name: "PackageParserTestAppMemoryBudgetNoState",
     srcs: ["**/*.java"],
     dex_preopt: {

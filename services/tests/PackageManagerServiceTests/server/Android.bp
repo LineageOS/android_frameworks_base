@@ -119,6 +119,7 @@ android_test {
         ":PackageParserTestBackupAgentProcessMain",
         ":PackageParserTestBackupAgentProcessNotSpecified",
         ":PackageParserTestAppMemoryBudget",
+        ":PackageParserTestAppMemoryBudgetFutureAttribute",
         ":PackageParserTestAppMemoryBudgetNoState",
         ":PackageParserTestAppMemoryBudgetInvalidMaxMb",
         ":PackageParserTestAppMemoryBudgetInvalidAdditionalBytes",

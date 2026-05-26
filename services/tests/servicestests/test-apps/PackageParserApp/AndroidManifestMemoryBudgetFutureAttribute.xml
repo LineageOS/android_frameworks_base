@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
+    package="com.android.servicestests.apps.packageparserapp">
+    <application>
+        <!-- Catch-all baseline budget for background state.
+             Older devices should fall back to this budget. -->
+        <memory-budget
+            androidprv:maxMb="200"
+            androidprv:state="background" />
+
+        <!-- Proposed future budget for background state using a future attribute.
+             We use 'android:enabled' here to simulate a future attribute.
+             Using a completely fabricated attribute name would fail aapt2 compilation
+             because it validates all 'android:' namespace attributes.
+             Since 'android:enabled' is not in the styleable for memory-budget,
+             it behaves identically to an unknown future attribute at runtime.
+             Older devices (which do not support this attribute on memory-budget)
+             should ignore this entire element.
+             If they don't ignore it, this element will override the baseline budget
+             due to the "last-one-wins" rule (same state). -->
+        <memory-budget
+            androidprv:maxMb="100"
+            androidprv:state="background"
+            android:enabled="true" />
+    </application>
+</manifest>

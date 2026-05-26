@@ -157,7 +157,10 @@ public class ParsedProcessUtils {
                                 MemoryBudgetParseUtils.parseMemoryBudget(input, pkg, res, parser);
                         result = memoryBudgetResult;
                         if (memoryBudgetResult.isSuccess()) {
-                            proc.addMemoryBudget(memoryBudgetResult.getResult());
+                            MemoryBudget budget = memoryBudgetResult.getResult();
+                            if (budget != null) {
+                                proc.addMemoryBudget(budget);
+                            }
                         }
                     } else {
                         result = ParsingUtils.unknownTag("<process>", pkg, parser, input);
