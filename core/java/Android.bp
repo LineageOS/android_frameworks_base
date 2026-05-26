@@ -901,9 +901,13 @@ filegroup {
         "android/os/binder/IBinderStatsConsumerService.aidl",
         "android/os/binder/BinderCallsStats.aidl",
         "android/os/binder/BinderSpamStats.aidl",
+        "android/os/binder/DroppedBinderStats.aidl",
         "android/os/binder/SingleSecondBinderStats.aidl",
     ],
-    visibility: ["//frameworks/native/libs/binder"],
+    visibility: [
+        "//frameworks/native/libs/binder",
+        "//frameworks/base/services/core",
+    ],
 }
 
 // utility classes statically linked into wifi-service
