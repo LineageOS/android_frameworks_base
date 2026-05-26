@@ -79,8 +79,8 @@
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/bluetooth_toggle"
-                    android:scaleX="0.77"
-                    android:scaleY="0.77"
+                    android:scaleX="@dimen/tile_details_switch_scale_factor"
+                    android:scaleY="@dimen/tile_details_switch_scale_factor"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="@dimen/bluetooth_details_toggle_row_margin_end"
@@ -124,8 +124,8 @@
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/bluetooth_auto_on_toggle"
-                    android:scaleX="0.77"
-                    android:scaleY="0.77"
+                    android:scaleX="@dimen/tile_details_switch_scale_factor"
+                    android:scaleY="@dimen/tile_details_switch_scale_factor"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="@dimen/bluetooth_details_toggle_row_margin_end"
