@@ -3,8 +3,8 @@ import pathlib
 import unittest
 
 from ..lint_rules import (
-    AlphabetizeListRule, ApiNameRule, ModuleTypeRule, ApiManifestNameRule,
-    ApiNoMainDependenciesRule, MainNameRule,
+    AlphabetizeListRule, ApiNameRule, BpOrderRule, ModuleTypeRule,
+    ApiManifestNameRule, ApiNoMainDependenciesRule, MainNameRule,
     MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
     DaggerNameRule, AllowedPropertiesRule
 )
@@ -342,6 +342,71 @@ class TestLintRules(unittest.TestCase):
         self.assertFalse(rule.has_fix())
         with self.assertRaises(NotImplementedError):
             rule.fix(None)
+
+    def test_BpOrderRule_passesAll(self):
+        rule = BpOrderRule()
+        bp = [
+            Module("package", []),
+            Module("java_library", [Property("name", String("foo_api"))]),
+            Module("java_library", [Property("name", String("foo_apiRes"))]),
+            Module("java_library", [Property("name", String("foo_main"))]),
+            Module("java_library", [Property("name", String("foo_res"))]),
+            Module("java_library", [Property("name", String("foo_dagger"))]),
+            Module("java_library", [Property("name", String("foo_preview"))]),
+            Module("java_library", [Property("name", String("foo_previewRes"))]),
+            Module("java_library", [Property("name", String("foo_test"))]),
+            Module("java_library", [Property("name", String("foo_testRes"))]),
+        ]
+        rule._check_inner(bp, self.collector, self.result_factory)
+        self.assertNoErrors()
+
+    def test_BpOrderRule_passesOne(self):
+        rule = BpOrderRule()
+        bp = [
+            Module("package", []),
+            Module("java_library", [Property("name", String("foo_main"))]),
+        ]
+        rule._check_inner(bp, self.collector, self.result_factory)
+        self.assertNoErrors()
+
+    def test_BpOrderRule_failsPackageNotFirst(self):
+        rule = BpOrderRule()
+        bp = [
+            Module("java_library", [Property("name", String("foo_api"))]),
+            Module("package", []),
+        ]
+        rule._check_inner(bp, self.collector, self.result_factory)
+        self.assertEqual(len(self.collector.errors), 1)
+
+    def test_BpOrderRule_failsApiMainSwap(self):
+        rule = BpOrderRule()
+        bp = [
+            Module("package", []),
+            Module("java_library", [Property("name", String("foo_main"))]),
+            Module("java_library", [Property("name", String("foo_api"))]),
+        ]
+        rule._check_inner(bp, self.collector, self.result_factory)
+        self.assertEqual(len(self.collector.errors), 1)
+
+    def test_BpOrderRule_passesUnknown(self):
+        rule = BpOrderRule()
+        bp = [
+            Module("package", []),
+            Module("java_library", [Property("name", String("foo_main"))]),
+            Module("java_library", [Property("name", String("foo_bar"))]),
+        ]
+        rule._check_inner(bp, self.collector, self.result_factory)
+        self.assertNoErrors()
+
+    def test_BpOrderRule_failsUnknownNotLast(self):
+        rule = BpOrderRule()
+        bp = [
+            Module("package", []),
+            Module("java_library", [Property("name", String("foo_bar"))]),
+            Module("java_library", [Property("name", String("foo_api"))]),
+        ]
+        rule._check_inner(bp, self.collector, self.result_factory)
+        self.assertEqual(len(self.collector.errors), 1)
 
 if __name__ == "__main__":
     unittest.main()

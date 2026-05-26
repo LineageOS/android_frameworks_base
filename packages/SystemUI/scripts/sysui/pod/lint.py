@@ -21,7 +21,7 @@ import bp
 from .constants import POD_DIRECTORIES
 from .lint_collector import LintCollector
 from .lint_rules import (
-    AlphabetizeListRule, ApiNameRule, ModuleTypeRule, ApiManifestNameRule,
+    AlphabetizeListRule, ApiNameRule, BpOrderRule, ModuleTypeRule, ApiManifestNameRule,
     ApiNoMainDependenciesRule, MainNameRule,
     MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
     DaggerNameRule, AllowedPropertiesRule
@@ -186,6 +186,8 @@ def _lint_ast(parsed, android_bp, lint_collector):
     _check_main(pod_base_dir, rel_path, parsed, lint_collector)
     _check_package_declaration(pod_base_dir, rel_path, parsed, lint_collector)
 
+    _check_full_bp(pod_base_dir, rel_path, parsed, lint_collector)
+
 def _lint_bp(android_bp, lint_collector):
     parsed = bp.parser.parse(android_bp)
     _lint_ast(parsed, android_bp, lint_collector)
@@ -208,7 +210,7 @@ def _check_api(pod_base_dir, android_bp_path, parsed, lint_collector):
 
     for module in _module_iterator(parsed, "_api"):
         for rule in rules:
-            rule.check(module, parsed, lint_collector, pod_base_dir, android_bp_path)
+            rule.checkModule(module, parsed, lint_collector, pod_base_dir, android_bp_path)
 
 def _check_copyright(pod_base_dir, android_bp, parsed, lint_collector):
     pass
@@ -227,7 +229,7 @@ def _check_dagger(pod_base_dir, android_bp_path, parsed, lint_collector):
 
     for module in _module_iterator(parsed, "_dagger"):
         for rule in rules:
-            rule.check(module, parsed, lint_collector, pod_base_dir, android_bp_path)
+            rule.checkModule(module, parsed, lint_collector, pod_base_dir, android_bp_path)
 
 def _check_main(pod_base_dir, android_bp_path, parsed, lint_collector):
     package_prefix = _package_prefix(pod_base_dir)
@@ -247,7 +249,15 @@ def _check_main(pod_base_dir, android_bp_path, parsed, lint_collector):
 
     for module in _module_iterator(parsed, "_main"):
         for rule in rules:
-            rule.check(module, parsed, lint_collector, pod_base_dir, android_bp_path)
+            rule.checkModule(module, parsed, lint_collector, pod_base_dir, android_bp_path)
+
+def _check_full_bp(pod_base_dir, android_bp_path, parsed, lint_collector):
+    rules = [
+        BpOrderRule(),
+    ]
+
+    for rule in rules:
+        rule.checkFile(parsed, lint_collector, pod_base_dir, android_bp_path)
 
 def _check_package_declaration(pod_base_dir, android_bp_path, parsed, lint_collector):
     pass

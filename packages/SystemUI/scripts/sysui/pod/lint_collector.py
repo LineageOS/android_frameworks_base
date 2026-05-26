@@ -1,3 +1,4 @@
+import abc
 from collections import OrderedDict
 
 
@@ -43,7 +44,7 @@ class LintCollector:
             pod_base_dir = str(result.pod_base_dir)
             android_bp = str(result.android_bp.relative_to(result.pod_base_dir))
             msg = result.msg
-            module_name = result.module_name
+            module_name = result.module_name or "[FILE LEVEL]"
 
             if pod_base_dir not in grouped:
                 grouped[pod_base_dir] = OrderedDict()
@@ -78,14 +79,14 @@ class LintCollector:
         """Prints all collected lint errors grouped by pod, file, and module."""
         print(self.formatted_results())
 
-class LintResult:
+class LintResult(abc.ABC):
     """Encapsulates the context and message of a lint error."""
     def __init__(self, pod_base_dir, android_bp_path, module, rule, msg):
         self.pod_base_dir = pod_base_dir
         self.android_bp = pod_base_dir / android_bp_path
-        self.module_name = module["name"].value.value
         self.rule = rule
         self.msg = msg
+        self.module_name = module["name"].value.value if module is not None else None
 
     @classmethod
     def build_factory(cls, pod_base_dir, android_bp_path, module, rule):
@@ -93,6 +94,26 @@ class LintResult:
 
     def has_fix(self):
         return self.rule.has_fix()
+
+class AndroidBpLintResult(LintResult):
+    """A LintResult that occurs at the file-level, as opposed to the individual module level."""
+    def __init__(self, pod_base_dir, android_bp_path, rule, msg):
+        super().__init__(pod_base_dir, android_bp_path, None, rule, msg)
+
+    @classmethod
+    def build_factory(cls, pod_base_dir, android_bp_path, rule):
+        return lambda msg: cls(pod_base_dir, android_bp_path, rule, msg)
+
+    def fix(self, parsed_bp):
+        if not self.has_fix():
+            return parsed_bp
+
+        return self.rule.fix(parsed_bp)
+
+class ModuleLintResult(LintResult):
+    """A LintResult scoped and targeted to an individual module."""
+    def __init__(self, pod_base_dir, android_bp_path, module, rule, msg):
+        super().__init__(pod_base_dir, android_bp_path, module, rule, msg)
 
     def fix(self, parsed_bp):
         if not self.has_fix():
