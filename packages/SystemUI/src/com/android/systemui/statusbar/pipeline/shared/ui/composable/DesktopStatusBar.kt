@@ -204,7 +204,10 @@ private fun DateTimeChip(
     clockViewModelFactory: ClockViewModel.Factory,
     modifier: Modifier = Modifier,
 ) {
+    // These cached bounds serve as the anchor for the calendar popup.
+    // They are expected to match the full height of the status bar.
     val boundsCache = remember { RectF() }
+
     val chipHighlightModel =
         if (largeScreenViewModel.isDateTimeChipHighlighted) {
             ChipHighlightModel.Strong
@@ -232,7 +235,11 @@ private fun DateTimeChip(
                     .height(DesktopStatusBar.Dimensions.chipHeight())
                     .widthIn(min = DesktopStatusBar.Dimensions.chipHeight())
                     .sysuiResTag("dateTimeChip")
-                    .focusable(interactionSource = interactionSource)
+                    .focusable(interactionSource = interactionSource),
+            onClick = { largeScreenViewModel.onDateTimeChipClicked(RectF(boundsCache)) },
+            clickTargetModifier =
+                Modifier.fillMaxHeight()
+                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
                     .onGloballyPositioned { coordinates ->
                         val boundsInWindow = coordinates.boundsInWindow()
                         boundsCache.set(
@@ -242,10 +249,6 @@ private fun DateTimeChip(
                             boundsInWindow.bottom,
                         )
                     },
-            onClick = { largeScreenViewModel.onDateTimeChipClicked(RectF(boundsCache)) },
-            clickTargetModifier =
-                Modifier.fillMaxHeight()
-                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal),
             enableFocusIndication = true,
             interactionSource = interactionSource,
             backgroundColor = chipHighlightModel.backgroundColor,
