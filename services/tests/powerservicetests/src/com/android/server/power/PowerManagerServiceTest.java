@@ -178,6 +178,7 @@ import org.mockito.stubbing.Answer;
 
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.function.Consumer;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -229,6 +230,7 @@ public class PowerManagerServiceTest {
     @Mock private WakelockMapper mWakelockMapper;
     @Mock private WindowManagerInternal mWindowManagerInternalMock;
     @Mock private DisplayInfo mDefaultDisplayInfo;
+    @Mock private FaceDownDetector mFaceDownDetector;
 
     @Captor private ArgumentCaptor<DisplayManager.DisplayListener> mDisplayListenerArgumentCaptor;
 
@@ -449,6 +451,11 @@ public class PowerManagerServiceTest {
             @Override
             WakelockMapper getWakelockMapper() {
                 return mWakelockMapper;
+            }
+
+            @Override
+            FaceDownDetector createFaceDownDetector(Consumer<Boolean> onFlip) {
+                return mFaceDownDetector;
             }
         });
         return mService;
@@ -6020,5 +6027,83 @@ public class PowerManagerServiceTest {
             this.mDescr = descr;
             this.mFlags = flags;
         }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_OPTIMIZATION)
+    public void testFaceDownDetectorWakeLockOptimization_FlagDisabled() throws Exception {
+        createService();
+        startSystem();
+
+        final IBinder token = new Binder();
+        mService.getBinderServiceInstance().acquireWakeLock(token,
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "testLock", "pkg",
+                null, null, Display.DEFAULT_DISPLAY, null);
+
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_TOUCH, 0);
+        mTestLooper.dispatchAll();
+
+        verify(mFaceDownDetector, atLeastOnce()).setWakeLockActive(false);
+        verify(mFaceDownDetector, never()).setWakeLockActive(true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_OPTIMIZATION)
+    public void testFaceDownDetectorWakeLockOptimization() throws Exception {
+        createService();
+        startSystem();
+
+        final IBinder token = new Binder();
+        mService.getBinderServiceInstance().acquireWakeLock(token,
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "testLock", "pkg",
+                null, null, Display.DEFAULT_DISPLAY, null);
+
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_TOUCH, 0);
+        mTestLooper.dispatchAll();
+
+        verify(mFaceDownDetector, atLeastOnce()).setWakeLockActive(true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_OPTIMIZATION)
+    public void testFaceDownDetectorWakeLockOptimization_wakeLockReleased() throws Exception {
+        createService();
+        startSystem();
+
+        final IBinder token = new Binder();
+        mService.getBinderServiceInstance().acquireWakeLock(token,
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "testLock", "pkg",
+                null, null, Display.DEFAULT_DISPLAY, null);
+
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_TOUCH, 0);
+        mTestLooper.dispatchAll();
+
+        verify(mFaceDownDetector, atLeastOnce()).setWakeLockActive(true);
+        clearInvocations(mFaceDownDetector);
+
+        mService.getBinderServiceInstance().releaseWakeLock(token, 0);
+        mTestLooper.dispatchAll();
+
+        verify(mFaceDownDetector, atLeastOnce()).setWakeLockActive(false);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_OPTIMIZATION)
+    public void testFaceDownDetectorWakeLockOptimization_stayOn() throws Exception {
+        Settings.Global.putInt(mContextSpy.getContentResolver(),
+                Settings.Global.STAY_ON_WHILE_PLUGGED_IN, BatteryManager.BATTERY_PLUGGED_AC);
+
+        createService();
+        startSystem();
+
+        setPluggedIn(true);
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_TOUCH, 0);
+        mTestLooper.dispatchAll();
+
+        verify(mFaceDownDetector, atLeastOnce()).setWakeLockActive(true);
     }
 }

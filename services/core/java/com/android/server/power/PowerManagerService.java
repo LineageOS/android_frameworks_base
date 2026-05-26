@@ -175,6 +175,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 /**
  * The power manager service is responsible for coordinating power management
@@ -1159,6 +1160,10 @@ public final class PowerManagerService extends SystemService
         WakelockMapper getWakelockMapper() {
             return new WakelockMapper();
         }
+
+        FaceDownDetector createFaceDownDetector(Consumer<Boolean> onFlip) {
+            return new FaceDownDetector(onFlip);
+        }
     }
 
     /** Interface for checking an app op permission */
@@ -1240,7 +1245,7 @@ public final class PowerManagerService extends SystemService
                 mInjector.createAmbientDisplaySuppressionController(
                         mAmbientSuppressionChangedCallback);
         mAttentionDetector = new AttentionDetector(this::onUserAttention, mLock);
-        mFaceDownDetector = new FaceDownDetector(this::onFlip);
+        mFaceDownDetector = injector.createFaceDownDetector(this::onFlip);
         mScreenUndimDetector = new ScreenUndimDetector();
 
         mBatterySaverSupported = mContext.getResources().getBoolean(
@@ -2766,6 +2771,8 @@ public final class PowerManagerService extends SystemService
             // Phase 3: Update power state of all PowerGroups.
             final boolean powerGroupsBecameReady = updatePowerGroupsLocked(dirtyPhase2);
 
+            updateFaceDownDetectorActiveStateLocked();
+
             // Phase 4: Update dream state (depends on power group ready signal).
             updateDreamLocked(dirtyPhase2, powerGroupsBecameReady);
 
@@ -2799,6 +2806,23 @@ public final class PowerManagerService extends SystemService
                 profile.mLockingNotified = true;
                 mNotifier.onProfileTimeout(profile.mUserId);
             }
+        }
+    }
+
+    @GuardedBy("mLock")
+    private void updateFaceDownDetectorActiveStateLocked() {
+        if (mFaceDownDetector == null) {
+            return;
+        }
+
+        if (com.android.server.power.feature.flags.Flags.faceDownDetectorWakelockOptimization()) {
+            final PowerGroup defaultGroup = mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP);
+            final boolean isStayAwakeWakelockActive = defaultGroup != null
+                    && (defaultGroup.getWakeLockSummaryLocked()
+                            & WAKE_LOCK_STAY_AWAKE) != 0;
+            mFaceDownDetector.setWakeLockActive(isStayAwakeWakelockActive || mStayOn);
+        } else {
+            mFaceDownDetector.setWakeLockActive(false);
         }
     }
 

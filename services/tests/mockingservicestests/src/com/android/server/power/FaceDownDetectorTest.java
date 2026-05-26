@@ -215,6 +215,34 @@ public class FaceDownDetectorTest {
         assertThat(mOnFaceDownCalls).isEqualTo(1);
     }
 
+    @Test
+    public void setWakeLockActiveTrue_unregistersSensorListener() throws Exception {
+        mFaceDownDetector.systemReady(mContext);
+
+        // Verify that when mWakeLockActive is set to true, accelerometer is unregistered
+        mFaceDownDetector.setWakeLockActive(true);
+        waitForListenerToHandle();
+
+        // Verify that face-down does not trigger
+        triggerFaceDown();
+        assertThat(mOnFaceDownCalls).isEqualTo(0);
+    }
+
+    @Test
+    public void setWakeLockActiveFalse_registersSensorListener() throws Exception {
+        mFaceDownDetector.systemReady(mContext);
+
+        // Set to true to disable and then false to re-enable
+        mFaceDownDetector.setWakeLockActive(true);
+        waitForListenerToHandle();
+        mFaceDownDetector.setWakeLockActive(false);
+        waitForListenerToHandle();
+
+        // Verify that face-down still triggers once re-registered
+        triggerFaceDown();
+        assertThat(mOnFaceDownCalls).isEqualTo(1);
+    }
+
     private void triggerUnflip() throws Exception {
         for (int i = 0; i < 10; i++) {
             advanceTime(Duration.ofMillis(5));
