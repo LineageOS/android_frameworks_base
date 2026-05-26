@@ -32,6 +32,7 @@ class TestPodCreate(unittest.TestCase):
         self._basic_create(["api"])
 
         self.assertTrue(self._has_module("api"))
+        self._assertExactSrcDirectories("api")
 
         module = self._get_module("api")
 
@@ -43,6 +44,7 @@ class TestPodCreate(unittest.TestCase):
         self._basic_create(["main"])
 
         self.assertTrue(self._has_module("main"))
+        self._assertExactSrcDirectories("main")
 
         module = self._get_module("main")
 
@@ -56,6 +58,7 @@ class TestPodCreate(unittest.TestCase):
 
         self.assertTrue(self._has_module("api"))
         self.assertTrue(self._has_module("main"))
+        self._assertExactSrcDirectories("api", "main")
 
         main_module = self._get_module("main")
 
@@ -67,11 +70,13 @@ class TestPodCreate(unittest.TestCase):
 
         self.assertFalse(self._has_module("api"))
         self.assertTrue(self._has_module("main"))
+        self._assertExactSrcDirectories("main")
 
         self._basic_create(["api"])
 
         self.assertTrue(self._has_module("api"))
         self.assertTrue(self._has_module("main"))
+        self._assertExactSrcDirectories("api", "main")
 
         main_module = self._get_module("main")
 
@@ -84,11 +89,13 @@ class TestPodCreate(unittest.TestCase):
 
         self.assertTrue(self._has_module("api"))
         self.assertFalse(self._has_module("main"))
+        self._assertExactSrcDirectories("api")
 
         self._basic_create(["main"])
 
         self.assertTrue(self._has_module("api"))
         self.assertTrue(self._has_module("main"))
+        self._assertExactSrcDirectories("api", "main")
 
         main_module = self._get_module("main")
 
@@ -99,6 +106,7 @@ class TestPodCreate(unittest.TestCase):
         self._basic_create(["dagger"])
 
         self.assertTrue(self._has_module("dagger"))
+        self._assertExactSrcDirectories("api", "dagger", "main")
 
         module = self._get_module("dagger")
 
@@ -115,11 +123,13 @@ class TestPodCreate(unittest.TestCase):
         self.assertTrue(self._has_module("api"))
         self.assertTrue(self._has_module("dagger"))
         self.assertTrue(self._has_module("main"))
+        self._assertExactSrcDirectories("api", "dagger", "main")
 
     def test_CreateTestFixtures(self):
         self._basic_create(["test-fixtures"])
 
         self.assertTrue(self._has_module("fixtureFiles"))
+        self._assertExactSrcDirectories("testFixtures")
 
         module = self._get_module("fixtureFiles")
 
@@ -130,6 +140,7 @@ class TestPodCreate(unittest.TestCase):
         self._basic_create(["preview"])
 
         self.assertTrue(self._has_module("preview"))
+        self._assertExactSrcDirectories("preview", "main")
 
         module = self._get_module("preview")
 
@@ -146,6 +157,7 @@ class TestPodCreate(unittest.TestCase):
         self._basic_create(["test"])
 
         self.assertTrue(self._has_module("testlib"))
+        self._assertExactSrcDirectories("api", "main", "test")
 
         module = self._get_module("testlib")
 
@@ -306,6 +318,16 @@ class TestPodCreate(unittest.TestCase):
 
     def _get_static_libs(self, module):
         return [v for v in module["static_libs"].value if isinstance(v, parser.Primitive)]
+
+    def _assertExactSrcDirectories(self, *args):
+        self.assertEqual(
+            set(args),
+            set(
+                d.name
+                for d in (self.pod_dir / "src").iterdir()
+                if d.is_dir()
+            ),
+        )
 
     @unittest.mock.patch("sysui.pod.lint._lint_ast")
     def test_CreateArgsCallsLint(self, mock_lint_ast):

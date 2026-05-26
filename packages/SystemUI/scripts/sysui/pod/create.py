@@ -135,33 +135,33 @@ def _create(pod_info, modules):
             continue
         match m:
             case "api":
-                create_api(pod_info.name, android_bp)
+                create_api(pod_info, android_bp)
             case "api-manifest":
-                create_api_manifest(pod_info.name, pod_info.path, android_bp)
+                create_api_manifest(pod_info, android_bp)
             case "api-res":
-                create_api_res(pod_info.name, android_bp)
+                create_api_res(pod_info, android_bp)
             case "dagger":
-                create_dagger(pod_info.name, android_bp)
+                create_dagger(pod_info, android_bp)
             case "main":
-                create_main(pod_info.name, android_bp)
+                create_main(pod_info, android_bp)
             case "manifest":
-                create_manifest(pod_info.name, pod_info.path, android_bp)
+                create_manifest(pod_info, android_bp)
             case "preview":
-                create_preview(pod_info.name, android_bp)
+                create_preview(pod_info, android_bp)
             case "preview-manifest":
-                create_preview_manifest(pod_info.name, pod_info.path, android_bp)
+                create_preview_manifest(pod_info, android_bp)
             case "preview-res":
-                create_preview_res(pod_info.name, android_bp)
+                create_preview_res(pod_info, android_bp)
             case "res":
-                create_res(pod_info.name, android_bp)
+                create_res(pod_info, android_bp)
             case "test":
-                create_test(pod_info.name, android_bp)
+                create_test(pod_info, android_bp)
             case "test-fixtures":
-                create_test_fixtures(pod_info.name, android_bp)
+                create_test_fixtures(pod_info, android_bp)
             case "test-manifest":
-                create_test_manifest(pod_info.name, pod_info.path, android_bp)
+                create_test_manifest(pod_info, android_bp)
             case "test-res":
-                create_test_res(pod_info.name, android_bp)
+                create_test_res(pod_info, android_bp)
             case _:
                 print(f"Module type not yet implemented: {m}")
         android_bp.append(parser.BlankLine())
@@ -240,8 +240,11 @@ def create_base(pod_info):
         sys.exit(-1)
     return p
 
-def create_api(name, android_bp):
-    api_module = _get_module(name, "api", android_bp)
+def create_api(pod_info, android_bp):
+    name = pod_info.name
+    directory = pod_info.path
+    _create_src_dir(directory, "api")
+    api_module = _get_module(pod_info.name, "api", android_bp)
 
     if api_module is not None:
         return api_module
@@ -269,13 +272,15 @@ def create_api(name, android_bp):
 
     return api_module
 
-def create_api_manifest(name, directory, android_bp):
+def create_api_manifest(pod_info, android_bp):
+    name = pod_info.name
+    directory = pod_info.path
     if not (manifest_path := directory / "ApiAndroidManifest.xml").is_file():
         _write_manifest(name, manifest_path)
 
     api_module = _get_module(name, "api", android_bp)
     if api_module is None:
-        api_module = create_api(name, android_bp)
+        api_module = create_api(pod_info, android_bp)
 
 
     if not "manifest" in api_module:
@@ -290,16 +295,19 @@ def create_api_manifest(name, directory, android_bp):
     return api_module
 
 
-def create_api_res(name, android_bp):
+def create_api_res(pod_info, android_bp):
     print("api-res not yet implemented. Skipped.", file=sys.stderr)
 
-def create_dagger(name, android_bp):
+def create_dagger(pod_info, android_bp):
+    name = pod_info.name
+    directory = pod_info.path
+    _create_src_dir(directory, "dagger")
     dagger_module = _get_module(name, "dagger", android_bp)
     if dagger_module is not None:
         return dagger_module
 
-    create_api(name, android_bp)
-    create_main(name, android_bp)
+    create_api(pod_info, android_bp)
+    create_main(pod_info, android_bp)
     dagger_module = composer.composeModule(
         "java_library",
         _module_name(name, "dagger"),
@@ -316,7 +324,10 @@ def create_dagger(name, android_bp):
 
     return dagger_module
 
-def create_main(name, android_bp):
+def create_main(pod_info, android_bp):
+    name = pod_info.name
+    directory = pod_info.path
+    _create_src_dir(directory, "main")
     main_module = _get_module(name, "main", android_bp)
     if main_module is not None:
         return main_module
@@ -339,13 +350,15 @@ def create_main(name, android_bp):
 
     return main_module
 
-def create_manifest(name, directory, android_bp):
+def create_manifest(pod_info, android_bp):
+    name = pod_info.name
+    directory = pod_info.path
     if not (manifest_path := directory / "AndroidManifest.xml").is_file():
         _write_manifest(name, manifest_path)
 
     main_module = _get_module(name, "main", android_bp)
     if main_module is None:
-        main_module = create_main(name, android_bp)
+        main_module = create_main(pod_info, android_bp)
 
     if not "manifest" in main_module:
         main_module.module_type = "android_library"
@@ -358,12 +371,15 @@ def create_manifest(name, directory, android_bp):
 
     return main_module
 
-def create_preview(name, android_bp):
+def create_preview(pod_info, android_bp):
+    name = pod_info.name
+    directory = pod_info.path
+    _create_src_dir(directory, "preview")
     preview_module = _get_module(name, "preview", android_bp)
     if preview_module is not None:
         return preview_module
 
-    create_main(name, android_bp)
+    create_main(pod_info, android_bp)
     preview_module = composer.composeModule(
         "java_library",
         _module_name(name, "preview"),
@@ -379,13 +395,15 @@ def create_preview(name, android_bp):
 
     return preview_module
 
-def create_preview_manifest(name, directory, android_bp):
+def create_preview_manifest(pod_info, android_bp):
+    name = pod_info.name
+    directory = pod_info.path
     if not (manifest_path := directory / "PreviewAndroidManifest.xml").is_file():
         _write_manifest(name, manifest_path)
 
     preview_module = _get_module(name, "preview", android_bp)
     if preview_module is None:
-        preview_module = create_preview(name, android_bp)
+        preview_module = create_preview(pod_info, android_bp)
 
     if not "manifest" in preview_module:
         preview_module.module_type = "android_library"
@@ -398,19 +416,22 @@ def create_preview_manifest(name, directory, android_bp):
 
     return preview_module
 
-def create_preview_res(name, android_bp):
+def create_preview_res(pod_info, android_bp):
     print("preview-res not yet implemented. Skipped.", file=sys.stderr)
 
-def create_res(name, android_bp):
+def create_res(pod_info, android_bp):
     print("res not yet implemented. Skipped.", file=sys.stderr)
 
-def create_test(name, android_bp):
+def create_test(pod_info, android_bp):
+    name = pod_info.name
+    directory = pod_info.path
+    _create_src_dir(directory, "test")
     test_module = _get_module(name, "testlib", android_bp)
     if test_module is not None:
         return test_module
 
-    create_api(name, android_bp)
-    create_main(name, android_bp)
+    create_api(pod_info, android_bp)
+    create_main(pod_info, android_bp)
     test_module = composer.composeModule(
         "java_library",
         _module_name(name, "testlib"),
@@ -427,7 +448,10 @@ def create_test(name, android_bp):
 
     return test_module
 
-def create_test_fixtures(name, android_bp):
+def create_test_fixtures(pod_info, android_bp):
+    name = pod_info.name
+    directory = pod_info.path
+    _create_src_dir(directory, "testFixtures")
     fixtures_module = _get_module(name, "fixtureFiles", android_bp)
     if fixtures_module is not None:
         return fixtures_module
@@ -444,13 +468,15 @@ def create_test_fixtures(name, android_bp):
 
     return fixtures_module
 
-def create_test_manifest(name, directory, android_bp):
+def create_test_manifest(pod_info, android_bp):
+    name = pod_info.name
+    directory = pod_info.path
     if not (manifest_path := directory / "TestAndroidManifest.xml").is_file():
         _write_manifest(name, manifest_path)
 
     test_module = _get_module(name, "testlib", android_bp)
     if test_module is None:
-        test_module = create_test(name, android_bp)
+        test_module = create_test(pod_info, android_bp)
 
     if not "manifest" in test_module:
         test_module.module_type = "android_library"
@@ -463,7 +489,7 @@ def create_test_manifest(name, directory, android_bp):
 
     return test_module
 
-def create_test_res(name, android_bp):
+def create_test_res(pod_info, android_bp):
     print("test-res not yet implemented. Skipped.", file=sys.stderr)
 
 @dataclasses.dataclass
@@ -525,4 +551,7 @@ def _write_manifest(package_name, manifest_path):
             package_name=saxutils.quoteattr(package_name)
         )
     )
+
+def _create_src_dir(directory, name):
+    (directory / "src" / name).mkdir(parents=True, exist_ok=True)
 
