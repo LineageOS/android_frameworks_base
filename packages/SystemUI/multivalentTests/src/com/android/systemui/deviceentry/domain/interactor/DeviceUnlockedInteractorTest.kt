@@ -714,6 +714,29 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun deviceEntryRestrictionReason_whenNonStrongBiometricsIdleTimeout_mapsToTheCorrectReason() =
+        testScope.runTest {
+            val deviceEntryRestrictionReason by
+                collectLastValue(underTest.deviceEntryRestrictionReason)
+
+            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(false)
+            kosmos.fakeTrustRepository.setTrustUsuallyManaged(false)
+            kosmos.fakeBiometricSettingsRepository.setIsNonStrongBiometricExplicitlyDisallowed(
+                false
+            )
+            runCurrent()
+
+            assertThat(deviceEntryRestrictionReason).isNull()
+
+            kosmos.fakeBiometricSettingsRepository.setIsNonStrongBiometricExplicitlyDisallowed(true)
+            runCurrent()
+
+            assertThat(deviceEntryRestrictionReason)
+                .isEqualTo(DeviceEntryRestrictionReason.NonStrongBiometricsIdleTimeout)
+        }
+
+    @Test
     fun deviceUnlockStatus_locksWithDelay_afterDreamStarts_withTimeout() =
         testScope.runTest {
             val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
@@ -1078,6 +1101,7 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
 
             // Mock primary auth secure lock device flag cleared
             kosmos.fakeSecureLockDeviceRepository.onSuccessfulPrimaryAuth()
+            kosmos.fakeBiometricSettingsRepository.setIsNonStrongBiometricExplicitlyDisallowed(true)
             kosmos.biometricSettingsRepository.setAuthenticationFlags(
                 AuthenticationFlags(
                     userId = primaryUserId,
@@ -1109,6 +1133,9 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
             )
 
             // Mock secure lock device auth flags cleared, secure lock device disabled
+            kosmos.fakeBiometricSettingsRepository.setIsNonStrongBiometricExplicitlyDisallowed(
+                false
+            )
             kosmos.biometricSettingsRepository.setAuthenticationFlags(
                 AuthenticationFlags(userId = primaryUserId, flag = STRONG_AUTH_NOT_REQUIRED)
             )
@@ -1182,6 +1209,7 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
 
             // Mock primary auth secure lock device flag cleared
             kosmos.fakeSecureLockDeviceRepository.onSuccessfulPrimaryAuth()
+            kosmos.fakeBiometricSettingsRepository.setIsNonStrongBiometricExplicitlyDisallowed(true)
             kosmos.biometricSettingsRepository.setAuthenticationFlags(
                 AuthenticationFlags(
                     userId = primaryUserId,
@@ -1223,6 +1251,9 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
             assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
             assertThat(deviceUnlockStatus?.deviceUnlockSource)
                 .isEqualTo(DeviceUnlockSource.SecureLockDeviceTwoFactorAuth)
+            kosmos.fakeBiometricSettingsRepository.setIsNonStrongBiometricExplicitlyDisallowed(
+                false
+            )
         }
 
     @Test

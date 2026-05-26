@@ -55,4 +55,11 @@ constructor(repository: BiometricSettingsRepository) {
         ) { fpEnabled, faceEnabled ->
             fpEnabled && faceEnabled
         }
+
+    /**
+     * Whether non-strong biometrics are currently disallowed for the current user after idle
+     * timeout.
+     */
+    val isNonStrongBiometricExplicitlyDisallowed: StateFlow<Boolean> =
+        repository.isNonStrongBiometricExplicitlyDisallowed
 }
