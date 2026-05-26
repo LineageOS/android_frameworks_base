@@ -1334,6 +1334,7 @@ constructor(
                     onCaptionVisibilityChangedListener = {
                         relayout(taskInfo, hasGlobalFocus, exclusionRegion)
                     },
+                    initialShowCaption = statusBarHoverResolver(taskInfo.displayId),
                     fullscreenHeaderViewHolderFactory = fullscreenHeaderViewHolderFactory,
                     decorThemeUtilFactory = decorThemeUtilFactory,
                 )

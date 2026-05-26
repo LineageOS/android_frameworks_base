@@ -317,6 +317,28 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     @Test
     @EnableFlags(
         Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER,
+    )
+    fun createCaptionController_fullscreenHeader_initializesWithResolverState() {
+        val task = createFullscreenTask()
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverResolver = { true },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        // Verify the resulting state of the caption controller reflects the resolver
+        // instead of verifying the exact number of times the resolver is invoked.
+        assertTrue((decoration.captionController as FullscreenHeaderController).shouldShowCaption())
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
         Flags.FLAG_ENABLE_SPLITSCREEN_FULLSCREEN_HEADER,
     )
     fun getRelayoutParams_splitScreen_returnsFullscreenHeader_onDesktopFirstDisplay() {
