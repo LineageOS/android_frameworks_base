@@ -23,6 +23,7 @@ import android.app.appfunctions.IAppFunctionExecutor;
 import android.os.IBinder;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 
 /**
  * A container for app function registrations. This class is not thread safe. Do not modify the
@@ -228,5 +229,34 @@ final class DynamicAppFunctionsRegistrationStore {
             }
         }
         return null;
+    }
+
+    /**
+     * Dumps the state of the store.
+     */
+    public void dump(@NonNull IndentingPrintWriter pw) {
+        pw.println("DynamicAppFunctionsRegistrationStore:");
+        pw.increaseIndent();
+        if (mFunctionNameToRegistrationInfo.isEmpty()) {
+            pw.println("No dynamic registrations.");
+        } else {
+            for (int i = 0; i < mFunctionNameToRegistrationInfo.size(); i++) {
+                AppFunctionName name = mFunctionNameToRegistrationInfo.keyAt(i);
+                ArrayMap<RegistrationScopeId, IAppFunctionExecutor> scopes =
+                        mFunctionNameToRegistrationInfo.valueAt(i);
+                pw.println("Function: " + name);
+                pw.increaseIndent();
+                for (int j = 0; j < scopes.size(); j++) {
+                    RegistrationScopeId scopeId = scopes.keyAt(j);
+                    IAppFunctionExecutor executor = scopes.valueAt(j);
+                    pw.println("- Scope: " + scopeId);
+                    pw.increaseIndent();
+                    pw.println("Executor: " + executor);
+                    pw.decreaseIndent();
+                }
+                pw.decreaseIndent();
+            }
+        }
+        pw.decreaseIndent();
     }
 }

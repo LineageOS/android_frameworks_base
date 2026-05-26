@@ -101,6 +101,7 @@ import android.os.UserManager;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 import android.util.SparseArray;
 
@@ -374,14 +375,30 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             return;
         }
 
+        IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "  ");
         final long token = Binder.clearCallingIdentity();
         try {
-            if (android.app.appfunctions.flags.Flags.enableAppFunctionPermissionV2()
-                    && mAllowlistReader != null) {
-                mAllowlistReader.dump(pw);
-                pw.println();
+            ipw.println("Allowlist:");
+            ipw.increaseIndent();
+            if (mAllowlistReader != null) {
+                mAllowlistReader.dump(ipw);
+            } else {
+                ipw.println("AllowlistReader is null.");
             }
-            AppFunctionDumpHelper.dumpAppFunctionsState(mContext, pw, args);
+            ipw.decreaseIndent();
+            ipw.println();
+
+            ipw.println("Metadata:");
+            ipw.increaseIndent();
+            AppFunctionDumpHelper.dumpAppFunctionsState(mContext, ipw, args);
+            ipw.decreaseIndent();
+            ipw.println();
+
+            ipw.println("Dynamic Registrations:");
+            ipw.increaseIndent();
+            mDynamicAppFunctionRegistry.dump(ipw);
+            ipw.decreaseIndent();
+
         } finally {
             Binder.restoreCallingIdentity(token);
         }

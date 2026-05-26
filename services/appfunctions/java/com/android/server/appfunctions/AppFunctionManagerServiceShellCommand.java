@@ -38,6 +38,12 @@ import android.app.appfunctions.ExecuteAppFunctionRequest;
 import android.app.appfunctions.ExecuteAppFunctionResponse;
 import android.app.appfunctions.IAppFunctionManager;
 import android.app.appfunctions.IExecuteAppFunctionCallback;
+import android.app.appfunctions.IGetAppFunctionStatesCallback;
+import android.app.appfunctions.AppFunctionStateList;
+import android.app.appfunctions.AppFunctionState;
+import android.app.appfunctions.AppFunctionActivityId;
+import android.app.appfunctions.AppFunctionName;
+import android.app.appfunctions.AppFunctionStaticMetadataHelper;
 import android.app.appfunctions.IIsAppFunctionEnabledCallback;
 import android.app.appfunctions.ISetAppFunctionEnabledCallback;
 import android.app.appsearch.GenericDocument;
@@ -51,6 +57,7 @@ import android.content.res.XmlResourceParser;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.ICancellationSignal;
+import android.os.ParcelableException;
 import android.os.Process;
 import android.os.ShellCommand;
 import android.os.SystemClock;
@@ -71,7 +78,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.xmlpull.v1.XmlPullParser;
 
 /** Shell command implementation for the {@link AppFunctionManagerService}. */
@@ -103,11 +112,19 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                 "    --package <PACKAGE_NAME> (optional): Package name to list functions for. "
                         + "Defaults to all packages.");
         pw.println();
+        pw.println("  get-app-function-states --package <PACKAGE_NAME> "
+                + "--function <FUNCTION_ID> [--user <USER_ID>]");
+        pw.println("    Gets the runtime state (enabled state, active activity IDs) "
+                + "for the specified app function in JSON.");
+        pw.println("    --package <PACKAGE_NAME>: The target package name.");
+        pw.println("    --function <FUNCTION_ID>: The target function ID.");
+        pw.println("    --user <USER_ID> (optional): The user ID. Defaults to the current user.");
+        pw.println();
         pw.println(
                 "  execute-app-function --package <PACKAGE_NAME> --function <FUNCTION_ID> "
                         + "--parameters <PARAMETERS_JSON> [--user <USER_ID>]"
                         + "[--timeout-duration <SECONDS>] [--brief-yaml] "
-                        + "[--pending-intent-path <PATH>]");
+                        + "[--pending-intent-path <PATH>] [--activity-id <ACTIVITY_ID_KEY>]");
         pw.println(
                 "    Executes an app function for the given package with the provided parameters "
                         + " and returns the result as a JSON string");
@@ -129,6 +146,9 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                 "    --pending-intent-path <PATH> (optional): The key in the response extras to "
                         + "extract and send a PendingIntent from. Can be nested using '.' as "
                         + "separator.");
+        pw.println(
+                "    --activity-id <ACTIVITY_ID_KEY> (optional): The activity ID key "
+                        + "(e.g. a1b2c3d4) retrieved from get-app-function-states.");
         pw.println();
         pw.println(
                 "  set-enabled --package <PACKAGE_NAME> --function <FUNCTION_ID> "
@@ -228,6 +248,11 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
             switch (cmd) {
                 case "list-app-functions":
                     return runListAppFunctions();
+                case "get-app-function-states":
+                    if (!android.app.appfunctions.flags.Flags.enableDynamicAppFunctions()) {
+                        return -1;
+                    }
+                    return runGetAppFunctionStates();
                 case "execute-app-function":
                     return runExecuteAppFunction();
                 case "set-enabled":
@@ -361,10 +386,11 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
         while ((opt = getNextOption()) != null) {
             switch (opt) {
                 case "--user":
+                    String userArg = getNextArgRequired();
                     try {
-                        userId = UserHandle.parseUserArg(getNextArgRequired());
+                        userId = UserHandle.parseUserArg(userArg);
                     } catch (NumberFormatException e) {
-                        pw.println("Invalid user ID: " + getNextArg() + ". Using current user.");
+                        pw.println("Invalid user ID: " + userArg + ". Using current user.");
                     }
                     break;
                 case "--package":
@@ -419,10 +445,11 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     enabledState = determineEnabledState(getNextArgRequired());
                     break;
                 case "--user":
+                    String userArg = getNextArgRequired();
                     try {
-                        userId = UserHandle.parseUserArg(getNextArgRequired());
+                        userId = UserHandle.parseUserArg(userArg);
                     } catch (NumberFormatException e) {
-                        pw.println("Invalid user ID: " + getNextArg() + ". Using current user.");
+                        pw.println("Invalid user ID: " + userArg + ". Using current user.");
                     }
                     break;
                 default:
@@ -507,10 +534,11 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     functionId = getNextArgRequired();
                     break;
                 case "--user":
+                    String userArg = getNextArgRequired();
                     try {
-                        userId = UserHandle.parseUserArg(getNextArgRequired());
+                        userId = UserHandle.parseUserArg(userArg);
                     } catch (NumberFormatException e) {
-                        pw.println("Invalid user ID: " + getNextArg() + ". Using current user.");
+                        pw.println("Invalid user ID: " + userArg + ". Using current user.");
                     }
                     break;
                 default:
@@ -565,6 +593,7 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
         long timeoutDurationSeconds = DEFAULT_EXECUTE_TIMEOUT_SECONDS;
         boolean briefYaml = false;
         String pendingIntentPath = null;
+        String activityIdKey = null;
         String opt;
 
         while ((opt = getNextOption()) != null) {
@@ -579,19 +608,21 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     parametersJson = getNextArgRequired();
                     break;
                 case "--user":
+                    String userArg = getNextArgRequired();
                     try {
-                        userId = UserHandle.parseUserArg(getNextArgRequired());
+                        userId = UserHandle.parseUserArg(userArg);
                     } catch (NumberFormatException e) {
-                        pw.println("Invalid user ID: " + getNextArg() + ". Using current user.");
+                        pw.println("Invalid user ID: " + userArg + ". Using current user.");
                     }
                     break;
                 case "--timeout-duration":
+                    String timeoutArg = getNextArgRequired();
                     try {
-                        timeoutDurationSeconds = Long.parseLong(getNextArgRequired());
+                        timeoutDurationSeconds = Long.parseLong(timeoutArg);
                     } catch (NumberFormatException e) {
                         pw.println(
                                 "Invalid timeout duration: "
-                                        + getNextArg()
+                                        + timeoutArg
                                         + ". Using default of "
                                         + DEFAULT_EXECUTE_TIMEOUT_SECONDS
                                         + "s.");
@@ -602,6 +633,9 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     break;
                 case "--pending-intent-path":
                     pendingIntentPath = getNextArgRequired();
+                    break;
+                case "--activity-id":
+                    activityIdKey = getNextArgRequired();
                     break;
                 default:
                     pw.println("Unknown option: " + opt);
@@ -624,11 +658,30 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
 
         GenericDocument parameters = convertJsonToGenericDocument(parametersJson);
 
+        AppFunctionActivityId activityId = null;
+        if (activityIdKey != null) {
+            try {
+                activityId = resolveActivityId(packageName, functionId, userId, activityIdKey);
+                if (activityId == null) {
+                    pw.println("Error: Activity ID is gone or invalid: " + activityIdKey);
+                    return -1;
+                }
+            } catch (Exception e) {
+                pw.println("Error resolving activity ID: " + e.getMessage());
+                return -1;
+            }
+        }
+
+        ExecuteAppFunctionRequest.Builder requestBuilder =
+                new ExecuteAppFunctionRequest.Builder(packageName, functionId)
+                        .setParameters(parameters);
+        if (activityId != null) {
+            requestBuilder.setActivityId(activityId);
+        }
+
         ExecuteAppFunctionAidlRequest request =
                 new ExecuteAppFunctionAidlRequest(
-                        new ExecuteAppFunctionRequest.Builder(packageName, functionId)
-                                .setParameters(parameters)
-                                .build(),
+                        requestBuilder.build(),
                         UserHandle.of(userId),
                         getCallingPackage(),
                         SystemClock.elapsedRealtime(),
@@ -935,6 +988,162 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
     private int resetTestPageSize() {
         ServiceConfig.sTestPageSize.set(0);
         return 0;
+    }
+
+    @Nullable
+    private AppFunctionActivityId resolveActivityId(
+            @NonNull String packageName,
+            @NonNull String functionId,
+            int userId,
+            @NonNull String activityIdTarget) throws Exception {
+        List<AppFunctionName> targets = List.of(new AppFunctionName(packageName, functionId));
+        CountDownLatch latch = new CountDownLatch(1);
+        final AtomicReference<AppFunctionStateList> resultRef =
+                new AtomicReference<>(null);
+        final AtomicReference<Exception> errorRef =
+                new AtomicReference<>(null);
+
+        IGetAppFunctionStatesCallback callback =
+                new IGetAppFunctionStatesCallback.Stub() {
+                    @RequiresNoPermission
+                    @Override
+                    public void onSuccess(AppFunctionStateList states) {
+                        resultRef.set(states);
+                        latch.countDown();
+                    }
+
+                    @RequiresNoPermission
+                    @Override
+                    public void onError(ParcelableException exception) {
+                        errorRef.set(exception);
+                        latch.countDown();
+                    }
+                };
+
+        mService.getAppFunctionStates(targets, getCallingPackage(), userId, callback);
+        if (!latch.await(5, TimeUnit.SECONDS)) {
+            throw new TimeoutException(
+                    "Timed out waiting to retrieve app function states.");
+        }
+        if (errorRef.get() != null) {
+            throw errorRef.get();
+        }
+
+        AppFunctionStateList states = resultRef.get();
+        if (states == null || states.getList().isEmpty()) {
+            return null;
+        }
+
+        AppFunctionState state = states.getList().get(0);
+        var activityIds = state.getActivityIds();
+        if (activityIds == null) {
+            return null;
+        }
+
+        for (AppFunctionActivityId activityId : activityIds) {
+            String key = Integer.toHexString(activityId.hashCode());
+            if (key.equalsIgnoreCase(activityIdTarget)) {
+                return activityId;
+            }
+        }
+        return null;
+    }
+
+    private int runGetAppFunctionStates() throws Exception {
+        final PrintWriter pw = getOutPrintWriter();
+        String packageName = null;
+        String functionId = null;
+        int userId = ActivityManager.getCurrentUser();
+        String opt;
+
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "--package":
+                    packageName = getNextArgRequired();
+                    break;
+                case "--function":
+                    functionId = getNextArgRequired();
+                    break;
+                case "--user":
+                    String userArg = getNextArgRequired();
+                    try {
+                        userId = UserHandle.parseUserArg(userArg);
+                    } catch (NumberFormatException e) {
+                        pw.println("Invalid user ID: " + userArg + ". Using current user.");
+                    }
+                    break;
+                default:
+                    pw.println("Unknown option: " + opt);
+                    return -1;
+            }
+        }
+
+        if (packageName == null) {
+            pw.println("Error: --package must be specified.");
+            return -1;
+        }
+        if (functionId == null) {
+            pw.println("Error: --function must be specified.");
+            return -1;
+        }
+
+        List<AppFunctionName> targets = List.of(new AppFunctionName(packageName, functionId));
+
+        CountDownLatch countDownLatch = new CountDownLatch(1);
+        final AtomicInteger resultCode = new AtomicInteger(0);
+        IGetAppFunctionStatesCallback callback =
+                new IGetAppFunctionStatesCallback.Stub() {
+                    @RequiresNoPermission
+                    @Override
+                    public void onSuccess(AppFunctionStateList statesList) {
+                        try {
+                            List<AppFunctionState> list = statesList.getList();
+                            JSONArray jsonArray = new JSONArray();
+                            for (AppFunctionState state : list) {
+                                JSONObject jsonState = new JSONObject();
+                                jsonState.put("functionName",
+                                        state.getFunctionName().getQualifiedId());
+                                jsonState.put("isEnabled", state.isEnabled());
+
+                                JSONArray jsonActivityIds = new JSONArray();
+                                var activityIds = state.getActivityIds();
+                                if (activityIds != null) {
+                                    for (AppFunctionActivityId activityId : activityIds) {
+                                        String key = Integer.toHexString(activityId.hashCode());
+                                        jsonActivityIds.put(key);
+                                    }
+                                }
+                                jsonState.put("activityIds", jsonActivityIds);
+                                jsonArray.put(jsonState);
+                            }
+                            pw.println(jsonArray.toString(/* indentSpaces= */ 2));
+                        } catch (JSONException e) {
+                            pw.println("Failed to build response JSON: " + e.getMessage());
+                            resultCode.set(-1);
+                        } finally {
+                            countDownLatch.countDown();
+                        }
+                    }
+
+                    @RequiresNoPermission
+                    @Override
+                    public void onError(ParcelableException exception) {
+                        pw.println("Error getting app function states: " + exception.getMessage());
+                        resultCode.set(-1);
+                        countDownLatch.countDown();
+                    }
+                };
+
+        mService.getAppFunctionStates(targets, getCallingPackage(), userId, callback);
+
+        boolean completed = countDownLatch.await(10, TimeUnit.SECONDS);
+        if (!completed) {
+            pw.println("Timed out waiting for app function states.");
+            resultCode.set(-1);
+        }
+        pw.flush();
+
+        return resultCode.get();
     }
 
     private static String getCallingPackage() {
