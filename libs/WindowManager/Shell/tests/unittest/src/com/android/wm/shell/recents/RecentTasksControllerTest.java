@@ -1298,4 +1298,36 @@ public class RecentTasksControllerTest extends ShellTestCase {
         verify(repoUser11).addActiveTaskListener(mRecentTasksControllerReal);
         verify(repoUser11).addDeskChangeListener(eq(mRecentTasksControllerReal), any());
     }
+
+    @Test
+    @DisableFlags(Flags.FLAG_TRAMPOLINE_LAUNCH_TASK_CLEANUP)
+    public void onRecentTaskRemovedForAddTask_taskVisible_removesTask() {
+        when(mDesktopRepository.isVisibleTask(/* taskId= */ 1)).thenReturn(true);
+        mRecentTasksControllerReal.onRecentTaskRemovedForAddTask(/* taskId= */ 1);
+        verify(mDesktopRepository).removeTask(/* taskId= */ 1);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_TRAMPOLINE_LAUNCH_TASK_CLEANUP)
+    public void onRecentTaskRemovedForAddTask_taskInvisible_removesTask() {
+        when(mDesktopRepository.isVisibleTask(/* taskId= */ 1)).thenReturn(false);
+        mRecentTasksControllerReal.onRecentTaskRemovedForAddTask(/* taskId= */ 1);
+        verify(mDesktopRepository).removeTask(/* taskId= */ 1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TRAMPOLINE_LAUNCH_TASK_CLEANUP)
+    public void onRecentTaskRemovedForAddTask_cleanupFlagEnabled_taskVisible_doesNotRemoveTask() {
+        when(mDesktopRepository.isVisibleTask(/* taskId= */ 1)).thenReturn(true);
+        mRecentTasksControllerReal.onRecentTaskRemovedForAddTask(/* taskId= */ 1);
+        verify(mDesktopRepository, never()).removeTask(/* taskId= */ 1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TRAMPOLINE_LAUNCH_TASK_CLEANUP)
+    public void onRecentTaskRemovedForAddTask_cleanupFlagEnabled_taskInvisible_removesTask() {
+        when(mDesktopRepository.isVisibleTask(/* taskId= */ 1)).thenReturn(false);
+        mRecentTasksControllerReal.onRecentTaskRemovedForAddTask(/* taskId= */ 1);
+        verify(mDesktopRepository).removeTask(/* taskId= */ 1);
+    }
 }

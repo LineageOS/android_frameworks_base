@@ -21,6 +21,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.content.pm.PackageManager.FEATURE_PC;
 import static android.view.Display.INVALID_DISPLAY;
 
+import static com.android.window.flags.Flags.trampolineLaunchTaskCleanup;
 import static com.android.wm.shell.Flags.enableShellTopTaskTracking;
 import static com.android.wm.shell.desktopmode.DesktopWallpaperActivity.isWallpaperTask;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_RECENT_TASKS;
@@ -354,7 +355,16 @@ public class RecentTasksController implements TaskStackListenerCallback,
     @Override
     public void onRecentTaskRemovedForAddTask(int taskId) {
         mDesktopUserRepositories.ifPresent(
-                desktopUserRepositories -> desktopUserRepositories.getCurrent().removeTask(taskId));
+                desktopUserRepositories -> {
+                    DesktopRepository desktopRepo = desktopUserRepositories.getCurrent();
+                    // Don't remove visible tasks as those need to be removed through the
+                    // transitions framework.
+                    if (!trampolineLaunchTaskCleanup() || !desktopRepo.isVisibleTask(taskId)) {
+                        ProtoLog.v(WM_SHELL_RECENT_TASKS,
+                                "onRecentTaskRemovedForAddTask; removing task=%d", taskId);
+                        desktopRepo.removeTask(taskId);
+                    }
+                });
     }
 
     public void onTaskAdded(RunningTaskInfo taskInfo) {
