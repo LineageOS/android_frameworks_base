@@ -1268,6 +1268,7 @@ class PeripheralCustomizationControllerTest {
     @Test
     fun testAddPeripheralCustomization_button() {
         `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+        `when`(mInputDevice1.supportedButtons).thenReturn(MotionEvent.BUTTON_TERTIARY)
         val trigger =
             ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY)
         val aidlSystemAction =
@@ -1313,6 +1314,7 @@ class PeripheralCustomizationControllerTest {
     @Test
     fun testGetPeripheralCustomization_button() {
         `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+        `when`(mInputDevice1.supportedButtons).thenReturn(MotionEvent.BUTTON_FORWARD)
         val trigger =
             ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD)
         val aidlSystemAction =
@@ -1347,6 +1349,8 @@ class PeripheralCustomizationControllerTest {
     @Test
     fun testGetAllPeripheralCustomizations_returnsMultipleButtons() {
         `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+        `when`(mInputDevice1.supportedButtons)
+            .thenReturn(MotionEvent.BUTTON_TERTIARY or MotionEvent.BUTTON_FORWARD)
         val triggerTertiary =
             ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY)
         val triggerForward =
@@ -1394,6 +1398,7 @@ class PeripheralCustomizationControllerTest {
     @Test
     fun testRemovePeripheralCustomization_button() {
         `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+        `when`(mInputDevice1.supportedButtons).thenReturn(MotionEvent.BUTTON_TERTIARY)
         val trigger =
             ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY)
         val aidlSystemAction =
@@ -1443,6 +1448,8 @@ class PeripheralCustomizationControllerTest {
     @Test
     fun testRemoveAllPeripheralCustomizations_clearsAllButtons() {
         `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+        `when`(mInputDevice1.supportedButtons)
+            .thenReturn(MotionEvent.BUTTON_TERTIARY or MotionEvent.BUTTON_FORWARD)
         val triggerTertiary =
             ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY)
         val triggerForward =
