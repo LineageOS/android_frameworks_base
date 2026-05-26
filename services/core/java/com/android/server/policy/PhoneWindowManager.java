@@ -1065,6 +1065,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
         mWindowManagerFuncs.onPowerKeyDown(interactive);
 
+        if (interactive) {
+            mPowerManager.userActivity(
+                    event.getEventTime(), PowerManager.USER_ACTIVITY_EVENT_BUTTON, 0);
+        }
+
         // Stop ringing or end call if configured to do so when power is pressed.
         TelecomManager telecomManager = getTelecommService();
         boolean hungUp = false;

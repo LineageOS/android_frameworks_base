@@ -719,7 +719,17 @@ class TestPhoneWindowManager {
         mTestLooper.dispatchAll();
         verify(mPhoneWindowManager).showGlobalActions();
         verify(mGlobalActions).showDialog(anyBoolean(), anyBoolean());
-        verify(mPowerManager).userActivity(anyLong(), anyBoolean());
+        verify(mPowerManager, atLeast(1)).userActivity(anyLong(), anyBoolean());
+    }
+
+    void assertUserActivityPoked() {
+        mTestLooper.dispatchAll();
+        verify(mPowerManager, atLeast(1)).userActivity(anyLong(), anyInt(), anyInt());
+    }
+
+    void assertUserActivityNotPoked() {
+        mTestLooper.dispatchAll();
+        verify(mPowerManager, never()).userActivity(anyLong(), anyInt(), anyInt());
     }
 
     void assertShowGlobalActionsNotCalled() {
