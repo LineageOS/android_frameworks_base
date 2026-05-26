@@ -4810,8 +4810,8 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 return;
             }
             if (mTransition.mState >= STATE_PLAYING) {
-                Slog.w(TAG, "#%d: Condition met too late, already in state=" + mTransition.mState
-                        + ": " + condition);
+                Slog.w(TAG, "#" + mTransition.mSyncId + ": Condition met too late, already "
+                        + "in state=" + mTransition.mState + ": " + condition);
                 return;
             }
             if (!mConditions.remove(condition)) {
@@ -5127,7 +5127,11 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             SurfaceControl snapshotSurface = wc.makeAnimationLeash()
                     .setName(name)
                     .setOpaque(wc.fillsParent())
-                    .setParent(wc.getSurfaceControl())
+                    // The snapshot to be in the same leash that the transition uses. Transition
+                    // .getLeashSurface() returns the correct leash that excludes those rather
+                    // than using wc.getSurfaceControl() which excludes overlays. For display-level
+                    // containers, this returns the windowingLayer.
+                    .setParent(Transition.getLeashSurface(wc, null /* t */))
                     .setSecure(screenshotBuffer.containsSecureLayers())
                     .setCallsite("Transition.ScreenshotSync")
                     .setBLASTLayer()
