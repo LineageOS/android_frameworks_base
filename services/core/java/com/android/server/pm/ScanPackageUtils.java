@@ -76,6 +76,7 @@ import android.util.Log;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.apk.ApkSignatureVerifier;
+import android.util.apk.InitAppScanMetrics;
 import android.util.jar.StrictJarFile;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -1030,6 +1031,15 @@ final class ScanPackageUtils {
             boolean skipVerify, java.util.function.Supplier<File> fsvMetaSupplier,
             boolean isPreNMR1Upgrade)
             throws PackageManagerException {
+        collectCertificatesLI(ps, parsedPackage, settingsVersionForPackage, forceCollect,
+                skipVerify, fsvMetaSupplier, isPreNMR1Upgrade, null /* metrics */);
+    }
+
+    public static void collectCertificatesLI(PackageSetting ps, ParsedPackage parsedPackage,
+            Settings.VersionInfo settingsVersionForPackage, boolean forceCollect,
+            boolean skipVerify, java.util.function.Supplier<File> fsvMetaSupplier,
+            boolean isPreNMR1Upgrade, InitAppScanMetrics metrics)
+            throws PackageManagerException {
         // When upgrading from pre-N MR1, verify the package time stamp using the package
         // directory and not the APK file.
         final long lastModifiedTime = isPreNMR1Upgrade
@@ -1063,7 +1073,7 @@ final class ScanPackageUtils {
             Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "collectCertificates");
             final ParseTypeImpl input = ParseTypeImpl.forDefaultParsing();
             final ParseResult<SigningDetails> result = ParsingPackageUtils.getSigningDetails(
-                    input, parsedPackage, skipVerify, fsvMetaSupplier);
+                    input, parsedPackage, skipVerify, fsvMetaSupplier, metrics);
             if (result.isError()) {
                 throw new PackageManagerException(
                         result.getErrorCode(), result.getErrorMessage(), result.getException());

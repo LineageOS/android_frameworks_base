@@ -85,7 +85,8 @@ public class ApkSignatureVerifier {
      */
     public static ParseResult<SigningDetails> verify(ParseInput input, String apkPath,
             @SignatureSchemeVersion int minSignatureSchemeVersion) {
-        return verify(input, apkPath, minSignatureSchemeVersion, null /* fsvMetaSupplier */);
+        return verify(input, apkPath, minSignatureSchemeVersion, null /* fsvMetaSupplier */,
+                null /* metrics */);
     }
 
     /**
@@ -95,8 +96,20 @@ public class ApkSignatureVerifier {
     public static ParseResult<SigningDetails> verify(ParseInput input, String apkPath,
             @SignatureSchemeVersion int minSignatureSchemeVersion,
             Supplier<File> fsvMetaSupplier) {
+        return verify(input, apkPath, minSignatureSchemeVersion, fsvMetaSupplier,
+                null /* metrics */);
+    }
+
+    /**
+     * Verifies the provided APK and returns the certificates associated with each signer.
+     * Overload that accepts fsv_meta supplier and metrics to enable fs-verity
+     * fast-track and telemetry.
+     */
+    public static ParseResult<SigningDetails> verify(ParseInput input, String apkPath,
+            @SignatureSchemeVersion int minSignatureSchemeVersion,
+            Supplier<File> fsvMetaSupplier, InitAppScanMetrics metrics) {
         return verifySignatures(input, apkPath, minSignatureSchemeVersion, true /* verifyFull */,
-                fsvMetaSupplier);
+                fsvMetaSupplier, metrics);
     }
 
     /**
@@ -107,7 +120,7 @@ public class ApkSignatureVerifier {
     public static ParseResult<SigningDetails> unsafeGetCertsWithoutVerification(
             ParseInput input, String apkPath, int minSignatureSchemeVersion) {
         return verifySignatures(input, apkPath, minSignatureSchemeVersion, false /* verifyFull */,
-                null /* fsvMetaSupplier */);
+                null /* fsvMetaSupplier */, null /* metrics */);
     }
 
     /**
@@ -117,10 +130,10 @@ public class ApkSignatureVerifier {
      */
     private static ParseResult<SigningDetails> verifySignatures(ParseInput input, String apkPath,
             @SignatureSchemeVersion int minSignatureSchemeVersion, boolean verifyFull,
-            Supplier<File> fsvMetaSupplier) {
+            Supplier<File> fsvMetaSupplier, InitAppScanMetrics metrics) {
         final ParseResult<SigningDetailsWithDigests> result =
                 verifySignaturesInternal(input, apkPath, minSignatureSchemeVersion, verifyFull,
-                        fsvMetaSupplier);
+                        fsvMetaSupplier, metrics);
         if (result.isError()) {
             return input.error(result);
         }
@@ -184,7 +197,7 @@ public class ApkSignatureVerifier {
             String apkPath, @SignatureSchemeVersion int minSignatureSchemeVersion,
             boolean verifyFull) {
         return verifySignaturesInternal(input, apkPath, minSignatureSchemeVersion, verifyFull,
-                null);
+                null, null);
     }
 
     /**
@@ -197,7 +210,7 @@ public class ApkSignatureVerifier {
      */
     public static ParseResult<SigningDetailsWithDigests> verifySignaturesInternal(ParseInput input,
             String apkPath, @SignatureSchemeVersion int minSignatureSchemeVersion,
-            boolean verifyFull, Supplier<File> fsvMetaSupplier) {
+            boolean verifyFull, Supplier<File> fsvMetaSupplier, InitAppScanMetrics metrics) {
 
         if (minSignatureSchemeVersion > SignatureSchemeVersion.SIGNING_BLOCK_V4) {
             // V4 and before are older than the requested minimum signing version
@@ -208,7 +221,8 @@ public class ApkSignatureVerifier {
 
         // first try v4
         try {
-            return verifyV4Signature(input, apkPath, minSignatureSchemeVersion, verifyFull);
+            return verifyV4Signature(input, apkPath, minSignatureSchemeVersion, verifyFull,
+                    metrics);
         } catch (SignatureNotFoundException e) {
             // not signed with v4, try older if allowed
             if (minSignatureSchemeVersion >= SignatureSchemeVersion.SIGNING_BLOCK_V4) {
@@ -223,6 +237,10 @@ public class ApkSignatureVerifier {
                     Slog.w(LOG_TAG,
                             "Aborting fast-track for APK " + apkPath
                                     + ": could not locate fsv_meta");
+                    if (metrics != null) {
+                        metrics.setFastTrackStatus(
+                                InitAppScanMetrics.FAST_TRACK_STATUS_FAILURE_MISSING_SIDECAR);
+                    }
                     break fastTrackCheck;
                 }
                 byte[] dataDigest = VerityUtils.getFsverityDigest(apkPath);
@@ -230,6 +248,10 @@ public class ApkSignatureVerifier {
                     Slog.w(LOG_TAG,
                             "Aborting fast-track for APK " + apkPath
                                     + ": Failed to get fs-verity digest");
+                    if (metrics != null) {
+                        metrics.setFastTrackStatus(
+                                InitAppScanMetrics.FAST_TRACK_STATUS_FAILURE_READ_ERROR);
+                    }
                     break fastTrackCheck;
                 }
                 byte[] expectedHash = VerityUtils
@@ -238,6 +260,10 @@ public class ApkSignatureVerifier {
                     Slog.w(LOG_TAG,
                             "Aborting fast-track for APK " + apkPath
                                     + ": fs-verity digest mismathch");
+                    if (metrics != null) {
+                        metrics.setFastTrackStatus(
+                                InitAppScanMetrics.FAST_TRACK_STATUS_FAILURE_DIGEST_MISMATCH);
+                    }
                     break fastTrackCheck;
                 }
 
@@ -246,6 +272,10 @@ public class ApkSignatureVerifier {
                                     + fsvMetaFile.getAbsolutePath());
                 // APK is identical to the system image APK, skip full verification
                 verifyFull = false;
+                if (metrics != null) {
+                    metrics.setFastTrackStatus(
+                            InitAppScanMetrics.FAST_TRACK_STATUS_SUCCESS);
+                }
             }
         }
 
@@ -256,15 +286,16 @@ public class ApkSignatureVerifier {
                             + " or newer for package " + apkPath);
         }
 
-        return verifyV3AndBelowSignatures(input, apkPath, minSignatureSchemeVersion, verifyFull);
+        return verifyV3AndBelowSignatures(input, apkPath, minSignatureSchemeVersion, verifyFull,
+                metrics);
     }
 
     private static ParseResult<SigningDetailsWithDigests> verifyV3AndBelowSignatures(
             ParseInput input, String apkPath, @SignatureSchemeVersion int minSignatureSchemeVersion,
-            boolean verifyFull) {
+            boolean verifyFull, InitAppScanMetrics metrics) {
         // try v3
         try {
-            return verifyV3Signature(input, apkPath, verifyFull);
+            return verifyV3Signature(input, apkPath, verifyFull, metrics);
         } catch (SignatureNotFoundException e) {
             // not signed with v3, try older if allowed
             if (minSignatureSchemeVersion >= SignatureSchemeVersion.SIGNING_BLOCK_V3) {
@@ -283,7 +314,7 @@ public class ApkSignatureVerifier {
 
         // try v2
         try {
-            return verifyV2Signature(input, apkPath, verifyFull);
+            return verifyV2Signature(input, apkPath, verifyFull, metrics);
         } catch (SignatureNotFoundException e) {
             // not signed with v2, try older if allowed
             if (minSignatureSchemeVersion >= SignatureSchemeVersion.SIGNING_BLOCK_V2) {
@@ -301,7 +332,7 @@ public class ApkSignatureVerifier {
         }
 
         // v2 didn't work, try jarsigner
-        return verifyV1Signature(input, apkPath, verifyFull);
+        return verifyV1Signature(input, apkPath, verifyFull, metrics);
     }
 
     /**
@@ -313,9 +344,13 @@ public class ApkSignatureVerifier {
      */
     private static ParseResult<SigningDetailsWithDigests> verifyV4Signature(ParseInput input,
             String apkPath, @SignatureSchemeVersion int minSignatureSchemeVersion,
-            boolean verifyFull) throws SignatureNotFoundException {
+            boolean verifyFull, InitAppScanMetrics metrics)
+            throws SignatureNotFoundException {
         Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, verifyFull ? "verifyV4" : "certsOnlyV4");
         try {
+            if (metrics != null) {
+                metrics.setSignatureSchemeVersion(SignatureSchemeVersion.SIGNING_BLOCK_V4);
+            }
             final Pair<V4Signature.HashingInfo, V4Signature.SigningInfos> v4Pair =
                     ApkSignatureSchemeV4Verifier.extractSignature(apkPath);
             final V4Signature.HashingInfo hashingInfo = v4Pair.first;
@@ -418,9 +453,13 @@ public class ApkSignatureVerifier {
      * @throws SignatureNotFoundException if there are no V3 signatures in the APK
      */
     private static ParseResult<SigningDetailsWithDigests> verifyV3Signature(ParseInput input,
-            String apkPath, boolean verifyFull) throws SignatureNotFoundException {
+            String apkPath, boolean verifyFull, InitAppScanMetrics metrics)
+            throws SignatureNotFoundException {
         Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, verifyFull ? "verifyV3" : "certsOnlyV3");
         try {
+            if (metrics != null) {
+                metrics.setSignatureSchemeVersion(SignatureSchemeVersion.SIGNING_BLOCK_V3);
+            }
             ApkSignatureSchemeV3Verifier.VerifiedSigner vSigner =
                     verifyFull ? ApkSignatureSchemeV3Verifier.verify(apkPath)
                             : ApkSignatureSchemeV3Verifier.unsafeGetCertsWithoutVerification(
@@ -462,9 +501,13 @@ public class ApkSignatureVerifier {
      * @throws SignatureNotFoundException if there are no V2 signatures in the APK
      */
     private static ParseResult<SigningDetailsWithDigests> verifyV2Signature(ParseInput input,
-            String apkPath, boolean verifyFull) throws SignatureNotFoundException {
+            String apkPath, boolean verifyFull, InitAppScanMetrics metrics)
+            throws SignatureNotFoundException {
         Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, verifyFull ? "verifyV2" : "certsOnlyV2");
         try {
+            if (metrics != null) {
+                metrics.setSignatureSchemeVersion(SignatureSchemeVersion.SIGNING_BLOCK_V2);
+            }
             ApkSignatureSchemeV2Verifier.VerifiedSigner vSigner =
                     ApkSignatureSchemeV2Verifier.verify(apkPath, verifyFull);
             Certificate[][] signerCerts = vSigner.certs;
@@ -489,10 +532,13 @@ public class ApkSignatureVerifier {
      * @param verifyFull whether to verify all contents of this APK or just collect certificates.
      */
     private static ParseResult<SigningDetailsWithDigests> verifyV1Signature(ParseInput input,
-            String apkPath, boolean verifyFull) {
+            String apkPath, boolean verifyFull, InitAppScanMetrics metrics) {
         StrictJarFile jarFile = null;
 
         try {
+            if (metrics != null) {
+                metrics.setSignatureSchemeVersion(SignatureSchemeVersion.JAR);
+            }
             final Certificate[][] lastCerts;
             final Signature[] lastSigs;
 
