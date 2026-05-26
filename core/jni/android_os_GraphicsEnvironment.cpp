@@ -16,6 +16,7 @@
 
 #define LOG_TAG "GraphicsEnvironment"
 
+#include <EGL/egl.h>
 #include <graphicsenv/GraphicsEnv.h>
 #include <nativehelper/ScopedUtfChars.h>
 #include <nativeloader/native_loader.h>
@@ -106,6 +107,10 @@ void hintActivityLaunch_native(JNIEnv* env, jobject clazz) {
     android::GraphicsEnv::getInstance().hintActivityLaunch();
 }
 
+void earlyInitEgl_native(JNIEnv* env, jobject clazz) {
+    eglGetDisplay(EGL_DEFAULT_DISPLAY);
+}
+
 void nativeToggleAngleAsSystemDriver_native(JNIEnv* env, jobject clazz, jboolean enabled) {
     android::GraphicsEnv::getInstance().nativeToggleAngleAsSystemDriver(enabled);
 }
@@ -137,6 +142,7 @@ const JNINativeMethod g_methods[] = {
         {"setDebugLayersGLES", "(Ljava/lang/String;)V",
          reinterpret_cast<void*>(setDebugLayersGLES_native)},
         {"hintActivityLaunch", "()V", reinterpret_cast<void*>(hintActivityLaunch_native)},
+        {"nativeEarlyInitEgl", "()V", reinterpret_cast<void*>(earlyInitEgl_native)},
         {"nativeToggleAngleAsSystemDriver", "(Z)V",
          reinterpret_cast<void*>(nativeToggleAngleAsSystemDriver_native)},
         {"nativeGetPersistGraphicsEgl", "()Ljava/lang/String;",
