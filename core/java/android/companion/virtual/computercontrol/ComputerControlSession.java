@@ -1266,13 +1266,12 @@ public final class ComputerControlSession implements AutoCloseable {
             if (mOneShotPendingScreenshotCallback != callback) {
                 return;
             }
+            // Always discard any image that arrived if the server reports a failure
             final var pendingImage = callback.pendingImage.getAndSet(null);
             if (pendingImage != null) {
-                // There is a pending image that is waiting for the request success result.
-                // Use that image and ignore the error.
-                fireScreenshotCallback(it -> it.onResult(pendingImage));
-                return;
+                pendingImage.close();
             }
+
             Log.d(TAG, "onScreenshotError: code=" + error + ": " + message);
             fireScreenshotCallback(it -> it.onError(new ScreenshotException(error)));
         }

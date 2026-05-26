@@ -876,7 +876,7 @@ public class ComputerControlSessionTest {
     }
 
     @Test
-    public void requestScreenshot_failedRemoteRequestRacesImageAvailable_succeeds()
+    public void requestScreenshot_failedRemoteRequestRacesImageAvailable_fails()
             throws RemoteException {
         mLifecycle.onActive();
         // Set up a situation where the remote request will fail and return false, but the
@@ -895,7 +895,7 @@ public class ComputerControlSessionTest {
 
         verify(mMockSession).requestScreenshot(any());
         verify(mMockSession, never()).notifyScreenshotResult();
-        verify(callback).onResult(notNull());
+        verify(callback).onError(withCode(ScreenshotException.ERROR_INTERNAL));
     }
 
     @Test
