@@ -3127,7 +3127,6 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
     @Override
     public ParcelFileDescriptor getCroppedDefaultWallpaper(String callingPackage, int which,
             int displayId) {
-        checkPermission(android.Manifest.permission.READ_WALLPAPER_INTERNAL);
         if (callingPackage == null) {
             return null;
         }
