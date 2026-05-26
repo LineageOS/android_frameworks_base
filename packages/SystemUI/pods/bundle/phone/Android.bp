@@ -14,6 +14,32 @@
 // limitations under the License.
 //
 
+phone_dagger_modules = [
+    // go/keep-sorted start
+    "com.android.systemui.agenticon.ui_dagger",
+    "com.android.systemui.agenticon_dagger",
+    "com.android.systemui.brightness_dagger",
+    "com.android.systemui.dump_dagger",
+    "com.android.systemui.graphics_dagger",
+    "com.android.systemui.headline.ui_dagger",
+    "com.android.systemui.notifications.content.icon_dagger",
+    "com.android.systemui.notifications.content.ui_dagger",
+    "com.android.systemui.notifications.data_dagger",
+    "com.android.systemui.notifications.intelligence.rules.ui_dagger",
+    "com.android.systemui.notifications.intelligence.rules_dagger",
+    "com.android.systemui.notifications.stack.emptyshade.ui_dagger",
+    "com.android.systemui.notifications.visualalerts.briefs.domain_dagger",
+    "com.android.systemui.qs.panels.data_dagger",
+    "com.android.systemui.qs.panels.ui_dagger",
+    "com.android.systemui.retail-impl",
+    "com.android.systemui.statusbar.pipeline.airplane.data-impl",
+    "com.android.systemui.statusbar.pipeline.airplane.shared-impl",
+    "com.android.systemui.user.domain_dagger",
+    "com.android.systemui.util.policy-impl",
+    "com.android.systemui.util.settings_dagger",
+    // go/keep-sorted end
+]
+
 // Must be android_library to support linking in resources from its libs.
 android_library {
     name: "com.android.systemui.bundle.phone_dagger",
@@ -21,31 +47,8 @@ android_library {
 
     package_name: "com.android.systemui.phone",
 
-    static_libs: [
-        // go/keep-sorted start
-        "com.android.systemui.agenticon.ui_dagger",
-        "com.android.systemui.agenticon_dagger",
-        "com.android.systemui.brightness_dagger",
-        "com.android.systemui.dump_dagger",
-        "com.android.systemui.graphics_dagger",
-        "com.android.systemui.headline.ui_dagger",
-        "com.android.systemui.notifications.content.icon_dagger",
-        "com.android.systemui.notifications.content.ui_dagger",
-        "com.android.systemui.notifications.data_dagger",
-        "com.android.systemui.notifications.intelligence.rules.ui_dagger",
-        "com.android.systemui.notifications.intelligence.rules_dagger",
-        "com.android.systemui.notifications.stack.emptyshade.ui_dagger",
-        "com.android.systemui.notifications.visualalerts.briefs.domain_dagger",
-        "com.android.systemui.qs.panels.data_dagger",
-        "com.android.systemui.qs.panels.ui_dagger",
-        "com.android.systemui.retail-impl",
-        "com.android.systemui.statusbar.pipeline.airplane.data-impl",
-        "com.android.systemui.statusbar.pipeline.airplane.shared-impl",
-        "com.android.systemui.user.domain_dagger",
-        "com.android.systemui.util.policy-impl",
-        "com.android.systemui.util.settings_dagger",
-        // go/keep-sorted end
-    ],
+    static_libs: phone_dagger_modules,
+    exported_static_libs: phone_dagger_modules,
 
     visibility: [
         "//visibility:public",
