@@ -42,6 +42,7 @@ import android.util.ArraySet;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -55,6 +56,9 @@ import java.util.Set;
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class SystemBackupAgentTest {
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private static final int NON_SYSTEM_USER_ID = 10;
 
     private TestableSystemBackupAgent mSystemBackupAgent;
@@ -65,9 +69,6 @@ public class SystemBackupAgentTest {
     private UserManager mUserManagerMock;
     @Mock
     private PackageManager mPackageManagerMock;
-
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Before
     public void setUp() throws Exception {
@@ -183,24 +184,9 @@ public class SystemBackupAgentTest {
     }
 
     @Test
-    public void onAddHelperIfEligibleForUser_flagIsOff_helpersHaveNoLogger() {
+    public void onCreate_helpersHaveLogger() {
         UserHandle userHandle = new UserHandle(UserHandle.USER_SYSTEM);
         when(mUserManagerMock.isProfile()).thenReturn(false);
-        mSetFlagsRule.disableFlags(Flags.FLAG_ENABLE_METRICS_SYSTEM_BACKUP_AGENTS);
-
-        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0,
-                OperationType.UNKNOWN);
-
-        for (BackupHelperInternal helper : mSystemBackupAgent.mAddedHelpers) {
-            assertThat(helper.isLoggerSet()).isFalse();
-        }
-    }
-
-    @Test
-    public void onAddHelperIfEligibleForUser_flagIsOn_helpersHaveLogger() {
-        UserHandle userHandle = new UserHandle(UserHandle.USER_SYSTEM);
-        when(mUserManagerMock.isProfile()).thenReturn(false);
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_METRICS_SYSTEM_BACKUP_AGENTS);
 
         mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0,
                 OperationType.UNKNOWN);
