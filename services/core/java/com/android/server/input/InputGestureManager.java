@@ -38,10 +38,13 @@ import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.role.RoleManager;
 import android.content.Context;
+import android.hardware.input.CustomizationAction;
+import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.InputGestureData;
 import android.hardware.input.InputManager;
 import android.hardware.input.KeyGestureEvent;
 import android.util.IndentingPrintWriter;
+import android.util.LongSparseArray;
 import android.util.SparseArray;
 import android.view.KeyEvent;
 
@@ -54,6 +57,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
 
 /**
  * A thread-safe component of {@link InputManagerService} responsible for managing pre-defined input
@@ -72,6 +77,29 @@ final class InputGestureManager {
     @GuardedBy("mGestureLock")
     private final SparseArray<Map<InputGestureData.Trigger, InputGestureData>>
             mCustomInputGestures = new SparseArray<>();
+
+     /**
+      * Cache of peripheral customizations configured by users.
+      *
+      * The structure is a three-level nested map representing:
+      * <code>UserId -> { DeviceId -> { PackedTriggerKey -> CustomizationAction } }</code>
+      *
+      *   - Outer key (int): The {@code userId} of the user who configured the
+      *       customizations, ensuring isolation between different profiles.
+      *   - Middle key (int): The {@code deviceId} of the peripheral device (e.g.,
+      *       a specific mouse or keyboard) for which the customizations are registered.
+      *   - Inner key (long): A packed key representing the input trigger. It is
+      *       constructed using {@link #makePeripheralTriggerKey(int, int)}, which packs the trigger
+      *       type (e.g., {@code TRIGGER_TYPE_BUTTON} or {@code TRIGGER_TYPE_KEY}) in the high 32
+      *       bits, and the trigger code (e.g., button state code or keycode) in the low 32 bits.
+      *   - Value: The {@link CustomizationAction} (such as {@code SystemAction}
+      *       or {@code AppAction}) to execute when the trigger is activated.
+      *
+      */
+    // TODO(b/516220176): Unify with non-peripheral handling.
+    @GuardedBy("mGestureLock")
+    private final SparseArray<SparseArray<LongSparseArray<CustomizationAction>>>
+            mPeripheralCustomizations = new SparseArray<>();
 
     @GuardedBy("mGestureLock")
     private final Map<InputGestureData.Trigger, InputGestureData> mSystemShortcuts =
@@ -696,6 +724,160 @@ final class InputGestureManager {
         }
     }
 
+    /**
+     * Generates a packed 64-bit key representing the given customization trigger.
+     * <p>
+     * This is a convenience helper that extracts the trigger type and code from the
+     * trigger object and delegates to {@link #makePeripheralTriggerKey(int, int)}.
+     *
+     * @param trigger The customization trigger to generate the key for.
+     * @return The packed 64-bit key representing this trigger.
+     * @see #makePeripheralTriggerKey(int, int)
+     */
+    private static long makePeripheralTriggerKey(CustomizationTrigger trigger) {
+        return makePeripheralTriggerKey(trigger.getAidlTrigger().mType,
+            trigger.getAidlTrigger().mCode);
+    }
+
+    /**
+     * Packs the trigger type and code into a single long key.
+     *
+     * @param type The trigger type (e.g., {@link CustomizationTrigger#TRIGGER_TYPE_BUTTON}).
+     * @param code The trigger code (e.g., button code).
+     * @return A packed long key.
+     */
+    private static long makePeripheralTriggerKey(int type, int code) {
+        return ((long) type << 32) | (code & 0xFFFFFFFFL);
+    }
+
+    /**
+     * Sets or updates all customizations for a specific peripheral device.
+     * Any existing customizations for this device will be cleared.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     * @param customizations The map of customization triggers to actions.
+     */
+    public void setPeripheralCustomizations(@UserIdInt int userId, int deviceId,
+            @NonNull Map<CustomizationTrigger, CustomizationAction> customizations) {
+        synchronized (mGestureLock) {
+            // Get or create the middle map (userCustomizations)
+            SparseArray<LongSparseArray<CustomizationAction>> userCustomizations =
+                    computeIfAbsent(mPeripheralCustomizations, userId, SparseArray::new);
+
+            // Get or create the inner map (deviceCustomizations)
+            LongSparseArray<CustomizationAction> deviceCustomizations =
+                    new LongSparseArray<>();
+            userCustomizations.put(deviceId, deviceCustomizations);
+            for (Map.Entry<CustomizationTrigger, CustomizationAction> entry :
+                    customizations.entrySet()) {
+                deviceCustomizations.put(
+                        makePeripheralTriggerKey(entry.getKey()),
+                        entry.getValue());
+            }
+        }
+    }
+
+    /**
+     * Sets or updates a single customization for a specific peripheral device.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     * @param trigger The customization trigger.
+     * @param action The customization action.
+     */
+    public void setPeripheralCustomization(@UserIdInt int userId, int deviceId,
+            @NonNull CustomizationTrigger trigger, @NonNull CustomizationAction action) {
+        synchronized (mGestureLock) {
+            // Get or create the middle map (userCustomizations)
+            SparseArray<LongSparseArray<CustomizationAction>> userCustomizations =
+                    computeIfAbsent(mPeripheralCustomizations, userId, SparseArray::new);
+
+            // Get or create the inner map (deviceCustomizations)
+            LongSparseArray<CustomizationAction> deviceCustomizations =
+                    computeIfAbsent(userCustomizations, deviceId, LongSparseArray::new);
+
+            deviceCustomizations.put(
+                    makePeripheralTriggerKey(trigger),
+                    action);
+        }
+    }
+
+    /**
+     * Clears a single customization for a specific peripheral device.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     * @param trigger The customization trigger to clear.
+     */
+    public void clearPeripheralCustomization(@UserIdInt int userId, int deviceId,
+            @NonNull CustomizationTrigger trigger) {
+        synchronized (mGestureLock) {
+            SparseArray<LongSparseArray<CustomizationAction>> userCustomizations =
+                    mPeripheralCustomizations.get(userId);
+            if (userCustomizations == null) {
+                return;
+            }
+            LongSparseArray<CustomizationAction> deviceCustomizations =
+                    userCustomizations.get(deviceId);
+            if (deviceCustomizations == null) {
+                return;
+            }
+            deviceCustomizations.remove(
+                    makePeripheralTriggerKey(trigger));
+            if (deviceCustomizations.size() == 0) {
+                userCustomizations.remove(deviceId);
+            }
+            if (userCustomizations.size() == 0) {
+                mPeripheralCustomizations.remove(userId);
+            }
+        }
+    }
+
+    /**
+     * Clears all customizations for a specific peripheral device.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     */
+    public void clearPeripheralCustomizations(@UserIdInt int userId, int deviceId) {
+        synchronized (mGestureLock) {
+            computeIfPresent(mPeripheralCustomizations, userId, (uId, userCustomizations) -> {
+                userCustomizations.remove(deviceId);
+                // If this user has no more customized devices,
+                // return null to remove the user entry.
+                return userCustomizations.size() == 0 ? null : userCustomizations;
+            });
+        }
+    }
+
+    /**
+     * Retrieves the customized action mapped to a peripheral button.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     * @param button The button code.
+     * @return The customized action, or null if no customization exists.
+     */
+    @Nullable
+    public CustomizationAction getActionForPeripheralButton(@UserIdInt int userId,
+            int deviceId, int button) {
+        synchronized (mGestureLock) {
+            SparseArray<LongSparseArray<CustomizationAction>> userCustomizations =
+                    mPeripheralCustomizations.get(userId);
+            if (userCustomizations == null) {
+                return null;
+            }
+            LongSparseArray<CustomizationAction> deviceCustomizations =
+                    userCustomizations.get(deviceId);
+            if (deviceCustomizations == null) {
+                return null;
+            }
+            return deviceCustomizations.get(
+                    makePeripheralTriggerKey(CustomizationTrigger.TRIGGER_TYPE_BUTTON, button));
+        }
+    }
+
     public void dump(IndentingPrintWriter ipw) {
         ipw.println("InputGestureManager:");
         ipw.increaseIndent();
@@ -725,7 +907,70 @@ final class InputGestureManager {
                 }
                 ipw.decreaseIndent();
             }
+            ipw.println("Peripheral Customizations:");
+            ipw.increaseIndent();
+            int pSize = mPeripheralCustomizations.size();
+            for (int i = 0; i < pSize; i++) {
+                int userId = mPeripheralCustomizations.keyAt(i);
+                SparseArray<LongSparseArray<CustomizationAction>> userCustomizations =
+                        mPeripheralCustomizations.valueAt(i);
+                ipw.println("UserId = " + userId);
+                ipw.increaseIndent();
+                for (int j = 0; j < userCustomizations.size(); j++) {
+                    int deviceId = userCustomizations.keyAt(j);
+                    LongSparseArray<CustomizationAction> deviceCustomizations =
+                            userCustomizations.valueAt(j);
+                    ipw.println("DeviceId = " + deviceId);
+                    ipw.increaseIndent();
+                    for (int k = 0; k < deviceCustomizations.size(); k++) {
+                        long packedKey = deviceCustomizations.keyAt(k);
+                        CustomizationAction action = deviceCustomizations.valueAt(k);
+                        int type = (int) (packedKey >> 32);
+                        int code = (int) (packedKey & 0xFFFFFFFFL);
+                        ipw.println("TriggerType = " + type + ", Code = " + code
+                                + " -> Action = " + action);
+                    }
+                    ipw.decreaseIndent();
+                }
+                ipw.decreaseIndent();
+            }
+            ipw.decreaseIndent();
         }
         ipw.decreaseIndent();
+    }
+
+    /** Helper equivalent to Map.computeIfAbsent for SparseArray */
+    private static <T> T computeIfAbsent(SparseArray<T> array, int key, Supplier<T> supplier) {
+        T value = array.get(key);
+        if (value == null) {
+            value = supplier.get();
+            array.put(key, value);
+        }
+        return value;
+    }
+
+    /** Helper equivalent to Map.computeIfAbsent for LongSparseArray */
+    private static <T> T computeIfAbsent(LongSparseArray<T> array, long key, Supplier<T> supplier) {
+        T value = array.get(key);
+        if (value == null) {
+            value = supplier.get();
+            array.put(key, value);
+        }
+        return value;
+    }
+
+    /** Helper equivalent to Map.computeIfPresent for SparseArray */
+    private static <T> void computeIfPresent(SparseArray<T> array, int key,
+            BiFunction<Integer, T, T> remappingFunction) {
+
+        T oldValue = array.get(key);
+        if (oldValue != null) {
+            T newValue = remappingFunction.apply(key, oldValue);
+            if (newValue == null) {
+                array.remove(key);
+            } else {
+                array.put(key, newValue);
+            }
+        }
     }
 }

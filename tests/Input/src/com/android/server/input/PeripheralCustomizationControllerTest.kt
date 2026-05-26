@@ -142,6 +142,8 @@ class PeripheralCustomizationControllerTest {
     @Mock private lateinit var mInputDevice2: InputDevice
     @Mock private lateinit var mPackageManager: PackageManager
     @Mock private lateinit var mAllowedAppsManager: AllowedPeripheralAppsManager
+    @Mock private lateinit var mNative: NativeInputManagerService
+    @Mock private lateinit var mKeyGestureController: KeyGestureController
 
     private lateinit var testDataStore: TestDataStore
     private lateinit var mainLooperManager: TestLooperManager
@@ -177,6 +179,8 @@ class PeripheralCustomizationControllerTest {
                 Looper.getMainLooper(),
                 testDataStore.getDataStore(),
                 mAllowedAppsManager,
+                mNative,
+                mKeyGestureController,
             )
         mPeripheralCustomizationController.systemRunning()
         mPeripheralCustomizationController.setCurrentUserId(USER_ID)
@@ -1026,6 +1030,8 @@ class PeripheralCustomizationControllerTest {
                 )
             )
             .isEmpty()
+        verify(mKeyGestureController)
+            .unregisterPeripheralCustomizations(eq(USER_ID), eq(TEST_DEVICE_ID_1))
     }
 
     @Test
@@ -1257,5 +1263,234 @@ class PeripheralCustomizationControllerTest {
                 TEST_CALLING_UID,
             )
         }
+    }
+
+    @Test
+    fun testAddPeripheralCustomization_button() {
+        `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+        val trigger =
+            ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY)
+        val aidlSystemAction =
+            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_BACK }
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                action = AidlCustomizationAction.systemAction(aidlSystemAction)
+            },
+            TEST_CALLING_UID,
+        )
+        val result =
+            mPeripheralCustomizationController.getPeripheralCustomization(
+                USER_ID,
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                trigger.getAidlTrigger(),
+                TEST_CALLING_UID,
+            )
+
+        assertNotNull(result)
+        assertEquals(trigger.getAidlTrigger(), result?.trigger)
+        assertEquals(AidlCustomizationAction.systemAction(aidlSystemAction), result?.action)
+        verifyNoInteractions(mInputDeviceRemapper)
+        verify(mKeyGestureController)
+            .registerPeripheralCustomization(
+                eq(USER_ID),
+                eq(TEST_DEVICE_ID_1),
+                eq(trigger),
+                eq(SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK)),
+            )
+        verify(mNative)
+            .requestPolicyInterceptionForButtons(
+                eq(TEST_DEVICE_ID_1),
+                eq(MotionEvent.BUTTON_TERTIARY),
+            )
+    }
+
+    @Test
+    fun testGetPeripheralCustomization_button() {
+        `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+        val trigger =
+            ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD)
+        val aidlSystemAction =
+            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP }
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                action = AidlCustomizationAction.systemAction(aidlSystemAction)
+            },
+            TEST_CALLING_UID,
+        )
+        val result =
+            mPeripheralCustomizationController.getPeripheralCustomization(
+                USER_ID,
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                trigger.getAidlTrigger(),
+                TEST_CALLING_UID,
+            )
+
+        assertNotNull(result)
+        assertEquals(
+            SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP,
+            result?.action?.systemAction?.actionType,
+        )
+    }
+
+    @Test
+    fun testGetAllPeripheralCustomizations_returnsMultipleButtons() {
+        `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+        val triggerTertiary =
+            ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY)
+        val triggerForward =
+            ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD)
+        val aidlSystemAction1 =
+            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_BACK }
+        val aidlSystemAction2 =
+            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN }
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = triggerTertiary.getAidlTrigger()
+                action = AidlCustomizationAction.systemAction(aidlSystemAction1)
+            },
+            TEST_CALLING_UID,
+        )
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = triggerForward.getAidlTrigger()
+                action = AidlCustomizationAction.systemAction(aidlSystemAction2)
+            },
+            TEST_CALLING_UID,
+        )
+        val results =
+            mPeripheralCustomizationController.getAllPeripheralCustomizations(
+                USER_ID,
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                TEST_CALLING_UID,
+            )
+
+        assertNotNull(results)
+        assertEquals(2, results.size)
+        val triggersInResult = results.map { it.trigger }
+        assertTrue(triggersInResult.contains(triggerTertiary.getAidlTrigger()))
+        assertTrue(triggersInResult.contains(triggerForward.getAidlTrigger()))
+    }
+
+    @Test
+    fun testRemovePeripheralCustomization_button() {
+        `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+        val trigger =
+            ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY)
+        val aidlSystemAction =
+            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_BACK }
+        val data =
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                action = AidlCustomizationAction.systemAction(aidlSystemAction)
+            }
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            data,
+            TEST_CALLING_UID,
+        )
+        mPeripheralCustomizationController.removePeripheralCustomization(
+            USER_ID,
+            TEST_VENDOR_ID,
+            TEST_PRODUCT_ID,
+            trigger.getAidlTrigger(),
+            TEST_CALLING_UID,
+        )
+
+        val result =
+            mPeripheralCustomizationController.getPeripheralCustomization(
+                USER_ID,
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                trigger.getAidlTrigger(),
+                TEST_CALLING_UID,
+            )
+
+        assertNull("Customization should be removed", result)
+        verifyNoInteractions(mInputDeviceRemapper)
+        verify(mKeyGestureController)
+            .unregisterPeripheralCustomization(eq(USER_ID), eq(TEST_DEVICE_ID_1), eq(trigger))
+        verify(mNative)
+            .requestPolicyInterceptionForButtons(
+                eq(TEST_DEVICE_ID_1),
+                eq(MotionEvent.BUTTON_TERTIARY),
+            )
+        verify(mNative).requestPolicyInterceptionForButtons(eq(TEST_DEVICE_ID_1), eq(0))
+    }
+
+    @Test
+    fun testRemoveAllPeripheralCustomizations_clearsAllButtons() {
+        `when`(mInputDevice1.supportsSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true)
+        val triggerTertiary =
+            ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY)
+        val triggerForward =
+            ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD)
+        val aidlSystemAction1 =
+            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_BACK }
+        val aidlSystemAction2 =
+            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_BACK }
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = triggerTertiary.getAidlTrigger()
+                action = AidlCustomizationAction.systemAction(aidlSystemAction1)
+            },
+            TEST_CALLING_UID,
+        )
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = triggerForward.getAidlTrigger()
+                action = AidlCustomizationAction.systemAction(aidlSystemAction2)
+            },
+            TEST_CALLING_UID,
+        )
+        mPeripheralCustomizationController.removeAllPeripheralCustomizations(
+            USER_ID,
+            TEST_VENDOR_ID,
+            TEST_PRODUCT_ID,
+            TEST_CALLING_UID,
+        )
+
+        val results =
+            mPeripheralCustomizationController.getAllPeripheralCustomizations(
+                USER_ID,
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                TEST_CALLING_UID,
+            )
+
+        assertNotNull(results)
+        assertTrue("All customizations should be cleared", results.isEmpty())
+        verify(mKeyGestureController)
+            .unregisterPeripheralCustomizations(eq(USER_ID), eq(TEST_DEVICE_ID_1))
+        verify(mNative).requestPolicyInterceptionForButtons(eq(TEST_DEVICE_ID_1), eq(0))
     }
 }

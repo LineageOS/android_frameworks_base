@@ -559,9 +559,12 @@ public class InputManagerService extends IInputManager.Stub
         }
 
         PeripheralCustomizationController getPeripheralCustomizationController(
-                InputDeviceRemapper inputDeviceRemapper, InputDataStore inputDataStore) {
+                InputDeviceRemapper inputDeviceRemapper, InputDataStore inputDataStore,
+                NativeInputManagerService nativeService,
+                KeyGestureController keyGestureController) {
             return new PeripheralCustomizationController(mContext, inputDeviceRemapper, mIoLooper,
-                    inputDataStore, new AllowedPeripheralAppsManager(mContext));
+                    inputDataStore, new AllowedPeripheralAppsManager(mContext), nativeService,
+                    keyGestureController);
         }
     }
 
@@ -603,8 +606,8 @@ public class InputManagerService extends IInputManager.Stub
                 injector.getLooper());
         mInputDeviceRemapper = new InputDeviceRemapper(mContext, mNative, injector.getLooper(),
                 injector.getIoLooper(), mInputDataStore);
-        mPeripheralCustomizationController = injector
-                .getPeripheralCustomizationController(mInputDeviceRemapper, mInputDataStore);
+        mPeripheralCustomizationController = injector.getPeripheralCustomizationController(
+                mInputDeviceRemapper, mInputDataStore, mNative, mKeyGestureController);
         mKeyboardGlyphManager = new KeyboardGlyphManager(mContext, injector.getLooper());
         mPointerIconCache = new PointerIconCache(mContext, mNative);
 
@@ -2770,7 +2773,9 @@ public class InputManagerService extends IInputManager.Stub
      */
     @SuppressWarnings("unused")
     private void notifyButtonIntercepted(int deviceId, int button, int action, int displayId) {
-        // TODO(b/504464477): Implement notifyButtonIntercepted policy routing.
+        mHandler.post(() -> {
+            mKeyGestureController.handleButtonIntercepted(deviceId, button, action, displayId);
+        });
     }
 
     // Native callback.

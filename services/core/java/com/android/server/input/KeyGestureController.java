@@ -54,11 +54,14 @@ import android.hardware.display.DisplayManager;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlKeyGestureEvent;
 import android.hardware.input.AppLaunchData;
+import android.hardware.input.CustomizationAction;
+import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.IKeyGestureEventListener;
 import android.hardware.input.IKeyGestureHandler;
 import android.hardware.input.InputGestureData;
 import android.hardware.input.InputManager;
 import android.hardware.input.KeyGestureEvent;
+import android.hardware.input.SystemAction;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -79,6 +82,7 @@ import android.view.Display;
 import android.view.InputDevice;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.WindowManagerPolicyConstants.PolicyFlag;
@@ -1287,6 +1291,18 @@ final class KeyGestureController {
                 DEFAULT_DISPLAY, /* focusedToken = */null, /* flags = */0, appLaunchData);
     }
 
+    /**
+     * Allows one to execute a gesture without necessarily having a physical key trigger.
+     * <p>
+     * @param keyGestureType The type of gesture to execute.
+     * @param displayId The ID of the display where the input event occurred.
+     */
+    private void invokeGesture(@KeyGestureEvent.KeyGestureType int keyGestureType, int displayId) {
+        handleKeyGesture(KeyCharacterMap.VIRTUAL_KEYBOARD, /* keycodes= */new int[0],
+                /* modifierState= */0, keyGestureType, KeyGestureEvent.ACTION_GESTURE_COMPLETE,
+                displayId, /* focusedToken = */null, /* flags = */0, /* appLaunchData= */null);
+    }
+
     void handleKeyGesture(int deviceId, int[] keycodes, int modifierState,
             @KeyGestureEvent.KeyGestureType int gestureType, int action, int displayId,
             @Nullable IBinder focusedToken, int flags, @Nullable AppLaunchData appLaunchData) {
@@ -1378,6 +1394,64 @@ final class KeyGestureController {
         }
         handleTouchpadGesture(customGesture.getAction().keyGestureType(),
                 customGesture.getAction().appLaunchData());
+    }
+
+    public void handleButtonIntercepted(int deviceId, int button, int action, int displayId) {
+        if (action != MotionEvent.ACTION_BUTTON_PRESS) {
+            return;
+        }
+        int userId;
+        synchronized (mUserLock) {
+            userId = mCurrentUserId;
+        }
+        CustomizationAction mappedAction =
+                mInputGestureManager.getActionForPeripheralButton(
+                    userId, deviceId, button);
+        if (mappedAction instanceof SystemAction systemAction) {
+            executeCustomAction(systemAction, displayId);
+        } else {
+            throw new IllegalStateException("No system action mapped for button " + button
+                    + " on device " + deviceId);
+        }
+    }
+
+    private void executeCustomAction(SystemAction action, int displayId) {
+        int actionType = action.getSystemActionType();
+        switch (actionType) {
+            case SystemAction.SYSTEM_ACTION_TYPE_BACK ->
+                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_BACK, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_DOWN ->
+                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_DOWN, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_UP ->
+                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_UP, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_CALCULATOR -> {
+                Slog.d(TAG, "System action type is currently unsupported: " + actionType);
+                // TODO(b/515326047): Implement once app action landed
+            }
+            case SystemAction.SYSTEM_ACTION_TYPE_LOCK ->
+                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_LOCK_SCREEN, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PLAY_PAUSE,
+                 SystemAction.SYSTEM_ACTION_TYPE_MEDIA_NEXT,
+                 SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PREVIOUS ->
+                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_MEDIA_KEY, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_PRINT_SCREEN,
+                 SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE ->
+                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_SCREENSHOT, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP ->
+                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_HOME, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN ->
+                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_DOWN, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE ->
+                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_MUTE, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP ->
+                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_UP, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_FORWARD,
+                 SystemAction.SYSTEM_ACTION_TYPE_DICTATION,
+                 SystemAction.SYSTEM_ACTION_TYPE_EMOJI_MENU -> {
+                Slog.d(TAG, "System action type is currently unsupported: " + actionType);
+                // TODO(b/515326047): Implement unsupported system actions.
+            }
+        }
     }
 
     @MainThread
@@ -1692,6 +1766,53 @@ final class KeyGestureController {
             record.mKeyGestureHandler.asBinder().unlinkToDeath(record, 0);
             onKeyGestureHandlerRemoved(pid);
         }
+    }
+
+    /**
+     * Registers all customizations for a peripheral device.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     * @param customizations The map of customizations.
+     */
+    public void registerPeripheralCustomizations(@UserIdInt int userId, int deviceId,
+            @NonNull Map<CustomizationTrigger, CustomizationAction> customizations) {
+        mInputGestureManager.setPeripheralCustomizations(userId, deviceId, customizations);
+    }
+
+    /**
+     * Unregisters all customizations for a peripheral device.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     */
+    public void unregisterPeripheralCustomizations(@UserIdInt int userId, int deviceId) {
+        mInputGestureManager.clearPeripheralCustomizations(userId, deviceId);
+    }
+
+    /**
+     * Registers a single customization for a peripheral device.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     * @param trigger The customization trigger.
+     * @param action The customization action.
+     */
+    public void registerPeripheralCustomization(@UserIdInt int userId, int deviceId,
+            @NonNull CustomizationTrigger trigger, @NonNull CustomizationAction action) {
+        mInputGestureManager.setPeripheralCustomization(userId, deviceId, trigger, action);
+    }
+
+    /**
+     * Unregisters a single customization for a peripheral device.
+     *
+     * @param userId The user ID.
+     * @param deviceId The device ID.
+     * @param trigger The customization trigger to unregister.
+     */
+    public void unregisterPeripheralCustomization(@UserIdInt int userId, int deviceId,
+            @NonNull CustomizationTrigger trigger) {
+        mInputGestureManager.clearPeripheralCustomization(userId, deviceId, trigger);
     }
 
     public void registerShortcutKey(long shortcutCode, IShortcutService shortcutKeyReceiver)
