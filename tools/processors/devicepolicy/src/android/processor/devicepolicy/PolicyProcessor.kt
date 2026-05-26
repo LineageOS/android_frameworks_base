@@ -291,6 +291,8 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
         val requiredPermission = definition.requiredPermission
         val requiredCrossUserPermission = definition.requiredCrossUserPermission
 
+        verifyDoAndCopeDpcMatch(element, definition)
+
         val builder =
             PolicyMetadata.newBuilder()
                 .setIdentifier(identifier)
@@ -314,6 +316,28 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
         }
 
         return builder.build()
+    }
+
+    private fun verifyDoAndCopeDpcMatch(element: Element, definition: PolicyDefinition) {
+        val deviceOwnerAllowed = definition.allowedDpcTypes.deviceOwner == AllowedDpcTypes.ALLOWED
+        val managedProfileOwnerAllowed =
+            definition.allowedDpcTypes.managedProfileOwnerOfOrganizationOwnedDevice ==
+                AllowedDpcTypes.ALLOWED
+
+        if (deviceOwnerAllowed != managedProfileOwnerAllowed) {
+            if (
+                definition.requiredCrossUserPermission !=
+                    "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL"
+            ) {
+                printError(
+                    element,
+                    "For streamlined policy annotation, if either of deviceOwner and " +
+                        "managedProfileOwnerOfOrganizationOwnedDevice is ALLOWED, then both " +
+                        "of them should be allowed, unless requiredCrossUserPermission is " +
+                        "MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL.",
+                )
+            }
+        }
     }
 
     private fun validateRequiredCrossUserPermission(
@@ -375,7 +399,7 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
             when (input) {
                 AllowedDpcTypes.ALLOWED -> result.add(dpcType)
                 AllowedDpcTypes.DISALLOWED -> {}
-                else -> throw IllegalArgumentException("Invalid value for $dpcType: ${input}")
+                else -> throw IllegalArgumentException("Invalid value for $dpcType: $input")
             }
         }
 

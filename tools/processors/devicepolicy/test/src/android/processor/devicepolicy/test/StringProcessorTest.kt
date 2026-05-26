@@ -43,7 +43,7 @@ class StringProcessorTest {
                                     allowedScopes = { 1 },
                                     affectedResource = 1,
                                     requiredPermission = "android.permission.MANAGE_POLICY_SIMPLE_STRING",
-                                    requiredCrossUserPermission = "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS",
+                                    requiredCrossUserPermission = "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL",
                                     allowedDpcTypes = @AllowedDpcTypes(
                                             deviceOwner = ALLOWED,
                                             managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
@@ -81,7 +81,7 @@ class StringProcessorTest {
                   allowed_scopes: POLICY_SCOPE_USER
                   affected_resource: RESOURCE_DEVICE_WIDE
                   required_permission: "android.permission.MANAGE_POLICY_SIMPLE_STRING"
-                  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+                  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL"
                   allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
                 }
             """

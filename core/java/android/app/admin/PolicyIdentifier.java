@@ -504,8 +504,7 @@ public final class PolicyIdentifier<T> {
                             allowedDpcTypes =
                                     @AllowedDpcTypes(
                                             deviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice =
-                                                    DISALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
                                             managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
                                             profileOwnerOnUser0 = ALLOWED,
                                             fullUserProfileOwner = ALLOWED),
