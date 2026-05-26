@@ -87,17 +87,11 @@ constructor(
     val shadeMode: ShadeMode
         get() = shadeModeInteractor.shadeMode
 
-    val isFullWidthShade: Boolean
+    val narrowLayout: Boolean
         get() = shadeModeInteractor.isFullWidthShade
 
     val notificationsHorizontalAlignment: Alignment.Horizontal
         get() = shadeModeInteractor.notificationStackHorizontalAlignment
-
-    private val forcedClockSize: ClockSize? by
-        clockInteractor.forcedClockSize.hydratedStateOf(initialValue = null)
-
-    private val clockSizeSetting: ClockSizeSetting by
-        clockInteractor.selectedClockSize.hydratedStateOf()
 
     val shouldSkipTransition: Boolean by
         transitionInteractor.transitionState
@@ -107,13 +101,27 @@ constructor(
             }
             .hydratedStateOf(initialValue = false)
 
-    fun evaluateClockSize(evaluateDynamicSize: () -> Decision<ClockSize>): Decision<ClockSize> {
-        return forcedClockSize?.let { Decision(it, "forcedClockSize") }
-            ?: when (clockSizeSetting) {
-                ClockSizeSetting.SMALL -> Decision(ClockSize.SMALL, "clockSizeSetting == SMALL")
-                ClockSizeSetting.DYNAMIC -> evaluateDynamicSize()
-            }
-    }
+    private val forcedClockSize: ClockSize? by
+        clockInteractor.forcedClockSize.hydratedStateOf(initialValue = null)
+
+    private val clockSizeSetting: ClockSizeSetting by
+        clockInteractor.selectedClockSize.hydratedStateOf()
+
+    val clockSize: Decision<ClockSize>
+        get() {
+            return forcedClockSize?.let { Decision(it, "forcedClockSize") }
+                ?: when (clockSizeSetting) {
+                    ClockSizeSetting.SMALL -> Decision(ClockSize.SMALL, "clockSizeSetting == SMALL")
+                    ClockSizeSetting.DYNAMIC -> {
+                        when {
+                            narrowLayout && isNotificationStackActive ->
+                                Decision(ClockSize.SMALL, "isNotificationStackActive")
+                            isMediaVisible -> Decision(ClockSize.SMALL, "isMediaVisible")
+                            else -> Decision(ClockSize.LARGE, "Default Case")
+                        }
+                    }
+                }
+        }
 
     override suspend fun onActivated() {
         coroutineScope { launch { keyguardMediaViewModel.activate() } }
