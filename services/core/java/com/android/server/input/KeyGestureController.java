@@ -1434,9 +1434,10 @@ final class KeyGestureController {
                  SystemAction.SYSTEM_ACTION_TYPE_MEDIA_NEXT,
                  SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PREVIOUS ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_MEDIA_KEY, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_PRINT_SCREEN,
-                 SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE ->
+            case SystemAction.SYSTEM_ACTION_TYPE_PRINT_SCREEN ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_SCREENSHOT, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE -> invokeGesture(
+                    KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_PARTIAL_SCREENSHOT, displayId);
             case SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_HOME, displayId);
             case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN ->
