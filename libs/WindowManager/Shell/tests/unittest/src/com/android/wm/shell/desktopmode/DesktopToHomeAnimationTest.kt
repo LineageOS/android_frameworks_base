@@ -33,6 +33,7 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.TestShellExecutor
+import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -49,6 +50,7 @@ import org.mockito.kotlin.whenever
 class DesktopToHomeAnimationTest : ShellTestCase() {
 
     private lateinit var animation: DesktopToHomeAnimation
+    private val displayController = mock<DisplayController>()
     private val interactionJankMonitor = mock<InteractionJankMonitor>()
     private val mainExecutor = TestShellExecutor()
     private val animExecutor = TestShellExecutor()
@@ -67,6 +69,7 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
         animation =
             DesktopToHomeAnimation(
                 context = mContext,
+                displayController = displayController,
                 interactionJankMonitor = interactionJankMonitor,
                 mainExecutor = mainExecutor,
                 animExecutor = animExecutor,

@@ -21,12 +21,15 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.content.Context
+import android.graphics.PointF
 import android.os.Handler
 import android.os.IBinder
+import android.util.TypedValue
 import android.view.SurfaceControl
 import android.view.WindowManager
 import android.window.TransitionInfo
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.shared.animation.MinimizeAnimator
@@ -44,6 +47,7 @@ class DesktopToHomeAnimation
 @Inject
 constructor(
     private val context: Context,
+    private val displayController: DisplayController,
     private val interactionJankMonitor: InteractionJankMonitor,
     @ShellMainThread private val mainExecutor: ShellExecutor,
     @ShellAnimationThread private val animExecutor: ShellExecutor,
@@ -142,6 +146,21 @@ constructor(
             startTransaction.show(leash).setAlpha(leash, 1.0f)
             finishTransaction.setAlpha(leash, 0.0f)
 
+            val metrics = context.resources.displayMetrics
+            val offsetPx =
+                TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP,
+                    TASKBAR_SETTLE_OFFSET_DP,
+                    metrics,
+                )
+            val displayLayout = displayController.getDisplayLayout(change.endDisplayId)
+            val targetPosition =
+                if (displayLayout != null) {
+                    PointF(displayLayout.width() / 2f, displayLayout.height() - offsetPx)
+                } else {
+                    PointF(metrics.widthPixels / 2f, metrics.heightPixels - offsetPx)
+                }
+
             val minimizeAnim =
                 MinimizeAnimator.create(
                     context = context,
@@ -150,6 +169,7 @@ constructor(
                     onAnimFinish = {},
                     interactionJankMonitor = interactionJankMonitor,
                     animationHandler = animHandler,
+                    targetPosition = targetPosition,
                 )
             animators.add(minimizeAnim)
         }
@@ -166,5 +186,9 @@ constructor(
         )
 
         animExecutor.execute { animatorSet.start() }
+    }
+
+    private companion object {
+        private const val TASKBAR_SETTLE_OFFSET_DP = 50f
     }
 }
