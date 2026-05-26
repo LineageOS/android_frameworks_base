@@ -40,7 +40,9 @@ import com.android.systemui.statusbar.notification.collection.notifcollection.No
 import com.android.systemui.statusbar.notification.collection.notifcollection.UpdateSource
 import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
-import com.android.systemui.statusbar.notification.headsup.headsUpEvents
+import com.android.systemui.statusbar.notification.headsup.allNotificationAlerts
+import com.android.systemui.statusbar.notification.headsup.headsUpNotificationEvents
+import com.android.systemui.statusbar.notification.headsup.isRowPinned
 import com.android.systemui.util.indentIfPossible
 import java.io.PrintWriter
 import javax.inject.Inject
@@ -240,10 +242,10 @@ constructor(
     }
 
     private suspend fun markHeadsUpNotificationsAsSeen() {
-        headsUpManager.allEntries
+        headsUpManager.allNotificationAlerts
             .filter { it.isRowPinned }
-            .forEach { unseenNotifications.remove(it) }
-        headsUpManager.headsUpEvents.collect { (entry, isHun) ->
+            .forEach { unseenNotifications.remove(it.entry) }
+        headsUpManager.headsUpNotificationEvents.collect { (entry, isHun) ->
             if (isHun) {
                 logger.logUnseenHun(entry.key)
                 unseenNotifications.remove(entry)

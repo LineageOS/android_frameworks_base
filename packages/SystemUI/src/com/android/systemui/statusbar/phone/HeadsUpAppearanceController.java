@@ -16,8 +16,6 @@
 
 package com.android.systemui.statusbar.phone;
 
-import android.util.MathUtils;
-
 import androidx.annotation.NonNull;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -27,6 +25,7 @@ import com.android.systemui.shade.ShadeViewController;
 import com.android.systemui.statusbar.notification.NotificationWakeUpCoordinator;
 import com.android.systemui.statusbar.notification.SourceType;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
+import com.android.systemui.statusbar.notification.headsup.AlertModel;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
@@ -36,14 +35,13 @@ import com.android.systemui.statusbar.phone.fragment.dagger.HomeStatusBarScope;
 import com.android.systemui.util.ViewController;
 
 import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 import javax.inject.Inject;
 
 /**
  * Controls items related to heads up notifications. Mostly, controls the roundness of the heads up
  * notifications and the pulsing notifications.
- *
+ * <p>
  * Now that this controller isn't tied to HeadsUpStatusBarView and doesn't control any
  * status-bar-related behavior, we should likely make it not a ViewController and move it somewhere
  * else.
@@ -119,19 +117,25 @@ public class HeadsUpAppearanceController extends ViewController<PhoneStatusBarVi
     }
 
     @Override
-    public void onHeadsUpPinned(NotificationEntry entry) {
+    public void onHeadsUpPinned(AlertModel alert) {
+        final NotificationEntry entry = alert.getEntry();
+        if (entry == null) return;
         updateHeader(entry.getRow());
         updateHeadsUpAndPulsingRoundness(entry.getRow());
     }
 
     @Override
-    public void onHeadsUpStateChanged(@NonNull NotificationEntry entry, boolean isHeadsUp) {
+    public void onHeadsUpStateChanged(@NonNull AlertModel alert, boolean isHeadsUp) {
+        final NotificationEntry entry = alert.getEntry();
+        if (entry == null) return;
         updateHeadsUpAndPulsingRoundness(entry.getRow());
         mPhoneStatusBarTransitions.onHeadsUpStateChanged(isHeadsUp);
     }
 
     @Override
-    public void onHeadsUpUnPinned(NotificationEntry entry) {
+    public void onHeadsUpUnPinned(AlertModel alert) {
+        final NotificationEntry entry = alert.getEntry();
+        if (entry == null) return;
         updateHeader(entry.getRow());
         updateHeadsUpAndPulsingRoundness(entry.getRow());
     }
@@ -166,7 +170,11 @@ public class HeadsUpAppearanceController extends ViewController<PhoneStatusBarVi
     }
 
     private void updateHeadsUpHeaders() {
-        mHeadsUpManager.getAllEntries().forEach(entry -> {
+        mHeadsUpManager.getAllEntries().forEach(adapter -> {
+            final NotificationEntry entry = adapter.getEntry();
+            if (entry == null) {
+                return;
+            }
             updateHeader(entry.getRow());
             updateHeadsUpAndPulsingRoundness(entry.getRow());
         });
@@ -179,6 +187,7 @@ public class HeadsUpAppearanceController extends ViewController<PhoneStatusBarVi
 
     /**
      * Update the HeadsUp and the Pulsing roundness based on current state
+     *
      * @param row target notification row
      */
     public void updateHeadsUpAndPulsingRoundness(ExpandableNotificationRow row) {

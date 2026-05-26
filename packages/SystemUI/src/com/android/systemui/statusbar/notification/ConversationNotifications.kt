@@ -38,6 +38,7 @@ import com.android.systemui.statusbar.notification.collection.coordinator.shared
 import com.android.systemui.statusbar.notification.collection.inflation.BindEventManager
 import com.android.systemui.statusbar.notification.collection.notifcollection.CommonNotifCollection
 import com.android.systemui.statusbar.notification.collection.notifcollection.NotifCollectionListener
+import com.android.systemui.statusbar.notification.headsup.AlertModel
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
@@ -110,8 +111,8 @@ constructor(
     fun bind() {
         headsUpManager.addListener(
             object : OnHeadsUpChangedListener {
-                override fun onHeadsUpStateChanged(entry: NotificationEntry, isHeadsUp: Boolean) {
-                    updateAnimatedImageDrawables(entry)
+                override fun onHeadsUpStateChanged(alert: AlertModel, isHeadsUp: Boolean) {
+                    alert.entry?.let { updateAnimatedImageDrawables(it) }
                 }
             }
         )

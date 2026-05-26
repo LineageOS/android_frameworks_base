@@ -31,7 +31,6 @@ import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.statusbar.notification.collection.NotificationEntryBuilder
 import com.android.systemui.statusbar.notification.collection.provider.resetHeadsUpSuppressCommandProvider
 import com.android.systemui.statusbar.notification.collection.provider.visualStabilityProvider
-import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManagerImpl
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManagerTestUtil.createCallEntry
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManagerTestUtil.createFullScreenIntentEntry
 import com.android.systemui.statusbar.phone.keyguardBypassController
@@ -105,7 +104,6 @@ class AvalancheControllerTest() : SysuiTestCase() {
                 mLogger,
                 kosmos.statusBarStateController,
                 kosmos.keyguardBypassController,
-                GroupMembershipManagerImpl(),
                 kosmos.visualStabilityProvider,
                 kosmos.configurationController,
                 mockExecutorHandler(mExecutor),

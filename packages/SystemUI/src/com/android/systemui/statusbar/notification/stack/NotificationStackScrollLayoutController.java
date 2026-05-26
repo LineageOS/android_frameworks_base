@@ -21,7 +21,6 @@ import static android.service.notification.NotificationStats.DISMISS_SENTIMENT_N
 
 import static com.android.app.animation.Interpolators.STANDARD;
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_NOTIFICATION_SHADE_SCROLL_FLING;
-
 import static com.android.systemui.Dependency.ALLOW_NOTIFICATION_LONG_PRESS_NAME;
 import static com.android.systemui.statusbar.StatusBarState.KEYGUARD;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.OnEmptySpaceClickListener;
@@ -108,6 +107,7 @@ import com.android.systemui.statusbar.notification.collection.provider.Notificat
 import com.android.systemui.statusbar.notification.collection.provider.VisibilityLocationProviderDelegator;
 import com.android.systemui.statusbar.notification.collection.render.GroupExpansionManager;
 import com.android.systemui.statusbar.notification.collection.render.NotificationVisibilityProvider;
+import com.android.systemui.statusbar.notification.headsup.AlertModel;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpNotificationViewControllerEmptyImpl;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpTouchHelper;
@@ -810,11 +810,22 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                 }
 
                 @Override
-                public void onHeadsUpStateChanged(NotificationEntry entry, boolean isHeadsUp) {
+                public void onHeadsUpStateChanged(@NonNull AlertModel alert,
+                        boolean isHeadsUp) {
                     SceneContainerFlag.assertInLegacyMode();
-                    NotificationEntry topEntry = mHeadsUpManager.getTopEntry();
-                    mView.setTopHeadsUpRow(topEntry != null ? topEntry.getRow() : null);
-                    generateHeadsUpAnimation(entry, isHeadsUp);
+                    final NotificationEntry entry = alert.getEntry();
+                    final AlertModel topAlert = mHeadsUpManager.getTopEntry();
+                    if (topAlert != null) {
+                        final NotificationEntry topEntry = topAlert.getEntry();
+                        if (topEntry != null) {
+                            mView.setTopHeadsUpRow(topEntry.getRow());
+                        } else {
+                            mView.setTopHeadsUpRow(null);
+                        }
+                    }
+                    if (entry != null) {
+                        generateHeadsUpAnimation(entry, isHeadsUp);
+                    }
                 }
             };
 

@@ -18,7 +18,6 @@ package com.android.systemui.statusbar.notification.headsup;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.app.Notification;
 import android.content.Context;
 import android.content.res.Resources;
 import android.database.ContentObserver;
@@ -48,12 +47,10 @@ import com.android.systemui.shade.ShadeDisplayAware;
 import com.android.systemui.shade.domain.interactor.ShadeInteractor;
 import com.android.systemui.statusbar.StatusBarState;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
-import com.android.systemui.statusbar.notification.collection.coordinator.HeadsUpCoordinator;
 import com.android.systemui.statusbar.notification.collection.provider.OnReorderingAllowedListener;
 import com.android.systemui.statusbar.notification.collection.provider.OnReorderingBannedListener;
 import com.android.systemui.statusbar.notification.collection.provider.ResetHeadsUpSuppressCommandProvider;
 import com.android.systemui.statusbar.notification.collection.provider.VisualStabilityProvider;
-import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.phone.ExpandHeadsUpOnInlineReply;
 import com.android.systemui.statusbar.phone.KeyguardBypassController;
@@ -76,6 +73,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import javax.inject.Inject;
@@ -112,7 +110,6 @@ public class HeadsUpManagerImpl
     private final UiEventLogger mUiEventLogger;
     private AvalancheController mAvalancheController;
     private final KeyguardBypassController mBypassController;
-    private final GroupMembershipManager mGroupMembershipManager;
     private final List<OnHeadsUpPhoneListenerChange> mHeadsUpPhoneListeners = new ArrayList<>();
     private final VisualStabilityProvider mVisualStabilityProvider;
 
@@ -178,7 +175,6 @@ public class HeadsUpManagerImpl
             HeadsUpManagerLogger logger,
             StatusBarStateController statusBarStateController,
             KeyguardBypassController bypassController,
-            GroupMembershipManager groupMembershipManager,
             VisualStabilityProvider visualStabilityProvider,
             @ShadeDisplayAware ConfigurationController configurationController,
             @Main Handler handler,
@@ -200,7 +196,6 @@ public class HeadsUpManagerImpl
         mAvalancheController = avalancheController;
         mAvalancheController.setBaseEntryMapStr(this::getEntryMapStr);
         mBypassController = bypassController;
-        mGroupMembershipManager = groupMembershipManager;
         mVisualStabilityProvider = visualStabilityProvider;
         Resources resources = context.getResources();
         mMinimumDisplayTimeDefault =
@@ -302,23 +297,32 @@ public class HeadsUpManagerImpl
     }
 
     @Override
-    public boolean hasMismatchedEntry(@NonNull NotificationEntry notifEntry) {
-        final NotificationEntry existing = getEntry(notifEntry.getKey());
+    public boolean hasMismatchedEntry(NotificationEntry entry) {
+        final AlertingAdapter existing = getAlert(entry.getKey());
         // NotificationEntry does not override equals() or hashCode()
         // so this check defaults to memory address comparison
-        return existing != null && existing != notifEntry;
+        return existing != null && existing.hasMismatchedEntry(entry);
+    }
+
+    private boolean hasMismatchedEntry(AlertingAdapter adapter) {
+        final AlertingAdapter existing = getAlert(adapter.getKey());
+        // NotificationEntry does not override equals() or hashCode()
+        // so this check defaults to memory address comparison
+        return existing != null && existing.hasMismatchedEntry(adapter);
     }
 
     @Override
     public void showNotification(
             @NonNull NotificationEntry entry, boolean isFromUserOpenAction) {
-        if (hasMismatchedEntry(entry)) {
-            mLogger.logNotifEntryMismatch("showNotification", entry);
+        final AlertingAdapter adapter = new AlertingNotificationEntryImpl(entry);
+        if (hasMismatchedEntry(adapter)) {
+            mLogger.logNotifEntryMismatch("showNotification", adapter);
         }
 
-        HeadsUpEntry headsUpEntry = createHeadsUpEntry(entry);
+        // TODO(449675584): we should re-use an existing entry here, if there is one
+        HeadsUpEntry headsUpEntry = createHeadsUpEntry(adapter);
 
-        mLogger.logShowNotificationRequest(entry, isFromUserOpenAction);
+        mLogger.logShowNotificationRequest(adapter, isFromUserOpenAction);
 
         PinnedStatus requestedPinnedStatus =
                 isFromUserOpenAction
@@ -327,14 +331,14 @@ public class HeadsUpManagerImpl
         headsUpEntry.setRequestedPinnedStatus(requestedPinnedStatus);
 
         Runnable runnable = () -> {
-            mLogger.logShowNotification(entry, isFromUserOpenAction);
+            mLogger.logShowNotification(adapter, isFromUserOpenAction);
 
             // Add new entry and begin managing it
-            mHeadsUpEntryMap.put(entry.getKey(), headsUpEntry);
+            mHeadsUpEntryMap.put(adapter.getKey(), headsUpEntry);
             onEntryAdded(headsUpEntry, requestedPinnedStatus);
 
-            updateNotificationInternal(entry.getKey(), requestedPinnedStatus);
-            entry.setInterruption();
+            updateNotificationInternal(adapter.getKey(), requestedPinnedStatus);
+            adapter.setInterruption();
         };
         mAvalancheController.update(headsUpEntry, runnable, "showNotification");
     }
@@ -430,7 +434,7 @@ public class HeadsUpManagerImpl
 
     @Override
     public void onExpandingFinished() {
-        for (NotificationEntry entry : getAllEntries().toList()) {
+        for (AlertingAdapter entry : getAllAlerts().toList()) {
             entry.setSeenInShade(true);
         }
         List<String> entriesToRemove = new ArrayList<>(mEntriesToRemoveAfterExpand);
@@ -447,7 +451,7 @@ public class HeadsUpManagerImpl
      * Clears all managed notifications.
      */
     @Override
-    public void releaseAllImmediately(String reason) {
+    public void releaseAllImmediately(@NonNull String reason) {
         // A copy is necessary here as we are changing the underlying map.  This would cause
         // undefined behavior if we iterated over the key set directly.
         ArraySet<String> keysToRemove = new ArraySet<>(mHeadsUpEntryMap.keySet());
@@ -466,23 +470,30 @@ public class HeadsUpManagerImpl
 
     /**
      * Returns the entry if it is managed by this manager.
+     *
      * @param key key of notification
      * @return the entry
      */
+    @VisibleForTesting
     @Nullable
-    public NotificationEntry getEntry(@NonNull String key) {
+    AlertingAdapter getAlert(@NonNull String key) {
         HeadsUpEntry headsUpEntry = mHeadsUpEntryMap.get(key);
         return headsUpEntry != null ? headsUpEntry.mEntry : null;
     }
 
     /**
      * Returns the stream of all current notifications managed by this manager.
+     *
      * @return all entries
      */
     @NonNull
     @Override
-    public Stream<NotificationEntry> getAllEntries() {
-        return getHeadsUpEntryList().stream().map(headsUpEntry -> headsUpEntry.mEntry);
+    public Stream<AlertModel> getAllEntries() {
+        return getAllAlerts().map(Function.identity());
+    }
+
+    private Stream<AlertingAdapter> getAllAlerts() {
+        return getHeadsUpEntryList().stream().map(entry -> entry.mEntry);
     }
 
     public List<HeadsUpEntry> getHeadsUpEntryList() {
@@ -493,6 +504,7 @@ public class HeadsUpManagerImpl
 
     /**
      * Whether or not there are any active notifications.
+     *
      * @return true if there is an entry, false otherwise
      */
     @Override
@@ -528,8 +540,12 @@ public class HeadsUpManagerImpl
     }
 
     @VisibleForTesting
-    boolean shouldHeadsUpBecomePinned(@Nullable NotificationEntry entry) {
-        if (entry == null) {
+    boolean shouldHeadsUpBecomePinned(@NonNull NotificationEntry entry) {
+        return shouldHeadsUpBecomePinned(new AlertingNotificationEntryImpl(entry));
+    }
+
+    private boolean shouldHeadsUpBecomePinned(@Nullable AlertingAdapter adapter) {
+        if (adapter == null) {
             return false;
         }
         boolean pin = mStatusBarState == StatusBarState.SHADE && !mIsShadeOrQsExpanded;
@@ -545,26 +561,19 @@ public class HeadsUpManagerImpl
             return true;
         }
 
-        final HeadsUpEntry headsUpEntry = getHeadsUpEntry(entry.getKey());
+        final HeadsUpEntry headsUpEntry = getHeadsUpEntry(adapter.getKey());
         if (headsUpEntry == null) {
             // This should not happen since shouldHeadsUpBecomePinned is always called after adding
             // the NotificationEntry into mHeadsUpEntryMap.
-            return hasFullScreenIntent(entry);
+            return adapter.getHasFullScreenIntent();
         }
-        return hasFullScreenIntent(entry) && !headsUpEntry.mWasUnpinned;
-    }
-
-    private boolean hasFullScreenIntent(@NonNull NotificationEntry entry) {
-        if (entry.getSbn().getNotification() == null) {
-            return false;
-        }
-        return entry.getSbn().getNotification().fullScreenIntent != null;
+        return adapter.getHasFullScreenIntent() && !headsUpEntry.mWasUnpinned;
     }
 
     private void setEntryPinned(
             @NonNull HeadsUpManagerImpl.HeadsUpEntry headsUpEntry, PinnedStatus pinnedStatus,
             String reason) {
-        NotificationEntry entry = headsUpEntry.mEntry;
+        AlertingAdapter entry = headsUpEntry.mEntry;
         mLogger.logSetEntryPinned(entry, pinnedStatus, reason);
         boolean isPinned = pinnedStatus.isPinned();
         if (!isPinned) {
@@ -574,9 +583,7 @@ public class HeadsUpManagerImpl
             headsUpEntry.setRowPinnedStatus(pinnedStatus);
             updatePinnedMode();
             if (isPinned) {
-               mUiEventLogger.logWithInstanceId(
-                        NotificationPeekEvent.NOTIFICATION_PEEK, entry.getSbn().getUid(),
-                        entry.getSbn().getPackageName(), entry.getSbn().getInstanceId());
+                entry.logPeekEvent(mUiEventLogger);
             }
             // TODO(b/325936094) use the isPinned Flow instead
             for (OnHeadsUpChangedListener listener : mListeners) {
@@ -596,7 +603,7 @@ public class HeadsUpManagerImpl
      */
     @VisibleForTesting
     void onEntryAdded(HeadsUpEntry headsUpEntry, PinnedStatus requestedPinnedStatus) {
-        NotificationEntry entry = headsUpEntry.mEntry;
+        AlertingAdapter entry = headsUpEntry.mEntry;
         entry.setHeadsUp(true);
         PinnedStatus pinnedStatus = getNewPinnedStatusForEntry(headsUpEntry, requestedPinnedStatus);
         setEntryPinned(headsUpEntry, pinnedStatus, "onEntryAdded");
@@ -612,14 +619,14 @@ public class HeadsUpManagerImpl
 
     private PinnedStatus getNewPinnedStatusForEntry(
             HeadsUpEntry headsUpEntry, PinnedStatus requestedPinnedStatus) {
-        NotificationEntry entry = headsUpEntry.mEntry;
+        AlertingAdapter entry = headsUpEntry.mEntry;
         if (NotificationBriefs.isEnabled()) {
             if (SceneContainerFlag.isEnabled() && mIsQsFullscreen) {
                 return requestedPinnedStatus;
             } else if (mBypassController.getBypassEnabled()
                     && mStatusBarState == StatusBarState.KEYGUARD) {
                 return requestedPinnedStatus;
-            } else if (hasFullScreenIntent(entry) && !headsUpEntry.mWasUnpinned) {
+            } else if (entry.getHasFullScreenIntent() && !headsUpEntry.mWasUnpinned) {
                 return requestedPinnedStatus;
             } else if (mStatusBarState == StatusBarState.SHADE && !mIsShadeOrQsExpanded) {
                 if (requestedPinnedStatus == PinnedStatus.PinnedBySystem) {
@@ -666,7 +673,7 @@ public class HeadsUpManagerImpl
             if (finalHeadsUpEntry == null) {
                 return;
             }
-            NotificationEntry entry = finalHeadsUpEntry.mEntry;
+            AlertingAdapter entry = finalHeadsUpEntry.mEntry;
 
             // If the notification is animating, we will remove it at the end of the animation.
             if (entry.isExpandAnimationRunning()) {
@@ -675,19 +682,20 @@ public class HeadsUpManagerImpl
             entry.demoteStickyHun();
             mHeadsUpEntryMap.remove(key);
             onEntryRemoved(finalHeadsUpEntry, reason);
-            finalHeadsUpEntry.cancelAutoRemovalCallbacks(reason +" => removeEntry");
+            finalHeadsUpEntry.cancelAutoRemovalCallbacks(reason + " => removeEntry");
         };
         mAvalancheController.delete(headsUpEntry, runnable, reason + " => removeEntry");
     }
 
     /**
      * Manager-specific logic that should occur when an entry is removed.
+     *
      * @param headsUpEntry entry removed
-     * @param reason why onEntryRemoved was called
+     * @param reason       why onEntryRemoved was called
      */
     @VisibleForTesting
     void onEntryRemoved(@NonNull HeadsUpEntry headsUpEntry, String reason) {
-        NotificationEntry entry = headsUpEntry.mEntry;
+        AlertingAdapter entry = headsUpEntry.mEntry;
         entry.setHeadsUp(false);
         setEntryPinned(headsUpEntry, PinnedStatus.NotPinned, "onEntryRemoved");
         EventLogTags.writeSysuiHeadsUpStatus(entry.getKey(), 0 /* visible */);
@@ -735,9 +743,11 @@ public class HeadsUpManagerImpl
      * Called to notify the listeners that the HUN animating away animation has ended.
      */
     @Override
-    public void onEntryAnimatingAwayEnded(@NonNull NotificationEntry entry) {
+    public void onAlertAnimatingAwayEnded(@NonNull NotificationEntry entry) {
+        final AlertingAdapter adapter = getAlert(entry.getKey());
+        if (adapter == null) return;
         for (OnHeadsUpChangedListener listener : mListeners) {
-            listener.onHeadsUpAnimatingAwayEnded(entry);
+            listener.onHeadsUpAnimatingAwayEnded(adapter);
         }
     }
 
@@ -787,11 +797,10 @@ public class HeadsUpManagerImpl
             if (entry == null) {
                 continue;
             }
-            String packageName = entry.mEntry.getSbn().getPackageName();
-            String snoozeKey = snoozeKey(packageName, mUser);
+            String snoozeKey = entry.mEntry.getSnoozeKey(mUser);
             mLogger.logPackageSnoozed(snoozeKey);
             mSnoozedPackages.put(snoozeKey, mSystemClock.elapsedRealtime() + mSnoozeLengthMs);
-            debugLog("Snoozing package: " + packageName);
+            debugLog("Snoozing: " + snoozeKey);
         }
         releaseAllImmediately(REASON_SNOOZE);
     }
@@ -820,8 +829,12 @@ public class HeadsUpManagerImpl
      * Returns the top Heads Up Notification, which appears to show at first.
      */
     @Nullable
-    public NotificationEntry getTopEntry() {
-        HeadsUpEntry topEntry = getTopHeadsUpEntry();
+    public AlertModel getTopEntry() {
+        return getTopAdapter();
+    }
+
+    private AlertingAdapter getTopAdapter() {
+        final HeadsUpEntry topEntry = getTopHeadsUpEntry();
         return (topEntry != null) ? topEntry.mEntry : null;
     }
 
@@ -831,7 +844,7 @@ public class HeadsUpManagerImpl
             return null;
         }
         HeadsUpEntry topEntry = null;
-        for (HeadsUpEntry entry: mHeadsUpEntryMap.values()) {
+        for (HeadsUpEntry entry : mHeadsUpEntryMap.values()) {
             if (topEntry == null || entry.compareTo(topEntry) < 0) {
                 topEntry = entry;
             }
@@ -848,7 +861,7 @@ public class HeadsUpManagerImpl
 
     /** Returns the ID of the current user. */
     public int getUser() {
-        return  mUser;
+        return mUser;
     }
 
     private String getEntryMapStr() {
@@ -869,36 +882,14 @@ public class HeadsUpManagerImpl
 
     @Override
     public @Nullable Region getTouchableRegion() {
-        NotificationEntry topEntry = getTopEntry();
-
+        final AlertingAdapter topEntry = getTopAdapter();
         // This call could be made in an inconsistent state while the pinnedMode hasn't been
         // updated yet, but callbacks leading out of the headsUp manager, querying it. Let's
         // therefore also check if the topEntry is null.
         if (!hasPinnedHeadsUp() || topEntry == null) {
             return null;
         } else {
-            ExpandableNotificationRow topRow = topEntry.getRow();
-            if (topEntry.rowIsChildInGroup()) {
-                if (topRow.getNotificationParent() != null) {
-                    topRow = topRow.getNotificationParent();
-                }
-            }
-
-            int[] tmpArray = new int[2];
-            topRow.getLocationOnScreen(tmpArray);
-            int minX = tmpArray[0];
-            int maxX = tmpArray[0] + topRow.getWidth();
-            int height = topRow.getIntrinsicHeight();
-            if (SceneContainerFlag.isEnabled()) {
-                // Don't stretch touchable region of HUN to screen top, because in flexi, the
-                // touchable region is the key to avoid the Notification to consume touches that's
-                // supposed to be dispatched to the StatusBar.
-                mTouchableRegion.set(minX, tmpArray[1], maxX, tmpArray[1] + height);
-            } else {
-                final boolean stretchToTop = tmpArray[1] <= mHeadsUpInset;
-                mTouchableRegion.set(
-                        minX, stretchToTop ? 0 : tmpArray[1], maxX, tmpArray[1] + height);
-            }
+            topEntry.writeTouchableRegion(mTouchableRegion, mHeadsUpInset);
             return mTouchableRegion;
         }
     }
@@ -969,7 +960,7 @@ public class HeadsUpManagerImpl
     private boolean hasPinnedNotificationInternal() {
         for (String key : mHeadsUpEntryMap.keySet()) {
             HeadsUpEntry entry = getHeadsUpEntry(key);
-            if (entry != null && entry.mEntry.isRowPinned()) {
+            if (entry != null && entry.mEntry.getPinnedStatus().isPinned()) {
                 return true;
             }
         }
@@ -979,7 +970,7 @@ public class HeadsUpManagerImpl
     private PinnedStatus pinnedNotificationStatusInternal() {
         for (String key : mHeadsUpEntryMap.keySet()) {
             HeadsUpEntry entry = getHeadsUpEntry(key);
-            if (entry.mEntry.isRowPinned()) {
+            if (entry.mEntry.getPinnedStatus().isPinned()) {
                 return entry.mEntry.getPinnedStatus();
             }
         }
@@ -988,10 +979,11 @@ public class HeadsUpManagerImpl
 
     /**
      * Unpins all pinned Heads Up Notifications.
+     *
      * @param userUnPinned The unpinned action is trigger by user real operation.
      */
     @Override
-    public void unpinAll(boolean userUnPinned, String reason) {
+    public void unpinAll(boolean userUnPinned, @NonNull String reason) {
         for (String key : mHeadsUpEntryMap.keySet()) {
             HeadsUpEntry headsUpEntry = getHeadsUpEntry(key);
             if (headsUpEntry == null) {
@@ -1008,7 +1000,7 @@ public class HeadsUpManagerImpl
 
                 // when the user unpinned all of HUNs by moving one HUN, all of HUNs should not stay
                 // on the screen.
-                if (userUnPinned && headsUpEntry.mEntry.mustStayOnScreen()) {
+                if (userUnPinned && headsUpEntry.mEntry.getMustStayOnScreen()) {
                     headsUpEntry.mEntry.setHeadsUpIsVisible();
                 }
             };
@@ -1017,9 +1009,8 @@ public class HeadsUpManagerImpl
     }
 
     @Override
-    public void setRemoteInputActive(
-            @NonNull NotificationEntry entry, boolean remoteInputActive) {
-        HeadsUpEntry headsUpEntry = mHeadsUpEntryMap.get(entry.getKey());
+    public void setRemoteInputActive(@NonNull String key, boolean remoteInputActive) {
+        HeadsUpEntry headsUpEntry = mHeadsUpEntryMap.get(key);
         if (headsUpEntry != null && headsUpEntry.mRemoteInputActive != remoteInputActive) {
             headsUpEntry.mRemoteInputActive = remoteInputActive;
             if (ExpandHeadsUpOnInlineReply.isEnabled() && remoteInputActive) {
@@ -1035,18 +1026,19 @@ public class HeadsUpManagerImpl
     }
 
     @Override
-    public void setGutsShown(@NonNull NotificationEntry entry, boolean gutsShown) {
-        HeadsUpEntry headsUpEntry = getHeadsUpEntry(entry.getKey());
+    public void setGutsShown(@NonNull String key, boolean gutsShown) {
+        HeadsUpEntry headsUpEntry = getHeadsUpEntry(key);
         if (headsUpEntry == null) return;
-        if (entry.isRowPinned() || !gutsShown) {
+        if (headsUpEntry.mEntry.getPinnedStatus().isPinned() || !gutsShown) {
             headsUpEntry.setGutsShownPinned(gutsShown);
         }
     }
 
     /**
      * Pauses or resumes the auto-dismiss timer for a heads-up notification.
+     *
      * @param entryKey the key of the notification entry
-     * @param paused true to pause the timer, false to resume
+     * @param paused   true to pause the timer, false to resume
      */
     @Override
     public void setHeadsUpDismissTimerPaused(@NonNull String entryKey, boolean paused) {
@@ -1086,6 +1078,7 @@ public class HeadsUpManagerImpl
      * @return -1 if the first argument should be ranked higher than the second, 1 if the second
      * one should be ranked higher and 0 if they are equal.
      */
+    @Override
     public int compare(@Nullable NotificationEntry a, @Nullable NotificationEntry b) {
         if (a == null || b == null) {
             return Boolean.compare(a == null, b == null);
@@ -1104,7 +1097,7 @@ public class HeadsUpManagerImpl
      */
     @Override
     public void setExpanded(@NonNull String entryKey, @NonNull ExpandableNotificationRow row,
-            boolean expanded) {
+                            boolean expanded) {
         HeadsUpEntry headsUpEntry = getHeadsUpEntry(entryKey);
         if (headsUpEntry != null && row.getPinnedStatus().isPinned()) {
             headsUpEntry.setExpanded(expanded);
@@ -1115,9 +1108,7 @@ public class HeadsUpManagerImpl
      * Notes that the user took an action on an entry that might indirectly cause the system or the
      * app to remove the notification.
      *
-     * @param entry the entry that might be indirectly removed by the user's action
-     *
-     * @see HeadsUpCoordinator.mActionPressListener
+     * @param entryKey the key of the entry that might be indirectly removed by the user's action
      * @see #canRemoveImmediately(String)
      */
     public void setUserActionMayIndirectlyRemove(@NonNull String entryKey) {
@@ -1130,6 +1121,7 @@ public class HeadsUpManagerImpl
     /**
      * Whether or not the entry can be removed currently.  If it hasn't been on screen long enough
      * it should not be removed unless forced
+     *
      * @param key the key to check if removable
      * @return true if the entry can be removed
      */
@@ -1170,21 +1162,11 @@ public class HeadsUpManagerImpl
     @NonNull
     @VisibleForTesting
     HeadsUpEntry createHeadsUpEntry(NotificationEntry entry) {
-        return new HeadsUpEntry(entry);
+        return createHeadsUpEntry(new AlertingNotificationEntryImpl(entry));
     }
 
-    /**
-     * Determines if the notification is for a critical call that must display on top of an active
-     * input notification.
-     * The call isOngoing check is for a special case of incoming calls where the call is not yet
-     * answered(see b/164291424).
-     */
-    private static boolean isCriticalCallNotif(NotificationEntry entry) {
-        Notification n = entry.getSbn().getNotification();
-        boolean isIncomingCall = n.isStyle(Notification.CallStyle.class) && n.extras.getInt(
-                Notification.EXTRA_CALL_TYPE) == Notification.CallStyle.CALL_TYPE_INCOMING;
-        return isIncomingCall || (entry.getSbn().isOngoing()
-                && Notification.CATEGORY_CALL.equals(n.category));
+    private HeadsUpEntry createHeadsUpEntry(AlertingAdapter adapter) {
+        return new HeadsUpEntry(adapter);
     }
 
     @VisibleForTesting
@@ -1254,7 +1236,7 @@ public class HeadsUpManagerImpl
      */
     public class HeadsUpEntry implements Comparable<HeadsUpEntry>, HeadsUpRowRepository {
         /** The notification entry that this HUN represents. */
-        @NonNull public final NotificationEntry mEntry;
+        @NonNull public final AlertingAdapter mEntry;
         /** The runnable to be called which will remove this HUN from the alerting state. */
         @NonNull private final Runnable mRemoveRunnable;
 
@@ -1274,7 +1256,7 @@ public class HeadsUpManagerImpl
 
         /**
          * The Runnable to be called which will cancel {@link #mRemoveRunnable}.  This field holds
-         * the return value of {@link DelayableExecutor#executorDelayed}, and running it will
+         * the return value of {@link DelayableExecutor#executeDelayed}, and running it will
          * unschedule the "timeout" operation for this alert (effectively extending the HUN).
          */
         @Nullable private Runnable mCancelRemoveRunnable;
@@ -1295,7 +1277,7 @@ public class HeadsUpManagerImpl
          */
         private boolean extended;
 
-        public HeadsUpEntry(@NonNull NotificationEntry entry) {
+        public HeadsUpEntry(@NonNull AlertingAdapter entry) {
             // Attach NotificationEntry for AvalancheController to log key and
             // record mPostTime for AvalancheController sorting
             mEntry = Objects.requireNonNull(entry);
@@ -1318,7 +1300,7 @@ public class HeadsUpManagerImpl
         @Override
         @NonNull
         public Object getElementKey() {
-            return mEntry.getRow();
+            return mEntry.getElementKey();
         }
 
         @Override
@@ -1338,7 +1320,7 @@ public class HeadsUpManagerImpl
 
         @VisibleForTesting
         void setRowPinnedStatus(PinnedStatus pinnedStatus) {
-            mEntry.setRowPinnedStatus(pinnedStatus);
+            mEntry.setPinnedStatus(pinnedStatus);
             mPinnedStatus.setValue(pinnedStatus);
         }
 
@@ -1351,6 +1333,7 @@ public class HeadsUpManagerImpl
 
         /**
          * Updates an entry's removal time.
+         *
          * @param updatePostTime whether or not to refresh the post time
          */
         public void updateEntry(boolean updatePostTime, @Nullable String reason) {
@@ -1444,6 +1427,7 @@ public class HeadsUpManagerImpl
         /**
          * Whether or not the notification is "sticky" i.e. should stay on screen regardless
          * of the timer (forever) and should be removed externally.
+         *
          * @return true if the notification is sticky
          */
         public boolean isSticky() {
@@ -1460,11 +1444,10 @@ public class HeadsUpManagerImpl
             // Promoted notifications are always shown as expanded, and we don't want them to ever
             // be sticky.
             boolean isStickyDueToExpansion =
-                    mEntry.isRowPinned() && mExpanded && !mEntry.isPromotedOngoing();
+                    mEntry.getPinnedStatus().isPinned() && mExpanded && !mEntry.isPromotedOngoing();
 
             return isStickyDueToExpansion
-                    || mRemoteInputActive
-                    || hasFullScreenIntent(mEntry);
+                    || mRemoteInputActive || mEntry.getHasFullScreenIntent();
         }
 
         public boolean isStickyForSomeTime() {
@@ -1473,6 +1456,7 @@ public class HeadsUpManagerImpl
 
         /**
          * Whether the notification has been on screen long enough and can be removed.
+         *
          * @return true if the notification has been on screen long enough
          */
         public boolean wasShownLongEnough() {
@@ -1480,16 +1464,16 @@ public class HeadsUpManagerImpl
         }
 
         public int compareNonTimeFields(HeadsUpEntry headsUpEntry) {
-            boolean selfFullscreen = hasFullScreenIntent(mEntry);
-            boolean otherFullscreen = hasFullScreenIntent(headsUpEntry.mEntry);
+            boolean selfFullscreen = mEntry.getHasFullScreenIntent();
+            boolean otherFullscreen = headsUpEntry.mEntry.getHasFullScreenIntent();
             if (selfFullscreen && !otherFullscreen) {
                 return -1;
             } else if (!selfFullscreen && otherFullscreen) {
                 return 1;
             }
 
-            boolean selfCall = isCriticalCallNotif(mEntry);
-            boolean otherCall = isCriticalCallNotif(headsUpEntry.mEntry);
+            boolean selfCall = mEntry.isCriticalCallNotif();
+            boolean otherCall = headsUpEntry.mEntry.isCriticalCallNotif();
 
             if (selfCall && !otherCall) {
                 return -1;
@@ -1510,11 +1494,12 @@ public class HeadsUpManagerImpl
          */
         @NonNull
         public NextHunPriority getNextHunPriority(HeadsUpEntry nextHeadsUpEntry) {
-            NotificationEntry nextEntry = nextHeadsUpEntry.mEntry;
+            AlertingAdapter nextEntry = nextHeadsUpEntry.mEntry;
 
-            boolean currentCritical = hasFullScreenIntent(mEntry) || isCriticalCallNotif(mEntry);
-            boolean nextHasFsi = hasFullScreenIntent(nextEntry);
-            boolean nextIsCriticalCall = isCriticalCallNotif(nextEntry);
+            boolean currentCritical =
+                    mEntry.getHasFullScreenIntent() || mEntry.isCriticalCallNotif();
+            boolean nextHasFsi = nextEntry.getHasFullScreenIntent();
+            boolean nextIsCriticalCall = nextEntry.isCriticalCallNotif();
 
             if (nextHasFsi || nextIsCriticalCall) {
                 // If next is critical, replace immediately regardless of current
@@ -1537,8 +1522,8 @@ public class HeadsUpManagerImpl
         }
 
         public int compareTo(@NonNull HeadsUpEntry headsUpEntry) {
-            boolean isPinned = mEntry.isRowPinned();
-            boolean otherPinned = headsUpEntry.mEntry.isRowPinned();
+            boolean isPinned = mEntry.getPinnedStatus().isPinned();
+            boolean otherPinned = headsUpEntry.mEntry.getPinnedStatus().isPinned();
             if (isPinned && !otherPinned) {
                 return -1;
             } else if (!isPinned && otherPinned) {
@@ -1641,7 +1626,7 @@ public class HeadsUpManagerImpl
         }
 
         private void scheduleAutoRemovalCallback(FinishTimeUpdater finishTimeCalculator,
-                @NonNull String reason) {
+                                                 @NonNull String reason) {
             Runnable runnable = () -> {
                 long delayMs = finishTimeCalculator.updateAndGetTimeRemaining();
 
@@ -1680,13 +1665,13 @@ public class HeadsUpManagerImpl
 
         /** Creates a runnable to remove this notification from the alerting entries. */
         @NonNull
-        private Runnable createRemoveRunnable(NotificationEntry entry) {
+        private Runnable createRemoveRunnable(AlertingAdapter entry) {
             return () -> {
                 if (mTrackingHeadsUp.getValue()) {
                     mEntriesToRemoveAfterExpand.add(entry.getKey());
                     mLogger.logRemoveEntryAfterExpand(entry);
                 } else if (mVisualStabilityProvider.isReorderingAllowed()
-                        || entry.showingPulsing()) {
+                        || entry.isShowingPulsing()) {
                     removeEntry(entry.getKey(), "createRemoveRunnable");
                 }
             };
@@ -1694,6 +1679,7 @@ public class HeadsUpManagerImpl
 
         /**
          * Calculate what the post time of a notification is at some current time.
+         *
          * @return the post time
          */
         private long calculatePostTime() {
@@ -1703,6 +1689,7 @@ public class HeadsUpManagerImpl
 
         /**
          * Get user-preferred or default timeout duration. The larger one will be returned.
+         *
          * @return milliseconds before auto-dismiss
          */
         private int getRecommendedHeadsUpTimeoutMs(int requestedTimeout) {

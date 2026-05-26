@@ -55,6 +55,7 @@ import com.android.systemui.statusbar.notification.collection.notifcollection.No
 import com.android.systemui.statusbar.notification.collection.notifcollection.NotifLifetimeExtender.OnEndLifetimeExtensionCallback
 import com.android.systemui.statusbar.notification.collection.notifcollection.UpdateSource
 import com.android.systemui.statusbar.notification.collection.provider.LaunchFullScreenIntentProvider
+import com.android.systemui.statusbar.notification.headsup.FakeAlertModel
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener
 import com.android.systemui.statusbar.notification.headsup.headsUpManager
 import com.android.systemui.statusbar.notification.headsup.mockHeadsUpManager
@@ -561,8 +562,9 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
 
     private fun Kosmos.addHUN(entry: NotificationEntry) {
         huns.add(entry)
-        whenever(headsUpManager.getTopEntry()).thenReturn(entry)
-        onHeadsUpChangedListener.onHeadsUpStateChanged(entry, true)
+        val alert = FakeAlertModel(entry)
+        whenever(headsUpManager.getTopEntry()).thenReturn(alert)
+        onHeadsUpChangedListener.onHeadsUpStateChanged(alert, true)
         notifLifetimeExtender.cancelLifetimeExtension(entry)
     }
 

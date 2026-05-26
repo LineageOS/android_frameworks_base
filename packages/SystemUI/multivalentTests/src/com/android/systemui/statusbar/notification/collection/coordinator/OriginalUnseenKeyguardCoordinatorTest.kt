@@ -49,6 +49,7 @@ import com.android.systemui.statusbar.notification.collection.notifcollection.Up
 import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.lockScreenShowOnlyUnseenNotificationsSetting
 import com.android.systemui.statusbar.notification.domain.interactor.seenNotificationsInteractor
+import com.android.systemui.statusbar.notification.headsup.FakeAlertModel
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener
 import com.android.systemui.statusbar.notification.headsup.mockHeadsUpManager
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
@@ -164,7 +165,10 @@ class OriginalUnseenKeyguardCoordinatorTest(flags: FlagsParameterization) : Sysu
             collectionListener.onEntryAdded(fakeEntry)
 
             // WHEN: That notification is heads up
-            onHeadsUpChangedListener.onHeadsUpStateChanged(fakeEntry, /* isHeadsUp= */ true)
+            onHeadsUpChangedListener.onHeadsUpStateChanged(
+                FakeAlertModel(fakeEntry),
+                /* isHeadsUp= */ true,
+            )
             testScheduler.runCurrent()
 
             // WHEN: The keyguard is now showing

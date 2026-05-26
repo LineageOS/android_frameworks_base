@@ -47,6 +47,7 @@ import com.android.systemui.statusbar.notification.collection.notifcollection.Up
 import com.android.systemui.statusbar.notification.collection.provider.LaunchFullScreenIntentProvider
 import com.android.systemui.statusbar.notification.collection.render.NodeController
 import com.android.systemui.statusbar.notification.dagger.IncomingHeader
+import com.android.systemui.statusbar.notification.headsup.AlertModel
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener
 import com.android.systemui.statusbar.notification.interruption.HeadsUpViewBinder
@@ -83,7 +84,7 @@ import kotlinx.coroutines.launch
 class HeadsUpCoordinator
 @Inject
 constructor(
-    @Application private val applicationScope: CoroutineScope,
+    @param:Application private val applicationScope: CoroutineScope,
     private val mLogger: HeadsUpCoordinatorLogger,
     private val mInterruptLogger: VisualInterruptionDecisionLogger,
     private val mSystemClock: SystemClock,
@@ -97,8 +98,8 @@ constructor(
     private val mLaunchFullScreenIntentProvider: LaunchFullScreenIntentProvider,
     private val statusBarNotificationChipsInteractor: StatusBarNotificationChipsInteractor,
     private val statusBarChipsUiEventLogger: StatusBarChipsUiEventLogger,
-    @IncomingHeader private val mIncomingHeaderController: NodeController,
-    @Main private val mExecutor: DelayableExecutor,
+    @param:IncomingHeader private val mIncomingHeaderController: NodeController,
+    @param:Main private val mExecutor: DelayableExecutor,
 ) : Coordinator {
     private val mEntriesBindingUntil = ArrayMap<String, Long>()
     private val mEntriesUpdateTimes = ArrayMap<String, Long>()
@@ -1036,7 +1037,8 @@ constructor(
 
     private val mOnHeadsUpChangedListener =
         object : OnHeadsUpChangedListener {
-            override fun onHeadsUpStateChanged(entry: NotificationEntry, isHeadsUp: Boolean) {
+            override fun onHeadsUpStateChanged(alert: AlertModel, isHeadsUp: Boolean) {
+                val entry = alert.entry ?: return
                 if (!isHeadsUp) {
                     mExecutor.execute {
                         mNotifPromoter.invalidateList("headsUpEnded: ${entry.logKey}")
@@ -1046,7 +1048,8 @@ constructor(
                 }
             }
 
-            override fun onHeadsUpAnimatingAwayEnded(entry: NotificationEntry) {
+            override fun onHeadsUpAnimatingAwayEnded(alert: AlertModel) {
+                val entry = alert.entry ?: return
                 mExecutor.execute {
                     mNotifPromoter.invalidateList("headsUpAnimatingAwayEnded: ${entry.logKey}")
                 }

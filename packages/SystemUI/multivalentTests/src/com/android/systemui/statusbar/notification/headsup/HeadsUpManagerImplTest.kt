@@ -53,6 +53,7 @@ import com.android.systemui.statusbar.sysuiStatusBarStateController
 import com.android.systemui.testKosmos
 import com.android.systemui.util.concurrency.mockExecutorHandler
 import com.android.systemui.util.kotlin.javaAdapter
+import com.android.systemui.util.mockito.withArgCaptor
 import com.android.systemui.util.settings.fakeGlobalSettings
 import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
@@ -62,7 +63,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -134,7 +134,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
                 headsUpManagerLogger,
                 statusBarStateController,
                 kosmos.keyguardBypassController,
-                groupManager,
                 kosmos.visualStabilityProvider,
                 kosmos.configurationController,
                 mockExecutorHandler(executor),
@@ -228,7 +227,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         assertThat(underTest.isHeadsUpEntry(entry.key)).isTrue()
         assertThat(underTest.hasNotifications()).isTrue()
-        assertThat(underTest.getEntry(entry.key)).isEqualTo(entry)
+        assertThat(underTest.getAlert(entry.key)?.entry).isEqualTo(entry)
     }
 
     @Test
@@ -239,7 +238,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         assertThat(underTest.isHeadsUpEntry(entry.key)).isTrue()
         assertThat(underTest.hasNotifications()).isTrue()
-        assertThat(underTest.getEntry(entry.key)).isEqualTo(entry)
+        assertThat(underTest.getAlert(entry.key)?.entry).isEqualTo(entry)
     }
 
     @Test
@@ -355,12 +354,15 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Test
     fun testHunRemovedLogging() {
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        val headsUpEntry = underTest.HeadsUpEntry(notifEntry)
+        val headsUpEntry = underTest.createHeadsUpEntry(notifEntry)
         headsUpEntry.setRowPinnedStatus(PinnedStatus.NotPinned)
 
         underTest.onEntryRemoved(headsUpEntry, "test")
 
-        verify(headsUpManagerLogger, times(1)).logNotificationActuallyRemoved(eq(notifEntry))
+        val adapter = withArgCaptor {
+            verify(headsUpManagerLogger, times(1)).logNotificationActuallyRemoved(capture())
+        }
+        assertThat(adapter.entry).isEqualTo(notifEntry)
     }
 
     @Test
@@ -917,7 +919,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Test
     fun testAlertEntryCompareTo_ongoingCallLessThanActiveRemoteInput() {
         val ongoingCall =
-            underTest.HeadsUpEntry(
+            underTest.createHeadsUpEntry(
                 NotificationEntryBuilder()
                     .setSbn(
                         HeadsUpManagerTestUtil.createSbn(
@@ -931,7 +933,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
             )
 
         val activeRemoteInput =
-            underTest.HeadsUpEntry(HeadsUpManagerTestUtil.createEntry(/* id= */ 1, mContext))
+            underTest.createHeadsUpEntry(HeadsUpManagerTestUtil.createEntry(/* id= */ 1, mContext))
         activeRemoteInput.mRemoteInputActive = true
 
         assertThat(ongoingCall.compareTo(activeRemoteInput)).isLessThan(0)
@@ -943,7 +945,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         val person = Person.Builder().setName("person").build()
         val intent = mock<PendingIntent>()
         val incomingCall =
-            underTest.HeadsUpEntry(
+            underTest.createHeadsUpEntry(
                 NotificationEntryBuilder()
                     .setSbn(
                         HeadsUpManagerTestUtil.createSbn(
@@ -958,7 +960,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
             )
 
         val activeRemoteInput =
-            underTest.HeadsUpEntry(HeadsUpManagerTestUtil.createEntry(/* id= */ 1, mContext))
+            underTest.createHeadsUpEntry(HeadsUpManagerTestUtil.createEntry(/* id= */ 1, mContext))
         activeRemoteInput.mRemoteInputActive = true
 
         assertThat(incomingCall.compareTo(activeRemoteInput)).isLessThan(0)
@@ -969,7 +971,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     fun testPinEntry_logsPeek_throttleEnabled() {
         // Needs full screen intent in order to be pinned
         val entryToPin =
-            underTest.HeadsUpEntry(
+            underTest.createHeadsUpEntry(
                 HeadsUpManagerTestUtil.createFullScreenIntentEntry(/* id= */ 0, mContext)
             )
 
@@ -1032,7 +1034,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     fun testOnEntryRemoved_otherReason_removesFromList() {
         // GIVEN entry is in the list
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        val headsUpEntry = underTest.HeadsUpEntry(entry)
+        val headsUpEntry = underTest.createHeadsUpEntry(entry)
         underTest.mEntriesToRemoveAfterExpand.add(entry.key)
 
         // WHEN the entry is removed with a different reason

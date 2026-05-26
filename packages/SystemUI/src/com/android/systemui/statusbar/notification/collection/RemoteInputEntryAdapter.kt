@@ -21,64 +21,72 @@ import android.view.ContentInfo
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 
-class RemoteInputEntryAdapter(
-    private val entry: NotificationEntry,
-) {
-    val key: String get() = entry.key
+class RemoteInputEntryAdapter(private val entry: NotificationEntry) {
+    val key: String
+        get() = entry.key
 
-    val style: String get() = entry.notificationStyle
+    val style: String
+        get() = entry.notificationStyle
 
-    val rowExists: Boolean get() = entry.rowExists()
+    val rowExists: Boolean
+        get() = entry.rowExists()
 
-    val row: ExpandableNotificationRow? get() = entry.row
+    val row: ExpandableNotificationRow?
+        get() = entry.row
 
-    var remoteInputAnimatingAway: Boolean get() = entry.mRemoteEditImeAnimatingAway
+    var remoteInputAnimatingAway: Boolean
+        get() = entry.mRemoteEditImeAnimatingAway
         set(value) {
             entry.mRemoteEditImeAnimatingAway = value
         }
 
-    var remoteInputImeVisible: Boolean get() = entry.mRemoteEditImeVisible
+    var remoteInputImeVisible: Boolean
+        get() = entry.mRemoteEditImeVisible
         set(value) {
             entry.mRemoteEditImeVisible = value
         }
 
-    var remoteInputAttachment: ContentInfo? get() = entry.remoteInputAttachment
+    var remoteInputAttachment: ContentInfo?
+        get() = entry.remoteInputAttachment
         set(value) {
             entry.remoteInputAttachment = value
         }
 
-    var remoteInputUri: Uri? get() = entry.remoteInputUri
+    var remoteInputUri: Uri?
+        get() = entry.remoteInputUri
         set(value) {
             entry.remoteInputUri = value
         }
 
-    var remoteInputMimeType: String? get() = entry.remoteInputMimeType
+    var remoteInputMimeType: String?
+        get() = entry.remoteInputMimeType
         set(value) {
             entry.remoteInputMimeType = value
         }
 
-    var remoteInputText: CharSequence? get() = entry.remoteInputText
+    var remoteInputText: CharSequence?
+        get() = entry.remoteInputText
         set(value) {
             entry.remoteInputText = value
         }
 
-    var remoteInputTextWhenReset: CharSequence? get() = entry.remoteInputTextWhenReset
+    var remoteInputTextWhenReset: CharSequence?
+        get() = entry.remoteInputTextWhenReset
         set(value) {
             entry.remoteInputTextWhenReset = value
         }
 
-    fun isSameEntryAs(entry: NotificationEntry) : Boolean = this.entry === entry
+    fun isSameEntryAs(entry: NotificationEntry): Boolean = this.entry === entry
 
     fun closeRemoteInput() {
         entry.closeRemoteInput()
     }
 
-    fun notifyHeightChanged(animate : Boolean) {
+    fun notifyHeightChanged(animate: Boolean) {
         entry.notifyHeightChanged(animate)
     }
 
     fun setRemoteInputActive(headsUpManager: HeadsUpManager, isActive: Boolean) {
-        headsUpManager.setRemoteInputActive(entry, isActive)
+        headsUpManager.setRemoteInputActive(entry.key, isActive)
     }
 }
-
