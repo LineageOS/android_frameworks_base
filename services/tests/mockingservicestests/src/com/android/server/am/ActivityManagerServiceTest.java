@@ -3330,6 +3330,126 @@ public class ActivityManagerServiceTest {
         }
     }
 
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testCleanUpApplicationRecord_PersistentRestartClearsTimeouts() {
+        // Create a persistent ProcessRecord
+        ApplicationInfo info = new ApplicationInfo();
+        info.packageName = "com.persistent.test";
+        info.processName = "com.persistent.test";
+        info.flags |= ApplicationInfo.FLAG_PERSISTENT;
+        info.uid = 10099;
+
+        ProcessRecord app = new ProcessRecord(mAms, info, info.processName, info.uid);
+        app.setPersistent(true);
+        app.setPid(9999);
+
+        // Schedule BIND_APPLICATION_TIMEOUT messages
+        Message msgSoft = mAms.mHandler.obtainMessage(
+                ActivityManagerService.BIND_APPLICATION_TIMEOUT_SOFT_MSG, app);
+        mAms.mHandler.sendMessageDelayed(msgSoft, 100000);
+
+        Message msgHard = mAms.mHandler.obtainMessage(
+                ActivityManagerService.BIND_APPLICATION_TIMEOUT_HARD_MSG, app);
+        mAms.mHandler.sendMessageDelayed(msgHard, 100000);
+
+        Message msgStart = mAms.mHandler.obtainMessage(
+                ActivityManagerService.PROC_START_TIMEOUT_MSG, app);
+        mAms.mHandler.sendMessageDelayed(msgStart, 100000);
+
+        Message msgProvider = mAms.mHandler.obtainMessage(
+                ActivityManagerService.CONTENT_PROVIDER_PUBLISH_TIMEOUT_MSG, app);
+        mAms.mHandler.sendMessageDelayed(msgProvider, 100000);
+
+        assertTrue(mAms.mHandler.hasMessages(
+                ActivityManagerService.BIND_APPLICATION_TIMEOUT_SOFT_MSG, app));
+        assertTrue(mAms.mHandler.hasMessages(
+                ActivityManagerService.BIND_APPLICATION_TIMEOUT_HARD_MSG, app));
+        assertTrue(mAms.mHandler.hasMessages(
+                ActivityManagerService.PROC_START_TIMEOUT_MSG, app));
+        assertTrue(mAms.mHandler.hasMessages(
+                ActivityManagerService.CONTENT_PROVIDER_PUBLISH_TIMEOUT_MSG, app));
+
+        // Mock startProcessLocked to do nothing when restarting
+        spyOn(mAms.mProcessList);
+        doNothing().when(mAms.mProcessList).startProcessLocked(any(), any(), anyInt());
+
+        // Call cleanUpApplicationRecordLocked with restarting = false, allowRestart = true
+        // It should decide to restart the persistent process and return true.
+        boolean restarted = mAms.cleanUpApplicationRecordLocked(app, app.getPid(),
+                false /* restarting */, true /* allowRestart */, -1 /* index */,
+                false /* replacingPid */, false /* fromBinderDied */);
+
+        assertTrue(restarted);
+
+        // Verify that the messages are no longer in the queue!
+        assertFalse(mAms.mHandler.hasMessages(
+                ActivityManagerService.BIND_APPLICATION_TIMEOUT_SOFT_MSG, app));
+        assertFalse(mAms.mHandler.hasMessages(
+                ActivityManagerService.BIND_APPLICATION_TIMEOUT_HARD_MSG, app));
+        assertFalse(mAms.mHandler.hasMessages(
+                ActivityManagerService.PROC_START_TIMEOUT_MSG, app));
+        assertFalse(mAms.mHandler.hasMessages(
+                ActivityManagerService.CONTENT_PROVIDER_PUBLISH_TIMEOUT_MSG, app));
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testCleanUpApplicationRecord_RestartingTrueClearsTimeouts() {
+        // Create a ProcessRecord
+        ApplicationInfo info = new ApplicationInfo();
+        info.packageName = "com.test.restarting";
+        info.processName = "com.test.restarting";
+        info.uid = 10098;
+
+        ProcessRecord app = new ProcessRecord(mAms, info, info.processName, info.uid);
+        app.setPid(9998);
+
+        // Schedule BIND_APPLICATION_TIMEOUT messages
+        Message msgSoft = mAms.mHandler.obtainMessage(
+                ActivityManagerService.BIND_APPLICATION_TIMEOUT_SOFT_MSG, app);
+        mAms.mHandler.sendMessageDelayed(msgSoft, 100000);
+
+        Message msgHard = mAms.mHandler.obtainMessage(
+                ActivityManagerService.BIND_APPLICATION_TIMEOUT_HARD_MSG, app);
+        mAms.mHandler.sendMessageDelayed(msgHard, 100000);
+
+        Message msgStart = mAms.mHandler.obtainMessage(
+                ActivityManagerService.PROC_START_TIMEOUT_MSG, app);
+        mAms.mHandler.sendMessageDelayed(msgStart, 100000);
+
+        Message msgProvider = mAms.mHandler.obtainMessage(
+                ActivityManagerService.CONTENT_PROVIDER_PUBLISH_TIMEOUT_MSG, app);
+        mAms.mHandler.sendMessageDelayed(msgProvider, 100000);
+
+        assertTrue(mAms.mHandler.hasMessages(
+                ActivityManagerService.BIND_APPLICATION_TIMEOUT_SOFT_MSG, app));
+        assertTrue(mAms.mHandler.hasMessages(
+                ActivityManagerService.BIND_APPLICATION_TIMEOUT_HARD_MSG, app));
+        assertTrue(mAms.mHandler.hasMessages(
+                ActivityManagerService.PROC_START_TIMEOUT_MSG, app));
+        assertTrue(mAms.mHandler.hasMessages(
+                ActivityManagerService.CONTENT_PROVIDER_PUBLISH_TIMEOUT_MSG, app));
+
+        // Call cleanUpApplicationRecordLocked with restarting = true
+        // It should return false early but STILL clear the timeouts.
+        boolean restarted = mAms.cleanUpApplicationRecordLocked(app, app.getPid(),
+                true /* restarting */, true /* allowRestart */, -1 /* index */,
+                false /* replacingPid */, false /* fromBinderDied */);
+
+        assertFalse(restarted);
+
+        // Verify that the messages are no longer in the queue!
+        assertFalse(mAms.mHandler.hasMessages(
+                ActivityManagerService.BIND_APPLICATION_TIMEOUT_SOFT_MSG, app));
+        assertFalse(mAms.mHandler.hasMessages(
+                ActivityManagerService.BIND_APPLICATION_TIMEOUT_HARD_MSG, app));
+        assertFalse(mAms.mHandler.hasMessages(
+                ActivityManagerService.PROC_START_TIMEOUT_MSG, app));
+        assertFalse(mAms.mHandler.hasMessages(
+                ActivityManagerService.CONTENT_PROVIDER_PUBLISH_TIMEOUT_MSG, app));
+    }
+
     private class TestInjector extends Injector {
         public boolean restricted = true;
         public int[] secondaryDisplayIdsForStartingBackgroundUsers;

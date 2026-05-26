@@ -14680,6 +14680,14 @@ public class ActivityManagerService extends IActivityManager.Stub
             app.mPredecessor = null;
         }
 
+        // Clear any pending timeout messages. If the process is being restarted, we will
+        // start new timeouts when the new process is attaching. If the process is dying,
+        // we don't need them anymore.
+        mHandler.removeMessages(CONTENT_PROVIDER_PUBLISH_TIMEOUT_MSG, app);
+        mHandler.removeMessages(PROC_START_TIMEOUT_MSG, app);
+        mHandler.removeMessages(BIND_APPLICATION_TIMEOUT_SOFT_MSG, app);
+        mHandler.removeMessages(BIND_APPLICATION_TIMEOUT_HARD_MSG, app);
+
         // If the caller is restarting this app, then leave it in its
         // current lists and let the caller take care of it.
         if (restarting) {
@@ -14716,10 +14724,6 @@ public class ActivityManagerService extends IActivityManager.Stub
                 ProcessList.remove(pid);
             }
 
-            // Remove provider publish timeout because we will start a new timeout when the
-            // restarted process is attaching (if the process contains launching providers).
-            mHandler.removeMessages(CONTENT_PROVIDER_PUBLISH_TIMEOUT_MSG, app);
-
             mProcessList.addProcessNameLocked(app);
             app.setPendingStart(false);
             mProcessList.startProcessLocked(app, new HostingRecord(
@@ -14729,9 +14733,6 @@ public class ActivityManagerService extends IActivityManager.Stub
         } else if (pid > 0 && pid != MY_PID) {
             // Goodbye!
             removePidLocked(pid, app);
-            mHandler.removeMessages(PROC_START_TIMEOUT_MSG, app);
-            mHandler.removeMessages(BIND_APPLICATION_TIMEOUT_SOFT_MSG, app);
-            mHandler.removeMessages(BIND_APPLICATION_TIMEOUT_HARD_MSG, app);
             mBatteryStatsService.noteProcessFinish(app.processName, app.info.uid);
             if (app.isolated) {
                 mBatteryStatsService.removeIsolatedUid(app.uid, app.info.uid);
