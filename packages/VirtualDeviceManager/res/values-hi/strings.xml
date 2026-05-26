@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"वर्चुअल डिवाइस मैनेजर"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"क्या &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; को &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; के साथ स्क्रीन ऑटोमेशन का इस्तेमाल करने की अनुमति देनी है?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"यह ऐप्लिकेशन, अन्य ऐप्लिकेशन की स्क्रीन पर मौजूद कॉन्टेंट को देख पाएगा और उससे इंटरैक्ट कर पाएगा. इससे आपको टास्क पूरे करने में मदद मिलेगी. ऐसा तब भी होगा, जब ऐप्लिकेशन बैकग्राउंड में चल रहे हों"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>, इस ऐप्लिकेशन की स्क्रीन पर मौजूद कॉन्टेंट को देख पाएगा और उससे इंटरैक्ट कर पाएगा. इससे आपको टास्क पूरे करने में मदद मिलेगी. ऐसा तब भी होगा, जब ऐप्लिकेशन बैकग्राउंड में चल रहा हो"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"सिर्फ़ इस बार अनुमति दें"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"अनुमति न दें"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"हमेशा के लिए अनुमति दें"</string>

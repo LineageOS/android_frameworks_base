@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"వర్చువల్ డివైజ్ మేనేజర్"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"&lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;‌తో స్క్రీన్ ఆటోమేషన్‌ను ఉపయోగించడానికి &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt;‌ను అనుమతించాలా?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"మీరు టాస్క్‌లను పూర్తి చేయడంలో సహాయపడటానికి, ఇతర యాప్‌లు బ్యాక్‌గ్రౌండ్‌లో ఉన్నప్పుడు కూడా, ఈ యాప్ వాటి స్క్రీన్ కంటెంట్‌ను చూడగలదు, వాటితో ఇంటరాక్ట్ అవ్వగలదు"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"యాప్ బ్యాక్‌గ్రౌండ్‌లో ఉన్నప్పటికీ, టాస్క్‌లను పూర్తి చేయడంలో మీకు సహాయపడటానికి, <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> ఈ యాప్ స్క్రీన్ కంటెంట్‌ను చూడగలదు, ఇంటరాక్ట్ అవ్వగలదు"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"ఈ ఒక్కసారి మాత్రమే"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"అనుమతించవద్దు"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"ఎల్లవేళలా అనుమతించండి"</string>

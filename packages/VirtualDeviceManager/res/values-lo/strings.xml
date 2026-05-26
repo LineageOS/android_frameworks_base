@@ -18,21 +18,19 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"ຕົວຈັດການອຸປະກອນສະເໝືອນ"</string>
-    <!-- no translation found for request_computer_control_access_dialog_title (3118596458475005370) -->
-    <skip />
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"ແອັບນີ້ຈະສາມາດເບິ່ງ ແລະ ໂຕ້ຕອບກັບເນື້ອຫາຢູ່ໜ້າຈໍຂອງແອັບອື່ນໆເພື່ອຊ່ວຍທ່ານເຮັດໜ້າວຽກຕ່າງໆໃຫ້ສຳເລັດໄດ້, ເຖິງແມ່ນວ່າແອັບເຫຼົ່ານັ້ນຈະເຮັດວຽກຢູ່ໃນພື້ນຫຼັງກໍຕາມ"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"ອະນຸຍາດໃຫ້ &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ໃຊ້ລະບົບອັດຕະໂນມັດຂອງໜ້າຈໍກັບ &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; ບໍ?"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> ຈະສາມາດເບິ່ງ ແລະ ໂຕ້ຕອບກັບເນື້ອຫາຢູ່ໜ້າຈໍຂອງແອັບນີ້ເພື່ອຊ່ວຍທ່ານເຮັດໜ້າວຽກຕ່າງໆໃຫ້ສຳເລັດໄດ້, ເຖິງແມ່ນວ່າແອັບຈະເຮັດວຽກຢູ່ໃນພື້ນຫຼັງກໍຕາມ"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"ສະເພາະເທື່ອນີ້"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"ບໍ່ອະນຸຍາດ"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"ອະນຸຍາດທຸກເທື່ອ"</string>
     <string name="automated_app_launch_warning_dialog_title" msgid="5210938311581044737">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> ກຳລັງໃຊ້ <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for automated_app_launch_warning_dialog_description (2938837096818590200) -->
-    <skip />
-    <!-- no translation found for automated_app_launch_warning_dialog_view_progress (3911769642556859032) -->
-    <skip />
+    <string name="automated_app_launch_warning_dialog_description" msgid="2938837096818590200">"ຫາກທ່ານຢຸດ <xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g> ຕອນນີ້, ມັນອາດສູນເສຍຄວາມຄືບໜ້າໃນແອັບ <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>.<xliff:g id="EMPTY_LINE">
+
+</xliff:g>ທ່ານສາມາດເລີ່ມໜ້າວຽກໃໝ່ຕອນໃດກໍໄດ້ໃນແອັບ <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g>."</string>
+    <string name="automated_app_launch_warning_dialog_view_progress" msgid="3911769642556859032">"ເບິ່ງຄວາມຄືບໜ້າ"</string>
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"ຢຸດໜ້າວຽກ ແລະ ເປີດແອັບ"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"ປິດ"</string>
     <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"ຕ້ອງດຳເນີນການ"</string>
-    <!-- no translation found for automated_app_launch_action_needed_description (1885874380400451340) -->
-    <skip />
+    <string name="automated_app_launch_action_needed_description" msgid="1885874380400451340">"ໜ້າວຽກຂອງທ່ານຖືກຢຸດໄວ້ຊົ່ວຄາວ, ເພາະວ່າ <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> ຕ້ອງການຂໍ້ມູນເພີ່ມເຕີມຈາກທ່ານ."</string>
     <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"ເປີດ <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>"</string>
 </resources>

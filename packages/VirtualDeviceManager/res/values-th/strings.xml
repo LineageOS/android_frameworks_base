@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"โปรแกรมจัดการอุปกรณ์เสมือนจริง"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"อนุญาตให้ &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ใช้การโต้ตอบกับเนื้อหาบนหน้าจอโดยอัตโนมัติกับ &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; ไหม"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"แอปนี้จะสามารถดูและโต้ตอบกับเนื้อหาบนหน้าจอของแอปอื่นๆ เพื่อช่วยคุณทำงานให้เสร็จ แม้ว่าแอปเหล่านั้นจะทำงานอยู่เบื้องหลังก็ตาม"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> จะสามารถดูและโต้ตอบกับเนื้อหาบนหน้าจอของแอปนี้เพื่อช่วยคุณทำงานให้เสร็จ แม้ว่าแอปจะทำงานอยู่เบื้องหลังก็ตาม"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"เฉพาะครั้งนี้"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"ไม่อนุญาต"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"อนุญาตเสมอ"</string>

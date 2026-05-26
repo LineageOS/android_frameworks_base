@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"仮想デバイス マネージャー"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"&lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; に &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; でのスクリーン オートメーションの使用を許可しますか？"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"このアプリで、他のアプリの画面のコンテンツを参照して操作し、タスクを完了できるようになります（アプリがバックグラウンドで動作している場合でも同様です）"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> は、このアプリの画面上のコンテンツを参照して操作し、タスクを完了できるようになります（アプリがバックグラウンドで動作している場合でも同様です）"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"今回のみ"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"許可しない"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"常に許可"</string>

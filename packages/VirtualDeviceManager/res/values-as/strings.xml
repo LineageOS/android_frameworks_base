@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"ভাৰ্ছুৱেল ডিভাইচ মেনেজাৰ"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"&lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt;ক &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;ৰ জৰিয়তে স্ক্ৰীনৰ অট’মেশ্বন ব্যৱহাৰ কৰিবলৈ দিবনে?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"আপোনাক কাৰ্যসমূহ সম্পূৰ্ণ কৰাত সহায় কৰিবলৈ এই এপ্‌টোৱে অন্য এপ্‌সমূহৰ স্ক্ৰীনত থকা সমল চোৱাৰ লগতে সেইসমূহৰ সৈতে ভাব-বিনিময় কৰিব পাৰিব, আনকি এপ্‌সমূহ পৃষ্ঠভূমিত থকাৰ সময়তো"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>এ আপোনাক কাৰ্যসমূহ সম্পূৰ্ণ কৰাত সহায় কৰিবলৈ এই এপ্‌টোৰ স্ক্ৰীনত থকা সমল চোৱাৰ লগতে সেইসমূহৰ সৈতে ভাব-বিনিময় কৰিব পাৰিব, আনকি এপ্‌টো পৃষ্ঠভূমিত থকাৰ সময়তো"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"কেৱল এইবাৰৰ বাবে"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"অনুমতি নিদিব"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"সদায়ৰ বাবে অনুমতি দিয়ক"</string>

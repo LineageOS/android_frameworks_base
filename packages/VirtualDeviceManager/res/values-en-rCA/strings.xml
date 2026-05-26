@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Virtual Device Manager"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Allow &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; to use screen automation with &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"This app will be able to see and interact with other apps’ screen content to help you complete tasks, even when the apps are in the background"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> will be able to see and interact with this app’s screen content to help you complete tasks, even when the app is in the background"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Only this time"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Don’t allow"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Always allow"</string>
