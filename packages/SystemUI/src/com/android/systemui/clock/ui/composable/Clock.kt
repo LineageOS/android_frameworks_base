@@ -40,6 +40,8 @@ fun Clock(
         text = clockViewModel.clockText,
         color = textColor,
         style = textStyle,
+        maxLines = 1,
+        softWrap = false,
         modifier = modifier.semantics { contentDescription = clockViewModel.contentDescriptionText },
     )
 }
