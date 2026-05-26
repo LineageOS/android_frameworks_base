@@ -334,16 +334,6 @@ flag {
 }
 
 flag {
-    name: "enable_cross_displays_app_launch_transition"
-    namespace: "lse_desktop_experience"
-    description: "Enables a transition for launching an already opened app on another display."
-    bug: "422333177"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_custom_header_in_fullscreen"
     namespace: "lse_desktop_experience"
     description: "Enable custom header support in fullscreen header"

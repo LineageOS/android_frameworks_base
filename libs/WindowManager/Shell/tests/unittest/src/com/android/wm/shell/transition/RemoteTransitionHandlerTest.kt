@@ -16,7 +16,6 @@
 
 package com.android.wm.shell.transition
 
-import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
 import android.view.Surface
@@ -26,7 +25,6 @@ import android.window.TransitionFilter
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
-import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestSyncExecutor
 import org.junit.Assert.assertFalse
@@ -111,7 +109,6 @@ class RemoteTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_CROSS_DISPLAYS_APP_LAUNCH_TRANSITION)
     fun startAnimation_remoteTransition_displayRotationChange_returnsFalse() {
         val request =
             TransitionRequestInfo(WindowManager.TRANSIT_CHANGE, null, testRemoteTransitionInfo)
@@ -139,7 +136,6 @@ class RemoteTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_CROSS_DISPLAYS_APP_LAUNCH_TRANSITION)
     fun startAnimation_remoteTransition_orderOnlyDisplayChange_returnsTrue() {
         val request =
             TransitionRequestInfo(WindowManager.TRANSIT_OPEN, null, testRemoteTransitionInfo)
