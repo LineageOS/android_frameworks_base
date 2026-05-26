@@ -97,6 +97,8 @@ fun CredentialScreen(
             initialValue = BiometricPromptView.BIOMETRIC
         )
     val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle(initialValue = "")
+    val isKeyboardConnected by
+        viewModel.isAnyKeyboardConnected.collectAsStateWithLifecycle(initialValue = false)
     val context = LocalContext.current
     val accessibilityManager =
         remember(context) {
@@ -202,6 +204,7 @@ fun CredentialScreen(
                                 onPinPress = viewModel::performPinPressFeedback,
                                 isVisible = currentView == BiometricPromptView.CREDENTIAL,
                                 error = errorMessage,
+                                isKeyboardConnected = isKeyboardConnected,
                                 focusRequester = focusRequester,
                             )
                         }

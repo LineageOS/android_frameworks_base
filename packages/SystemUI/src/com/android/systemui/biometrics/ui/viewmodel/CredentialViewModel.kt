@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import android.hardware.biometrics.PromptContentView
 import android.text.InputType
 import com.android.internal.widget.LockPatternView
+import com.android.keyguard.domain.interactor.KeyguardKeyboardInteractor
 import com.android.systemui.biometrics.Utils
 import com.android.systemui.biometrics.domain.interactor.CredentialStatus
 import com.android.systemui.biometrics.domain.interactor.PromptCredentialInteractor
@@ -48,6 +49,7 @@ constructor(
     displayStateInteractor: DisplayStateInteractor,
     promptLogoProvider: BiometricPromptLogoProvider,
     private val configurationRepository: ConfigurationRepository,
+    keyguardKeyboardInteractor: KeyguardKeyboardInteractor,
 ) {
     @AssistedFactory
     interface Factory {
@@ -58,6 +60,8 @@ constructor(
         applicationContext.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
 
     val credentialKind: Flow<PromptKind> = promptSelectorInteractor.credentialKind
+
+    val isAnyKeyboardConnected: Flow<Boolean> = keyguardKeyboardInteractor.isAnyKeyboardConnected
 
     /**
      * Whether credential is allowed in the prompt True if bp caller requested credential and

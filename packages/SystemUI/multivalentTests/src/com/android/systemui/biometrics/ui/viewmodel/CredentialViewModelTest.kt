@@ -4,6 +4,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.keyguard.domain.interactor.keyguardKeyboardInteractor
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.data.repository.FakeDisplayStateRepository
 import com.android.systemui.biometrics.data.repository.FakePromptRepository
@@ -21,6 +22,7 @@ import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.display.data.repository.displayStateRepository
 import com.android.systemui.display.domain.interactor.displayStateInteractor
 import com.android.systemui.haptics.msdl.msdlPlayer
+import com.android.systemui.keyboard.data.repository.keyboardRepository
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.shadeInteractor
@@ -71,6 +73,7 @@ class CredentialViewModelTest : SysuiTestCase() {
                 kosmos.displayStateInteractor,
                 kosmos.biometricPromptLogoProvider,
                 kosmos.configurationRepository,
+                kosmos.keyguardKeyboardInteractor,
             )
 
         kosmos.testScope.runCurrent()
@@ -309,6 +312,19 @@ class CredentialViewModelTest : SysuiTestCase() {
             assertThat(isTwoPane).isFalse()
         }
 
+    @Test
+    fun isAnyKeyboardConnected_delegatesToInteractor() =
+        runTest(dispatcher) {
+            val keyboardRepository = kosmos.keyboardRepository
+            val isAnyKeyboardConnected by collectLastValue(viewModel.isAnyKeyboardConnected)
+
+            keyboardRepository.setIsAnyKeyboardConnected(true)
+            assertThat(isAnyKeyboardConnected).isTrue()
+
+            keyboardRepository.setIsAnyKeyboardConnected(false)
+            assertThat(isAnyKeyboardConnected).isFalse()
+        }
+
     private fun createViewModel(isDesktop: Boolean): CredentialViewModel {
         val packageManager = mock<PackageManager>()
         whenever(packageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(isDesktop)
@@ -323,6 +339,7 @@ class CredentialViewModelTest : SysuiTestCase() {
             kosmos.displayStateInteractor,
             kosmos.biometricPromptLogoProvider,
             kosmos.configurationRepository,
+            kosmos.keyguardKeyboardInteractor,
         )
     }
 }
