@@ -18,6 +18,8 @@ package com.android.server.allowlist;
 
 import static android.Manifest.permission.DUMP;
 import static android.Manifest.permission.QUERY_ALLOWLIST;
+import static android.os.allowlist.AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA;
+import static android.os.allowlist.AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP;
 
 import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
@@ -28,6 +30,7 @@ import android.annotation.UserIdInt;
 import android.app.appfunctions.flags.Flags;
 import android.content.Context;
 import android.content.pm.SignedPackage;
+import android.content.pm.SignedPackageWithMetadata;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
@@ -45,6 +48,7 @@ import android.os.allowlist.IAllowlistService;
 import android.os.allowlist.IOnAllowlistChangedListener;
 import android.os.allowlist.IProviderOnAllowlistChangedListener;
 import android.os.allowlist.SignedPackageMultiMap;
+import android.os.allowlist.SignedPackageWithMetadataMultiMap;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.IndentingPrintWriter;
@@ -199,7 +203,7 @@ public final class AllowlistService extends SystemService {
 
             // If there are allowlists provided through shell, filter the request by the shell
             // allowlists and merge the result with the actual response from the provider.
-            AllowlistResponse mergedResponse = null;
+            AllowlistResponse mergedResponse = response;
             synchronized (mLock) {
                 int allowlistId = request.getAllowlistId();
                 Bundle shellAllowlistBundle = mShellAllowlists.get(allowlistId);
@@ -212,11 +216,10 @@ public final class AllowlistService extends SystemService {
 
                     if (allowedPackages != null) {
                         ArrayList<SignedPackage> filteredPackages =
-                                AllowlistShellUtils.filterShellAllowlist(request, allowedPackages);
-                        if (!filteredPackages.isEmpty()) {
-                            mergedResponse = AllowlistShellUtils.mergeFilteredAllowlistWithResponse(
-                                    response, filteredPackages);
-                        }
+                                AllowlistShellUtils.filterShellAllowlist(
+                                        request, allowedPackages);
+                        mergedResponse = AllowlistShellUtils.mergeFilteredAllowlistWithResponse(
+                                mergedResponse, filteredPackages);
                     }
 
                     SignedPackageMultiMap allowedPackageMultiMap =
@@ -229,23 +232,53 @@ public final class AllowlistService extends SystemService {
                                 AllowlistShellUtils.filterShellAllowlist(request,
                                         allowedPackageMultiMap);
                         if (!filteredMultiMap.getMap().isEmpty()) {
-                            if (mergedResponse == null) {
-                                mergedResponse = response;
-                            }
                             mergedResponse = AllowlistShellUtils.mergeFilteredAllowlistWithResponse(
                                     mergedResponse, filteredMultiMap);
+                        }
+                    }
+
+                    if (android.permission.flags.Flags.allowlistV2ChangesEnabled()) {
+                        ArrayList<SignedPackageWithMetadata> allowedPackagesWithMetadata =
+                                shellAllowlistBundle.getParcelableArrayList(
+                                        RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                                        SignedPackageWithMetadata.class);
+
+                        if (allowedPackagesWithMetadata != null) {
+                            ArrayList<SignedPackageWithMetadata> filteredPackagesWithMetadata =
+                                    AllowlistShellUtils.filterShellAllowlistMetadata(
+                                            request, allowedPackagesWithMetadata);
+                            if (!filteredPackagesWithMetadata.isEmpty()) {
+                                mergedResponse =
+                                        AllowlistShellUtils.mergeFilteredAllowlistWithResponse(
+                                                mergedResponse, filteredPackagesWithMetadata);
+                            }
+                        }
+
+                        SignedPackageWithMetadataMultiMap allowedPackageMultiMapWithMetadata =
+                                shellAllowlistBundle.getParcelable(
+                                        RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
+                                        SignedPackageWithMetadataMultiMap.class);
+
+                        if (allowedPackageMultiMapWithMetadata != null) {
+                            SignedPackageWithMetadataMultiMap filteredMultiMapWithMetadata = null;
+                            filteredMultiMapWithMetadata =
+                                    AllowlistShellUtils.filterShellAllowlist(request,
+                                            allowedPackageMultiMapWithMetadata);
+                            if (!filteredMultiMapWithMetadata.getMap().isEmpty()) {
+                                mergedResponse =
+                                        AllowlistShellUtils.mergeFilteredAllowlistWithResponse(
+                                                mergedResponse, filteredMultiMapWithMetadata);
+                            }
                         }
                     }
                 }
             }
 
             Bundle newResult = result;
-            if (mergedResponse != null) {
-                if (newResult == null) {
-                    newResult = new Bundle();
-                }
-                newResult.putParcelable(AllowlistManager.KEY_ALLOWLIST_RESPONSE, mergedResponse);
+            if (newResult == null) {
+                newResult = new Bundle();
             }
+            newResult.putParcelable(AllowlistManager.KEY_ALLOWLIST_RESPONSE, mergedResponse);
             callback.sendResult(newResult);
         });
 

@@ -17,15 +17,18 @@
 package com.android.server.allowlist;
 
 import static android.os.allowlist.AllowlistManager.ALLOWLIST_ID_TEST;
+import static android.permission.flags.Flags.allowlistV2ChangesEnabled;
 
 import android.annotation.NonNull;
 import android.content.pm.SignedPackage;
+import android.content.pm.SignedPackageWithMetadata;
 import android.os.Bundle;
 import android.os.allowlist.AllowlistManager;
 import android.os.allowlist.AllowlistProviderService;
 import android.os.allowlist.AllowlistRequest;
 import android.os.allowlist.AllowlistResponse;
 import android.os.allowlist.SignedPackageMultiMap;
+import android.os.allowlist.SignedPackageWithMetadataMultiMap;
 import android.util.ArrayMap;
 
 import java.util.ArrayList;
@@ -45,7 +48,7 @@ public class TestAllowlistProviderService extends AllowlistProviderService {
     public AllowlistResponse onQueryAllowlist(@NonNull AllowlistRequest request) {
         if (request.getAllowlistId() != ALLOWLIST_ID_TEST) {
             return new AllowlistResponse(AllowlistManager.RESPONSE_STATUS_ERROR_INVALID_REQUEST,
-                    new Bundle());
+                    Bundle.EMPTY);
         }
 
         int status = AllowlistManager.RESPONSE_STATUS_SUCCESS;
@@ -62,33 +65,60 @@ public class TestAllowlistProviderService extends AllowlistProviderService {
             ArrayList<SignedPackage> allowedTargets = request.getData().getParcelableArrayList(
                     AllowlistManager.REQUEST_KEY_FILTER_TARGETS, SignedPackage.class);
             Map<SignedPackage, List<SignedPackage>> allowedAgentsAndTargets = new ArrayMap<>();
+            Map<SignedPackageWithMetadata, List<SignedPackageWithMetadata>>
+                    allowedAgentsAndTargetsWithMetadata = new ArrayMap<>();
 
             if (allowedAgents != null && allowedTargets != null) {
-                List<SignedPackage> allowedTargetsNoCert = new ArrayList<>();
-                for (SignedPackage target : allowedTargets) {
-                    String packageName = target.isWildcardPackageName()
-                            ? "*" : target.getPackageName();
-                    allowedTargetsNoCert.add(new SignedPackage(packageName, null));
-                }
-
                 for (SignedPackage agent : allowedAgents) {
-                    allowedAgentsAndTargets.put(agent, allowedTargetsNoCert);
+                    allowedAgentsAndTargets.put(agent, allowedTargets);
+                    if (allowlistV2ChangesEnabled()) {
+                        List<SignedPackageWithMetadata> metadataTargets = new ArrayList<>();
+                        for (SignedPackage target : allowedTargets) {
+                            metadataTargets.add(
+                                    new SignedPackageWithMetadata(target, Bundle.EMPTY));
+                        }
+                        allowedAgentsAndTargetsWithMetadata.put(
+                                new SignedPackageWithMetadata(agent, Bundle.EMPTY),
+                                metadataTargets);
+                    }
                 }
             }
 
             responseData.putParcelable(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
                     new SignedPackageMultiMap(allowedAgentsAndTargets));
+            if (allowlistV2ChangesEnabled()) {
+                responseData.putParcelable(
+                        AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
+                        new SignedPackageWithMetadataMultiMap(allowedAgentsAndTargetsWithMetadata));
+            }
         } else if (request.getData().containsKey(AllowlistManager.REQUEST_KEY_FILTER_PACKAGES)) {
             ArrayList<SignedPackage> allowedPackages = request.getData().getParcelableArrayList(
                     AllowlistManager.REQUEST_KEY_FILTER_PACKAGES, SignedPackage.class);
             if (allowedPackages != null) {
                 responseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
                         allowedPackages);
+
+                if (allowlistV2ChangesEnabled()) {
+                    ArrayList<SignedPackageWithMetadata> allowedMetadataPackages =
+                            new ArrayList<>();
+                    for (SignedPackage signedPackage : allowedPackages) {
+                        allowedMetadataPackages.add(
+                                new SignedPackageWithMetadata(signedPackage, Bundle.EMPTY));
+                    }
+                    responseData.putParcelableArrayList(
+                            AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                            allowedMetadataPackages);
+                }
             }
         } else if (request.getData().containsKey(
                 AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY)) {
             responseData.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
                     new ArrayList<>());
+            if (allowlistV2ChangesEnabled()) {
+                responseData.putParcelableArrayList(
+                        AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                        new ArrayList<>());
+            }
         }
 
         return new AllowlistResponse(status, responseData);
