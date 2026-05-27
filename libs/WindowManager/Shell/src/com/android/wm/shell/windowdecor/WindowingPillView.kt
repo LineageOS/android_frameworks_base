@@ -106,7 +106,7 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
     private lateinit var desktopModeUiEventLogger: DesktopModeUiEventLogger
     private var shouldShowDesktopModeButton = false
 
-    private lateinit var onPillItemClicked: () -> Unit
+    private var onPillItemClicked: (() -> Unit)? = null
 
     init {
         LayoutInflater.from(context)
@@ -297,58 +297,45 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         desktopBtn.isEnabled = !taskInfo.isFreeform
         desktopBtn.imageTintList = style.buttonColor
 
-        fullscreenBtn.apply {
-            background =
-                createBackgroundDrawable(
-                    color = style.textColor,
-                    cornerRadius = iconButtonRippleRadius,
-                    drawableInsets = iconButtonDrawableInsetStart,
-                )
-        }
+        fullscreenBtn.background =
+            createBackgroundDrawable(
+                color = style.textColor,
+                cornerRadius = iconButtonRippleRadius,
+                drawableInsets = iconButtonDrawableInsetStart,
+            )
 
-        splitscreenBtn.apply {
-            background =
-                createBackgroundDrawable(
-                    color = style.textColor,
-                    cornerRadius = iconButtonRippleRadius,
-                    drawableInsets = iconButtonDrawableInsetsBase,
-                )
-        }
+        splitscreenBtn.background =
+            createBackgroundDrawable(
+                color = style.textColor,
+                cornerRadius = iconButtonRippleRadius,
+                drawableInsets = iconButtonDrawableInsetsBase,
+            )
         updateSplitScreenButtonOrientation(taskInfo.configuration)
 
-        bubbleBtn.apply {
-            background =
-                createBackgroundDrawable(
-                    color = style.textColor,
-                    cornerRadius = iconButtonRippleRadius,
-                    drawableInsets = iconButtonDrawableInsetsBase,
-                )
-        }
+        bubbleBtn.background =
+            createBackgroundDrawable(
+                color = style.textColor,
+                cornerRadius = iconButtonRippleRadius,
+                drawableInsets = iconButtonDrawableInsetsBase,
+            )
 
-        desktopBtn.apply {
-            background =
-                createBackgroundDrawable(
-                    color = style.textColor,
-                    cornerRadius = iconButtonRippleRadius,
-                    drawableInsets = iconButtonDrawableInsetEnd,
-                )
-        }
+        desktopBtn.background =
+            createBackgroundDrawable(
+                color = style.textColor,
+                cornerRadius = iconButtonRippleRadius,
+                drawableInsets = iconButtonDrawableInsetEnd,
+            )
     }
 
     /** Update the split screen button (horizontal vs. vertical split) orientation. */
     fun updateSplitScreenButtonOrientation(configuration: Configuration) {
-        splitscreenBtn.rotation =
-            if (
-                SplitScreenUtils.isLeftRightSplit(
-                    SplitScreenUtils.allowLeftRightSplitInPortrait(context.resources),
-                    configuration,
-                    taskInfo.displayId,
-                )
-            ) {
-                0f
-            } else {
-                90f
-            }
+        val isLeftRightSplit =
+            SplitScreenUtils.isLeftRightSplit(
+                SplitScreenUtils.allowLeftRightSplitInPortrait(context.resources),
+                configuration,
+                taskInfo.displayId,
+            )
+        splitscreenBtn.rotation = if (isLeftRightSplit) 0f else 90f
     }
 
     private data class MenuStyle(
