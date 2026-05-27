@@ -365,7 +365,9 @@ class ResizeTaskPositioner(
         finishTransaction: SurfaceControl.Transaction?,
     ) {
         dragSession?.let {
-            if (it.dragResizeEndTransition == transition) {
+            if (it.pendingBoundsRestoreTransition == transition) {
+                it.pendingBoundsRestoreTransition = null
+            } else if (it.dragResizeEndTransition == transition) {
                 taskResizer.cleanup(it)
                 dragSession = null
             }
