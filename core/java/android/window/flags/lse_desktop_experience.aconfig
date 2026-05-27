@@ -129,6 +129,16 @@ flag {
 }
 
 flag {
+    name: "desktop_scrim_stable_bounds_listener_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Enables listening to stable bounds changes for desktop scrim updates."
+    bug: "513383653"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "desktop_scrim_use_divider_bar_signal"
     namespace: "lse_desktop_experience"
     description: "Uses the tiling divider bar visibility as the signal for applying desktop scrim for tiled tasks."
