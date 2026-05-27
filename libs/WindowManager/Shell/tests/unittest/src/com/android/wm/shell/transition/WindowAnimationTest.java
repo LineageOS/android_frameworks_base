@@ -72,6 +72,9 @@ public class WindowAnimationTest extends ShellTestCase {
     private Animator mSiblingAnimator2;
     @Mock
     private Consumer<WindowAnimation> mFinishCallback;
+    @Mock
+    private Consumer<WindowAnimation> mFinishCallback2;
+
     private final TestShellExecutor mTestShellExecutor = new TestShellExecutor();
 
     private static TransitionInfo.Change createChange() {
@@ -207,7 +210,7 @@ public class WindowAnimationTest extends ShellTestCase {
                 .build();
         final var siblings = List.of(mSiblingAnimator);
 
-        final var multiAnim = new MultiPartWindowAnimation(mainAnim, siblings);
+        final var multiAnim = new MultiPartWindowAnimation(mainAnim, siblings, mTestShellExecutor);
         multiAnim.addFinishCallback(mFinishCallback, mTestShellExecutor);
 
         multiAnim.start();
@@ -228,7 +231,7 @@ public class WindowAnimationTest extends ShellTestCase {
                 .build();
         final var siblings = List.of(mSiblingAnimator);
 
-        final var multiAnim = new MultiPartWindowAnimation(mainAnim, siblings);
+        final var multiAnim = new MultiPartWindowAnimation(mainAnim, siblings, mTestShellExecutor);
         multiAnim.addFinishCallback(mFinishCallback, mTestShellExecutor);
 
         final var mainListenerCaptor = ArgumentCaptor.forClass(
@@ -255,7 +258,7 @@ public class WindowAnimationTest extends ShellTestCase {
                 .build();
         final var siblings = List.of(mSiblingAnimator, mSiblingAnimator2);
 
-        final var multiAnim = new MultiPartWindowAnimation(mainAnim, siblings);
+        final var multiAnim = new MultiPartWindowAnimation(mainAnim, siblings, mTestShellExecutor);
         multiAnim.addFinishCallback(mFinishCallback, mTestShellExecutor);
 
         final var mainListenerCaptor = ArgumentCaptor.forClass(
@@ -287,5 +290,29 @@ public class WindowAnimationTest extends ShellTestCase {
         sibling2ListenerCaptor.getValue().onAnimationEnd(mSiblingAnimator2);
         mTestShellExecutor.flushAll();
         verify(mFinishCallback, times(1)).accept(multiAnim);
+    }
+
+    @Test
+    public void testMultiPartWindowAnimation_multipleCallbacks() {
+        final WindowAnimation mainAnim = WindowAnimation.Builder
+                .withAnimation(mChange, mAnimator, mAnimation)
+                .build();
+        final var siblings = List.of(mSiblingAnimator);
+
+        final var multiAnim = new MultiPartWindowAnimation(mainAnim, siblings, mTestShellExecutor);
+        multiAnim.addFinishCallback(mFinishCallback, mTestShellExecutor);
+        multiAnim.addFinishCallback(mFinishCallback2, mTestShellExecutor);
+
+        final var mainListenerCaptor = ArgumentCaptor.forClass(AnimatorListenerAdapter.class);
+        verify(mAnimator, times(1)).addListener(mainListenerCaptor.capture());
+        final var siblingListenerCaptor = ArgumentCaptor.forClass(AnimatorListenerAdapter.class);
+        verify(mSiblingAnimator, times(1)).addListener(siblingListenerCaptor.capture());
+
+        mainListenerCaptor.getValue().onAnimationEnd(mAnimator);
+        siblingListenerCaptor.getValue().onAnimationEnd(mSiblingAnimator);
+        mTestShellExecutor.flushAll();
+
+        verify(mFinishCallback, times(1)).accept(multiAnim);
+        verify(mFinishCallback2, times(1)).accept(multiAnim);
     }
 }
