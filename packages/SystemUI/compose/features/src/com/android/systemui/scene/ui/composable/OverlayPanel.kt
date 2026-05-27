@@ -75,9 +75,8 @@ fun ContentScope.OverlayPanel(
     addShadow: Boolean,
     onScrimClicked: () -> Unit,
     modifier: Modifier = Modifier,
-    onBackgroundPlaced: (bounds: Rect, topCornerRadius: Float, bottomCornerRadius: Float) -> Unit =
-        { _, _, _ ->
-        },
+    onBackgroundPlaced: (bounds: Rect, topRadius: Float, bottomRadius: Float) -> Unit = { _, _, _ ->
+    },
     header: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -128,9 +127,8 @@ fun ContentScope.VerticalExpandContainer(
     panelSpec: VerticalExpandContainerSpec,
     enableTransparency: Boolean,
     addShadow: Boolean,
-    onBackgroundPlaced: (bounds: Rect, topCornerRadius: Float, bottomCornerRadius: Float) -> Unit =
-        { _, _, _ ->
-        },
+    onBackgroundPlaced: (bounds: Rect, topRadius: Float, bottomRadius: Float) -> Unit = { _, _, _ ->
+    },
     header: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -157,13 +155,13 @@ fun ContentScope.VerticalExpandContainer(
                 .onPlaced { coordinates ->
                     val bounds = coordinates.boundsInWindow()
                     val isTopRounded = panelSpec.isFloating
-                    val bottomCornerRadius: Float =
+                    val bottomRadius: Float =
                         min(
                             panelCornerRadiusPx,
                             if (isTopRounded) bounds.height / 2 else bounds.height,
                         )
-                    val topCornerRadius = if (isTopRounded) bottomCornerRadius else 0f
-                    onBackgroundPlaced(bounds, topCornerRadius, bottomCornerRadius)
+                    val topRadius = if (isTopRounded) bottomRadius else 0f
+                    onBackgroundPlaced(bounds, topRadius, bottomRadius)
                 },
         header = header,
         content = {

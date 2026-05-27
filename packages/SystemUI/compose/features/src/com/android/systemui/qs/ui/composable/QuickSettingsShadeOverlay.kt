@@ -113,11 +113,11 @@ import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsShadeOverlayActionsViewModel
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsShadeOverlayContentViewModel
 import com.android.systemui.res.R
-import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.scene.ui.composable.OverlayPanel
+import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
 import com.android.systemui.shade.ui.composable.QuickSettingsOverlayHeader
@@ -222,13 +222,13 @@ constructor(
                 enableTransparency = contentViewModel.isTransparencyEnabled,
                 addShadow = contentViewModel.addShadow,
                 onScrimClicked = contentViewModel::onScrimClicked,
-                onBackgroundPlaced = { bounds, topCornerRadius, bottomCornerRadius ->
+                onBackgroundPlaced = { bounds, topRadius, bottomRadius ->
                     contentViewModel.onShadeOverlayBoundsChanged(bounds)
                     contentViewModel.onPanelShapeInWindowChanged(
                         ShadeScrimShape(
                             bounds = ShadeScrimBounds(bounds),
-                            topRadius = topCornerRadius.roundToInt(),
-                            bottomRadius = bottomCornerRadius.roundToInt(),
+                            topRadius = topRadius.roundToInt(),
+                            bottomRadius = bottomRadius.roundToInt(),
                         )
                     )
                 },
