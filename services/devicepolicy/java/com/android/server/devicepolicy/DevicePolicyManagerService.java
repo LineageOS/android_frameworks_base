@@ -10222,9 +10222,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         try {
             boolean isDeviceOwner = mDeviceAdmins.isDeviceOwnerUserId(userId);
             boolean isMultiuserManagedDevice = Flags.multiUserManagementDeviceProvisioning()
-                    && mInjector.userManagerIsHeadlessSystemUserMode()
-                    && mDeviceAdmins.isDeviceManaged()
-                    && !isDeviceOwner;
+                    && getMultiuserManagedDeviceProvisioningStateUnchecked()
+                            != MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
             boolean isProfileOwner = mDeviceAdmins.hasProfileOwner(userId);
             boolean hasManagedProfile = getManagedUserId(userId) >= 0;
             if (!isDeviceOwner && !isMultiuserManagedDevice && !isProfileOwner && !hasManagedProfile
