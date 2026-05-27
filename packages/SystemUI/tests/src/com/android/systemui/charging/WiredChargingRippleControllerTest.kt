@@ -17,21 +17,28 @@
 package com.android.systemui.charging
 
 import android.graphics.Rect
+import android.os.Handler
+import android.os.fakeHandler
 import android.view.Surface
 import android.view.View
 import android.view.WindowManager
 import android.view.WindowMetrics
+import android.platform.test.flag.junit.FlagsParameterization
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.FeatureFlags
 import com.android.systemui.flags.Flags
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.commandline.CommandRegistry
 import com.android.systemui.statusbar.policy.BatteryController
 import com.android.systemui.statusbar.policy.ConfigurationController
 import com.android.systemui.surfaceeffects.view.ripple.RippleView
+import android.testing.TestableLooper.RunWithLooper
 import com.android.systemui.util.mockito.whenever
 import com.android.systemui.util.time.FakeSystemClock
 import org.junit.Before
@@ -49,8 +56,14 @@ import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class WiredChargingRippleControllerTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+@RunWithLooper(setAsMainLooper = true)
+class WiredChargingRippleControllerTest(flags: FlagsParameterization) : SysuiTestCase() {
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
+
+    private val kosmos = Kosmos()
     private lateinit var controller: WiredChargingRippleController
     @Mock private lateinit var commandRegistry: CommandRegistry
     @Mock private lateinit var batteryController: BatteryController
@@ -59,6 +72,7 @@ class WiredChargingRippleControllerTest : SysuiTestCase() {
     @Mock private lateinit var rippleView: RippleView
     @Mock private lateinit var windowManager: WindowManager
     @Mock private lateinit var uiEventLogger: UiEventLogger
+    private lateinit var uiHandler: Handler
     @Mock private lateinit var windowMetrics: WindowMetrics
     private val systemClock = FakeSystemClock()
 
@@ -66,6 +80,7 @@ class WiredChargingRippleControllerTest : SysuiTestCase() {
     fun setUp() {
         MockitoAnnotations.initMocks(this)
         `when`(featureFlags.isEnabled(Flags.CHARGING_RIPPLE)).thenReturn(true)
+        uiHandler = kosmos.fakeHandler
         controller =
             WiredChargingRippleController(
                 commandRegistry,
@@ -76,9 +91,10 @@ class WiredChargingRippleControllerTest : SysuiTestCase() {
                 windowManager,
                 systemClock,
                 uiEventLogger,
+                uiHandler,
+                rippleViewProvider = { rippleView },
             )
         rippleView.setupShader()
-        controller.rippleView = rippleView // Replace the real ripple view with a mock instance
         controller.registerCallbacks()
 
         `when`(windowMetrics.bounds).thenReturn(Rect(0, 0, 100, 100))
@@ -243,5 +259,15 @@ class WiredChargingRippleControllerTest : SysuiTestCase() {
         }
 
         verify(rippleView).setCenter(expectedCenterX, expectedCenterY)
+    }
+
+    companion object {
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                com.android.systemui.Flags.FLAG_CHARGING_RIPPLE_DEDICATED_WINDOW_THREAD
+            )
+        }
     }
 }

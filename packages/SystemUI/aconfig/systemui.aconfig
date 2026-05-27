@@ -134,6 +134,16 @@ flag {
 }
 
 flag {
+    name: "charging_ripple_dedicated_window_thread"
+    namespace: "systemui"
+    description: "Move charging ripple window add/remove operations to a dedicated thread"
+    bug: "505275270"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "check_desktop_mode_for_spacial_model_app_pushback"
     namespace: "systemui"
     description: "Checks desktop mode for disabling spacial model as opposed to just checking if the screen is large"

@@ -19,14 +19,16 @@ package com.android.systemui.charging
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.PixelFormat
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemProperties
 import android.view.Surface
 import android.view.View
 import android.view.WindowManager
-import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.logging.UiEvent
 import com.android.internal.logging.UiEventLogger
 import com.android.settingslib.Utils
+import com.android.systemui.charging.dagger.ChargingRippleUiThread
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.flags.FeatureFlags
 import com.android.systemui.flags.Flags
@@ -61,6 +63,8 @@ constructor(
     private val windowManager: WindowManager,
     private val systemClock: SystemClock,
     private val uiEventLogger: UiEventLogger,
+    @ChargingRippleUiThread private val uiHandler: Handler,
+    private val rippleViewProvider: RippleViewProvider,
 ) {
     private var pluggedIn: Boolean = false
     private val rippleEnabled: Boolean =
@@ -88,13 +92,31 @@ constructor(
     private var lastTriggerTime: Long? = null
     private var debounceLevel = 0
 
-    @VisibleForTesting
-    var rippleView: RippleView = RippleView(context, attrs = null).also { it.setupShader() }
+    private val rippleView: RippleView by lazy {
+        assertOnChargingRippleUiThread()
+        rippleViewProvider.get()
+    }
 
     init {
         pluggedIn = batteryController.isPluggedIn
         commandRegistry.registerCommand("charging-ripple") { ChargingRippleCommand() }
         updateRippleColor()
+    }
+
+    private fun assertOnChargingRippleUiThread() {
+        if (ChargingRippleDedicatedWindowThread.isEnabled) {
+            check(Looper.myLooper() == uiHandler.looper) {
+                "Must be called on ChargingRippleUiThread"
+            }
+        }
+    }
+
+    private fun Handler.postIfNeeded(block: () -> Unit) {
+        if (Looper.myLooper() == this.looper) {
+            block()
+        } else {
+            this.post(block)
+        }
     }
 
     fun registerCallbacks() {
@@ -155,7 +177,7 @@ constructor(
                 (now - lastTriggerTime!!) > BASE_DEBOUNCE_TIME * (2.0.pow(debounceLevel))
         ) {
             // Not waiting for debounce. Start ripple.
-            startRipple()
+            startRippleOnUiThread()
             debounceLevel = 0
         } else {
             // Still waiting for debounce. Ignore ripple and bump debounce level.
@@ -164,7 +186,9 @@ constructor(
         lastTriggerTime = now
     }
 
+    @ChargingRippleUiThread
     fun startRipple() {
+        assertOnChargingRippleUiThread()
         if (rippleView.rippleInProgress() || rippleView.parent != null) {
             // Skip if ripple is still playing, or not playing but already added the parent
             // (which might happen just before the animation starts or right after
@@ -179,14 +203,23 @@ constructor(
                 override fun onViewAttachedToWindow(view: View) {
                     layoutRipple()
                     rippleView.startRipple(Runnable { windowManager.removeView(rippleView) })
+                    uiEventLogger.log(WiredChargingRippleEvent.CHARGING_RIPPLE_PLAYED)
                     rippleView.removeOnAttachStateChangeListener(this)
                 }
             }
         )
         windowManager.addView(rippleView, windowLayoutParams)
-        uiEventLogger.log(WiredChargingRippleEvent.CHARGING_RIPPLE_PLAYED)
     }
 
+    private fun startRippleOnUiThread() {
+        if (ChargingRippleDedicatedWindowThread.isEnabled) {
+            uiHandler.postIfNeeded { startRipple() }
+        } else {
+            startRipple()
+        }
+    }
+
+    @ChargingRippleUiThread
     private fun layoutRipple() {
         val bounds = windowManager.currentWindowMetrics.bounds
         val width = bounds.width()
@@ -216,12 +249,16 @@ constructor(
     }
 
     private fun updateRippleColor() {
-        rippleView.setColor(Utils.getColorAttr(context, android.R.attr.colorAccent).defaultColor)
+        uiHandler.postIfNeeded {
+            rippleView.setColor(
+                Utils.getColorAttr(context, android.R.attr.colorAccent).defaultColor
+            )
+        }
     }
 
     inner class ChargingRippleCommand : Command {
         override fun execute(pw: PrintWriter, args: List<String>) {
-            startRipple()
+            startRippleOnUiThread()
         }
 
         override fun help(pw: PrintWriter) {
