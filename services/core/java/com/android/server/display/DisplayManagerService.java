@@ -32,8 +32,8 @@ import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIB
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_NITS;
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE;
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_RAW;
-import static android.hardware.display.DisplayManager.EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_DEFAULT;
 import static android.hardware.display.DisplayManager.DEFAULT_HDR_PREFERENCE;
+import static android.hardware.display.DisplayManager.EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_DEFAULT;
 import static android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_ALLOWS_CONTENT_MODE_SWITCH;
 import static android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED;
 import static android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR;
@@ -3588,7 +3588,11 @@ public final class DisplayManagerService extends SystemService {
             final SurfaceControl.Transaction displayTransaction =
                     displayTransactions.get(display.getDisplayIdLocked(), t);
             if (device != null) {
-                configureDisplayLocked(displayTransaction, device);
+                final DisplayDeviceInfo info = device.getDisplayDeviceInfoLocked();
+                final boolean forceProjectionUpdate =
+                        Flags.forceProjectionUpdateOnExternalDisplays() && (displayTransaction != t)
+                                && (info.type != Display.TYPE_INTERNAL);
+                configureDisplayLocked(displayTransaction, device, forceProjectionUpdate);
                 mModeRequestManager.setSpecs(display.getDisplayIdLocked(), device,
                         display.getDesiredDisplayModeSpecsLocked());
             }
@@ -3930,7 +3934,8 @@ public final class DisplayManagerService extends SystemService {
         return Optional.empty();
     }
 
-    private void configureDisplayLocked(SurfaceControl.Transaction t, DisplayDevice device) {
+    private void configureDisplayLocked(SurfaceControl.Transaction t, DisplayDevice device,
+            boolean forceProjectionUpdate) {
         final DisplayDeviceInfo info = device.getDisplayDeviceInfoLocked();
 
         // Find the logical display that the display device is showing.
@@ -3945,7 +3950,7 @@ public final class DisplayManagerService extends SystemService {
             return;
         }
         display.configureDisplayLocked(t, device, info.state == Display.STATE_OFF,
-                mHandlerExecutor);
+                mHandlerExecutor, forceProjectionUpdate);
         final Optional<Integer> viewportType = getViewportType(info);
         if (viewportType.isPresent()) {
             populateViewportLocked(viewportType.get(), display.getDisplayIdLocked(), device, info,
