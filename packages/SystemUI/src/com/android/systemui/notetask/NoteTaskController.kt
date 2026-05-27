@@ -19,7 +19,10 @@
 package com.android.systemui.notetask
 
 import android.app.ActivityManager
+import android.app.ActivityManager.MOVE_TASK_NO_USER_ACTION
+import android.app.ActivityTaskManager
 import android.app.KeyguardManager
+import android.app.TaskInfo
 import android.app.admin.DevicePolicyManager
 import android.app.role.OnRoleHoldersChangedListener
 import android.app.role.RoleManager
@@ -39,6 +42,7 @@ import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.TraceUtils.trace
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Flags
+import com.android.systemui.Flags.launchDefaultNotesAppInFreeform
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
@@ -86,6 +90,7 @@ constructor(
     private val userResolver: NoteTaskUserResolver,
     @Application private val applicationScope: CoroutineScope,
     @Background private val bgCoroutineContext: CoroutineContext,
+    private val activityTaskManager: ActivityTaskManager,
 ) {
 
     @VisibleForTesting val infoReference = AtomicReference<NoteTaskInfo?>()
@@ -216,17 +221,24 @@ constructor(
                 }
 
                 is NoteTaskLaunchMode.Activity -> {
-                    if (info.isKeyguardLocked && activityManager.isInForeground(info.packageName)) {
-                        // Force note task into background by calling home.
-                        val intent = createHomeIntent()
-                        context.startActivityAsUser(intent, user)
-                        eventLogger.logNoteTaskClosed(info)
-                        debugLog { "onShowNoteTask - closed as activity: $info" }
+                    if (launchDefaultNotesAppInFreeform()) {
+                        startNoteTaskActivity(user, info, useStylusMode)
                     } else {
-                        val intent = createNoteTaskIntent(info, useStylusMode)
-                        context.startActivityAsUser(intent, user)
-                        eventLogger.logNoteTaskOpened(info)
-                        debugLog { "onShowNoteTask - opened as activity: $info" }
+                        if (
+                            info.isKeyguardLocked &&
+                                activityManager.isInForeground(info.packageName)
+                        ) {
+                            // Force note task into background by calling home.
+                            val intent = createHomeIntent()
+                            context.startActivityAsUser(intent, user)
+                            eventLogger.logNoteTaskClosed(info)
+                            debugLog { "onShowNoteTask - closed as activity: $info" }
+                        } else {
+                            val intent = createNoteTaskIntent(info, useStylusMode)
+                            context.startActivityAsUser(intent, user)
+                            eventLogger.logNoteTaskOpened(info)
+                            debugLog { "onShowNoteTask - opened as activity: $info" }
+                        }
                     }
                 }
             }
@@ -235,6 +247,53 @@ constructor(
             debugLog { "onShowNoteTask - failed: $info" }
         }
         debugLog { "onShowNoteTask - completed: $info" }
+    }
+
+    /**
+     * Starts the note-taking activity.
+     *
+     * If the keyguard is locked, this will either launch a new task or close the existing notes
+     * activity if it's already in the foreground by removing the task.
+     *
+     * If the keyguard is unlocked, this will reorder the existing note-taking task to the
+     * foreground if one is already running, rather than starting a new instance.
+     *
+     * @param user The user handle in which the activity should be launched.
+     * @param info The note task info resolving context.
+     * @param useStylusMode Whether the stylus-specific mode should be enabled.
+     */
+    private fun startNoteTaskActivity(
+        user: UserHandle,
+        info: NoteTaskInfo,
+        useStylusMode: Boolean,
+    ) {
+        fun startNoteTaskInNewTask() {
+            val intent = createNoteTaskIntent(info, useStylusMode)
+            context.startActivityAsUser(intent, user)
+            eventLogger.logNoteTaskOpened(info)
+            debugLog { "onShowNoteTask - opened as activity: $info" }
+        }
+        if (info.isKeyguardLocked) {
+            if (isNoteTaskInForeground(info.packageName)) {
+                val existingTask = getFirstRunningNoteTask(info.packageName)
+                if (existingTask != null) {
+                    // Dismiss/close only the note-taking task
+                    activityTaskManager.removeTask(existingTask.taskId)
+                    eventLogger.logNoteTaskClosed(info)
+                    debugLog { "onShowNoteTask - closed as activity: $info" }
+                }
+            } else {
+                startNoteTaskInNewTask()
+            }
+        } else {
+            val existingTask = getFirstRunningNoteTask(info.packageName)
+            if (existingTask != null) {
+                activityManager.moveTaskToFront(existingTask.taskId, MOVE_TASK_NO_USER_ACTION)
+                debugLog { "onShowNoteTask - reorder activity: $info" }
+            } else {
+                startNoteTaskInNewTask()
+            }
+        }
     }
 
     @VisibleForTesting
@@ -397,6 +456,36 @@ constructor(
         if (roleName != ROLE_NOTES) return
 
         updateNoteTaskAsUser(user)
+    }
+
+    /**
+     * Checks whether the note-taking activity for the given [packageName] is currently in the
+     * foreground and visible.
+     *
+     * @param packageName The target package name of the note-taking app.
+     * @return `true` if a valid note-taking activity is visible in the foreground; `false`
+     *   otherwise.
+     */
+    private fun isNoteTaskInForeground(packageName: String): Boolean {
+        val tasks: List<ActivityManager.RunningTaskInfo> = activityManager.getRunningTasks(1)
+
+        if (tasks.isEmpty()) {
+            return false
+        }
+
+        return packageName == tasks[0].topActivity?.packageName && tasks[0].isVisible
+    }
+
+    /**
+     * Resolves the first currently running task containing a note-taking activity belonging to the
+     * given [packageName].
+     *
+     * @param packageName The target package name of the note-taking app.
+     * @return The [TaskInfo] of the running note-taking task if one exists; `null` otherwise.
+     */
+    private fun getFirstRunningNoteTask(packageName: String): TaskInfo? {
+        val runningTasks = activityManager.getRunningTasks(Integer.MAX_VALUE)
+        return runningTasks.firstOrNull { task -> task?.topActivity?.packageName == packageName }
     }
 
     // Returns the [UserHandle] that this class is running on.
