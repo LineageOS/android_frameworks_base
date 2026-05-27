@@ -78,7 +78,7 @@ var Kosmos.sceneNavigationDistances by Fixture {
     )
 }
 
-val Kosmos.initialSceneKey by Fixture { Scenes.Lockscreen }
+var Kosmos.initialSceneKey by Fixture { Scenes.Lockscreen }
 
 var Kosmos.overlayKeys by Fixture {
     listOf(
