@@ -69,7 +69,6 @@ file evaluates to `true`.
    commands:
    ```console
    $ adb shell aflags enable com.android.systemui.keyguard_wm_state_refactor --immediate
-   $ adb shell aflags enable com.android.systemui.notification_avalanche_throttle_hun --immediate
    $ adb shell aflags enable com.android.systemui.scene_container --immediate
    ```
 2. **Restart** System UI by issuing the following command:

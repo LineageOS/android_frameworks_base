@@ -88,7 +88,6 @@ import com.android.systemui.statusbar.notification.headsup.HeadsUpTouchHelper;
 import com.android.systemui.statusbar.notification.init.NotificationsController;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.row.NotificationGutsManager;
-import com.android.systemui.statusbar.notification.shared.GroupHunAnimationFix;
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayoutController.NotificationPanelEvent;
 import com.android.systemui.statusbar.notification.stack.NotificationSwipeHelper.NotificationCallback;
 import com.android.systemui.statusbar.notification.stack.ui.viewbinder.NotificationListViewBinder;
@@ -206,7 +205,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(GroupHunAnimationFix.FLAG_NAME)
     public void changeHeadsUpAnimatingAwayToTrue_onEntryAnimatingAwayEndedNotCalled()
             throws Exception {
         // Before: bind an ExpandableNotificationRow,
@@ -224,7 +222,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(GroupHunAnimationFix.FLAG_NAME)
     public void changeHeadsUpAnimatingAwayToFalse_onEntryAnimatingAwayEndedCalled()
             throws Exception {
         // Before: bind an ExpandableNotificationRow, set its mHeadsupDisappearRunning to true

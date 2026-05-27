@@ -120,7 +120,6 @@ import com.android.systemui.statusbar.notification.row.ExpandableView;
 import com.android.systemui.statusbar.notification.row.NotificationGuts;
 import com.android.systemui.statusbar.notification.row.NotificationGutsManager;
 import com.android.systemui.statusbar.notification.row.NotificationSnooze;
-import com.android.systemui.statusbar.notification.shared.GroupHunAnimationFix;
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix;
 import com.android.systemui.statusbar.notification.stack.ui.viewbinder.NotificationListViewBinder;
 import com.android.systemui.statusbar.phone.HeadsUpAppearanceController;
@@ -2107,7 +2106,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
             row.setHeadsUpAnimatingAwayListener(animatingAway -> {
                 mHeadsUpAppearanceController.updateHeader(row);
                 mHeadsUpAppearanceController.updateHeadsUpAndPulsingRoundness(row);
-                if (GroupHunAnimationFix.isEnabled() && !animatingAway) {
+                if (!animatingAway) {
                     // invalidate list to make sure the row is sorted to the correct section
                     row.getEntryAdapter().onEntryAnimatingAwayEnded();
                 }
