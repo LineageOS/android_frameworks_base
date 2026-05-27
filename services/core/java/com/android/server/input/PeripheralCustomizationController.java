@@ -160,6 +160,14 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
             case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN -> KeyEvent.KEYCODE_VOLUME_DOWN;
             case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE -> KeyEvent.KEYCODE_VOLUME_MUTE;
             case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP -> KeyEvent.KEYCODE_VOLUME_UP;
+            case SystemAction.SYSTEM_ACTION_TYPE_ASSIST -> KeyEvent.KEYCODE_ASSIST;
+            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_INSERT ->
+                    KeyEvent.KEYCODE_CONTEXTUAL_INSERT;
+            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_SEARCH ->
+                    KeyEvent.KEYCODE_CONTEXTUAL_SEARCH;
+            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_QUERY ->
+                    KeyEvent.KEYCODE_CONTEXTUAL_QUERY;
+            case SystemAction.SYSTEM_ACTION_TYPE_VOICE_ASSIST -> KeyEvent.KEYCODE_VOICE_ASSIST;
             // Software-actions: Return NOT_REMAPPABLE to avoid hardware remapping
             case SystemAction.SYSTEM_ACTION_TYPE_DO_NOTHING,
                  SystemAction.SYSTEM_ACTION_TYPE_CLOSE_WINDOW,

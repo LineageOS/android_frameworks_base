@@ -1470,6 +1470,22 @@ final class KeyGestureController {
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_UP, displayId);
             case SystemAction.SYSTEM_ACTION_TYPE_DO_NOTHING ->
                 Slog.d(TAG, "Consuming key event for DO_NOTHING action.");
+            case SystemAction.SYSTEM_ACTION_TYPE_ASSIST ->
+                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_ASSISTANT, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_INSERT ->
+                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_CONTEXTUAL_INPUT, displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_SEARCH ->
+                    invokeGesture(
+                            KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH,
+                            displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_QUERY ->
+                    invokeGesture(
+                            KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR,
+                            displayId);
+            case SystemAction.SYSTEM_ACTION_TYPE_VOICE_ASSIST ->
+                    invokeGesture(
+                            KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT,
+                            displayId);
             case SystemAction.SYSTEM_ACTION_TYPE_FORWARD,
                  SystemAction.SYSTEM_ACTION_TYPE_DICTATION,
                  SystemAction.SYSTEM_ACTION_TYPE_EMOJI_MENU,
