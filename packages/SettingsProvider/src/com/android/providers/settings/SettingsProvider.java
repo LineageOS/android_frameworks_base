@@ -351,9 +351,6 @@ public class SettingsProvider extends ContentProvider {
         Settings.System.getCloneFromParentOnValueSettings(sSystemCloneFromParentOnDependency);
     }
 
-    private static final boolean ENABLE_REDACTED_VALUE_FOR_READABLE =
-            android.provider.Flags.enableRedactedValueForReadableV2();
-
     private static final Set<String> sAllSecureSettings = new ArraySet<>();
     private static final Set<String> sReadableSecureSettings = new ArraySet<>();
     private static final ArrayMap<String, Integer> sReadableSecureSettingsWithMaxTargetSdk =
@@ -2479,7 +2476,7 @@ public class SettingsProvider extends ContentProvider {
             return null;
         }
 
-        if (!ENABLE_REDACTED_VALUE_FOR_READABLE) {
+        if (!android.provider.Flags.enableRedactedValueForReadableV2()) {
             return setting.getValue();
         }
 
@@ -2943,11 +2940,14 @@ public class SettingsProvider extends ContentProvider {
     private static ArrayMap<String, String> getRedactedSettingsMap(int type) {
         ArrayMap<String, String> redactedSettingsMap = null;
 
-        if (type == SETTINGS_TYPE_GLOBAL && ENABLE_REDACTED_VALUE_FOR_READABLE) {
+        if (type == SETTINGS_TYPE_GLOBAL
+                && android.provider.Flags.enableRedactedValueForReadableV2()) {
             redactedSettingsMap = sReadableGlobalSettingsWithRedactedValue;
-        } else if (type == SETTINGS_TYPE_SECURE && ENABLE_REDACTED_VALUE_FOR_READABLE) {
+        } else if (type == SETTINGS_TYPE_SECURE
+                && android.provider.Flags.enableRedactedValueForReadableV2()) {
             redactedSettingsMap = sReadableSecureSettingsWithRedactedValue;
-        } else if (type == SETTINGS_TYPE_SYSTEM && ENABLE_REDACTED_VALUE_FOR_READABLE) {
+        } else if (type == SETTINGS_TYPE_SYSTEM
+                && android.provider.Flags.enableRedactedValueForReadableV2()) {
             redactedSettingsMap = sReadableSystemSettingsWithRedactedValue;
         }
         return redactedSettingsMap;
