@@ -676,12 +676,21 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
+    @DisableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_REQUIRE_V5)
     public void isComputerControlNotification_notificationInfoAttached_returnsTrue()
             throws Exception {
         final int notificationId = 5;
         final String notificationTag = "hello";
         mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
+                mAppThread,
+                ATTRIBUTION_SOURCE,
+                generateDefaultParamsBuilder()
+                        .setTargetComputerControlVersion(
+                                ComputerControlSessionParams
+                                                .MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17
+                                        - 1)
+                        .build(),
+                mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback,
                 timeout(CALLBACK_TIMEOUT_MS).times(1))
                 .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
