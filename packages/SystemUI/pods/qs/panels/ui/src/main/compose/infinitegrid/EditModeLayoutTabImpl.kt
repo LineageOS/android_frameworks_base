@@ -71,9 +71,10 @@ import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.thenIf
@@ -82,6 +83,7 @@ import com.android.systemui.common.ui.compose.gestures.detectEagerTapGestures
 import com.android.systemui.common.ui.icons.DragHandle
 import com.android.systemui.qs.panels.shared.flags.QsImmediateMouseDrag
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
+import com.android.systemui.qs.panels.shared.model.labelRes
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModel
 import com.android.systemui.res.R
 import javax.inject.Inject
@@ -179,6 +181,7 @@ private fun EditLayoutTabImpl(
             val selectActionLabel = stringResource(R.string.accessibility_qs_edit_select)
             val unselectActionLabel = stringResource(R.string.accessibility_qs_edit_unselect)
             val placeComponentLabel = stringResource(R.string.tap_to_position_component)
+            val contentDescription = stringResource(component.labelRes)
 
             DraggableContainer(
                 viewmodel = viewmodel,
@@ -195,7 +198,8 @@ private fun EditLayoutTabImpl(
                 isPlacementEnabled = viewmodel.dragState == null,
                 backgroundAlpha = { backgroundAlpha },
                 modifier =
-                    Modifier.animateItem().qsShadeComponentsTag(component).semantics {
+                    Modifier.animateItem().qsShadeComponentsTag(component).clearAndSetSemantics {
+                        this.contentDescription = contentDescription
                         collectionItemInfo =
                             CollectionItemInfo(
                                 rowIndex = index,
