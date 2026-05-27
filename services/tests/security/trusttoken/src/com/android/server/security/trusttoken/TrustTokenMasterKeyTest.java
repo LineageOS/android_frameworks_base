@@ -163,18 +163,12 @@ public final class TrustTokenMasterKeyTest {
     @Test
     public void sign_unmatched_key() throws Exception {
         var masterKey = TrustTokenMasterKey.generateMasterKey("trust_token-");
+        var keys = masterKey.generatePerTokenKeys(2, new CancellationSignal()).first;
         var tokenKey =
                 new TrustTokenKey(
-                        masterKey
-                                .generatePerTokenKeys(1, new CancellationSignal())
-                                .first
-                                .get(0)
-                                .getPublicKey(),
-                        masterKey
-                                .generatePerTokenKeys(1, new CancellationSignal())
-                                .first
-                                .get(0)
-                                .getPrivateKey());
+                        keys.get(0).getPublicKey(),
+                        keys.get(1).getWrappingKey(),
+                        keys.get(1).getPrivateKey());
         byte[] message = "trust_token".getBytes();
         assertThrows(IllegalArgumentException.class, () -> masterKey.sign(tokenKey, message));
     }
