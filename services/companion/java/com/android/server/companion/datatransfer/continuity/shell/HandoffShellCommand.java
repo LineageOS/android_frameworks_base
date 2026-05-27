@@ -18,12 +18,15 @@ package com.android.server.companion.datatransfer.continuity.shell;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.companion.datatransfer.continuity.RemoteTask;
 import android.os.ShellCommand;
 
 import com.android.server.companion.datatransfer.continuity.handoff.HandoffControllerCache;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 
 import java.io.PrintWriter;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -31,7 +34,12 @@ import java.util.Objects;
 public class HandoffShellCommand extends ShellCommand {
 
     public static final String COMMAND_LIST_CONTROLLER_STATES = "list-controller-states";
+    public static final String COMMAND_LIST_TASKS = "list-tasks";
     public static final String COMMAND_PUSH_TASK = "push-task";
+
+    public static final String STRING_NO_TASKS = "No handoff-eligible tasks for user %d";
+    public static final String STRING_LIST_TASKS_HEADER = "Handoff-eligible tasks for user %d:";
+    public static final String STRING_LIST_TASK_ITEM = "  Task %d: %s";
 
     private final HandoffControllerCache mHandoffControllerCache;
 
@@ -44,6 +52,8 @@ public class HandoffShellCommand extends ShellCommand {
         switch (cmd) {
             case COMMAND_LIST_CONTROLLER_STATES:
                 return runListControllerStates();
+            case COMMAND_LIST_TASKS:
+                return runListTasks();
             case COMMAND_PUSH_TASK:
                 return runPushTask();
             default:
@@ -59,6 +69,22 @@ public class HandoffShellCommand extends ShellCommand {
         mHandoffControllerCache
                 .getOrCreateResource(userId)
                 .pushTaskToAssociation(associationId, taskId);
+        return 0;
+    }
+
+    private int runListTasks() {
+        int userId = Integer.parseInt(getNextArgRequired());
+        final PrintWriter pw = getOutPrintWriter();
+        List<RemoteTaskInfo> tasks =
+                mHandoffControllerCache.getOrCreateResource(userId).getLocalTasks();
+        if (tasks.isEmpty()) {
+            pw.println(String.format(STRING_NO_TASKS, userId));
+        } else {
+            pw.println(String.format(STRING_LIST_TASKS_HEADER, userId));
+            for (RemoteTaskInfo task : tasks) {
+                pw.println(String.format(STRING_LIST_TASK_ITEM, task.id(), task.packageName()));
+            }
+        }
         return 0;
     }
 
@@ -80,6 +106,8 @@ public class HandoffShellCommand extends ShellCommand {
         pw.println("      Print this help message.");
         pw.println("  list-controller-states");
         pw.println("      List the state of all handoff controllers.");
+        pw.println("  list-tasks <USER_ID>");
+        pw.println("      List handoff-eligible tasks for a user.");
         pw.println("  push-task <USER_ID> <ASSOCIATION_ID> <TASK_ID>");
         pw.println("      Push a task to an association.");
         pw.println();
