@@ -105,8 +105,13 @@ public final class RecoverySystemShellCommandTest {
     @Test
     @EnableFlags(FLAG_IMPROVE_ROR_DEBUGABILITY)
     public void testClearLskf_failure_flagEnabled() throws Exception {
-        // Should have same behavior as the initial change was reverted
-        testClearLskf_failure_flagDisabled();
+        mockClearLsk(PKG, false);
+
+        ShellCommand cmd = runShellCommand("clear-lskf", PKG);
+
+        expectStatus(cmd, 1);
+        expectOut(cmd, "Clear LSKF for packageName: %s, status: failure", PKG);
+
     }
 
     @Test
@@ -123,8 +128,12 @@ public final class RecoverySystemShellCommandTest {
     @Test
     @EnableFlags(FLAG_IMPROVE_ROR_DEBUGABILITY)
     public void testIsLskfCaptured_flagEnabled() throws Exception {
-        // Should have same behavior as the initial change was reverted
-        testIsLskfCaptured_flagDisabled();
+        mockIsLskCaptured(PKG, false);
+
+        ShellCommand cmd = runShellCommand("is-lskf-captured", PKG);
+
+        expectStatus(cmd, 1);
+        expectOut(cmd, "%s LSKF capture status: false", PKG);
     }
 
     @Test
@@ -175,8 +184,12 @@ public final class RecoverySystemShellCommandTest {
     @Test
     @EnableFlags(FLAG_IMPROVE_ROR_DEBUGABILITY)
     public void testRebootAndApply_failure() throws Exception {
-        // Should have same behavior as the initial change was reverted
-        testRebootAndApply_failure_flagDisabled();
+        mockRebootWithLskf(PKG, REASON, DEFAULT_SLOT_SWITCH, ROR_ERROR_CODE);
+
+        ShellCommand cmd = runShellCommand("reboot-and-apply", PKG, REASON);
+
+        expectStatus(cmd, ROR_ERROR_CODE);
+        expectOut(cmd, "%s Reboot and apply status: failure\nError code: %d", PKG, ROR_ERROR_CODE);
     }
 
     @Test
