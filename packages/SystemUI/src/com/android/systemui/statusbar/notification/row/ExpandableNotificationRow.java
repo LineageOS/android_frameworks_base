@@ -597,7 +597,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         updateBackground();
     }
 
-    private boolean usingAnimatedBackground() {
+    public boolean usingAnimatedBackground() {
         // We are using the animated background if flags are on and the background is both not null
         // and attached.
         return AnyAnimatedNotificationBackgroundUi.isEnabled()
@@ -3896,6 +3896,14 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         }
     }
 
+    private void resetContentScale() {
+        View content = getContentView();
+        if (content != null) {
+            content.setScaleX(1.0f);
+            content.setScaleY(1.0f);
+        }
+    }
+
     @Override
     protected void updateAppearAnimationAlpha() {
         if (usingAnimatedBackground()
@@ -4022,14 +4030,18 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             if (wasAppearing) {
                 mForceUnclippedBackground = false;
             } else {
+                // The regular 'wasAppearing' block handles this reset for regular cases, but for
+                // the animated background case we need to reset either way. Basically, these are in
+                // an else block so we don't call them twice.
                 resetAllContentAlphas();
                 scaleContentForAnimatedBackground(1.0f);
             }
         }
         if (wasAppearing) {
             // During the animation the visible view might have changed, so let's make sure all
-            // alphas are reset
+            // alphas and the scale are reset
             resetAllContentAlphas();
+            resetContentScale();
             if (FADE_LAYER_OPTIMIZATION_ENABLED) {
                 setNotificationFaded(false);
             } else {
