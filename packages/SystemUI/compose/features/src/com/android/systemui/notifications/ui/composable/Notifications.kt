@@ -102,6 +102,7 @@ import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_ROW_EXPAND
 import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_SCROLL_FLING
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.DejankUtils
+import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.YSpace
@@ -598,7 +599,9 @@ fun ContentScope.NestedScrollingNotificationPanel(
                     ) {
                         viewModel.emptyShadeComposer.Content(
                             viewModelFactory = viewModel.emptyShadeViewModelFactory,
-                            modifier = Modifier.element(Notifications.Elements.EmptyShadeContent),
+                            modifier =
+                                Modifier.element(Notifications.Elements.EmptyShadeContent)
+                                    .sysuiResTag("empty_shade_content"),
                         )
                     }
                 }
