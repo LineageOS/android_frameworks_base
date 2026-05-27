@@ -51,6 +51,11 @@
     <string name="action_calculator">Calculator</string>
     <string name="action_emoji_menu">Emoji Menu</string>
     <string name="action_dictation">Dictation</string>
+    <string name="action_assist">Assistant</string>
+    <string name="action_contextual_insert">Quick Insert</string>
+    <string name="action_contextual_search">Circle to Search</string>
+    <string name="action_contextual_query">Magic Cursor</string>
+    <string name="action_voice_assist">Voice Assist</string>
     <string name="back">Back</string>
     <string name="next">Next</string>
     <string name="remove_button">Remove</string>

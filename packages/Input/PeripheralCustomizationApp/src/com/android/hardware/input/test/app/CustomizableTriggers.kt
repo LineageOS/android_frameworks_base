@@ -170,6 +170,26 @@ object CustomizableTriggers {
                 SystemAction.SYSTEM_ACTION_TYPE_DICTATION,
                 context.getString(R.string.action_dictation),
             ),
+            ActionOption.System(
+                SystemAction.SYSTEM_ACTION_TYPE_ASSIST,
+                context.getString(R.string.action_assist),
+            ),
+            ActionOption.System(
+                SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_INSERT,
+                context.getString(R.string.action_contextual_insert),
+            ),
+            ActionOption.System(
+                SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_SEARCH,
+                context.getString(R.string.action_contextual_search),
+            ),
+            ActionOption.System(
+                SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_QUERY,
+                context.getString(R.string.action_contextual_query),
+            ),
+            ActionOption.System(
+                SystemAction.SYSTEM_ACTION_TYPE_VOICE_ASSIST,
+                context.getString(R.string.action_voice_assist),
+            ),
             ActionOption.CustomApp(context.getString(R.string.action_custom_app)),
         )
     }
