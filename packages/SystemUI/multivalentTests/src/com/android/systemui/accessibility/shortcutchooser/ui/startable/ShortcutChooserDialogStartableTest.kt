@@ -37,7 +37,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.printToLog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -177,7 +176,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
             assertThat(getSelectedTargetNames()).isEqualTo(setOf(TALKBACK_TARGET_NAME))
 
             // Finally click on Done button.
-            composeTestRule.onDoneButton().performScrollAndClick()
+            composeTestRule.onDoneButton().performClick()
             composeTestRule.waitForIdle()
 
             // Will dismiss the dialog, because there are less than two targets selected.
@@ -208,7 +207,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
                 .isEqualTo(setOf(TALKBACK_TARGET_NAME, MAGNIFICATION_TARGET_NAME))
 
             // Finally click on Done button.
-            composeTestRule.onDoneButton().performScrollAndClick()
+            composeTestRule.onDoneButton().performClick()
             composeTestRule.waitForIdle()
 
             // Will show Toggle targets dialog, because there are at least two targets selected.
@@ -308,7 +307,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
         sendIntentInMainThreadWaitForIdle()
 
         // Click on the Done button.
-        composeTestRule.onDoneButton().performScrollAndClick()
+        composeTestRule.onDoneButton().performClick()
         composeTestRule.waitForIdle()
 
         // Will dismiss the dialog.
@@ -496,7 +495,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
                 )
                 .isEqualTo(expectedTargets)
 
-            composeTestRule.onDoneButton().performScrollAndClick()
+            composeTestRule.onDoneButton().performClick()
             composeTestRule.waitForIdle()
 
             assertCurrentDialog(DialogType.NONE)
@@ -537,7 +536,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
 
             assertCurrentDialog(DialogType.QUICK_ACCESS)
 
-            composeTestRule.onDoneButton().performScrollAndClick()
+            composeTestRule.onDoneButton().performClick()
             composeTestRule.waitForIdle()
 
             assertCurrentDialog(DialogType.NONE)
@@ -609,7 +608,7 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
 
         assertCurrentDialog(DialogType.NAV_BAR_CHOOSER)
 
-        composeTestRule.onDoneButton().performScrollAndClick()
+        composeTestRule.onDoneButton().performClick()
         composeTestRule.waitForIdle()
 
         assertCurrentDialog(DialogType.NONE)
@@ -761,15 +760,6 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
     private fun ComposeTestRule.onDoneButton() = onNodeWithTag("done_button")
 
     private fun ComposeTestRule.onEditButton() = onNodeWithTag("edit_button")
-
-    /**
-     * Click on a button, with scrolling if necessary.
-     *
-     * Sometimes the number of targets causes the dialog to scroll, so we need to scroll to make the
-     * button visible for clicking.
-     */
-    private fun SemanticsNodeInteraction.performScrollAndClick() =
-        performScrollTo().assertIsDisplayed().performClick()
 
     private fun ComposeTestRule.onTutorialDialogTitle() =
         onNodeWithText(
