@@ -77,6 +77,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     private static final int MSG_LOAD_CURRENT_USER_PERIPHERAL_CUSTOMIZATIONS = 2;
 
     private static final int CLEAR_BUTTON_INTERCEPTION_MASK = 0;
+    private static final int NOT_REMAPPABLE = -1;
 
     private final Object mUserLock = new Object();
     private final Handler mIoHandler;
@@ -129,6 +130,15 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         registerPackageUninstallBroadcastReceiver();
     }
 
+    /**
+     * Returns the {@link KeyEvent} key code associated with a given {@code SystemActionType}.
+     *
+     * @param action The {@code SystemActionType} to convert.
+     * @return A valid {@code KeyEvent.KEYCODE_*} constant if the action can be remapped to a
+     *         hardware key, {@link #NOT_REMAPPABLE} if the action is a software action that
+     *         should not be remapped by the hardware layer, or {@link KeyEvent#KEYCODE_UNKNOWN}
+     *         if the {@code SystemActionType} is not supported.
+     */
     private static int getKeyCodeForActionType(@SystemAction.SystemActionType int action) {
         return switch (action) {
             case SystemAction.SYSTEM_ACTION_TYPE_BACK -> KeyEvent.KEYCODE_BACK;
@@ -150,6 +160,10 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
             case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN -> KeyEvent.KEYCODE_VOLUME_DOWN;
             case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE -> KeyEvent.KEYCODE_VOLUME_MUTE;
             case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP -> KeyEvent.KEYCODE_VOLUME_UP;
+            // Software-actions: Return NOT_REMAPPABLE to avoid hardware remapping
+            case SystemAction.SYSTEM_ACTION_TYPE_DO_NOTHING,
+                 SystemAction.SYSTEM_ACTION_TYPE_CLOSE_WINDOW,
+                 SystemAction.SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT -> NOT_REMAPPABLE;
             default -> KeyEvent.KEYCODE_UNKNOWN;
         };
     }
@@ -294,16 +308,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         switch (trigger) {
             case KeyCustomizationTrigger keyTrigger -> {
                 if (data.action.getTag() == AidlCustomizationAction.systemAction) {
-                    int toKey = getKeyCodeForActionType(data.action.getSystemAction().actionType);
-                    if (toKey == KeyEvent.KEYCODE_UNKNOWN) {
-                        throw new IllegalArgumentException(
-                                "Unsupported system action type: "
-                                        + data.action.getSystemAction().actionType);
-                    }
-                    for (InputDevice device : devices) {
-                        mInputDeviceRemapper.remapPeripheralKey(userId, device.getIdentifier(),
-                                keyTrigger.getKeyCode(), toKey);
-                    }
+                    var systemAction = new SystemAction(data.action.getSystemAction().actionType);
+                    applySystemActionRemapping(userId, devices, keyTrigger, systemAction);
                 }
             }
             case ButtonCustomizationTrigger buttonTrigger -> {
@@ -316,9 +322,30 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
             }
             default -> throw new IllegalArgumentException("Unsupported trigger type: " + trigger);
         }
-
         mIoHandler.sendMessage(mIoHandler.obtainMessage(
                 MSG_PERSIST_PERIPHERAL_CUSTOMIZATIONS, userId, 0, dataToSave));
+    }
+
+    private void applySystemActionRemapping(@UserIdInt int userId, List<InputDevice> devices,
+            @NonNull KeyCustomizationTrigger trigger, @NonNull SystemAction action) {
+        int keyCode = trigger.getKeyCode();
+        int toKey = getKeyCodeForActionType(action.getSystemActionType());
+        for (InputDevice device : devices) {
+            switch (toKey) {
+                case NOT_REMAPPABLE -> {
+                    mInputDeviceRemapper.removePeripheralKeyRemapping(
+                            userId, device.getIdentifier(), keyCode);
+                    mKeyGestureController.registerPeripheralCustomization(
+                            userId, device.getId(), trigger, action);
+                }
+                case KeyEvent.KEYCODE_UNKNOWN ->
+                        throw new IllegalArgumentException("Unsupported system action type: "
+                                + action.getSystemActionType());
+                default ->
+                        mInputDeviceRemapper.remapPeripheralKey(
+                                userId, device.getIdentifier(), keyCode, toKey);
+            }
+        }
     }
 
     private PeripheralCustomizationRecord createSystemActionRecord(@UserIdInt int userId,
@@ -463,6 +490,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 for (InputDevice device : devices) {
                     mInputDeviceRemapper.removePeripheralKeyRemapping(
                             userId, device.getIdentifier(), keyTrigger.getKeyCode());
+                    mKeyGestureController.unregisterPeripheralCustomization(
+                            userId, device.getId(), keyTrigger);
                 }
             }
             case ButtonCustomizationTrigger buttonTrigger -> {
