@@ -72,6 +72,10 @@ import android.os.vibrator.IVibrationSession;
 import android.os.vibrator.IVibrationSessionCallback;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PrimitiveSegment;
+import android.os.vibrator.PresetSegment;
+import android.os.vibrator.StepSegment;
+import android.os.vibrator.BasicPwleSegment;
+import android.os.vibrator.PwleSegment;
 import android.os.vibrator.VibrationConfig;
 import android.os.vibrator.VibrationEffectSegment;
 import android.os.vibrator.VibratorInfoFactory;
@@ -79,6 +83,8 @@ import android.os.vibrator.persistence.ParsedVibration;
 import android.os.vibrator.persistence.VibrationXmlParser;
 import android.text.TextUtils;
 import android.util.IndentingPrintWriter;
+import android.util.IntArray;
+import android.util.LongArray;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
@@ -2921,6 +2927,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     /** Provide limited functionality from {@link VibratorManagerService} as shell commands. */
     private final class VibratorManagerShellCommand extends ShellCommand {
         public static final String SHELL_PACKAGE_NAME = "com.android.shell";
+        public static final String EVENT_SEPARATOR = ",";
         public static final long VIBRATION_END_TIMEOUT_MS = 500; // Clean up shouldn't be too long.
 
         private final class CommonOptions {
@@ -2994,6 +3001,18 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 if ("combined".equals(cmd)) {
                     Trace.traceBegin(TRACE_TAG_VIBRATOR, "onCommand: combined");
                     return runStereo();
+                }
+                if ("synced_timeline".equals(cmd)) {
+                    Trace.traceBegin(TRACE_TAG_VIBRATOR, "onCommand: synced_timeline");
+                    return runMonoWithTimeline();
+                }
+                if ("combined_timeline".equals(cmd)) {
+                    Trace.traceBegin(TRACE_TAG_VIBRATOR, "onCommand: combined_timeline");
+                    return runStereoWithTimeline();
+                }
+                if ("get_events".equals(cmd)) {
+                    Trace.traceBegin(TRACE_TAG_VIBRATOR, "onCommand: get_events");
+                    return runGetEvents();
                 }
                 if ("xml".equals(cmd)) {
                     Trace.traceBegin(TRACE_TAG_VIBRATOR, "onCommand: xml");
@@ -3171,21 +3190,194 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             return 0;
         }
 
+        private int runMonoWithTimeline() {
+            if (!Flags.compositionApi()) {
+                getErrPrintWriter().println(
+                        "Timelined effects are not supported: composition_api flag is disabled.");
+                return -1;
+            }
+            runVibrate(new CommonOptions(),
+                    CombinedVibration.createParallel(nextTimelinedEffect()));
+            return 0;
+        }
+
+        private int runStereoWithTimeline() {
+            if (!Flags.compositionApi()) {
+                getErrPrintWriter().println(
+                        "Timelined effects are not supported: composition_api flag is disabled.");
+                return -1;
+            }
+            CommonOptions commonOptions = new CommonOptions();
+            CombinedVibration.ParallelCombination combination =
+                    CombinedVibration.startParallel();
+            while ("-v".equals(getNextOption())) {
+                int vibratorId = parseInt(getNextArgRequired(), "Expected vibrator id after -v");
+                combination.addVibrator(vibratorId, nextTimelinedEffect());
+            }
+            runVibrate(commonOptions, combination.combine());
+            return 0;
+        }
+
+        private int runGetEvents() {
+            if (!Flags.compositionApi()) {
+                getErrPrintWriter().println(
+                        "Command get_events is not supported: composition_api flag is disabled.");
+                return -1;
+            }
+
+            VibrationEffect effect;
+            if ("-t".equals(getNextOption())) {
+                effect = nextTimelinedEffect();
+            } else {
+                effect = nextEffect();
+            }
+
+            PrintWriter pw = getOutPrintWriter();
+            List<VibrationEffect.Event> events;
+            try {
+                events = effect.getEvents();
+            } catch (IllegalStateException e) {
+                pw.println("Cannot get events for repeating effect: " + e.getMessage());
+                return -1;
+            }
+            pw.println("Effect duration: " + effect.getDuration() + "ms");
+            pw.println("Events count: " + events.size());
+            List<String> formattedEvents = new ArrayList<>();
+            for (int i = 0; i < events.size(); i++) {
+                VibrationEffect.Event event = events.get(i);
+                pw.println("Event #" + i + ": startTime=" + event.getStartTimeMillis()
+                        + "ms, effect=" + event.getEffect());
+                String formatted = formatEvent(event.getEffect());
+                if (!"unknown".equals(formatted) && !formatted.isEmpty()) {
+                    formattedEvents.add(event.getStartTimeMillis() + " " + formatted);
+                }
+            }
+            pw.println("Timeline command: " + String.join(EVENT_SEPARATOR + " ", formattedEvents));
+            return 0;
+        }
+
+        private String formatEvent(VibrationEffect effect) {
+            if (!(effect instanceof VibrationEffect.Composed)) {
+                return "unknown";
+            }
+            List<VibrationEffectSegment> segments =
+                    ((VibrationEffect.Composed) effect).getSegments();
+            if (segments.isEmpty()) {
+                return "";
+            }
+            VibrationEffectSegment first = segments.get(0);
+            if (first instanceof PrebakedSegment prebaked) {
+                return "prebaked " + (prebaked.shouldFallback() ? "-b " : "")
+                        + prebaked.getEffectId();
+            }
+            if (first instanceof PresetSegment preset) {
+                return "preset " + (preset.getScale() != 1f ? "-s " + preset.getScale() + " " : "")
+                        + preset.getPresetId();
+            }
+            if (first instanceof PrimitiveSegment primitive) {
+                return "unknown";
+            }
+            if (first instanceof StepSegment) {
+                if (segments.size() == 1) {
+                    StepSegment step = (StepSegment) first;
+                    String amplitudeArg = "";
+                    if (Float.compare(step.getAmplitude(),
+                                VibrationEffect.DEFAULT_AMPLITUDE) != 0) {
+                        amplitudeArg = "-a " + (int) (step.getAmplitude() * 255) + " ";
+                    }
+                    return "oneshot " + amplitudeArg + step.getDuration();
+                } else {
+                    StringBuilder sb = new StringBuilder("waveform ");
+                    boolean hasAmplitudes = false;
+                    for (VibrationEffectSegment s : segments) {
+                        if (s instanceof StepSegment step && Float.compare(step.getAmplitude(),
+                                VibrationEffect.DEFAULT_AMPLITUDE) != 0) {
+                            hasAmplitudes = true;
+                            break;
+                        }
+                    }
+                    if (hasAmplitudes) sb.append("-a ");
+                    for (VibrationEffectSegment s : segments) {
+                        if (s instanceof StepSegment step) {
+                            sb.append(step.getDuration()).append(" ");
+                            if (hasAmplitudes) {
+                                sb.append((int) (step.getAmplitude() * 255)).append(" ");
+                            }
+                        }
+                    }
+                    return sb.toString().trim();
+                }
+            }
+            if (first instanceof BasicPwleSegment || first instanceof PwleSegment) {
+                StringBuilder sb = new StringBuilder("envelope ");
+                if (first instanceof PwleSegment) sb.append("-a ");
+                for (VibrationEffectSegment s : segments) {
+                    if (s instanceof BasicPwleSegment pwle) {
+                        sb.append(pwle.getDuration()).append(" ").append(pwle.getEndIntensity())
+                                .append(" ").append(pwle.getEndSharpness()).append(" ");
+                    } else if (s instanceof PwleSegment pwle) {
+                        sb.append(pwle.getDuration()).append(" ").append(pwle.getEndAmplitude())
+                                .append(" ").append(pwle.getEndFrequencyHz()).append(" ");
+                    }
+                }
+                return sb.toString().trim();
+            }
+            return "unknown";
+        }
+
+        private VibrationEffect nextTimelinedEffect() {
+            VibrationEffect.Builder builder = new VibrationEffect.Builder();
+            String nextArg;
+
+            while ((nextArg = peekNextArg()) != null) {
+                if (EVENT_SEPARATOR.equals(nextArg)) {
+                    getNextArgRequired(); // consume standalone separator
+                    continue;
+                }
+                try {
+                    String cleanArg = nextArg;
+                    if (cleanArg.endsWith(EVENT_SEPARATOR)) {
+                        cleanArg = cleanArg.substring(0, cleanArg.length() - 1);
+                    }
+                    long startTime = Long.parseLong(cleanArg);
+                    getNextArgRequired(); // consume startTime
+                    String eventType = getNextArgRequired();
+                    VibrationEffect effect = parseEffect(eventType);
+                    if (effect != null) {
+                        if (effect instanceof VibrationEffect.Composed composed
+                                && composed.getRepeatIndex() >= 0) {
+                            throw new IllegalArgumentException(
+                                    "Repeating effects are not supported in timelined mode.");
+                        } else {
+                            builder.addEvents(startTime, effect.getEvents());
+                        }
+                    } else if ("preset".equals(eventType)) {
+                        builder.addPreset(startTime, parsePreset());
+                    } else {
+                        throw new IllegalArgumentException("Unknown event type: " + eventType);
+                    }
+                } catch (NumberFormatException e) {
+                    // nextArg is not a startTime, finish reading.
+                    break;
+                }
+            }
+
+            return builder.build();
+        }
+
         private VibrationEffect nextEffect() {
             VibrationEffect.Composition composition = VibrationEffect.startComposition();
             String nextArg;
 
             while ((nextArg = peekNextArg()) != null) {
-                if ("oneshot".equals(nextArg)) {
-                    addOneShotToComposition(composition);
-                } else if ("waveform".equals(nextArg)) {
-                    addWaveformToComposition(composition);
-                } else if ("prebaked".equals(nextArg)) {
-                    addPrebakedToComposition(composition);
-                } else if ("primitives".equals(nextArg)) {
+                if ("primitives".equals(nextArg)) {
+                    getNextArgRequired(); // consume "primitives"
                     addPrimitivesToComposition(composition);
-                } else if ("envelope".equals(nextArg)) {
-                    addEnvelopeToComposition(composition);
+                    continue;
+                }
+                if (isEffectName(nextArg)) {
+                    VibrationEffect effect = parseEffect(getNextArgRequired());
+                    composition.addEffect(effect);
                 } else {
                     // nextArg is not an effect, finish reading.
                     break;
@@ -3195,10 +3387,23 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             return composition.compose();
         }
 
-        private void addOneShotToComposition(VibrationEffect.Composition composition) {
-            boolean hasAmplitude = false;
+        private static boolean isEffectName(String name) {
+            return "oneshot".equals(name) || "waveform".equals(name)
+                    || "prebaked".equals(name) || "envelope".equals(name);
+        }
 
-            getNextArgRequired(); // consume "oneshot"
+        private VibrationEffect parseEffect(String eventType) {
+            return switch (eventType) {
+                case "oneshot" -> parseOneShot();
+                case "waveform" -> parseWaveform();
+                case "prebaked" -> parsePrebaked();
+                case "envelope" -> parseEnvelope();
+                default -> null;
+            };
+        }
+
+        private VibrationEffect parseOneShot() {
+            boolean hasAmplitude = false;
             String nextOption;
             while ((nextOption = getNextOption()) != null) {
                 if ("-a".equals(nextOption)) {
@@ -3206,18 +3411,23 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 }
             }
 
-            long duration = parseInt(getNextArgRequired(), "Expected one-shot duration millis");
-            int amplitude = hasAmplitude
-                    ? parseInt(getNextArgRequired(), "Expected one-shot amplitude")
-                    : VibrationEffect.DEFAULT_AMPLITUDE;
-            composition.addEffect(VibrationEffect.createOneShot(duration, amplitude));
+            String durArg = getNextArgRequired();
+            long duration = parseInt(durArg, "Expected one-shot duration millis");
+
+            int amplitude;
+            if (hasAmplitude) {
+                String ampArg = getNextArgRequired();
+                amplitude = parseInt(ampArg, "Expected one-shot amplitude");
+            } else {
+                amplitude = VibrationEffect.DEFAULT_AMPLITUDE;
+            }
+            return VibrationEffect.createOneShot(duration, amplitude);
         }
 
-        private void addWaveformToComposition(VibrationEffect.Composition composition) {
+        private VibrationEffect parseWaveform() {
             boolean hasAmplitudes = false;
             int repeat = -1;
 
-            getNextArgRequired(); // consume "waveform"
             String nextOption;
             while ((nextOption = getNextOption()) != null) {
                 if ("-a".equals(nextOption)) {
@@ -3226,33 +3436,66 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                     repeat = parseInt(getNextArgRequired(), "Expected repeat index after -r");
                 }
             }
-            List<Long> durations = new ArrayList<>();
-            List<Integer> amplitudes = new ArrayList<>();
-            VibrationEffect waveform;
+            LongArray durations = new LongArray();
+            IntArray amplitudes = new IntArray();
 
             String nextArg;
+            boolean shouldBreak = false;
             while ((nextArg = peekNextArg()) != null) {
                 try {
-                    durations.add(Long.parseLong(nextArg));
+                    if (nextArg.endsWith(EVENT_SEPARATOR)) {
+                        shouldBreak = true;
+                    }
+                    durations.add(parseLong(nextArg, "Expected waveform duration"));
                     getNextArgRequired(); // consume the duration
-                } catch (NumberFormatException e) {
+                } catch (IllegalArgumentException e) {
                     // nextArg is not a duration, finish reading.
                     break;
                 }
                 if (hasAmplitudes) {
-                    amplitudes.add(parseInt(getNextArgRequired(), "Expected waveform amplitude"));
+
+                    String ampArg = getNextArgRequired();
+                    if (ampArg.endsWith(EVENT_SEPARATOR)) {
+                        shouldBreak = true;
+                    }
+                    amplitudes.add(parseInt(ampArg, "Expected waveform amplitude"));
+                }
+                if (shouldBreak) {
+                    break;
                 }
             }
 
-            long[] durationArray = durations.stream().mapToLong(Long::longValue).toArray();
             if (hasAmplitudes) {
-                int[] amplitudeArray = amplitudes.stream().mapToInt(Integer::intValue).toArray();
-                waveform = VibrationEffect.createWaveform(durationArray, amplitudeArray, repeat);
+                return VibrationEffect.createWaveform(
+                        durations.toArray(), amplitudes.toArray(), repeat);
             } else {
-                waveform = VibrationEffect.createWaveform(durationArray, repeat);
+                return VibrationEffect.createWaveform(durations.toArray(), repeat);
+            }
+        }
+
+        private VibrationEffect parsePrebaked() {
+            boolean shouldFallback = false;
+            String nextOption;
+            while ((nextOption = getNextOption()) != null) {
+                if ("-b".equals(nextOption)) {
+                    shouldFallback = true;
+                }
             }
 
-            composition.addEffect(waveform);
+            int effectId = parseInt(getNextArgRequired(), "Expected prebaked effect id");
+            return VibrationEffect.get(effectId, shouldFallback);
+        }
+
+        private VibrationEffect.Preset parsePreset() {
+            float scale = 1f;
+            String nextOption;
+            while ((nextOption = getNextOption()) != null) {
+                if ("-s".equals(nextOption)) {
+                    scale = parseFloat(getNextArgRequired(), "Expected scale after -s");
+                }
+            }
+            int presetId = parseInt(getNextArgRequired(), "Expected preset id");
+            return VibrationEffect.Preset.create(presetId, scale);
         }
 
         private interface EnvelopeBuilder {
@@ -3314,8 +3557,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             }
         }
 
-        private void addEnvelopeToComposition(VibrationEffect.Composition composition) {
-            getNextArgRequired(); // consume "envelope"
+        private VibrationEffect parseEnvelope() {
             int repeat = -1;
             float initialSharpness = Float.NaN;
             VibrationEffect preamble = null;
@@ -3341,54 +3583,55 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             int duration, pos = 0;
             float intensity, sharpness = 0f;
             String nextArg;
+            boolean shouldBreak = false;
             while ((nextArg = peekNextArg()) != null) {
                 if (pos > 0 && pos == repeat) {
                     preamble = builder.build();
                     builder.reset(sharpness);
                 }
                 try {
-                    duration = Integer.parseInt(nextArg);
+                    if (nextArg.endsWith(EVENT_SEPARATOR)) {
+                        shouldBreak = true;
+                    }
+                    duration = parseInt(nextArg, "Expected envelope duration");
                     getNextArgRequired(); // consume the duration
-                } catch (NumberFormatException e) {
+                } catch (IllegalArgumentException e) {
                     // nextArg is not a duration, finish reading.
                     break;
                 }
-                intensity = parseFloat(getNextArgRequired(), "Expected envelope intensity");
-                sharpness = parseFloat(getNextArgRequired(), "Expected envelope sharpness");
+
+                String intensityArg = getNextArgRequired();
+                if (intensityArg.endsWith(EVENT_SEPARATOR)) {
+                    shouldBreak = true;
+                }
+                intensity = parseFloat(intensityArg, "Expected envelope intensity");
+
+                String sharpnessArg = getNextArgRequired();
+                if (sharpnessArg.endsWith(EVENT_SEPARATOR)) {
+                    shouldBreak = true;
+                }
+                sharpness = parseFloat(sharpnessArg, "Expected envelope sharpness");
+
                 builder.addControlPoint(intensity, sharpness, duration);
                 pos++;
+
+                if (shouldBreak) {
+                    break;
+                }
             }
 
             if (repeat >= 0) {
                 if (preamble == null) {
-                    composition.addEffect(VibrationEffect.createRepeatingEffect(builder.build()));
+                    return VibrationEffect.createRepeatingEffect(builder.build());
                 } else {
-                    composition.addEffect(
-                            VibrationEffect.createRepeatingEffect(preamble, builder.build()));
-                }
-                return;
-            }
-
-            composition.addEffect(builder.build());
-        }
-
-        private void addPrebakedToComposition(VibrationEffect.Composition composition) {
-            boolean shouldFallback = false;
-
-            getNextArgRequired(); // consume "prebaked"
-            String nextOption;
-            while ((nextOption = getNextOption()) != null) {
-                if ("-b".equals(nextOption)) {
-                    shouldFallback = true;
+                    return VibrationEffect.createRepeatingEffect(preamble, builder.build());
                 }
             }
 
-            int effectId = parseInt(getNextArgRequired(), "Expected prebaked effect id");
-            composition.addEffect(VibrationEffect.get(effectId, shouldFallback));
+            return builder.build();
         }
 
         private void addPrimitivesToComposition(VibrationEffect.Composition composition) {
-            getNextArgRequired(); // consume "primitives"
             while (peekNextArg() != null) {
                 int delay = 0;
                 float scale = 1f;
@@ -3467,7 +3710,21 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
 
         private static int parseInt(String text, String errorMessage) {
             try {
+                if (text != null && text.endsWith(EVENT_SEPARATOR)) {
+                    text = text.substring(0, text.length() - 1);
+                }
                 return Integer.parseInt(text);
+            } catch (NumberFormatException | NullPointerException e) {
+                throw new IllegalArgumentException(errorMessage, e);
+            }
+        }
+
+        private static long parseLong(String text, String errorMessage) {
+            try {
+                if (text != null && text.endsWith(EVENT_SEPARATOR)) {
+                    text = text.substring(0, text.length() - 1);
+                }
+                return Long.parseLong(text);
             } catch (NumberFormatException | NullPointerException e) {
                 throw new IllegalArgumentException(errorMessage, e);
             }
@@ -3475,6 +3732,9 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
 
         private static float parseFloat(String text, String errorMessage) {
             try {
+                if (text != null && text.endsWith(EVENT_SEPARATOR)) {
+                    text = text.substring(0, text.length() - 1);
+                }
                 return Float.parseFloat(text);
             } catch (NumberFormatException | NullPointerException e) {
                 throw new IllegalArgumentException(errorMessage, e);
@@ -3493,6 +3753,17 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 pw.println("    Vibrates effect on all vibrators in sync.");
                 pw.println("  combined [options] (-v <vibrator-id> <effect>...)...");
                 pw.println("    Vibrates different effects on each vibrator in sync.");
+                pw.println("  synced_timeline [options] <startTime1> <effect1>, <startTime2>"
+                            + " <effect2>, ...");
+                pw.println("    Vibrates timelined effect on all vibrators in sync.");
+                pw.println("    Events can be separated by commas (e.g. 0 oneshot 100, 200 preset"
+                            + " 1).");
+                pw.println("  combined_timeline [options] (-v <vibrator-id> <startTime1>"
+                            + " <effect1>, <startTime2> <effect2>, ...)...");
+                pw.println("    Vibrates different timelined effects on each vibrator in sync.");
+                pw.println("    Events can be separated by commas.");
+                pw.println("  get_events [-t] <effect>...");
+                pw.println("    Prints the events of a vibration effect. Use -t for timelined.");
                 pw.println("  xml [options] <xml>");
                 pw.println("    Vibrates using combined vibration described in given XML string");
                 pw.println("    on all vibrators in sync. The XML could be:");
@@ -3532,14 +3803,18 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 pw.println("    Vibrates with prebaked effect.");
                 pw.println("    If -b is provided, the prebaked fallback effect will be played if");
                 pw.println("    the device doesn't support the given effect-id.");
-                pw.print("  primitives ([-w delay] [-o time] [-s scale]");
-                pw.println("<primitive-id> [<scale>])...");
+                pw.print("  primitives ([-w delay] [-o time] [-s scale] ");
+                pw.println("<primitive-id>)...");
                 pw.println("    Vibrates with a composed effect.");
                 pw.println("    If -w is provided, the next primitive will be played after the ");
                 pw.println("    specified wait time in milliseconds.");
                 pw.println("    If -o is provided, the next primitive will be played at the ");
                 pw.println("    specified relative start offset time in milliseconds.");
                 pw.println("    If -s is provided, the next primitive will be played with the");
+                pw.println("    specified amplitude scale, in a scale of [0,1].");
+                pw.println("  preset [-s scale] <preset-id>");
+                pw.println("    Vibrates with a preset effect. Only for timelined effects.");
+                pw.println("    If -s is provided, the preset will be played with the");
                 pw.println("    specified amplitude scale, in a scale of [0,1].");
                 pw.println("");
                 pw.println("Common Options:");
