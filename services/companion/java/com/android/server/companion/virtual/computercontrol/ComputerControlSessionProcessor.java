@@ -484,10 +484,18 @@ public final class ComputerControlSessionProcessor {
     }
 
     /**
-     * Returns whether the given package is a valid computer control agent.
+     * Returns whether the given package is a valid computer control agent and can run automation on
+     * the provided user.
      */
-    public boolean isPackageApprovedToRunAutomation(@NonNull String packageName,
-            int userId) {
+    public boolean isPackageApprovedToRunAutomation(@NonNull String packageName, int userId) {
+        final long token = Binder.clearCallingIdentity();
+        try {
+            if (!isComputerControlAvailableForUser(userId)) {
+                return false;
+            }
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
         return mAllowlistController.isPackageApprovedToRunAutomation(packageName, userId);
     }
 
@@ -509,8 +517,7 @@ public final class ComputerControlSessionProcessor {
         // Allow Settings or other internal components to query targetable packages for any user
         if (mContext.checkCallingPermission(MANAGE_COMPUTER_CONTROL_CONSENT)
                 == PackageManager.PERMISSION_GRANTED) {
-            return mAllowlistController.isPackageTargetableForAutomation(targetPackage,
-                    userId, /* isTestAgent= */false);
+            return isPackageTargetableForAutomation(targetPackage, userId, /* isTestAgent= */false);
         }
         mContext.enforceCallingOrSelfPermission(
                 ACCESS_COMPUTER_CONTROL, "Requires ACCESS_COMPUTER_CONTROL permission");
@@ -520,18 +527,31 @@ public final class ComputerControlSessionProcessor {
         }
         if (isTestAgent(callingUid, callingPackageName,
                 getPackageManagerForUser(userId), mPermissionManager)) {
-            return mAllowlistController.isPackageTargetableForAutomation(targetPackage,
-                    userId, /* isTestAgent= */true);
+            return isPackageTargetableForAutomation(targetPackage, userId, /* isTestAgent= */true);
         }
         if (!hasComputerControlAccessPermission(callingUid, mPermissionManager)) {
             throw new SecurityException(
                     "Caller doesn't have the required ACCESS_COMPUTER_CONTROL permission");
         }
-        if (!isPackageApprovedToRunAutomation(callingPackageName, callingUserId)) {
+        if (!mAllowlistController.isPackageApprovedToRunAutomation(callingPackageName,
+                callingUserId)) {
             throw new SecurityException("Caller is not approved to run automation");
         }
-        return mAllowlistController.isPackageTargetableForAutomation(targetPackage,
-                userId, /* isTestAgent= */false);
+        return isPackageTargetableForAutomation(targetPackage, userId, /* isTestAgent= */false);
+    }
+
+    private boolean isPackageTargetableForAutomation(@NonNull String targetPackage,
+            int userId, boolean isTestAgent) {
+        final long token = Binder.clearCallingIdentity();
+        try {
+            if (!isComputerControlAvailableForUser(userId)) {
+                return false;
+            }
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+        return mAllowlistController.isPackageTargetableForAutomation(targetPackage, userId,
+                isTestAgent);
     }
 
     private PackageManager getPackageManagerForUser(int userId) {
