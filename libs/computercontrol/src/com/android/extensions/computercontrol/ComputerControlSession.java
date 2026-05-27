@@ -301,7 +301,9 @@ public final class ComputerControlSession implements AutoCloseable {
      *
      * @throws IllegalArgumentException if the package does not have a launcher activity.
      * @see Params#getTargetPackageNames()
+     * @deprecated Use {@link #startActivity(Intent, Bundle)} instead.
      */
+    @Deprecated
     public void launchApplication(@NonNull String packageName) {
         mSession.launchApplication(packageName);
     }
@@ -311,7 +313,9 @@ public final class ComputerControlSession implements AutoCloseable {
      *
      * @throws IllegalArgumentException if the component is not a launcher activity.
      * @see Params#getTargetPackageNames()
+     * @deprecated Use {@link #startActivity(Intent, Bundle)} instead.
      */
+    @Deprecated
     public void launchApplication(@NonNull ComponentName component) {
         mSession.launchApplication(component);
     }
@@ -338,7 +342,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * <p>All of the applications currently automated in the session are moved from the session's
      * display to the user's default display. No further automation is possible on these tasks,
      * although the session remains active and new applications may be launched via
-     * {@link #launchApplication(String)}</p>
+     * {@link #startActivity(Intent, Bundle)}</p>
      */
     public void handOverApplications() {
         mSession.handOverApplications();
@@ -974,7 +978,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * ignored. If all package names specified in the list are already allowed, the callback will
      * be notified with success immediately.</p>
      *
-     * <p>The caller app can use this before calling {@link #launchApplication(String)} API to
+     * <p>The caller app can use this before calling {@link #startActivity(Intent, Bundle)} API to
      * launch a new application mid-way through the session or to unblock itself from unexpected
      * app launches on the CC display. We send the package name of the blocking package in
      * {@link LifecycleCallback#onBlocked(int, String)}, which the caller can add to target package

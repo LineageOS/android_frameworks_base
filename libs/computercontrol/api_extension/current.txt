@@ -23,8 +23,8 @@ package com.android.extensions.computercontrol {
     method public void handOverApplications();
     method @Deprecated public void insertText(@NonNull String, boolean, boolean);
     method public void insertText(@NonNull String, boolean, boolean, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
-    method public void launchApplication(@NonNull android.content.ComponentName);
-    method public void launchApplication(@NonNull String);
+    method @Deprecated public void launchApplication(@NonNull android.content.ComponentName);
+    method @Deprecated public void launchApplication(@NonNull String);
     method @Deprecated public void longPress(@IntRange(from=0) int, @IntRange(from=0) int);
     method public void longPress(@IntRange(from=0) int, @IntRange(from=0) int, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
     method public void notifyBlocked();
