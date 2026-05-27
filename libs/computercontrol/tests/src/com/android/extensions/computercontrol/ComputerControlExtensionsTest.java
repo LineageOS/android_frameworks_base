@@ -19,6 +19,8 @@ package com.android.extensions.computercontrol;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -27,6 +29,8 @@ import static org.testng.Assert.assertThrows;
 
 import android.companion.virtual.IVirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceManager;
+import android.companion.virtual.computercontrol.ComputerControlConsentManager;
+import android.companion.virtual.computercontrol.IComputerControlConsentManager;
 import android.companion.virtualdevice.flags.Flags;
 import android.content.pm.PackageManager;
 import android.platform.test.annotations.EnableFlags;
@@ -61,6 +65,7 @@ public class ComputerControlExtensionsTest {
 
     @Mock private PackageManager mPackageManager;
     @Mock private IVirtualDeviceManager mIVirtualDeviceManager;
+    @Mock private IComputerControlConsentManager mIComputerControlConsentManager;
     @Mock private ComputerControlSession.Callback mSessionCallback;
 
     private ComputerControlSession.Params mParams;
@@ -185,5 +190,21 @@ public class ComputerControlExtensionsTest {
         assertThat(targetable).isTrue();
         verify(mIVirtualDeviceManager).isPackageTargetableForComputerControlAutomation(
                 eq(targetPackage), eq(userId), any());
+    }
+
+    @Test
+    public void getUserConsent_callsVDM_andConsentManager() throws Exception {
+        ComputerControlExtensions extensions = ComputerControlExtensions.getInstance(mContext);
+        String targetPackage = "com.android.target";
+        when(mIVirtualDeviceManager.getComputerControlConsentManager())
+                .thenReturn(mIComputerControlConsentManager);
+        when(mIComputerControlConsentManager.getUserConsent(anyInt(), anyString(),
+                eq(targetPackage))).thenReturn(ComputerControlConsentManager.ALLOWED);
+
+        int consent = extensions.getConsentStateForTarget(mContext, targetPackage);
+
+        assertThat(consent).isEqualTo(ComputerControlExtensions.CONSENT_ALLOWED);
+        verify(mIComputerControlConsentManager).getUserConsent(anyInt(), anyString(),
+                eq(targetPackage));
     }
 }

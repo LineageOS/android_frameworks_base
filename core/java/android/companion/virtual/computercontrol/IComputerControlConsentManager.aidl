@@ -44,5 +44,6 @@ interface IComputerControlConsentManager {
      * Returns a map of target packages to their current consent states for the given agent.
      * The map only contains target applications for which the user has explicitly provided a consent.
      */
+    @EnforcePermission("MANAGE_COMPUTER_CONTROL_CONSENT")
     Map getUserConsents(int agentUid, String agentPackageName);
 }
