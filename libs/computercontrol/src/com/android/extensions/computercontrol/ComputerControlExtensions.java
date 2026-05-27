@@ -200,6 +200,23 @@ public class ComputerControlExtensions {
     }
 
     /**
+     * Returns whether the given package is allowed to be automated by a computer control agent.
+     *
+     * @param context Context to fetch system features.
+     * @param packageName The package name of the target application.
+     * @return {@code true} if the package can be automated, {@code false} otherwise.
+     */
+    @RequiresPermission(Manifest.permission.ACCESS_COMPUTER_CONTROL)
+    public boolean isPackageTargetable(@NonNull Context context, @NonNull String packageName) {
+        VirtualDeviceManager vdm = context.getSystemService(VirtualDeviceManager.class);
+        if (vdm == null) {
+            return false;
+        }
+        return vdm.isPackageTargetableForComputerControlAutomation(
+                packageName, context.getUser().getIdentifier());
+    }
+
+    /**
      * Registers a listener to receive notifications when the set of automated apps changes.
      *
      * @param context Context to fetch system features.

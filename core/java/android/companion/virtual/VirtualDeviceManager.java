@@ -785,14 +785,18 @@ public final class VirtualDeviceManager {
      *
      * @hide
      */
-    @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+    @RequiresPermission(anyOf = {
+            android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
+            android.Manifest.permission.ACCESS_COMPUTER_CONTROL
+    })
     public boolean isPackageTargetableForComputerControlAutomation(@NonNull String packageName,
             int userId) {
         if (mService == null) {
             return false;
         }
         try {
-            return mService.isPackageTargetableForComputerControlAutomation(packageName, userId);
+            return mService.isPackageTargetableForComputerControlAutomation(
+                    packageName, userId, mContext.getAttributionSource());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

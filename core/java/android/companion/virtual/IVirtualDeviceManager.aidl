@@ -185,6 +185,6 @@ interface IVirtualDeviceManager {
     /**
      * Returns whether the given package is allowed to be automated by a computer control agent.
      */
-    @EnforcePermission("MANAGE_COMPUTER_CONTROL_CONSENT")
-    boolean isPackageTargetableForComputerControlAutomation(in String packageName, int userId);
+    @PermissionManuallyEnforced
+    boolean isPackageTargetableForComputerControlAutomation(in String packageName, int userId, in AttributionSource attributionSource);
 }

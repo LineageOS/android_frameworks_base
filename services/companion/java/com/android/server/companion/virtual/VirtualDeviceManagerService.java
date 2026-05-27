@@ -938,15 +938,22 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         }
 
         @Override // Binder call
-        @EnforcePermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
-        public boolean isPackageTargetableForComputerControlAutomation(@NonNull String packageName,
-                int userId) {
-            isPackageTargetableForComputerControlAutomation_enforcePermission();
-            // TODO(b/483624078): Consider exposing this API without permission. Currently
-            //  unblocking per-app consent UX by guarding with the signature permission
-            Objects.requireNonNull(packageName);
-            return mComputerControlSessionProcessor.isPackageTargetableForAutomation(packageName,
-                    userId);
+        @PermissionManuallyEnforced
+        public boolean isPackageTargetableForComputerControlAutomation(
+                @NonNull String targetPackageName, int userId,
+                @NonNull AttributionSource attributionSource) {
+            Objects.requireNonNull(targetPackageName);
+            int callingUid = Binder.getCallingUid();
+            if (callingUid != attributionSource.getUid()) {
+                throw new SecurityException(
+                        "AttributionSource UID does not match calling UID");
+            }
+            String callingPackage = attributionSource.getPackageName();
+            if (!PermissionUtils.validateCallingPackageName(getContext(), callingPackage)) {
+                throw new SecurityException("Package name does not match calling UID");
+            }
+            return mComputerControlSessionProcessor.isPackageTargetableForAutomation(
+                    targetPackageName, userId, callingUid, callingPackage);
         }
 
         @Nullable
