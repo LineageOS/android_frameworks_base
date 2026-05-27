@@ -1010,6 +1010,11 @@ public final class Choreographer {
         if (!USE_BUFFER_STUFFING_RECOVERY) {
             return BufferStuffingState.RecoveryAction.NONE;
         }
+        final boolean hasInput;
+        synchronized (mLock) {
+            hasInput = mCallbackQueues[CALLBACK_INPUT].hasDueCallbacksLocked(
+                    SystemClock.uptimeMillis());
+        }
         // Multi-recovery allows the app to recover from stuffing multiple times within
         // the same animation. Without multi-recovery, only 1 attempt at recovering from
         // stuffing is attempted when it is first detected in an animation.
@@ -1030,8 +1035,11 @@ public final class Choreographer {
                 if (mBufferStuffingState.maxDelayReached()) {
                     Trace.instant(Trace.TRACE_TAG_VIEW,
                             "buffer stuffed - max recovery delay reached");
+                } else if (hasInput) {
+                    Trace.instant(Trace.TRACE_TAG_VIEW,
+                            "buffer stuffed - skip recovery delay, pending input");
                 } else {
-                    Trace.instant(Trace.TRACE_TAG_VIEW, "buffer stuffed");
+                    Trace.instant(Trace.TRACE_TAG_VIEW, "buffer stuffed - delay a frame");
                     return BufferStuffingState.RecoveryAction.DELAY_FRAME;
                 }
 
