@@ -2777,7 +2777,6 @@ class DesktopTasksController(
         } else {
             moveTaskToFront(task, remoteTransition, unminimizeReason)
         }
-
     }
 
     /**
@@ -3784,6 +3783,13 @@ class DesktopTasksController(
         )
     }
 
+    /**
+     * Handles snap resizing for a task being dragged.
+     *
+     * @return true if the snap resizing transition was successfully started; false if snap resizing
+     *   was blocked (e.g., because the task is non-resizable) and the task was animated back to its
+     *   starting bounds.
+     */
     @VisibleForTesting
     fun handleSnapResizingTaskOnDrag(
         taskInfo: RunningTaskInfo,
@@ -3792,7 +3798,7 @@ class DesktopTasksController(
         currentDragBounds: Rect,
         dragStartBounds: Rect,
         motionEvent: MotionEvent,
-    ) {
+    ): Boolean {
         releaseVisualIndicator()
         if (!taskInfo.isResizeable) {
             interactionJankMonitor.begin(
@@ -3820,6 +3826,7 @@ class DesktopTasksController(
                         .show()
                 },
             )
+            return false
         } else {
             val resizeTrigger =
                 if (position == SnapPosition.LEFT) {
@@ -3845,6 +3852,7 @@ class DesktopTasksController(
                 // Synchronize visual indicator release/hide with the custom snap animation start
                 onAnimationStart = { taskId, tx -> indicatorController.onDragEnd(taskId, tx) },
             )
+            return true
         }
     }
 
@@ -6817,15 +6825,16 @@ class DesktopTasksController(
                     taskInfo,
                     DesktopUiEventEnum.DESKTOP_WINDOW_APP_HEADER_DRAG_TO_TILE_TO_LEFT,
                 )
-                handleSnapResizingTaskOnDrag(
-                    taskInfo,
-                    SnapPosition.LEFT,
-                    taskSurface,
-                    currentDragBounds,
-                    dragStartBounds,
-                    motionEvent,
-                )
-                if (Flags.enableTaskVisibilityDuringVeiledResize()) {
+                val snapped =
+                    handleSnapResizingTaskOnDrag(
+                        taskInfo,
+                        SnapPosition.LEFT,
+                        taskSurface,
+                        currentDragBounds,
+                        dragStartBounds,
+                        motionEvent,
+                    )
+                if (Flags.enableTaskVisibilityDuringVeiledResize() && snapped) {
                     // Cleanup is suppressed because the custom transition takes responsibility
                     // for hiding/releasing the visual indicator at the coordinated start frame
                     needDragIndicatorCleanup = false
@@ -6836,15 +6845,16 @@ class DesktopTasksController(
                     taskInfo,
                     DesktopUiEventEnum.DESKTOP_WINDOW_APP_HEADER_DRAG_TO_TILE_TO_RIGHT,
                 )
-                handleSnapResizingTaskOnDrag(
-                    taskInfo,
-                    SnapPosition.RIGHT,
-                    taskSurface,
-                    currentDragBounds,
-                    dragStartBounds,
-                    motionEvent,
-                )
-                if (Flags.enableTaskVisibilityDuringVeiledResize()) {
+                val snapped =
+                    handleSnapResizingTaskOnDrag(
+                        taskInfo,
+                        SnapPosition.RIGHT,
+                        taskSurface,
+                        currentDragBounds,
+                        dragStartBounds,
+                        motionEvent,
+                    )
+                if (Flags.enableTaskVisibilityDuringVeiledResize() && snapped) {
                     // Cleanup is suppressed because the custom transition takes responsibility
                     // for hiding/releasing the visual indicator at the coordinated start frame
                     needDragIndicatorCleanup = false
