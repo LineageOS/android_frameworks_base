@@ -212,7 +212,7 @@ fun ContentScope.CollapsedShadeHeader(
         startContent = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
                 modifier =
                     Modifier.padding(horizontal = horizontalPadding)
                         .layoutId(ShadeHeader.LayoutId.StartContent),
