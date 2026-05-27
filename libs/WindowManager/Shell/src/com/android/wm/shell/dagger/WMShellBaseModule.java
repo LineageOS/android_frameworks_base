@@ -1216,7 +1216,7 @@ public abstract class WMShellBaseModule {
         // Lazy ensures that this provider will not be the cause the dependency is created
         // when it will not be returned due to the condition below.
         return desktopUserRepositories.flatMap((lazy) -> {
-            if (desktopState.canEnterDesktopMode()) {
+            if (desktopState.canEnterDesktopModeOrShowAppHandle()) {
                 return Optional.of(lazy.get());
             }
             return Optional.empty();
