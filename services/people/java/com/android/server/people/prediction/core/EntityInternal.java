@@ -83,6 +83,14 @@ public final class EntityInternal {
         }
 
         /**
+         * Gets the core entity builder that is used to build the {@link android.app.people.Entity}.
+         */
+        @NonNull
+        public Entity.Builder getCore() {
+            return mCore;
+        }
+
+        /**
          * Adds or merges the given feature with an existing feature under the same key. If a
          * feature with the same key exists and has the same type, their value lists are
          * concatenated. Type mismatches are logged, and the existing feature is kept.
