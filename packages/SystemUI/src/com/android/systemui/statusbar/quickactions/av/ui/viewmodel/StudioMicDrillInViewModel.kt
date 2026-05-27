@@ -16,9 +16,13 @@
 
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
+import androidx.compose.runtime.getValue
+import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.flow.map
 
 /**
  * ViewModel for the studio mic drill-in page in the AV quick actions UI.
@@ -37,10 +41,18 @@ class StudioMicDrillInViewModel
 constructor(
     val noiseCancellationButtonViewModelFactory: NoiseCancellationButtonViewModel.Factory,
     val studioQualityMicButtonViewModelFactory: StudioQualityMicButtonViewModel.Factory,
+    val directionalAudioIsolationButtonViewModelFactory:
+        DirectionalAudioIsolationButtonViewModel.Factory,
+    private val desktopEffectInteractor: DesktopEffectInteractor,
     @Assisted val returnToMainPage: () -> Unit,
-) {
+) : HydratedActivatable() {
 
     val drillInTitle = com.android.systemui.res.R.string.av_studio_mic
+
+    val showDirectionalAudioIsolation: Boolean by
+        desktopEffectInteractor.model
+            .map { it.directionalAudioIsolationSupported }
+            .hydratedStateOf(initialValue = false)
 
     /** A factory to be used to create view model instances. */
     @AssistedFactory

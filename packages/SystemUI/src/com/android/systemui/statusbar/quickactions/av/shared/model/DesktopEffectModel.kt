@@ -60,6 +60,8 @@ data class DesktopEffectModel(
     val studioQualityMicSupported: Boolean = true,
     val noiseCancellation: Boolean = false,
     val noiseCancellationSupported: Boolean = true,
+    val directionalAudioIsolation: Boolean = false,
+    val directionalAudioIsolationSupported: Boolean = false,
     val blurLevel: BlurLevel = BlurLevel.OFF,
     val blurSupported: Boolean = true,
     val cameraFraming: Boolean = false,

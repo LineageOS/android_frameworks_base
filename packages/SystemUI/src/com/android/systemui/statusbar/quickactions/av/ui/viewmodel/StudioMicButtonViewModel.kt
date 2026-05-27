@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 import androidx.compose.runtime.getValue
 import com.android.systemui.Flags
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -43,10 +44,17 @@ constructor(
     override val state by
         desktopEffectInteractor.model
             .map {
-                val activeEffectCount: Int =
-                    (if (it.noiseCancellation) 1 else 0) + (if (it.studioQualityMic) 1 else 0)
+                val activeEffectCount =
+                    listOf(
+                            it.noiseCancellation,
+                            it.studioQualityMic,
+                            Flags.desktopAvControlsBeamforming() &&
+                                it.directionalAudioIsolationSupported &&
+                                it.directionalAudioIsolation,
+                        )
+                        .count { it }
 
-                var subTitleRes = com.android.systemui.res.R.string.av_studio_look_effects
+                var subTitleRes = R.string.av_studio_look_effects
                 var subTitleArgVal: Int? = activeEffectCount
 
                 if (Flags.desktopAvControlsStudioMicDrillIn()) {
@@ -54,21 +62,23 @@ constructor(
                         when (activeEffectCount) {
                             1 ->
                                 if (it.noiseCancellation) {
-                                    com.android.systemui.res.R.string.av_noise_cancellation
+                                    R.string.av_noise_cancellation
+                                } else if (it.studioQualityMic) {
+                                    R.string.av_studio_quality_mic
                                 } else {
-                                    com.android.systemui.res.R.string.av_studio_quality_mic
+                                    R.string.av_directional_audio_isolation
                                 }
-                            else -> com.android.systemui.res.R.string.av_studio_look_effects
+                            else -> R.string.av_studio_look_effects
                         }
                     subTitleArgVal = if (activeEffectCount > 1) activeEffectCount else null
                 }
 
                 ButtonUiState(
                     isEnabled = activeEffectCount > 0,
-                    mainTitle = com.android.systemui.res.R.string.av_studio_mic,
+                    mainTitle = R.string.av_studio_mic,
                     subTitle = subTitleRes,
                     subTitleArg = subTitleArgVal,
-                    image = com.android.systemui.res.R.drawable.gs_mic_detect_auto,
+                    image = R.drawable.gs_mic_detect_auto,
                 )
             }
             .hydratedStateOf(initialValue = ButtonUiState())
