@@ -21,6 +21,7 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_START_RECENTS_TRANSITION;
 
 import android.app.ActivityManager;
+import android.content.Intent;
 import android.os.IBinder;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
@@ -177,6 +178,10 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
             return true;
         }
 
+        if (hasNoLaunchIntent(taskInfo)) {
+            return true;
+        }
+
         // TODO b/515173357 - Enable window decoration on bubbles
         if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue()
                 && isBubblesTask(taskInfo)) {
@@ -201,6 +206,10 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
             taskParents.add(change.getParent());
         }
         return taskParents.contains(change.getContainer());
+    }
+
+    private boolean hasNoLaunchIntent(ActivityManager.RunningTaskInfo taskInfo) {
+        return taskInfo.baseIntent.filterEquals(new Intent());
     }
 
     private boolean isBubblesTask(ActivityManager.RunningTaskInfo taskInfo) {

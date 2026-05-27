@@ -345,6 +345,15 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
         assertThat(loader.taskToResourceCache[task.taskId]).isNull()
     }
 
+    @Test
+    fun testGet_taskWithNoComponent_throws() = runTest {
+        val task =
+            TestRunningTaskInfoBuilder().setUserId(context.userId).setBaseIntent(Intent()).build()
+        loader.onWindowDecorCreated(task)
+
+        assertFailsWith<IllegalStateException> { loader.getVeilIcon(task) }
+    }
+
     private fun createTaskInfo(userId: Int): ActivityManager.RunningTaskInfo {
         val appIconDrawable = mock<Drawable>()
         val badgedAppIconDrawable = mock<Drawable>()

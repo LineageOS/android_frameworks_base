@@ -204,6 +204,22 @@ public class FreeformTaskTransitionObserverTest extends ShellTestCase {
     }
 
     @Test
+    public void openTransition_emptyBaseIntent_viewModelNotNotifiedOfChange() {
+        final TransitionInfo.Change change = createChange(TRANSIT_OPEN, 1, WINDOWING_MODE_FREEFORM);
+        change.getTaskInfo().baseIntent = new Intent(); // Set empty intent
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN, 0).addChange(change).build();
+
+        final IBinder transition = mock(IBinder.class);
+        final SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
+        final SurfaceControl.Transaction finishT = mock(SurfaceControl.Transaction.class);
+        mTransitionObserver.onTransitionReady(transition, info, startT, finishT);
+
+        verify(mWindowDecorViewModel, never())
+                .onTaskOpening(any(), any(), any(), any());
+    }
+
+    @Test
     public void openTransition_notifiesOnTaskOpening() {
         final TransitionInfo.Change change = createChange(TRANSIT_OPEN, 1, WINDOWING_MODE_FREEFORM);
         final TransitionInfo info =
@@ -504,7 +520,8 @@ public class FreeformTaskTransitionObserverTest extends ShellTestCase {
         final ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
         taskInfo.taskId = taskId;
         taskInfo.configuration.windowConfiguration.setWindowingMode(windowingMode);
-        taskInfo.baseIntent = new Intent();
+        taskInfo.baseIntent = new Intent().setComponent(
+                new android.content.ComponentName("test.pkg", "test.Activity"));
         taskInfo.configuration.windowConfiguration.setActivityType(ACTIVITY_TYPE_STANDARD);
 
         final TransitionInfo.Change change =
