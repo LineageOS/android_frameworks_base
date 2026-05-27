@@ -177,6 +177,10 @@ constructor(
         }
     }
 
+    @Deprecated(
+        "Use the overload that takes BlurEffect instead, as part of the " +
+            "depth_controller_cleanup flag"
+    )
     fun requestWindowBackgroundBlur(transitionState: TransitionState, transitionProgress: Float) {
         enqueueOnActivatedScope { applyWindowBackgroundBlur(transitionState, transitionProgress) }
     }
@@ -209,15 +213,35 @@ constructor(
     }
 
     /** Requests the application of the calculated and animated blur effect. */
-    fun requestWindowBackgroundBlur(blurEffect: BlurEffect) {
-        enqueueOnActivatedScope { applyBlur(blurEffect) }
+    fun requestWindowBackgroundBlur(transitionState: TransitionState, blurEffect: BlurEffect) {
+        enqueueOnActivatedScope { applyWindowBackgroundBlur(transitionState, blurEffect) }
     }
 
     private fun applyWindowBackgroundBlur(
         transitionState: TransitionState,
+        blurEffect: BlurEffect,
+    ) {
+        updateEarlyWakeup(transitionState)
+        logAndApplyBlur(transitionState, blurEffect)
+    }
+
+    @Deprecated(
+        "Use the overload that takes BlurEffect instead, as part of the " +
+            "depth_controller_cleanup flag"
+    )
+    private fun applyWindowBackgroundBlur(
+        transitionState: TransitionState,
         transitionProgress: Float,
     ) {
+        updateEarlyWakeup(transitionState)
         val blurRadius = computeBlurRadius(transitionState, transitionProgress)
+        blurRadius?.let {
+            val scale = computeBackgroundBlurScale(transitionState)
+            logAndApplyBlur(transitionState, BlurEffect(it, scale))
+        }
+    }
+
+    private fun updateEarlyWakeup(transitionState: TransitionState) {
         if (isBlurCurrentlySupported) {
             val isTransitioningToShadeOrQuickSettings =
                 transitionState.isTransitioning(to = Scenes.Shade) ||
@@ -235,20 +259,19 @@ constructor(
                 blurChoreographer.setPersistentEarlyWakeup(false)
             }
         }
-        blurRadius?.let {
-            val scale = computeBackgroundBlurScale(transitionState)
-            val blurEffect = BlurEffect(it, scale)
-            if (transitionState is TransitionState.Idle) {
-                logger.logRequestWindowBackgroundBlur(
-                    transitionState.currentScene,
-                    transitionState.currentOverlays,
-                    blurEffect,
-                    isBlurCurrentlySupported,
-                )
-            }
-            v("Applying blur for TransitionState change", blurRadius, scale)
-            applyBlur(blurEffect)
+    }
+
+    private fun logAndApplyBlur(transitionState: TransitionState, blurEffect: BlurEffect) {
+        if (transitionState is TransitionState.Idle) {
+            logger.logRequestWindowBackgroundBlur(
+                transitionState.currentScene,
+                transitionState.currentOverlays,
+                blurEffect,
+                isBlurCurrentlySupported,
+            )
         }
+        v("Applying blur for TransitionState change", blurEffect.radius, blurEffect.scale)
+        applyBlur(blurEffect)
     }
 
     private fun computeBlurRadius(
