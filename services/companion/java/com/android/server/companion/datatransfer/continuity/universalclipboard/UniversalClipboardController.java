@@ -27,6 +27,7 @@ import android.util.Slog;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.internal.R;
 import com.android.server.companion.datatransfer.continuity.FeatureController;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
@@ -51,6 +52,7 @@ public class UniversalClipboardController extends FeatureController {
     private final IClipboard mClipboard;
     private final int mMaxChunkSize;
     private final int mMaxChunkCount;
+    private final ToastPresenter mToastPresenter;
 
     public UniversalClipboardController(
             @NonNull Context context,
@@ -60,7 +62,8 @@ public class UniversalClipboardController extends FeatureController {
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
             IClipboard clipboard,
             @NonNull ClipDataTransferManager clipDataTransferManager,
-            @NonNull ClipDataEncoder clipDataEncoder) {
+            @NonNull ClipDataEncoder clipDataEncoder,
+            @NonNull ToastPresenter toastPresenter) {
         super(userId, taskContinuityMessenger);
         mContext = Objects.requireNonNull(context);
         mClipDataTransferManager = Objects.requireNonNull(clipDataTransferManager);
@@ -68,6 +71,7 @@ public class UniversalClipboardController extends FeatureController {
         mClipboard = clipboard;
         mMaxChunkSize = maxChunkSize;
         mMaxChunkCount = maxChunkCount;
+        mToastPresenter = Objects.requireNonNull(toastPresenter);
     }
 
     public void sendClip(@Nullable ClipData clipData) {
@@ -98,8 +102,13 @@ public class UniversalClipboardController extends FeatureController {
         }
 
         if (chunks.size() > mMaxChunkCount) {
-            Slog.w(getTag(), "Clip size exceeds the maximum chunk count " + mMaxChunkCount
-                    + ". Found " + chunks.size() + " chunks.");
+            Slog.w(
+                    getTag(),
+                    "Clip size exceeds the maximum chunk count "
+                            + mMaxChunkCount
+                            + ". Found "
+                            + chunks.size()
+                            + " chunks.");
             return;
         }
 
@@ -144,8 +153,11 @@ public class UniversalClipboardController extends FeatureController {
                 Slog.e(
                         getTag(),
                         "Failed to send chunk " + chunk.chunkId() + " for transfer " + transferId);
+                return;
             }
         }
+        mToastPresenter.showToast(
+                mContext.getText(R.string.universal_clipboard_transferred_to_nearby_devices));
     }
 
     @Override
