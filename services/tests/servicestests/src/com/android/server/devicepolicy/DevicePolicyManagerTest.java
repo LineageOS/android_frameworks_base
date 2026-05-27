@@ -4943,6 +4943,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         mContext.applicationInfo = new ApplicationInfo();
         mContext.packageName = admin1.getPackageName();
         addManagedProfile(admin1, managedProfileAdminUid, admin1, VERSION_CODES.S);
+        when(getServices().userManager.isManagedProfile(managedProfileUserId)).thenReturn(true);
         when(getServices().iipConnectivityMetrics
                 .addNetdEventCallback(anyInt(), any())).thenReturn(true);
 
@@ -4970,6 +4971,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         final int MANAGED_PROFILE_ADMIN_UID =
                 UserHandle.getUid(CALLER_USER_HANDLE, DpmMockContext.SYSTEM_UID);
         addManagedProfile(admin1, MANAGED_PROFILE_ADMIN_UID, admin1);
+        when(getServices().userManager.isManagedProfile(CALLER_USER_HANDLE)).thenReturn(true);
         configureProfileOwnerOfOrgOwnedDevice(admin1, CALLER_USER_HANDLE);
 
         mContext.binder.callingUid = MANAGED_PROFILE_ADMIN_UID;
