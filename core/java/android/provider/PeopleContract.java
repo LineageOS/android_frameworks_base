@@ -20,7 +20,9 @@ import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
+import android.app.PendingIntent;
 import android.content.ContentProvider;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -29,6 +31,7 @@ import android.os.CancellationSignal;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The contract between the People Provider and applications. Defines the URIs and columns for
@@ -90,6 +93,27 @@ public final class PeopleContract {
     @NonNull public static final Uri AUTHORITY_URI = Uri.parse("content://" + AUTHORITY);
 
     /**
+     * A content:// style URI to the notification for the People Provider.
+     *
+     * <p>This URI is set as extra to all result cursors from querying {@link Persons#CONTENT_URI}
+     * and {@link Groups#CONTENT_URI}, which can be used to observe underlying data changes if the
+     * People Directory app supports it by notifying with {@link Directory#notifyChange}.
+     */
+    @NonNull
+    public static final Uri CONTENT_NOTIFICATION_URI =
+            Uri.withAppendedPath(AUTHORITY_URI, "notification");
+
+    /**
+     * Cursor extra key for notification URI which is prefixed with {@link
+     * #CONTENT_NOTIFICATION_URI}.
+     *
+     * <p>This extra is attached to all result cursors from querying {@link Persons#CONTENT_URI} and
+     * {@link Groups#CONTENT_URI}, which can be used to observe underlying data changes if the
+     * People Directory app supports it by notifying with {@link Directory#notifyChange}.
+     */
+    public static final String EXTRA_NOTIFICATION_URI = "android.provider.extra.NOTIFICATION_URI";
+
+    /**
      * Query argument used by clients to specify a list of queries, each targeting a specific People
      * Directory, with a selection type (e.g. phone, email, lookup key) and selection values.
      *
@@ -124,6 +148,78 @@ public final class PeopleContract {
 
     /** @hide */
     public static final String QUERY_ARG_DEPENDENCY_URI = "android:query-arg-dependency-uri";
+
+    /**
+     * Creates a securely pre-authorized {@link PendingIntent} that can be used by client
+     * applications to safely start a third-party People Directory interaction Activity (e.g. call a
+     * person via a VoIP app).
+     *
+     * <p>This method is designed to be invoked directly at event handlers (e.g. under the click
+     * listener thread on button press). Invoking it synchronously at event handlers eliminates
+     * memory allocations caused by pre-minting unused PendingIntents.
+     *
+     * <p><b>Example:</b>
+     *
+     * <pre>
+     * callButton.setOnClickListener(view -> {
+     *     try {
+     *         Context context = view.getContext();
+     *         Bundle requestArgs = new PeopleContract.Persons.Query.Builder()
+     *                 .addPhoneQuery("com.example", List.of("555-1234"))
+     *                 .build();
+     *
+     *         PendingIntent pendingIntent = PeopleContract.createPeopleInteractionRequest(
+     *                 context.getContentResolver(),
+     *                 PeopleContract.Intents.PEOPLE_INTERACTION_TYPE_VOICE,
+     *                 requestArgs);
+     *
+     *         context.startIntentSender(pendingIntent.getIntentSender(), null, 0, 0, 0);
+     *     } catch (Exception e) {
+     *         Log.e(TAG, "Failed to launch interaction", e);
+     *     }
+     * });
+     * </pre>
+     *
+     * <p>After receiving the {@link PendingIntent}, the caller should execute it synchronously via
+     * {@link android.app.Activity#startIntentSender} to ensure that the 3P app is opened smoothly
+     * on top of the current task stack, retaining proper back-button navigation.
+     *
+     * @param resolver The {@link ContentResolver} instance used to query the platform.
+     * @param interactionType The interaction type (e.g. {@link
+     *     Intents#PEOPLE_INTERACTION_TYPE_VOICE}).
+     * @param queryArgs The query arguments representing the target, built using {@link
+     *     Persons.Query.Builder} or {@link Groups.Query.Builder}. The query arguments must contain
+     *     exactly one subquery request representing the target.
+     * @return A sealed, platform-signed {@link PendingIntent} ready for execution.
+     */
+    @SuppressLint("PackageLayering")
+    @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
+    @Nullable
+    public static PendingIntent createPeopleInteractionRequest(
+            @NonNull ContentResolver resolver,
+            @NonNull String interactionType,
+            @NonNull Bundle queryArgs) {
+        Objects.requireNonNull(resolver, "resolver cannot be null");
+        Objects.requireNonNull(interactionType, "interactionType cannot be null");
+        Objects.requireNonNull(queryArgs, "queryArgs cannot be null");
+
+        Bundle extras = new Bundle();
+        extras.putString(Intents.EXTRA_PEOPLE_INTERACTION_TYPE, interactionType);
+        extras.putParcelable(Intents.EXTRA_PEOPLE_QUERY_ARGS, queryArgs);
+
+        // TODO (b/461859503): validate there is only one query in the queryArgs.
+
+        Bundle result =
+                resolver.call(
+                        AUTHORITY_URI, Intents.METHOD_CREATE_INTERACTION_INTENT, null, extras);
+        if (result == null) {
+            return null;
+        }
+        PendingIntent pendingIntent =
+                result.getParcelable(
+                        Intents.EXTRA_PEOPLE_INTERACTION_PENDING_INTENT, PendingIntent.class);
+        return pendingIntent;
+    }
 
     /**
      * A People Directory represents an installed application that provides person and group
@@ -235,6 +331,14 @@ public final class PeopleContract {
         /** The content:// style URI for listing all available directories. */
         @NonNull
         public static final Uri CONTENT_URI = Uri.withAppendedPath(AUTHORITY_URI, "directories");
+
+        /** MIME type for a single directory record. */
+        @NonNull
+        public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/people_directory";
+
+        /** MIME type for a directory of directories. */
+        @NonNull
+        public static final String CONTENT_TYPE = "vnd.android.cursor.dir/people_directories";
 
         /** The authority of the underlying 3P Directory Provider. */
         public static final String DIRECTORY_AUTHORITY = "authority";
@@ -543,17 +647,58 @@ public final class PeopleContract {
         /**
          * Intent action to launch a communication task for a person or group. Should be launched
          * via {@code startActivityForResult}.
+         *
+         * <p>The same Intent must have {@link #EXTRA_PEOPLE_INTERACTION_TYPE} to specify the
+         * interaction type with the resolved person(s) and group(s).
+         *
+         * <p>The same Intent must have {@link #EXTRA_PEOPLE_QUERY_ARGS} to specify the resolved
+         * person(s) and group(s).
          */
         public static final String ACTION_START_PEOPLE_INTERACTION =
                 "android.provider.action.START_PEOPLE_INTERACTION";
 
-        /** Intent extra key for the interaction type (Message, Audio, or Video). */
+        /**
+         * Intent extra key for the interaction type (Message, Audio, or Video).
+         *
+         * <p>The value must be one of {@link #PEOPLE_INTERACTION_TYPE_MESSAGE}, {@link
+         * #PEOPLE_INTERACTION_TYPE_VOICE}, or {@link #PEOPLE_INTERACTION_TYPE_VIDEO}.
+         *
+         * <p>The same Intent must have {@link #EXTRA_PEOPLE_QUERY_ARGS} to specify the resolved
+         * person(s) and group(s).
+         */
         public static final String EXTRA_PEOPLE_INTERACTION_TYPE =
                 "android.provider.extra.PEOPLE_INTERACTION_TYPE";
 
-        /** Intent extra key for the canonical lookup URI of the target person or group. */
-        public static final String EXTRA_PEOPLE_LOOKUP_URI =
-                "android.provider.extra.PEOPLE_LOOKUP_URI";
+        /**
+         * Intent extra key for the query arguments used to resolve the target person or group.
+         *
+         * <p>The value must be a {@code Bundle} that can be passed as the {@code queryArgs}
+         * parameter to {@link android.content.ContentResolver#query} for a {@link
+         * Persons#CONTENT_URI} or {@link Groups#CONTENT_URI} query, which can be built using {@link
+         * Persons.Query.Builder} or {@link Groups.Query.Builder}.
+         *
+         * <p>The same Intent must have {@link #EXTRA_PEOPLE_INTERACTION_TYPE} to specify the
+         * interaction type with the resolved target.
+         */
+        public static final String EXTRA_PEOPLE_QUERY_ARGS =
+                "android.provider.extra.PEOPLE_QUERY_ARGS";
+
+        /**
+         * Method for {@link android.content.ContentResolver#call} to securely request and mint the
+         * intent sender required to start a 3P people interaction.
+         *
+         * @hide
+         */
+        public static final String METHOD_CREATE_INTERACTION_INTENT = "create_interaction_intent";
+
+        /**
+         * Extra key returned in the {@link android.content.ContentResolver#call} response Bundle,
+         * containing the securely minted {@link android.app.PendingIntent} for the interaction.
+         *
+         * @hide
+         */
+        public static final String EXTRA_PEOPLE_INTERACTION_PENDING_INTENT =
+                "android.provider.extra.PEOPLE_INTERACTION_PENDING_INTENT";
 
         /**
          * Intent extra value for a message interaction. Used with {@link

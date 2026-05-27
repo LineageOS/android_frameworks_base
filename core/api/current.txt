@@ -40224,8 +40224,11 @@ package android.provider {
   }
 
   @FlaggedApi("android.provider.enable_people_contract") public final class PeopleContract {
+    method @FlaggedApi("android.provider.enable_people_contract") @Nullable public static android.app.PendingIntent createPeopleInteractionRequest(@NonNull android.content.ContentResolver, @NonNull String, @NonNull android.os.Bundle);
     field public static final String AUTHORITY = "com.android.people";
     field @NonNull public static final android.net.Uri AUTHORITY_URI;
+    field @NonNull public static final android.net.Uri CONTENT_NOTIFICATION_URI;
+    field public static final String EXTRA_NOTIFICATION_URI = "android.provider.extra.NOTIFICATION_URI";
     field public static final String QUERY_ARG_PACKAGE = "android:query-arg-package";
     field public static final String QUERY_ARG_QUERIES = "android:query-arg-queries";
     field public static final String QUERY_ARG_SELECTION_TYPE = "android:query-arg-selection-type";
@@ -40240,6 +40243,8 @@ package android.provider {
 
   @FlaggedApi("android.provider.enable_people_contract") public static final class PeopleContract.Directory {
     method public static boolean notifyChange(@NonNull android.content.Context, @NonNull android.net.Uri, @Nullable android.os.Bundle, @Nullable android.os.CancellationSignal);
+    field @NonNull public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/people_directory";
+    field @NonNull public static final String CONTENT_TYPE = "vnd.android.cursor.dir/people_directories";
     field @NonNull public static final android.net.Uri CONTENT_URI;
     field public static final String DIRECTORY_AUTHORITY = "authority";
     field public static final String DIRECTORY_METADATA = "android.content.PeopleDirectory";
@@ -40268,7 +40273,7 @@ package android.provider {
   @FlaggedApi("android.provider.enable_people_contract") public static final class PeopleContract.Intents {
     field public static final String ACTION_START_PEOPLE_INTERACTION = "android.provider.action.START_PEOPLE_INTERACTION";
     field public static final String EXTRA_PEOPLE_INTERACTION_TYPE = "android.provider.extra.PEOPLE_INTERACTION_TYPE";
-    field public static final String EXTRA_PEOPLE_LOOKUP_URI = "android.provider.extra.PEOPLE_LOOKUP_URI";
+    field public static final String EXTRA_PEOPLE_QUERY_ARGS = "android.provider.extra.PEOPLE_QUERY_ARGS";
     field public static final String PEOPLE_INTERACTION_TYPE_MESSAGE = "com.android.people.PEOPLE_INTERACTION_TYPE_MESSAGE";
     field public static final String PEOPLE_INTERACTION_TYPE_VIDEO = "com.android.people.PEOPLE_INTERACTION_TYPE_VIDEO";
     field public static final String PEOPLE_INTERACTION_TYPE_VOICE = "com.android.people.PEOPLE_INTERACTION_TYPE_VOICE";
