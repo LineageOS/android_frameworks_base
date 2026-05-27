@@ -106,6 +106,7 @@ constructor(
     @Assisted private val notificationId: Int,
     @Application private val context: Context,
     private val dialogFactory: SystemUIDialogFactory,
+    private val confirmDeletionDialogsFactory: ConfirmDeletionDialogsFactory,
     private val actionsViewModelFactory: PostRecordingActionsViewModel.Factory,
     private val videoViewModelFactory: PostRecordingImmediateVideoViewModel.Factory,
     private val postRecordSnackbarDialogs: PostRecordSnackbarDialogs,
@@ -272,14 +273,13 @@ constructor(
                                 actionsViewModel.executeDismissingKeyguard {
                                     coroutineScope.launch {
                                         isConfirmDeletionDialogShowing = true
-                                        if (
-                                            postRecordingConfirmDeletion(
-                                                dialogFactory,
-                                                context,
-                                                actionsViewModel,
-                                                display,
+                                        val confirmed =
+                                            confirmDeletionDialogsFactory.confirmRecordingDelete(
+                                                context = context,
+                                                viewModel = actionsViewModel,
+                                                display = display,
                                             )
-                                        ) {
+                                        if (confirmed) {
                                             hide()
                                             postRecordSnackbarDialogs.showVideoDeleted(
                                                 uri = videoViewModel.recording.uri,

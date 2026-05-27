@@ -84,9 +84,8 @@ import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PostRe
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PostRecordingImmediateVideoViewModel
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PostRecordingVideoViewModel
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PostRecordingWaitingVideoViewModel
-import com.android.systemui.screencapture.ui.postRecordingConfirmDeletion
+import com.android.systemui.screencapture.ui.ConfirmDeletionDialogsFactory
 import com.android.systemui.screenrecord.shared.model.ScreenRecording
-import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import javax.inject.Inject
 
 class SmallScreenPostRecordingActivity
@@ -97,7 +96,7 @@ constructor(
     private val waitingViewModelFactory: PostRecordingWaitingVideoViewModel.Factory,
     private val immediateViewModelFactory: PostRecordingImmediateVideoViewModel.Factory,
     private val postRecordSnackbarDialogs: PostRecordSnackbarDialogs,
-    private val systemUIDialogFactory: SystemUIDialogFactory,
+    private val confirmDeletionDialogsFactory: ConfirmDeletionDialogsFactory,
 ) : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -129,10 +128,9 @@ constructor(
         LaunchedEffect(isShowingDeletionDialog, recording) {
             if (isShowingDeletionDialog && recording is ScreenRecording.Saved) {
                 val shouldDeleteVideo =
-                    postRecordingConfirmDeletion(
-                        systemUIDialogFactory,
-                        this@SmallScreenPostRecordingActivity,
-                        actionsViewModel,
+                    confirmDeletionDialogsFactory.confirmRecordingDelete(
+                        context = this@SmallScreenPostRecordingActivity,
+                        viewModel = actionsViewModel,
                     )
                 if (shouldDeleteVideo) {
                     postRecordSnackbarDialogs.showVideoDeleted(
