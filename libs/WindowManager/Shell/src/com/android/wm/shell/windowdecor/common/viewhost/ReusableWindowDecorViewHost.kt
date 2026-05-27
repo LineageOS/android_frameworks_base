@@ -95,24 +95,19 @@ class ReusableWindowDecorViewHost(
         configuration: Configuration,
         touchableRegion: Region?,
         onDrawTransaction: SurfaceControl.Transaction?,
+        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
     ) {
         Trace.beginSection("ReusableWindowDecorViewHost#updateView")
         clearCurrentUpdateJob()
-        updateViewHost(taskToken, view, attrs, configuration, touchableRegion, onDrawTransaction)
-        Trace.endSection()
-    }
-
-    override fun updateViewWithOnDrawCallback(
-        taskToken: WindowContainerToken,
-        view: View,
-        attrs: WindowManager.LayoutParams,
-        configuration: Configuration,
-        touchableRegion: Region?,
-        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
-    ) {
-        Trace.beginSection("ReusableWindowDecorViewHost#updateViewWithOnDrawCallback")
-        clearCurrentUpdateJob()
-        updateViewHost(taskToken, view, attrs, configuration, touchableRegion, onDrawCallback)
+        updateViewHost(
+            taskToken,
+            view,
+            attrs,
+            configuration,
+            touchableRegion,
+            onDrawTransaction,
+            onDrawCallback,
+        )
         Trace.endSection()
     }
 
@@ -134,6 +129,7 @@ class ReusableWindowDecorViewHost(
                     configuration,
                     touchableRegion,
                     onDrawTransaction = null,
+                    onDrawCallback = null,
                 )
             }
         Trace.endSection()
@@ -149,6 +145,7 @@ class ReusableWindowDecorViewHost(
                 context.resources.configuration,
                 touchableRegion = null,
                 onDrawTransaction = null,
+                onDrawCallback = null,
             )
         }
 
@@ -164,6 +161,7 @@ class ReusableWindowDecorViewHost(
         configuration: Configuration,
         touchableRegion: Region?,
         onDrawTransaction: SurfaceControl.Transaction?,
+        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
     ) {
         Trace.beginSection("ReusableWindowDecorViewHost#updateViewHost")
         rootView.layoutDirection = configuration.layoutDirection
@@ -176,7 +174,7 @@ class ReusableWindowDecorViewHost(
                 rootView.addView(view)
             }
         }
-        viewHostAdapter.updateView(rootView, attrs, taskToken)
+        viewHostAdapter.updateView(rootView, attrs, taskToken, onDrawCallback)
         Trace.endSection()
     }
 

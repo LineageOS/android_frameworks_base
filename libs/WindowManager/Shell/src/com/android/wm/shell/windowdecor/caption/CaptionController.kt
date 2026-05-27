@@ -330,12 +330,13 @@ abstract class CaptionController<T>(
                 com.android.window.flags.Flags.perfectEdge() && params.applyStartTransactionOnDraw
             ) {
                 val seqId = taskInfo.seqId
-                viewHost.updateViewWithOnDrawCallback(
+                viewHost.updateView(
                     taskInfo.token,
                     view,
                     lp,
                     taskInfo.configuration,
                     touchableRegion,
+                    startT,
                 ) { t ->
                     startT.merge(t)
                     if (taskInfo.seqId > 0) {
@@ -363,6 +364,7 @@ abstract class CaptionController<T>(
                     taskInfo.configuration,
                     touchableRegion,
                     if (params.applyStartTransactionOnDraw) startT else null,
+                    null,
                 )
             }
         }

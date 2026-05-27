@@ -60,24 +60,19 @@ class DefaultWindowDecorViewHost(
         configuration: Configuration,
         touchableRegion: Region?,
         onDrawTransaction: SurfaceControl.Transaction?,
+        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
     ) {
         Trace.beginSection("DefaultWindowDecorViewHost#updateView")
         clearCurrentUpdateJob()
-        updateViewHost(taskToken, view, attrs, configuration, touchableRegion, onDrawTransaction)
-        Trace.endSection()
-    }
-
-    override fun updateViewWithOnDrawCallback(
-        taskToken: WindowContainerToken,
-        view: View,
-        attrs: WindowManager.LayoutParams,
-        configuration: Configuration,
-        touchableRegion: Region?,
-        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
-    ) {
-        Trace.beginSection("DefaultWindowDecorViewHost#updateViewWithOnDrawCallback")
-        clearCurrentUpdateJob()
-        updateViewHost(taskToken, view, attrs, configuration, touchableRegion, onDrawCallback)
+        updateViewHost(
+            taskToken,
+            view,
+            attrs,
+            configuration,
+            touchableRegion,
+            onDrawTransaction,
+            onDrawCallback,
+        )
         Trace.endSection()
     }
 
@@ -99,6 +94,7 @@ class DefaultWindowDecorViewHost(
                     configuration,
                     touchableRegion,
                     onDrawTransaction = null,
+                    onDrawCallback = null,
                 )
             }
         Trace.endSection()
@@ -120,26 +116,12 @@ class DefaultWindowDecorViewHost(
         configuration: Configuration,
         touchableRegion: Region?,
         onDrawTransaction: SurfaceControl.Transaction?,
-    ) {
-        Trace.beginSection("DefaultWindowDecorViewHost#updateViewHost")
-        view.layoutDirection = configuration.layoutDirection
-        viewHostAdapter.prepareViewHost(configuration, touchableRegion)
-        onDrawTransaction?.let { viewHostAdapter.applyTransactionOnDraw(it) }
-        viewHostAdapter.updateView(view, attrs, taskToken)
-        Trace.endSection()
-    }
-
-    private fun updateViewHost(
-        taskToken: WindowContainerToken?,
-        view: View,
-        attrs: WindowManager.LayoutParams,
-        configuration: Configuration,
-        touchableRegion: Region?,
         onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
     ) {
         Trace.beginSection("DefaultWindowDecorViewHost#updateViewHost")
         view.layoutDirection = configuration.layoutDirection
         viewHostAdapter.prepareViewHost(configuration, touchableRegion)
+        onDrawTransaction?.let { viewHostAdapter.applyTransactionOnDraw(it) }
         viewHostAdapter.updateView(view, attrs, taskToken, onDrawCallback)
         Trace.endSection()
     }

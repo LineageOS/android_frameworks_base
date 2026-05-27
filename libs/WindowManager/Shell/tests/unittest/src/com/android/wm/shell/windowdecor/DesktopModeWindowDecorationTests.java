@@ -1156,7 +1156,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
         ArgumentCaptor<WindowManager.LayoutParams> captor = ArgumentCaptor.forClass(
                 WindowManager.LayoutParams.class);
         verify(mMockWindowDecorViewHost).updateView(any(), any(), captor.capture(), any(), any(),
-                any());
+                any(), any());
         WindowManager.LayoutParams lp = captor.getValue();
         assertThat(lp.height).isEqualTo(desktopHeaderHeight);
     }
