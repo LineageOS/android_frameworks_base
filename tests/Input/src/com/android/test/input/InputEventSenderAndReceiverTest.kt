@@ -115,6 +115,7 @@ class InputEventSenderAndReceiverTest(private val mFlags: FlagsParameterization)
     @After
     fun tearDown() {
         mHandlerThread.quitSafely()
+        mHandlerThread.join()
     }
 
     @Test
@@ -188,6 +189,7 @@ class InputEventSenderAndReceiverTest(private val mFlags: FlagsParameterization)
         // Clean up
         sender.dispose()
         receiverThread.quitSafely()
+        receiverThread.join()
     }
 
     /**
@@ -230,6 +232,7 @@ class InputEventSenderAndReceiverTest(private val mFlags: FlagsParameterization)
         // Clean up
         sender.dispose()
         receiverThread.quitSafely()
+        receiverThread.join()
     }
 
     /**
@@ -260,6 +263,7 @@ class InputEventSenderAndReceiverTest(private val mFlags: FlagsParameterization)
         // Clean up
         sender.dispose()
         receiverThread.quitSafely()
+        receiverThread.join()
     }
 
     /** After 'dispose' is called, the receiver should not get any more events. */
