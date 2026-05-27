@@ -317,14 +317,6 @@ public class HearingAidDeviceManager {
     boolean setSubDeviceIfNeeded(CachedBluetoothDevice newDevice) {
         final long hiSyncId = newDevice.getHiSyncId();
         if (isValidHiSyncId(hiSyncId)) {
-            // The remote device supports CSIP, the other ear should be processed as a member
-            // device. Ignore hiSyncId grouping from ASHA here.
-            if (newDevice.getProfiles().stream().anyMatch(
-                    profile -> profile instanceof CsipSetCoordinatorProfile)) {
-                Log.w(TAG, "Skip ASHA grouping since this device supports CSIP");
-                return false;
-            }
-
             final CachedBluetoothDevice hearingAidDevice = getCachedDevice(hiSyncId);
             // Just add one of the hearing aids from a pair in the list that is shown in the UI.
             // Once there is another device with the same hiSyncId, to add new device as sub
@@ -358,21 +350,21 @@ public class HearingAidDeviceManager {
 
     // To collect all HearingAid devices and call #onHiSyncIdChanged to group device by HiSyncId
     void updateHearingAidsDevices() {
-        final Set<Long> newSyncIdSet = new HashSet<>();
+        final Set<Long> syncIdSet = new HashSet<>();
         for (CachedBluetoothDevice cachedDevice : mCachedDevices) {
-            // Do nothing if HiSyncId has been assigned
-            if (isValidHiSyncId(cachedDevice.getHiSyncId())) {
-                continue;
-            }
-            HearingAidInfo info = generateHearingAidInfo(cachedDevice);
-            if (info != null) {
-                cachedDevice.setHearingAidInfo(info);
-                if (isValidHiSyncId(info.getHiSyncId())) {
-                    newSyncIdSet.add(info.getHiSyncId());
+            long hiSyncId = cachedDevice.getHiSyncId();
+            if (!isValidHiSyncId(hiSyncId)) {
+                HearingAidInfo info = generateHearingAidInfo(cachedDevice);
+                if (info != null) {
+                    cachedDevice.setHearingAidInfo(info);
+                    hiSyncId = info.getHiSyncId();
                 }
             }
+            if (isValidHiSyncId(hiSyncId)) {
+                syncIdSet.add(hiSyncId);
+            }
         }
-        for (Long syncId : newSyncIdSet) {
+        for (Long syncId : syncIdSet) {
             onHiSyncIdChanged(syncId);
         }
     }
@@ -385,14 +377,6 @@ public class HearingAidDeviceManager {
         for (int i = mCachedDevices.size() - 1; i >= 0; i--) {
             CachedBluetoothDevice cachedDevice = mCachedDevices.get(i);
             if (cachedDevice.getHiSyncId() != hiSyncId) {
-                continue;
-            }
-
-            // The remote device supports CSIP, the other ear should be processed as a member
-            // device. Ignore hiSyncId grouping from ASHA here.
-            if (cachedDevice.getProfiles().stream().anyMatch(
-                    profile -> profile instanceof CsipSetCoordinatorProfile)) {
-                Log.w(TAG, "Skip ASHA grouping since this device supports CSIP");
                 continue;
             }
 
