@@ -244,3 +244,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_hid_api_device_filtering"
+    namespace: "input"
+    description: "Enables device filtering for HID APIs"
+    bug: "487975305"
+}
