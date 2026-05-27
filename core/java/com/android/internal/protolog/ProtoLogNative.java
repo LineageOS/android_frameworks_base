@@ -18,6 +18,7 @@ package com.android.internal.protolog;
 
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.util.Log;
 
 import dalvik.annotation.optimization.FastNative;
 
@@ -32,6 +33,8 @@ import java.util.concurrent.CopyOnWriteArraySet;
  * @hide
  */
 public final class ProtoLogNative {
+
+    private static final String LOG_TAG = "ProtoLogNative";
 
     @IntDef({
             PROTO_LOG_LEVEL_UNDEFINED,
@@ -203,10 +206,21 @@ public final class ProtoLogNative {
         final Object[] mStringArgs = new Object[32];
     }
 
+    private static boolean sInitialized = false;
+
     /**
      * Initialize the native implementation.
      */
-    public static native void init();
+    public static synchronized void init() {
+        if (sInitialized) {
+            Log.w(LOG_TAG, "ProtoLogNative already initialized in this process.");
+            return;
+        }
+        sInitialized = true;
+        nativeInit();
+    }
+
+    private static native void nativeInit();
 
     /**
      * Native log implementation. This is what will be called from Java.
