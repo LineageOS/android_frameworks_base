@@ -110,6 +110,7 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
 
             final WindowState[] taskBar = new WindowState[1];
             final WindowState[] statusBar = new WindowState[1];
+            final WindowState[] navBarPanel = new WindowState[1];
             final WindowState[] topApp = new WindowState[1];
             final boolean[] lastFocusedAppFound = {false};
 
@@ -131,10 +132,14 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
                     if (w == mLastFocusedAppWindow) {
                         lastFocusedAppFound[0] = true;
                     }
+                } else if (w.mAttrs.type == WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL
+                        && navBarPanel[0] == null) {
+                    navBarPanel[0] = w;
                 }
             }, true /* traverseTopToBottom */);
 
             final List<WindowState> targets = new ArrayList<>();
+            if (navBarPanel[0] != null) targets.add(navBarPanel[0]);
             if (taskBar[0] != null) targets.add(taskBar[0]);
             if (statusBar[0] != null) targets.add(statusBar[0]);
 

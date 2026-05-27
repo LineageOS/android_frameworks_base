@@ -16,9 +16,12 @@
 
 package com.android.systemui.accessibility.floatingmenu;
 
+import static android.view.WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
+import static android.view.WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH;
 import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_EXCLUDE_FROM_SCREEN_MAGNIFICATION;
 import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_UNRESTRICTED_GESTURE_EXCLUSION;
 import static android.view.WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS;
+import static android.view.flags.Flags.enableGlobalKeyboardWindowNavigation;
 
 import android.content.Context;
 import android.graphics.PixelFormat;
@@ -109,12 +112,18 @@ class MenuViewLayerController implements IAccessibilityFloatingMenu {
     }
 
     private static WindowManager.LayoutParams createDefaultLayerLayoutParams() {
+        int windowFlags = 0;
+        if (enableGlobalKeyboardWindowNavigation()) {
+            windowFlags |= WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
+        } else {
+            windowFlags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        }
         final WindowManager.LayoutParams params =
                 new WindowManager.LayoutParams(
                         WindowManager.LayoutParams.MATCH_PARENT,
                         WindowManager.LayoutParams.MATCH_PARENT,
                         WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        windowFlags,
                         PixelFormat.TRANSLUCENT);
         params.setTitle("FloatingMenu");
         params.receiveInsetsIgnoringZOrder = true;
@@ -127,6 +136,10 @@ class MenuViewLayerController implements IAccessibilityFloatingMenu {
         params.setFitInsetsTypes(0);
         params.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        if (enableGlobalKeyboardWindowNavigation()) {
+            params.inputFeatures |= INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH
+                    | INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
+        }
         return params;
     }
 }

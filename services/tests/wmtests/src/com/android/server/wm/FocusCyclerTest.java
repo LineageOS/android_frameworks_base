@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import static android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR;
+import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL;
 import static android.view.WindowManager.LayoutParams.TYPE_STATUS_BAR;
 
 import static org.junit.Assert.assertEquals;
@@ -65,7 +66,7 @@ public class FocusCyclerTest extends WindowTestsBase {
         final WindowState statusBar = newWindowBuilder("statusBar", TYPE_STATUS_BAR)
                 .setDisplay(mDisplayContent)
                 .build();
-        final WindowState navBar = newWindowBuilder("navBar", TYPE_NAVIGATION_BAR)
+        final WindowState taskBar = newWindowBuilder("taskBar", TYPE_NAVIGATION_BAR)
                 .setDisplay(mDisplayContent)
                 .build();
         final WindowState appWin = newWindowBuilder("appWin", TYPE_BASE_APPLICATION)
@@ -75,14 +76,14 @@ public class FocusCyclerTest extends WindowTestsBase {
         statusBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
         makeWindowVisible(statusBar);
 
-        navBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
-        makeWindowVisible(navBar);
+        taskBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(taskBar);
 
         appWin.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
         makeWindowVisible(appWin);
 
         assertTrue(statusBar.canReceiveKeys());
-        assertTrue(navBar.canReceiveKeys());
+        assertTrue(taskBar.canReceiveKeys());
         assertTrue(appWin.canReceiveKeys());
 
         mDisplayContent.mCurrentFocus = appWin;
@@ -100,7 +101,7 @@ public class FocusCyclerTest extends WindowTestsBase {
         }
 
         assertEquals(3, visited.size());
-        assertEquals(navBar, visited.get(0));
+        assertEquals(taskBar, visited.get(0));
         assertEquals(statusBar, visited.get(1));
         assertEquals(appWin, visited.get(2));
     }
@@ -110,7 +111,10 @@ public class FocusCyclerTest extends WindowTestsBase {
         final WindowState statusBar = newWindowBuilder("statusBar", TYPE_STATUS_BAR)
                 .setDisplay(mDisplayContent)
                 .build();
-        final WindowState navBar = newWindowBuilder("navBar", TYPE_NAVIGATION_BAR)
+        final WindowState navBarPanel = newWindowBuilder("navBarPanel", TYPE_NAVIGATION_BAR_PANEL)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState taskBar = newWindowBuilder("taskBar", TYPE_NAVIGATION_BAR)
                 .setDisplay(mDisplayContent)
                 .build();
 
@@ -125,8 +129,11 @@ public class FocusCyclerTest extends WindowTestsBase {
         statusBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
         makeWindowVisible(statusBar);
 
-        navBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
-        makeWindowVisible(navBar);
+        navBarPanel.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(navBarPanel);
+
+        taskBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(taskBar);
 
         appWin1.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
         makeWindowVisible(appWin1);
@@ -145,5 +152,58 @@ public class FocusCyclerTest extends WindowTestsBase {
 
         // It should pick appWin2 because it was last focused, even though appWin1 is on top.
         assertEquals(appWin2, mDisplayContent.mCurrentFocus);
+    }
+
+    @Test
+    public void testCycleGlobalFocus_CycleBetweenWindowsIncludesnavBarPanel() {
+        final WindowState statusBar = newWindowBuilder("statusBar", TYPE_STATUS_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState navBarPanel = newWindowBuilder("navBarPanel", TYPE_NAVIGATION_BAR_PANEL)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState appWin = newWindowBuilder("appWin", TYPE_BASE_APPLICATION)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState taskBar = newWindowBuilder("taskBar", TYPE_NAVIGATION_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+
+        statusBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(statusBar);
+
+        navBarPanel.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(navBarPanel);
+
+        appWin.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(appWin);
+
+        taskBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(taskBar);
+
+        assertTrue(statusBar.canReceiveKeys());
+        assertTrue(navBarPanel.canReceiveKeys());
+        assertTrue(appWin.canReceiveKeys());
+        assertTrue(taskBar.canReceiveKeys());
+
+        mDisplayContent.mCurrentFocus = appWin;
+
+        List<WindowState> visited = new ArrayList<>();
+        WindowState current = appWin;
+
+        for (int i = 0; i < 4; i++) {
+            mDisplayContent.mCurrentFocus = current;
+            mFocusCycler.cycleGlobalFocus();
+            WindowState target = mDisplayContent.mCurrentFocus;
+
+            visited.add(target);
+            current = target;
+        }
+
+        assertEquals(4, visited.size());
+        assertEquals(navBarPanel, visited.get(0));
+        assertEquals(taskBar, visited.get(1));
+        assertEquals(statusBar, visited.get(2));
+        assertEquals(appWin, visited.get(3));
     }
 }
