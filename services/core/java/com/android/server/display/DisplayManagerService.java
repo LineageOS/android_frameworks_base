@@ -248,6 +248,7 @@ import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -757,6 +758,10 @@ public final class DisplayManagerService extends SystemService {
                 (ModeRequestManager.UserPreferredModeRequest[] requests) -> {
                     synchronized (mSyncRoot) {
                         setUserPreferredDisplayModesInternal(requests);
+                    }
+                }, () -> {
+                    synchronized (mSyncRoot) {
+                        handleModeRequestDowngradeLocked();
                     }
                 });
         mLogicalDisplayMapper = new LogicalDisplayMapper(mContext, foldSettingProvider,
@@ -3227,7 +3232,8 @@ public final class DisplayManagerService extends SystemService {
                     mLogicalDisplayMapper.onUserPreferredModesRequestedLocked(requests);
 
             if (requestSuccessful) {
-                boolean changed = false;
+                AtomicBoolean changed = new AtomicBoolean(false);
+                Set<String> processedDisplays = new HashSet<>();
                 for (ModeRequestManager.UserPreferredModeRequest request : requests) {
                     boolean storeMode = request.mStoreMode;
 
@@ -3244,13 +3250,20 @@ public final class DisplayManagerService extends SystemService {
                         storeModeLocked(request.mDisplayId, request.mMode);
                     }
                     if (displayDevice.setUserPreferredDisplayModeLocked(request.mMode)) {
-                        changed = true;
+                        changed.set(true);
                     }
+                    processedDisplays.add(displayDevice.getUniqueId());
                     mModeRequestManager.storeMode(request.mDisplayId,
                             displayDevice.getUserPreferredDisplayModeLocked());
                 }
+                mDisplayDeviceRepo.forEachLocked(displayDevice -> {
+                    if (!processedDisplays.contains(displayDevice.getUniqueId())
+                            && displayDevice.setDowngradedPreferredModeLocked(null)) {
+                        changed.set(true);
+                    }
+                });
 
-                if (changed) {
+                if (changed.get()) {
                     mLogicalDisplayMapper.updateLogicalDisplaysLocked();
                     for (ModeRequestManager.UserPreferredModeRequest request : requests) {
                         DisplayInfo displayInfo = getDisplayInfoInternal(request.mDisplayId,
@@ -4478,8 +4491,8 @@ public final class DisplayManagerService extends SystemService {
         }
 
         ModeRequestManager getModeRequestManager(Looper looper,
-                                                 ModeRequestManager.ModeSetter modeSetter) {
-            return new ModeRequestManager(looper, modeSetter);
+                ModeRequestManager.ModeSetter modeSetter, Runnable downgradeRunnable) {
+            return new ModeRequestManager(looper, modeSetter, downgradeRunnable);
         }
 
         long getDefaultDisplayDelayTimeout() {
@@ -4753,6 +4766,34 @@ public final class DisplayManagerService extends SystemService {
             return mPersistentDataStore.getUserPreferredHdrMode(
                     getUserManager().getUserSerialNumber(mCurrentUserId), displayDevice
             );
+        }
+    }
+
+    @GuardedBy("mSyncRoot")
+    private void handleModeRequestDowngradeLocked() {
+        // return if there is no active request
+        if (!mModeRequestManager.hasActiveRequests()) {
+            Slog.w(ModeRequestManager.TAG, "There is no ongoing mode change request. "
+                    + "Ignoring downgrade");
+            return;
+        }
+        List<Integer> downgradedDisplays = mLogicalDisplayMapper
+                .downgradePreferredModesLocked();
+        if (downgradedDisplays.isEmpty()) {
+            Slog.w(ModeRequestManager.TAG, "No displays to downgrade. Canceling request");
+            mModeRequestManager.cancelAndRollback();
+        } else {
+            mLogicalDisplayMapper.updateLogicalDisplaysLocked();
+            for (int displayId : downgradedDisplays) {
+                DisplayInfo displayInfo = getDisplayInfoInternal(displayId,
+                        Process.myUid());
+                if (!mModeRequestManager.infoUpdated(displayId, displayInfo)) {
+                    Slog.w(ModeRequestManager.TAG, "Info not updated for downgrade. "
+                            + "Canceling request");
+                    mModeRequestManager.cancelAndRollback();
+                    break;
+                }
+            }
         }
     }
 

@@ -27,6 +27,7 @@ import android.os.Looper;
 import android.util.ArraySet;
 import android.util.Slog;
 import android.util.SparseArray;
+import android.util.SparseIntArray;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.SurfaceControl;
@@ -39,6 +40,7 @@ import com.android.server.display.utils.DebugUtils;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -96,6 +98,13 @@ public class ModeRequestManager {
 
     private LogicalDisplayGetter mLogicalDisplayGetter;
 
+    private final Runnable mDowngradeRunnable;
+
+    private boolean mDowngradeEnabled =
+            com.android.server.display.feature.flags.Flags.atomicModeSetDowngradeEnabled();
+    private SparseArray<Display.Mode> mDowngradedModes = new SparseArray<>();
+    private SparseIntArray mDowngradeCounter = new SparseIntArray();
+
     private final boolean mEnabled = Flags.modesetMultiDisplay();
     private volatile boolean mNextRequestReady = false;
 
@@ -132,8 +141,8 @@ public class ModeRequestManager {
         void setModes(UserPreferredModeRequest[] requests);
     }
 
-    ModeRequestManager(Looper looper, ModeSetter modeSetter) {
-        this(new Handler(looper), modeSetter);
+    ModeRequestManager(Looper looper, ModeSetter modeSetter, Runnable downgradeRunnable) {
+        this(new Handler(looper), modeSetter, downgradeRunnable);
     }
 
     public void setLogicalDisplayGetter(LogicalDisplayGetter getter) {
@@ -141,12 +150,13 @@ public class ModeRequestManager {
     }
 
     @VisibleForTesting
-    ModeRequestManager(Handler dmsHandler, ModeSetter modeSetter) {
+    ModeRequestManager(Handler dmsHandler, ModeSetter modeSetter, Runnable downgradeRunnable) {
         mHandlerWrapper = new HandlerWrapper(dmsHandler, modeSetter, this);
         mModeSetter = modeSetter;
         if (!isDisabled()) {
             SurfaceControl.addDisplayEventListener(mDisplayEventListener);
         }
+        mDowngradeRunnable = downgradeRunnable;
     }
 
     /**
@@ -187,7 +197,7 @@ public class ModeRequestManager {
                 mStoreModes.put(request.mDisplayId, request.mStoreMode);
             }
             mHandlerWrapper.scheduleTimeout(MODE_REQUEST_TIMEOUT_MS);
-            mCachedDisplayInfos = originalInfos.clone();
+            mCachedDisplayInfos = originalInfos;
             mActiveApplyToken = new Binder();
             return true;
         }
@@ -215,9 +225,11 @@ public class ModeRequestManager {
         if (result == SurfaceControl.ModeChangeResult.SUCCESS) {
             Slog.i(TAG, "Display mode change complete with success. Clearing requests.");
             clearRequests();
-        } else if (result == SurfaceControl.ModeChangeResult.REJECTED
-                || result == SurfaceControl.ModeChangeResult.FAILURE) {
-            Slog.i(TAG, "Display mode change complete with failure. Rolling back.");
+        } else if (result == SurfaceControl.ModeChangeResult.REJECTED) {
+            Slog.d(TAG, "Mode change rejected, starting downgrade");
+            startDowngrade();
+        } else {
+            Slog.d(TAG, "Mode change result = " + result + " canceling request");
             cancelAndRollback();
         }
     }
@@ -238,6 +250,8 @@ public class ModeRequestManager {
             mSurfaceFlingerCallbackCache.clear();
             mActiveApplyToken = null;
             mSpecs.clear();
+            mDowngradedModes.clear();
+            mDowngradeCounter.clear();
         }
         // apply the next pending batch if ready
         if (mNextRequestReady) {
@@ -305,6 +319,133 @@ public class ModeRequestManager {
         }
     }
 
+    void startDowngrade() {
+        if (!mDowngradeEnabled) {
+            cancelAndRollback();
+        } else {
+            mDowngradeRunnable.run();
+        }
+    }
+
+    List<Integer> downgradePreferredModesLocked(SparseArray<LogicalDisplay> logicalDisplays) {
+        int deviceToDowngradeId = Display.INVALID_DISPLAY;
+        DisplayDevice deviceForDowngrade = null;
+        Display.Mode modeForDowngrade = null;
+        long modeWeightDiff = -1;
+
+        for (int i = 0; i < logicalDisplays.size(); i++) {
+            LogicalDisplay logicalDisplay = logicalDisplays.valueAt(i);
+            int displayId = logicalDisplay.getDisplayIdLocked();
+            DisplayInfo displayInfo = logicalDisplay.getDisplayInfoLocked();
+            int displayType = displayInfo.type;
+
+            boolean isEnabled = logicalDisplay.isEnabledLocked();
+            if (!isEnabled || displayType != Display.TYPE_EXTERNAL) {
+                Slog.d(TAG, "downgrade : display=" + displayId + ";enabled=" + isEnabled
+                        + ";type=" + displayType + " : skipping this display");
+                continue;
+            }
+
+            DisplayDevice displayDevice = logicalDisplay.getPrimaryDisplayDeviceLocked();
+            Display.Mode userPreferredMode = displayDevice.getUserPreferredDisplayModeLocked();
+            Display.Mode activeMode = displayInfo.getMode();
+            Display.Mode currentDowngradedMode;
+            float downgradeWeight;
+            synchronized (mLock) {
+                currentDowngradedMode = mDowngradedModes.get(displayId);
+                downgradeWeight =  1f / (mDowngradeCounter.get(displayId, 0) + 1);
+            }
+
+            Display.Mode modeToDowngrade;
+
+            if (currentDowngradedMode == null && userPreferredMode == null) {
+                Slog.d(TAG, "downgrade : display=" + displayId
+                        + " : using active mode for downgrade : mode ="
+                        + activeMode);
+                modeToDowngrade = activeMode;
+            } else if (getModeWeight(currentDowngradedMode) < getModeWeight(userPreferredMode)) {
+                Slog.d(TAG, "downgrade : display=" + displayId
+                        + " : using downgraded mode for downgrade : mode ="
+                        + currentDowngradedMode);
+                modeToDowngrade = currentDowngradedMode;
+            } else {
+                Slog.d(TAG, "downgrade : display=" + displayId
+                        + " : using userPreferred mode for downgrade : mode ="
+                        + userPreferredMode);
+                modeToDowngrade = userPreferredMode;
+            }
+
+            Display.Mode[] supportedModes = displayInfo.supportedModes;
+
+            long modeToDowngradeWeight = getModeWeight(modeToDowngrade);
+            Display.Mode supportedCandidateMode = null;
+            long supportedCandidateDiff = Long.MAX_VALUE;
+
+            // for each display we will try to find mode with lower or same resolution, lower
+            // weight and min weight difference.
+            for (int j = 0; j < supportedModes.length; j++) {
+                Display.Mode candidate = supportedModes[j];
+                if (modeToDowngrade.getPhysicalHeight() >= candidate.getPhysicalHeight()
+                        && modeToDowngrade.getPhysicalWidth() >= candidate.getPhysicalWidth()
+                ) {
+                    long candidateDiff = modeToDowngradeWeight - getModeWeight(candidate);
+                    if (candidateDiff > 0 && candidateDiff < supportedCandidateDiff) {
+                        supportedCandidateMode = candidate;
+                        supportedCandidateDiff = candidateDiff;
+                    } else if (candidateDiff > 0 && candidateDiff == supportedCandidateDiff
+                            && candidate.getRefreshRate()
+                            < supportedCandidateMode.getRefreshRate()) {
+                        // for same diff modes, select mode with higher resolution (lower rr)
+                        supportedCandidateMode = candidate;
+                    }
+                }
+            }
+
+            // scale down diff, so that we are not downgrading same display constantly
+            // more downgrades -> lower downgradeWeight
+            supportedCandidateDiff = (long) (supportedCandidateDiff * downgradeWeight);
+
+            Slog.d(TAG, "downgrade : display=" + displayId
+                    + " : downgrade candidate : mode=" + supportedCandidateMode);
+            // max weight diff between displays
+            if (supportedCandidateMode != null
+                    && (deviceForDowngrade == null
+                    || modeWeightDiff < supportedCandidateDiff)) {
+                deviceToDowngradeId = displayId;
+                deviceForDowngrade = displayDevice;
+                modeForDowngrade = supportedCandidateMode;
+                modeWeightDiff = supportedCandidateDiff;
+            }
+        }
+
+        if (deviceForDowngrade != null) {
+            Slog.d(TAG, "downgrading : display=" + deviceToDowngradeId
+                    + " : downgrade candidate : mode=" + modeForDowngrade);
+            synchronized (mLock) {
+                mDowngradedModes.put(deviceToDowngradeId, modeForDowngrade);
+                mDowngradeCounter.put(
+                        deviceToDowngradeId, mDowngradeCounter.get(deviceToDowngradeId, 0) + 1);
+                setAllStatuses(RequestStatus.DEVICE_INFO_CREATED);
+                updateStatus(deviceToDowngradeId, RequestStatus.WAITING_FOR_DEVICE_INFO, true);
+            }
+
+            deviceForDowngrade.setDowngradedPreferredModeLocked(modeForDowngrade);
+            storeMode(deviceToDowngradeId, modeForDowngrade);
+            return List.of(deviceToDowngradeId);
+        } else {
+            Slog.e(TAG, "downgrade failed");
+            return List.of();
+        }
+    }
+
+    private long getModeWeight(Display.Mode mode) {
+        if (mode == null) {
+            return Long.MAX_VALUE;
+        }
+        return (long) (mode.getPhysicalWidth() * mode.getPhysicalHeight()
+                * Math.ceil(mode.getRefreshRate()));
+    }
+
     private Display.Mode findMode(@NonNull DisplayInfo info) {
         int modeId = info.userPreferredModeId;
         if (modeId == INVALID_MODE_ID) {
@@ -330,7 +471,9 @@ public class ModeRequestManager {
             return false;
         }
         synchronized (mLock) {
-            Display.Mode requestedMode = mModes.get(displayId);
+            Display.Mode downgradedMode = mDowngradedModes.get(displayId);
+            Display.Mode requestedMode = downgradedMode != null ? downgradedMode
+                    : mModes.get(displayId);
             int requestedModeId = requestedMode == null ? Display.Mode.INVALID_MODE_ID
                     : requestedMode.getModeId();
             if (displayInfo != null && requestedModeId == displayInfo.userPreferredModeId) {
@@ -401,7 +544,9 @@ public class ModeRequestManager {
             return;
         }
         synchronized (mLock) {
-            Display.Mode requestedMode = mModes.get(displayId);
+            Display.Mode downgradedMode = mDowngradedModes.get(displayId);
+            Display.Mode requestedMode = downgradedMode != null ? downgradedMode
+                    : mModes.get(displayId);
             int requestedModeId = requestedMode == null ? Display.Mode.INVALID_MODE_ID
                     : requestedMode.getModeId();
             if (requestedModeId != userPreferredModeId) {
@@ -541,20 +686,27 @@ public class ModeRequestManager {
      */
     @VisibleForTesting
     void updateStatus(int displayId, RequestStatus newStatus) {
+        updateStatus(displayId, newStatus, false);
+    }
+
+    private void updateStatus(int displayId, RequestStatus newStatus, boolean skipValidation) {
         if (isDisabled()) {
             return;
         }
         synchronized (mLock) {
             RequestStatus oldStatus = mStates.get(displayId);
-
-            if (oldStatus == null) {
-                if (newStatus == RequestStatus.IDLE) {
-                    mStates.put(displayId, newStatus);
-                    if (DEBUG) {
-                        Slog.i(TAG, "Display " + displayId + " state: null -> " + newStatus);
-                    }
+            if (skipValidation) {
+                mStates.put(displayId, newStatus);
+                if (DEBUG) {
+                    Slog.i(TAG, "Display " + displayId + " state: " + oldStatus + " -> "
+                            + newStatus + " (no validation)");
                 }
-            } else if (oldStatus.ordinal() + 1 == newStatus.ordinal()) {
+            } else if (oldStatus == null && newStatus == RequestStatus.IDLE) {
+                mStates.put(displayId, newStatus);
+                if (DEBUG) {
+                    Slog.i(TAG, "Display " + displayId + " state: null -> " + newStatus);
+                }
+            } else if (oldStatus != null && oldStatus.ordinal() + 1 == newStatus.ordinal()) {
                 mStates.put(displayId, newStatus);
                 if (DEBUG) {
                     Slog.i(TAG, "Display " + displayId + " state: " + oldStatus + " -> "
@@ -744,6 +896,7 @@ public class ModeRequestManager {
             }
             mPendingRequests.clear();
             mPendingDisplayDevices.clear();
+            mDowngradedModes.clear();
         }
         if (!newRequests.isEmpty()) {
             mModeSetter.setModes(newRequests.toArray(UserPreferredModeRequest[]::new));
@@ -778,12 +931,16 @@ public class ModeRequestManager {
     }
 
     void onSpecsSentToSf() {
+        setAllStatuses(RequestStatus.WAITING_FOR_SF);
+    }
+
+    private void setAllStatuses(RequestStatus status) {
         if (isDisabled()) {
             return;
         }
         synchronized (mLock) {
             for (int i = 0; i < mStates.size(); i++) {
-                updateStatus(mStates.keyAt(i), RequestStatus.WAITING_FOR_SF);
+                updateStatus(mStates.keyAt(i), status);
             }
             mSpecs.clear();
         }

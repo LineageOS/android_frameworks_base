@@ -87,6 +87,7 @@ import com.android.server.utils.FoldSettingProvider;
 
 import java.io.PrintWriter;
 import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -453,6 +454,10 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     public boolean onUserPreferredModesRequestedLocked(
             @NonNull ModeRequestManager.UserPreferredModeRequest[] requests) {
         return mModeRequestManager.onUserPreferredModesRequestedLocked(requests, mLogicalDisplays);
+    }
+
+    public List<Integer> downgradePreferredModesLocked() {
+        return mModeRequestManager.downgradePreferredModesLocked(mLogicalDisplays);
     }
 
     public void dumpLocked(PrintWriter pw) {

@@ -326,6 +326,16 @@ flag {
 }
 
 flag {
+    name: "atomic_mode_set_downgrade_enabled"
+    namespace: "display_manager"
+    description: "Enable mode downgrade if mode set failed"
+    bug: "509815408"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "atomic_mode_set_aggregation_enabled"
     namespace: "display_manager"
     description: "Enables collecting mode set requests on hotplug or boot and processing them later as a part of a single batch"

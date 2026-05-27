@@ -229,6 +229,8 @@ final class LocalDisplayAdapter extends DisplayAdapter {
         if (result == SurfaceControl.ModeSpecsUpdateResult.SUCCESS_MODES_UNCHANGED) {
             mModeRequestManager.onDisplayModeChange(
                     applyToken, SurfaceControl.ModeChangeResult.SUCCESS);
+        } else if (result == SurfaceControl.ModeSpecsUpdateResult.FAILURE) {
+            mModeRequestManager.startDowngrade();
         }
     }
 
@@ -260,6 +262,7 @@ final class LocalDisplayAdapter extends DisplayAdapter {
         // device started or booted.
         private int mActiveSfDisplayModeAtStartId = INVALID_MODE_ID;
         private Display.Mode mUserPreferredMode;
+        private Display.Mode mDowngradedPreferredMode;
         private int mActiveModeId = INVALID_MODE_ID;
         private long mAppVsyncOffsetNanos;
         private long mPresentationDeadlineNanos;
@@ -1148,25 +1151,39 @@ final class LocalDisplayAdapter extends DisplayAdapter {
 
         @Override
         public boolean setUserPreferredDisplayModeLocked(Display.Mode mode) {
-            final int oldModeId = getPreferredModeId();
-            mUserPreferredMode = mode;
+            return updatePreferredModesLocked(mode, null);
+        }
+
+        @Override
+        public boolean setDowngradedPreferredModeLocked(Display.Mode mode) {
+            return updatePreferredModesLocked(mUserPreferredMode, mode);
+        }
+
+        private boolean updatePreferredModesLocked(
+                Display.Mode userPreferredMode, Display.Mode downgradedPreferredMode) {
+            int oldModeId = getPreferredModeId();
+            mUserPreferredMode = userPreferredMode;
+            mDowngradedPreferredMode = downgradedPreferredMode;
             // When clearing the user preferred mode we need to also reset the default mode. This is
             // used by DisplayModeDirector to determine the default resolution, so if we don't clear
             // it then the resolution won't reset to what it would've been prior to setting a user
             // preferred display mode.
-            if (mode == null && mSystemPreferredModeId != INVALID_MODE_ID) {
+            if (userPreferredMode == null && mSystemPreferredModeId != INVALID_MODE_ID) {
                 mDefaultModeId = mSystemPreferredModeId;
             }
-            if (mode != null && (mode.isRefreshRateSet() || mode.isResolutionSet())) {
-                Display.Mode matchingSupportedMode;
-                matchingSupportedMode = findMode(mode.getPhysicalWidth(),
-                        mode.getPhysicalHeight(), mode.getRefreshRate());
-                if (matchingSupportedMode != null) {
-                    mUserPreferredMode = matchingSupportedMode;
-                }
+            Display.Mode matchingSupportedMode = findMatchingSupportedMode(userPreferredMode);
+            if (matchingSupportedMode != null) {
+                mUserPreferredMode = matchingSupportedMode;
+            }
+            matchingSupportedMode = findMatchingSupportedMode(downgradedPreferredMode);
+            if (matchingSupportedMode != null) {
+                mDowngradedPreferredMode = matchingSupportedMode;
             }
 
-            mUserPreferredModeId = findUserPreferredModeIdLocked(mUserPreferredMode,
+            Display.Mode preferredMode = mDowngradedPreferredMode != null ? mDowngradedPreferredMode
+                    : mUserPreferredMode;
+
+            mUserPreferredModeId = findUserPreferredModeIdLocked(preferredMode,
                     getDisplayModes(mSupportedModes));
 
             if (oldModeId == getPreferredModeId()) {
@@ -1178,6 +1195,16 @@ final class LocalDisplayAdapter extends DisplayAdapter {
                 updateBootDisplayMode();
             }
             return true;
+        }
+
+        private Display.Mode findMatchingSupportedMode(Display.Mode mode) {
+            if (mode != null && (mode.isRefreshRateSet() || mode.isResolutionSet())) {
+                Display.Mode matchingSupportedMode;
+                matchingSupportedMode = findMode(mode.getPhysicalWidth(),
+                        mode.getPhysicalHeight(), mode.getRefreshRate());
+                return matchingSupportedMode;
+            }
+            return null;
         }
 
         @Override

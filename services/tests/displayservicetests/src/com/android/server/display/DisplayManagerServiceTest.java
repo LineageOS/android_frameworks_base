@@ -384,7 +384,7 @@ public class DisplayManagerServiceTest {
 
         @Override
         ModeRequestManager getModeRequestManager(Looper looper,
-                                                 ModeRequestManager.ModeSetter modeSetter) {
+                ModeRequestManager.ModeSetter modeSetter, Runnable runnable) {
             return mMockModeRequestManager;
         }
 
