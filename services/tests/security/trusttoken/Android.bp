@@ -100,3 +100,35 @@ android_test {
         "libcrypto",
     ],
 }
+
+filegroup {
+    name: "trust_token_trace_configs",
+    srcs: [
+        "configs/trace_config.textproto",
+    ],
+}
+
+android_test {
+    name: "TrustTokenPerfTestsDevice",
+    defaults: ["trust_token_tests_defaults"],
+    manifest: "configs/AndroidManifest.xml",
+    test_config: "configs/AndroidTest-perf.xml",
+    data: [
+        "configs/trace_config.textproto",
+    ],
+    srcs: [
+        "src-perf/**/*.java",
+    ],
+    static_libs: [
+        "services.core",
+        "android.security.flags-aconfig-java",
+        "collector-device-lib",
+    ],
+    test_suites: ["general-tests"],
+    // The tests cannot load the system's private native libraries, so we
+    // need to include them in the APK.
+    jni_libs: [
+        "libtrust_token_jni",
+        "libcrypto",
+    ],
+}
