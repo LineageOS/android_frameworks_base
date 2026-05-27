@@ -51,12 +51,12 @@ fun WindowBackgroundBlur(
             }
         }
 
-    val isTransition =
+    val isTransition by
         remember(layoutState) {
             derivedStateOf { layoutState.transitionState is TransitionState.Transition }
         }
     val animationSpec: AnimationSpec<Float> =
-        if (isTransition.value) {
+        if (isTransition) {
             // rely on the STL transition spec for the current transition to animate the blur.
             snap()
         } else {
