@@ -554,20 +554,18 @@ public final class Icon implements Parcelable {
                         BitmapFactory.decodeByteArray(getDataBytes(), getDataOffset(),
                                 getDataLength())));
             case TYPE_URI:
+            case TYPE_URI_ADAPTIVE_BITMAP:
                 final Bitmap uriBitmap = decodeBitmapWithPostscaling(context, getUri());
                 if (uriBitmap == null) {
                     Log.w(TAG, "Unable to decode image from URI: " + getUriString());
                     return null;
                 }
-                return new BitmapDrawable(context.getResources(), fixMaxBitmapSize(uriBitmap));
-            case TYPE_URI_ADAPTIVE_BITMAP:
-                final Bitmap uriAdaptiveBitmap = decodeBitmapWithPostscaling(context, getUri());
-                if (uriAdaptiveBitmap == null) {
-                    Log.w(TAG, "Unable to decode image from URI: " + getUriString());
-                    return null;
+                BitmapDrawable drawable = new BitmapDrawable(context.getResources(),
+                        fixMaxBitmapSize(uriBitmap));
+                if (mType == TYPE_URI_ADAPTIVE_BITMAP) {
+                    return new AdaptiveIconDrawable(null, drawable);
                 }
-                return new AdaptiveIconDrawable(null, new BitmapDrawable(
-                        context.getResources(), fixMaxBitmapSize(uriAdaptiveBitmap)));
+                return drawable;
         }
         return null;
     }
