@@ -22,8 +22,6 @@ import static android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_HARDWAR
 import static android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_OPEN;
 import static android.hardware.devicestate.DeviceState.PROPERTY_POWER_CONFIGURATION_TRIGGER_SLEEP;
 import static android.hardware.devicestate.DeviceState.PROPERTY_POWER_CONFIGURATION_TRIGGER_WAKE;
-import static android.provider.Settings.Global.HEADS_UP_NOTIFICATIONS_ENABLED;
-import static android.provider.Settings.Global.HEADS_UP_ON;
 
 import static com.android.systemui.flags.Flags.SHORTCUT_LIST_SEARCH_LAYOUT;
 import static com.android.systemui.statusbar.StatusBarState.KEYGUARD;
@@ -50,15 +48,12 @@ import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
 import android.app.IWallpaperManager;
-import android.app.NotificationManager;
 import android.app.WallpaperManager;
 import android.app.trust.TrustManager;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
-import android.content.pm.PackageManager;
 import android.hardware.devicestate.DeviceState;
 import android.hardware.devicestate.DeviceStateManager;
-import android.hardware.display.AmbientDisplayConfiguration;
 import android.metrics.LogMaker;
 import android.os.Binder;
 import android.os.Handler;
@@ -85,7 +80,6 @@ import androidx.test.filters.SmallTest;
 import com.android.app.displaylib.PerDisplayRepository;
 import com.android.compose.animation.scene.ObservableTransitionState;
 import com.android.internal.colorextraction.ColorExtractor;
-import com.android.internal.logging.UiEventLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.internal.logging.testing.FakeMetricsLogger;
 import com.android.internal.statusbar.IStatusBarService;
@@ -141,7 +135,6 @@ import com.android.systemui.shade.ShadeController;
 import com.android.systemui.shade.ShadeControllerImpl;
 import com.android.systemui.shade.ShadeExpansionStateManager;
 import com.android.systemui.shade.ShadeLogger;
-import com.android.systemui.shared.notifications.domain.interactor.NotificationSettingsInteractor;
 import com.android.systemui.statusbar.CommandQueue;
 import com.android.systemui.statusbar.KeyguardIndicationController;
 import com.android.systemui.statusbar.LightRevealScrim;
@@ -160,11 +153,6 @@ import com.android.systemui.statusbar.notification.NotificationLaunchAnimatorCon
 import com.android.systemui.statusbar.notification.NotificationWakeUpCoordinator;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
 import com.android.systemui.statusbar.notification.init.NotificationsController;
-import com.android.systemui.statusbar.notification.interruption.AvalancheProvider;
-import com.android.systemui.statusbar.notification.interruption.KeyguardNotificationVisibilityProvider;
-import com.android.systemui.statusbar.notification.interruption.VisualInterruptionDecisionLogger;
-import com.android.systemui.statusbar.notification.interruption.VisualInterruptionDecisionProvider;
-import com.android.systemui.statusbar.notification.interruption.VisualInterruptionDecisionProviderImpl;
 import com.android.systemui.statusbar.notification.row.NotificationGutsManager;
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout;
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayoutController;
@@ -174,18 +162,14 @@ import com.android.systemui.statusbar.policy.DeviceProvisionedController;
 import com.android.systemui.statusbar.policy.ExtensionController;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.statusbar.policy.UserInfoControllerImpl;
-import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor;
 import com.android.systemui.statusbar.window.StatusBarWindowController;
 import com.android.systemui.statusbar.window.StatusBarWindowControllerStore;
 import com.android.systemui.statusbar.window.StatusBarWindowStateController;
 import com.android.systemui.topui.TopUiController;
-import com.android.systemui.util.FakeEventLog;
 import com.android.systemui.util.WallpaperController;
 import com.android.systemui.util.concurrency.FakeExecutor;
 import com.android.systemui.util.concurrency.MessageRouterImpl;
 import com.android.systemui.util.settings.FakeGlobalSettings;
-import com.android.systemui.util.settings.FakeSettings;
-import com.android.systemui.util.settings.SystemSettings;
 import com.android.systemui.util.time.FakeSystemClock;
 import com.android.systemui.utils.windowmanager.WindowManagerProvider;
 import com.android.systemui.volume.VolumeComponent;
@@ -237,8 +221,6 @@ public class CentralSurfacesImplTest extends SysuiTestCase {
     private CentralSurfacesImpl mCentralSurfaces;
     private FakeMetricsLogger mMetricsLogger;
     private PowerManager mPowerManager;
-    private VisualInterruptionDecisionProvider mVisualInterruptionDecisionProvider;
-
 
     private final TestScope mTestScope = mKosmos.getTestScope();
     @Mock private NotificationsController mNotificationsController;
@@ -270,7 +252,6 @@ public class CentralSurfacesImplTest extends SysuiTestCase {
             mNotifTransitionAnimControllerProvider;
     @Mock private StatusBarNotificationPresenter mNotificationPresenter;
     @Mock private NotificationActivityStarter mNotificationActivityStarter;
-    @Mock private AmbientDisplayConfiguration mAmbientDisplayConfiguration;
     @Mock private KeyguardUpdateMonitor mKeyguardUpdateMonitor;
     @Mock private BroadcastDispatcher mBroadcastDispatcher;
     @Mock private AssistManager mAssistManager;
@@ -329,23 +310,17 @@ public class CentralSurfacesImplTest extends SysuiTestCase {
     @Mock private CameraLauncher mCameraLauncher;
     @Mock private AlternateBouncerInteractor mAlternateBouncerInteractor;
     @Mock private UserTracker mUserTracker;
-    @Mock private AvalancheProvider mAvalancheProvider;
     @Mock IPowerManager mPowerManagerService;
     @Mock ActivityStarter mActivityStarter;
     @Mock private WindowRootViewVisibilityInteractor mWindowRootViewVisibilityInteractor;
-    @Mock private PackageManager mPackageManager;
-    @Mock private NotificationManager mNotificationManager;
     @Mock private GlanceableHubContainerController mGlanceableHubContainerController;
     @Mock private EmergencyGestureIntentFactory mEmergencyGestureIntentFactory;
-    @Mock private NotificationSettingsInteractor mNotificationSettingsInteractor;
     @Mock private QuickAccessWalletController mQuickAccessWalletController;
     @Mock private WindowManager mWindowManager;
     @Mock private WindowManagerProvider mWindowManagerProvider;
     private ShadeController mShadeController;
     private final FakeSystemClock mFakeSystemClock = new FakeSystemClock();
     private final FakeGlobalSettings mFakeGlobalSettings = new FakeGlobalSettings();
-    private final SystemSettings mSystemSettings = new FakeSettings();
-    private final FakeEventLog mFakeEventLog = new FakeEventLog();
     private FakeExecutor mMainExecutor = new FakeExecutor(mFakeSystemClock);
     private final FakeExecutor mUiBgExecutor = new FakeExecutor(mFakeSystemClock);
     private final FakeFeatureFlags mFeatureFlags = new FakeFeatureFlags();
@@ -371,8 +346,6 @@ public class CentralSurfacesImplTest extends SysuiTestCase {
         mPowerManager = new PowerManager(mContext, mPowerManagerService, thermalService,
                 Handler.createAsync(Looper.myLooper()));
 
-        mFakeGlobalSettings.putInt(HEADS_UP_NOTIFICATIONS_ENABLED, HEADS_UP_ON);
-
         when(mBubbles.canShowBubbleNotification()).thenReturn(true);
 
         when(mStatusBarWindowControllerStore.getDefaultDisplay())
@@ -382,33 +355,6 @@ public class CentralSurfacesImplTest extends SysuiTestCase {
                 .thenReturn(mStatusBarWindowStateController);
         when(mPerDisplaySubcomponentRepository.get(anyInt()))
                 .thenReturn(mSystemUIDisplaySubcomponent);
-
-        mVisualInterruptionDecisionProvider =
-                new VisualInterruptionDecisionProviderImpl(
-                        mAmbientDisplayConfiguration,
-                        mBatteryController,
-                        mDeviceProvisionedController,
-                        mFakeEventLog,
-                        mFakeGlobalSettings,
-                        mHeadsUpManager,
-                        mock(KeyguardNotificationVisibilityProvider.class),
-                        mKeyguardStateController,
-                        mock(VisualInterruptionDecisionLogger.class),
-                        new Handler(TestableLooper.get(this).getLooper()),
-                        mPowerManager,
-                        mStatusBarStateController,
-                        mFakeSystemClock,
-                        mock(UiEventLogger.class),
-                        mUserTracker,
-                        mAvalancheProvider,
-                        mSystemSettings,
-                        mPackageManager,
-                        Optional.of(mBubbles),
-                        mContext,
-                        mNotificationManager,
-                        mNotificationSettingsInteractor,
-                        mock(DeviceProvisioningInteractor.class));
-        mVisualInterruptionDecisionProvider.start();
 
         mContext.addMockSystemService(TrustManager.class, mock(TrustManager.class));
 
