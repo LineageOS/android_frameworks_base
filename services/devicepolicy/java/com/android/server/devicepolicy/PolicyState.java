@@ -219,7 +219,14 @@ final class PolicyState<V> {
             for (EnforcingAdmin admin : mPoliciesSetByAdmins.keySet()) {
                 pw.println(admin);
                 pw.increaseIndent();
-                pw.println(mPoliciesSetByAdmins.get(admin));
+                if (mPolicyDefinition.shouldRedactValue()) {
+                    pw.println(mPoliciesSetByAdmins.get(admin) != null
+                            ? mPoliciesSetByAdmins.get(admin).getClass()
+                                    .getSimpleName() + " [redacted]"
+                            : "null");
+                } else {
+                    pw.println(mPoliciesSetByAdmins.get(admin));
+                }
                 pw.decreaseIndent();
             }
         }
@@ -229,7 +236,14 @@ final class PolicyState<V> {
                 "Resolved Policy (%s):\n",
                 mPolicyDefinition.getResolutionMechanism().getClass().getSimpleName());
         pw.increaseIndent();
-        pw.println(mCurrentResolvedPolicy);
+        if (mPolicyDefinition.shouldRedactValue()) {
+            pw.println(mCurrentResolvedPolicy != null
+                    ? mCurrentResolvedPolicy.getClass().getSimpleName()
+                            + " [redacted]"
+                    : "null");
+        } else {
+            pw.println(mCurrentResolvedPolicy);
+        }
         pw.decreaseIndent();
 
         pw.decreaseIndent();
