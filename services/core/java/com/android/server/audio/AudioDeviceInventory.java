@@ -423,12 +423,21 @@ public class AudioDeviceInventory {
                     || !updatedDevice.getDeviceAddress().equals(ads.getDeviceAddress())) {
                 continue;
             }
+            boolean categoryChanged =
+                    ads.getAudioDeviceCategory() != updatedDevice.getAudioDeviceCategory();
             ads.setAudioDeviceCategory(updatedDevice.getAudioDeviceCategory());
 
             mDeviceBroker.postUpdatedAdiDeviceState(ads, false /*initSA*/);
-            AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
-                    "synchronizeDeviceProfilesInInventory synced device pair ads1="
-                            + updatedDevice + " ads2=" + ads).printLog(TAG));
+            if (categoryChanged) {
+                AudioService.sDeviceLogger.enqueue(
+                        new EventLogger.StringEvent(
+                                        "synchronizeDeviceProfilesInInventory synced device pair"
+                                            + " ads1="
+                                                + updatedDevice
+                                                + " ads2="
+                                                + ads)
+                                .printLog(TAG));
+            }
             return true;
         }
         return false;
