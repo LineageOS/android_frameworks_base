@@ -384,16 +384,6 @@ flag {
 }
 
 flag {
-  name: "use_policy_intersection_for_permitted_input_methods"
-  namespace: "enterprise"
-  description: "When deciding on permitted input methods, use policy intersection instead of last recorded policy."
-  bug: "340914586"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "policy_transparency_refactor_enabled"
   namespace: "enterprise"
   description: "Refactor policy transparency to use new generic policy transparency API."
