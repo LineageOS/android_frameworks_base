@@ -12130,7 +12130,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @hide
      */
-    public int getAutofillViewId() {
+    public final int getAutofillViewId() {
         if (mAutofillViewId == NO_ID) {
             mAutofillViewId = mContext.getNextAutofillId();
         }

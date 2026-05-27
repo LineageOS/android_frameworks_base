@@ -22,6 +22,7 @@ import static org.testng.Assert.assertThrows;
 
 import android.compat.testing.PlatformCompatChangeRule;
 import android.graphics.Insets;
+import androidx.test.platform.app.InstrumentationRegistry;
 import android.view.View;
 import android.view.ViewStructure;
 import android.view.autofill.AutofillId;
@@ -57,9 +58,6 @@ public class ContentCaptureSessionTest {
     private ContentCaptureSession mSession1 = new FakeContentCaptureSession(111);
 
     private ContentCaptureSession mSession2 = new FakeContentCaptureSession(2222);
-
-    @Mock
-    private View mMockView;
 
     @DisableCompatChanges({ContentCaptureSession.NOTIFY_NODES_DISAPPEAR_NOW_SENDS_TREE_EVENTS})
     @Test
@@ -101,10 +99,11 @@ public class ContentCaptureSessionTest {
 
     @Test
     public void testNewViewStructure() {
-        assertThat(mMockView.getAutofillId()).isNotNull(); // validity check
-        final ViewStructure structure = mSession1.newViewStructure(mMockView);
+        View view = new View(InstrumentationRegistry.getInstrumentation().getTargetContext());
+        assertThat(view.getAutofillId()).isNotNull(); // validity check
+        final ViewStructure structure = mSession1.newViewStructure(view);
         assertThat(structure).isNotNull();
-        assertThat(structure.getAutofillId()).isEqualTo(mMockView.getAutofillId());
+        assertThat(structure.getAutofillId()).isEqualTo(view.getAutofillId());
     }
 
     @Test
