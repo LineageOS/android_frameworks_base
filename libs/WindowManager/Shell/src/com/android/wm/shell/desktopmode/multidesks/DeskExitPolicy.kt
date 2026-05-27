@@ -84,7 +84,8 @@ class DeskExitPolicy(
         }
 
         val isLastTask =
-            triggerTaskId?.let { isOnlyVisibleNonClosingTask(it, displayId, userId) } ?: false
+            triggerTaskId?.let { isOnlyVisibleNonClosingTask(it, deskId, displayId, userId) }
+            ?: false
 
         // Check whether the desk should be exited at all vs kept active.
         val shouldExit = when {
@@ -150,12 +151,21 @@ class DeskExitPolicy(
         return isLastTaskInDesk && !rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(displayId)
     }
 
-    private fun isOnlyVisibleNonClosingTask(taskId: Int, displayId: Int, userId: Int): Boolean {
+    private fun isOnlyVisibleNonClosingTask(
+        taskId: Int,
+        deskId: Int?,
+        displayId: Int,
+        userId: Int,
+    ): Boolean {
         // TODO: can this be migrated to [DesktopTaskRepository.isOnlyTaskInDesk] instead? Does
         // visibility and non-closing state matter for this?
         val repository = userRepositories.getProfile(userId)
         return if (ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY.isTrue) {
-            repository.isOnlyVisibleNonClosingTask(taskId, displayId)
+            if (deskId == null) {
+                repository.isOnlyVisibleNonClosingTask(taskId, displayId)
+            } else {
+                repository.isOnlyVisibleNonClosingTaskInDesk(taskId, deskId, displayId)
+            }
         } else {
             repository.isOnlyVisibleNonClosingTask(taskId)
         }

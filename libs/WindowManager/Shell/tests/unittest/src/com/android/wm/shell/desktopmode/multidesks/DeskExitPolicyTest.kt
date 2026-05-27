@@ -96,6 +96,21 @@ class DeskExitPolicyTest : ShellTestCase() {
     }
 
     @Test
+    fun getAction_lastTask_nullDeskId_desktopFirst_returnsDeactivate() {
+        setUpDesktopFirstDisplay(DEFAULT_DISPLAY)
+        setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = DEFAULT_DISPLAY)
+
+        val action = policy.getDeskExitAction(
+            triggerTaskId = 101,
+            deskId = null, // Should still find the task in the desk since it is the active one.
+            displayId = DEFAULT_DISPLAY,
+            userId = USER_ID,
+        )
+
+        assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE)
+    }
+
+    @Test
     fun getAction_lastTask_defaultDisplay_touchFirst_returnsDeactivateAndRemove() {
         setUpTouchFirstDisplay(DEFAULT_DISPLAY)
         setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = DEFAULT_DISPLAY)
