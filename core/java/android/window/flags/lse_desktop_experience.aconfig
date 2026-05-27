@@ -13,6 +13,16 @@ flag {
 }
 
 flag {
+    name: "backnav_minimize_on_close"
+    namespace: "lse_desktop_experience"
+    description: "Minimizes Desktop apps that are closed on back-nav"
+    bug: "505265161"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "better_desk_deactivation_in_recents_transition"
     namespace: "lse_desktop_experience"
     description: "Improves desk deactivation using real Overview state and better recents signaling"
