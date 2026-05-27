@@ -124,4 +124,16 @@ interface IBiometricService {
     // Returns a bit field of the authentication modalities that are supported by this device.
     @EnforcePermission("USE_BIOMETRIC_INTERNAL")
     int getSupportedModalities(int authenticators);
+
+    // Pauses biometric authentication for the given session.
+    @EnforcePermission("USE_BIOMETRIC_INTERNAL")
+    oneway void pauseAuthentication(long sessionId);
+
+    // Activates delayed/paused biometric authentication for the given session.
+    @EnforcePermission("USE_BIOMETRIC_INTERNAL")
+    oneway void resumeAuthentication(long sessionId);
+
+    // Sets whether authentication is delayed for the given session.
+    @EnforcePermission("USE_BIOMETRIC_INTERNAL")
+    void setIsAuthenticationDelayed(long sessionId, boolean isDelayed);
 }

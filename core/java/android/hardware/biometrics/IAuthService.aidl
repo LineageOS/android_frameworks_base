@@ -129,4 +129,13 @@ interface IAuthService {
     // Provides a localized string that may be shown as the title for an app setting that enables
     // biometric authentication.
     CharSequence getSettingName(int userId, String opPackageName, int authenticators);
+
+    // Pauses biometric authentication for the given session.
+    oneway void pauseAuthentication(long sessionId);
+
+    // Activates delayed/paused biometric authentication for the given session.
+    oneway void resumeAuthentication(long sessionId);
+
+    // Sets whether authentication is delayed for the given session.
+    void setIsAuthenticationDelayed(long sessionId, boolean isDelayed);
 }

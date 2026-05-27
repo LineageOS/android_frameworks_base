@@ -965,7 +965,7 @@ constructor(
     }
 
     /** Transitions the prompt visually from delayed/paused state to active authentication. */
-    fun resumeDelayedAuthentication() {
+    fun resumeAuthentication() {
         _isAuthenticationDelayedOverride.value = false
     }
 

@@ -1031,6 +1031,27 @@ public class BiometricService extends SystemService {
 
         @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
+        public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
+            super.setIsAuthenticationDelayed_enforcePermission();
+            mHandler.post(() -> handleSetIsAuthenticationDelayed(sessionId, isDelayed));
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @Override // Binder call
+        public void resumeAuthentication(long sessionId) {
+            super.resumeAuthentication_enforcePermission();
+            mHandler.post(() -> handleResumeAuthentication(sessionId));
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @Override // Binder call
+        public void pauseAuthentication(long sessionId) {
+            super.pauseAuthentication_enforcePermission();
+            mHandler.post(() -> handlePauseAuthentication(sessionId));
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @Override // Binder call
         public int canAuthenticate(String opPackageName, int userId, int callingUserId,
                 @Authenticators.Types int authenticators, int displayId) {
 
@@ -1841,6 +1862,42 @@ public class BiometricService extends SystemService {
         session.onResumeAuthentication();
     }
 
+    private void handlePauseAuthentication(long sessionId) {
+        Slog.d(TAG, "handlePauseAuthentication");
+
+        final AuthSession session = getAuthSessionIfCurrent(sessionId);
+        if (session == null) {
+            Slog.w(TAG, "handlePauseAuthentication: AuthSession is not current");
+            return;
+        }
+
+        session.pauseAuthentication();
+    }
+
+    private void handleResumeAuthentication(long sessionId) {
+        Slog.d(TAG, "handleResumeAuthentication");
+
+        final AuthSession session = getAuthSessionIfCurrent(sessionId);
+        if (session == null) {
+            Slog.w(TAG, "handleResumeAuthentication: AuthSession is not current");
+            return;
+        }
+
+        session.resumeAuthentication();
+    }
+
+    private void handleSetIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
+        Slog.d(TAG, "handleSetIsAuthenticationDelayed: isDelayed=" + isDelayed);
+
+        final AuthSession session = getAuthSessionIfCurrent(sessionId);
+        if (session == null) {
+            Slog.w(TAG, "handleSetIsAuthenticationDelayed: AuthSession is not current");
+            return;
+        }
+
+        session.setIsAuthenticationDelayed(isDelayed);
+    }
+
     /**
      * Invoked when each service has notified that its client is ready to be started. When
      * all biometrics are ready, this invokes the SystemUI dialog through StatusBar.
@@ -1987,6 +2044,7 @@ public class BiometricService extends SystemService {
 
         try {
             mAuthSession.goToInitialState();
+            receiver.onSessionStarted(requestId);
         } catch (RemoteException e) {
             Slog.e(TAG, "RemoteException", e);
         }

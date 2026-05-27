@@ -482,6 +482,33 @@ public class AuthContainerView extends LinearLayout
     public void onOrientationChanged() {
     }
 
+
+    /**
+     * Transitions the prompt from the active authentication to state to the collapsed prompt in
+     * the paused authentication state.
+     */
+    public void pauseAuthentication() {
+        // TODO(b/492291599): Implement prompt transition
+    }
+
+    /**
+     * Transitions the prompt from the paused authentication state to the active authentication
+     * state.
+     */
+    public void resumeAuthentication() {
+        // TODO(b/492291599): Implement prompt transition
+
+    }
+
+    /**
+     * Sets whether the prompt should delay authentication when initially launched.
+     * @param isDelayed whether the prompt should delay authentication when initially launched
+     */
+    public void setIsAuthenticationDelayed(boolean isDelayed) {
+        // TODO(b/492291599): Implement prompt transition
+
+    }
+
     @Override
     public void onAttachedToWindow() {
         ComposeInitializer.INSTANCE.onAttachedToWindow(this);

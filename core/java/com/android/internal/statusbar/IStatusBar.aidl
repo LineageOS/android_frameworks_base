@@ -223,6 +223,16 @@ oneway interface IStatusBar
     * Used to hide the authentication dialog, e.g. when the application cancels authentication.
     */
     void hideAuthenticationDialog(long requestId);
+
+    // Used to notify the authentication dialog to activate and start biometric auth scanning.
+    void resumeAuthentication(long sessionId);
+
+    // Used to notify the authentication dialog to put back in delayed state.
+    void pauseAuthentication(long sessionId);
+
+    // Used to notify the authentication dialog to delay authentication.
+    void setIsAuthenticationDelayed(long sessionId, boolean isDelayed);
+
     /* Used to notify the biometric service of events that occur outside of an operation. */
     void setBiometicContextListener(in IBiometricContextListener listener);
 

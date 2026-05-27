@@ -32,4 +32,6 @@ oneway interface IBiometricServiceReceiver {
     void onDialogDismissed(int reason);
     // Notifies the client that an internal event, e.g. back button has occurred.
     void onSystemEvent(int event);
+    // Notifies the client that an authentication session has started
+    oneway void onSessionStarted(long sessionId);
 }

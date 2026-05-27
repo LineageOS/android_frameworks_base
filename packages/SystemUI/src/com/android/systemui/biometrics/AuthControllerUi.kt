@@ -82,4 +82,23 @@ public interface AuthControllerUi {
 
     /** Dismisses the dialog. */
     fun dismiss(animate: Boolean)
+
+    /**
+     * Transitions the prompt from the paused authentication state to the active authentication
+     * state.
+     */
+    fun resumeAuthentication()
+
+    /**
+     * Transitions the prompt from the active authentication to state to the collapsed prompt in the
+     * paused authentication state.
+     */
+    fun pauseAuthentication()
+
+    /**
+     * Sets whether the prompt should delay authentication when initially launched.
+     *
+     * @param isDelayed whether the prompt should delay authentication when initially launched
+     */
+    fun setIsAuthenticationDelayed(isDelayed: Boolean)
 }

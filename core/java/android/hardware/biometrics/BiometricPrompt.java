@@ -1010,7 +1010,24 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         @Override
         public void onSystemEvent(int event) {
             mExecutor.execute(() -> {
-                mAuthenticationCallback.onSystemEvent(event);
+                if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
+                    if (event == BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_PAUSED) {
+                        mEmbeddedPromptCallback.onAuthenticationPaused();
+                    } else if (event == BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_RESUMED) {
+                        mEmbeddedPromptCallback.onAuthenticationResumed();
+                    }
+                } else {
+                    mAuthenticationCallback.onSystemEvent(event);
+                }
+            });
+        }
+
+        @Override
+        public void onSessionStarted(long sessionId) {
+            mExecutor.execute(() -> {
+                if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
+                    mEmbeddedPromptCallback.onSessionStarted(sessionId);
+                }
             });
         }
     };
@@ -1530,7 +1547,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             throw new IllegalArgumentException("Must supply a callback");
         }
 
-        authenticateInternal(0 /* operationId */, cancel, executor, callback, userId);
+        mAuthenticationCallback = callback;
+        authenticateInternal(0 /* operationId */, cancel, executor, userId);
     }
 
     /**
@@ -1560,7 +1578,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             throw new IllegalArgumentException("Must supply a callback");
         }
 
-        return authenticateInternal(operationId, cancel, executor, callback, mContext.getUserId());
+        mAuthenticationCallback = callback;
+        return authenticateInternal(operationId, cancel, executor, mContext.getUserId());
     }
 
     /**
@@ -1638,7 +1657,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             throw new IllegalArgumentException("Only Strong biometrics supported with crypto");
         }
 
-        authenticateInternal(crypto, cancel, executor, callback, mContext.getUserId());
+        mAuthenticationCallback = callback;
+        authenticateInternal(crypto, cancel, executor, mContext.getUserId());
     }
 
     /**
@@ -1690,7 +1710,68 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         if (callback == null) {
             throw new IllegalArgumentException("Must supply a callback");
         }
-        authenticateInternal(null /* crypto */, cancel, executor, callback, mContext.getUserId());
+        mAuthenticationCallback = callback;
+        authenticateInternal(null /* crypto */, cancel, executor, mContext.getUserId());
+    }
+
+    /**
+     * Starts an authentication session for embedded BiometricPrompt, and returns the session id
+     * for the authentication session.
+     *
+     * This call warms up the biometric hardware, displays a system-provided dialog, and starts
+     * scanning for a biometric. It terminates when {@link
+     * AuthenticationCallback#onAuthenticationError(int, CharSequence)} is called, when {@link
+     * AuthenticationCallback#onAuthenticationSucceeded(AuthenticationResult)} is called, or when
+     * the user dismisses the system-provided dialog.  This operation can be canceled by using the
+     * provided cancel object. The application will receive authentication errors through {@link
+     * AuthenticationCallback}, and button events through the corresponding callback set in {@link
+     * Builder#setNegativeButton(CharSequence, Executor, DialogInterface.OnClickListener)} or
+     * {@link Builder#addFallbackOption(CharSequence, int, Executor,
+     * DialogInterface.OnClickListener)}.
+     * It is safe to reuse the {@link BiometricPrompt} object, and calling {@link
+     * BiometricPrompt#authenticate(CancellationSignal, Executor, AuthenticationCallback)} while
+     * an existing authentication attempt is occurring will stop the previous client and start a
+     * new authentication. The interrupted client will receive a cancelled notification through
+     * {@link AuthenticationCallback#onAuthenticationError(int, CharSequence)}.
+     *
+     * <p>Note: Applications generally should not cancel and start authentication in quick
+     * succession. For example, to properly handle authentication across configuration changes,
+     * it's recommended to use BiometricPrompt in a fragment with setRetainInstance(true). By doing
+     * so, the application will not need to cancel/restart authentication during the configuration
+     * change.
+     *
+     * @param cancel   An object that can be used to cancel authentication.
+     * @param executor An executor to handle callback events.
+     * @param callback An object to receive authentication events.
+     * @return The session id for this authentication operation.
+     * @throws IllegalArgumentException If any of the arguments are null.
+     */
+    @Hide
+    @VisibleForTesting
+    public void startAuthenticationSessionInternal(@NonNull CancellationSignal cancel,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull EmbeddedBiometricPrompt.AuthenticationCallback callback,
+            int startMode) {
+        FrameworkStatsLog.write(FrameworkStatsLog.AUTH_PROMPT_AUTHENTICATE_INVOKED,
+                false /* isCrypto */,
+                mPromptInfo.isConfirmationRequested(),
+                mPromptInfo.isDeviceCredentialAllowed(),
+                mPromptInfo.getAuthenticators() != Authenticators.EMPTY_SET,
+                mPromptInfo.getAuthenticators());
+
+        if (cancel == null) {
+            throw new IllegalArgumentException("Must supply a cancellation signal");
+        }
+        if (executor == null) {
+            throw new IllegalArgumentException("Must supply an executor");
+        }
+        if (callback == null) {
+            throw new IllegalArgumentException("Must supply a callback");
+        }
+
+        mPromptInfo.setEmbeddedPromptStartMode(startMode);
+        mEmbeddedPromptCallback = callback;
+        authenticateInternal(null /* crypto */, cancel, executor, mContext.getUserId());
     }
 
     private void cancelAuthentication(long requestId) {
@@ -1707,19 +1788,17 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             @Nullable CryptoObject crypto,
             @NonNull CancellationSignal cancel,
             @NonNull @CallbackExecutor Executor executor,
-            @NonNull AuthenticationCallback callback,
             int userId) {
 
         mCryptoObject = crypto;
         final long operationId = crypto != null ? crypto.getOpId() : 0L;
-        authenticateInternal(operationId, cancel, executor, callback, userId);
+        authenticateInternal(operationId, cancel, executor, userId);
     }
 
     private long authenticateInternal(
             long operationId,
             @NonNull CancellationSignal cancel,
             @NonNull @CallbackExecutor Executor executor,
-            @NonNull AuthenticationCallback callback,
             int userId) {
         // Ensure we don't return the wrong crypto object as an auth result.
         if (mCryptoObject != null && mCryptoObject.getOpId() != operationId) {
@@ -1734,7 +1813,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             }
 
             mExecutor = executor;
-            mAuthenticationCallback = callback;
 
             // TODO(b/492293171): If mExistingAuthSessionId != BIOMETRIC_REQUEST_ID_UNSET, then
             // resume the existing session and return the existing auth session id here.

@@ -474,6 +474,12 @@ class FakeStatusBarService : IStatusBarService.Stub() {
         return true
     }
 
+    override fun pauseAuthentication(sessionId: Long) {}
+
+    override fun resumeAuthentication(sessionId: Long) {}
+
+    override fun setIsAuthenticationDelayed(sessionId: Long, isDelayed: Boolean) {}
+
     companion object {
         const val DEFAULT_DISPLAY_ID = Display.DEFAULT_DISPLAY
         const val SECONDARY_DISPLAY_ID = 2

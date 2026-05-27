@@ -203,6 +203,9 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final int MSG_ON_DISPLAY_INFO_CHANGED = 90 << MSG_SHIFT;
     private static final int MSG_ON_CONFIGURATION_CHANGED = 91 << MSG_SHIFT;
     private static final int MSG_SET_AGENT_TASK = 92 << MSG_SHIFT;
+    private static final int MSG_BIOMETRIC_RESUME_AUTHENTICATION = 93 << MSG_SHIFT;
+    private static final int MSG_BIOMETRIC_SET_IS_AUTHENTICATION_DELAYED = 94 << MSG_SHIFT;
+    private static final int MSG_BIOMETRIC_PAUSE_AUTHENTICATION = 95 << MSG_SHIFT;
 
     public static final int FLAG_EXCLUDE_NONE = 0;
     public static final int FLAG_EXCLUDE_SEARCH_PANEL = 1 << 0;
@@ -424,6 +427,19 @@ public class CommandQueue extends IStatusBar.Stub implements
         }
 
         default void hideAuthenticationDialog(long requestId) {
+        }
+
+        /** @see IStatusBar#resumeAuthentication(long) */
+        default void resumeAuthentication(long sessionId) {
+        }
+
+        /** @see IStatusBar#pauseAuthentication(long) */
+        default void pauseAuthentication(long sessionId) {
+
+        }
+
+        /** @see IStatusBar#setIsAuthenticationDelayed(long, boolean) */
+        default void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
         }
 
         /**
@@ -1271,6 +1287,37 @@ public class CommandQueue extends IStatusBar.Stub implements
     }
 
     @Override
+    public void resumeAuthentication(long sessionId) {
+        synchronized (mLock) {
+            SomeArgs args = SomeArgs.obtain();
+            args.argl1 = sessionId;
+            mHandler.obtainMessage(MSG_BIOMETRIC_RESUME_AUTHENTICATION, args)
+                    .sendToTarget();
+        }
+    }
+
+    @Override
+    public void pauseAuthentication(long sessionId) {
+        synchronized (mLock) {
+            SomeArgs args = SomeArgs.obtain();
+            args.argl1 = sessionId;
+            mHandler.obtainMessage(MSG_BIOMETRIC_PAUSE_AUTHENTICATION, args)
+                    .sendToTarget();
+        }
+    }
+
+    @Override
+    public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
+        synchronized (mLock) {
+            SomeArgs args = SomeArgs.obtain();
+            args.argl1 = sessionId;
+            args.argi1 = isDelayed ? 1 : 0;
+            mHandler.obtainMessage(MSG_BIOMETRIC_SET_IS_AUTHENTICATION_DELAYED, args)
+                    .sendToTarget();
+        }
+    }
+
+    @Override
     public void setBiometicContextListener(IBiometricContextListener listener) {
         synchronized (mLock) {
             mHandler.obtainMessage(MSG_SET_BIOMETRICS_LISTENER, listener).sendToTarget();
@@ -1949,6 +1996,33 @@ public class CommandQueue extends IStatusBar.Stub implements
                     final SomeArgs someArgs = (SomeArgs) msg.obj;
                     for (Callbacks callback : mCallbacks) {
                         callback.hideAuthenticationDialog(someArgs.argl1 /* requestId */);
+                    }
+                    someArgs.recycle();
+                    break;
+                }
+                case MSG_BIOMETRIC_RESUME_AUTHENTICATION: {
+                    final SomeArgs someArgs = (SomeArgs) msg.obj;
+                    for (Callbacks callback : mCallbacks) {
+                        callback.resumeAuthentication(someArgs.argl1 /* sessionId */);
+                    }
+                    someArgs.recycle();
+                    break;
+                }
+                case MSG_BIOMETRIC_PAUSE_AUTHENTICATION: {
+                    final SomeArgs someArgs = (SomeArgs) msg.obj;
+                    for (Callbacks callback : mCallbacks) {
+                        callback.pauseAuthentication(
+                                someArgs.argl1 /* sessionId */);
+                    }
+                    someArgs.recycle();
+                    break;
+                }
+                case MSG_BIOMETRIC_SET_IS_AUTHENTICATION_DELAYED: {
+                    final SomeArgs someArgs = (SomeArgs) msg.obj;
+                    for (Callbacks callback : mCallbacks) {
+                        callback.setIsAuthenticationDelayed(
+                                someArgs.argl1 /* sessionId */,
+                                someArgs.argi1 == 1 /* isDelayed */);
                     }
                     someArgs.recycle();
                     break;

@@ -1084,6 +1084,27 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
     }
 
     @Override
+    public void resumeAuthentication(long sessionId) {
+        enforceBiometricDialog();
+        enforceValidCallingUser();
+        runWithStatusBarIfPresent(bar -> bar.resumeAuthentication(sessionId));
+    }
+
+    @Override
+    public void pauseAuthentication(long sessionId) {
+        enforceBiometricDialog();
+        enforceValidCallingUser();
+        runWithStatusBarIfPresent(bar -> bar.pauseAuthentication(sessionId));
+    }
+
+    @Override
+    public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
+        enforceBiometricDialog();
+        enforceValidCallingUser();
+        runWithStatusBarIfPresent(bar ->
+                bar.setIsAuthenticationDelayed(sessionId, isDelayed));
+    }
+
     public void setBiometicContextListener(IBiometricContextListener listener) {
         enforceStatusBarService();
         enforceValidCallingUser();

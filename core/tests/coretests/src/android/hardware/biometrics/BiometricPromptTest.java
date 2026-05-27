@@ -285,6 +285,26 @@ public class BiometricPromptTest {
         assertThat(prompt.getDescription().toString()).isEqualTo("Description");
     }
 
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testEmbeddedBiometricPrompt_DelayedAuth() throws RemoteException {
+        EmbeddedBiometricPrompt.EmbeddedContentFactory factory = mock(
+                EmbeddedBiometricPrompt.EmbeddedContentFactory.class);
+        EmbeddedBiometricPrompt.AuthenticationCallback callback = mock(
+                EmbeddedBiometricPrompt.AuthenticationCallback.class);
+
+        EmbeddedBiometricPrompt prompt = new EmbeddedBiometricPrompt.Builder(mContext)
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .setEmbeddedContentFactory(factory)
+                .setExistingAuthSessionId(42L)
+                .setAuthenticationCallback(mExecutor, callback)
+                .setService(mService)
+                .build();
+
+        prompt.resumeAuthentication();
+        verify(mService).resumeAuthentication(42L);
+    }
+
     private String generateRandomString(int charNum) {
         final Random random = new Random();
         final StringBuilder longString = new StringBuilder(charNum);

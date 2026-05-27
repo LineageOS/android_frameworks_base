@@ -1165,6 +1165,29 @@ public class AuthController implements
         // This avoids a round trip to SystemUI. So, just dismiss the dialog and we're done.
         mAuthControllerUiManager.reset();
     }
+    @Override
+    public void resumeAuthentication(long sessionId) {
+        final AuthControllerUi authControllerUi = getCurrentDialog();
+        if (authControllerUi != null && authControllerUi.getRequestId() == sessionId) {
+            authControllerUi.resumeAuthentication();
+        }
+    }
+
+    @Override
+    public void pauseAuthentication(long sessionId) {
+        final AuthControllerUi authControllerUi = getCurrentDialog();
+        if (authControllerUi != null && authControllerUi.getRequestId() == sessionId) {
+            authControllerUi.pauseAuthentication();
+        }
+    }
+
+    @Override
+    public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
+        final AuthControllerUi authControllerUi = getCurrentDialog();
+        if (authControllerUi != null && authControllerUi.getRequestId() == sessionId) {
+            authControllerUi.setIsAuthenticationDelayed(isDelayed);
+        }
+    }
 
     /**
      * Whether the user's finger is currently on udfps attempting to authenticate.
