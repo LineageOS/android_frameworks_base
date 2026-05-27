@@ -39,6 +39,7 @@
 #include "data_flow/host/remote_consumer.h"
 #include "data_flow/untyped_queue.h"
 #include "jni.h"
+#include "pw_allocator/libc_allocator.h"
 #include "pw_bytes/span.h"
 #include "pw_function/function.h"
 #include "utils/Log.h"
@@ -533,7 +534,8 @@ static jintArray android_hardware_HubEndpoint_createDataFlowInfo(JNIEnv* env, jo
                                               static_cast<size_t>(elementSize),
                                               static_cast<size_t>(alignment), maxBlockCount,
                                               kMinBlockCount, resource->getNotifier(),
-                                              std::move(args));
+                                              std::move(args), /* memAccess= */ nullptr,
+                                              &pw::allocator::GetLibCAllocator());
         if (!producerRes.ok()) {
             resource->getRegionManager()->unmapHostProducerRegion(regionId);
             ALOGE("createDataFlowInfo: Failed to create fixed size producer: %s",
@@ -545,7 +547,8 @@ static jintArray android_hardware_HubEndpoint_createDataFlowInfo(JNIEnv* env, jo
         pw::Result<VariableDataProducer> producerRes =
                 VariableDataProducer::createRemote(alloc.value(), blockCapacity, maxBlockCount,
                                                    kMinBlockCount, resource->getNotifier(),
-                                                   std::move(args));
+                                                   std::move(args), /* memAccess= */ nullptr,
+                                                   &pw::allocator::GetLibCAllocator());
         if (!producerRes.ok()) {
             resource->getRegionManager()->unmapHostProducerRegion(regionId);
             ALOGE("createDataFlowInfo: Failed to create variable size producer: %s",
