@@ -186,6 +186,10 @@
       "host": true
     },
     {
+      "name": "PerfettoTraceTestRavenwood",
+      "host": true
+    },
+    {
       "name": "PowerStatsTestsRavenwood",
       "host": true
     },
