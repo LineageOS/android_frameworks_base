@@ -1,6 +1,5 @@
 // Signature format: 6.0
 // - style=java
-// - hidden-member-inheritance=consistent
 package android.app {
 
   public class Notification implements android.os.Parcelable {
