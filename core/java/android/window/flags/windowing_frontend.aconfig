@@ -531,6 +531,13 @@ flag {
 }
 
 flag {
+    name: "gesture_nav_fling_to_recents"
+    namespace: "windowing_frontend"
+    description: "Add a quick swipe / fling to Recents in gesture nav."
+    bug: "503887416"
+}
+
+flag {
     name: "add_window_return_permission_denied"
     namespace: "windowing_frontend"
     description: "Modify WindowManagerService#addWindow to return ADD_PERMISSION_DENIED instead of throwing a SecurityException."
