@@ -18,11 +18,20 @@ package com.android.systemui.display.wireless.dagger
 
 import com.android.app.displaylib.wireless.data.NoOpWirelessDisplaysRepository
 import com.android.app.displaylib.wireless.data.WirelessDisplaysRepository
-import dagger.Binds
+import com.android.app.displaylib.wireless.domain.WirelessDisplaysInteractor
+import com.android.systemui.dagger.SysUISingleton
 import dagger.Module
+import dagger.Provides
 
 @Module
-interface WirelessConnectedDisplaysModule {
+object WirelessConnectedDisplaysModule {
 
-    @Binds fun noOpAsRepo(impl: NoOpWirelessDisplaysRepository): WirelessDisplaysRepository
+    @Provides
+    @SysUISingleton
+    fun noOpAsRepo(): WirelessDisplaysRepository = NoOpWirelessDisplaysRepository()
+
+    @Provides
+    @SysUISingleton
+    fun interactor(repo: WirelessDisplaysRepository): WirelessDisplaysInteractor =
+        WirelessDisplaysInteractor(repo)
 }
