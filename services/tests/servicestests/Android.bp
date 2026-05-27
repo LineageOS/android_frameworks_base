@@ -71,7 +71,7 @@ android_test {
         "net-tests-utils",
         "net_flags_lib",
         "platform-compat-test-rules",
-        "platform-parametric-runner-lib",
+        "platform-parametric-runner-lib-no-robo",
         "platform-test-annotations",
         "platformprotosnano",
         "ravenwood-junit",
