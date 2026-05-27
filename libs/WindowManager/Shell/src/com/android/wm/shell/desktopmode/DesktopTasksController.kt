@@ -162,6 +162,7 @@ import com.android.wm.shell.desktopmode.multidesks.OnDeskRemovedListener
 import com.android.wm.shell.desktopmode.multidesks.PreserveDisplayRequestHandler
 import com.android.wm.shell.draganddrop.DragAndDropController
 import com.android.wm.shell.freeform.FreeformTaskTransitionStarter
+import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.pip2.phone.PipScheduler
 import com.android.wm.shell.pip2.phone.PipTransitionState
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
@@ -297,6 +298,7 @@ class DesktopTasksController(
     desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
     private val desktopScrimController: DesktopScrimController,
     private val indicatorController: MultiDisplayDragMoveIndicatorController,
+    private val pinnedLayerController: Optional<PinnedLayerController>,
 ) :
     RemoteCallable<DesktopTasksController>,
     DragAndDropController.DragAndDropListener,
@@ -587,7 +589,18 @@ class DesktopTasksController(
         when (allFocusedTasks.size) {
             0 -> return
             // Full screen case
-            1 -> moveFullscreenTaskToDesktop(allFocusedTasks.single(), transitionSource)
+            1 -> {
+                val task = allFocusedTasks.single()
+                val isPinned = pinnedLayerController.getOrNull()?.isPinned(task.taskId) ?: false
+                if (isPinned) {
+                    logW(
+                        "DesktopTasksController: Task %d is pinned, not moving to desktop",
+                        task.taskId,
+                    )
+                    return
+                }
+                moveFullscreenTaskToDesktop(task, transitionSource)
+            }
             // Split-screen case where there are two focused tasks, then we find the child
             // task to move to desktop.
             2 -> {
