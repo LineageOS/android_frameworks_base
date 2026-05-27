@@ -1072,24 +1072,10 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         }
 
         @Override // Binder call
-        @PermissionManuallyEnforced
-        public Map getUserConsents(int agentUid,
-                @NonNull String agentPackageName) {
-            // Allow agents to query its own consents
-            final int callingUid = Binder.getCallingUid();
-            if (callingUid == agentUid) {
-                if (!PermissionUtils.validateCallingPackageName(getContext(), agentPackageName)) {
-                    throw new SecurityException(
-                            "Package name " + agentPackageName + " does not belong to calling uid "
-                                    + callingUid);
-                }
-            } else {
-                getContext().enforceCallingOrSelfPermission(
-                        android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
-                        "getUserConsents");
-            }
-            return mComputerControlSessionProcessor.getUserConsents(agentUid,
-                    agentPackageName);
+        @EnforcePermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+        public Map getUserConsents(int agentUid, @NonNull String agentPackageName) {
+            getUserConsents_enforcePermission();
+            return mComputerControlSessionProcessor.getUserConsents(agentUid, agentPackageName);
         }
     }
 

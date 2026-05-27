@@ -39,16 +39,17 @@ public interface ComputerControlConsentManager {
     int ALLOWED = 1;
 
     /**
-     * Consent state: The agent's consent to automate the target app is not set.
-     * Use its default security check, which typically means asking the user for consent.
+     * Consent state: The agent's consent to automate the target app is not set and will invoke
+     * the user permission flow to request consent.
      */
-    int DEFAULT = 0;
+    int DEFAULT = 2;
 
     /**
-     * Consent state: The agent is not allowed to automate the target app, and this attempt should
-     * silently fail.
+     * Consent state: The agent is not allowed to automate the target app. Any attempt to start
+     * session targeting the app will fail until user explicitly changes the consent for the app
+     * in Settings.
      */
-    int NOT_ALLOWED = -1;
+    int NOT_ALLOWED = 3;
 
     /** @hide */
     @IntDef(prefix = {""}, value = {

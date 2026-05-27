@@ -18,9 +18,11 @@ package com.android.extensions.computercontrol;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.IntDef;
 import android.annotation.RequiresPermission;
 import android.app.role.RoleManager;
 import android.companion.virtual.VirtualDeviceManager;
+import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.content.Context;
 import android.content.IntentSender;
@@ -31,6 +33,8 @@ import android.util.ArrayMap;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -73,6 +77,39 @@ import java.util.concurrent.Executor;
  * requirements. Only the current ASSISTANT role holder can use ComputerControl.
  */
 public class ComputerControlExtensions {
+    /**
+     * Consent state: Unknown
+     */
+    public static final int CONSENT_UNKNOWN = 0;
+
+    /**
+     * Consent state: The agent is allowed to automate the target app.
+     */
+    public static final int CONSENT_ALLOWED = ComputerControlConsentManager.ALLOWED;
+
+    /**
+     * Consent state: The agent's consent to automate the target app is not set and will invoke
+     * the user permission flow to request consent.
+     */
+    public static final int CONSENT_DEFAULT = ComputerControlConsentManager.DEFAULT;
+
+    /**
+     * Consent state: The agent is not allowed to automate the target app. Any attempt to start
+     * session targeting the app will fail until user explicitly changes the consent for the app
+     * in Settings.
+     */
+    public static final int CONSENT_NOT_ALLOWED = ComputerControlConsentManager.NOT_ALLOWED;
+
+    /** @hide */
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(prefix = "CONSENT_", value = {
+            CONSENT_UNKNOWN,
+            CONSENT_ALLOWED,
+            CONSENT_DEFAULT,
+            CONSENT_NOT_ALLOWED})
+    public @interface ConsentState {
+    }
+
     private final ArrayMap<AutomatedPackageListener,
             android.companion.virtual.computercontrol.AutomatedPackageListener> mListeners =
             new ArrayMap<>();
@@ -214,6 +251,37 @@ public class ComputerControlExtensions {
         }
         return vdm.isPackageTargetableForComputerControlAutomation(
                 packageName, context.getUser().getIdentifier());
+    }
+
+    /**
+     * Returns the consent state to automate the target app.
+     *
+     * @param context Context to fetch system features.
+     * @param targetPackageName The package name of the target application.
+     * @return The current consent state.
+     */
+    @RequiresPermission(Manifest.permission.ACCESS_COMPUTER_CONTROL)
+    @ConsentState
+    public int getConsentStateForTarget(@NonNull Context context,
+            @NonNull String targetPackageName) {
+        VirtualDeviceManager vdm = context.getSystemService(VirtualDeviceManager.class);
+        if (vdm == null) {
+            return CONSENT_UNKNOWN;
+        }
+        ComputerControlConsentManager consentManager = vdm.getComputerControlConsentManager();
+        if (consentManager == null) {
+            return CONSENT_UNKNOWN;
+        }
+        int platformConsent = consentManager.getUserConsent(context.getApplicationInfo().uid,
+                context.getPackageName(), targetPackageName);
+        switch (platformConsent) {
+            case ComputerControlConsentManager.ALLOWED:
+                return CONSENT_ALLOWED;
+            case ComputerControlConsentManager.NOT_ALLOWED:
+                return CONSENT_NOT_ALLOWED;
+            default:
+                return CONSENT_DEFAULT;
+        }
     }
 
     /**

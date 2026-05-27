@@ -445,6 +445,18 @@ public final class ComputerControlSessionProcessor {
      */
     public int getUserConsent(int agentUid, @NonNull String agentPackageName,
             @NonNull String targetPackageName) {
+        // Allow Settings or other internal components to query targetable packages for any user
+        if (mContext.checkCallingPermission(MANAGE_COMPUTER_CONTROL_CONSENT)
+                == PackageManager.PERMISSION_GRANTED) {
+            return mConsentController.getUserConsent(agentUid, agentPackageName, targetPackageName);
+        }
+        if (!hasComputerControlAccessPermission(agentUid, mPermissionManager)) {
+            throw new SecurityException(
+                    "Caller doesn't have the required ACCESS_COMPUTER_CONTROL permission");
+        }
+        if (!isPackageApprovedToRunAutomation(agentPackageName, UserHandle.getUserId(agentUid))) {
+            throw new SecurityException("Caller is not approved to run automation");
+        }
         return mConsentController.getUserConsent(agentUid, agentPackageName, targetPackageName);
     }
 

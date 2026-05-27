@@ -790,7 +790,10 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    public void getUserConsent_delegatesToConsentController() {
+    public void getUserConsent_withManageConsentPermission_returnsConsent() {
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                .checkCallingPermission(
+                        eq(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT));
         when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
                 .thenReturn(ComputerControlConsentManager.ALLOWED);
 
@@ -800,6 +803,50 @@ public class ComputerControlSessionProcessorTest {
         assertEquals(ComputerControlConsentManager.ALLOWED, result);
         verify(mConsentController).getUserConsent(
                 ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE);
+    }
+
+    @Test
+    public void getUserConsent_approvedProductionAgent_returnsConsent() throws Exception {
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.ALLOWED);
+        when(mPermissionManager.checkUidPermission(
+                eq(ATTRIBUTION_SOURCE.getUid()), eq(ACCESS_COMPUTER_CONTROL), anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mAllowlistController.isPackageApprovedToRunAutomation(
+                eq(OWNER_PACKAGE_NAME), anyInt()))
+                .thenReturn(true);
+
+        int result = mProcessor.getUserConsent(
+                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE);
+
+        assertEquals(ComputerControlConsentManager.ALLOWED, result);
+        verify(mConsentController).getUserConsent(
+                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE);
+    }
+
+    @Test
+    public void getUserConsent_notApprovedProductionAgent_throws() throws Exception {
+        when(mPermissionManager.checkUidPermission(
+                eq(ATTRIBUTION_SOURCE.getUid()), eq(ACCESS_COMPUTER_CONTROL), anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mAllowlistController.isPackageApprovedToRunAutomation(
+                eq(OWNER_PACKAGE_NAME), anyInt()))
+                .thenReturn(false);
+
+        assertThrows(SecurityException.class, () ->
+                mProcessor.getUserConsent(
+                        ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE));
+    }
+
+    @Test
+    public void getUserConsent_noPermissions_throws() throws Exception {
+        when(mPermissionManager.checkUidPermission(
+                eq(ATTRIBUTION_SOURCE.getUid()), eq(ACCESS_COMPUTER_CONTROL), anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        assertThrows(SecurityException.class, () ->
+                mProcessor.getUserConsent(
+                        ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE));
     }
 
     @Test

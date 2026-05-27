@@ -1768,6 +1768,7 @@ public final class VirtualDeviceManager {
         }
 
         @Override
+        @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
         public void setUserConsent(int agentUid, @NonNull String agentPackageName,
                 @NonNull String targetPackageName,
                 @ComputerControlConsentManager.ConsentState int consentState) {
@@ -1781,6 +1782,10 @@ public final class VirtualDeviceManager {
 
         @Override
         @ComputerControlConsentManager.ConsentState
+        @RequiresPermission(anyOf = {
+                android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
+                android.Manifest.permission.ACCESS_COMPUTER_CONTROL
+        })
         public int getUserConsent(int agentUid, @NonNull String agentPackageName,
                 @NonNull String targetPackageName) {
             try {
@@ -1792,6 +1797,7 @@ public final class VirtualDeviceManager {
         }
 
         @Override
+        @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
         public void clearAllUserConsents(int agentUid,
                 @NonNull String agentPackageName) {
             try {
@@ -1803,6 +1809,7 @@ public final class VirtualDeviceManager {
 
         @Override
         @NonNull
+        @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
         public Map<String, Integer> getUserConsents(int agentUid,
                 @NonNull String agentPackageName) {
             try {
