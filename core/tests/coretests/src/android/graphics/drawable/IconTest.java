@@ -653,9 +653,8 @@ public class IconTest {
     }
 
     @DisabledOnRavenwood(blockedBy = DesktopExperienceFlags.class)
-    @EnableFlags(Flags.FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS)
     @Test
-    public void testLoadDrawable_withConfigurationChange_flagEnabled_invalidatesCache() {
+    public void testLoadDrawable_withConfigurationChange_invalidatesCache() {
         final String resPackage = mContext.getPackageName();
         final Icon icon = Icon.createWithResource(resPackage, R.drawable.landscape);
 
@@ -678,34 +677,8 @@ public class IconTest {
     }
 
     @DisabledOnRavenwood(blockedBy = DesktopExperienceFlags.class)
-    @DisableFlags(Flags.FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS)
     @Test
-    public void testLoadDrawable_withConfigurationChange_flagDisabled_doesNotInvalidateCache() {
-        final String resPackage = mContext.getPackageName();
-        final Icon icon = Icon.createWithResource(resPackage, R.drawable.landscape);
-
-        // Initial load with default configuration
-        icon.loadDrawable(mContext);
-        final int initialDpi = icon.getResources().getConfiguration().densityDpi;
-
-        // Create a new context with a different configuration
-        final Configuration newConfig =
-                new Configuration(mContext.getResources().getConfiguration());
-        final int newDpi = initialDpi + 100;
-        newConfig.densityDpi = newDpi;
-        final Context newContext = mContext.createConfigurationContext(newConfig);
-
-        // Load again with the new context
-        icon.loadDrawable(newContext);
-
-        // Verify that the cached resources have NOT been updated, as the flag is off
-        assertThat(icon.getResources().getConfiguration().densityDpi).isEqualTo(initialDpi);
-    }
-
-    @DisabledOnRavenwood(blockedBy = DesktopExperienceFlags.class)
-    @EnableFlags(Flags.FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS)
-    @Test
-    public void testLoadDrawableAsUser_withConfigurationChange_flagEnabled_invalidatesCache() {
+    public void testLoadDrawableAsUser_withConfigurationChange_invalidatesCache() {
         final String resPackage = mContext.getPackageName();
         final Icon icon = Icon.createWithResource(resPackage, R.drawable.landscape);
 
@@ -728,35 +701,8 @@ public class IconTest {
     }
 
     @DisabledOnRavenwood(blockedBy = DesktopExperienceFlags.class)
-    @DisableFlags(Flags.FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS)
     @Test
-    public void
-            testLoadDrawableAsUser_withConfigurationChange_flagDisabled_doesNotInvalidateCache() {
-        final String resPackage = mContext.getPackageName();
-        final Icon icon = Icon.createWithResource(resPackage, R.drawable.landscape);
-
-        // Initial load with default configuration
-        icon.loadDrawableAsUser(mContext, mContext.getUserId());
-        final int initialDpi = icon.getResources().getConfiguration().densityDpi;
-
-        // Create a new context with a different configuration
-        final Configuration newConfig =
-                new Configuration(mContext.getResources().getConfiguration());
-        final int newDpi = initialDpi + 100;
-        newConfig.densityDpi = newDpi;
-        final Context newContext = mContext.createConfigurationContext(newConfig);
-
-        // Load again with the new context
-        icon.loadDrawableAsUser(newContext, newContext.getUserId());
-
-        // Verify that the cached resources have NOT been updated, as the flag is off
-        assertThat(icon.getResources().getConfiguration().densityDpi).isEqualTo(initialDpi);
-    }
-
-    @DisabledOnRavenwood(blockedBy = DesktopExperienceFlags.class)
-    @EnableFlags(Flags.FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS)
-    @Test
-    public void testLoadDrawable_withNoConfigurationChange_flagEnabled_doesNotInvalidateCache() {
+    public void testLoadDrawable_withNoConfigurationChange_doesNotInvalidateCache() {
         final String resPackage = mContext.getPackageName();
         final Icon icon = Icon.createWithResource(resPackage, R.drawable.landscape);
 
@@ -772,47 +718,9 @@ public class IconTest {
     }
 
     @DisabledOnRavenwood(blockedBy = DesktopExperienceFlags.class)
-    @EnableFlags(Flags.FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS)
     @Test
     public void
-            testLoadDrawableAsUser_withNoConfigurationChange_flagEnabled_doesNotInvalidateCache() {
-        final String resPackage = mContext.getPackageName();
-        final Icon icon = Icon.createWithResource(resPackage, R.drawable.landscape);
-
-        // Initial load with default configuration
-        icon.loadDrawableAsUser(mContext, mContext.getUserId());
-        final Resources initialResources = icon.getResources();
-
-        // Load again with the same context
-        icon.loadDrawableAsUser(mContext, mContext.getUserId());
-
-        // Verify that the cached resources have NOT been updated
-        assertThat(icon.getResources()).isSameInstanceAs(initialResources);
-    }
-
-    @DisabledOnRavenwood(blockedBy = DesktopExperienceFlags.class)
-    @DisableFlags(Flags.FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS)
-    @Test
-    public void testLoadDrawable_withNoConfigurationChange_flagDisabled_doesNotInvalidateCache() {
-        final String resPackage = mContext.getPackageName();
-        final Icon icon = Icon.createWithResource(resPackage, R.drawable.landscape);
-
-        // Initial load with default configuration
-        icon.loadDrawable(mContext);
-        final Resources initialResources = icon.getResources();
-
-        // Load again with the same context
-        icon.loadDrawable(mContext);
-
-        // Verify that the cached resources have NOT been updated
-        assertThat(icon.getResources()).isSameInstanceAs(initialResources);
-    }
-
-    @DisabledOnRavenwood(blockedBy = DesktopExperienceFlags.class)
-    @DisableFlags(Flags.FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS)
-    @Test
-    public void
-            testLoadDrawableAsUser_withNoConfigurationChange_flagDisabled_doesNotInvalidateCache() {
+            testLoadDrawableAsUser_withNoConfigurationChange_doesNotInvalidateCache() {
         final String resPackage = mContext.getPackageName();
         final Icon icon = Icon.createWithResource(resPackage, R.drawable.landscape);
 

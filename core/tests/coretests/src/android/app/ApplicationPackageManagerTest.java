@@ -24,9 +24,6 @@ import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_AWARE;
 import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_UNAWARE;
 import static android.os.storage.VolumeInfo.STATE_MOUNTED;
 import static android.os.storage.VolumeInfo.STATE_UNMOUNTED;
-
-import static com.android.graphics.flags.Flags.FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -57,10 +54,7 @@ import android.hardware.display.DisplayManagerGlobal;
 import android.os.Bundle;
 import android.os.storage.StorageManager;
 import android.os.storage.VolumeInfo;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.DisplayInfo;
@@ -74,8 +68,6 @@ import com.android.internal.annotations.VisibleForTesting;
 
 import junit.framework.TestCase;
 
-import org.junit.ClassRule;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentMatcher;
@@ -91,10 +83,6 @@ import java.util.List;
 @LargeTest
 @RunWith(AndroidJUnit4.class)
 public class ApplicationPackageManagerTest extends TestCase {
-
-    @ClassRule public static final SetFlagsRule.ClassRule mClassRule = new SetFlagsRule.ClassRule(
-            com.android.graphics.flags.Flags.class);
-    @Rule public final SetFlagsRule mSetFlagsRule = mClassRule.createSetFlagsRule();
 
     private static final String sInternalVolPath = "/data";
     private static final String sAdoptedVolPath = "/mnt/expand/123";
@@ -492,49 +480,8 @@ public class ApplicationPackageManagerTest extends TestCase {
         assertThat(intent).isNull();
     }
 
-    @DisableFlags(FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS)
     @Test
-    public void getResourcesForApplication_flagDisabled_nonSystemPackage_returnsDefaultResources()
-            throws Exception {
-        ApplicationInfo appInfo = createApplicationInfoForPackage("com.example");
-        Context defaultDisplayContext = InstrumentationRegistry.getInstrumentation().getContext();
-        int defaultDisplayDensityDpi =
-                defaultDisplayContext.getResources().getConfiguration().densityDpi;
-        Context newDisplayContext =
-                defaultDisplayContext.createDisplayContext(createSecondaryDisplay());
-
-        ApplicationPackageManager packageManager =
-                (ApplicationPackageManager) newDisplayContext.getPackageManager();
-
-        Resources resourcesForApplication = packageManager.getResourcesForApplication(appInfo);
-
-        assertThat(resourcesForApplication.getConfiguration().densityDpi)
-                .isEqualTo(defaultDisplayDensityDpi);
-    }
-
-    @DisableFlags(FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS)
-    @Test
-    public void getResourcesForApplication_flagDisabled_systemPackage_returnsDefaultResources()
-            throws Exception {
-        ApplicationInfo appInfo = createApplicationInfoForPackage("system");
-        Context defaultDisplayContext = InstrumentationRegistry.getInstrumentation().getContext();
-        int defaultDisplayDensityDpi =
-                defaultDisplayContext.getResources().getConfiguration().densityDpi;
-        Context newDisplayContext =
-                defaultDisplayContext.createDisplayContext(createSecondaryDisplay());
-
-        ApplicationPackageManager packageManager =
-                (ApplicationPackageManager) newDisplayContext.getPackageManager();
-
-        Resources resourcesForApplication = packageManager.getResourcesForApplication(appInfo);
-
-        assertThat(resourcesForApplication.getConfiguration().densityDpi)
-                .isEqualTo(defaultDisplayDensityDpi);
-    }
-
-    @EnableFlags(FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS)
-    @Test
-    public void getResourcesForApplication_flagEnabled_nonSystemPackage_returnsNewDisplayResources()
+    public void getResourcesForApplication_nonSystemPackage_returnsNewDisplayResources()
             throws Exception {
         ApplicationInfo appInfo = createApplicationInfoForPackage("com.example");
         Context defaultDisplayContext = InstrumentationRegistry.getInstrumentation().getContext();
@@ -550,9 +497,8 @@ public class ApplicationPackageManagerTest extends TestCase {
                 .isEqualTo(newDisplayDensityDpi);
     }
 
-    @EnableFlags(FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS)
     @Test
-    public void getResourcesForApplication_flagEnabled_systemPackage_returnsNewDisplayResources()
+    public void getResourcesForApplication_systemPackage_returnsNewDisplayResources()
             throws Exception {
         ApplicationInfo appInfo = createApplicationInfoForPackage("system");
         Context defaultDisplayContext = InstrumentationRegistry.getInstrumentation().getContext();
