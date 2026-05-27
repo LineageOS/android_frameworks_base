@@ -65,4 +65,6 @@ interface IBubbles {
     oneway void moveDraggedBubbleToFullscreen(in String key, in Point dropLocation) = 15;
 
     oneway void setHasBubbleBar(in boolean hasBubbleBar) = 16;
+
+    oneway void moveBubbleToFullscreen(in String key) = 17;
 }
