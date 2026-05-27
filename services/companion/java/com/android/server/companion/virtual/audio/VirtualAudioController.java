@@ -102,10 +102,8 @@ public final class VirtualAudioController implements AudioPlaybackCallback, Audi
             mRunningAppUids.clear();
             mPlayingAppUids.clear();
         }
-        if (configChangedCallback != null) {
-            mAudioPlaybackDetector.register(/* callback= */ this);
-            mAudioRecordingDetector.register(/* callback= */ this);
-        }
+        mAudioPlaybackDetector.register(/* callback= */ this);
+        mAudioRecordingDetector.register(/* callback= */ this);
     }
 
     /**
