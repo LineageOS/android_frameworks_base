@@ -16,8 +16,8 @@
 
 package com.android.systemui.statusbar.notification.row;
 
-import static android.app.Flags.FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI;
 import static android.app.Flags.FLAG_ENABLE_ANIMATED_NOTIFICATION_UI;
+import static android.app.Flags.FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI;
 import static android.app.Notification.FLAG_FSI_REQUESTED_BUT_DENIED;
 import static android.app.NotificationChannel.NEWS_ID;
 
@@ -44,11 +44,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Notification;
-import kotlinx.coroutines.flow.StateFlow;
 import android.app.NotificationChannel;
 import android.content.Context;
-import android.graphics.Path;
-import android.graphics.Rect;
 import android.graphics.drawable.AnimatedVectorDrawable;
 import android.graphics.drawable.AnimationDrawable;
 import android.graphics.drawable.Drawable;
@@ -56,24 +53,18 @@ import android.graphics.drawable.Icon;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.provider.Settings;
 import android.testing.TestableLooper;
 import android.testing.TestableLooper.RunWithLooper;
 import android.util.DisplayMetrics;
-import android.util.SizeF;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewGroup;
-import android.view.ViewParent;
-import android.view.animation.Interpolator;
-import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import com.android.app.animation.Interpolators;
 import com.android.internal.R;
 import com.android.internal.widget.CachingIconView;
 import com.android.systemui.SysuiTestCase;
@@ -85,18 +76,17 @@ import com.android.systemui.plugins.statusbar.NotificationMenuRowPlugin;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.statusbar.SysuiStatusBarStateController;
 import com.android.systemui.statusbar.notification.AboveShelfChangedListener;
-import com.android.systemui.statusbar.notification.SourceType;
 import com.android.systemui.statusbar.notification.LaunchAnimationParameters;
+import com.android.systemui.statusbar.notification.SourceType;
 import com.android.systemui.statusbar.notification.collection.BundleSpec;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.icon.IconPack;
 import com.android.systemui.statusbar.notification.row.ExpandableView.ClipSide;
-import com.android.systemui.util.animation.data.repository.AnimationStatusRepository;
-import com.android.systemui.util.animation.data.repository.FakeAnimationStatusRepository;
 import com.android.systemui.statusbar.notification.row.ExpandableView.OnHeightChangedListener;
 import com.android.systemui.statusbar.notification.row.wrapper.NotificationViewWrapper;
 import com.android.systemui.statusbar.notification.stack.NotificationChildrenContainer;
 import com.android.systemui.statusbar.phone.KeyguardBypassController;
+import com.android.systemui.util.animation.data.repository.FakeAnimationStatusRepository;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -1584,9 +1574,34 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
         row.setAnimatedBackgroundEnabled(true);
 
+        // In a static state (not animating), we should clip
+        assertThat(row.getClipBounds()).isNotNull();
+        assertThat(row.getClipToOutline()).isTrue();
+        assertThat(row.getClipToPadding()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void usingAnimatedBackground_animating_clippingValuesAreCorrect() throws Exception {
+        mContext.getOrCreateTestableResources()
+                .addOverride(
+                        com.android.systemui.res.R.bool.config_clipNotificationsToOutline, true);
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = mKosmos.createRow();
+
+        row.setAnimatedBackgroundEnabled(true);
+
+        // Start the appear animation
+        row.onAppearAnimationStarted(true /* isAppear */, ClipSide.BOTTOM);
+
+        // Attempt to clipToActualHeight during the animation
+        row.setClipToActualHeight(true);
+
+        // During the appear animation, we should not clip to actual height (bounds are null)
         assertThat(row.getClipBounds()).isNull();
-        assertThat(row.getClipToOutline()).isFalse();
-        assertThat(row.getClipToPadding()).isFalse();
+        // But padding and outline clipping remain true (configured statically)
+        assertThat(row.getClipToOutline()).isTrue();
+        assertThat(row.getClipToPadding()).isTrue();
     }
 
     @Test
