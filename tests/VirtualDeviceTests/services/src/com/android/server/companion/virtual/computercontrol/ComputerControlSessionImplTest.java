@@ -2852,7 +2852,7 @@ public class ComputerControlSessionImplTest {
             clearInvocations(mTransaction);
             mirror.setInteractive(true);
 
-            verify(mTransaction).setDropInputMode(any(), eq(DropInputMode.NONE));
+            verify(mTransaction).setDropInputMode(any(), eq(DropInputMode.OBSCURED));
         }
     }
 
@@ -2882,7 +2882,7 @@ public class ComputerControlSessionImplTest {
 
         try (InBlockedState inBlockedState = new InBlockedState()) {
             mirror.setInteractive(true);
-            verify(mTransaction).setDropInputMode(any(), eq(DropInputMode.NONE));
+            verify(mTransaction).setDropInputMode(any(), eq(DropInputMode.OBSCURED));
             clearInvocations(mTransaction);
 
             mirror.setInteractive(false);
@@ -2890,7 +2890,7 @@ public class ComputerControlSessionImplTest {
             clearInvocations(mTransaction);
 
             mirror.setInteractive(true);
-            verify(mTransaction).setDropInputMode(any(), eq(DropInputMode.NONE));
+            verify(mTransaction).setDropInputMode(any(), eq(DropInputMode.OBSCURED));
         }
     }
 
@@ -2904,7 +2904,7 @@ public class ComputerControlSessionImplTest {
         clearInvocations(mTransaction);
         mirror.setInteractive(true);
 
-        verify(mTransaction, never()).setDropInputMode(any(), eq(DropInputMode.NONE));
+        verify(mTransaction, never()).setDropInputMode(any(), eq(DropInputMode.OBSCURED));
     }
 
     @Test
@@ -2917,7 +2917,7 @@ public class ComputerControlSessionImplTest {
         clearInvocations(mTransaction);
 
         try (InBlockedState inBlockedState = new InBlockedState()) {
-            verify(mTransaction).setDropInputMode(any(), eq(DropInputMode.NONE));
+            verify(mTransaction).setDropInputMode(any(), eq(DropInputMode.OBSCURED));
         }
     }
 
