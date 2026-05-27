@@ -878,7 +878,7 @@ public class LatencyTracker {
             }
             int nextRandNum = ThreadLocalRandom.current().nextInt(
                     actionProperties.getSamplingInterval());
-            shouldSample = nextRandNum == 0;
+            shouldSample = Build.IS_DEBUGGABLE || nextRandNum == 0;
             traceThreshold = actionProperties.getTraceThreshold();
         }
 

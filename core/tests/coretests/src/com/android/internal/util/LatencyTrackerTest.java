@@ -242,6 +242,31 @@ public class LatencyTrackerTest {
     }
 
     @Test
+    public void testShouldSample_debuggable() throws Exception {
+        // If the build is debuggable, verify that sampling_interval is ignored and it always logs.
+        org.junit.Assume.assumeTrue(android.os.Build.IS_DEBUGGABLE);
+
+        int action = LatencyTracker.ACTION_SHOW_VOICE_INTERACTION;
+        Map<String, String> deviceConfigProperties = new HashMap<>();
+        deviceConfigProperties.put("action_show_voice_interaction_enable", "true");
+        deviceConfigProperties.put(
+                "action_show_voice_interaction_sample_interval",
+                "100"); // 1% sampling
+        deviceConfigProperties.put("action_show_voice_interaction_trace_threshold", "-1");
+        DeviceConfig.setProperties(
+                new DeviceConfig.Properties(NAMESPACE_LATENCY_TRACKER,
+                        deviceConfigProperties));
+        mLatencyTracker.waitForMatchingActionProperties(
+                new ActionProperties(action, true /* enabled */, 100 /* samplingInterval */,
+                        -1 /* traceThreshold */));
+
+        for (int i = 0; i < 100; i++) {
+            mLatencyTracker.logAction(action, 1234);
+        }
+        assertThat(mLatencyTracker.getEventsWrittenToFrameworkStats(action)).hasSize(100);
+    }
+
+    @Test
     public void testOnActionEndDoesNotLogWithoutOnActionStart()
             throws Exception {
         // using a single test action, but this applies to all actions
