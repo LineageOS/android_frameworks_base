@@ -56,6 +56,7 @@ import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
 import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot
+import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import com.android.wm.shell.transition.AnimationPlan
 import com.android.wm.shell.transition.DetachResult
@@ -66,6 +67,7 @@ import java.io.PrintWriter
 class SplitMode(
     private val appContext: Context,
     private val hierarchy: ContainerHierarchy,
+    private val hierarchyUpdateRequester: HierarchyUpdateRequester,
     private val modeRequester: HandheldModeRequester,
 ) : Mode {
     // Flag for enabling/disabling transitions.
@@ -103,7 +105,7 @@ class SplitMode(
                 .setDisplayId(displayId)
                 .setWindowingMode(WindowConfiguration.WINDOWING_MODE_FULLSCREEN)
                 .build()
-        splitRoot = hierarchy.update.createTask(params, this)
+        splitRoot = hierarchyUpdateRequester.createTask(params, this)
 
         rootsPerDisplay[displayId] = splitRoot
         nodeRoots[splitRoot] = mutableListOf()
@@ -134,9 +136,9 @@ class SplitMode(
                             }
                         }
                         if (finished) {
-                            hierarchy.update.wm("divider drag finish", TRANSIT_CHANGE, wct)
+                            hierarchyUpdateRequester.wm("divider drag finish", TRANSIT_CHANGE, wct)
                         } else {
-                            hierarchy.update.wm("divider drag", TRANSIT_NONE, wct)
+                            hierarchyUpdateRequester.wm("divider drag", TRANSIT_NONE, wct)
                         }
                     }
 
@@ -170,7 +172,7 @@ class SplitMode(
                     .setDisplayId(displayId)
                     .setWindowingMode(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW)
                     .build()
-            val nodeRoot = hierarchy.update.createTask(params)
+            val nodeRoot = hierarchyUpdateRequester.createTask(params)
             Log.d(TAG, "nodeRoot created: $nodeRoot ")
             nodeRoots?.add(nodeRoot)
             wct.reparent(nodeRoot.token, splitRoot.token, true)
@@ -180,7 +182,7 @@ class SplitMode(
         // Set second nodeRoot as launchAdjacentRoot
         wct.setAdjacentRoots(nodeRoots!![0].token, nodeRoots[1].token, nodeRoots[2].token)
         wct.setLaunchAdjacentFlagRoot(nodeRoots[1].token)
-        hierarchy.update.wm("add child container", TRANSIT_CHANGE, wct)
+        hierarchyUpdateRequester.wm("add child container", TRANSIT_CHANGE, wct)
 
         setupOverlay(updateContext, displayId, windowContext)
     }
@@ -344,7 +346,7 @@ class SplitMode(
             val tokens = nodeRootContainers.take(activeContainerCount).map { it.token }
             layoutChildren(bounds, tokens, wct, true)
         }
-        hierarchy.update.wm("divider dismiss", TRANSIT_CHANGE, wct)
+        hierarchyUpdateRequester.wm("divider dismiss", TRANSIT_CHANGE, wct)
     }
 
     private fun enterPipMode(displayId: Int) {
@@ -363,7 +365,7 @@ class SplitMode(
             val wct = modeRequester.requestEnterPipMode(request)
             wct?.let {
                 cleanupSplitContent(displayId, it, excludeContainer = taskToPip)
-                hierarchy.update.wm("Enter PIP", TRANSIT_CHANGE, it)
+                hierarchyUpdateRequester.wm("Enter PIP", TRANSIT_CHANGE, it)
             }
         } else {
             Log.w(TAG, "No task available for PIP")
@@ -388,7 +390,7 @@ class SplitMode(
         splitDividerController.updateDividers(containerCount, bounds.toRect(), isLeftRightSplit)
 
         layoutChildren(bounds, tokenList, wct)
-        hierarchy.update.wm("resize split node roots", TRANSIT_CHANGE, wct)
+        hierarchyUpdateRequester.wm("resize split node roots", TRANSIT_CHANGE, wct)
         launchExampleAppIntoContainer(tokenList)
     }
 
@@ -453,7 +455,7 @@ class SplitMode(
 
         // Layout again
         wct.reorder(root.token, false, true)
-        hierarchy.update.wm("remove child container", TRANSIT_TO_BACK, wct)
+        hierarchyUpdateRequester.wm("remove child container", TRANSIT_TO_BACK, wct)
         activeContainerCount = 0
     }
 
@@ -568,7 +570,11 @@ class SplitMode(
                         listOf(currentNodeRoot.token, addedNodeRoot.token),
                         wct,
                     )
-                    hierarchy.update.wm("resize split node roots launchAdj", TRANSIT_CHANGE, wct)
+                    hierarchyUpdateRequester.wm(
+                        "resize split node roots launchAdj",
+                        TRANSIT_CHANGE,
+                        wct,
+                    )
                 }
                 buttonLaunch = false
             }
@@ -613,7 +619,7 @@ class SplitMode(
     override fun onDisplayRemoved(updateContext: Mode.UpdateContext, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
         val root = rootsPerDisplay.remove(displayId)
-        hierarchy.update.removeTask(root!!)
+        hierarchyUpdateRequester.removeTask(root!!)
 
         val overlay = overlays.remove(root.token)
         if (overlay != null) {
@@ -720,7 +726,7 @@ class SplitMode(
 
                 val wct = WindowContainerTransaction()
                 requestEnterMode(Mode.EnterRequestContext(displayId, listOf(task)), wct)
-                hierarchy.update.wm(
+                hierarchyUpdateRequester.wm(
                     "Moving focused task $taskId into ${getId()}",
                     TRANSIT_CHANGE,
                     wct,

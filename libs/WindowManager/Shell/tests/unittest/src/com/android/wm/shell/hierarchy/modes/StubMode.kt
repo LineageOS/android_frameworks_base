@@ -31,16 +31,20 @@ open class StubMode(private val name: String = "") : Mode {
     val displaysAdded = mutableListOf<Container>()
     val displaysRemoved = mutableListOf<Container>()
     val defaultPresentationState = StubPresentationState(name)
+    var lastUpdateContext: Mode.UpdateContext? = null
+    var lastGlobalStateChanged: Boolean = false
 
     override fun getId(): String {
         return "TestMode_$name"
     }
 
     override fun onDisplayAdded(updateContext: Mode.UpdateContext, display: Container) {
+        lastUpdateContext = updateContext
         displaysAdded.add(display)
     }
 
     override fun onDisplayRemoved(updateContext: Mode.UpdateContext, display: Container) {
+        lastUpdateContext = updateContext
         displaysRemoved.add(display)
     }
 
@@ -51,6 +55,8 @@ open class StubMode(private val name: String = "") : Mode {
         globalStateChanged: Boolean,
         snapshot: HierarchySnapshot,
     ) {
+        lastUpdateContext = updateContext
+        lastGlobalStateChanged = globalStateChanged
         this.enteringContainers.addAll(enteringContainers)
         this.changedContainers.addAll(changedContainers)
         if (globalStateChanged) {
@@ -64,6 +70,7 @@ open class StubMode(private val name: String = "") : Mode {
         removedContainers: List<Container>,
         snapshot: HierarchySnapshot,
     ) {
+        lastUpdateContext = updateContext
         this.leavingContainers.addAll(leavingContainers)
         this.removedContainers.addAll(removedContainers)
     }
@@ -79,5 +86,19 @@ open class StubMode(private val name: String = "") : Mode {
 
     override fun getDefaultState(): PresentationState {
         return defaultPresentationState
+    }
+
+    fun clear() {
+        enteringContainers.clear()
+        leavingContainers.clear()
+        removedContainers.clear()
+        changedContainers.clear()
+        requestedDisplayChanges.clear()
+        globalStateSnapshot = null
+        displaysAdded.clear()
+        displaysRemoved.clear()
+        defaultPresentationState.clear()
+        lastUpdateContext = null
+        lastGlobalStateChanged = false
     }
 }

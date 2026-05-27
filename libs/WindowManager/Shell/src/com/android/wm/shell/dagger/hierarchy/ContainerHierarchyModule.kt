@@ -93,13 +93,17 @@ abstract class ContainerHierarchyModule {
             updater: HierarchyUpdater,
             shellTaskOrganizer: ShellTaskOrganizer,
         ): HierarchyUpdateRequester {
-            return HierarchyUpdateRequesterImpl(
-                displayController,
-                transitions,
-                hierarchy,
-                updater,
-                shellTaskOrganizer,
-            )
+            return if (Flags.enableShellModes()) {
+                HierarchyUpdateRequesterImpl(
+                    displayController,
+                    transitions,
+                    hierarchy,
+                    updater,
+                    shellTaskOrganizer,
+                )
+            } else {
+                object : HierarchyUpdateRequester {}
+            }
         }
 
         @WMSingleton
@@ -112,7 +116,6 @@ abstract class ContainerHierarchyModule {
             displayInsetsController: DisplayInsetsController,
             deviceStateManager: DeviceStateManager,
             hierarchy: ContainerHierarchy,
-            formFactorCapabilities: FormFactorCapabilities,
             shellInit: ShellInit,
             @ShellMainThread mainExecutor: ShellExecutor,
             @ShellMainThread mainHandler: Handler,
@@ -125,7 +128,6 @@ abstract class ContainerHierarchyModule {
                 displayInsetsController,
                 deviceStateManager,
                 hierarchy,
-                formFactorCapabilities,
                 shellInit,
                 mainExecutor,
                 mainHandler,
@@ -160,6 +162,7 @@ abstract class ContainerHierarchyModule {
             shellCommandHandler: ShellCommandHandler,
             displayController: DisplayController,
             hierarchy: ContainerHierarchy,
+            hierarchyUpdateRequester: HierarchyUpdateRequester,
         ): Optional<ContainerHierarchyController> {
             if (!Flags.enableShellModes()) {
                 return Optional.empty()
@@ -170,6 +173,7 @@ abstract class ContainerHierarchyModule {
                     shellCommandHandler,
                     displayController,
                     hierarchy,
+                    hierarchyUpdateRequester,
                 )
             )
         }

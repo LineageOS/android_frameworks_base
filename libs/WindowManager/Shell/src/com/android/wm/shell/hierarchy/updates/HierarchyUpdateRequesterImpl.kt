@@ -18,7 +18,6 @@ package com.android.wm.shell.hierarchy.updates
 import android.util.Log
 import android.window.TaskCreationParams
 import android.window.WindowContainerTransaction
-import com.android.wm.shell.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.hierarchy.ContainerHierarchy
@@ -28,8 +27,8 @@ import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MODES
 import com.android.wm.shell.transition.Transitions
 
 /**
- * Helper class to request changes to the container hierarchy.
- * Allows overriding the wm/sf update appliers for easier testing.
+ * Helper class to request changes to the container hierarchy. Allows overriding the wm/sf update
+ * appliers for easier testing.
  */
 class HierarchyUpdateRequesterImpl(
     private val displayController: DisplayController,
@@ -38,14 +37,6 @@ class HierarchyUpdateRequesterImpl(
     private val updater: HierarchyUpdater,
     private val shellTaskOrganizer: ShellTaskOrganizer,
 ) : HierarchyUpdateRequester {
-
-    init {
-        if (Flags.enableShellModes()) {
-            // Bind the update requester on the hierarchy (this is to get around some dependency
-            // issues with modes and the requester)
-            hierarchy.update = this
-        }
-    }
 
     /** @see HierarchyUpdateRequester.createTask */
     override fun createTask(params: TaskCreationParams, mode: Mode?): Container {
@@ -69,21 +60,14 @@ class HierarchyUpdateRequesterImpl(
     }
 
     /** @see HierarchyUpdateRequester.wm */
-    override fun wm(
-        reason: String,
-        transitType: Int,
-        wct: WindowContainerTransaction,
-    ) {
+    override fun wm(reason: String, transitType: Int, wct: WindowContainerTransaction) {
         // TODO(b/514425978): validate the given request -- look at the tokens and determine if the
         //  operations on that token are valid or not
         transitions.startTransition(transitType, wct, null)
     }
 
     /** @see HierarchyUpdateRequester.updateDisplay */
-    override fun updateDisplay(
-        displayId: Int,
-        outWct: WindowContainerTransaction
-    ) {
+    override fun updateDisplay(displayId: Int, outWct: WindowContainerTransaction) {
         val display = hierarchy.getDisplay(displayId)
         if (display == null) {
             Log.w(WM_SHELL_MODES.tag, "Update requested for unknown display: $displayId")

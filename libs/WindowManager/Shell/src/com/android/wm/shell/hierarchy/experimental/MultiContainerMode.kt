@@ -37,6 +37,7 @@ import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
+import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import java.io.PrintWriter
 
@@ -49,6 +50,7 @@ import java.io.PrintWriter
 class MultiContainerMode(
     private val appContext: Context,
     private val hierarchy: ContainerHierarchy,
+    private val hierarchyUpdateRequester: HierarchyUpdateRequester,
     private val modeRequester: HandheldModeRequester,
 ) : Mode {
     private val rootsPerDisplay = mutableMapOf<Int, Container>()
@@ -65,7 +67,7 @@ class MultiContainerMode(
                 .setDisplayId(displayId)
                 .setWindowingMode(WindowConfiguration.WINDOWING_MODE_FULLSCREEN)
                 .build()
-        val root = hierarchy.update.createTask(params, this)
+        val root = hierarchyUpdateRequester.createTask(params, this)
 
         rootsPerDisplay[displayId] = root
         rootChildren[root] = mutableListOf()
@@ -119,7 +121,7 @@ class MultiContainerMode(
                 .setDisplayId(displayId)
                 .setWindowingMode(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW)
                 .build()
-        val childRoot = hierarchy.update.createTask(params)
+        val childRoot = hierarchyUpdateRequester.createTask(params)
         val childRoots = rootChildren.getValue(root)
         childRoots.add(childRoot)
 
@@ -127,7 +129,7 @@ class MultiContainerMode(
         val wct = WindowContainerTransaction()
         wct.reparent(childRoot.token, root.token, true)
         layoutChildren(root.props.bounds, childRoots, wct)
-        hierarchy.update.wm("add child container", TRANSIT_CHANGE, wct)
+        hierarchyUpdateRequester.wm("add child container", TRANSIT_CHANGE, wct)
         return childRoot.token
     }
 
@@ -164,7 +166,7 @@ class MultiContainerMode(
 
         // Remove the last child root
         val lastChildRoot = childRoots.removeLast()
-        hierarchy.update.removeTask(lastChildRoot)
+        hierarchyUpdateRequester.removeTask(lastChildRoot)
 
         // Layout the children again
         val wct = WindowContainerTransaction()
@@ -173,14 +175,14 @@ class MultiContainerMode(
         } else {
             layoutChildren(root.props.bounds, childRoots, wct)
         }
-        hierarchy.update.wm("remove child container", TRANSIT_CHANGE, wct)
+        hierarchyUpdateRequester.wm("remove child container", TRANSIT_CHANGE, wct)
     }
 
     /** @see Mode.onDisplayRemoved */
     override fun onDisplayRemoved(updateContext: Mode.UpdateContext, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
         val root = rootsPerDisplay.remove(displayId)
-        hierarchy.update.removeTask(root!!)
+        hierarchyUpdateRequester.removeTask(root!!)
 
         val overlay = overlays.remove(root.token)
         if (overlay != null) {
@@ -247,7 +249,7 @@ class MultiContainerMode(
 
                 val wct = WindowContainerTransaction()
                 requestEnterMode(Mode.EnterRequestContext(displayId, listOf(task)), wct)
-                hierarchy.update.wm(
+                hierarchyUpdateRequester.wm(
                     "Moving focused task $taskId into ${getId()}",
                     TRANSIT_CHANGE,
                     wct,
