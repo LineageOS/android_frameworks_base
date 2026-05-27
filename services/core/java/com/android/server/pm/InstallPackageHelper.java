@@ -285,7 +285,9 @@ final class InstallPackageHelper {
      */
     @GuardedBy("mPm.mLock")
     private AndroidPackage commitReconciledScanResultLocked(
-            @NonNull ReconciledPackage reconciledPkg, int[] allUsers) {
+            @NonNull ReconciledPackage reconciledPkg, int[] allUsers,
+            @NonNull List<SharedLibrariesImpl.SharedLibFailedPackageToDelete>
+                    sharedLibFailedPackagesToDelete) {
         final InstallRequest request = reconciledPkg.mInstallRequest;
         // TODO(b/135203078): Move this even further away
         ParsedPackage parsedPackage = request.getParsedPackage();
@@ -499,7 +501,8 @@ final class InstallPackageHelper {
 
         final int userId = request.getUserId();
         // Modify state for the given package setting
-        commitPackageSettings(pkg, pkgSetting, oldPkgSetting, reconciledPkg);
+        commitPackageSettings(pkg, pkgSetting, oldPkgSetting, reconciledPkg,
+                sharedLibFailedPackagesToDelete);
         if (pkgSetting.getInstantApp(userId)) {
             mPm.mInstantAppRegistry.addInstantApp(userId, pkgSetting.getAppId());
         }
@@ -539,7 +542,9 @@ final class InstallPackageHelper {
      */
     private void commitPackageSettings(@NonNull AndroidPackage pkg,
             @NonNull PackageSetting pkgSetting, @Nullable PackageSetting oldPkgSetting,
-            ReconciledPackage reconciledPkg) {
+            ReconciledPackage reconciledPkg,
+            @NonNull List<SharedLibrariesImpl.SharedLibFailedPackageToDelete>
+                    sharedLibFailedPackagesToDelete) {
         final String pkgName = pkg.getPackageName();
         final InstallRequest request = reconciledPkg.mInstallRequest;
         final AndroidPackage oldPkg = request.getScanRequestOldPackage();
@@ -588,7 +593,8 @@ final class InstallPackageHelper {
         ArrayList<AndroidPackage> clientLibPkgs =
                 mSharedLibraries.commitSharedLibraryChanges(pkg, pkgSetting,
                         reconciledPkg.mAllowedSharedLibraryInfos,
-                        reconciledPkg.getCombinedAvailablePackages(), scanFlags);
+                        reconciledPkg.getCombinedAvailablePackages(), scanFlags,
+                        sharedLibFailedPackagesToDelete);
 
         request.setLibraryConsumers(clientLibPkgs);
 
@@ -1504,17 +1510,31 @@ final class InstallPackageHelper {
                         reconciledPkg.mInstallRequest.onStopAndKillFinished();
                     }
                     final int[] allUsers = mPm.mUserManager.getUserIds();
+                    final List<SharedLibrariesImpl.SharedLibFailedPackageToDelete>
+                            sharedLibFailedPackagesToDelete = new ArrayList<>();
                     try (PackageManagerTracedLock installLock = mPm.mInstallLock.acquireLock()) {
                         deleteReplacedPackagesLIF(reconciledPackages, allUsers);
 
                         synchronized (mPm.mLock) {
                             try {
                                 Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "commitPackages");
-                                commitPackagesLocked(reconciledPackages, allUsers);
+                                commitPackagesLocked(reconciledPackages, allUsers,
+                                        sharedLibFailedPackagesToDelete);
                             } finally {
                                 Trace.traceEnd(TRACE_TAG_PACKAGE_MANAGER);
                             }
                         }
+
+                        // Deletions must be executed outside of the synchronized mLock block
+                        // to prevent lock inversion deadlocks (holding mLock while
+                        // acquiring mInstallLock).
+                        for (SharedLibrariesImpl.SharedLibFailedPackageToDelete p :
+                                sharedLibFailedPackagesToDelete) {
+                            mDeletePackageHelper.deletePackageLIF(p.packageName, null, true,
+                                    allUsers, p.flags, new PackageRemovedInfo(),
+                                    true, Process.SYSTEM_UID);
+                        }
+
                         executePostCommitStepsLIF(reconciledPackages);
                     }
                 }, mPm.mHandler::post)
@@ -1530,6 +1550,8 @@ final class InstallPackageHelper {
 
     private boolean commitInstallPackages(List<ReconciledPackage> reconciledPackages) {
         final int[] allUsers = mPm.mUserManager.getUserIds();
+        final List<SharedLibrariesImpl.SharedLibFailedPackageToDelete>
+                sharedLibFailedPackagesToDelete = new ArrayList<>();
         try (PackageManagerTracedLock installLock = mPm.mInstallLock.acquireLock()) {
             // Postpone freezer until after reconcile
             for (ReconciledPackage reconciledPkg : reconciledPackages) {
@@ -1547,11 +1569,22 @@ final class InstallPackageHelper {
             synchronized (mPm.mLock) {
                 try {
                     Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "commitPackages");
-                    commitPackagesLocked(reconciledPackages, allUsers);
+                    commitPackagesLocked(reconciledPackages, allUsers,
+                            sharedLibFailedPackagesToDelete);
                 } finally {
                     Trace.traceEnd(TRACE_TAG_PACKAGE_MANAGER);
                 }
             }
+
+            // Deletions must be executed outside of the synchronized mLock block
+            // to prevent lock inversion deadlocks (holding mLock while acquiring mInstallLock).
+            for (SharedLibrariesImpl.SharedLibFailedPackageToDelete p :
+                    sharedLibFailedPackagesToDelete) {
+                mDeletePackageHelper.deletePackageLIF(p.packageName, null, true,
+                        allUsers, p.flags, new PackageRemovedInfo(),
+                        true, Process.SYSTEM_UID);
+            }
+
             executePostCommitStepsLIF(reconciledPackages);
         }
         return true;
@@ -2647,7 +2680,9 @@ final class InstallPackageHelper {
 
     @GuardedBy("mPm.mLock")
     private void commitPackagesLocked(List<ReconciledPackage> reconciledPackages,
-            @NonNull int[] allUsers) {
+            @NonNull int[] allUsers,
+            @NonNull List<SharedLibrariesImpl.SharedLibFailedPackageToDelete>
+                    sharedLibFailedPackagesToDelete) {
         // TODO: remove any expected failures from this method; this should only be able to fail due
         //       to unavoidable errors (I/O, etc.)
         for (ReconciledPackage reconciledPkg : reconciledPackages) {
@@ -2674,7 +2709,8 @@ final class InstallPackageHelper {
                                 allUsers, mPm.mSettings.getPackagesLocked());
             }
 
-            AndroidPackage pkg = commitReconciledScanResultLocked(reconciledPkg, allUsers);
+            AndroidPackage pkg = commitReconciledScanResultLocked(reconciledPkg, allUsers,
+                    sharedLibFailedPackagesToDelete);
             updateSettingsLI(pkg, allUsers, installRequest);
 
             final PackageSetting ps = mPm.mSettings.getPackageLPr(packageName);
@@ -4361,7 +4397,7 @@ final class InstallPackageHelper {
                     }
                 }
                 commitReconciledScanResultLocked(reconcileResult.get(0),
-                        mPm.mUserManager.getUserIds());
+                        mPm.mUserManager.getUserIds(), new ArrayList<>());
             } catch (PackageManagerException e) {
                 if (appIdCreated) {
                     cleanUpAppIdCreations(installRequest);

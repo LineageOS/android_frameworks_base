@@ -2224,7 +2224,9 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         }
 
         Computer computer = mLiveComputer;
-        // CHECKSTYLE:OFF IndentationCheck
+        final int[] userIds = mUserManager.getUserIds();
+        final List<SharedLibrariesImpl.SharedLibFailedPackageToDelete>
+                sharedLibFailedPackagesToDelete = new ArrayList<>();
         try (PackageManagerTracedLock installLock = mInstallLock.acquireLock()) {
         // writer
         synchronized (mLock) {
@@ -2362,7 +2364,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             mShouldStopSystemPackagesByDefault = mContext.getResources()
                     .getBoolean(R.bool.config_stopSystemPackagesByDefault);
 
-            final int[] userIds = mUserManager.getUserIds();
             PackageParser2 packageParser = mInjector.getScanningCachingPackageParser();
             mOverlayConfig = mInitAppsHelper.initSystemApps(packageParser, packageSettings, userIds,
                     startTime);
@@ -2409,8 +2410,9 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
             // Now that we know all of the shared libraries, update all clients to have
             // the correct library paths.
-            mSharedLibraries.updateAllSharedLibrariesLPw(
-                    null, null, Collections.unmodifiableMap(mPackages));
+                mSharedLibraries.updateAllSharedLibrariesLPw(null, null,
+                        Collections.unmodifiableMap(mPackages),
+                        sharedLibFailedPackagesToDelete);
 
             for (SharedUserSetting setting : mSettings.getAllSharedUsersLPw()) {
                 // NOTE: We ignore potential failures here during a system scan (like
@@ -2644,6 +2646,15 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             mLiveComputer = createLiveComputer();
 
         } // synchronized (mLock)
+
+        // Deletions must be executed outside of the synchronized mLock block
+        // to prevent lock inversion deadlocks (holding mLock while acquiring mInstallLock).
+            for (SharedLibrariesImpl.SharedLibFailedPackageToDelete p :
+                    sharedLibFailedPackagesToDelete) {
+                mDeletePackageHelper.deletePackageLIF(p.packageName, null, true,
+                        userIds, p.flags, new PackageRemovedInfo(),
+                        true, Process.SYSTEM_UID);
+            }
         } // synchronized (mInstallLock)
         // CHECKSTYLE:ON IndentationCheck
 

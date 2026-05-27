@@ -634,7 +634,8 @@ public final class SharedLibrariesImpl implements SharedLibrariesRead, Watchable
 
     ArrayList<AndroidPackage> commitSharedLibraryChanges(@NonNull AndroidPackage pkg,
             @NonNull PackageSetting pkgSetting, List<SharedLibraryInfo> allowedSharedLibraryInfos,
-            @NonNull Map<String, AndroidPackage> combinedSigningDetails, int scanFlags) {
+            @NonNull Map<String, AndroidPackage> combinedSigningDetails, int scanFlags,
+            @NonNull List<SharedLibFailedPackageToDelete> outPackagesToDelete) {
         if (ArrayUtils.isEmpty(allowedSharedLibraryInfos)) {
             return null;
         }
@@ -651,7 +652,8 @@ public final class SharedLibrariesImpl implements SharedLibrariesRead, Watchable
             // Update all applications that use this library. Skip when booting
             // since this will be done after all packages are scaned.
             if ((scanFlags & SCAN_BOOTING) == 0) {
-                return updateAllSharedLibrariesLPw(pkg, pkgSetting, combinedSigningDetails);
+                return updateAllSharedLibrariesLPw(pkg, pkgSetting, combinedSigningDetails,
+                        outPackagesToDelete);
             }
         }
         return null;
@@ -669,7 +671,8 @@ public final class SharedLibrariesImpl implements SharedLibrariesRead, Watchable
     @GuardedBy("mPm.mLock")
     @Nullable ArrayList<AndroidPackage> updateAllSharedLibrariesLPw(
             @Nullable AndroidPackage updatedPkg, @Nullable PackageSetting updatedPkgSetting,
-            @NonNull Map<String, AndroidPackage> availablePackages) {
+            @NonNull Map<String, AndroidPackage> availablePackages,
+            @NonNull List<SharedLibFailedPackageToDelete> outPackagesToDelete) {
         ArrayList<AndroidPackage> resultList = null;
         // Set of all descendants of a library; used to eliminate cycles
         ArraySet<String> descendants = null;
@@ -724,11 +727,8 @@ public final class SharedLibrariesImpl implements SharedLibrariesRead, Watchable
                     if (!pkgSetting.isSystem() || pkgSetting.isUpdatedSystemApp()) {
                         final int flags = pkgSetting.isUpdatedSystemApp()
                                 ? PackageManager.DELETE_KEEP_DATA : 0;
-                        try (var installLock = mPm.mInstallLock.acquireLock()) {
-                            mDeletePackageHelper.deletePackageLIF(pkg.getPackageName(), null, true,
-                                    mPm.mUserManager.getUserIds(), flags, new PackageRemovedInfo(),
-                                    true, Process.SYSTEM_UID);
-                        }
+                        outPackagesToDelete.add(new SharedLibFailedPackageToDelete(
+                                pkg.getPackageName(), flags));
                     }
                     Slog.e(TAG, "updateAllSharedLibrariesLPw failed: " + e.getMessage());
                 }
@@ -1218,6 +1218,16 @@ public final class SharedLibrariesImpl implements SharedLibrariesRead, Watchable
                 }
                 proto.end(sharedLibraryToken);
             }
+        }
+    }
+
+    public static final class SharedLibFailedPackageToDelete {
+        public final String packageName;
+        public final int flags;
+
+        public SharedLibFailedPackageToDelete(String packageName, int flags) {
+            this.packageName = packageName;
+            this.flags = flags;
         }
     }
 }
