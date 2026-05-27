@@ -27,7 +27,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -206,8 +205,7 @@ private fun IconButton(
                 .semantics { role = Role.Button }
                 .aspectRatio(1.0F)
                 .wrapContentSize()
-                .clip(CircleShape)
-                .indication(interactionSource, ripple(focusRingShape = CircleShape)),
+                .clip(CircleShape),
         useModifierBasedImplementation = true,
         interactionSource = interactionSource,
     ) {
@@ -220,7 +218,14 @@ private fun IconButton(
         Box(
             modifier =
                 Modifier.size(IconButtonDimensions.ColoredBackgroundSize)
-                    .background(color = protectionColor, shape = CircleShape),
+                    .background(color = protectionColor, shape = CircleShape)
+                    .indication(
+                        interactionSource,
+                        ripple(
+                            focusRingShape = CircleShape,
+                            radius = IconButtonDimensions.ColoredBackgroundSize / 2,
+                        ),
+                    ),
             contentAlignment = Alignment.Center,
         ) {
             ToolbarIcon(
