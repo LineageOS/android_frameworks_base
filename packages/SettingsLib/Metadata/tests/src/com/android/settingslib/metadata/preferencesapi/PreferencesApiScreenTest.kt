@@ -288,7 +288,7 @@ class PreferencesApiScreenTest {
         val preference = preferenceScreen.preferences[0] as ApiPreference<Int, Int>
         assertThat(preference.key).isEqualTo("ApiPreference")
         runBlocking {
-            assertThat(preference.preconditions.first().check(apiOperationContext) is EnterpriseRestriction).isTrue()
+            assertThat(preference.preconditions.first().evaluate(apiOperationContext) is EnterpriseRestriction).isTrue()
         }
     }
 
@@ -466,14 +466,14 @@ class PreferencesApiScreenTest {
                     }
                     CUSTOM -> {
                         assertThat(
-                                (preference.get.preconditions.first().check(apiOperationContext) as Custom)
+                                (preference.get.preconditions.first().evaluate(apiOperationContext) as Custom)
                                     .getReason(context)
                             )
                             .isEqualTo(context.getString(R.string.preconditions_custom_message))
                     }
                     ENTERPRISE_RESTRICTION -> {
                         assertThat(
-                                (preference.get.preconditions.first().check(apiOperationContext)
+                                (preference.get.preconditions.first().evaluate(apiOperationContext)
                                         as EnterpriseRestriction)
                                     .getReason(context)
                             )
@@ -485,7 +485,7 @@ class PreferencesApiScreenTest {
                     }
                     HARDWARE_UNSUPPORTED -> {
                         assertThat(
-                                (preference.get.preconditions.first().check(apiOperationContext)
+                                (preference.get.preconditions.first().evaluate(apiOperationContext)
                                         as HardwareUnsupported)
                                     .getReason(context)
                             )
@@ -497,7 +497,7 @@ class PreferencesApiScreenTest {
                     }
                     INVALID_PREFERENCE -> {
                         assertThat(
-                                (preference.get.preconditions.first().check(apiOperationContext)
+                                (preference.get.preconditions.first().evaluate(apiOperationContext)
                                         as InvalidPreference)
                                     .getReason(context)
                             )
@@ -583,14 +583,14 @@ class PreferencesApiScreenTest {
                     }
                     CUSTOM -> {
                         assertThat(
-                                (preference.get.preconditions.first().check(apiOperationContext) as Custom)
+                                (preference.get.preconditions.first().evaluate(apiOperationContext) as Custom)
                                     .getReason(context)
                             )
                             .isEqualTo(customPreconditionsMessage)
                     }
                     ENTERPRISE_RESTRICTION -> {
                         assertThat(
-                                (preference.get.preconditions.first().check(apiOperationContext)
+                                (preference.get.preconditions.first().evaluate(apiOperationContext)
                                         as EnterpriseRestriction)
                                     .getReason(context)
                             )
@@ -598,7 +598,7 @@ class PreferencesApiScreenTest {
                     }
                     HARDWARE_UNSUPPORTED -> {
                         assertThat(
-                                (preference.get.preconditions.first().check(apiOperationContext)
+                                (preference.get.preconditions.first().evaluate(apiOperationContext)
                                         as HardwareUnsupported)
                                     .getReason(context)
                             )
@@ -606,7 +606,7 @@ class PreferencesApiScreenTest {
                     }
                     INVALID_PREFERENCE -> {
                         assertThat(
-                                (preference.get.preconditions.first().check(apiOperationContext)
+                                (preference.get.preconditions.first().evaluate(apiOperationContext)
                                         as InvalidPreference)
                                     .getReason(context)
                             )

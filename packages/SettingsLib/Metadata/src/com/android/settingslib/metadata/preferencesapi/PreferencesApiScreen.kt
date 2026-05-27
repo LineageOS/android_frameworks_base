@@ -46,6 +46,7 @@ import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarg
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.ApiPreconditions
 import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
+import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
 import com.android.settingslib.metadata.preferencesapi.types.ApiType
 import com.android.settingslib.metadata.preferencesapi.types.FiniteOptionsType
 import kotlin.reflect.KClass
@@ -264,7 +265,7 @@ private constructor(
             )
 
         for (precondition in screenPreconditions) {
-            val it = precondition.check(opContext)
+            val it = precondition.evaluate(opContext)
             if (it is Disallowed) {
                 Log.d(TAG, "Screen precondition failed: ${it.getReason(context)}")
             }
@@ -298,7 +299,7 @@ private constructor(
     var flag: FlagConfig? = null
     var parametersSchema: KeyParametersSchema? = null
     var screenPermissions: Permissions? = null
-    val screenPreconditions = mutableListOf<PreconditionConfig>()
+    val screenPreconditions = mutableListOf<Precondition>()
     var screenTags: List<String>? = null
     var screenSensitivityLevel: @SensitivityLevel Int? = null
 
@@ -674,6 +675,13 @@ private constructor(
     }
 
     /**
+     * Adds a reusable [Precondition].
+     */
+    protected fun precondition(precondition: Precondition) {
+        setPreconditions(precondition)
+    }
+
+    /**
      * @deprecated Use [precondition] instead.
      */
     @Deprecated(
@@ -701,7 +709,7 @@ private constructor(
         precondition(description, lambda)
     }
 
-    private fun setPreconditions(config: PreconditionConfig) {
+    private fun setPreconditions(config: Precondition) {
         if (preferences.isNotEmpty()) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("preconditions"))
         }
