@@ -208,6 +208,7 @@ class StatusOverlayHoverListenerTest : SysuiTestCase() {
         ViewUtils.attachView(view)
         // attaching is async so processAllMessages is required for view.repeatWhenAttached to run
         looper.processAllMessages()
+        view.layout(0, 0, 200, 100)
     }
 
     private val overlayDrawable: Drawable
@@ -221,6 +222,7 @@ class StatusOverlayHoverListenerTest : SysuiTestCase() {
 
     private fun setIconsTint(@ColorInt color: Int) {
         darkDispatcher.setIconsTint(color)
+        looper.processAllMessages()
     }
 
     private fun TestableStatusContainer.hoverStarted() {
