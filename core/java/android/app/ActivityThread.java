@@ -4178,6 +4178,9 @@ public final class ActivityThread extends ClientTransactionHandler
     @NeverCompile
     public static void dumpBitmapsProto(ProtoOutputStream proto, int pid,
                 String processName, String dumpFormat) {
+        // Force GC to clear weakly-held Bitmaps.
+        // This ensures the dump accurately reflects only strongly reachable Bitmaps.
+        forceGc();
         try {
             proto.write(BitmapDumpProto.AppBitmapInfo.PID, pid);
             proto.write(BitmapDumpProto.AppBitmapInfo.PROCESS_NAME, processName);
@@ -7698,11 +7701,19 @@ public final class ActivityThread extends ClientTransactionHandler
         }
     }
 
+    /**
+     * Forces a garbage collection.
+     * This must only be called from debug/dump commands.
+     */
+    private static void forceGc() {
+        System.gc();
+        System.runFinalization();
+        System.gc();
+    }
+
     static void handleDumpHeap(DumpHeapData dhd) {
         if (dhd.runGc) {
-            System.gc();
-            System.runFinalization();
-            System.gc();
+            forceGc();
         }
         try (ParcelFileDescriptor fd = dhd.fd) {
             if (dhd.managed) {
