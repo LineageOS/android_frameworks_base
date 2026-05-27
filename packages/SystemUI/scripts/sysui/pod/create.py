@@ -33,7 +33,22 @@ if "ANDROID_BUILD_TOP" in os.environ:
                       "frameworks/base/packages/SystemUI/scripts/sysui/templates")
 
 DEFAULT_MODULES = ["api", "main"]
-
+MODULE_CHOICES = [
+    "api",
+    "api-manifest",
+    "api-res",
+    "dagger",
+    "main",
+    "manifest",
+    "preview",
+    "preview-manifest",
+    "preview-res",
+    "res",
+    "test",
+    "test-fixtures",
+    "test-manifest",
+    "test-res",
+]
 
 def initialize_cmd(subparsers):
     create_parser = subparsers.add_parser(
@@ -54,36 +69,21 @@ the pod in SystemUIGoogle. Other packages are not supported.
 """
     )
 
+    def comma_separated(arg):
+        return arg.split(",")
+
     create_parser.add_argument(
         "-m", "--modules",
-        choices=[
-            "api",
-            "api-manifest",
-            "api-res",
-            "dagger",
-            "main",
-            "manifest",
-            "preview",
-            "preview-manifest",
-            "preview-res",
-            "res",
-            "test",
-            "test-fixtures",
-            "test-manifest",
-            "test-res",
-        ],
-        action="extend",
-        type=str,
-        nargs="*",
-        help="""What modules or directories to create for the pod. Defaults to 'api' and 'main'."""
+        type=comma_separated,
+        help="Comma separated list of modules to create for the pod. Defaults to 'api,main'.\n"
+             "Options: " + ",".join(MODULE_CHOICES)
     )
 
     create_parser.add_argument(
         "-o", "--owners",
-        action="extend",
-        type=str,
-        nargs="*",
-        help="""Emails to add to the OWNERS file. Defaults to `git config get user.email`."""
+        type=comma_separated,
+        help="Comma separated list of emails to add to the OWNERS file. Defaults to "
+             "`git config get user.email`."
     )
 
     create_parser.add_argument(
@@ -113,6 +113,14 @@ def create(args):
 
     modules = args.modules or DEFAULT_MODULES
 
+    for m in modules:
+        if m not in MODULE_CHOICES:
+            print(
+                f"Invalid module typ {m}. Must be one of {','.join(MODULE_CHOICES)}",
+                file=sys.stderr
+            )
+            sys.exit(-1)
+
     base_package = next((p for p in POD_DIRECTORIES.keys() if name.startswith(p)))
     sub_package = name[len(base_package):]
 
@@ -130,46 +138,59 @@ def _create(pod_info, modules):
     create_base(pod_info)
     android_bp = parser.parse(pod_info.bp_path)
 
+    api_processed = False
+    main_processed = False
+    preview_processed = False
+    test_processed = False
+
     for m in modules:
         if _has_module(pod_info.name, m, android_bp):
             continue
         match m:
-            case "api":
-                create_api(pod_info, android_bp)
-            case "api-manifest":
-                create_api_manifest(pod_info, android_bp)
-            case "api-res":
-                create_api_res(pod_info, android_bp)
+            case "api" | "api-manifest" | "api-res":
+                if not api_processed:
+                    create_api(
+                        pod_info,
+                        android_bp,
+                        with_manifest="api-manifest" in modules,
+                        with_res="api-res" in modules
+                    )
+                    api_processed = True
             case "dagger":
                 create_dagger(pod_info, android_bp)
-            case "main":
-                create_main(pod_info, android_bp)
-            case "manifest":
-                create_manifest(pod_info, android_bp)
-            case "preview":
-                create_preview(pod_info, android_bp)
-            case "preview-manifest":
-                create_preview_manifest(pod_info, android_bp)
-            case "preview-res":
-                create_preview_res(pod_info, android_bp)
-            case "res":
-                create_res(pod_info, android_bp)
-            case "test":
-                create_test(pod_info, android_bp)
+            case "main" | "manifest" | "res":
+                if not main_processed:
+                    create_main(
+                        pod_info,
+                        android_bp,
+                        with_manifest="manifest" in modules,
+                        with_res="res" in modules
+                    )
+                    main_processed = True
+            case "preview" | "preview-manifest" | "preview-res":
+                if not preview_processed:
+                    create_preview(
+                        pod_info,
+                        android_bp,
+                        with_manifest="preview-manifest" in modules,
+                        with_res="preview-res" in modules
+                    )
+                    preview_processed = True
+            case "test" | "test-manifest" | "test-res":
+                if not test_processed:
+                    create_test(
+                        pod_info,
+                        android_bp,
+                        with_manifest="test-manifest" in modules,
+                        with_res="test-res" in modules
+                    )
+                    test_processed = True
             case "test-fixtures":
                 create_test_fixtures(pod_info, android_bp)
-            case "test-manifest":
-                create_test_manifest(pod_info, android_bp)
-            case "test-res":
-                create_test_res(pod_info, android_bp)
             case _:
                 print(f"Module type not yet implemented: {m}")
-        android_bp.append(parser.BlankLine())
-
-    # TODO: sort the android_bp
 
     # Run lint on the raw AST before it is written to disk, with fixes turned on.
-
     lint_collector = LintCollector()
     lint._lint_ast(android_bp, pod_info.bp_path, lint_collector)
     if lint_collector.fixes_available():
@@ -240,211 +261,196 @@ def create_base(pod_info):
         sys.exit(-1)
     return p
 
-def create_api(pod_info, android_bp):
+def _update_module_common(
+        module, directory, pod_type, package_name, with_manifest, with_res, additional_props=None):
+    module_type = "java_library"
+    props = {
+        "defaults": [_module_defaults(pod_type)],
+    }
+    props.update(additional_props or {})
+
+    _create_src_dir(directory, pod_type)
+
+    manifest_name = f"{pod_type.capitalize()}AndroidManifest.xml"
+    if pod_type == "main":
+        manifest_name = f"AndroidManifest.xml"
+
+    res_dir = f"{pod_type}Res"
+    if pod_type == "main":
+        res_dir = "res"
+
+    manifest_path = directory / manifest_name
+    # If the manifest already exists, keep it.
+    with_manifest = with_manifest or manifest_path.is_file()
+    # If the res already exists, keep it.
+    with_res = with_res or _src_dir(directory, res_dir).is_dir()
+
+    is_android = with_manifest or with_res
+
+    if is_android:
+        module_type = "android_library"
+        if with_manifest:
+            if not manifest_path.is_file():
+                _write_manifest(package_name, manifest_path)
+            props["manifest"] = manifest_name
+        if with_res:
+            _create_src_dir(directory, res_dir)
+            props["resource_dirs"] = _keep_sorted(f"src/{res_dir}")
+            if not with_manifest:
+                props["package_name"] = package_name
+
+    if module is None:
+        module = composer.composeModule(
+            module_type,
+            _module_name(package_name, pod_type),
+            props
+        )
+    else:
+        module.module_type = module_type
+        module = composer.addProperties(module, props, update=True)
+    return module
+
+def create_api(pod_info, android_bp, with_manifest=False, with_res=False):
     name = pod_info.name
     directory = pod_info.path
-    _create_src_dir(directory, "api")
-    api_module = _get_module(pod_info.name, "api", android_bp)
+    api_module = _get_module(name, "api", android_bp)
 
-    if api_module is not None:
-        return api_module
+    is_new = api_module is None
+    api_module = _update_module_common(
+        api_module,
+        directory,
+        "api",
+        name,
+        with_manifest,
+        with_res,
+        additional_props={"libs": _keep_sorted()})
 
-    api_module = composer.composeModule(
-        "java_library",
-        _module_name(name, "api"),
-        collections.OrderedDict([
-            ("defaults", _keep_sorted(_module_defaults("api"))),
-            ("libs", [])
-        ])
-    )
-
-    android_bp.append(api_module)
+    if is_new:
+        android_bp.append(api_module)
+        android_bp.append(parser.BlankLine())
+    else:
+        composer.upsert_module(api_module, android_bp)
 
     # The impl needs to be updated to include the new api.
     main_module = _get_module(name, "main", android_bp)
     if main_module is not None:
         static_libs = main_module.get("static_libs", parser.List([]))
-        static_libs.value.append(parser.String(_module_name(name, "api")))
-        static_libs = parser.List(static_libs.value)
+        if parser.String(_module_name(name, "api")) not in static_libs.value:
+            static_libs.value.append(parser.String(_module_name(name, "api")))
+            static_libs = parser.List(static_libs.value)
 
-        main_module = composer.addProperties(main_module, {"static_libs": static_libs}, update=True)
-        composer.upsert_module(main_module, android_bp)
-
-    return api_module
-
-def create_api_manifest(pod_info, android_bp):
-    name = pod_info.name
-    directory = pod_info.path
-    if not (manifest_path := directory / "ApiAndroidManifest.xml").is_file():
-        _write_manifest(name, manifest_path)
-
-    api_module = _get_module(name, "api", android_bp)
-    if api_module is None:
-        api_module = create_api(pod_info, android_bp)
-
-
-    if not "manifest" in api_module:
-        api_module.module_type = "android_library"
-        api_module = composer.addProperties(
-                api_module, {
-                    "defaults": parser.List([parser.String("sysui_api_android")]),
-                    "manifest": "ApiAndroidManifest.xml"
-                }, update=True)
-        composer.upsert_module(api_module, android_bp)
+            main_module = composer.addProperties(main_module, {"static_libs": static_libs}, update=True)
+            composer.upsert_module(main_module, android_bp)
 
     return api_module
-
-
-def create_api_res(pod_info, android_bp):
-    print("api-res not yet implemented. Skipped.", file=sys.stderr)
 
 def create_dagger(pod_info, android_bp):
     name = pod_info.name
-    directory = pod_info.path
-    _create_src_dir(directory, "dagger")
     dagger_module = _get_module(name, "dagger", android_bp)
+
+    # The dagger module is not updatable. It has only one form that either exists or doesn't.
     if dagger_module is not None:
         return dagger_module
 
     create_api(pod_info, android_bp)
     create_main(pod_info, android_bp)
-    dagger_module = composer.composeModule(
-        "java_library",
-        _module_name(name, "dagger"),
-        collections.OrderedDict([
-            ("defaults", [_module_defaults("dagger")]),
-            ("static_libs", _keep_sorted(
-                _module_name(name, "api"),
-                _module_name(name, "main"))
-             )
-        ])
+
+    dagger_module = _update_module_common(
+        None,
+        pod_info.path,
+        "dagger",
+        name,
+        with_manifest=False,
+        with_res=False,
+        additional_props={"static_libs": _keep_sorted(
+            _module_name(name, "api"),
+            _module_name(name, "main"),
+        )}
     )
 
     android_bp.append(dagger_module)
+    android_bp.append(parser.BlankLine())
 
     return dagger_module
 
-def create_main(pod_info, android_bp):
+def create_main(pod_info, android_bp, with_manifest=False, with_res=False):
     name = pod_info.name
-    directory = pod_info.path
-    _create_src_dir(directory, "main")
     main_module = _get_module(name, "main", android_bp)
-    if main_module is not None:
-        return main_module
 
     has_api = _has_module(name, "api", android_bp)
     static_libs = []
     if has_api:
         static_libs += [_module_name(name, "api")]
 
-    main_module = composer.composeModule(
-        "java_library",
-        _module_name(name, "main"),
-        collections.OrderedDict([
-            ("defaults", [_module_defaults("main")]),
-            ("static_libs", _keep_sorted(*static_libs))
-        ])
+    is_new = main_module is None
+    main_module = _update_module_common(
+        main_module,
+        pod_info.path,
+        "main",
+        name,
+        with_manifest,
+        with_res,
+        additional_props={"static_libs": _keep_sorted(*static_libs)}
     )
 
-    android_bp.append(main_module)
-
-    return main_module
-
-def create_manifest(pod_info, android_bp):
-    name = pod_info.name
-    directory = pod_info.path
-    if not (manifest_path := directory / "AndroidManifest.xml").is_file():
-        _write_manifest(name, manifest_path)
-
-    main_module = _get_module(name, "main", android_bp)
-    if main_module is None:
-        main_module = create_main(pod_info, android_bp)
-
-    if not "manifest" in main_module:
-        main_module.module_type = "android_library"
-        main_module = composer.addProperties(
-                main_module, {
-                    "defaults": parser.List([parser.String("sysui_main_android")]),
-                    "manifest": "AndroidManifest.xml"
-                }, update=True)
+    if is_new:
+        android_bp.append(main_module)
+        android_bp.append(parser.BlankLine())
+    else:
         composer.upsert_module(main_module, android_bp)
 
     return main_module
 
-def create_preview(pod_info, android_bp):
+def create_preview(pod_info, android_bp, with_manifest=False, with_res=False):
     name = pod_info.name
-    directory = pod_info.path
-    _create_src_dir(directory, "preview")
     preview_module = _get_module(name, "preview", android_bp)
-    if preview_module is not None:
-        return preview_module
 
     create_main(pod_info, android_bp)
-    preview_module = composer.composeModule(
-        "java_library",
-        _module_name(name, "preview"),
-        collections.OrderedDict([
-            ("defaults", [_module_defaults("preview")]),
-            ("static_libs", _keep_sorted(
-                _module_name(name, "main"),
-            ))
-        ])
+
+    is_new = preview_module is None
+    preview_module = _update_module_common(
+        preview_module,
+        pod_info.path,
+        "preview",
+        name,
+        with_manifest,
+        with_res,
+        additional_props={"static_libs": _keep_sorted(_module_name(name, "main"))}
     )
 
-    android_bp.append(preview_module)
-
-    return preview_module
-
-def create_preview_manifest(pod_info, android_bp):
-    name = pod_info.name
-    directory = pod_info.path
-    if not (manifest_path := directory / "PreviewAndroidManifest.xml").is_file():
-        _write_manifest(name, manifest_path)
-
-    preview_module = _get_module(name, "preview", android_bp)
-    if preview_module is None:
-        preview_module = create_preview(pod_info, android_bp)
-
-    if not "manifest" in preview_module:
-        preview_module.module_type = "android_library"
-        preview_module = composer.addProperties(
-                preview_module, {
-                    "defaults": parser.List([parser.String("sysui_preview_android")]),
-                    "manifest": "PreviewAndroidManifest.xml"
-                }, update=True)
+    if is_new:
+        android_bp.append(preview_module)
+    else:
         composer.upsert_module(preview_module, android_bp)
 
     return preview_module
 
-def create_preview_res(pod_info, android_bp):
-    print("preview-res not yet implemented. Skipped.", file=sys.stderr)
-
-def create_res(pod_info, android_bp):
-    print("res not yet implemented. Skipped.", file=sys.stderr)
-
-def create_test(pod_info, android_bp):
+def create_test(pod_info, android_bp, with_manifest=False, with_res=False):
     name = pod_info.name
-    directory = pod_info.path
-    _create_src_dir(directory, "test")
     test_module = _get_module(name, "testlib", android_bp)
-    if test_module is not None:
-        return test_module
 
     create_api(pod_info, android_bp)
     create_main(pod_info, android_bp)
-    test_module = composer.composeModule(
-        "java_library",
-        _module_name(name, "testlib"),
-        collections.OrderedDict([
-            ("defaults", [_module_defaults("testlib")]),
-            ("static_libs", _keep_sorted(
-                _module_name(name, "api"),
-                _module_name(name, "main"),
-            ))
-        ])
+
+    is_new = test_module is None
+    test_module = _update_module_common(
+        test_module,
+        pod_info.path,
+        "test",
+        name,
+        with_manifest,
+        with_res,
+        additional_props={"static_libs": _keep_sorted(
+            _module_name(name, "api"),
+            _module_name(name, "main"),
+        )}
     )
 
-    android_bp.append(test_module)
+    if is_new is None:
+        android_bp.append(test_module)
+        android_bp.append(parser.BlankLine())
+    else:
+        composer.upsert_module(test_module, android_bp)
 
     return test_module
 
@@ -465,32 +471,9 @@ def create_test_fixtures(pod_info, android_bp):
     )
 
     android_bp.append(fixtures_module)
+    android_bp.append(parser.BlankLine())
 
     return fixtures_module
-
-def create_test_manifest(pod_info, android_bp):
-    name = pod_info.name
-    directory = pod_info.path
-    if not (manifest_path := directory / "TestAndroidManifest.xml").is_file():
-        _write_manifest(name, manifest_path)
-
-    test_module = _get_module(name, "testlib", android_bp)
-    if test_module is None:
-        test_module = create_test(pod_info, android_bp)
-
-    if not "manifest" in test_module:
-        test_module.module_type = "android_library"
-        test_module = composer.addProperties(
-                test_module, {
-                    "defaults": parser.List([parser.String("sysui_testlib_android")]),
-                    "manifest": "TestAndroidManifest.xml"
-                }, update=True)
-        composer.upsert_module(test_module, android_bp)
-
-    return test_module
-
-def create_test_res(pod_info, android_bp):
-    print("test-res not yet implemented. Skipped.", file=sys.stderr)
 
 @dataclasses.dataclass
 class PodInfo:
@@ -524,11 +507,15 @@ def _get_module(name, type, android_bp):
 
     return None
 
-def _module_name(name, type):
-    return f"{name}_{type}"
+def _module_name(name, pod_type):
+    if pod_type == "test":
+        pod_type = "testlib"
+    return f"{name}_{pod_type}"
 
-def _module_defaults(type):
-    return f"sysui_{type}"
+def _module_defaults(pod_type):
+    if pod_type == "test":
+        pod_type = "testlib"
+    return f"sysui_{pod_type}"
 
 def _keep_sorted(*args):
     return ([parser.EndComment("// go/keep-sorted start")]
@@ -552,6 +539,9 @@ def _write_manifest(package_name, manifest_path):
         )
     )
 
+def _src_dir(directory, name):
+    return directory / "src" / name
+
 def _create_src_dir(directory, name):
-    (directory / "src" / name).mkdir(parents=True, exist_ok=True)
+    _src_dir(directory, name).mkdir(parents=True, exist_ok=True)
 
