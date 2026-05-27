@@ -58,14 +58,17 @@ import com.android.wm.shell.windowdecor.caption.CaptionController.CaptionType
 import com.android.wm.shell.windowdecor.caption.fullscreenheader.FullscreenHeaderController.Companion.HEADER_GESTURE_DELAY_MS
 import com.android.wm.shell.windowdecor.caption.verifyHandleMenuCreated
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
+import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -499,10 +502,31 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         assertTrue(onCaptionVisibilityChangedCalled)
     }
 
+    @Test
+    fun relayout_withImmediateDispatcher_doesNotCrashOnCacheHit() = runTest {
+        val unconfinedDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val unconfinedScope = TestScope(unconfinedDispatcher)
+        val mockLoader = mock<WindowDecorTaskResourceLoader>()
+        whenever(mockLoader.getNameAndHeaderIcon(any())).thenReturn(Pair("Test", mock()))
+
+        val taskInfo = createFullscreenTask()
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo = taskInfo,
+                mainScope = unconfinedScope,
+                taskResourceLoader = mockLoader,
+            )
+
+        // This should not crash (viewHolder should be initialized before coroutine runs)
+        controller.relayout(taskInfo)
+    }
+
     private fun createFullscreenHeaderController(
         taskInfo: RunningTaskInfo,
         statusBarHoverResolver: (Int) -> Boolean = { false },
         onCaptionVisibilityChangedListener: () -> Unit = {},
+        mainScope: CoroutineScope = testScope,
+        taskResourceLoader: WindowDecorTaskResourceLoader = testTaskResourceLoader,
     ) =
         FullscreenHeaderController(
             taskInfo = taskInfo,
@@ -510,7 +534,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             userContext = context,
             transitions = mockTransitions,
             displayController = mockDisplayController,
-            taskResourceLoader = testTaskResourceLoader,
+            taskResourceLoader = taskResourceLoader,
             splitScreenController = mockSplitScreenController,
             desktopUserRepositories = userRepositories,
             taskOrganizer = mockTaskOrganizer,
@@ -518,7 +542,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             decorationSurface = decorationSurface,
             mainHandler = testHandler,
             mainDispatcher = mock(),
-            mainScope = testScope,
+            mainScope = mainScope,
             bgScope = testScope,
             windowManagerWrapper = mockWindowManagerWrapper,
             multiInstanceHelper = mockMultiInstanceHelper,
