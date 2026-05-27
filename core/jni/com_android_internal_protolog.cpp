@@ -58,6 +58,12 @@ static void OnTracingInstanceStart(int inst_id, const void* config, size_t confi
     env->CallStaticVoidMethod(gProtoLogNativeClass, gOnTracingInstanceStartMethod, inst_id,
                               configArray);
 
+    if (env->ExceptionCheck()) {
+        ALOGE("Exception occurred during OnTracingInstanceStart callback");
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+    }
+
     env->DeleteLocalRef(configArray);
 
     if (attached) {
@@ -88,6 +94,12 @@ static void OnTracingInstanceStop(int inst_id, const void* config, size_t config
 
     env->CallStaticVoidMethod(gProtoLogNativeClass, gOnTracingInstanceStopMethod, inst_id,
                               configArray);
+
+    if (env->ExceptionCheck()) {
+        ALOGE("Exception occurred during OnTracingInstanceStop callback");
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+    }
 
     env->DeleteLocalRef(configArray);
 
