@@ -25,8 +25,10 @@ import android.view.InputChannel
 import android.view.InputEvent
 import android.view.InputEventReceiver
 import android.view.KeyEvent
+import android.view.MotionEvent
 import com.android.cts.input.inputeventmatchers.withKeyAction
 import com.android.cts.input.inputeventmatchers.withKeyCode
+import com.android.cts.input.inputeventmatchers.withMotionAction
 import com.android.input.flags.Flags
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -58,6 +60,17 @@ private fun getTestKeyEvent(): KeyEvent {
         KeyEvent.ACTION_DOWN,
         KeyEvent.KEYCODE_A,
         0, /*repeat*/
+    )
+}
+
+private fun getTestMotionEvent(action: Int = MotionEvent.ACTION_DOWN): MotionEvent {
+    return MotionEvent.obtain(
+        1 /* downTime */,
+        1 /* eventTime */,
+        action,
+        0f /* x */,
+        0f /* y */,
+        0, /* metaState */
     )
 }
 
@@ -259,6 +272,69 @@ class InputEventSenderAndReceiverTest(private val mFlags: FlagsParameterization)
         // 'dispose' could have been processed sooner than the 'finish' call was completed, but the
         // key should definitely have been received.
         disposingReceiver.assertReceivedKey(withKeyCode(key.keyCode))
+
+        // Clean up
+        sender.dispose()
+        receiverThread.quitSafely()
+        receiverThread.join()
+    }
+
+    /**
+     * If a receiver calls "dispose" while processing a motion event, this should not cause a crash.
+     *
+     * In this test, we are reusing the 'mHandlerThread', but we are creating a new sender and
+     * receiver.
+     */
+    @Test
+    fun testDisposingReceiverDuringMotionEventDoesNotCrash() {
+        val channels = InputChannel.openInputChannelPair("TestChannel3")
+        val sender = SpyInputEventSender(channels[0], mHandlerThread.getLooper())
+
+        // Need a separate thread for the receiver so that the sender can still get the response
+        // after the receiver crashes
+        val receiverThread = HandlerThread("Dispose when motion event comes in")
+        receiverThread.start()
+        val disposingReceiver = DisposingInputEventReceiver(channels[1], receiverThread.getLooper())
+
+        val motion = getTestMotionEvent()
+        val seq = 11
+        sender.sendInputEvent(seq, motion)
+        // We can't check for sure whether the 'finish' event was received by the sender because
+        // 'dispose' could have been processed sooner than the 'finish' call was completed, but the
+        // motion event should definitely have been received.
+        disposingReceiver.assertReceivedMotion(withMotionAction(motion.action))
+
+        // Clean up
+        sender.dispose()
+        receiverThread.quitSafely()
+        receiverThread.join()
+    }
+
+    /**
+     * If multiple motion events are sent and the receiver is disposed during the first event's
+     * callback, this should not cause a crash or UAF.
+     */
+    @Test
+    fun testDisposingReceiverDuringMultipleMotionEventsDoesNotCrash() {
+        val channels = InputChannel.openInputChannelPair("TestChannel4")
+        val sender = SpyInputEventSender(channels[0], mHandlerThread.getLooper())
+
+        val receiverThread = HandlerThread("Dispose during first of multiple motion events")
+        receiverThread.start()
+        val disposingReceiver = DisposingInputEventReceiver(channels[1], receiverThread.getLooper())
+
+        val motion1 = getTestMotionEvent(MotionEvent.ACTION_DOWN)
+        val motion2 = getTestMotionEvent(MotionEvent.ACTION_MOVE)
+        val motion3 = getTestMotionEvent(MotionEvent.ACTION_UP)
+
+        sender.sendInputEvent(11, motion1)
+        sender.sendInputEvent(12, motion2)
+        sender.sendInputEvent(13, motion3)
+
+        // The first event should be received and trigger dispose
+        disposingReceiver.assertReceivedMotion(withMotionAction(MotionEvent.ACTION_DOWN))
+        // No subsequent events should be delivered or crash the receiver
+        disposingReceiver.assertNoEvents()
 
         // Clean up
         sender.dispose()

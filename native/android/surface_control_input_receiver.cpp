@@ -43,7 +43,7 @@ public:
                   const sp<IBinder>& clientToken, const sp<InputTransferToken>& inputTransferToken,
                   AInputReceiverCallbacks* callbacks)
           : mCallbacks(callbacks),
-            mInputConsumer(std::move(inputChannel), looper, *this, nullptr),
+            mInputConsumer(std::move(inputChannel), looper, this, nullptr),
             mClientToken(clientToken),
             mInputTransferToken(inputTransferToken) {}
 
@@ -128,8 +128,13 @@ public:
             mChoreographer(choreographer) {}
 
     static void vsyncCallback(const AChoreographerFrameCallbackData* callbackData, void* data) {
-        BatchedInputReceiver* receiver = static_cast<BatchedInputReceiver*>(data);
-        receiver->onVsyncCallback(callbackData);
+        auto* weakReceiver = static_cast<wp<BatchedInputReceiver>*>(data);
+        sp<BatchedInputReceiver> receiver = weakReceiver->promote();
+        delete weakReceiver;
+
+        if (receiver != nullptr) {
+            receiver->onVsyncCallback(callbackData);
+        }
     }
 
     void onVsyncCallback(const AChoreographerFrameCallbackData* callbackData) {
@@ -150,8 +155,10 @@ private:
     void scheduleBatchedInput() {
         if (!mBatchedInputScheduled) {
             mBatchedInputScheduled = true;
-            mChoreographer.postFrameCallbackDelayed(nullptr, nullptr, vsyncCallback, this, 0,
-                                                    CallbackType::CALLBACK_INPUT);
+            auto* weakReceiver =
+                    new wp<BatchedInputReceiver>(wp<BatchedInputReceiver>::fromExisting(this));
+            mChoreographer.postFrameCallbackDelayed(nullptr, nullptr, vsyncCallback, weakReceiver,
+                                                    0, CallbackType::CALLBACK_INPUT);
         }
     }
 };
@@ -176,10 +183,12 @@ AInputReceiver* AInputReceiver_createBatchedInputReceiver(AChoreographer* aChore
             createInputChannel(clientToken, reinterpret_cast<const InputTransferToken&>(*hostToken),
                                reinterpret_cast<const SurfaceControl&>(*aSurfaceControl),
                                *clientInputTransferToken);
-    return InputReceiver_to_AInputReceiver(
+    InputReceiver* receiver =
             new BatchedInputReceiver(reinterpret_cast<Choreographer&>(*aChoreographer),
                                      std::move(inputChannel), clientToken, clientInputTransferToken,
-                                     callbacks));
+                                     callbacks);
+    receiver->incStrong(nullptr);
+    return InputReceiver_to_AInputReceiver(receiver);
 }
 
 AInputReceiver* AInputReceiver_createUnbatchedInputReceiver(ALooper* aLooper,
@@ -194,9 +203,11 @@ AInputReceiver* AInputReceiver_createUnbatchedInputReceiver(ALooper* aLooper,
             createInputChannel(clientToken, reinterpret_cast<const InputTransferToken&>(*hostToken),
                                reinterpret_cast<const SurfaceControl&>(*aSurfaceControl),
                                *clientInputTransferToken);
-    return InputReceiver_to_AInputReceiver(new InputReceiver(reinterpret_cast<Looper*>(aLooper),
-                                                             std::move(inputChannel), clientToken,
-                                                             clientInputTransferToken, callbacks));
+    InputReceiver* receiver =
+            new InputReceiver(reinterpret_cast<Looper*>(aLooper), std::move(inputChannel),
+                              clientToken, clientInputTransferToken, callbacks);
+    receiver->incStrong(nullptr);
+    return InputReceiver_to_AInputReceiver(receiver);
 }
 
 const AInputTransferToken* AInputReceiver_getInputTransferToken(AInputReceiver* aInputReceiver) {
@@ -206,9 +217,8 @@ const AInputTransferToken* AInputReceiver_getInputTransferToken(AInputReceiver* 
 void AInputReceiver_release(AInputReceiver* aInputReceiver) {
     InputReceiver* inputReceiver = AInputReceiver_to_InputReceiver(aInputReceiver);
     if (inputReceiver != nullptr) {
-        inputReceiver->remove();
+        inputReceiver->decStrong(nullptr);
     }
-    delete inputReceiver;
 }
 
 void AInputReceiverCallbacks_setMotionEventCallback(AInputReceiverCallbacks* callbacks,

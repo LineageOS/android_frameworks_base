@@ -810,7 +810,7 @@ private:
  * provided 'messageQueue') thread. However, there is one exception - the "enqueueTimeline"
  * function, which may be called on any thread.
  */
-class NativeInputEventReceiver2 final : public InputConsumerCallbacks, public RefBase {
+class NativeInputEventReceiver2 final : public InputConsumerCallbacks {
 public:
     NativeInputEventReceiver2(JNIEnv* env, jobject receiverWeak,
                               std::unique_ptr<InputChannel> inputChannel,
@@ -894,7 +894,7 @@ NativeInputEventReceiver2::NativeInputEventReceiver2(JNIEnv* env, jobject receiv
       : mReceiverWeakGlobal(env, receiverWeak),
         mInputConsumer(std::make_unique<InputConsumerNoResampling>(std::move(inputChannel),
                                                                    messageQueue->getLooper(),
-                                                                   /*callbacks=*/*this, []() {
+                                                                   /*callbacks=*/this, []() {
                                                                        return std::make_unique<
                                                                                LegacyResampler>();
                                                                    })) {
