@@ -42,7 +42,6 @@ import com.android.server.net.BaseNetdEventCallback;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -52,9 +51,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class NetworkLogger {
 
     private static final String TAG = NetworkLogger.class.getSimpleName();
-
-    /** Throttle batch finalization to 10 seconds. */
-    private static final long FORCE_FETCH_THROTTLE_NS = TimeUnit.SECONDS.toNanos(10);
 
     private final DevicePolicyManagerService mDpm;
     private final PackageManagerInternal mPm;

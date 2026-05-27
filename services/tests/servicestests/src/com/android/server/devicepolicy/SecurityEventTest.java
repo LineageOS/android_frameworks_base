@@ -418,6 +418,18 @@ public class SecurityEventTest extends DpmTestBase {
         assertThat(array[1]).isEqualTo(details);
     }
 
+    @Test
+    public void testSecurityEventRedactionNonUserSpecific() throws Exception {
+        SecurityEvent event = createEvent(() -> {
+            EventLog.writeEvent(TAG_ADB_SHELL_CMD, "command");
+        }, TAG_ADB_SHELL_CMD);
+
+        // When canAccessNonUserSpecificEvent is true, the event is accessible.
+        assertThat(event.redact(true, 0)).isNotNull();
+        // When canAccessNonUserSpecificEvent is false, the event is fully redacted (null).
+        assertThat(event.redact(false, 0)).isNull();
+    }
+
     /**
      * Creates an Event object. Only the native code has the serialization and deserialization logic
      * so need to actually emit a real log in order to generate the object.
