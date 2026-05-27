@@ -12130,7 +12130,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @hide
      */
-    public final int getAutofillViewId() {
+    public int getAutofillViewId() {
         if (mAutofillViewId == NO_ID) {
             mAutofillViewId = mContext.getNextAutofillId();
         }
@@ -13985,7 +13985,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /** @hide */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public final boolean fitsSystemWindows() {
+    public boolean fitsSystemWindows() {
         return getFitsSystemWindows();
     }
 
@@ -14027,7 +14027,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * @hide
      */
-    public final boolean isFrameworkOptionalFitsSystemWindows() {
+    public boolean isFrameworkOptionalFitsSystemWindows() {
         return (mPrivateFlags4 & PFLAG4_FRAMEWORK_OPTIONAL_FITS_SYSTEM_WINDOWS) != 0;
     }
 
@@ -14753,7 +14753,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #setAssistBlocked(boolean)
      * @attr ref android.R.styleable#View_assistBlocked
      */
-    public final boolean isAssistBlocked() {
+    public boolean isAssistBlocked() {
         return (mPrivateFlags3 & PFLAG3_ASSIST_BLOCKED) != 0;
     }
 
@@ -14773,7 +14773,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @attr ref android.R.styleable#View_assistBlocked
      */
     @UnsupportedAppUsage
-    public final void setAssistBlocked(boolean enabled) {
+    public void setAssistBlocked(boolean enabled) {
         if (enabled) {
             mPrivateFlags3 |= PFLAG3_ASSIST_BLOCKED;
         } else {
