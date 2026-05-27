@@ -50,3 +50,13 @@ flag {
   description: "Enable framework clock manager service."
   bug: "503780073"
 }
+
+flag {
+    name: "early_wallpaper_colors_caching"
+    namespace: "systemui"
+    description: "Read static wallpaper colors into cache at boot phase 500 and immediately return cached values upon registration."
+    bug: "517030098"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

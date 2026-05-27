@@ -20,6 +20,7 @@ import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
 import static android.Manifest.permission.MANAGE_EXTERNAL_STORAGE;
 import static android.Manifest.permission.READ_WALLPAPER_INTERNAL;
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
+import static android.app.Flags.earlyWallpaperColorsCaching;
 import static android.app.WallpaperManager.COMMAND_REAPPLY;
 import static android.app.WallpaperManager.FLAG_LOCK;
 import static android.app.WallpaperManager.FLAG_SYSTEM;
@@ -1611,6 +1612,19 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 Handler handler) {
             synchronized (mLock) {
                 mColorsChangedListenersInternal.put(listener, handler);
+                if (earlyWallpaperColorsCaching()) {
+                    int userId = mCurrentUserId != UserHandle.USER_NULL ? mCurrentUserId
+                            : UserHandle.USER_SYSTEM;
+                    WallpaperData wallpaper = mWallpaperMap.get(userId);
+                    if (wallpaper != null && wallpaper.primaryColors != null) {
+                        final WallpaperColors cachedColors = wallpaper.primaryColors;
+                        final int which = wallpaper.mWhich;
+                        handler.post(() -> {
+                            listener.onColorsChanged(cachedColors, which,
+                                    DEFAULT_DISPLAY, userId, false);
+                        });
+                    }
+                }
             }
         }
 
@@ -1654,6 +1668,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
 
     void systemReady() {
         if (DEBUG) Slog.v(TAG, "systemReady");
+        if (earlyWallpaperColorsCaching()) initializeFallbackWallpaper();
         initialize();
 
         WallpaperData wallpaper = mWallpaperMap.get(UserHandle.USER_SYSTEM);
@@ -1762,7 +1777,14 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
         // so we reset default wallpaper in case system_server is trapped into a restart loop.
         errorCheck(UserHandle.USER_SYSTEM);
 
-        if (phase == SystemService.PHASE_ACTIVITY_MANAGER_READY) {
+        if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
+            if (earlyWallpaperColorsCaching()) {
+                synchronized (mLock) {
+                    getWallpaperDir(UserHandle.USER_SYSTEM).mkdirs();
+                    loadSettingsLocked(UserHandle.USER_SYSTEM, FLAG_SYSTEM | FLAG_LOCK);
+                }
+            }
+        } else if (phase == SystemService.PHASE_ACTIVITY_MANAGER_READY) {
             systemReady();
         } else if (phase == SystemService.PHASE_THIRD_PARTY_APPS_CAN_START) {
             switchUser(UserHandle.USER_SYSTEM, null);
@@ -3127,7 +3149,6 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
     @Override
     public ParcelFileDescriptor getCroppedDefaultWallpaper(String callingPackage, int which,
             int displayId) {
-        checkPermission(android.Manifest.permission.READ_WALLPAPER_INTERNAL);
         if (callingPackage == null) {
             return null;
         }
@@ -4202,7 +4223,8 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
     }
 
     private void loadSettingsLocked(int userId, int which) {
-        initializeFallbackWallpaper();
+        if (!earlyWallpaperColorsCaching()) initializeFallbackWallpaper();
+
         boolean restoreFromOld = !mWallpaperMap.contains(userId);
         WallpaperDataParser.WallpaperLoadingResult result = mWallpaperDataParser.loadSettingsLocked(
                 userId, restoreFromOld, which);
