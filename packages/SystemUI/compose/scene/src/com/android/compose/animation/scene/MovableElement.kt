@@ -200,10 +200,11 @@ private class MovableElementScopeImpl(
     @Composable
     override fun content(content: @Composable MovableElementContentScope.() -> Unit) {
         if (shouldComposeMovableElement) {
+            val rootStl = layoutImpl.getRootStl()
             val movableContent: MovableElementContent =
-                layoutImpl.movableContents[element]
+                rootStl.movableContents[element]
                     ?: movableContentOf { content: @Composable () -> Unit -> content() }
-                        .also { layoutImpl.movableContents[element] = it }
+                        .also { rootStl.movableContents[element] = it }
 
             // Important: Don't introduce any parent Box or other layout here, because contentScope
             // delegates its BoxScope implementation to the Box where this content() function is
