@@ -21,7 +21,6 @@ import static android.content.Context.CONTEXT_RESTRICTED;
 
 import static com.android.graphics.flags.Flags.downscaleUriIcons;
 import static com.android.graphics.flags.Flags.iconAllocatorHint;
-import static com.android.graphics.flags.Flags.iconLoadDrawableReturnNullWhenUriDecodeFails;
 
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
@@ -558,26 +557,17 @@ public final class Icon implements Parcelable {
                 final Bitmap uriBitmap = decodeBitmapWithPostscaling(context, getUri());
                 if (uriBitmap == null) {
                     Log.w(TAG, "Unable to decode image from URI: " + getUriString());
-                    if (iconLoadDrawableReturnNullWhenUriDecodeFails()) {
-                        return null;
-                    }
-                } else {
-                    return new BitmapDrawable(context.getResources(), fixMaxBitmapSize(uriBitmap));
+                    return null;
                 }
-                break;
+                return new BitmapDrawable(context.getResources(), fixMaxBitmapSize(uriBitmap));
             case TYPE_URI_ADAPTIVE_BITMAP:
                 final Bitmap uriAdaptiveBitmap = decodeBitmapWithPostscaling(context, getUri());
                 if (uriAdaptiveBitmap == null) {
                     Log.w(TAG, "Unable to decode image from URI: " + getUriString());
-                    if (iconLoadDrawableReturnNullWhenUriDecodeFails()) {
-                        return null;
-                    }
-                } else {
-                    return new AdaptiveIconDrawable(null, new BitmapDrawable(
-                            context.getResources(), fixMaxBitmapSize(uriAdaptiveBitmap)));
+                    return null;
                 }
-                break;
-
+                return new AdaptiveIconDrawable(null, new BitmapDrawable(
+                        context.getResources(), fixMaxBitmapSize(uriAdaptiveBitmap)));
         }
         return null;
     }
