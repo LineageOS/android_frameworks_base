@@ -641,7 +641,9 @@ fun ContentScope.NestedScrollingNotificationPanel(
                     // Use the ScrimBounds from the component that draws this element, and is being
                     // sized correctly to cover any holes during Scene transition.
                     Modifier.onPlaced { coordinates ->
-                            val boundsInWindow = coordinates.boundsInWindow()
+                            if (!isAlwaysComposedContentVisible()) return@onPlaced
+
+                            val boundsInWindow = coordinates.boundsInWindow(clipBounds = false)
                             debugLog(viewModel) {
                                 "$tag.SCRIM onGloballyPositioned:" +
                                     " size=${coordinates.size}" +
