@@ -146,10 +146,55 @@ public class RavenwoodExtendedMockitoTest {
     }
 
     @Test
-    @DisabledOnRavenwood(reason = "ExtendedMockito.spyOn")
     public void testSpyOn() {
         TestClass val = new TestClass();
+        TestClass ref = val; // Another reference
+        assertThat(val.instanceMethod("foo")).isEqualTo("real: foo");
+
         com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn(val);
+
+        // Should call real method by default
+        assertThat(val.instanceMethod("bar")).isEqualTo("real: bar");
+        verify(val).instanceMethod("bar");
+
+        // Verify via the other reference too
+        assertThat(ref.instanceMethod("bar")).isEqualTo("real: bar");
+        verify(ref, times(2)).instanceMethod("bar");
+
+        // Can stub it
+        com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn("mocked")
+                .when(val).instanceMethod("baz");
+
+        // Both references should see the stub
+        assertThat(val.instanceMethod("baz")).isEqualTo("mocked");
+        assertThat(ref.instanceMethod("baz")).isEqualTo("mocked");
+
+        verify(val, times(2)).instanceMethod("baz");
+    }
+
+    public static class SharedInstanceHolder {
+        private final TestClass mInstance = new TestClass();
+        public TestClass getInstance() {
+            return mInstance;
+        }
+    }
+
+    @Test
+    public void testSpyOn_functionReturnValue() {
+        SharedInstanceHolder holder = new SharedInstanceHolder();
+        assertThat(holder.getInstance().instanceMethod("foo")).isEqualTo("real: foo");
+
+        // Call spyOn directly on the return value
+        com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn(holder.getInstance());
+
+        // Verify it now behaves as a spy
+        assertThat(holder.getInstance().instanceMethod("bar")).isEqualTo("real: bar");
+        verify(holder.getInstance()).instanceMethod("bar");
+
+        com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn("mocked")
+                .when(holder.getInstance()).instanceMethod("baz");
+        assertThat(holder.getInstance().instanceMethod("baz")).isEqualTo("mocked");
+        verify(holder.getInstance()).instanceMethod("baz");
     }
 
     public static class Inner {

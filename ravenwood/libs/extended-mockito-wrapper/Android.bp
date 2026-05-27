@@ -16,6 +16,7 @@ java_library {
     host_supported: false,
     sdk_version: "core_current",
     srcs: ["src/**/*.java"],
+    java_resource_dirs: ["resources"],
     libs: [
         "junit",
         "mockito-ravenwood-prebuilt",

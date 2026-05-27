@@ -4,8 +4,11 @@ hoststubgen-runtime-helper.jar
 ravenwood-framework.jar
 
 # Mockito
-mockito-ravenwood-prebuilt.jar
+# extended-mockito-wrapper.jar MUST be placed before mockito-ravenwood-prebuilt.jar
+# so that Mockito's plugin loader discovers and loads our custom MockMaker
+# (RavenwoodMockMaker) first, enabling ExtendedMockito.spyOn() support.
 extended-mockito-wrapper.jar
+mockito-ravenwood-prebuilt.jar
 
 # Framework
 framework-minus-apex.ravenwood.jar
