@@ -26,7 +26,6 @@ import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.InsightTraverser;
 import android.service.personalcontext.insight.InsightVisitor;
-import android.service.personalcontext.insight.PublishedContextInsight;
 import android.util.Log;
 import android.util.Slog;
 import android.view.textclassifier.TextClassification;
@@ -62,18 +61,18 @@ public class TextClassificationActionRenderer implements Renderer {
      * so {@link isInterestedInInsight} is passed through. Return false as default
      */
     @Override
-    public boolean isInterestedInInsight(PublishedContextInsight insight) {
+    public boolean isInterestedInInsight(ContextInsight insight) {
         return false;
     }
 
     @Override
     public void render(
-            @NonNull PublishedContextInsight publishedContextInsight,
+            @NonNull ContextInsight insight,
             @NonNull ContextSurface contextSurface) {
         Map<TextClassificationKey, TextClassification.Builder> textClassificationSessionToBuilders =
                 new LinkedHashMap<>();
         InsightTraverser.traverse(
-                publishedContextInsight.getInsight(),
+                insight,
                 new InsightCollector(textClassificationSessionToBuilders));
 
         if (DEBUG) {

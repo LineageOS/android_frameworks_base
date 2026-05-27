@@ -19,7 +19,7 @@ package com.android.server.personalcontext.component;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.insight.PublishedContextInsight;
+import android.service.personalcontext.insight.ContextInsight;
 
 import androidx.annotation.NonNull;
 
@@ -58,10 +58,10 @@ public interface Renderer extends Component {
     }
 
     /** Gets the insights this renderer is interested in. */
-    boolean isInterestedInInsight(PublishedContextInsight insight);
+    boolean isInterestedInInsight(ContextInsight insight);
 
     /** Renders an insight. */
-    void render(@NonNull PublishedContextInsight insight, @NonNull ContextSurface contextSurface);
+    void render(@NonNull ContextInsight insight, @NonNull ContextSurface contextSurface);
 
     /** Mints a RenderToken for this renderer. */
     default RenderToken mintRenderToken() {

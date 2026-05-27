@@ -36,8 +36,8 @@ import android.os.RemoteException;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.BundleInsight;
+import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.testutil.FakeExecutor;
 import android.view.Display;
 import android.view.SurfaceControlViewHost;
@@ -71,9 +71,8 @@ public class InsightSurfaceVisualizerServiceTest {
     @Mock ViewTreeObserver mViewTreeObserver;
 
     @Mock private IOpCallback mOpCallback;
-    private final PublishedContextInsightWrapper mInsight =
-            new PublishedContextInsightWrapper(new PublishedContextInsight(
-                    new BundleInsight.Builder().build(), UUID.randomUUID()));
+    private final ContextInsightWrapper mInsight =
+            new ContextInsightWrapper(new BundleInsight.Builder().build());
     private final RenderToken mRenderToken = new RenderToken(UUID.randomUUID(), null);
 
     private final FakeExecutor mFakeExecutor = new FakeExecutor();

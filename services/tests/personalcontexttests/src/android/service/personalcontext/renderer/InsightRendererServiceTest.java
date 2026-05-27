@@ -16,12 +16,9 @@
 
 package android.service.personalcontext.renderer;
 
-import static com.android.server.personalcontext.util.InsightUtils.fakePublishInsight;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
-
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -32,9 +29,10 @@ import android.os.RemoteException;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.BundleInsight;
+import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.InsightFilter;
 import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.testutil.FakeExecutor;
 
 import androidx.annotation.NonNull;
@@ -92,8 +90,7 @@ public class InsightRendererServiceTest {
 
         final IInsightRenderer renderer = (IInsightRenderer) service.onBind(mServiceIntent);
 
-        final PublishedContextInsight insight = fakePublishInsight(
-                new BundleInsight.Builder().build());
+        final ContextInsight insight = new BundleInsight.Builder().build();
         // prime the renderer by getting the filter first
         renderer.getFilter(new ParcelUuid(UUID.randomUUID()), mock(IGetFilterCallback.class),
                 mock(IOpCallback.class));
@@ -104,7 +101,7 @@ public class InsightRendererServiceTest {
 
         final IOpCallback callback = mock(IOpCallback.Stub.class);
         renderer.render(new ParcelUuid(UUID.randomUUID()),
-                new PublishedContextInsightWrapper(insight),
+                new ContextInsightWrapper(insight),
                 renderToken,
                 callback);
         mFakeExecutor.runAll();

@@ -31,9 +31,9 @@ import android.os.ParcelUuid;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.RenderToken;
+import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.InsightFilter;
 import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.util.BinderRequestProcessor;
 
 import androidx.annotation.NonNull;
@@ -202,13 +202,15 @@ public abstract class InsightRendererService extends Service {
         }
 
         @Override
-        public void render(ParcelUuid componentId, PublishedContextInsightWrapper insight,
+        public void render(ParcelUuid componentId, ContextInsightWrapper insight,
                 RenderToken renderToken, IOpCallback opCallback) {
+            final PublishedContextInsight publishedInsight =
+                    new PublishedContextInsight(insight.getContextInsight(), UUID.randomUUID());
+
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<InsightRendererService>(
                             opCallback, serviceInstance ->
-                            serviceInstance.onRender(insight.getPublishedContextInsight(),
-                                    renderToken)
+                            serviceInstance.onRender(publishedInsight, renderToken)
                     ).setComponentId(componentId).build());
         }
 

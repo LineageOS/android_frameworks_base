@@ -31,8 +31,8 @@ import android.service.personalcontext.embedded.IInsightSurfaceVisualizer;
 import android.service.personalcontext.embedded.IVisualizationResult;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.embedded.InsightSurfaceVisualizerService;
-import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
+import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.util.Log;
 import android.util.Slog;
 
@@ -209,7 +209,7 @@ public class VisualizerConnection {
 
     /** Create a visualization for the given client using the given insights. */
     public void createVisualizationForClient(
-            PublishedContextInsight publishedContextInsight,
+            ContextInsight insight,
             InsightSurfaceClientInfo client,
             RenderToken renderToken,
             Consumer<Boolean> callback) {
@@ -231,7 +231,7 @@ public class VisualizerConnection {
                 };
 
                 mVisualizer.createVisualizationForClient(
-                        new PublishedContextInsightWrapper(publishedContextInsight),
+                        new ContextInsightWrapper(insight),
                         client,
                         renderToken,
                         new IVisualizationResult.Stub() {

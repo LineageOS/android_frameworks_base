@@ -39,8 +39,8 @@ import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.util.BinderRequestProcessor;
 import android.util.Log;
 import android.view.Display;
@@ -348,16 +348,19 @@ public abstract class InsightSurfaceVisualizerService extends Service {
 
         @Override
         public void createVisualizationForClient(
-                PublishedContextInsightWrapper insightWrapper,
+                ContextInsightWrapper insightWrapper,
                 InsightSurfaceClientInfo clientInfo,
                 RenderToken renderToken,
                 IVisualizationResult result,
                 IOpCallback callback) {
+            final PublishedContextInsight publishedInsight = new PublishedContextInsight(
+                    insightWrapper.getContextInsight(), UUID.randomUUID());
+
             mRequestProcessor.execute(new BinderRequestProcessor.ExecutionParams
                     .Builder<InsightSurfaceVisualizerService>(callback, serviceInstance -> {
                         final View view = serviceInstance.onCreateEmbeddedView(
                                 mContext,
-                                insightWrapper.getPublishedContextInsight(),
+                                publishedInsight,
                                 renderToken,
                                 clientInfo);
 
