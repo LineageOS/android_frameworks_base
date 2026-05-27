@@ -8981,7 +8981,14 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
             if (mAttachInfo != null) {
                 final Rect r = mAttachInfo.mTmpInvalRect;
-                getLocalVisibleRect(r);
+                if (android.view.accessibility.Flags.fixFocusScrollingOffsets()) {
+                    // Request that the entire view be made visible (even if some is currently
+                    // not visible).
+                    getDrawingRect(r);
+                } else {
+                    getLocalVisibleRect(r);
+                }
+
                 requestRectangleOnScreen(r, false,
                         RECTANGLE_ON_SCREEN_REQUEST_SOURCE_INPUT_FOCUS);
             }
