@@ -1282,6 +1282,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     @Override
     public void attachNotificationInfo(int notificationId, String notificationTag) {
+        if (mRequest.params().getTargetComputerControlVersion()
+                >= ComputerControlSessionParams.MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17) {
+            Slog.d(TAG, "Target computer control version is greater than or equal to v5, skipping"
+                        + " notification info attachment");
+            return;
+        }
+
         synchronized (mNotificationLock) {
             if (mNotificationInfo != null) {
                 throw new IllegalStateException("Notification info already set");

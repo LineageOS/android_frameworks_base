@@ -356,6 +356,10 @@ public class ComputerControlSessionImplTest {
                     .setTargetPackageNames(TARGET_PACKAGE_NAMES)
                     .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
                     .setNotificationParams(NOTIFICATION_PARAMS)
+                    .setTargetComputerControlVersion(
+                            ComputerControlSessionParams
+                                .MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17)
+                    .setPreviewIntent(Mockito.mock(PendingIntent.class))
                     .build();
     private final Context mContext =
             spy(new ContextWrapper(
@@ -1356,8 +1360,28 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    public void attachNotificationInfo_attachesNotificationInfo() throws Exception {
+    public void attachNotificationInfo_targetVersionV5AndAbove_doesNothing() throws Exception {
         createComputerControlSession(mDefaultParams);
+        final int notificationId = 5;
+        final String notificationTag = "hello";
+
+        mSession.attachNotificationInfo(notificationId, notificationTag);
+
+        ComputerControlSessionImpl.NotificationInfo info = mSession.getNotificationInfo();
+        assertThat(info).isNull();
+    }
+
+    @Test
+    public void attachNotificationInfo_targetVersionLessThanv5_attachesNotificationInfo()
+            throws Exception {
+        createComputerControlSession(
+                new ComputerControlSessionParams.Builder()
+                        .setName(ComputerControlSessionImplTest.class.getSimpleName())
+                        .setTargetPackageNames(TARGET_PACKAGE_NAMES)
+                        .setTargetComputerControlVersion(
+                                ComputerControlSessionParams
+                                        .MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17 - 1)
+                        .build());
         final int notificationId = 5;
         final String notificationTag = "hello";
 
@@ -1370,7 +1394,14 @@ public class ComputerControlSessionImplTest {
 
     @Test
     public void attachNotificationInfo_alreadyAttached_throwsException() throws Exception {
-        createComputerControlSession(mDefaultParams);
+        createComputerControlSession(
+                new ComputerControlSessionParams.Builder()
+                        .setName(ComputerControlSessionImplTest.class.getSimpleName())
+                        .setTargetPackageNames(TARGET_PACKAGE_NAMES)
+                        .setTargetComputerControlVersion(
+                                ComputerControlSessionParams
+                                        .MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17 - 1)
+                        .build());
         final int notificationId = 5;
         final String notificationTag = "hello";
 
