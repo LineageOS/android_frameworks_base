@@ -84,6 +84,11 @@ fun isTestLookingClass(classes: ClassNodes, className: String): Boolean {
 fun isJUnit3LookingClass(classes: ClassNodes, className: String): Boolean {
     val cn = classes.findClass(className) ?: return false
 
+    // If there is a @RunWith annotation, treat it as a JUnit4 test regardless of its type
+    if (cn.findAnyAnnotation(runWithAnotType.descAsSet) != null) {
+        return false
+    }
+
     // Check if JUnit3 test class
     return cn.superName != null && !cn.isAbstract() &&
             isJUnit3LookingBaseClass(classes, cn.superName) && hasJUnit3TestMethod(cn)
