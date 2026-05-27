@@ -4458,6 +4458,35 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             }
         }
 
+        return setFocusedWindowLocked(newFocus, mode, updateInputWindows, imeLayeringTargetChanged);
+    }
+
+    boolean setFocusedWindowLocked(WindowState newFocus, int mode, boolean updateInputWindows,
+            Boolean imeLayeringTargetChanged) {
+        if (mCurrentFocus == newFocus) {
+            return false;
+        }
+        boolean resolvedImeTargetChanged = false;
+        if (imeLayeringTargetChanged == null) {
+            if (mImeWindow != null) {
+                final WindowState prevTarget = mImeLayeringTarget;
+                final WindowState newTarget = computeImeLayeringTarget(true /* update*/);
+                resolvedImeTargetChanged = prevTarget != newTarget;
+
+                if (mode != UPDATE_FOCUS_WILL_ASSIGN_LAYERS
+                        && mode != UPDATE_FOCUS_WILL_PLACE_SURFACES) {
+                    assignWindowLayers(false /* setLayoutNeeded */);
+                }
+
+                if (resolvedImeTargetChanged) {
+                    mWmService.mWindowsChanged = true;
+                    setLayoutNeeded();
+                }
+            }
+        } else {
+            resolvedImeTargetChanged = imeLayeringTargetChanged;
+        }
+
         ProtoLog.d(WM_DEBUG_FOCUS_LIGHT, "Changing focus from %s to %s displayId=%d Callers=%s",
                 mCurrentFocus, newFocus, getDisplayId(), Debug.getCallers(4));
         final WindowState oldFocus = mCurrentFocus;
@@ -4478,7 +4507,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         getDisplayPolicy().focusChangedLw(oldFocus, newFocus);
         mAtmService.mBackNavigationController.onFocusChanged(newFocus);
 
-        if (imeLayeringTargetChanged && oldFocus != mImeWindow) {
+        if (resolvedImeTargetChanged && oldFocus != mImeWindow) {
             // Focus of the input method window changed. Perform layout if needed.
             if (mode == UPDATE_FOCUS_PLACING_SURFACES) {
                 performLayout(true /*initial*/,  updateInputWindows);

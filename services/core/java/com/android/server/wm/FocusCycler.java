@@ -16,22 +16,28 @@
 
 package com.android.server.wm;
 
+import android.annotation.NonNull;
 import android.content.Context;
 import android.hardware.input.InputManager;
 import android.hardware.input.KeyGestureEvent;
 import android.os.IBinder;
+import android.view.WindowManager;
 
+import com.android.server.LocalServices;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Handles global focus cycling gestures.
  */
-public class FocusCycler {
+public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListener {
     private static final String TAG = "FocusCycler";
 
     private final Context mContext;
     private final WindowManagerService mWmService;
     private InputManager mInputManager;
+    private WindowState mLastFocusedAppWindow;
 
     public FocusCycler(Context context, WindowManagerService wmService) {
         mContext = context;
@@ -52,6 +58,38 @@ public class FocusCycler {
 
         mInputManager.registerKeyGestureEventHandler(supportedGestures,
                 this::handleKeyGestureEvent);
+
+        LocalServices.getService(WindowManagerInternal.class)
+                .registerWindowFocusChangeListener(this);
+    }
+
+    @Override
+    public void focusChanged(@NonNull IBinder focusedWindowToken) {
+        synchronized (mWmService.mGlobalLock) {
+            WindowState w = mWmService.mWindowMap.get(focusedWindowToken);
+            if (w != null && w.mAttrs.type >= WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
+                    && w.mAttrs.type <= WindowManager.LayoutParams.LAST_APPLICATION_WINDOW) {
+                mLastFocusedAppWindow = w;
+            } else {
+                EmbeddedWindowController.EmbeddedWindow ew =
+                        mWmService.mEmbeddedWindowController.getByWindowToken(focusedWindowToken);
+                if (ew == null) {
+                    ew = mWmService.mEmbeddedWindowController.get(focusedWindowToken);
+                }
+
+                if (ew != null) {
+                    WindowState host = ew.mHostWindowState;
+                    if (host != null) {
+                        final int type = host.mAttrs.type;
+                        if (type >= WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
+                                && type <= WindowManager.LayoutParams.LAST_APPLICATION_WINDOW) {
+                            // TODO: We are not tracking the embedded window focus correctly.
+                            mLastFocusedAppWindow = host;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private void handleKeyGestureEvent(KeyGestureEvent event, IBinder focusedToken) {
@@ -63,7 +101,75 @@ public class FocusCycler {
         }
     }
 
-    private void cycleGlobalFocus() {
-        // TODO(b/498702058): Implement global focus cycling.
+    void cycleGlobalFocus() {
+        synchronized (mWmService.mGlobalLock) {
+            final DisplayContent dc = mWmService.mRoot.getTopFocusedDisplayContent();
+            if (dc == null) {
+                return;
+            }
+
+            final WindowState[] taskBar = new WindowState[1];
+            final WindowState[] statusBar = new WindowState[1];
+            final WindowState[] topApp = new WindowState[1];
+            final boolean[] lastFocusedAppFound = {false};
+
+            dc.forAllWindows(w -> {
+                if (!w.isVisible() || !w.canReceiveKeys()) {
+                    return;
+                }
+                if (w.mAttrs.type == WindowManager.LayoutParams.TYPE_NAVIGATION_BAR
+                        && taskBar[0] == null) {
+                    taskBar[0] = w;
+                } else if (w.mAttrs.type == WindowManager.LayoutParams.TYPE_STATUS_BAR
+                        && statusBar[0] == null) {
+                    statusBar[0] = w;
+                } else if (w.mAttrs.type >= WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
+                        && w.mAttrs.type <= WindowManager.LayoutParams.LAST_APPLICATION_WINDOW) {
+                    if (topApp[0] == null) {
+                        topApp[0] = w;
+                    }
+                    if (w == mLastFocusedAppWindow) {
+                        lastFocusedAppFound[0] = true;
+                    }
+                }
+            }, true /* traverseTopToBottom */);
+
+            final List<WindowState> targets = new ArrayList<>();
+            if (taskBar[0] != null) targets.add(taskBar[0]);
+            if (statusBar[0] != null) targets.add(statusBar[0]);
+
+            WindowState appTarget = lastFocusedAppFound[0] ? mLastFocusedAppWindow : topApp[0];
+            if (appTarget != null) {
+                targets.add(appTarget);
+            }
+
+            if (targets.isEmpty()) {
+                return;
+            }
+
+            final WindowState currentFocus = dc.mCurrentFocus;
+            int currentIndex = -1;
+            for (int i = 0; i < targets.size(); i++) {
+                final WindowState target = targets.get(i);
+                if (target == currentFocus) {
+                    currentIndex = i;
+                    break;
+                }
+            }
+
+            final int nextIndex;
+            if (currentIndex == -1) {
+                nextIndex = 0;
+            } else {
+                nextIndex = (currentIndex + 1) % targets.size();
+            }
+
+            final WindowState targetFocus = targets.get(nextIndex);
+
+            if (targetFocus != null) {
+                dc.setFocusedWindowLocked(targetFocus, WindowManagerService.UPDATE_FOCUS_NORMAL,
+                        true /* updateInputWindows */, null);
+            }
+        }
     }
 }
