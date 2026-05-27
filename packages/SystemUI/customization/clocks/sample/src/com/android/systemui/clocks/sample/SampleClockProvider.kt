@@ -26,6 +26,7 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ClockMetadata
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockPickerConfig
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockProviderPlugin
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
+import java.util.concurrent.Executor
 
 @Keep // Proguard should not remove this class as it's functionally the entrypoint
 @Requires(target = ClockProviderPlugin::class, version = ClockProviderPlugin.VERSION)
@@ -39,7 +40,7 @@ class SampleClockProvider : ClockProviderPlugin {
         this.pluginCtx = pluginCtx
     }
 
-    override fun initialize(buffers: ClockMessageBuffers?) {
+    override fun initialize(buffers: ClockMessageBuffers?, bgExecutor: Executor) {
         this.messageBuffers =
             buffers ?: ClockMessageBuffers(LogcatOnlyMessageBuffer(LogLevel.DEBUG))
     }

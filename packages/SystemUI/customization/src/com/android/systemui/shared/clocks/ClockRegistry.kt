@@ -48,6 +48,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -193,7 +194,7 @@ open class ClockRegistry(
                 pluginContext: Context,
                 manager: PluginLifecycleManager<ClockProviderPlugin>,
             ) {
-                plugin.initialize(clockBuffers)
+                plugin.initialize(clockBuffers, bgDispatcher.asExecutor())
 
                 var isClockListChanged = false
                 for (clock in plugin.getClocks()) {
@@ -444,7 +445,7 @@ open class ClockRegistry(
 
     init {
         // Initialize & register default clock designs
-        defaultClockProvider.initialize(clockBuffers)
+        defaultClockProvider.initialize(clockBuffers, bgDispatcher.asExecutor())
         for (clock in defaultClockProvider.getClocks()) {
             availableClocks[clock.clockId] = ClockInfo(clock, defaultClockProvider, null)
             clock.replacementTarget?.let { replacementMap[clock.clockId] = it }
