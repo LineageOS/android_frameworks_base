@@ -37,6 +37,7 @@ import com.android.systemui.statusbar.quickactions.media.ui.viewmodel.MediaContr
 /** Displays a popup containing media controls. Embeds the MediaCarousel within a Compose popup. */
 @Composable
 fun MediaControlPopup(viewModel: MediaControlPopupViewModel, modifier: Modifier = Modifier) {
+    val cornerShape = RoundedCornerShape(dimensionResource(R.dimen.notification_corner_radius))
     if (MediaControlsInComposeFlag.isEnabled) {
         Media(
             viewModelFactory = viewModel.mediaViewModelFactory,
@@ -48,30 +49,13 @@ fun MediaControlPopup(viewModel: MediaControlPopupViewModel, modifier: Modifier 
                     isCarouselScrollingEnabled = false,
                 ),
             onDismissed = {},
-            modifier =
-                modifier
-                    .width(400.dp)
-                    .height(200.dp)
-                    .clip(
-                        shape =
-                            RoundedCornerShape(
-                                dimensionResource(R.dimen.notification_corner_radius)
-                            )
-                    ),
+            modifier = modifier.width(400.dp).height(200.dp).clip(shape = cornerShape),
             location = Media.Location.STATUS_BAR_POPUP,
+            cornerShape = cornerShape,
         )
     } else {
         AndroidView(
-            modifier =
-                modifier
-                    .width(400.dp)
-                    .height(200.dp)
-                    .clip(
-                        shape =
-                            RoundedCornerShape(
-                                dimensionResource(R.dimen.notification_corner_radius)
-                            )
-                    ),
+            modifier = modifier.width(400.dp).height(200.dp).clip(shape = cornerShape),
             factory = { _ ->
                 viewModel.mediaHost.hostView.apply {
                     layoutParams =
