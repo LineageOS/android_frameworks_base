@@ -16,14 +16,13 @@
 
 package android.security.net.config;
 
-import static com.android.org.conscrypt.net.flags.Flags.networkSecurityConfigLocalhost;
 import static android.security.Flags.deprecateUsesCleartextTraffic2;
 
-import android.annotation.FlaggedApi;
+import static com.android.org.conscrypt.net.flags.Flags.networkSecurityConfigLocalhost;
+
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledAfter;
-import android.compat.annotation.Overridable;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.os.Build;
@@ -101,8 +100,20 @@ public class ManifestConfigSource implements ConfigSource {
                 boolean usesCleartextTraffic =
                         (mApplicationInfo.flags & ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC) != 0
                         && !mApplicationInfo.isInstantApp();
-                if (CompatChanges.isChangeEnabled(DEPRECATE_USES_CLEARTEXT_TRAFFIC) &&
-                    deprecateUsesCleartextTraffic2()) {
+                boolean isDeprecationEnabled;
+                if (mApplicationInfo.uid == android.os.Process.myUid()) {
+                    isDeprecationEnabled = CompatChanges.isChangeEnabled(
+                            DEPRECATE_USES_CLEARTEXT_TRAFFIC);
+                } else {
+                    try {
+                        isDeprecationEnabled = CompatChanges.isChangeEnabled(
+                                DEPRECATE_USES_CLEARTEXT_TRAFFIC, mApplicationInfo.uid);
+                    } catch (SecurityException e) {
+                        isDeprecationEnabled = mApplicationInfo.targetSdkVersion
+                                > Build.VERSION_CODES.CINNAMON_BUN;
+                    }
+                }
+                if (isDeprecationEnabled && deprecateUsesCleartextTraffic2()) {
                     usesCleartextTraffic = false;
                 }
                 source = new DefaultConfigSource(usesCleartextTraffic, mApplicationInfo);
