@@ -29,9 +29,11 @@ import androidx.compose.runtime.snapshotFlow
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags
+import com.android.systemui.Flags.showLanguageCodeOnBouncer
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
 import com.android.systemui.bouncer.ui.helper.BouncerHapticPlayer
+import com.android.systemui.inputmethod.data.model.InputMethodModel
 import com.android.systemui.inputmethod.domain.interactor.InputMethodInteractor
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
@@ -54,6 +56,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
@@ -142,6 +146,18 @@ constructor(
     /** The ID of the currently-selected user. */
     var selectedUserId: Int by mutableIntStateOf(selectedUserInteractor.getSelectedUserId())
         private set
+
+    /** The currently selected IME subtype. */
+    val imeSubtype: InputMethodModel.Subtype? by
+        if (showLanguageCodeOnBouncer()) {
+            selectedUserInteractor.selectedUser
+                .flatMapLatest { userId ->
+                    inputMethodInteractor.selectedInputMethodSubtype(userId)
+                }
+                .hydratedStateOf<InputMethodModel.Subtype?>(initialValue = null)
+        } else {
+            flowOf(null).hydratedStateOf<InputMethodModel.Subtype?>(initialValue = null)
+        }
 
     private val requests = Channel<Request>(Channel.BUFFERED)
 

@@ -275,6 +275,44 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(Flags.FLAG_SHOW_LANGUAGE_CODE_ON_BOUNCER)
+    fun imeSubtype() =
+        kosmos.runTest {
+            val selectedUserId by collectLastValue(selectedUserInteractor.selectedUser)
+            selectUser(USER_INFOS.first())
+
+            assertThat(underTest.imeSubtype).isNull()
+
+            val subtype =
+                InputMethodModel.Subtype(subtypeId = 1, isAuxiliary = false, shortLabel = "US")
+            kosmos.fakeInputMethodRepository.selectedInputMethodSubtypes = listOf(subtype)
+            kosmos.fakeInputMethodRepository.setSelectedInputMethodSubtypeId(1)
+
+            runCurrent()
+
+            assertThat(underTest.imeSubtype).isEqualTo(subtype)
+        }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SHOW_LANGUAGE_CODE_ON_BOUNCER)
+    fun imeSubtype_flagDisabled() =
+        kosmos.runTest {
+            val selectedUserId by collectLastValue(selectedUserInteractor.selectedUser)
+            selectUser(USER_INFOS.first())
+
+            assertThat(underTest.imeSubtype).isNull()
+
+            val subtype =
+                InputMethodModel.Subtype(subtypeId = 1, isAuxiliary = false, shortLabel = "US")
+            kosmos.fakeInputMethodRepository.selectedInputMethodSubtypes = listOf(subtype)
+            kosmos.fakeInputMethodRepository.setSelectedInputMethodSubtypeId(1)
+
+            runCurrent()
+
+            assertThat(underTest.imeSubtype).isNull()
+        }
+
+    @Test
     fun onImeSwitcherButtonClicked() =
         kosmos.runTest {
             val displayId = 7

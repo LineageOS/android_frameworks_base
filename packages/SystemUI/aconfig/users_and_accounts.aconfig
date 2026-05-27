@@ -96,6 +96,16 @@ flag {
 }
 
 flag {
+    name: "show_language_code_on_bouncer"
+    namespace: "users_and_accounts"
+    description: "Show language code on bouncer IME switcher button"
+    bug: "506160025"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "sign_out_button_on_keyguard_status_bar_2"
     namespace: "users_and_accounts"
     description: "Add a 'Sign out' button on keyguard's status bar"
