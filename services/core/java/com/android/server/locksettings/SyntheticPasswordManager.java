@@ -2397,7 +2397,12 @@ class SyntheticPasswordManager {
             long timeout = weaver.getTimeout(slot);
             return Duration.ofMillis(timeout);
         } catch (Exception e) {
-            Slogf.w(TAG, "Unable to get timeout of Weaver slot %d: %s", slot, e.getMessage());
+            Slogf.w(
+                    TAG,
+                    "Unable to get timeout of Weaver slot %d: %s. Continuing with zero timeout. UI"
+                        + " might show timeout smaller than actual one.",
+                    slot,
+                    e.getMessage());
             return Duration.ZERO;
         }
     }
