@@ -846,7 +846,8 @@ public abstract class ProcessRecordInternal {
         mProcLock = procLock;
 
         if (ProcessGraph.isEnabled()) {
-            mProcessNode = new ProcessNode(this);
+            mProcessNode = new ProcessNode(this, /* serviceLock= */ mServiceLock,
+                    /* procLock= */ mProcLock);
             mProcessEdge = new ProcessEdge(mProcessNode);
         } else {
             mProcessNode = null;

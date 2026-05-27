@@ -639,13 +639,14 @@ public class OomAdjusterImpl extends OomAdjuster {
             mReachableNodes = null;
         }
         if (Flags.enableCapabilityControllerComputation()) {
-            mCapabilityController = new CapabilityController();
+            mCapabilityController = new CapabilityController(mServiceLock, mProcLock);
         } else {
             mCapabilityController = null;
         }
         if (Flags.enableProcstateControllerComputation()) {
             mGraphGlobalArgs = new ProcessGraph.GlobalArgs(globalState, oomConstants);
-            mProcStateController = new ProcStateController(mGraphGlobalArgs);
+            mProcStateController = new ProcStateController(mGraphGlobalArgs,
+                    mServiceLock, mProcLock);
         } else {
             mGraphGlobalArgs = null;
             mProcStateController = null;

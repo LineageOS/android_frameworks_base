@@ -66,7 +66,8 @@ public final class ProcessNodeTest {
 
         when(mProc.getProviders()).thenReturn(mPpr);
         when(mProc.getServices()).thenReturn(mPsr);
-        mProcessNode = new ProcessNode(mProc);
+        mProcessNode = new ProcessNode(mProc, /*serviceLock=*/ new Object(),
+                /*procLock=*/ new Object());
         final ProcessEdge processEdge = new ProcessEdge(mProcessNode);
         when(mProc.getProcessNode()).thenReturn(mProcessNode);
         when(mProc.getProcessEdge()).thenReturn(processEdge);
