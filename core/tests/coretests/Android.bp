@@ -87,7 +87,6 @@ android_test {
         "cts-input-lib",
         "device-time-shell-utils",
         "flag-junit",
-        "flag-junit",
         "flickerlib-parsers",
         "frameworks-base-testutils",
         "frameworks-base-tracing-test-protos",
