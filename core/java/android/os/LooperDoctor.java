@@ -364,9 +364,11 @@ public final class LooperDoctor {
                         if (android.os.Flags.perfettoSdkTracingV3()) {
                             PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_HANDLER,
                                     PERFETTO_TRIGGER_WAIT_MS);
-                            PerfettoTrace.expensiveDebugCallStack(PerfettoCategories.MQ_CATEGORY,
-                                    LOOPER_DOCTOR_EVENT_LATE_HANDLER,
-                                    alarm.mLooperThread.getStackTrace()).emit();
+                            if (PerfettoCategories.MQ_CATEGORY.isEnabled()) {
+                                PerfettoTrace.expensiveDebugCallStack(PerfettoCategories.MQ_CATEGORY,
+                                        LOOPER_DOCTOR_EVENT_LATE_HANDLER,
+                                        alarm.mLooperThread.getStackTrace()).emit();
+                            }
                         }
                         // cmpxchg in case we race with the looper
                         // If this fails we can expect a new alarm was set.
