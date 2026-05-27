@@ -593,7 +593,7 @@ import java.util.stream.Stream;
  * Implementation of the device policy APIs.
  */
 public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
-        implements DeviceAdmins.Delegate, PolicyMigrator.Delegate {
+        implements DeviceAdmins.Delegate, PolicyMigrator.Delegate, PolicyHandlerFactory.Delegate {
 
     protected static final String LOG_TAG = "DevicePolicyManager";
 
@@ -878,103 +878,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 "android.app.role.SYSTEM_FINANCED_DEVICE_CONTROLLER";
         METERED_DATA_RESTRICTION_EXEMPT_ROLES.add(roleDeviceLockController);
         METERED_DATA_RESTRICTION_EXEMPT_ROLES.add(RoleManager.ROLE_FINANCED_DEVICE_KIOSK);
-    }
-
-    /**
-     * Creates the list of {@link PolicyHandler}s that depend on private methods inside
-     * {@link DevicePolicyManagerService}.
-     */
-    private static List<PolicyHandler<?>> createPolicyHandlersDependingOnDpms(
-            DevicePolicyManagerService dpms
-    ){
-        List<PolicyHandler<?>> handlers = new ArrayList<PolicyHandler<?>>();
-
-        // DISALLOW_INSTALL_APPS user restriction
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.APP_INSTALL,
-                        dpms.getPolicyDefinitionForUserRestriction(
-                                UserManager.DISALLOW_INSTALL_APPS),
-                        /* trueValue= */ PolicyIdentifier.APP_INSTALL_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.APP_INSTALL_ALLOWED));
-
-        // DISALLOW_UNINSTALL_APPS user restriction
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.APP_UNINSTALL,
-                        dpms.getPolicyDefinitionForUserRestriction(
-                                UserManager.DISALLOW_UNINSTALL_APPS),
-                        /* trueValue= */ PolicyIdentifier.APP_UNINSTALL_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.APP_UNINSTALL_ALLOWED));
-
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.ASSIST_CONTENT,
-                        dpms.getPolicyDefinitionForUserRestriction(
-                                UserManager.DISALLOW_ASSIST_CONTENT),
-                        /* trueValue= */ PolicyIdentifier.ASSIST_CONTENT_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.ASSIST_CONTENT_ALLOWED));
-
-        // EASTER_EGGS is mapped to the DISALLOW_FUN user restriction which expects inverted values
-        // (DISALLOW_FUN = false is equal to EASTER_EGGS_ALLOWED and vice versa); that's why
-        // DISALLOWED is the `true` value here.
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.EASTER_EGGS,
-                        dpms.getPolicyDefinitionForUserRestriction(UserManager.DISALLOW_FUN),
-                        /* trueValue= */ PolicyIdentifier.EASTER_EGGS_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.EASTER_EGGS_ALLOWED));
-
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.BLUETOOTH_SHARING,
-                        dpms.getPolicyDefinitionForUserRestriction(
-                                UserManager.DISALLOW_BLUETOOTH_SHARING),
-                        /* trueValue= */ PolicyIdentifier.BLUETOOTH_SHARING_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.BLUETOOTH_SHARING_ALLOWED));
-
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.SAFE_BOOT,
-                        dpms.getPolicyDefinitionForUserRestriction(UserManager.DISALLOW_SAFE_BOOT),
-                        /* trueValue= */ PolicyIdentifier.SAFE_BOOT_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.SAFE_BOOT_ALLOWED));
-
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.VERIFY_APPS,
-                        dpms.getPolicyDefinitionForUserRestriction(UserManager.ENSURE_VERIFY_APPS),
-                        /* trueValue= */ PolicyIdentifier.VERIFY_APPS_ENFORCED,
-                        /* falseValue= */ PolicyIdentifier.VERIFY_APPS_USER_CHOICE));
-
-        // NEW HANDLERS SHOULD GO IN {@link PolicyHandlerFactory}, NOT HERE!
-        //
-        // Handlers should only be added here if you are migrating a pre-existing policy and your
-        // handler invokes the pre-existing hand-written code for this policy.
-        //
-        // WARNING: This method is called from inside the constructor of DPMS. Not every field will
-        //   be initialized! (but they will be initialized by the time any of the methods inside
-        //   your handler is invoked).
-        //
-        // NEW HANDLERS SHOULD GO IN {@link PolicyHandlerFactory}, NOT HERE!
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.USER_CONFIGURED_VPN,
-                        dpms.getPolicyDefinitionForUserRestriction(UserManager.DISALLOW_CONFIG_VPN),
-                        /* trueValue= */ PolicyIdentifier.USER_CONFIGURED_VPN_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.USER_CONFIGURED_VPN_ALLOWED));
-
-        // go/keep-sorted start ignore_prefixes='handlers.add(new '
-        handlers.add(
-               new EnumStoredAsBooleanPolicyHandler(
-                    PolicyIdentifier.FACTORY_RESET,
-                    dpms.mPolicyDefinitionMap.getPolicyDefinitionForUserRestriction(
-                            UserManager.DISALLOW_FACTORY_RESET),
-                       /* trueValue= */ PolicyIdentifier.FACTORY_RESET_DISALLOWED,
-                       /* falseValue= */ PolicyIdentifier.FACTORY_RESET_ALLOWED));
-
-        // go/keep-sorted end
-        return handlers;
     }
 
     /**
@@ -2135,16 +2038,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             Map<PolicyIdentifier<?>, PolicyDefinition<?>> generatedPolicyDefinitions) {
         var delegate = dpms.new PolicyHandlerDelegate();
 
-        var manualHandlers =
-                Stream.concat(
-                        PolicyHandlerFactory.build().stream(),
-                        createPolicyHandlersDependingOnDpms(dpms).stream());
+        var manualHandlers = PolicyHandlerFactory.build(dpms).stream();
 
         Map<String, PolicyHandler<?>> handlersMap = new HashMap<>();
         manualHandlers.forEach(h -> handlersMap.put(h.getKey().getId(), h));
 
-        // Automatically add standard handlers for policies that have a generated definition
-        // but no manual handler.
+        // Automatically add standard handlers for policies that have a generated definition but no
+        // manual handler.
         for (PolicyIdentifier<?> identifier : generatedPolicyDefinitions.keySet()) {
             handlersMap.putIfAbsent(identifier.getId(), new PolicyHandler<>(identifier));
         }
@@ -2157,7 +2057,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                             var metadata =
                                     GeneratedPolicyMetadata.getPolicyMetadata(handler.getKey());
                             // this cast is safe since the type was checked when populating
-                            // `generatedPolicyDefinition`
+                            // `generatedPolicyDefinitions`.
                             ((PolicyHandler) handler).initialize(delegate, definition, metadata);
                         })
                 .collect(
@@ -2645,7 +2545,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         return handler.getPolicyDefinition();
     }
 
-    PolicyDefinition<Boolean> getPolicyDefinitionForUserRestriction(
+    public PolicyDefinition<Boolean> getPolicyDefinitionForUserRestriction(
             @UserManager.UserRestrictionKey String restriction) {
        return mPolicyDefinitionMap.getPolicyDefinitionForUserRestriction(restriction);
     }
