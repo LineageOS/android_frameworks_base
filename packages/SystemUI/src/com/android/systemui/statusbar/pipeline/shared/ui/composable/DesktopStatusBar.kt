@@ -196,7 +196,7 @@ private fun StartSide(
 }
 
 // TODO(b/515189094): Clean up duplicate date/time code between DateTimeChip and DateTime.
-/** Composable for the clickable date time chip. */
+/** Composable for the date time chip with calendar popup. */
 @Composable
 private fun DateTimeChip(
     viewModel: HomeStatusBarViewModel,
@@ -280,7 +280,7 @@ private fun DateTimeChip(
     }
 }
 
-/** Composable for the non-clickable date time display. */
+/** Composable for the date time display without calendar popup. */
 @Composable
 private fun DateTime(
     viewModel: HomeStatusBarViewModel,
