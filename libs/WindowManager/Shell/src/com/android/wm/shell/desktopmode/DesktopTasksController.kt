@@ -7336,7 +7336,6 @@ class DesktopTasksController(
         }
     }
 
-    // TODO(b/366397912): Support full multi-user mode in Windowing.
     override fun onUserChanged(newUserId: Int, userContext: Context) {
         logV(
             "onUserChanged previousUserId=%d, newUserId=%d",
