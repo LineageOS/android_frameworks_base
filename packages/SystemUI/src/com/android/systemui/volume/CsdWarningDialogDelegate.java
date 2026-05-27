@@ -37,7 +37,6 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.messages.nano.SystemMessageProto;
-import com.android.systemui.Flags;
 import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.plugins.VolumeDialog;
@@ -293,8 +292,7 @@ public class CsdWarningDialogDelegate implements
             new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context context, Intent intent) {
-                    if (Flags.sounddoseCustomization()
-                            && VolumeDialog.ACTION_VOLUME_UNDO.equals(intent.getAction())) {
+                    if (VolumeDialog.ACTION_VOLUME_UNDO.equals(intent.getAction())) {
                         if (D.BUG) Log.d(TAG, "Received ACTION_VOLUME_UNDO");
                         mAudioManager.setStreamVolume(
                                 AudioManager.STREAM_MUSIC,
@@ -312,8 +310,7 @@ public class CsdWarningDialogDelegate implements
             new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context context, Intent intent) {
-                    if (Flags.sounddoseCustomization()
-                            && DISMISS_CSD_NOTIFICATION.equals(intent.getAction())) {
+                    if (DISMISS_CSD_NOTIFICATION.equals(intent.getAction())) {
                         if (D.BUG) Log.d(TAG, "Received DISMISS_CSD_NOTIFICATION");
                         destroy();
                     }
@@ -366,9 +363,7 @@ public class CsdWarningDialogDelegate implements
                         .setAutoCancel(true)
                         .setCategory(Notification.CATEGORY_SYSTEM);
 
-        if (Flags.sounddoseCustomization()
-                && mActionIntents.isPresent()
-                && !mActionIntents.get().isEmpty()) {
+        if (mActionIntents.isPresent() && !mActionIntents.get().isEmpty()) {
             List<CsdWarningAction> actionIntentsList = mActionIntents.get();
             for (CsdWarningAction action : actionIntentsList) {
                 if (action.getLabel() == null || action.getIntent() == null) {
@@ -423,9 +418,7 @@ public class CsdWarningDialogDelegate implements
      */
     @VisibleForTesting
     public void destroy() {
-        if (Flags.sounddoseCustomization()
-                && mActionIntents.isPresent()
-                && !mActionIntents.get().isEmpty()) {
+        if (mActionIntents.isPresent() && !mActionIntents.get().isEmpty()) {
             mBroadcastDispatcher.unregisterReceiver(mReceiverUndo);
             mBroadcastDispatcher.unregisterReceiver(mReceiverDismissNotification);
         }

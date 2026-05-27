@@ -1657,13 +1657,6 @@ flag {
 }
 
 flag {
-  name: "sounddose_customization"
-  namespace: "systemui"
-  description: "Enables custom actions for sounddose notifications"
-  bug: "345227709"
-}
-
-flag {
     name: "spatial_model_pushback_in_shader"
     namespace: "systemui"
     description: "Change implementation of the depth push scaling effect on apps to use a fullscreen shader"
