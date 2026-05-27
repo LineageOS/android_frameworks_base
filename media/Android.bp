@@ -24,8 +24,8 @@ aidl_interface {
     unstable: true,
     local_include_dir: "aidl",
     defaults: [
-        "latest_android_media_audio_common_types_import_interface",
-        "latest_android_media_soundtrigger_types_import_interface",
+        "system_android_media_audio_common_types_import_interface",
+        "system_android_media_soundtrigger_types_import_interface",
     ],
     backend: {
         java: {

@@ -31,7 +31,7 @@ cc_library_shared {
         "libnativehelper",
         "libaudioclient",
         "libaudioutils",
-        "libaudiofoundation",
+        "libaudiofoundation_system",
         "libbinder",
     ],
 

@@ -104,6 +104,8 @@ cc_defaults {
     defaults: [
         "android.hardware.graphics.common-ndk_shared",
         "android.hardware.power-ndk_shared",
+        "system_android_media_audio_common_types_ndk_shared",
+        "system_android_hardware_tv_input_ndk_shared",
     ],
     shared_libs: [
         "libadb_pairing_server",
@@ -166,7 +168,6 @@ cc_defaults {
         "libvibrationflinger",
         "adb_jni_pairing_server_flags_cc_lib",
         "android.hardware.audio.common@2.0",
-        "android.media.audio.common.types-V5-ndk",
         "android.hardware.broadcastradio@1.0",
         "android.hardware.broadcastradio@1.1",
         "android.hardware.contexthub@1.0",
@@ -187,7 +188,6 @@ cc_defaults {
         "android.hardware.thermal@1.0",
         "android.hardware.thermal-V3-ndk",
         "android.hardware.tv.input@1.0",
-        "android.hardware.tv.input-V3-ndk",
         "android.hardware.vibrator-V5-ndk",
         "android.hidl.token@1.0-utils",
         "android.frameworks.sensorservice@1.0",
