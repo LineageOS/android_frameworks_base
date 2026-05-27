@@ -24,6 +24,7 @@ java_library {
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui",
         "com_android_systemui_flags_lib",
+        "SystemUILogLib",
     ],
     libs: [
         "SystemUI-compile-constants",

@@ -33,11 +33,12 @@ android_library {
     manifest: "AndroidManifest.xml",
     static_libs: [
         "SystemUI-res",
+        "SystemUILogLib",
         "SystemUISharedLib",
-        "com.android.systemui.agenticon_api",
         "androidx.annotation_annotation",
         "androidx.compose.runtime_runtime",
         "com.android.systemui-api",
+        "com.android.systemui.agenticon_api",
         "com.android.systemui.demomode_api",
         "com.android.systemui.statusbar.commandline_api",
     ],
@@ -47,6 +48,7 @@ java_library {
     name: "com.android.systemui.agenticon_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        "SystemUILogLib",
         "com.android.systemui-api",
         "com.android.systemui.agenticon_api",
         "com.android.systemui.agenticon_main",
@@ -62,6 +64,8 @@ android_library {
     name: "com.android.systemui.agenticon_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        "SystemUILogLib",
+        "com.android.systemui-api",
         "androidx.compose.runtime_runtime",
         "androidx.test.ext.junit-nodeps",
         "androidx.test.runner-nodeps",

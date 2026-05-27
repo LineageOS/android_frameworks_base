@@ -25,6 +25,7 @@ java_library {
     libs: [
         "com.android.systemui.log-api",
         "com.android.systemui.log.table-api",
+        "SystemUILogCoreLib",
         "SystemUILogLib",
         "SystemUISharedLib",
     ],
@@ -35,6 +36,7 @@ java_library {
     defaults: ["sysui_main"],
     static_libs: [
         "com.android.systemui.dump_api",
+        "SystemUILogCoreLib",
         "SystemUILogLib",
         "SystemUISharedLib",
     ],
@@ -60,14 +62,15 @@ java_library {
     name: "com.android.systemui.dump_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        "SystemUILogCoreLib",
+        "SystemUILogLib",
+        "SystemUISharedLib",
         "androidx.test.ext.junit-nodeps",
         "androidx.test.runner-nodeps",
         "com.android.systemui.dump_api",
         "com.android.systemui.dump_main",
         "junit",
         "mockito",
-        "SystemUILogLib",
-        "SystemUISharedLib",
     ],
 }
 

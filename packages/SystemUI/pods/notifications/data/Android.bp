@@ -53,6 +53,7 @@ java_library {
     name: "com.android.systemui.notifications.data_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        "SystemUILogLib",
         "com.android.systemui.notifications.data_api",
         "com.android.systemui.notifications.data_main",
     ],

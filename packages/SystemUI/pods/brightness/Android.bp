@@ -68,6 +68,7 @@ java_library {
     static_libs: [
         "SettingsLibDisplayUtils",
         "SettingsLibRestrictedLockUtils",
+        "SystemUILogCoreLib",
         "SystemUILogLib",
         "SystemUIPluginLib",
         "SystemUISharedLib",
