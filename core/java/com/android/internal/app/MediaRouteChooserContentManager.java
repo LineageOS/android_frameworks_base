@@ -31,7 +31,6 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.R;
 
 import java.util.Comparator;
@@ -53,9 +52,6 @@ public class MediaRouteChooserContentManager {
          */
         boolean showProgressBarWhenEmpty();
     }
-
-    @VisibleForTesting
-    public static final String SHARE_CAST_ROUTE_NAME = "<Share Cast>";
 
     Context mContext;
     Delegate mDelegate;
@@ -263,11 +259,11 @@ public class MediaRouteChooserContentManager {
 
     private void updateShareCastButton() {
         if (mShareCastButton != null) {
-            if (!mShareCastFeatureEnabled) {
-                mShareCastButton.setVisibility(View.GONE);
-            } else {
+            if (mShareCastFeatureEnabled && enableShareCastInMediaChooserDialog()) {
                 mShareCastButton.setVisibility(View.VISIBLE);
                 mShareCastButton.setEnabled(getShareCastRoute() != null);
+            } else {
+                mShareCastButton.setVisibility(View.GONE);
             }
         }
     }
