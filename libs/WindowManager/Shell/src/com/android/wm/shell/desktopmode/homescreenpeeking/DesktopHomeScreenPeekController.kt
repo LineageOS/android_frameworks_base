@@ -216,7 +216,7 @@ class DesktopHomeScreenPeekController(
         desktopHomeScreenPeekState.updateTaskBoundsBeforePeek(activeDeskId, beforePeekBounds)
         desktopHomeScreenPeekState.updateTaskBoundsDuringPeek(activeDeskId, duringPeekBounds)
         hideDesktopWallpaperActivityIfExists(wct)
-        peekTransitionHandler.startTransition(isPeek = true, wct)
+        peekTransitionHandler.startTransition(isPeek = true, wct, setOf(displayIdToPeek))
     }
 
     /**
@@ -243,7 +243,7 @@ class DesktopHomeScreenPeekController(
         ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: unpeek requested", TAG)
         val wct = WindowContainerTransaction()
         addUnpeekToWct(wct, desktopTasks, displayId = displayIdToUnpeek)
-        peekTransitionHandler.startTransition(isPeek = false, wct)
+        peekTransitionHandler.startTransition(isPeek = false, wct, setOf(displayIdToUnpeek))
     }
 
     /**
@@ -291,6 +291,7 @@ class DesktopHomeScreenPeekController(
     }
 
     /** Records the intent of a transition to identify it during animation. */
+    // TODO(b/496146839): Replace DEFAULT_DISPLAY calls to be per provided display.
     fun markTransition(
         transition: IBinder,
         isPeek: Boolean,

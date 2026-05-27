@@ -26,9 +26,11 @@ import android.os.Handler
 import android.os.IBinder
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
+import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_OPEN
+import android.view.WindowManager.TRANSIT_TO_BACK
 import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
@@ -420,6 +422,120 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
+    fun startAnimation_peeking_multiDisplay_animatesHomeAndWallpaper() {
+        val displayId1 = DEFAULT_DISPLAY
+        val displayId2 = 1
+        val desktopTaskInfo = createDesktopTask(1, displayId = displayId1)
+        val desktopChange =
+            createChange(
+                desktopTaskInfo,
+                Rect(0, 0, 100, 100),
+                Rect(50, 0, 150, 100),
+                displayId = displayId1,
+            )
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(1))).thenReturn(true)
+        val homeChange0 = createHomeChange(2, displayId1, TRANSIT_TO_FRONT)
+        val wallpaperChange0 = createWallpaperChange(3, displayId1)
+        val homeChange1 = createHomeChange(4, displayId2, TRANSIT_TO_FRONT)
+        val wallpaperChange1 = createWallpaperChange(5, displayId2)
+        val info =
+            TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(desktopChange)
+                .addChange(homeChange0)
+                .addChange(wallpaperChange0)
+                .addChange(homeChange1)
+                .addChange(wallpaperChange1)
+                .build()
+        val finishCallback = mock<Transitions.TransitionFinishCallback>()
+        val startTransaction = mock<SurfaceControl.Transaction>()
+        val finishTransaction = mock<SurfaceControl.Transaction>()
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
+        peekTransitionHandler.startTransition(
+            true,
+            WindowContainerTransaction(),
+            setOf(displayId1, displayId2),
+        )
+
+        val result =
+            peekTransitionHandler.startAnimation(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+            )
+
+        assertTrue(result)
+        verify(startTransaction).setAlpha(eq(homeChange0.leash), eq(0f))
+        verify(startTransaction).setAlpha(eq(wallpaperChange0.leash), eq(1f))
+        verify(startTransaction).setAlpha(eq(homeChange1.leash), eq(0f))
+        verify(startTransaction).setAlpha(eq(wallpaperChange1.leash), eq(1f))
+        mainExecutor.flushAll()
+        animatorTestRule.advanceTimeBy(TIME_MS)
+        verify(finishTransaction).setAlpha(eq(homeChange0.leash), eq(1f))
+        verify(finishTransaction).setAlpha(eq(wallpaperChange0.leash), eq(0f))
+        verify(finishTransaction).setAlpha(eq(homeChange1.leash), eq(1f))
+        verify(finishTransaction).setAlpha(eq(wallpaperChange1.leash), eq(0f))
+        verify(finishCallback).onTransitionFinished(null)
+    }
+
+    @Test
+    fun startAnimation_unpeeking_multiDisplay_animatesHomeAndWallpaper() {
+        val displayId1 = DEFAULT_DISPLAY
+        val displayId2 = 1
+        val desktopTaskInfo = createDesktopTask(1, displayId = displayId1)
+        val desktopChange =
+            createChange(
+                desktopTaskInfo,
+                Rect(50, 0, 150, 100),
+                Rect(0, 0, 100, 100),
+                displayId = displayId1,
+            )
+        whenever(desktopHomeScreenPeekState.isTaskPeeked(any(), eq(1))).thenReturn(true)
+        val homeChange0 = createHomeChange(2, displayId1, TRANSIT_TO_BACK)
+        val wallpaperChange0 = createWallpaperChange(3, displayId1)
+        val homeChange1 = createHomeChange(4, displayId2, TRANSIT_TO_BACK)
+        val wallpaperChange1 = createWallpaperChange(5, displayId2)
+        val info =
+            TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(desktopChange)
+                .addChange(homeChange0)
+                .addChange(wallpaperChange0)
+                .addChange(homeChange1)
+                .addChange(wallpaperChange1)
+                .build()
+        val finishCallback = mock<Transitions.TransitionFinishCallback>()
+        val startTransaction = mock<SurfaceControl.Transaction>()
+        val finishTransaction = mock<SurfaceControl.Transaction>()
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(any(), any(), any())).thenReturn(transition)
+        peekTransitionHandler.startTransition(
+            false,
+            WindowContainerTransaction(),
+            setOf(displayId1, displayId2),
+        )
+
+        val result =
+            peekTransitionHandler.startAnimation(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+            )
+
+        assertTrue(result)
+        verify(startTransaction).setAlpha(eq(wallpaperChange0.leash), eq(0f))
+        verify(startTransaction).setAlpha(eq(wallpaperChange1.leash), eq(0f))
+        mainExecutor.flushAll()
+        animatorTestRule.advanceTimeBy(TIME_MS)
+        verify(finishTransaction).setAlpha(eq(wallpaperChange0.leash), eq(1f))
+        verify(finishTransaction).setAlpha(eq(wallpaperChange1.leash), eq(1f))
+        verify(finishCallback).onTransitionFinished(null)
+    }
+
+    @Test
     fun startAnimation_unpeekingWithLaunch_setsCorrectZOrderAndReparenting() {
         val desktopRootLeash = mock<SurfaceControl>()
         val launchedRootLeash = mock<SurfaceControl>()
@@ -567,10 +683,7 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         return t
     }
 
-    private fun createDesktopTask(
-        id: Int,
-        displayId: Int = android.view.Display.DEFAULT_DISPLAY,
-    ): RunningTaskInfo {
+    private fun createDesktopTask(id: Int, displayId: Int = DEFAULT_DISPLAY): RunningTaskInfo {
         return TestRunningTaskInfoBuilder()
             .setTaskId(id)
             .setWindowingMode(WINDOWING_MODE_FREEFORM)
@@ -592,6 +705,42 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
             endAbsBounds.set(endBounds)
             setDisplayId(displayId, displayId)
         }
+
+    private fun createHomeChange(
+        id: Int,
+        displayId: Int = DEFAULT_DISPLAY,
+        transitionMode: Int = TRANSIT_TO_FRONT,
+    ): TransitionInfo.Change {
+        val taskInfo =
+            TestRunningTaskInfoBuilder()
+                .setTaskId(id)
+                .setActivityType(ACTIVITY_TYPE_HOME)
+                .setDisplayId(displayId)
+                .build()
+        return createChange(
+                taskInfo,
+                Rect(0, 0, 1000, 1000),
+                Rect(0, 0, 1000, 1000),
+                displayId = displayId,
+            )
+            .apply { mode = transitionMode }
+    }
+
+    private fun createWallpaperChange(
+        id: Int,
+        displayId: Int = DEFAULT_DISPLAY,
+    ): TransitionInfo.Change {
+        val wallpaperToken = mock<android.window.WindowContainerToken>()
+        whenever(desktopWallpaperActivityTokenProvider.getToken(displayId))
+            .thenReturn(wallpaperToken)
+        val taskInfo =
+            TestRunningTaskInfoBuilder()
+                .setTaskId(id)
+                .setToken(wallpaperToken)
+                .setDisplayId(displayId)
+                .build()
+        return createChange(taskInfo, Rect(), Rect(), displayId = displayId)
+    }
 
     private companion object {
         private const val TIME_MS = 500L

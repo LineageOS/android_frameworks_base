@@ -65,10 +65,8 @@ class DesktopHomeScreenPeekTransitionHandler(
     /**
      * Map to track the intent of active transitions. Entry is added when transition is requested
      * and removed in onTransitionFinished.
-     *
-     * Value is true for peek transitions, false for unpeek transitions.
      */
-    private val activeTransitions = mutableMapOf<IBinder, Boolean>()
+    private val activeTransitions = mutableMapOf<IBinder, TransitionData>()
 
     init {
         shellInit.addInitCallback({ transitions.addHandler(this) }, this)
@@ -78,19 +76,25 @@ class DesktopHomeScreenPeekTransitionHandler(
      * Starts a TRANSIT_CHANGE transition for the provided WindowContainerTransaction, with an
      * optional callback to run when the transition animation is finished.
      */
-    fun startTransition(isPeek: Boolean, wct: WindowContainerTransaction): IBinder {
+    // TODO(b/496146839): Remove DEFAULT_DISPLAY defaults when callers provide per-display.
+    fun startTransition(
+        isPeek: Boolean,
+        wct: WindowContainerTransaction,
+        displayIds: Set<Int> = setOf(DEFAULT_DISPLAY),
+    ): IBinder {
         val transition = transitions.startTransition(TRANSIT_CHANGE, wct, this)
-        activeTransitions[transition] = isPeek
+        activeTransitions[transition] = TransitionData(isPeek, displayIds)
         return transition
     }
 
     /** Records the intent of a transition to identify it during animation. */
+    // TODO(b/496146839): Remove DEFAULT_DISPLAY defaults when callers provide per-display.
     fun markTransition(
         transition: IBinder,
         isPeek: Boolean,
         displayIds: Set<Int> = setOf(DEFAULT_DISPLAY),
     ) {
-        activeTransitions[transition] = isPeek
+        activeTransitions[transition] = TransitionData(isPeek, displayIds)
     }
 
     // Setting this as active handler directly in startTransition.
@@ -112,7 +116,7 @@ class DesktopHomeScreenPeekTransitionHandler(
         finishCallback: Transitions.TransitionFinishCallback,
     ): Boolean {
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: startAnimation", TAG)
-        if (activeTransitions[transition] == null) return false
+        val transitionData = activeTransitions[transition] ?: return false
         val desktopChanges = getDesktopChanges(info)
         if (desktopChanges.isEmpty()) {
             ProtoLog.w(
@@ -123,14 +127,25 @@ class DesktopHomeScreenPeekTransitionHandler(
             resetTransition(transition)
             return false
         }
-        val homeChange = getHomeChange(info)
-        val isAnimatingToPeek = activeTransitions[transition] ?: false
-        val wallpaperChange = getDesktopWallpaperActivityChange(info)
-        val handledLocally = (desktopChanges + listOfNotNull(homeChange, wallpaperChange))
-        info.changes.removeAll(handledLocally)
+        val homeChanges = mutableMapOf<Int, TransitionInfo.Change>()
+        val wallpaperChanges = mutableMapOf<Int, TransitionInfo.Change>()
+        transitionData.displayIds.forEach { displayId ->
+            getHomeChange(info, displayId)?.let { homeChanges[displayId] = it }
+            getDesktopWallpaperActivityChange(info, displayId)?.let {
+                wallpaperChanges[displayId] = it
+            }
+        }
+        val isAnimatingToPeek = transitionData.isPeek
+        val handledLocally = desktopChanges + homeChanges.values + wallpaperChanges.values
+        info.changes.removeAll(handledLocally.toSet())
         if (info.changes.isNotEmpty()) {
             val zOrder =
-                zOrderHandledChanges(desktopChanges, homeChange, wallpaperChange, startTransaction)
+                zOrderHandledChanges(
+                    desktopChanges,
+                    homeChanges.values,
+                    wallpaperChanges.values,
+                    startTransaction,
+                )
             ensureLaunchedTaskAbovePeekingTasks(desktopChanges, info, startTransaction, zOrder)
         }
         val finishCb =
@@ -152,16 +167,16 @@ class DesktopHomeScreenPeekTransitionHandler(
             createPeekAnimator(
                 finishCb,
                 desktopChanges,
-                homeChange,
-                wallpaperChange,
+                homeChanges,
+                wallpaperChanges,
                 isAnimatingToPeek,
             )
         setStartAndFinishTransactionValues(
             startTransaction,
             finishTransaction,
             desktopChanges,
-            homeChange,
-            wallpaperChange,
+            homeChanges,
+            wallpaperChanges,
             isAnimatingToPeek,
         )
         startTransaction.apply()
@@ -196,26 +211,30 @@ class DesktopHomeScreenPeekTransitionHandler(
         }
 
     /** Returns the change for the DesktopWallpaperActivity if it exists in the transition. */
-    // TODO(b/496146839): Replace DEFAULT_DISPLAY calls to be per provided display.
-    private fun getDesktopWallpaperActivityChange(info: TransitionInfo): TransitionInfo.Change? =
+    private fun getDesktopWallpaperActivityChange(
+        info: TransitionInfo,
+        displayId: Int,
+    ): TransitionInfo.Change? =
         info.changes.find {
-            it.taskInfo?.token == desktopWallpaperActivityTokenProvider.getToken(DEFAULT_DISPLAY)
+            it.taskInfo?.token == desktopWallpaperActivityTokenProvider.getToken(displayId)
         }
 
     /** Returns the change for the Home screen if it exists in the transition. */
-    private fun getHomeChange(info: TransitionInfo): TransitionInfo.Change? =
-        info.changes.find { it.taskInfo?.activityType == ACTIVITY_TYPE_HOME }
+    private fun getHomeChange(info: TransitionInfo, displayId: Int): TransitionInfo.Change? =
+        info.changes.find {
+            it.taskInfo?.activityType == ACTIVITY_TYPE_HOME && it.taskInfo?.displayId == displayId
+        }
 
     /** Ensures handled changes are at a lower Z-order than any dispatched changes. */
     private fun zOrderHandledChanges(
         desktopChanges: List<TransitionInfo.Change>,
-        homeChange: TransitionInfo.Change?,
-        wallpaperChange: TransitionInfo.Change?,
+        homeChanges: Collection<TransitionInfo.Change>,
+        wallpaperChanges: Collection<TransitionInfo.Change>,
         startTransaction: SurfaceControl.Transaction,
     ): Int {
-        var zOrder = -(desktopChanges + listOfNotNull(homeChange, wallpaperChange)).size
-        homeChange?.let { startTransaction.setLayer(it.leash, zOrder++) }
-        wallpaperChange?.let { startTransaction.setLayer(it.leash, zOrder++) }
+        var zOrder = -(desktopChanges.size + homeChanges.size + wallpaperChanges.size)
+        homeChanges.forEach { startTransaction.setLayer(it.leash, zOrder++) }
+        wallpaperChanges.forEach { startTransaction.setLayer(it.leash, zOrder++) }
         desktopChanges.reversed().forEach { change ->
             startTransaction.setLayer(change.leash, zOrder++)
         }
@@ -264,8 +283,8 @@ class DesktopHomeScreenPeekTransitionHandler(
     private fun createPeekAnimator(
         finishCallback: Transitions.TransitionFinishCallback,
         desktopChanges: List<TransitionInfo.Change>,
-        homeChange: TransitionInfo.Change?,
-        wallpaperChange: TransitionInfo.Change?,
+        homeChanges: Map<Int, TransitionInfo.Change>,
+        wallpaperChanges: Map<Int, TransitionInfo.Change>,
         isAnimatingToPeek: Boolean,
     ): ValueAnimator {
         val transaction = transactionSupplier.get()
@@ -279,15 +298,15 @@ class DesktopHomeScreenPeekTransitionHandler(
                     val x = start.left + (end.left - start.left) * fraction
                     transaction.setPosition(change.leash, x, start.top.toFloat())
                 }
-                // Reveal or hide the home screen via alpha animation.
-                homeChange?.leash?.let { leash ->
+                // Reveal or hide the home screen via alpha animation per display.
+                homeChanges.forEach { (_, homeChange) ->
                     val alpha = if (isAnimatingToPeek) fraction else 1f - fraction
-                    transaction.setAlpha(leash, alpha)
+                    transaction.setAlpha(homeChange.leash, alpha)
                 }
-                // Reveal or hide the DesktopWallpaperActivity via alpha animation.
-                wallpaperChange?.leash?.let { leash ->
+                // Reveal or hide the DesktopWallpaperActivity via alpha animation per display.
+                wallpaperChanges.forEach { (_, wallpaperChange) ->
                     val alpha = if (isAnimatingToPeek) 1f - fraction else fraction
-                    transaction.setAlpha(leash, alpha)
+                    transaction.setAlpha(wallpaperChange.leash, alpha)
                 }
                 transaction.apply()
             }
@@ -329,8 +348,8 @@ class DesktopHomeScreenPeekTransitionHandler(
         startTransaction: SurfaceControl.Transaction,
         finishTransaction: SurfaceControl.Transaction,
         desktopChanges: List<TransitionInfo.Change>,
-        homeChange: TransitionInfo.Change?,
-        wallpaperChange: TransitionInfo.Change?,
+        homeChanges: Map<Int, TransitionInfo.Change>,
+        wallpaperChanges: Map<Int, TransitionInfo.Change>,
         isAnimatingToPeek: Boolean,
     ) {
         desktopChanges.forEach { change ->
@@ -341,18 +360,19 @@ class DesktopHomeScreenPeekTransitionHandler(
             startTransaction.setPosition(change.leash, start.left.toFloat(), start.top.toFloat())
             finishTransaction.setPosition(change.leash, end.left.toFloat(), end.top.toFloat())
         }
-        wallpaperChange?.leash?.let {
+        wallpaperChanges.forEach { (_, change) ->
+            val leash = change.leash
             val alpha = if (isAnimatingToPeek) 1f else 0f
-            startTransaction.setAlpha(it, alpha)
-            finishTransaction.setAlpha(it, 1f - alpha)
+            startTransaction.setAlpha(leash, alpha)
+            finishTransaction.setAlpha(leash, 1f - alpha)
         }
-        homeChange
-            ?.leash
-            ?.takeIf { isAnimatingToPeek }
-            ?.let {
-                startTransaction.setAlpha(it, 0f)
-                finishTransaction.setAlpha(it, 1f)
+        homeChanges.forEach { (_, change) ->
+            val leash = change.leash
+            if (isAnimatingToPeek) {
+                startTransaction.setAlpha(leash, 0f)
+                finishTransaction.setAlpha(leash, 1f)
             }
+        }
     }
 
     /**
@@ -392,20 +412,21 @@ class DesktopHomeScreenPeekTransitionHandler(
     }
 
     /** Removes the transition from the active transitions and resets the peek state if required. */
-    // TODO(b/496146839): Replace DEFAULT_DISPLAY calls to be per provided display.
     private fun resetTransition(transition: IBinder) {
-        val isPeek = activeTransitions.remove(transition) ?: return
-        val activeDeskId =
-            userRepositories
-                .getProfile(shellController.currentUserId)
-                .getActiveDeskId(DEFAULT_DISPLAY) ?: return
-        if (isPeek) {
-            desktopHomeScreenPeekState.setPeekState(
-                activeDeskId,
-                DesktopHomeScreenPeekState.PeekState.PEEKING,
-            )
-        } else {
-            desktopHomeScreenPeekState.clearPeekState(activeDeskId)
+        val transitionData = activeTransitions.remove(transition) ?: return
+        transitionData.displayIds.forEach { displayId ->
+            val activeDeskId =
+                userRepositories
+                    .getProfile(shellController.currentUserId)
+                    .getActiveDeskId(displayId) ?: return@forEach
+            if (transitionData.isPeek) {
+                desktopHomeScreenPeekState.setPeekState(
+                    activeDeskId,
+                    DesktopHomeScreenPeekState.PeekState.PEEKING,
+                )
+            } else {
+                desktopHomeScreenPeekState.clearPeekState(activeDeskId)
+            }
         }
     }
 
@@ -431,6 +452,14 @@ class DesktopHomeScreenPeekTransitionHandler(
         }
         return change.startAbsBounds
     }
+
+    /**
+     * Tracks the animation direction and target displays for an in-flight peeking transition.
+     *
+     * @property isPeek True if peeking, false if unpeeking.
+     * @property displayIds Displays involved in the transition.
+     */
+    private data class TransitionData(val isPeek: Boolean, val displayIds: Set<Int>)
 
     companion object {
         private const val TAG = "DesktopHomeScreenPeekTransitionHandler"
