@@ -151,6 +151,33 @@ class SlideToDeskFromFullscreenTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
+    fun testStartAnimation_noFullscreenTask_withDesk_returnsTrue() {
+        val deskTaskId = 7
+        val deskChange =
+            createChange(createFreeformTask(DEFAULT_DISPLAY, taskId = deskTaskId), TRANSIT_TO_FRONT)
+
+        val deskTask = createFreeformTask(DEFAULT_DISPLAY, taskId = 8, parentTaskId = deskTaskId)
+        val deskTaskChange = createChange(deskTask, TRANSIT_TO_FRONT)
+
+        val info =
+            TransitionInfo(TRANSIT_TO_FRONT, /* flags= */ 0).apply {
+                addChange(deskChange)
+                addChange(deskTaskChange)
+            }
+
+        val result =
+            handler.startAnimation(
+                mockToken.asBinder(),
+                info,
+                startTransaction = mock(),
+                finishTransaction = mock(),
+                finishCallback = {},
+            )
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_SLIDE_TO_DESK_WALLPAPER_FIX)
     fun testStartAnimation_withHomeAndWallpaper_showsAndOrdersThem() {
         val fullscreenTask = createFullscreenTask(DEFAULT_DISPLAY)
