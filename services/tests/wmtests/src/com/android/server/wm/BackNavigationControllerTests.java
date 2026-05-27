@@ -851,12 +851,14 @@ public class BackNavigationControllerTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_CLEAR_BACK_ANIMATIONS_ON_CANCELLED_NAVIGATION)
     public void testWindowFocusChangeCancelNavigation() {
         Task task = createTopTaskWithActivity();
         withSystemCallback(task);
         WindowState focusWindow = task.getTopVisibleAppMainWindow();
         final CountDownLatch navigationObserver = new CountDownLatch(1);
         startBackNavigation(navigationObserver);
+        assertTrue(mBackNavigationController.isMonitoringFinishTransition());
 
         mBackNavigationController.onFocusChanged(null);
         assertEquals("change focus to null, callback should not have been called",
@@ -870,6 +872,8 @@ public class BackNavigationControllerTests extends WindowTestsBase {
         mBackNavigationController.onFocusChanged(newWindow);
         assertEquals("Focus change, callback should have been called",
                 0, navigationObserver.getCount());
+        // Verify that clearBackAnimations() executed and cleared mObserver
+        assertFalse(mBackNavigationController.isMonitoringFinishTransition());
     }
 
     @Test
