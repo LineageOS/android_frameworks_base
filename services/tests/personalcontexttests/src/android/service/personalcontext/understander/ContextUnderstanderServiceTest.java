@@ -24,6 +24,7 @@ import static org.mockito.Mockito.verify;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.service.personalcontext.IOpCallback;
+import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
@@ -64,9 +65,11 @@ public class ContextUnderstanderServiceTest {
     }
 
     @Test
-    public void testOnUnderstandList() throws RemoteException {
+    public void testUnderstandWithLegacyRenderTokens() throws RemoteException {
         final ContextHint hint1 = new BundleHint.Builder().build();
-        final ContextHint hint2 = new BundleHint.Builder().build();
+        final ContextHint hint2 = new BundleHint.Builder().build()
+                .convertToPublishedHint("android", Set.of(), Set.of(
+                        new RenderToken(UUID.randomUUID(), null)));
 
         final ContextDestination destination = new ContextDestination(
                 LegacyRenderTokenDestinationSpec.class);
@@ -115,7 +118,7 @@ public class ContextUnderstanderServiceTest {
     }
 
     @Test
-    public void testOnUnderstandSet() throws RemoteException {
+    public void testOnUnderstandWithDestinations() throws RemoteException {
         final ContextHint hint1 = new BundleHint.Builder().build();
         final ContextHint hint2 = new BundleHint.Builder().build();
 

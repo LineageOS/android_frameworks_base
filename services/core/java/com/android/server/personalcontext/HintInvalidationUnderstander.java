@@ -22,7 +22,9 @@ import android.service.personalcontext.hint.HintInvalidationHint;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.HintInvalidationInsight;
+import android.service.personalcontext.insight.InsightCollection;
 import android.service.personalcontext.insight.PublishedContextInsight;
+import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 
 import androidx.annotation.NonNull;
@@ -30,7 +32,8 @@ import androidx.annotation.Nullable;
 
 import com.android.server.personalcontext.component.Understander;
 
-import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -71,13 +74,20 @@ public class HintInvalidationUnderstander implements Understander {
     }
 
     @Override
-    public void understand(@NonNull Set<PublishedContextHint> inputHints,
-            @NonNull HintProcessingWorkflow.InsightConsumer insightCallback) {
-        final HashSet<ContextInsight> insights = new HashSet<>();
+    public void understand(
+            @NonNull Set<PublishedContextHint> inputHints,
+            @NonNull Set<ContextDestination> destinations,
+            @NonNull UnderstandCallback callback) {
+        final InsightCollection.Builder insightBuilder = new InsightCollection.Builder();
         for (PublishedContextHint hint : inputHints) {
-            insights.add(new HintInvalidationInsight.Builder(hint).build());
+            insightBuilder.addInsight(new HintInvalidationInsight.Builder(hint).build());
         }
-        insightCallback.accept(mComponentId, insights);
+        final InsightCollection insight = insightBuilder.build();
+        final Map<ContextDestination, ContextInsight> result = new HashMap<>();
+        for (ContextDestination destination : destinations) {
+            result.put(destination, insight);
+        }
+        callback.accept(mComponentId, result);
     }
 
     @Override

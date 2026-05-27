@@ -24,6 +24,7 @@ import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.destination.ContextDestination;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
@@ -62,7 +63,7 @@ public final class HintProcessingWorkflow {
         /**
          * Called when new {@link ContextInsight}s are available.
          */
-        void accept(UUID componentId, Set<ContextInsight> insights);
+        void accept(UUID componentId, Map<ContextSurface, ContextInsight> insights);
     }
 
     /** Starts a new pass of the hint processing workflow with a seeded set of hints. */
@@ -70,13 +71,20 @@ public final class HintProcessingWorkflow {
             ComponentProvider provider,
             Set<PublishedContextHint> initialHints,
             Set<RenderToken> renderTokens,
+            Set<ContextSurface> surfaces,
             SecretKeySpec secretKey,
             EventListener eventListener,
             ScheduledExecutorService executor,
             InsightConsumer insightConsumer) {
         // Build a new workflow instance.
         final HintProcessingWorkflow workflow = new HintProcessingWorkflow(
-                provider, renderTokens, secretKey, eventListener, executor, insightConsumer);
+                provider,
+                renderTokens,
+                surfaces,
+                secretKey,
+                eventListener,
+                executor,
+                insightConsumer);
 
         // Seed it with the first round of hints.
         workflow.seedHints(initialHints);
@@ -93,14 +101,16 @@ public final class HintProcessingWorkflow {
     private final SecretKeySpec mSecretKey;
     private final EventListener mEventListener;
     private final ScheduledExecutorService mExecutor;
+    private final InsightConsumer mInsightConsumer;
+    private final Map<ContextDestination, ContextSurface> mSurfaces = new HashMap<>();
     private final FragileReference<HintProcessingWorkflow> mFragileSelf =
             new FragileReference<>(this);
 
-    private final InsightConsumer mInsightConsumer;
 
     private HintProcessingWorkflow(
             ComponentProvider provider,
             Set<RenderToken> renderTokens,
+            Set<ContextSurface> surfaces,
             SecretKeySpec secretKey,
             EventListener eventListener,
             ScheduledExecutorService executor,
@@ -114,6 +124,18 @@ public final class HintProcessingWorkflow {
 
         // Auto-expire the workflow after the timeout is up.
         mExecutor.schedule(this::expire, WORKFLOW_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+
+        // Build a mapping of destinations to surfaces.
+        for (ContextSurface surface : surfaces) {
+            mSurfaces.put(surface.getDestination(), surface);
+        }
+
+        // Include RenderTokens in the surface mappings.
+        for (RenderToken renderToken : renderTokens) {
+            final ContextSurface surface =
+                    new ContextSurface.RenderTokenContextSurface(renderToken);
+            mSurfaces.put(surface.getDestination(), surface);
+        }
 
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Slog.d(TAG, "Starting hint processing workflow " + mFlowId);
@@ -340,8 +362,18 @@ public final class HintProcessingWorkflow {
         if (component instanceof Refiner refiner) {
             refiner.refine(interestedHints, callback);
         } else if (component instanceof Understander understander) {
-            understander.understand(interestedHints, mInsightConsumer);
+            understander.understand(
+                    interestedHints, mSurfaces.keySet(), this::forwardInsightsToSurfaces);
         }
+    }
+
+    private void forwardInsightsToSurfaces(
+            UUID componentId, Map<ContextDestination, ContextInsight> insights) {
+        final Map<ContextSurface, ContextInsight> surfaceToInsight = new HashMap<>();
+        for (Map.Entry<ContextDestination, ContextInsight> insight : insights.entrySet()) {
+            surfaceToInsight.put(mSurfaces.get(insight.getKey()), insight.getValue());
+        }
+        mInsightConsumer.accept(componentId, surfaceToInsight);
     }
 
     /**

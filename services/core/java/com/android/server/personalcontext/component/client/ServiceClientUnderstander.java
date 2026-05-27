@@ -31,7 +31,6 @@ import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.destination.ContextDestination;
-import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.understander.IUnderstandCallback;
@@ -42,12 +41,10 @@ import android.util.Slog;
 import androidx.annotation.NonNull;
 
 import com.android.server.personalcontext.AccessController;
-import com.android.server.personalcontext.HintProcessingWorkflow;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.component.Understander;
 
-import java.util.HashSet;
-import java.util.List;
+import java.util.ArrayList;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
@@ -127,15 +124,12 @@ public class ServiceClientUnderstander
     @Override
     public void understand(
             @NonNull Set<PublishedContextHint> inputHints,
-            @NonNull HintProcessingWorkflow.InsightConsumer insightCallback) {
+            @NonNull Set<ContextDestination> destinations,
+            @NonNull UnderstandCallback callback) {
         if (!isAllowed(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION)) {
             Slog.w(TAG, getComponentName() + " is not allowed to receive hints.");
             return;
         }
-
-        // TODO(b/517298411): have the list of destinations passed in instead.
-        final ContextDestination legacyRenderTokenDestination = new ContextDestination(
-                LegacyRenderTokenDestinationSpec.class);
 
         final IUnderstandCallback.Stub understandCallback =
                 new IUnderstandCallback.Stub() {
@@ -145,9 +139,7 @@ public class ServiceClientUnderstander
                         enforcePermissions(getCallingPid(), getCallingUid(),
                                 AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
 
-                            insightCallback.accept(
-                                    getComponentId(),
-                                    new HashSet<>(response.getInsights().values()));
+                        callback.accept(getComponentId(), response.getInsights());
                     }
                 };
 
@@ -156,7 +148,7 @@ public class ServiceClientUnderstander
                 binder.understand(
                         getParcelComponentId(),
                         ContextHintWrapper.wrapList(PublishedContextHint.unwrapList(inputHints)),
-                        List.of(legacyRenderTokenDestination),
+                        new ArrayList<>(destinations),
                         understandCallback,
                         opCallback);
             } catch (RemoteException e) {

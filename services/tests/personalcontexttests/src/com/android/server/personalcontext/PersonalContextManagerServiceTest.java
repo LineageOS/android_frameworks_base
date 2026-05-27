@@ -811,6 +811,7 @@ public class PersonalContextManagerServiceTest {
                 eq(mMetadataUser1.getPackageName()),
                 eq(Set.of(hint)),
                 any(),
+                any(),
                 any());
     }
 
@@ -827,6 +828,7 @@ public class PersonalContextManagerServiceTest {
                 anyInt(),
                 eq(mMetadataUser1.getPackageName()),
                 eq(Set.of(hint)),
+                any(),
                 any(),
                 any());
     }
@@ -901,6 +903,7 @@ public class PersonalContextManagerServiceTest {
                 eq("android"),
                 eq(hints),
                 any(),
+                any(),
                 any());
     }
 
@@ -916,7 +919,7 @@ public class PersonalContextManagerServiceTest {
 
         // startHintProcessingWorkflow runs but does not throw an exception.
         verify(mService).startHintProcessingWorkflow(
-                eq(USER_ID_1), anyInt(), any(), eq(hints), any(), any());
+                eq(USER_ID_1), anyInt(), any(), eq(hints), any(), any(), any());
     }
 
     private static void assertSecureSetting(Context context, String key, int value) {
