@@ -44,6 +44,6 @@
             android:name=".packageupdate.PackageUpdateActivity"
             android:excludeFromRecents="true"
             android:theme="@style/PackageUpdateActivityTheme"
-            android:launchMode="singleTop" />
+            android:launchMode="singleInstancePerTask" />
     </application>
 </manifest>
