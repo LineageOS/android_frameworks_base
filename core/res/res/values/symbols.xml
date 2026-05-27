@@ -2702,6 +2702,7 @@
   <java-symbol type="drawable" name="stat_notify_sim_toolkit" />
   <java-symbol type="bool" name="config_stkNoAlphaUsrCnf" />
   <java-symbol type="bool" name="config_stk_sms_send_support" />
+  <java-symbol type="bool" name="config_stk_sms_tp_mr_handling" />
 
   <!-- From maps library -->
   <java-symbol type="array" name="maps_starting_lat_lng" />
