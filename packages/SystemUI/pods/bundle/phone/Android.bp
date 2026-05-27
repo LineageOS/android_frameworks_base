@@ -14,9 +14,12 @@
 // limitations under the License.
 //
 
-java_library {
+// Must be android_library to support linking in resources from its libs.
+android_library {
     name: "com.android.systemui.bundle.phone_dagger",
     defaults: ["sysui_dagger"],
+
+    package_name: "com.android.systemui.phone",
 
     static_libs: [
         // go/keep-sorted start
