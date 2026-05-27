@@ -20,54 +20,61 @@ import android.app.ActivityManager
 import android.graphics.Rect
 import android.view.Display.DEFAULT_DISPLAY
 import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.desktopmode.data.DesktopRepository.Companion.INVALID_DESK_ID
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
-import kotlin.properties.Delegates
 
 /** Stores peek state and information about desktop tasks being peeked to show the home screen. */
 class DesktopHomeScreenPeekState {
-    var peekState: PeekState by
-        Delegates.observable(PeekState.UNPEEKING) { _, _, newState ->
-            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: %s", TAG, newState.name)
-            val displayId = getSupportedDisplayId()
-            listeners.forEach { newState.notify(it, displayId) }
-        }
+    private val deskIdDeskStateMap = mutableMapOf<Int, DeskState>()
 
-    fun isPeeking(displayId: Int = getSupportedDisplayId()) =
-        peekState != PeekState.UNPEEKING && displayId == getSupportedDisplayId()
+    private fun getOrCreateDeskState(deskId: Int): DeskState? {
+        if (deskId == INVALID_DESK_ID) return null
+        return deskIdDeskStateMap.getOrPut(deskId) { DeskState() }
+    }
 
-    /** The bounds of desktop tasks before they were peeked. */
-    private var _taskBoundsBeforePeek: MutableMap<Int, Rect> = mutableMapOf()
+    /** Gets the current peek state for the provided desk ID. */
+    fun getPeekState(deskId: Int = INVALID_DESK_ID) =
+        deskIdDeskStateMap[deskId]?.peekState ?: PeekState.UNPEEKING
+
+    /** Sets the peek state for a specific display and desk, notifying registered listeners. */
+    fun setPeekState(deskId: Int, state: PeekState) {
+        val deskState = getOrCreateDeskState(deskId) ?: return
+        if (deskState.peekState == state) return
+        deskState.peekState = state
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: deskId=%d %s", TAG, deskId, state.name)
+        listeners.forEach { state.notify(it, deskId) }
+    }
+
+    fun isPeeking(deskId: Int = INVALID_DESK_ID) = getPeekState(deskId) != PeekState.UNPEEKING
 
     /** Sets bounds of desktop tasks before they were peeked, replacing all previous bounds. */
-    fun updateTaskBoundsBeforePeek(bounds: Map<Int, Rect>) {
-        _taskBoundsBeforePeek.apply {
+    fun updateTaskBoundsBeforePeek(deskId: Int, bounds: Map<Int, Rect>) {
+        getOrCreateDeskState(deskId)?.taskBoundsBeforePeek?.apply {
             clear()
             putAll(bounds)
         }
     }
 
-    /** The bounds of desktop tasks while they are peeked. */
-    private var _taskBoundsDuringPeek: MutableMap<Int, Rect> = mutableMapOf()
-
     /** Sets bounds of desktop tasks while they are peeked, replacing all previous bounds. */
-    fun updateTaskBoundsDuringPeek(bounds: Map<Int, Rect>) {
-        _taskBoundsDuringPeek.apply {
+    fun updateTaskBoundsDuringPeek(deskId: Int, bounds: Map<Int, Rect>) {
+        getOrCreateDeskState(deskId)?.taskBoundsDuringPeek?.apply {
             clear()
             putAll(bounds)
         }
     }
 
     /** Returns whether the given task is currently in a peeked state. */
-    fun isTaskPeeked(taskId: Int): Boolean {
-        return isPeeking() && _taskBoundsDuringPeek.containsKey(taskId)
+    fun isTaskPeeked(deskId: Int, taskId: Int): Boolean {
+        return isPeeking(deskId) &&
+            deskIdDeskStateMap[deskId]?.taskBoundsDuringPeek?.containsKey(taskId) ?: false
     }
 
     /**
      * Returns the bounds of the task prior to being peeked. If none exist, returns the
      * lastNonFullscreenBounds of that task.
      */
-    fun getRestoreBoundsForTask(task: ActivityManager.RunningTaskInfo): Rect? {
-        return _taskBoundsBeforePeek[task.taskId]
+    fun getRestoreBoundsForTask(deskId: Int, task: ActivityManager.RunningTaskInfo): Rect? {
+        return deskIdDeskStateMap[deskId]?.taskBoundsBeforePeek?.get(task.taskId)
             ?: task.lastNonFullscreenBounds.also {
                 ProtoLog.w(
                     WM_SHELL_DESKTOP_MODE,
@@ -80,18 +87,18 @@ class DesktopHomeScreenPeekState {
     }
 
     /** Returns the bounds of the task while it is peeked. */
-    fun getPeekedBoundsForTask(taskId: Int): Rect? {
-        return _taskBoundsDuringPeek[taskId]
+    fun getPeekedBoundsForTask(deskId: Int, taskId: Int): Rect? {
+        return deskIdDeskStateMap[deskId]?.taskBoundsDuringPeek?.get(taskId)
     }
 
     /** Returns a read-only collection of all task bounds currently in the peek state. */
-    fun getAllPeekedTaskBounds(): Collection<Rect> = _taskBoundsDuringPeek.values
+    fun getAllPeekedTaskBounds(deskId: Int): Collection<Rect> =
+        deskIdDeskStateMap[deskId]?.taskBoundsDuringPeek?.values ?: emptyList()
 
-    /** Resets the peek state back to default values. */
-    fun clearPeekState() {
-        peekState = PeekState.UNPEEKING
-        _taskBoundsBeforePeek.clear()
-        _taskBoundsDuringPeek.clear()
+    /** Resets the peek state back to default values for a specific display and desk. */
+    fun clearPeekState(deskId: Int) {
+        setPeekState(deskId, PeekState.UNPEEKING)
+        deskIdDeskStateMap.remove(deskId)
     }
 
     private val listeners: MutableSet<OnPeekStateChangeListener> = mutableSetOf()
@@ -113,25 +120,32 @@ class DesktopHomeScreenPeekState {
     /** Listener for home screen peek state changes. */
     interface OnPeekStateChangeListener {
         /** Called when a peek transition starts. */
-        fun onPeekStarted(displayId: Int) {}
+        fun onPeekStarted(deskId: Int) {}
 
         /** Called when a peek transition finishes. */
-        fun onPeekFinished(displayId: Int) {}
+        fun onPeekFinished(deskId: Int) {}
 
         /** Called when an unpeek transition starts. */
-        fun onUnpeekStarted(displayId: Int) {}
+        fun onUnpeekStarted(deskId: Int) {}
 
         /** Called when an unpeek transition finishes. */
-        fun onUnpeekFinished(displayId: Int) {}
+        fun onUnpeekFinished(deskId: Int) {}
     }
 
-    enum class PeekState(
-        val notify: (listener: OnPeekStateChangeListener, displayId: Int) -> Unit
-    ) {
-        PEEK_REQUESTED({ listener, displayId -> listener.onPeekStarted(displayId) }),
-        PEEKING({ listener, displayId -> listener.onPeekFinished(displayId) }),
-        UNPEEK_REQUESTED({ listener, displayId -> listener.onUnpeekStarted(displayId) }),
-        UNPEEKING({ listener, displayId -> listener.onUnpeekFinished(displayId) }),
+    enum class PeekState(val notify: (listener: OnPeekStateChangeListener, deskId: Int) -> Unit) {
+        PEEK_REQUESTED({ listener, deskId -> listener.onPeekStarted(deskId) }),
+        PEEKING({ listener, deskId -> listener.onPeekFinished(deskId) }),
+        UNPEEK_REQUESTED({ listener, deskId -> listener.onUnpeekStarted(deskId) }),
+        UNPEEKING({ listener, deskId -> listener.onUnpeekFinished(deskId) }),
+    }
+
+    /**
+     * Maintains peeking state and associated task window bounds (before/during peeking) per desk.
+     */
+    private class DeskState {
+        var peekState: PeekState = PeekState.UNPEEKING
+        val taskBoundsBeforePeek: MutableMap<Int, Rect> = mutableMapOf()
+        val taskBoundsDuringPeek: MutableMap<Int, Rect> = mutableMapOf()
     }
 
     companion object {

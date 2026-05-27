@@ -139,17 +139,23 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
     fun onPeekFinished_updatesRegionAndShowsSurface() {
         monitor.onInitialized(rootSurface)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+
+        val deskId = 1
+        whenever(desksOrganizer.reparentToDesk(eq(deskId), any(), any())).thenReturn(true)
+        monitor.setParentDesk(deskId)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+
         val listenerCaptor = argumentCaptor<DesktopHomeScreenPeekState.OnPeekStateChangeListener>()
         verify(peekState).addListener(listenerCaptor.capture())
 
         val peekBounds = listOf(Rect(0, 0, 100, 100))
-        whenever(peekState.getAllPeekedTaskBounds()).thenReturn(peekBounds)
+        whenever(peekState.getAllPeekedTaskBounds(deskId)).thenReturn(peekBounds)
 
         val transaction = transactionSupplier.get()
-        listenerCaptor.firstValue.onPeekFinished(DEFAULT_DISPLAY)
+        listenerCaptor.firstValue.onPeekFinished(deskId)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
 
-        verify(peekState, atLeastOnce()).getAllPeekedTaskBounds()
+        verify(peekState, atLeastOnce()).getAllPeekedTaskBounds(deskId)
         verify(transaction).show(any())
     }
 
@@ -158,14 +164,19 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
     fun onUnpeekStarted_clearsRegionAndHidesSurface() {
         monitor.onInitialized(rootSurface)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+
+        val deskId = 1
+        whenever(desksOrganizer.reparentToDesk(eq(deskId), any(), any())).thenReturn(true)
+        monitor.setParentDesk(deskId)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
+
         val listenerCaptor = argumentCaptor<DesktopHomeScreenPeekState.OnPeekStateChangeListener>()
         verify(peekState).addListener(listenerCaptor.capture())
 
         val transaction = transactionSupplier.get()
-        listenerCaptor.firstValue.onUnpeekStarted(DEFAULT_DISPLAY)
+        listenerCaptor.firstValue.onUnpeekStarted(deskId)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
 
-        verify(peekState, atLeastOnce()).addListener(any())
         verify(transaction, atLeastOnce()).hide(any())
     }
 
@@ -225,13 +236,15 @@ class DesktopHomeScreenPeekTouchMonitorTest : ShellTestCase() {
     @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun onPeekFinished_calculatesAndAppliesCorrectTouchableRegion() {
         monitor.onInitialized(rootSurface)
+        val deskId = 1
+        whenever(desksOrganizer.reparentToDesk(eq(deskId), any(), any())).thenReturn(true)
+        monitor.setParentDesk(deskId)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
         val listenerCaptor = argumentCaptor<DesktopHomeScreenPeekState.OnPeekStateChangeListener>()
         verify(peekState).addListener(listenerCaptor.capture())
         val bounds = Rect(100, 100, 500, 500)
-        whenever(peekState.getAllPeekedTaskBounds()).thenReturn(listOf(bounds))
-
-        listenerCaptor.firstValue.onPeekFinished(DEFAULT_DISPLAY)
+        whenever(peekState.getAllPeekedTaskBounds(any())).thenReturn(listOf(bounds))
+        listenerCaptor.firstValue.onPeekFinished(deskId)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { shellExecutor.flushAll() }
 
         val paramsCaptor = argumentCaptor<WindowInputChannelParams>()

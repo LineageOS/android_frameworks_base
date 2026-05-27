@@ -518,16 +518,19 @@ public final class WMShell implements
             desktopMode.addPeekStateListener(
                     new DesktopHomeScreenPeekState.OnPeekStateChangeListener() {
                         @Override
-                        public void onPeekStarted(int displayId) {
-                            updatePeekState(displayId, /* isPeeking= */ true);
+                        public void onPeekStarted(int deskId) {
+                            updatePeekState(/* isPeeking= */ true);
                         }
 
                         @Override
-                        public void onUnpeekFinished(int displayId) {
-                            updatePeekState(displayId, /* isPeeking= */ false);
+                        public void onUnpeekFinished(int deskId) {
+                            updatePeekState(/* isPeeking= */ false);
                         }
 
-                        private void updatePeekState(int displayId, boolean isPeeking) {
+                        private void updatePeekState(boolean isPeeking) {
+                            // SysUiState updates only on the default display. Update if
+                            // onSystemUiStateChanged is updated in TISBinder.
+                            int displayId = mDisplayTracker.getDefaultDisplayId();
                             SysUiState sysUiState = mPerDisplaySysUiStateRepository.get(displayId);
                             if (sysUiState != null) {
                                 sysUiState.setFlag(SYSUI_STATE_HOME_SCREEN_PEEKING,
