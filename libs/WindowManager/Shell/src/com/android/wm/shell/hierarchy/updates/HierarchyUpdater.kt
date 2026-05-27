@@ -58,6 +58,7 @@ import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 import com.android.wm.shell.hierarchy.properties.WallpaperContainerProperties
 import com.android.wm.shell.hierarchy.utils.HierarchyDebugUtils
 import com.android.wm.shell.hierarchy.utils.HierarchyUtils
+import com.android.wm.shell.hierarchy.utils.HierarchyUtils.Companion.toContainersList
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MODES
 import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -397,11 +398,7 @@ class HierarchyUpdater(
     }
 
     fun handleRemoveRootTask(token: WindowContainerToken) {
-        ProtoLog.v(
-            WM_SHELL_MODES,
-            "Removing root task from hierarchy: %s",
-            token
-        )
+        ProtoLog.v(WM_SHELL_MODES, "Removing root task from hierarchy: %s", token)
 
         // Remove the task from the hierarchy
         val container = hierarchy.getContainer(token)
@@ -495,27 +492,10 @@ class HierarchyUpdater(
             ),
             animationPlan = plan
         )
-
-        if (HierarchyUtils.hasTemporaryAnimatingContainers(hierarchy.root)) {
-            // If temporary containers were added, then schedule them to be cleaned up after all
-            // transitions finish playing
-            transitions.runOnIdle {
-                ProtoLog.v(
-                    WM_SHELL_MODES,
-                    "Cleaning up temporary animating containers from transition: %d",
-                    fullInfo.debugId
-                )
-                HierarchyUtils.removeAllTemporaryAnimatingContainers(hierarchy.root)
-                notifyModes(Mode.UpdateContext(reason = "Removing temporary animating containers"))
-            }
-        }
     }
 
     fun handleDisplayInsetsChanged(displayId: Int, insetsState: InsetsState) {
-        val display = hierarchy.getDisplay(displayId)
-        if (display == null) {
-            return
-        }
+        val display = hierarchy.getDisplay(displayId) ?: return
 
         if (display.displayProps().updateInsetsState(insetsState)) {
             notifyModes(Mode.UpdateContext(reason = "${display.name} insets changed"))
@@ -554,6 +534,44 @@ class HierarchyUpdater(
             state!!.planTransition(entering, changed, animationPlan)
         }
 
+        // Schedule temporarily added containers to be cleaned up after all transitions finish
+        val temporaryAnimatingContainers = hierarchy.toContainerList()
+            .filter { container -> container.isTemporaryAnimatingContainer }
+        if (temporaryAnimatingContainers.isNotEmpty()) {
+            transitions.runOnIdle {
+                ProtoLog.v(
+                    WM_SHELL_MODES,
+                    "Cleaning up temporary animating containers from transition: %d",
+                    fullInfo.debugId
+                )
+                // Check the hierarchy state again as it may have since changed from intermediate
+                // transitions
+                hierarchy.toContainerList()
+                    .filter { container -> container.isTemporaryAnimatingContainer }
+                    .forEach { container ->
+                        container.parent = null
+                        container.leash.release()
+                    }
+                notifyModes(Mode.UpdateContext(reason = "Removing temporary animating containers"))
+            }
+        }
+
+        // Schedule removed container's surfaces to be released after all transitions finish
+        val removedContainers = prevUpdateSnapshot.preUpdateContainers
+            .filter { container -> hierarchy.getContainer(container.token) == null }
+        if (removedContainers.isNotEmpty()) {
+            transitions.runOnIdle {
+                ProtoLog.v(WM_SHELL_MODES, "Releasing surfaces for removed containers")
+                // Check the hierarchy state again as it may have since changed from intermediate
+                // transitions
+                removedContainers.forEach { container ->
+                    if (hierarchy.getContainer(container.token) == null) {
+                        container.leash.release()
+                    }
+                }
+            }
+        }
+
         // After we've observed and planned the transition, we can discard preUpdateSnapshot
         prevUpdateSnapshot = EMPTY_SNAPSHOT
     }
@@ -589,6 +607,7 @@ class HierarchyUpdater(
         }
 
         // Create the container if necessary
+        val isNewContainer = (container == null)
         if (container == null) {
             container = createContainerFromChange(change)
             ProtoLog.v(WM_SHELL_MODES, "\tAdding: %s", container.name)
@@ -596,12 +615,24 @@ class HierarchyUpdater(
 
         // Apply the change to the container
         container.updateFromWindowChange(hierarchy.root, change)
+
+        // Add a warning log if we somehow created an unparented container (this should never
+        // happen outside of tests)
+        if (isNewContainer && container.parent == null) {
+            ProtoLog.e(
+                WM_SHELL_MODES,
+                "Error, unparented container: %s with props %s from change %s",
+                container,
+                container.props,
+                change)
+        }
     }
 
     /**
      * Creates a container for the given change.
      * Does NOT add the container to the hierarchy.
-     * TODO: Directly map this to the container type once we have explicit types in the info
+     * TODO(b/484362829): Directly map this to the container type once we have explicit types in the
+     * info
      */
     private fun createContainerFromChange(
         change: TransitionInfo.Change,
@@ -625,8 +656,8 @@ class HierarchyUpdater(
                 TaskContainerProperties(change.taskInfo!!)
             )
         } else if ((change.flags and TransitionInfo.FLAG_IS_WALLPAPER) != 0) {
-            // TODO: Certain containers (like wallpaper) don't have valid tokens yet, we should
-            //  either fix that or map those specific containers by flag
+            // TODO(b/484362829): Certain containers (like wallpaper) don't have valid tokens yet,
+            //  we should either fix that or map those specific containers by flag
             return Container(
                 change.container!!,
                 WallpaperContainerProperties()
@@ -742,8 +773,8 @@ class HierarchyUpdater(
      * Updates the on-fold global setting.
      */
     fun handleOnFoldSettingsChanged(setting: DeviceState.OnFoldSetting) {
-        // This setting is generally used on demand, so for now we can just update the state for
-        // when it is next used
+        // This setting is generally used on demand and doesn't result in any immediate user-visible
+        // changes, so for now we can just update the state for when it is next used
         hierarchy.root.rootProps().deviceState.onFoldSetting = setting
         ProtoLog.v(WM_SHELL_MODES, "Hierarchy updated requested: On fold setting=%s", setting)
     }

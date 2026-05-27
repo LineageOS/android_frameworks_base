@@ -16,6 +16,7 @@
 package com.android.wm.shell.hierarchy.updates
 
 import android.app.ActivityManager
+import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.UserInfo
@@ -178,14 +179,10 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val info = TransitionInfo(TRANSIT_OPEN, 0).apply {
             addChange(change)
         }
+        val animationPlan = mock<AnimationPlan>()
 
         // Notify the transition
-        updater.observeTransition(
-            mock<AnimationPlan>(),
-            info,
-            info,
-            mock<SurfaceControl.Transaction>(),
-        )
+        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
 
         // Ensure that a container was added
         assertThat(hierarchy.getContainer(wct)).isNotNull()
@@ -205,14 +202,10 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val info = TransitionInfo(TRANSIT_CLOSE, 0).apply {
             addChange(change)
         }
+        val animationPlan = mock<AnimationPlan>()
 
         // Notify the transition
-        updater.observeTransition(
-            mock<AnimationPlan>(),
-            info,
-            info,
-            mock<SurfaceControl.Transaction>(),
-        )
+        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
 
         // Ensure that a container was removed
         assertThat(hierarchy.getContainer(wct)).isNull()
@@ -237,14 +230,10 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val info = TransitionInfo(TRANSIT_TO_FRONT, 0).apply {
             addChange(change)
         }
+        val animationPlan = mock<AnimationPlan>()
 
         // Notify the transition
-        updater.observeTransition(
-            mock<AnimationPlan>(),
-            info,
-            info,
-            mock<SurfaceControl.Transaction>(),
-        )
+        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
 
         // Verify 1 moved to top
         assertThat(displayArea.children.indexOf(container1)).isGreaterThan(
@@ -272,14 +261,10 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val info = TransitionInfo(TRANSIT_TO_BACK, 0).apply {
             addChange(change)
         }
+        val animationPlan = mock<AnimationPlan>()
 
         // Notify the transition
-        updater.observeTransition(
-            mock<AnimationPlan>(),
-            info,
-            info,
-            mock<SurfaceControl.Transaction>(),
-        )
+        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
 
         // Verify 2 moved to back
         assertThat(displayArea.children.indexOf(container2)).isLessThan(
@@ -333,12 +318,9 @@ class HierarchyUpdaterTest : ShellTestCase() {
             }
             addChange(change)
         }
-        updater.observeTransition(
-            mock<AnimationPlan>(),
-            info,
-            info,
-            mock<SurfaceControl.Transaction>(),
-        )
+        val animationPlan = mock<AnimationPlan>()
+
+        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
 
         // Verify that the context has changed
         assertThat(displayProps.getDisplayContext(baseContext))
@@ -578,14 +560,10 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val info = TransitionInfo(TRANSIT_OPEN, 0).apply {
             addChange(change)
         }
+        val animationPlan = mock<AnimationPlan>()
 
         // Notify the transition
-        updater.observeTransition(
-            mock<AnimationPlan>(),
-            info,
-            info,
-            mock<SurfaceControl.Transaction>(),
-        )
+        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
 
         // Verify that child2 mode is updated (because ancestor changed)
         assertThat(mode2.globalStateSnapshot).isNotNull()
@@ -709,14 +687,11 @@ class HierarchyUpdaterTest : ShellTestCase() {
                 callback.run()
             }
         }
+        val animationPlan = mock<AnimationPlan>()
 
-        // Notify the transition
-        updater.observeTransition(
-            mock<AnimationPlan>(),
-            info,
-            info,
-            mock<SurfaceControl.Transaction>(),
-        )
+        // Update the hierarchy from the transition
+        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
+        updater.planTransition(animationPlan, info, info)
 
         // Verify the hook above was called and the transitions ran
         assertThat(hookCalled).isTrue()
@@ -742,14 +717,10 @@ class HierarchyUpdaterTest : ShellTestCase() {
         val info = TransitionInfo(TRANSIT_OPEN, 0).apply {
             addChange(change)
         }
+        val animationPlan = mock<AnimationPlan>()
 
         // Notify the transition
-        updater.observeTransition(
-            mock<AnimationPlan>(),
-            info,
-            info,
-            mock<SurfaceControl.Transaction>(),
-        )
+        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
 
         // Verify the root container's focus state is updated
         val rootProps = hierarchy.root.rootProps()
@@ -875,6 +846,127 @@ class HierarchyUpdaterTest : ShellTestCase() {
 
         // Verify that the children modes are updated when the folded state changes
         assertGlobalStateChangeReportedToChildrenModes(hierarchy.root, CHANGED_IS_FOLDED)
+    }
+
+    @Test
+    fun testRemovedContainersLeashesReleasedAfterTransitionsIdle() {
+        val token = WindowContainerToken.createProxy("removed")
+        val container = StubContainer(token).apply {
+            leash = mock<SurfaceControl>()
+        }
+        container.parent = displayArea
+        updater.lastUpdateSnapshot = HierarchySnapshot(hierarchy.toContainerList())
+
+        val info = TransitionInfo(TRANSIT_CLOSE, 0).apply {
+            val change = TransitionInfo.Change(token, container.leash).apply {
+                mode = TRANSIT_CLOSE
+            }
+            addChange(change)
+        }
+
+        // Stub runOnIdle to NOT run immediately so we can verify it hasn't been released yet
+        var idleCallback: Runnable? = null
+        transitions.stub {
+            on { runOnIdle(any()) } doAnswer {
+                idleCallback = it.getArgument<Runnable>(0)
+            }
+        }
+        val animationPlan = mock<AnimationPlan>()
+
+        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
+
+        // Verify it is removed from hierarchy (but that we haven't released any surfaces yet
+        // because the transitions are not idle)
+        assertThat(hierarchy.getContainer(token)).isNull()
+        verify(container.leash, never()).release()
+
+        updater.planTransition(animationPlan, info, info)
+
+        // Run the idle callback
+        idleCallback!!.run()
+
+        // Verify leash is released after idle
+        verify(container.leash).release()
+    }
+
+    @Test
+    fun testRemovedContainerReopenedMidTransitionNotReleased() {
+        // Create a task that will be removed and then added back
+        val taskId = 10
+        val token = WindowContainerToken.createProxy("reopenedTask")
+        val reopenedTaskInfo = ActivityManager.RunningTaskInfo().apply {
+            this.parentTaskId = INVALID_TASK_ID
+            this.taskId = taskId
+            this.token = token
+            this.isFocused = true
+            this.displayId = DEFAULT_DISPLAY
+        }
+        val container = StubContainer(token).apply {
+            leash = mock<SurfaceControl>()
+        }
+        container.parent = displayArea
+        updater.lastUpdateSnapshot = HierarchySnapshot(hierarchy.toContainerList())
+
+        val idleCallbacks = mutableListOf<Runnable>()
+        transitions.stub {
+            on { runOnIdle(any()) } doAnswer {
+                idleCallbacks.add(it.getArgument<Runnable?>(0)!!)
+                Unit
+            }
+        }
+        val animationPlan = mock<AnimationPlan>()
+
+        // Trigger the task to be removed via a transition
+        val closeInfo = TransitionInfo(TRANSIT_CLOSE, 0).apply {
+            val closeChange = TransitionInfo.Change(token, container.leash).apply {
+                mode = TRANSIT_CLOSE
+                taskInfo = reopenedTaskInfo
+                setDisplayId(DEFAULT_DISPLAY, DEFAULT_DISPLAY)
+            }
+            addChange(closeChange)
+        }
+
+        updater.observeTransition(animationPlan,
+            closeInfo,
+            closeInfo,
+            mock<SurfaceControl.Transaction>(),
+        )
+        updater.planTransition(animationPlan, closeInfo, closeInfo)
+
+        // Verify it is removed from hierarchy
+        assertThat(hierarchy.getContainer(token)).isNull()
+        assertThat(idleCallbacks).isNotEmpty()
+
+        // Trigger the task to be reopened (while the remove is still pending) via a transition.
+        // We prevent calling back the transition-idle callback to simulate the transition being
+        // "interrupted".
+        val openInfo = TransitionInfo(TRANSIT_OPEN, 0).apply {
+            val openChange = TransitionInfo.Change(token, container.leash).apply {
+                mode = TRANSIT_OPEN
+                taskInfo = reopenedTaskInfo
+                setDisplayId(DEFAULT_DISPLAY, DEFAULT_DISPLAY)
+            }
+            addChange(openChange)
+        }
+
+        updater.observeTransition(
+            animationPlan,
+            openInfo,
+            openInfo,
+            mock<SurfaceControl.Transaction>(),
+        )
+        updater.planTransition(animationPlan, openInfo, openInfo)
+
+        // Verify it is back in the hierarchy
+        assertThat(hierarchy.getContainer(token)).isNotNull()
+
+        // Transitions become idle, run the transition idle callbacks from above
+        idleCallbacks.forEach { callback ->
+            callback.run()
+        }
+
+        // Verify leash is NOT released because it was reopened
+        verify(container.leash, never()).release()
     }
 
     /**
