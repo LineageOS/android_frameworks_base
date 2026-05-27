@@ -178,7 +178,7 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
             return CONTACT_LEVEL_NONE;
         }
         final PeopleRankingReconsideration prr =
-                validatePeople(context, key, extras, null, affinityOut, null);
+                validatePeople(context, key, extras, null, affinityOut, null, null);
         float affinity = affinityOut[0];
 
         if (prr != null) {
@@ -229,15 +229,19 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
         final String key = record.getKey();
         final Bundle extras = record.getNotification().extras;
         final float[] affinityOut = new float[1];
+        final String[] contactColorOut = new String[1];
         ArraySet<String> phoneNumbersOut = new ArraySet<>();
         final PeopleRankingReconsideration rr =
                 validatePeople(context, key, extras, record.getPeopleOverride(), affinityOut,
-                        phoneNumbersOut);
+                        contactColorOut, phoneNumbersOut);
+
         final float affinity = affinityOut[0];
         record.setContactAffinity(affinity);
+        record.setContactColor(contactColorOut[0]);
         if (phoneNumbersOut.size() > 0) {
             record.mergePhoneNumbers(phoneNumbersOut);
         }
+
         if (rr == null) {
             mUsageStats.registerPeopleAffinity(record, affinity > CONTACT_LEVEL_NONE,
                     affinity == NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT,
@@ -249,8 +253,10 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
     }
 
     private PeopleRankingReconsideration validatePeople(Context context, String key, Bundle extras,
-            List<String> peopleOverride, float[] affinityOut, ArraySet<String> phoneNumbersOut) {
+            List<String> peopleOverride, float[] affinityOut, @Nullable String[] contactColorOut,
+            @Nullable ArraySet<String> phoneNumbersOut) {
         float affinity = CONTACT_LEVEL_NONE;
+        @ContactsContract.ContactColor String contactColor = null; // Default
         if (extras == null) {
             return null;
         }
@@ -285,6 +291,11 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
                             phoneNumbersOut.addAll(phoneNumbers);
                         }
                     }
+
+                    // Colors cannot be "merged" so just pick the first non-default one.
+                    if (contactColor == null) {
+                        contactColor = lookupResult.getColor();
+                    }
                 }
             }
             if (++personIdx == MAX_PEOPLE) {
@@ -294,6 +305,9 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
 
         // record the best available data, so far:
         affinityOut[0] = affinity;
+        if (contactColorOut != null) {
+            contactColorOut[0] = contactColor;
+        }
 
         if (pendingLookups.isEmpty()) {
             if (VERBOSE) Slog.i(TAG, "final affinity: " + affinity);
