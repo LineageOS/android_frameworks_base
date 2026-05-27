@@ -410,6 +410,7 @@ public class ValidateNotificationPeopleTest extends UiServiceTestCase {
         String lookup = "lookup:contactinfohere";
         String lookupTel = "16175551234";
         float affinity = 0.7f;
+        String color = "a color";
 
         // Create a fake LookupResult for the data we'll pass in
         LruCache<String, LookupResult> cache = new LruCache<>(5);
@@ -417,6 +418,7 @@ public class ValidateNotificationPeopleTest extends UiServiceTestCase {
         when(lr.getAffinity()).thenReturn(affinity);
         when(lr.getPhoneNumbers()).thenReturn(new ArraySet<>(new String[]{lookupTel}));
         when(lr.isExpired()).thenReturn(false);
+        when(lr.getColor()).thenReturn(color);
         cache.put(ValidateNotificationPeople.getCacheKey(1, lookup), lr);
 
         // Create validator with the established cache
@@ -431,8 +433,9 @@ public class ValidateNotificationPeopleTest extends UiServiceTestCase {
         RankingReconsideration rr = vnp.validatePeople(mockContext, record);
         assertNull(rr);
 
-        // Confirm that the affinity & phone number made it into our record
+        // Confirm that the affinity & color & phone number made it into our record
         assertEquals(affinity, record.getContactAffinity(), 1e-8);
+        assertEquals(color, record.getContactColor());
         assertNotNull(record.getPhoneNumbers());
         assertTrue(record.getPhoneNumbers().contains(lookupTel));
     }
