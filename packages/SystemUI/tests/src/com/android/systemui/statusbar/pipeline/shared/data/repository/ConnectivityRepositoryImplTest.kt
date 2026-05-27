@@ -33,12 +33,9 @@ import android.net.vcn.VcnTransportInfo
 import android.net.wifi.WifiInfo
 import android.os.Handler
 import android.os.Looper
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags.FLAG_STATUS_BAR_ALWAYS_CHECK_UNDERLYING_NETWORKS
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.dump.dumpManager
@@ -425,7 +422,6 @@ class ConnectivityRepositoryImplTest : SysuiTestCase() {
 
     /** VPN over W+ (aka VPN over carrier merged). See b/352162710#comment27 scenario #2. */
     @Test
-    @EnableFlags(FLAG_STATUS_BAR_ALWAYS_CHECK_UNDERLYING_NETWORKS)
     fun defaultConnections_vpnOverCarrierMerged_carrierMergedDefault() =
         testScope.runTest {
             val latest by collectLastValue(underTest.defaultConnections)
@@ -914,34 +910,6 @@ class ConnectivityRepositoryImplTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(FLAG_STATUS_BAR_ALWAYS_CHECK_UNDERLYING_NETWORKS)
-    fun getMainOrUnderlyingWifiInfo_notCellular_underlyingWifi_noInfo() {
-        val underlyingNetwork = mock<Network>()
-        val underlyingWifiInfo = mock<WifiInfo>()
-        val underlyingWifiCapabilities =
-            mock<NetworkCapabilities>().also {
-                whenever(it.hasTransport(TRANSPORT_WIFI)).thenReturn(true)
-                whenever(it.transportInfo).thenReturn(underlyingWifiInfo)
-            }
-        whenever(connectivityManager.getNetworkCapabilities(underlyingNetwork))
-            .thenReturn(underlyingWifiCapabilities)
-
-        // WHEN the main capabilities have an underlying wifi network but is *not* CELLULAR
-        val mainCapabilities =
-            mock<NetworkCapabilities>().also {
-                whenever(it.hasTransport(TRANSPORT_ETHERNET)).thenReturn(true)
-                whenever(it.hasTransport(TRANSPORT_CELLULAR)).thenReturn(false)
-                whenever(it.transportInfo).thenReturn(null)
-                whenever(it.underlyingNetworks).thenReturn(listOf(underlyingNetwork))
-            }
-
-        val result = mainCapabilities.getMainOrUnderlyingWifiInfo(connectivityManager)
-
-        // THEN we DON'T fetch the underlying wifi info
-        assertThat(result).isNull()
-    }
-
-    @Test
     fun getMainOrUnderlyingWifiInfo_cellular_underlyingVcnWithWifi_hasInfo() {
         val wifiInfo = mock<WifiInfo>()
         val underlyingNetwork = mock<Network>()
@@ -970,38 +938,6 @@ class ConnectivityRepositoryImplTest : SysuiTestCase() {
 
         // THEN we fetch the wifi info
         assertThat(result).isEqualTo(wifiInfo)
-    }
-
-    @Test
-    @DisableFlags(FLAG_STATUS_BAR_ALWAYS_CHECK_UNDERLYING_NETWORKS)
-    fun getMainOrUnderlyingWifiInfo_notCellular_underlyingVcnWithWifi_noInfo() {
-        val underlyingNetwork = mock<Network>()
-
-        // The Wifi network that is under the VCN network
-        val physicalWifiNetwork = newWifiNetwork(mock<WifiInfo>())
-
-        val underlyingWifiCapabilities =
-            mock<NetworkCapabilities>().also {
-                whenever(it.hasTransport(TRANSPORT_WIFI)).thenReturn(true)
-                whenever(it.transportInfo).thenReturn(vcnTransportInfo)
-                whenever(it.underlyingNetworks).thenReturn(listOf(physicalWifiNetwork))
-            }
-        whenever(connectivityManager.getNetworkCapabilities(underlyingNetwork))
-            .thenReturn(underlyingWifiCapabilities)
-
-        // WHEN the main capabilities have an underlying wifi network but it is *not* CELLULAR
-        val mainCapabilities =
-            mock<NetworkCapabilities>().also {
-                whenever(it.hasTransport(TRANSPORT_ETHERNET)).thenReturn(true)
-                whenever(it.hasTransport(TRANSPORT_CELLULAR)).thenReturn(false)
-                whenever(it.transportInfo).thenReturn(null)
-                whenever(it.underlyingNetworks).thenReturn(listOf(underlyingNetwork))
-            }
-
-        val result = mainCapabilities.getMainOrUnderlyingWifiInfo(connectivityManager)
-
-        // THEN we DON'T fetch the underlying wifi info
-        assertThat(result).isNull()
     }
 
     @Test
