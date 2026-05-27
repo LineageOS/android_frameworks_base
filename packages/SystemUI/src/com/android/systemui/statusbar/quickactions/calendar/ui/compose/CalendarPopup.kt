@@ -23,7 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.systemui.compose.modifiers.sysuiResTag
@@ -51,7 +50,11 @@ fun ContentScope.CalendarPopup(viewModel: CalendarPopupViewModel, modifier: Modi
                 showModeToggle = false,
                 title = null,
                 headline = null,
-                colors = DatePickerDefaults.colors(containerColor = Color.Transparent),
+                colors =
+                    DatePickerDefaults.colors(
+                        containerColor =
+                            OverlayPanel.Colors.panelBackground(transparencyEnabled = false)
+                    ),
             )
         }
     }
