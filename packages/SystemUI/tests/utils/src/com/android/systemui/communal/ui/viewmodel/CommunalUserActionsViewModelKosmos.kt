@@ -31,3 +31,11 @@ val Kosmos.communalUserActionsViewModel by Fixture {
         resources = mainResources,
     )
 }
+
+val Kosmos.communalUserActionsViewModelFactory by Fixture {
+    object : CommunalUserActionsViewModel.Factory {
+        override fun create(): CommunalUserActionsViewModel {
+            return communalUserActionsViewModel
+        }
+    }
+}
