@@ -29,6 +29,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.server.companion.datatransfer.continuity.handoff.HandoffController;
 import com.android.server.companion.datatransfer.continuity.handoff.HandoffControllerCache;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -37,7 +38,9 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.io.PrintWriter;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Presubmit
@@ -65,6 +68,42 @@ public class HandoffShellCommandTest {
 
         verify(mMockHandoffControllerCache).getOrCreateResource(1);
         verify(mMockHandoffController).pushTaskToAssociation(2, 3);
+    }
+
+    @Test
+    public void testListTasksCommand() {
+        int userId = 1;
+        doReturn(String.valueOf(userId)).when(mHandoffShellCommand).getNextArgRequired();
+        PrintWriter pw = mock(PrintWriter.class);
+        doReturn(pw).when(mHandoffShellCommand).getOutPrintWriter();
+
+        int taskId = 10;
+        String packageName = "com.android.test";
+        List<RemoteTaskInfo> tasks = new ArrayList<>();
+        tasks.add(new RemoteTaskInfo.Builder()
+                .setId(taskId)
+                .setPackageName(packageName)
+                .build());
+        when(mMockHandoffController.getLocalTasks()).thenReturn(tasks);
+
+        mHandoffShellCommand.onCommand(HandoffShellCommand.COMMAND_LIST_TASKS);
+
+        verify(pw).println(String.format(HandoffShellCommand.STRING_LIST_TASKS_HEADER, userId));
+        verify(pw).println(String.format(HandoffShellCommand.STRING_LIST_TASK_ITEM,
+                taskId, packageName));
+    }
+
+    @Test
+    public void testListTasksCommand_empty() {
+        int userId = 1;
+        doReturn(String.valueOf(userId)).when(mHandoffShellCommand).getNextArgRequired();
+        PrintWriter pw = mock(PrintWriter.class);
+        doReturn(pw).when(mHandoffShellCommand).getOutPrintWriter();
+        when(mMockHandoffController.getLocalTasks()).thenReturn(new ArrayList<>());
+
+        mHandoffShellCommand.onCommand(HandoffShellCommand.COMMAND_LIST_TASKS);
+
+        verify(pw).println(String.format(HandoffShellCommand.STRING_NO_TASKS, userId));
     }
 
     @Test

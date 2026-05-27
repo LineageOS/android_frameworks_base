@@ -156,6 +156,14 @@ public class HandoffController extends FeatureController {
         getInboundHandoffRequestHandler().pushTaskToAssociation(associationId, taskId);
     }
 
+    /**
+     * Returns a list of {@link RemoteTaskInfo} for available tasks on the local device.
+     */
+    @NonNull
+    public List<RemoteTaskInfo> getLocalTasks() {
+        return mLocalTaskStore.getLocalTasks();
+    }
+
     @Override
     public void onAssociationConnected(@NonNull AssociationInfo associationInfo) {
         maybeListenToActivityTaskManager();
