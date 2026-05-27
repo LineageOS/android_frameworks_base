@@ -19,6 +19,8 @@ package com.android.server.devicepolicy.handlers;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_PARENT_USER;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
+import static android.app.admin.policy.DateTime.AUTO_TIME;
+import static android.app.admin.policy.DateTime.AUTO_TIME_ZONE;
 import static android.app.role.RoleManager.ROLE_SYSTEM_FINANCED_DEVICE_CONTROLLER;
 import static android.app.role.RoleManager.ROLE_SYSTEM_SUPERVISION;
 
@@ -113,7 +115,7 @@ public class PolicyDefinitionFactory {
                     return null;
                 });
         addFactory(
-                PolicyIdentifier.AUTO_TIME,
+                AUTO_TIME,
                 builder -> {
                     return builder.get()
                             // Override the name so it matches the name previously used to store
@@ -133,7 +135,7 @@ public class PolicyDefinitionFactory {
                             .build();
                 });
         addFactory(
-                PolicyIdentifier.AUTO_TIME_ZONE,
+                AUTO_TIME_ZONE,
                 builder -> {
                     return builder.get()
                             // Override the name so it matches the name previously used to store
