@@ -3021,6 +3021,9 @@ public final class DisplayManagerService extends SystemService {
         if (display.setCanHostTasksLocked(!mMirrorBuiltInDisplay) && shouldSendDisplayChangeEvent) {
             sendDisplayEventsIfEnabledLocked(display,
                     DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED);
+            if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
+                deliverDisplaysChangedEventLocked(/* transaction= */ null);
+            }
         }
     }
 
