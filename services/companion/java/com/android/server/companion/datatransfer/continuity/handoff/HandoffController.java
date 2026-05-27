@@ -70,10 +70,11 @@ public class HandoffController extends FeatureController {
     public HandoffController(
             int userId,
             @NonNull Context context,
-            @NonNull TaskContinuityMessenger taskContinuityMessenger) {
+            @NonNull TaskContinuityMessenger taskContinuityMessenger,
+            @NonNull LocalTaskStore localTaskStore) {
         super(userId, Objects.requireNonNull(taskContinuityMessenger));
         mContext = Objects.requireNonNull(context);
-        mLocalTaskStore = new LocalTaskStore(userId, context);
+        mLocalTaskStore = Objects.requireNonNull(localTaskStore);
         mInboundHandoffRequestHandler = new AtomicReference<>(null);
         mOutboundHandoffRequestHandler = new AtomicReference<>(null);
         mTaskBroadcaster = new AtomicReference<>(null);
@@ -162,6 +163,14 @@ public class HandoffController extends FeatureController {
     @NonNull
     public List<RemoteTaskInfo> getLocalTasks() {
         return mLocalTaskStore.getLocalTasks();
+    }
+
+    /**
+     * Returns a list of {@link RemoteTask} for available tasks on remote devices.
+     */
+    @NonNull
+    public List<RemoteTask> getRemoteTasks() {
+        return mRemoteTaskListenerHolder.getLastBroadcastedTasks();
     }
 
     @Override
