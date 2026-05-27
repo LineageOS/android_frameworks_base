@@ -45,6 +45,7 @@ import android.util.ArrayMap
 import android.util.ArraySet
 import android.util.DisplayMetrics
 import android.util.EventLog
+import android.util.apk.InitAppScanMetrics
 import android.view.Display
 import com.android.dx.mockito.inline.extended.ExtendedMockito
 import com.android.dx.mockito.inline.extended.ExtendedMockito.any
@@ -472,7 +473,7 @@ class MockSystem(withSession: (StaticMockitoSessionBuilder) -> Unit = {}) {
         pkg.signingDetails = signingDetails
         val result = ParseTypeImpl.forDefaultParsing().success(signingDetails)
         wheneverStatic { ParsingPackageUtils.getSigningDetails(
-                any(ParseTypeImpl::class.java), eq(pkg), anyBoolean(), nullable()) }
+                any(ParseTypeImpl::class.java), eq(pkg), anyBoolean(), nullable(), nullable()) }
                 .thenReturn(result)
         pkg.versionCode = versionCode.toInt()
         pkg.versionCodeMajor = (versionCode shr 32).toInt()
@@ -582,7 +583,7 @@ class MockSystem(withSession: (StaticMockitoSessionBuilder) -> Unit = {}) {
                 apk.parentFile.path) as PackageImpl
         val result = ParseTypeImpl.forDefaultParsing().success(frameworkSignature)
         wheneverStatic { ParsingPackageUtils.getSigningDetails(
-                any(ParseTypeImpl::class.java), eq(frameworkPkg), eq(true), nullable()) }
+                any(ParseTypeImpl::class.java), eq(frameworkPkg), eq(true), nullable(), nullable()) }
                 .thenReturn(result)
         stageParse(apk, frameworkPkg)
         stageSettingInsert("android",

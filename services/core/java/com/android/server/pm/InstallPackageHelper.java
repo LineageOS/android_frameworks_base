@@ -160,6 +160,8 @@ import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
+import android.util.apk.InitAppScanMetrics;
+
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.content.F2fsUtils;
@@ -4832,16 +4834,15 @@ final class InstallPackageHelper {
             final boolean skipVerify = scanSystemPartition;
             ScanPackageUtils.collectCertificatesLI(pkgSetting, parsedPackage,
                     mPm.getSettingsVersionForPackage(parsedPackage), forceCollect, skipVerify,
-                    fsvMetaSupplier, mPm.isPreNMR1Upgrade());
+                    fsvMetaSupplier, mPm.isPreNMR1Upgrade(), metrics);
 
             // Populate the InitAppScanMetrics object since all the variables are defined now.
             metrics.setIsFsiEnabled(forceCollect)
                     .setPackageName(parsedPackage.getPackageName())
                     .setNumApkSplits(parsedPackage.getSplitCodePaths() == null
                             ? 0
-                            : parsedPackage.getSplitCodePaths().length)
-                    .setSignatureSchemeVersion(
-                            parsedPackage.getSigningDetails().getSignatureSchemeVersion());
+                            : parsedPackage.getSplitCodePaths().length);
+
 
             // Reset profile if the application version is changed
             maybeClearProfilesForUpgradesLI(pkgSetting, parsedPackage);
