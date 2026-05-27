@@ -69,16 +69,11 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Produto desconhecido (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Permitir"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Não permitir"</string>
-    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
-    <skip />
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Permitir que a app <xliff:g id="APP_NAME">%1$s</xliff:g> aceda a um dispositivo de interface humana (HID)?"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> precisa de acesso direto ao seguinte HID. Certifique-se de que confia nesta app. Tenha em atenção que apenas uma app pode aceder à sua HID de cada vez."</string>
+    <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Recusar"</string>
+    <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"Apenas desta vez"</string>
+    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"Permitir sempre"</string>
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"Quer alterar o idioma do sistema para <xliff:g id="LANGUAGE">%1$s</xliff:g>?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"Alteração do idioma do sistema solicitada por outro dispositivo"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"Alterar idioma"</string>
@@ -281,20 +276,16 @@
     <string name="issuerecord_title" msgid="286627115110121849">"Registador de problemas"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"A proc. registo de problemas"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"Notificação em curso de uma sessão de recolha de problemas"</string>
-    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
-    <skip />
+    <string name="issuerecord_channel_name" msgid="7830269103125537238">"Registo de problemas"</string>
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"Problema na gravação"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"Partilhar"</string>
-    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
-    <skip />
+    <string name="issuerecord_stop_label" msgid="4593361841524698365">"Parar"</string>
     <string name="issuerecord_save_title" msgid="4161043023696751591">"Registo de problemas guardado"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"Toque para ver"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"Erro ao guardar o registo de problemas"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"Erro ao iniciar o registo de problemas"</string>
-    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
-    <skip />
-    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
-    <skip />
+    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"A registar o rastreio do sistema"</string>
+    <string name="issuerecord_trace_only_text" msgid="7313083086564747669">"Registo de problemas em curso"</string>
     <string name="immersive_cling_title" msgid="8372056499315585941">"Visualização de ecrã inteiro"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"Para sair, deslize rapidamente para baixo a partir da parte superior do ecrã"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"OK"</string>
@@ -1067,8 +1058,7 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# hora}=2{# horas}many{# horas}other{# horas}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# minuto}many{# minutos}other{# minutos}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"para abrir o menu de despromoção"</string>
-    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
-    <skip />
+    <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Realce as notificações urgentes da app <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Poupança de bateria"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"Botão <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Início"</string>
@@ -1232,20 +1222,14 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Mostrar ícones de notificações de prioridade baixa"</string>
     <string name="other" msgid="429768510980739978">"Outro"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"aumentar o tamanho do mosaico"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"diminuir o tamanho do mosaico"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Remover mosaico"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Colocar mosaico"</string>
-    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
-    <skip />
+    <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"ativar o modo de posicionamento"</string>
+    <string name="accessibility_qs_edit_disable_placement_mode" msgid="2454554223022746972">"desativar o modo de posicionamento"</string>
+    <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"selecionar"</string>
+    <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"desmarcar"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Adicionar <xliff:g id="NAME">%1$s</xliff:g> à última posição"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"Posição <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Mosaico já adicionado"</string>
@@ -1529,7 +1513,7 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"Grupo"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"Ligado"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"Não é possível mudar. Toque para tentar novamente."</string>
-    <string name="media_output_dialog_button_connect_device" msgid="2819038239946643550">"Ligar dispositivo"</string>
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"Ligar dispositivo"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"App desconhecida"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Parar transmissão"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Dispositivos disponíveis para a saída de áudio."</string>
@@ -1911,14 +1895,10 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"Câmara em utilização"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"Microfone em utilização"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"Câmara e microfone em utilização"</string>
-    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
-    <skip />
-    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
-    <skip />
+    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"A partilhar o ecrã"</string>
+    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"Câmara em utilização, a partilhar o ecrã"</string>
+    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"Microfone em utilização, a partilhar o ecrã"</string>
+    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"Câmara e microfone em utilização, a partilhar o ecrã"</string>
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"Melhorar retrato"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"Microfone"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"Câmara"</string>
@@ -1930,6 +1910,8 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"Melhorar retrato"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"Enquadramento da câmara"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"Microfone de estúdio"</string>
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"Cancelamento de ruído"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"Microfone com qualidade de estúdio"</string>
     <string name="av_studio_look" msgid="631085505786989852">"Visual de estúdio"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d efeitos"</string>
     <string name="av_blur" msgid="405131343487260171">"Esbater"</string>

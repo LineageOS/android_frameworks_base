@@ -1222,20 +1222,14 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Show low-priority notification icons"</string>
     <string name="other" msgid="429768510980739978">"Other"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"increase the tile\'s size"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"decrease the tile\'s size"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Remove tile"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Place tile"</string>
-    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
-    <skip />
+    <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"enable placement mode"</string>
+    <string name="accessibility_qs_edit_disable_placement_mode" msgid="2454554223022746972">"disable placement mode"</string>
+    <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"select"</string>
+    <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"unselect"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Add <xliff:g id="NAME">%1$s</xliff:g> to the last position"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"Position <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Tile already added"</string>
@@ -1519,7 +1513,7 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"Group"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"Connected"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"Can\'t switch. Tap to try again."</string>
-    <string name="media_output_dialog_button_connect_device" msgid="2819038239946643550">"Connect Device"</string>
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"Connect device"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"Unknown app"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Stop casting"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Available devices for audio output."</string>
@@ -1916,6 +1910,8 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"Portrait touch-up"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"Camera framing"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"Studio mic"</string>
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"Noise cancellation"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"Studio-quality mic"</string>
     <string name="av_studio_look" msgid="631085505786989852">"Studio look"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d effects"</string>
     <string name="av_blur" msgid="405131343487260171">"Blur"</string>

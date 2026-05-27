@@ -69,16 +69,11 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Ukjent produkt (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Tillat"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Ikke tillat"</string>
-    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
-    <skip />
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Vil du gi <xliff:g id="APP_NAME">%1$s</xliff:g> tilgang til en HID-enhet (Human Interface Device)?"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> trenger direkte tilgang til følgende HID. Sørg for at du stoler på denne appen. Merk at bare én app kan bruke HID-enheten din om gangen."</string>
+    <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Avvis"</string>
+    <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"Bare denne gangen"</string>
+    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"Tillat alltid"</string>
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"Vil du bytte systemspråk til <xliff:g id="LANGUAGE">%1$s</xliff:g>?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"Bytte av systemspråk er forespurt av en annen enhet"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"Bytt språk"</string>
@@ -281,20 +276,16 @@
     <string name="issuerecord_title" msgid="286627115110121849">"Funksjon for opptak av problemer"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"Opptak, databehandlingsproblem"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"Pågående varsel for en innsamlingsøkt for et problem"</string>
-    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
-    <skip />
+    <string name="issuerecord_channel_name" msgid="7830269103125537238">"Registrering av problem"</string>
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"Tar opp problem"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"Del"</string>
-    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
-    <skip />
+    <string name="issuerecord_stop_label" msgid="4593361841524698365">"Stopp"</string>
     <string name="issuerecord_save_title" msgid="4161043023696751591">"Problemopptaket er lagret"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"Trykk for å se"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"Feil ved lagring av problemopptaket"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"Feil ved start av problemopptaket"</string>
-    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
-    <skip />
-    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
-    <skip />
+    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"Registrerer systemsporing"</string>
+    <string name="issuerecord_trace_only_text" msgid="7313083086564747669">"Registrering av problem pågår"</string>
     <string name="immersive_cling_title" msgid="8372056499315585941">"Visning i fullskjerm"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"For å gå ut, sveip ned fra toppen av skjermen"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"Greit"</string>
@@ -1067,8 +1058,7 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# time}=2{# timer}other{# timer}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# minutt}other{# minutter}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"for å åpne nedgraderingsmenyen"</string>
-    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
-    <skip />
+    <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Fremhev tidssensitive varsler fra <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Batterisparing"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g>-knappen"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Startskjerm"</string>
@@ -1232,20 +1222,14 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Vis ikoner for varsler med lav prioritet"</string>
     <string name="other" msgid="429768510980739978">"Annet"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"gjør brikken større"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"gjør brikken mindre"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Fjern brikken"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Plasser brikken"</string>
-    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
-    <skip />
+    <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"slå på plasseringsmodus"</string>
+    <string name="accessibility_qs_edit_disable_placement_mode" msgid="2454554223022746972">"slå av plasseringsmodus"</string>
+    <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"velg"</string>
+    <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"velg bort"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Legg til <xliff:g id="NAME">%1$s</xliff:g> på den siste posisjonen"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"Posisjon <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Brikken er lagt til allerede"</string>
@@ -1529,7 +1513,8 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"Gruppe"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"Tilkoblet"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"Kan ikke bytte. Trykk for å prøve igjen."</string>
-    <string name="media_output_dialog_button_connect_device" msgid="2819038239946643550">"Koble til enhet"</string>
+    <!-- no translation found for media_output_dialog_button_connect_device (3653730007129332485) -->
+    <skip />
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"Ukjent app"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Stopp castingen"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Tilgjengelige enheter for lydutgang."</string>
@@ -1911,14 +1896,10 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"Kameraet er i bruk"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"Mikrofonen er i bruk"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"Kameraet og mikrofonen er i bruk"</string>
-    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
-    <skip />
-    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
-    <skip />
+    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"Deler skjermen"</string>
+    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"Kameraet er i bruk, skjermen deles"</string>
+    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"Mikrofonen er i bruk, og skjermen deles"</string>
+    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"Kameraet og mikrofonen er i bruk, og skjermen deles"</string>
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"Portrettretusjering"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"Mikrofon"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"Kamera"</string>
@@ -1930,6 +1911,10 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"Portrettretusjering"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"Kamerainnramming"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"Studiomikrofon"</string>
+    <!-- no translation found for av_noise_cancellation (4893760405892140510) -->
+    <skip />
+    <!-- no translation found for av_studio_quality_mic (3498380026463145924) -->
+    <skip />
     <string name="av_studio_look" msgid="631085505786989852">"Studiobilde"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d effekter"</string>
     <string name="av_blur" msgid="405131343487260171">"Gjør uskarpt"</string>
