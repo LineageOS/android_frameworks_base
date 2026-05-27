@@ -1279,6 +1279,23 @@ class DesktopTasksController(
         destinationDeskId: Int,
         wct: WindowContainerTransaction,
     ): Rect {
+        if (Flags.enableDisconnectResize()) {
+            // Attempt to set bounds to last known bounds on the destination display.
+            val repository = userRepositories.getProfile(task.userId)
+            val lastKnownBounds = repository.getLastKnownBounds(task.taskId, destinationDisplayId)
+            if (lastKnownBounds != null) {
+                wct.setBounds(task.token, lastKnownBounds)
+                return lastKnownBounds
+            } else if (destLayout != null) {
+                // If task has never been on this display, set bounds to initial bounds.
+                val initialBounds = getInitialBounds(destLayout, task, destinationDeskId)
+                wct.setBounds(task.token, initialBounds)
+                return initialBounds
+            }
+            // If destLayout is null, prior resizing method will end up returning bounds,
+            // so just do that here.
+            return task.configuration.windowConfiguration.bounds
+        }
         val sourceLayout = displayController.getDisplayLayout(task.displayId)
         var dividerBounds: Rect? = null
         if (sourceLayout != null && destLayout != null) {
