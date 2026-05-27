@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.snapshot.ObserveReads
 import com.android.systemui.scene.ui.viewmodel.SceneTransitionBlurViewModel
@@ -34,11 +35,12 @@ import com.android.systemui.window.shared.model.BlurEffect
 @Composable
 fun WindowBackgroundBlur(
     viewModel: SceneTransitionBlurViewModel,
-    transitionState: TransitionState,
+    layoutState: SceneTransitionLayoutState,
 ) {
     val targetBlurEffect by
-        remember(viewModel, transitionState) {
+        remember(viewModel, layoutState) {
             derivedStateOf {
+                val transitionState = layoutState.transitionState
                 viewModel.calculateBackgroundBlur(
                     transitionState = transitionState,
                     transitionProgress =
@@ -49,8 +51,12 @@ fun WindowBackgroundBlur(
             }
         }
 
+    val isTransition =
+        remember(layoutState) {
+            derivedStateOf { layoutState.transitionState is TransitionState.Transition }
+        }
     val animationSpec: AnimationSpec<Float> =
-        if (transitionState is TransitionState.Transition) {
+        if (isTransition.value) {
             // rely on the STL transition spec for the current transition to animate the blur.
             snap()
         } else {
@@ -72,7 +78,7 @@ fun WindowBackgroundBlur(
 
     ObserveReads {
         viewModel.requestWindowBackgroundBlur(
-            transitionState = transitionState,
+            transitionState = layoutState.transitionState,
             blurEffect = BlurEffect(animatedBlurRadius, animatedScale),
         )
     }
