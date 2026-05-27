@@ -16,31 +16,54 @@
 
 package com.android.systemui.qs.panels.domain.interactor
 
-import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.log.LogBuffer
+import com.android.systemui.log.core.LogLevel
 import com.android.systemui.qs.panels.data.repository.DefaultQsShadeComponentsRepository
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
+import com.android.systemui.qs.panels.shared.model.PanelsLog
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 
+@SysUISingleton
 class QsShadeComponentsInteractorImpl
 @Inject
 constructor(
     private val defaultQsShadeComponentsRepository: DefaultQsShadeComponentsRepository,
     private val preferencesInteractor: QSPreferencesInteractor,
-) : HydratedActivatable(), QsShadeComponentsInteractor {
+    @PanelsLog private val logBuffer: LogBuffer,
+    @Background private val backgroundScope: CoroutineScope,
+) : QsShadeComponentsInteractor {
 
     /** [QsShadeComponent]s for single shade. */
-    override val qsSingleShadeComponents: QsShadeComponentOrdering by
-        preferencesInteractor.qsSingleShadeComponents.hydratedStateOf(
-            defaultQsShadeComponentsRepository.defaultSingleShadeComponents
-        )
+    override val qsSingleShadeComponents: StateFlow<QsShadeComponentOrdering> =
+        preferencesInteractor.qsSingleShadeComponents
+            .distinctUntilChanged()
+            .onEach { logChange(LOG_BUFFER_SINGLE_SHADE_ORDERING_CHANGE_TAG, it) }
+            .stateIn(
+                scope = backgroundScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = defaultQsShadeComponentsRepository.defaultSingleShadeComponents,
+            )
 
     /** [QsShadeComponent]s for dual shade. */
-    override val qsDualShadeComponents: QsShadeComponentOrdering by
-        preferencesInteractor.qsDualShadeComponents.hydratedStateOf(
-            defaultQsShadeComponentsRepository.defaultDualShadeComponents
-        )
+    override val qsDualShadeComponents: StateFlow<QsShadeComponentOrdering> =
+        preferencesInteractor.qsDualShadeComponents
+            .distinctUntilChanged()
+            .onEach { logChange(LOG_BUFFER_DUAL_SHADE_ORDERING_CHANGE_TAG, it) }
+            .stateIn(
+                scope = backgroundScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = defaultQsShadeComponentsRepository.defaultDualShadeComponents,
+            )
 
     /** Set [QsShadeComponent]s for single shade. */
     override fun setQsSingleShadeComponents(ordering: QsShadeComponentOrdering) {
@@ -64,5 +87,19 @@ constructor(
         preferencesInteractor.setQsSingleShadeComponents(
             defaultQsShadeComponentsRepository.defaultSingleShadeComponents
         )
+    }
+
+    private fun logChange(tag: String, ordering: QsShadeComponentOrdering) {
+        logBuffer.log(
+            tag,
+            LogLevel.DEBUG,
+            { str1 = ordering.toString() },
+            { "Shade components ordering change: $str1" },
+        )
+    }
+
+    private companion object {
+        const val LOG_BUFFER_SINGLE_SHADE_ORDERING_CHANGE_TAG = "SingleShadeOrderingChange"
+        const val LOG_BUFFER_DUAL_SHADE_ORDERING_CHANGE_TAG = "DualShadeOrderingChange"
     }
 }

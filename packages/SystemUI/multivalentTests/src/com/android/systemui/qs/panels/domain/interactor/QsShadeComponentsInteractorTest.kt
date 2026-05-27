@@ -25,10 +25,7 @@ import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.Activatable
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.qs.panels.data.repository.defaultQsShadeComponentsRepository
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent.BRIGHTNESS
@@ -37,7 +34,6 @@ import com.android.systemui.qs.panels.shared.model.QsShadeComponent.TILES_GRID
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -48,18 +44,15 @@ class QsShadeComponentsInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val Kosmos.underTest by Kosmos.Fixture { qsShadeComponentsInteractor }
 
-    @Before
-    fun setUp() {
-        (kosmos.underTest as Activatable).activateIn(kosmos.testScope)
-    }
-
     @Test
     @DisableFlags(QsLayoutMode.FLAG_NAME)
     fun qsShadeComponents_flagDisabled_returnsDefaultList() =
         kosmos.runTest {
-            assertThat(underTest.qsSingleShadeComponents)
+            val singleLatest by collectLastValue(underTest.qsSingleShadeComponents)
+            val dualLatest by collectLastValue(underTest.qsDualShadeComponents)
+            assertThat(singleLatest)
                 .isEqualTo(defaultQsShadeComponentsRepository.defaultSingleShadeComponents)
-            assertThat(underTest.qsDualShadeComponents)
+            assertThat(dualLatest)
                 .isEqualTo(defaultQsShadeComponentsRepository.defaultDualShadeComponents)
         }
 
@@ -67,7 +60,8 @@ class QsShadeComponentsInteractorTest : SysuiTestCase() {
     @EnableFlags(QsLayoutMode.FLAG_NAME)
     fun qsSingleShadeComponents_returnsCorrectDefaultList() =
         kosmos.runTest {
-            assertThat(underTest.qsSingleShadeComponents)
+            val latest by collectLastValue(underTest.qsSingleShadeComponents)
+            assertThat(latest)
                 .isEqualTo(defaultQsShadeComponentsRepository.defaultSingleShadeComponents)
         }
 
@@ -75,7 +69,8 @@ class QsShadeComponentsInteractorTest : SysuiTestCase() {
     @EnableFlags(QsLayoutMode.FLAG_NAME)
     fun qsDualShadeComponents_returnsCorrectDefaultList() =
         kosmos.runTest {
-            assertThat(underTest.qsDualShadeComponents)
+            val latest by collectLastValue(underTest.qsDualShadeComponents)
+            assertThat(latest)
                 .isEqualTo(defaultQsShadeComponentsRepository.defaultDualShadeComponents)
         }
 

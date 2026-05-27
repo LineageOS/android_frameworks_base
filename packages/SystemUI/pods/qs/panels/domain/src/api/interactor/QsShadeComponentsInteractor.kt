@@ -18,6 +18,7 @@ package com.android.systemui.qs.panels.domain.interactor
 
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Interactor to get/set the ordering of components within the Quick Settings single and dual
@@ -25,10 +26,10 @@ import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
  */
 interface QsShadeComponentsInteractor {
     /** [QsShadeComponent]s for single shade. */
-    val qsSingleShadeComponents: QsShadeComponentOrdering
+    val qsSingleShadeComponents: StateFlow<QsShadeComponentOrdering>
 
     /** [QsShadeComponent]s for dual shade. */
-    val qsDualShadeComponents: QsShadeComponentOrdering
+    val qsDualShadeComponents: StateFlow<QsShadeComponentOrdering>
 
     /** Set [QsShadeComponent]s for single shade. */
     fun setQsSingleShadeComponents(ordering: QsShadeComponentOrdering)

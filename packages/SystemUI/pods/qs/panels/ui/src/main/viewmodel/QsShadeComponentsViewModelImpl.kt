@@ -30,13 +30,14 @@ constructor(
     private val interactor: QsShadeComponentsInteractor,
     @Assisted private val isDualShade: Boolean,
 ) : HydratedActivatable(), QsShadeComponentsViewModel {
-    override val qsShadeComponents: QsShadeComponentOrdering
-        get() =
-            if (isDualShade) {
+
+    override val qsShadeComponents: QsShadeComponentOrdering by
+        if (isDualShade) {
                 interactor.qsDualShadeComponents
             } else {
                 interactor.qsSingleShadeComponents
             }
+            .hydratedStateOf()
 
     override fun setQsShadeComponents(ordering: QsShadeComponentOrdering) {
         if (isDualShade) {

@@ -38,24 +38,27 @@ import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.theme.PlatformTheme
+import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.qs.QSEditEvent
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
 import com.android.systemui.qs.panels.domain.interactor.qsShadeComponentsInteractor
 import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
+import com.android.systemui.qs.panels.shared.model.QsShadeComponent
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent.BRIGHTNESS
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent.MEDIA
 import com.android.systemui.qs.panels.shared.model.QsShadeComponent.TILES_GRID
 import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.infiniteGridLayout
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.qsShadeComponentsToTestTag
+import com.android.systemui.qs.panels.ui.metrics.QSLayoutEvent
 import com.android.systemui.qs.panels.ui.model.EditModeTab
-import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
-import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModelImpl
 import com.android.systemui.qs.panels.ui.viewmodel.editModeViewModel
-import com.android.systemui.qs.panels.ui.viewmodel.qsShadeComponentsViewModelFactory
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
@@ -74,21 +77,10 @@ class EditModeLayoutTabTest : SysuiTestCase() {
     @get:Rule val composeRule = createComposeRule()
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val Kosmos.sharedQsShadeComponentsInteractor by
-        Kosmos.Fixture { qsShadeComponentsInteractor }
 
     @Before
     fun setUp() {
         kosmos.apply {
-            qsShadeComponentsViewModelFactory =
-                object : QsShadeComponentsViewModel.Factory {
-                    override fun create(isDualShade: Boolean): QsShadeComponentsViewModel =
-                        QsShadeComponentsViewModelImpl(
-                            sharedQsShadeComponentsInteractor,
-                            isDualShade,
-                        )
-                }
-
             editModeViewModel.startEditing()
             usingMediaInComposeFragment = false
         }
@@ -122,7 +114,7 @@ class EditModeLayoutTabTest : SysuiTestCase() {
         kosmos.runTest {
             fakeShadeModeInteractor.shadeMode = ShadeMode.Single
             val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
-            sharedQsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+            qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
 
             composeRule.setLayoutTabContent()
 
@@ -140,6 +132,9 @@ class EditModeLayoutTabTest : SysuiTestCase() {
             // Assert ordering changed
             val expectedOrdering = QsShadeComponentOrdering(listOf(MEDIA, BRIGHTNESS, TILES_GRID))
             kosmos.assertShadeComponents(isDualShade = false, expectedOrdering)
+
+            // Assert event was logged
+            assertUiEventsLogs(BRIGHTNESS, 1)
         }
 
     @Test
@@ -147,7 +142,7 @@ class EditModeLayoutTabTest : SysuiTestCase() {
         kosmos.runTest {
             fakeShadeModeInteractor.shadeMode = ShadeMode.Single
             val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
-            sharedQsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+            qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
 
             composeRule.setLayoutTabContent()
 
@@ -161,6 +156,9 @@ class EditModeLayoutTabTest : SysuiTestCase() {
 
             // Assert ordering did not change
             kosmos.assertShadeComponents(isDualShade = false, defaultOrdering)
+
+            // Assert event was not logged
+            assertNoUiEventsLogs()
         }
 
     @Test
@@ -222,6 +220,9 @@ class EditModeLayoutTabTest : SysuiTestCase() {
                 .performCustomAccessibilityActionWithLabel(
                     context.getString(R.string.tap_to_position_component)
                 )
+
+            // Assert event was logged
+            assertUiEventsLogs(BRIGHTNESS, 1)
         }
 
     private fun Kosmos.dragBrightnessOneBelowAndAssert(
@@ -261,18 +262,38 @@ class EditModeLayoutTabTest : SysuiTestCase() {
         }
 
         assertShadeComponents(isDualShade, expectedOrdering)
+
+        // Assert event was logged
+        val targetPosition = if (isDualShade) 2 else 1
+        assertUiEventsLogs(BRIGHTNESS, targetPosition)
     }
 
     private fun Kosmos.assertShadeComponents(
         isDualShade: Boolean,
         expected: QsShadeComponentOrdering,
     ) {
-        val actualComponents =
+        val flow =
             if (isDualShade) {
-                sharedQsShadeComponentsInteractor.qsDualShadeComponents
+                qsShadeComponentsInteractor.qsDualShadeComponents
             } else {
-                sharedQsShadeComponentsInteractor.qsSingleShadeComponents
+                qsShadeComponentsInteractor.qsSingleShadeComponents
             }
-        assertThat(actualComponents.elements).containsExactlyElementsIn(expected.elements).inOrder()
+        val latest by testScope.collectLastValue(flow)
+        assertThat(latest?.elements).containsExactlyElementsIn(expected.elements).inOrder()
+    }
+
+    private fun Kosmos.assertNoUiEventsLogs() {
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake[0].eventId).isEqualTo(QSEditEvent.QS_EDIT_OPEN.id)
+    }
+
+    private fun Kosmos.assertUiEventsLogs(source: QsShadeComponent, position: Int) {
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(2)
+        assertThat(uiEventLoggerFake[0].eventId).isEqualTo(QSEditEvent.QS_EDIT_OPEN.id)
+
+        assertThat(uiEventLoggerFake[1].eventId)
+            .isEqualTo(QSLayoutEvent.QS_LAYOUT_COMPONENT_MOVED.id)
+        assertThat(uiEventLoggerFake[1].packageName).isEqualTo(source.name)
+        assertThat(uiEventLoggerFake[1].position).isEqualTo(position)
     }
 }
