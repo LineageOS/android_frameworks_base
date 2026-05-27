@@ -109,6 +109,7 @@ class AndroidPackageTest : ParcelableComponentTest(AndroidPackage::class, Packag
         "writeFeatureFlagState",
         "readUsesPermissionMapping",
         "writeUsesPermissionMapping",
+        "hasProcessMemoryBudget",
         // Tested through setting minor/major manually
         "setLongVersionCode",
         "getLongVersionCode",

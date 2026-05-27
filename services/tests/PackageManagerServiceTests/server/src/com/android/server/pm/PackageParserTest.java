@@ -212,6 +212,10 @@ public class PackageParserTest {
             "PackageParserTestAppMemoryBudgetPerProcessInvalidMaxMb.apk";
     private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_INVALID_ADDITIONAL_BYTES_APK =
             "PackageParserTestAppMemoryBudgetPerProcessInvalidAdditionalBytes.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_MISSING_PKG_BUDGET_APK =
+            "PackageParserTestAppMemoryBudgetPerProcessMissingPkgBudget.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_PKG_BUDGET_ORDERING_APK =
+            "PackageParserTestAppMemoryBudgetPerProcessPkgBudgetOrdering.apk";
     private static final String PACKAGE_NAME = "com.android.servicestests.apps.packageparserapp";
 
     private static final String DUMMY_CERT_PRIMARY =
@@ -1009,6 +1013,42 @@ public class PackageParserTest {
         } catch (PackageParserException e) {
             assertThat(e.getMessage()).contains("additionalBytesPerDisplayPixel must be a "
                     + "non-negative integer, got: -5");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetPerProcessMissingPkgBudget() throws Exception {
+        final File testFile =
+                extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_MISSING_PKG_BUDGET_APK);
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Parsing should have failed for missing pkg budget");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage()).contains("Process-specific memory budgets cannot be set "
+                    + "without defining an application-wide memory budget.");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetPerProcessPkgBudgetOrdering() throws Exception {
+        final File testFile =
+                extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_PKG_BUDGET_ORDERING_APK);
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+
+            Map<String, ParsedProcess> procs = pkg.getProcesses();
+            assertEquals(1, procs.size());
+
+            MemoryBudget b = procs.values().iterator().next().getMemoryBudgets().get(0);
+            assertEquals(50, b.getMaxMb());
+            assertEquals(MemoryBudget.STATE_BACKGROUND, b.getState());
+            assertEquals(10, b.getAdditionalBytesPerDisplayPixel());
         } finally {
             testFile.delete();
         }

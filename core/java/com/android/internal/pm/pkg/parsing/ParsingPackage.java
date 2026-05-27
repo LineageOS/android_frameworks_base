@@ -642,4 +642,10 @@ public interface ParsingPackage {
      */
     @NonNull
     List<MemoryBudget> getMemoryBudgets();
+
+    /**
+     * Returns whether this application has processes with their own memory budget.
+     * @hide
+     */
+    boolean hasProcessMemoryBudget();
 }

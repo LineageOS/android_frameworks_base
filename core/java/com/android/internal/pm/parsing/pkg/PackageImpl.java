@@ -3852,6 +3852,16 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         return Collections.unmodifiableList(memoryBudgets);
     }
 
+    @Override
+    public boolean hasProcessMemoryBudget() {
+        for (ParsedProcess p : processes.values()) {
+            if (!p.getMemoryBudgets().isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // The following methods are explicitly not inside any interface. These are hidden under
     // PackageImpl which is only accessible to the system server. This is to prevent/discourage
     // usage of these fields outside of the utility classes.
