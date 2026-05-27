@@ -653,6 +653,17 @@ class MultiDisplayVeiledResizeTaskPositioner(
         }
     }
 
+    override fun onTransitionConsumed(
+        transition: IBinder,
+        aborted: Boolean,
+        finishTransaction: SurfaceControl.Transaction?,
+    ) {
+        if (transition == pendingResizeTransition) {
+            pendingResizeTransition = null
+            transitions.unregisterObserver(this)
+        }
+    }
+
     /**
      * We should never reach this as this handler's transitions are only started from shell
      * explicitly.
