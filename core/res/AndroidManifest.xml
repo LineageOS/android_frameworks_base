@@ -4052,6 +4052,16 @@
         android:protectionLevel="internal|role"
         android:featureFlag="android.app.contentsafety.flags.content_restriction_api"/>
 
+    <!-- Allows an application to manage developer options policy.
+        <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS} is required to call
+        APIs protected by this permission on users different to the calling user.
+        <p>Protection level: internal|role
+        @FlaggedApi(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DEVELOPER_OPTIONS)
+    -->
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS"
+                android:protectionLevel="internal|role"
+                android:featureFlag="android.app.admin.flags.policy_streamlining_developer_options" />
+
     <!-- Allows an application to manage debugging features policy.
         <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL} is required to call
         APIs protected by this permission on users different to the calling user.

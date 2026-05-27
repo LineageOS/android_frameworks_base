@@ -1040,11 +1040,18 @@ flag {
   bug: "491048428"
 }
 
-
 flag {
   name: "policy_streamlining_wifi_tethering_minimum_security_level"
   namespace: "enterprise"
   description: "Enables WIFI_TETHERING_MINIMUM_SECURITY_LEVEL"
   bug: "519901795"
   is_exported: true
+}
+
+flag {
+  name: "policy_streamlining_developer_options"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the DEVELOPER_OPTIONS API."
+  bug: "491048428"
 }
