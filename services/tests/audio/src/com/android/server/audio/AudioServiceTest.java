@@ -28,6 +28,7 @@ import static android.media.AudioSystem.MODE_ASSISTANT_CONVERSATION;
 import static android.media.AudioSystem.PLATFORM_PC;
 import static android.media.AudioSystem.STREAM_MUSIC;
 import static android.media.AudioSystem.STREAM_NOTIFICATION;
+import static android.media.AudioSystem.STREAM_RING;
 import static android.media.audiopolicy.AudioProductStrategy.DEFAULT_ZONE_ID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -37,19 +38,23 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.ActivityManagerInternal;
 import android.app.AppOpsManager;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioManager;
+import android.media.AudioManagerInternal;
 import android.media.AudioSystem;
 import android.media.IAudioModeDispatcher;
 import android.os.Binder;
@@ -59,7 +64,9 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.test.TestLooper;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.Settings;
 import android.util.IntArray;
 import android.util.Log;
 
@@ -68,7 +75,10 @@ import androidx.test.filters.MediumTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.media.flags.Flags;
+import com.android.server.LocalServices;
+import com.android.server.pm.UserManagerInternal;
 
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Rule;
@@ -83,6 +93,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 @MediumTest
+@Presubmit
 @RunWith(AndroidJUnit4.class)
 public class AudioServiceTest {
     private static final String TAG = "AudioServiceTest";
@@ -103,6 +114,7 @@ public class AudioServiceTest {
 
     @Spy private NoOpSystemServerAdapter mSpySystemServer;
     @Mock private AudioStatsLogAdapter mAudioStats;
+    @Mock private NotificationManager mMockNotificationManager;
     @Mock private AppOpsManager mMockAppOpsManager;
     @Mock private AudioPolicyFacade mMockAudioPolicy;
     @Mock private PermissionEnforcer mMockPermissionEnforcer;
@@ -121,6 +133,12 @@ public class AudioServiceTest {
         mContext = spy(ApplicationProvider.getApplicationContext());
         doNothing().when(mContext).sendStickyBroadcastAsUser(
                 any(Intent.class), any(UserHandle.class));
+        doNothing().when(mContext).sendBroadcastAsUser(
+                any(Intent.class), any(UserHandle.class), any(), any());
+        doReturn(mMockNotificationManager).when(mContext).getSystemService(
+                Context.NOTIFICATION_SERVICE);
+        when(mMockNotificationManager.isNotificationPolicyAccessGrantedForPackage(
+                anyString())).thenReturn(true);
         mSpyAudioSystem = spy(new NoOpAudioSystemAdapter());
         mSettingsAdapter = new NoOpSettingsAdapter();
         mAudioVolumeGroupHelper = new AudioVolumeGroupHelperBase();
@@ -132,6 +150,63 @@ public class AudioServiceTest {
                 mMockPermissionProvider, r -> r.run());
 
         mTestLooper.dispatchAll();
+    }
+
+    private void setupLocalServices() {
+        LocalServices.removeServiceForTest(ActivityManagerInternal.class);
+        LocalServices.removeServiceForTest(UserManagerInternal.class);
+        ActivityManagerInternal mockAMI = mock(ActivityManagerInternal.class);
+        when(mockAMI.isSystemReady()).thenReturn(false);
+        LocalServices.addService(ActivityManagerInternal.class, mockAMI);
+        UserManagerInternal mockUMI = mock(UserManagerInternal.class);
+        LocalServices.addService(UserManagerInternal.class, mockUMI);
+    }
+
+    private void setupAudioServiceForPc(boolean showNotificationSoundPreference) throws Exception {
+        Resources mockResources = spy(mContext.getResources());
+        doReturn(true).when(mockResources).getBoolean(
+                eq(com.android.internal.R.bool.config_single_volume));
+        doReturn(showNotificationSoundPreference).when(mockResources).getBoolean(
+                eq(com.android.internal.R.bool.config_showNotificationSoundPreference));
+        Context customContext = new ContextWrapper(mContext) {
+            @Override
+            public Resources getResources() {
+                return mockResources;
+            }
+        };
+
+        ((NoOpAudioSystemAdapter) mSpyAudioSystem).configurePlatformType(PLATFORM_PC);
+        mTestLooper = new TestLooper();
+        doReturn(true).when(mSpySystemServer).isPrivileged();
+        setupLocalServices();
+        mAudioService = new AudioService(customContext, mSpyAudioSystem, mSpySystemServer,
+                mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mMockAudioPolicy,
+                mTestLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
+                mMockPermissionProvider, r -> r.run());
+        mAudioService.setMuteAffectedStreams(AudioSystem.DEFAULT_MUTE_STREAMS_AFFECTED);
+        mTestLooper.dispatchAll();
+    }
+
+    private void unmuteAndSetVolumeForMusicAndNotification() throws Exception {
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, ADJUST_UNMUTE, /*flags=*/0, "test", /*attributionTag=*/null);
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_NOTIFICATION, ADJUST_UNMUTE, /*flags=*/0, "test", /*attributionTag=*/null);
+        mAudioService.setStreamVolume(STREAM_MUSIC, /*index=*/10, /*flags=*/0, "test");
+        mAudioService.setStreamVolume(STREAM_NOTIFICATION, /*index=*/10, /*flags=*/0, "test");
+        mTestLooper.dispatchAll();
+
+        Assert.assertFalse("STREAM_MUSIC should not be muted",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertFalse("STREAM_NOTIFICATION should not be muted",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        LocalServices.removeServiceForTest(ActivityManagerInternal.class);
+        LocalServices.removeServiceForTest(UserManagerInternal.class);
+        LocalServices.removeServiceForTest(AudioManagerInternal.class);
     }
 
     /**
@@ -191,22 +266,22 @@ public class AudioServiceTest {
 
         // test with aliasing RING and NOTIFICATION
         mAudioService.setNotifAliasRingForTest(true);
-        final int ringMaxVol = mAudioService.getStreamMaxVolume(AudioSystem.STREAM_RING);
-        final int ringMinVol = mAudioService.getStreamMinVolume(AudioSystem.STREAM_RING);
+        final int ringMaxVol = mAudioService.getStreamMaxVolume(STREAM_RING);
+        final int ringMinVol = mAudioService.getStreamMinVolume(STREAM_RING);
         final int ringVol = ringMinVol + 1;
         // set a value for NOTIFICATION so it's not at the target test value (ringMaxVol)
         mAudioService.setStreamVolume(STREAM_NOTIFICATION,
                 ringVol, 0, "bla");
-        mAudioService.setStreamVolume(AudioSystem.STREAM_RING, ringMaxVol, 0, "bla");
+        mAudioService.setStreamVolume(STREAM_RING, ringMaxVol, 0, "bla");
         mTestLooper.dispatchAll();
         Assert.assertEquals(ringMaxVol,
                 mAudioService.getStreamVolume(STREAM_NOTIFICATION));
 
         // test with no aliasing between RING and NOTIFICATION
         mAudioService.setNotifAliasRingForTest(false);
-        mAudioService.setStreamVolume(AudioSystem.STREAM_RING, ringVol, 0, "bla");
+        mAudioService.setStreamVolume(STREAM_RING, ringVol, 0, "bla");
         mAudioService.setStreamVolume(STREAM_NOTIFICATION, ringMaxVol, 0, "bla");
-        Assert.assertEquals(ringVol, mAudioService.getStreamVolume(AudioSystem.STREAM_RING));
+        Assert.assertEquals(ringVol, mAudioService.getStreamVolume(STREAM_RING));
         Assert.assertEquals(ringMaxVol, mAudioService.getStreamVolume(
                 STREAM_NOTIFICATION));
     }
@@ -632,5 +707,315 @@ public class AudioServiceTest {
             mLatch.await(100, TimeUnit.MILLISECONDS);
             return mAudioMode;
         }
+    }
+
+    @Test
+    @EnableFlags(com.android.media.audio.Flags.FLAG_MUTE_NOT_ALIASED_PC)
+    public void testToggleMuteOnPc() throws Exception {
+        setupAudioServiceForPc(false);
+
+        // Unmute and set volume for some streams
+        int[] streams = {STREAM_MUSIC, STREAM_NOTIFICATION, STREAM_RING};
+        for (int stream : streams) {
+            mAudioService.adjustStreamVolumeWithAttribution(
+                    stream, ADJUST_UNMUTE, /*flags=*/0, "test", /*attributionTag=*/null);
+            mAudioService.setStreamVolume(stream, /*index=*/10, /*flags=*/0, "test");
+        }
+        mTestLooper.dispatchAll();
+
+        // Verify they are not muted
+        for (int stream : streams) {
+            Assert.assertFalse("Stream " + stream + " should not be muted",
+                    mAudioService.isStreamMute(stream));
+        }
+
+        // Toggle mute on STREAM_MUSIC (which is active/unmuted) -> should mute ALL streams
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_FROM_KEY, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        // Verify all are muted
+        for (int stream : streams) {
+            Assert.assertTrue("Stream " + stream + " should be muted",
+                    mAudioService.isStreamMute(stream));
+        }
+    }
+
+    @Test
+    @EnableFlags(com.android.media.audio.Flags.FLAG_MUTE_NOT_ALIASED_PC)
+    public void testToggleUnmuteOnPcKeepZenMode() throws Exception {
+        setupAudioServiceForPc(false);
+        unmuteAndSetVolumeForMusicAndNotification();
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_RING, ADJUST_UNMUTE, /*flags=*/0, "test",
+                /*attributionTag=*/null);
+        mAudioService.setStreamVolume(STREAM_RING, /*index=*/10, /*flags=*/0, "test");
+
+        Assert.assertFalse("STREAM_RING should not be muted",
+                mAudioService.isStreamMute(STREAM_RING));
+
+        // Configure Zen mode to Priority Only, muting ringer but not media
+        when(mMockNotificationManager.getZenMode())
+                .thenReturn(Settings.Global.ZEN_MODE_IMPORTANT_INTERRUPTIONS);
+        NotificationManager.Policy policy = new NotificationManager.Policy(
+                NotificationManager.Policy.PRIORITY_CATEGORY_MEDIA,
+                0, 0, 0, 0, 0);
+        when(mMockNotificationManager.getConsolidatedNotificationPolicy()).thenReturn(policy);
+
+        // Set mSystemReady = true
+        mAudioService.setSystemReadyForTesting();
+
+        // Call updateRingerAndZenModeAffectedStreams() and
+        // updateStreamMuteFromRingerMode() to update Zen affected streams
+        mAudioService.updateRingerAndZenModeAffectedStreamsForTesting();
+        mAudioService.updateStreamMuteFromRingerModeForTesting();
+        mTestLooper.dispatchAll();
+
+        // Verify RING and NOTIFICATION are muted by Zen mode
+        Assert.assertTrue("STREAM_RING should be muted by Zen mode",
+                mAudioService.isStreamMute(STREAM_RING));
+        Assert.assertTrue("STREAM_NOTIFICATION should be muted by Zen mode",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+        Assert.assertFalse("STREAM_MUSIC should not be muted",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+
+        // Mute MUSIC as well (e.g. via toggle mute)
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_FROM_KEY, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_MUSIC should be muted", mAudioService.isStreamMute(STREAM_MUSIC));
+
+        // Toggle unmute via STREAM_MUSIC (which is currently muted)
+        // This should unmute STREAM_MUSIC, but NOT STREAM_RING or STREAM_NOTIFICATION
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_FROM_KEY, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertFalse("STREAM_MUSIC should be unmuted",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertTrue("STREAM_RING should remain muted",
+                mAudioService.isStreamMute(STREAM_RING));
+        Assert.assertTrue("STREAM_NOTIFICATION should remain muted",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+    }
+
+    @Test
+    @EnableFlags({
+            com.android.media.audio.Flags.FLAG_MUTE_NOT_ALIASED_PC,
+            com.android.systemui.shared.Flags.FLAG_NOTIFICATION_SOUND_ENABLED_PREFERENCE
+    })
+    public void testToggleUnmuteOnPcKeepRingerMutePc() throws Exception {
+        setupAudioServiceForPc(true);
+        unmuteAndSetVolumeForMusicAndNotification();
+
+        // Set ringer mode to VIBRATE. This should mute STREAM_NOTIFICATION
+        // (since it is affected by ringer mode when preference is enabled)
+        mAudioService.setRingerModeExternal(AudioManager.RINGER_MODE_VIBRATE, "test");
+        mTestLooper.dispatchAll();
+
+        // Verify STREAM_NOTIFICATION is muted by ringer mode
+        Assert.assertTrue("STREAM_NOTIFICATION should be muted by ringer mode",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+        Assert.assertFalse("STREAM_MUSIC should not be muted",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+
+        // Mute MUSIC as well (e.g. via toggle mute)
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_FROM_KEY, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_MUSIC should be muted", mAudioService.isStreamMute(STREAM_MUSIC));
+
+        // Toggle unmute via STREAM_MUSIC (which is currently muted)
+        // This should unmute STREAM_MUSIC, but NOT STREAM_NOTIFICATION
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_FROM_KEY, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertFalse("STREAM_MUSIC should be unmuted",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertTrue("STREAM_NOTIFICATION should remain muted",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+    }
+
+    @Test
+    @EnableFlags({
+            com.android.media.audio.Flags.FLAG_MUTE_NOT_ALIASED_PC,
+            com.android.systemui.shared.Flags.FLAG_NOTIFICATION_SOUND_ENABLED_PREFERENCE
+    })
+    public void testRingerModeUnmuteKeepToggleMutePc() throws Exception {
+        setupAudioServiceForPc(true);
+        unmuteAndSetVolumeForMusicAndNotification();
+
+        // Set ringer mode to VIBRATE. This should mute STREAM_NOTIFICATION
+        mAudioService.setRingerModeExternal(AudioManager.RINGER_MODE_VIBRATE, "test");
+        mTestLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_NOTIFICATION should be muted by ringer mode",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+        Assert.assertFalse("STREAM_MUSIC should not be muted",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+
+        // Toggle mute via STREAM_MUSIC (which is currently NOT muted)
+        // On PC, this should mute ALL streams (including MUSIC and NOTIFICATION)
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_FROM_KEY, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_MUSIC should be muted by toggle mute",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertTrue("STREAM_NOTIFICATION should be muted by toggle mute",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+
+        // Unmute ringer mode (set to NORMAL).
+        // This should theoretically unmute STREAM_NOTIFICATION from ringer mode perspective,
+        // but it should REMAIN muted because it is still muted by the global toggle mute.
+        mAudioService.setRingerModeExternal(AudioManager.RINGER_MODE_NORMAL, "test");
+        mTestLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_MUSIC should remain muted by toggle mute",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertTrue("STREAM_NOTIFICATION should remain muted by toggle mute",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+    }
+
+    @Test
+    @EnableFlags({com.android.media.audio.Flags.FLAG_MUTE_NOT_ALIASED_PC})
+    public void testToggleMuteActiveVsNonActiveStreamOnPc() throws Exception {
+        setupAudioServiceForPc(true);
+        unmuteAndSetVolumeForMusicAndNotification();
+
+        // Toggle mute on active stream (STREAM_MUSIC)
+        // This should mute ALL streams
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_FROM_KEY, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_MUSIC should be muted by toggle mute on active stream",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertTrue("STREAM_NOTIFICATION should be muted by toggle mute on active stream",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+
+        // Unmute all to reset
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_FROM_KEY, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertFalse("STREAM_MUSIC should be unmuted",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertFalse("STREAM_NOTIFICATION should be unmuted",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+
+        // Toggle mute on non-active stream (STREAM_NOTIFICATION)
+        // This should ONLY mute STREAM_NOTIFICATION
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_NOTIFICATION, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_FROM_KEY,
+                "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_NOTIFICATION should be muted by toggle mute on non-active stream",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+        Assert.assertFalse("STREAM_MUSIC should remain unmuted",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+    }
+
+    @Test
+    @EnableFlags({com.android.media.audio.Flags.FLAG_MUTE_NOT_ALIASED_PC})
+    public void testUnmuteActiveStreamAfterToggleMuteUnmutesAll() throws Exception {
+        setupAudioServiceForPc(true);
+        unmuteAndSetVolumeForMusicAndNotification();
+
+        // Toggle mute on active stream (STREAM_MUSIC) -> mutes ALL
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_FROM_KEY, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_MUSIC should be muted",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertTrue("STREAM_NOTIFICATION should be muted",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+
+        // Unmute active stream (STREAM_MUSIC) via ADJUST_UNMUTE -> should unmute ALL
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, /*flags=*/0, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertFalse("STREAM_MUSIC should be unmuted by ADJUST_UNMUTE",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertFalse("STREAM_NOTIFICATION should be unmuted by ADJUST_UNMUTE",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+
+        // Toggle mute again to test ADJUST_RAISE
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_FROM_KEY, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_MUSIC should be muted again",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertTrue("STREAM_NOTIFICATION should be muted again",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+
+        // Unmute active stream (STREAM_MUSIC) via ADJUST_RAISE -> should unmute ALL
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_RAISE, /*flags=*/0, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertFalse("STREAM_MUSIC should be unmuted by ADJUST_RAISE",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertFalse("STREAM_NOTIFICATION should be unmuted by ADJUST_RAISE on active stream",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+
+        // Toggle mute again to test setStreamVolume with index > 0
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_FROM_KEY, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_MUSIC should be muted again for setStreamVolume test",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertTrue("STREAM_NOTIFICATION should be muted for setStreamVolume test",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+
+        // Unmute active stream (STREAM_MUSIC) via setStreamVolume > 0 -> should unmute ALL
+        mAudioService.setStreamVolume(STREAM_MUSIC, /*index=*/5, /*flags=*/0, "test");
+        mTestLooper.dispatchAll();
+
+        Assert.assertFalse("STREAM_MUSIC should be unmuted by setStreamVolume",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertFalse("STREAM_NOTIFICATION should be unmuted by setStreamVolume on active",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
+    }
+
+    @Test
+    @EnableFlags({com.android.media.audio.Flags.FLAG_MUTE_NOT_ALIASED_PC})
+    public void testToggleMuteWithoutFlagDoesNotMuteAllOnPc() throws Exception {
+        setupAudioServiceForPc(true);
+        unmuteAndSetVolumeForMusicAndNotification();
+
+        // Toggle mute on STREAM_MUSIC WITHOUT FLAG_FROM_KEY
+        // This should ONLY mute STREAM_MUSIC, not STREAM_NOTIFICATION
+        mAudioService.adjustStreamVolumeWithAttribution(
+                STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, /*flags=*/0, "test",
+                /*attributionTag=*/null);
+        mTestLooper.dispatchAll();
+
+        Assert.assertTrue("STREAM_MUSIC should be muted",
+                mAudioService.isStreamMute(STREAM_MUSIC));
+        Assert.assertFalse("STREAM_NOTIFICATION should remain unmuted",
+                mAudioService.isStreamMute(STREAM_NOTIFICATION));
     }
 }

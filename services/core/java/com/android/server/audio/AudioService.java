@@ -1062,6 +1062,7 @@ public class AudioService extends IAudioService.Stub
     // volume slider to change which volume is controlled by the volume keys. Is false
     // when mVolumeControlStream is -1.
     private boolean mUserSelectedVolumeControlStream = false;
+    private boolean mIsActiveStreamMutedByToggleMute = false;
     private final Object mForceControlStreamLock = new Object();
     // VolumePanel is currently the only client of forceVolumeControlStream() and runs in system
     // server process so in theory it is not necessary to monitor the client death.
@@ -2091,6 +2092,11 @@ public class AudioService extends IAudioService.Stub
             return;
         }
         AudioSystem.setVibratorInfos(vibrators);
+    }
+
+    @VisibleForTesting
+    void setSystemReadyForTesting() {
+        mSystemReady = true;
     }
 
     public void onSystemReady() {
@@ -4531,7 +4537,21 @@ public class AudioService extends IAudioService.Stub
                 } else {
                     state = direction == AudioManager.ADJUST_MUTE;
                 }
-                muteAliasStreams(streamType, state);
+                if (isPlatformPc() && muteNotAliasedPc()
+                        && streamType == getActiveStreamType(
+                        AudioManager.USE_DEFAULT_STREAM_TYPE)
+                        && mIsActiveStreamMutedByToggleMute
+                        && !state) {
+                    muteAllStreams(false);
+                } else if (isPlatformPc() && muteNotAliasedPc()
+                        && direction == AudioManager.ADJUST_TOGGLE_MUTE
+                        && (flags & AudioManager.FLAG_FROM_KEY) != 0
+                        && streamType == getActiveStreamType(
+                        AudioManager.USE_DEFAULT_STREAM_TYPE)) {
+                    muteAllStreams(state);
+                } else {
+                    muteAliasStreams(streamType, state);
+                }
             } else if ((direction == AudioManager.ADJUST_RAISE)
                     && mSoundDoseHelper.raiseVolumeDisplaySafeMediaVolume(streamTypeAlias,
                             aliasIndex + step, deviceType, flags)) {
@@ -4546,7 +4566,14 @@ public class AudioService extends IAudioService.Stub
                     // Unmute the stream if it was previously muted
                     if (direction == AudioManager.ADJUST_RAISE) {
                         // unmute immediately for volume up
-                        muteAliasStreams(streamType, false);
+                        if (isPlatformPc() && muteNotAliasedPc()
+                                && streamType == getActiveStreamType(
+                                AudioManager.USE_DEFAULT_STREAM_TYPE)
+                                && mIsActiveStreamMutedByToggleMute) {
+                            muteAllStreams(false);
+                        } else {
+                            muteAliasStreams(streamType, false);
+                        }
                     } else if (direction == AudioManager.ADJUST_LOWER) {
                         if (mIsSingleVolume && !isPlatformPc()) {
                             sendMsg(mAudioHandler, MSG_UNMUTE_STREAM_ON_SINGLE_VOL_DEVICE,
@@ -4746,41 +4773,64 @@ public class AudioService extends IAudioService.Stub
      */
     private void muteAliasStreams(int streamType, boolean state) {
         int streamAlias = sStreamVolumeAlias.get(streamType, /*valueIfKeyNotFound=*/streamType);
-        // Locking mSettingsLock to avoid inversion when calling doMute -> updateVolumeGroupIndex
+        if (isPlatformPc() && muteNotAliasedPc()) {
+            muteStreamsInternal(
+                    vss -> vss.getStreamType() == streamType,
+                    state,
+                    "muteAliasStreams"
+            );
+        } else {
+            muteStreamsInternal(
+                    vss -> streamAlias == sStreamVolumeAlias.get(vss.getStreamType())
+                            && vss.isMutable(),
+                    state,
+                    "muteAliasStreams"
+            );
+        }
+    }
+
+    private void muteAllStreams(boolean state) {
+        mIsActiveStreamMutedByToggleMute = state;
+
+        muteStreamsInternal(
+                vss -> {
+                    if (!state && isStreamMutedByRingerOrZenMode(vss.getStreamType())) {
+                        return false;
+                    }
+                    return vss.isMutable();
+                },
+                state,
+                "muteAllStreams"
+        );
+    }
+
+    private void muteStreamsInternal(java.util.function.Predicate<VolumeStreamState> filterStreams,
+            boolean state, String event) {
         synchronized (mSettingsLock) {
             synchronized (mVolumeStateLock) {
-                List<Integer> streamsToMute = new ArrayList<>();
-
-                if (isPlatformPc() && muteNotAliasedPc()) {
-                    final VolumeStreamState vss = getVssForStream(streamType);
-                    if (vss != null && !(mCameraSoundForced.get() && (vss.getStreamType()
-                            == AudioSystem.STREAM_SYSTEM_ENFORCED))) {
-                        boolean changed = vss.mute(state, /* apply= */ false,
-                                "muteAliasStreams");
-                        if (changed) {
-                            streamsToMute.add(streamType);
-                        }
+                int[] affectedStreams = new int[mStreamStates.size()];
+                int affectedCount = 0;
+                for (int streamIdx = 0; streamIdx < mStreamStates.size(); streamIdx++) {
+                    final VolumeStreamState vss = mStreamStates.valueAt(streamIdx);
+                    if (vss == null) {
+                        continue;
                     }
-                } else {
-                    for (int streamIdx = 0; streamIdx < mStreamStates.size(); streamIdx++) {
-                        final VolumeStreamState vss = mStreamStates.valueAt(streamIdx);
-                        if (vss != null && streamAlias == sStreamVolumeAlias.get(
-                                vss.getStreamType()) && vss.isMutable()) {
-                            if (!(mCameraSoundForced.get() && (vss.getStreamType()
-                                    == AudioSystem.STREAM_SYSTEM_ENFORCED))) {
-                                boolean changed = vss.mute(state, /* apply= */ false,
-                                        "muteAliasStreams");
-                                if (changed) {
-                                    streamsToMute.add(vss.getStreamType());
-                                }
+                    int streamType = vss.getStreamType();
+                    if (filterStreams.test(vss)) {
+                        if (!(mCameraSoundForced.get() && (streamType
+                                == AudioSystem.STREAM_SYSTEM_ENFORCED))) {
+                            boolean changed = vss.mute(state, /* apply= */ false, event);
+                            if (changed) {
+                                affectedStreams[affectedCount++] = streamType;
                             }
                         }
                     }
                 }
-                streamsToMute.forEach(streamToMute -> {
-                    getVssForStreamOrDefault(streamToMute).doMute();
-                    broadcastMuteSetting(streamToMute, state);
-                });
+                for (int i = 0; i < affectedCount; i++) {
+                    int streamId = affectedStreams[i];
+                    getVssForStreamOrDefault(streamId).doMute();
+                    broadcastMuteSetting(streamId, state);
+                }
             }
         }
     }
@@ -4927,8 +4977,16 @@ public class AudioService extends IAudioService.Stub
         // setting non-zero volume for a muted stream unmutes the stream and vice versa
         // except for BT SCO stream where only explicit mute is allowed to comply to BT requirements
         if (!isStreamBluetoothSco(streamType) && canChangeMute) {
-            // As adjustStreamVolume with muteAdjust flags mute/unmutes stream and aliased streams.
-            muteAliasStreams(streamType, index == 0);
+            if (isPlatformPc() && muteNotAliasedPc()
+                    && streamType == getActiveStreamType(AudioManager.USE_DEFAULT_STREAM_TYPE)
+                    && mIsActiveStreamMutedByToggleMute
+                    && index > 0) {
+                muteAllStreams(false);
+            } else {
+                // As adjustStreamVolume with muteAdjust flags mute/unmutes stream and aliased
+                // streams.
+                muteAliasStreams(streamType, index == 0);
+            }
         }
     }
 
@@ -7160,6 +7218,13 @@ public class AudioService extends IAudioService.Stub
         }
     }
 
+    @VisibleForTesting
+    void updateStreamMuteFromRingerModeForTesting() {
+        synchronized (mSettingsLock) {
+            updateStreamMuteFromRingerMode();
+        }
+    }
+
     @GuardedBy("mSettingsLock")
     private void updateStreamMuteFromRingerMode() {
         // Mute stream if not previously muted by ringer mode and (ringer mode
@@ -7234,6 +7299,10 @@ public class AudioService extends IAudioService.Stub
                     }
                 }
                 sRingerAndZenModeMutedStreams &= ~(1 << streamType);
+                if (isPlatformPc() && muteNotAliasedPc()
+                        && mIsActiveStreamMutedByToggleMute) {
+                    continue;
+                }
                 vss.mute(false, "updateStreamMuteFromRingerMode");
             } else {
                 // mute
@@ -8652,6 +8721,13 @@ public class AudioService extends IAudioService.Stub
         }
 
         return false;
+    }
+
+    @VisibleForTesting
+    void updateRingerAndZenModeAffectedStreamsForTesting() {
+        synchronized (mSettingsLock) {
+            updateRingerAndZenModeAffectedStreams();
+        }
     }
 
     @GuardedBy("mSettingsLock")
