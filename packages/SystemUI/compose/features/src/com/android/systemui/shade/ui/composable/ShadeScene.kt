@@ -378,8 +378,6 @@ private fun ContentScope.SingleShade(
             shadeSession = shadeSession,
             viewModel = notificationsPlaceholderViewModel,
             contentScrollState = scrollState,
-            scrollingContentOverscrollEffect = scrollingContentOverscrollEffect,
-            shortContentOverscrollEffect = shortContentOverscrollEffect,
             jankMonitor = jankMonitor,
             statusBarHeader = {
                 CollapsedShadeHeader(
