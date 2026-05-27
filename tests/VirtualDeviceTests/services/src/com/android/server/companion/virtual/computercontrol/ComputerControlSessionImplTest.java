@@ -172,6 +172,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -324,8 +325,6 @@ public class ComputerControlSessionImplTest {
     private ITargetPackagesAdditionCallback mTargetPackagesAdditionCallback;
     @Mock
     private IResultReceiver mA11yEmbeddedConnectionReceiver;
-    @Mock
-    private VirtualDisplay.Callback mVirtualDisplayCallback;
 
     @Captor
     private ArgumentCaptor<Intent> mIntentArgumentCaptor;
@@ -3200,7 +3199,8 @@ public class ComputerControlSessionImplTest {
                 mContext, displayManagerGlobal, mAllowlistController, mViewConfiguration,
                 globalSessionTimeoutDurationMs, () -> mTransaction, request,
                 mVirtualDeviceFactory, mPendingIntentFactory, mOnClosedListener, Runnable::run,
-                referenceDisplayAddress, mScheduler, mBinderDelegate);
+                referenceDisplayAddress, mScheduler, mBinderDelegate,
+                Mockito.mock(BiConsumer.class));
 
         // Ensure custom target packages are considered automatable by mocking the
         // allowlist controller

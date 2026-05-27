@@ -16,6 +16,7 @@
 
 package com.android.server.companion.virtual.computercontrol;
 
+import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_CALLER_INITIATED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.EXTRA_AUTOMATING_PACKAGE_NAME;
 import static android.companion.virtual.computercontrol.ComputerControlSession.EXTRA_IS_BLOCKED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.EXTRA_PREVIEW_INTENT;
@@ -81,26 +82,21 @@ public final class AutomatedPackagesRepository {
     private final ArrayMap<String, SparseArray<ArraySet<String>>> mAutomatedPackages =
             new ArrayMap<>();
 
-    // Full mapping of deviceId -> userId -> packageNames running on that device.
-    // We need the deviceId for correctness, as there may be multiple devices with the same owner.
-    @GuardedBy("mLock")
-    private final SparseArray<SparseArray<ArraySet<String>>> mDevicePackages = new SparseArray<>();
-
-    // Mapping of deviceId to the package name of the owner of that device.
-    @GuardedBy("mLock")
-    private final SparseArray<String> mDeviceOwnerPackageNames = new SparseArray<>();
-
-    // Mapping of deviceId to the current lifecycle state of that automation session.
+    // Mapping of deviceId to the info of that automation session.
     // The session is closed if the deviceId is not present.
     @GuardedBy("mLock")
-    private final SparseArray<LifecycleState> mSessionStates = new SparseArray<>();
+    private final SparseArray<SessionInfo> mSessionInfos = new SparseArray<>();
 
-    public AutomatedPackagesRepository(Handler handler,
-            Consumer<ComputerControlSessionProcessor.SessionLifecycleListener> registerListener,
-            Function<Integer, PendingIntent> previewIntentProvider) {
+    public AutomatedPackagesRepository(@NonNull Handler handler,
+            @NonNull Consumer<ComputerControlSessionProcessor.SessionLifecycleListener>
+                    registerLifecycleListener,
+            @NonNull Consumer<ComputerControlSessionProcessor.TargetPackagesListener>
+                    registerTargetPackagesListener,
+            @NonNull Function<Integer, PendingIntent> previewIntentProvider) {
         mHandler = handler;
         mPreviewIntentProvider = previewIntentProvider;
-        registerListener.accept(this::onSessionStateChanged);
+        registerLifecycleListener.accept(this::onSessionStateChanged);
+        registerTargetPackagesListener.accept(this::onSessionTargetPackagesChanged);
     }
 
     /** Watchdog monitor for deadlocks. */
@@ -120,6 +116,9 @@ public final class AutomatedPackagesRepository {
                 for (int j = 0; j < userToPackages.size(); ++j) {
                     final UserHandle user = UserHandle.of(userToPackages.keyAt(j));
                     final ArrayList<String> packages = new ArrayList<>(userToPackages.valueAt(j));
+                    Slog.v(TAG, "New listener registered, calling onAutomatedPackagesChanged"
+                            + " for owner package " + ownerPackage + " for userId " + user
+                            + " for automated packages " + packages);
                     mHandler.post(() -> {
                         try {
                             listener.onAutomatedPackagesChanged(ownerPackage, packages, user);
@@ -148,12 +147,14 @@ public final class AutomatedPackagesRepository {
             @Nullable String deviceOwnerForLaunchDisplayId,
             @NonNull Consumer<Integer> closeVirtualDevice) {
         synchronized (mLock) {
-            for (int i = 0; i < mDevicePackages.size(); ++i) {
-                if (!mDevicePackages.valueAt(i).get(userId, EMPTY_SET).contains(packageName)) {
-                    // This package/userId pair is not automated.
+            for (int i = 0; i < mSessionInfos.size(); ++i) {
+                final int deviceId = mSessionInfos.keyAt(i);
+                final SessionInfo sessionInfo = mSessionInfos.valueAt(i);
+
+                if (!sessionInfo.isPackageConsideredForAutomation(packageName, userId)) {
                     continue;
                 }
-                final String deviceOwner = mDeviceOwnerPackageNames.get(mDevicePackages.keyAt(i));
+                final String deviceOwner = sessionInfo.mOwnerPackageName;
                 if (Objects.equals(deviceOwner, callingPackageName)
                         || Objects.equals(deviceOwner, deviceOwnerForLaunchDisplayId)) {
                     // The automating package initiated the launch or the new display is also owned
@@ -161,14 +162,13 @@ public final class AutomatedPackagesRepository {
                     continue;
                 }
 
-                final int deviceId = mDevicePackages.keyAt(i);
-                final LifecycleState state = mSessionStates.get(deviceId);
+                final LifecycleState state = sessionInfo.mLifecycleState;
                 if (state != null && state.isSuspended()) {
                     // The session is suspended, so allow app launch without warnings.
                     continue;
                 }
                 final var resultReceiver = new StopAutomationResultReceiver(
-                        deviceId, deviceOwner, () -> closeVirtualDevice.accept(deviceId));
+                        deviceId, () -> closeVirtualDevice.accept(deviceId));
                 final PendingIntent previewIntent = mPreviewIntentProvider.apply(deviceId);
 
                 Slog.d(TAG, "Creating AutomatedAppLaunchWarningIntent for " + packageName);
@@ -178,8 +178,7 @@ public final class AutomatedPackagesRepository {
                         .putExtra(Intent.EXTRA_USER_ID, userId)
                         .putExtra(EXTRA_AUTOMATING_PACKAGE_NAME, deviceOwner)
                         .putExtra(Intent.EXTRA_RESULT_RECEIVER, resultReceiver.prepareForIpc())
-                        .putExtra(EXTRA_IS_BLOCKED,
-                                mSessionStates.get(deviceId) instanceof LifecycleState.Blocked)
+                        .putExtra(EXTRA_IS_BLOCKED, state instanceof LifecycleState.Blocked)
                         .putExtra(EXTRA_PREVIEW_INTENT, previewIntent)
                         .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                                 | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
@@ -190,59 +189,68 @@ public final class AutomatedPackagesRepository {
 
     /** Validates the intent to warn the user about launching an automated application. */
     public boolean validateAutomatedAppLaunchWarningIntent(@NonNull Intent intent) {
-        String packageName = intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME);
-        int userId = intent.getIntExtra(Intent.EXTRA_USER_ID, UserHandle.USER_NULL);
-        synchronized (mLock) {
-            for (int i = 0; i < mDevicePackages.size(); ++i) {
-                if (mDevicePackages.valueAt(i).get(userId, EMPTY_SET).contains(packageName)) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        final String packageName = intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME);
+        final int userId = intent.getIntExtra(Intent.EXTRA_USER_ID, UserHandle.USER_NULL);
+        return packageName != null && isPackageConsideredForAutomation(packageName, userId);
     }
 
     /** Update the list of packages running on a device. */
-    public void update(int deviceId, String deviceOwnerPackageName,
-            ArraySet<Pair<Integer, String>> runningPackageUids) {
+    public void update(int deviceId, @NonNull String deviceOwnerPackageName,
+            @NonNull ArraySet<Pair<Integer, String>> runningPackageUids) {
         synchronized (mLock) {
             updateLocked(deviceId, deviceOwnerPackageName, runningPackageUids);
         }
     }
 
     @GuardedBy("mLock")
-    private void updateLocked(int deviceId, String deviceOwnerPackageName,
-            ArraySet<Pair<Integer, String>> uidPackagePairs) {
-        if (uidPackagePairs.isEmpty()) {
-            mDeviceOwnerPackageNames.remove(deviceId);
-            mDevicePackages.remove(deviceId);
-        } else {
-            mDeviceOwnerPackageNames.put(deviceId, deviceOwnerPackageName);
-            mDevicePackages.put(deviceId, mapUserIdToPackages(uidPackagePairs));
+    private void updateLocked(int deviceId, @NonNull String deviceOwnerPackageName,
+            @NonNull ArraySet<Pair<Integer, String>> uidPackagePairs) {
+        final SessionInfo sessionInfo = mSessionInfos.get(deviceId);
+        if (sessionInfo == null) {
+            Slog.w(TAG, "updateLocked called for owner package " + deviceOwnerPackageName
+                    + " but no session info found!");
+            return;
         }
+
+        if (uidPackagePairs.isEmpty()) {
+            sessionInfo.mRunningPackages.clear();
+        } else {
+            sessionInfo.mRunningPackages = mapUserIdToPackages(uidPackagePairs);
+        }
+        Slog.v(TAG, "updateLocked called for owner package " + deviceOwnerPackageName
+                + ", new running packages are " + sessionInfo.mRunningPackages);
 
         updateAutomatedPackagesForOwnerLocked(deviceOwnerPackageName);
     }
 
     @GuardedBy("mLock")
-    private void updateAutomatedPackagesForOwnerLocked(String deviceOwnerPackageName) {
+    private void updateAutomatedPackagesForOwnerLocked(@NonNull String deviceOwnerPackageName) {
         // userId -> automatedPackages for this device owner.
         // This aggregates packages from all virtual devices associated with the current
         // deviceOwnerPackageName.
         final SparseArray<ArraySet<String>> deviceOwnerAutomatedPackages = new SparseArray<>();
-        for (int i = 0; i < mDevicePackages.size(); ++i) {
-            final int id = mDevicePackages.keyAt(i);
-            final String ownerPackage = mDeviceOwnerPackageNames.get(id);
-            if (!Objects.equals(deviceOwnerPackageName, ownerPackage)) {
+        for (int i = 0; i < mSessionInfos.size(); ++i) {
+            final SessionInfo sessionInfo = mSessionInfos.valueAt(i);
+            if (!Objects.equals(deviceOwnerPackageName, sessionInfo.mOwnerPackageName)) {
                 continue;
             }
 
-            final LifecycleState state = mSessionStates.get(id);
+            final LifecycleState state = sessionInfo.mLifecycleState;
             if (state != null && state.isSuspended()) {
+                Slog.v(TAG, "updateAutomatedPackagesForOwnerLocked called for owner package "
+                        + deviceOwnerPackageName + ", skipping session as its suspended");
                 continue;
             }
 
-            final SparseArray<ArraySet<String>> userPackageMap = mDevicePackages.valueAt(i);
+            // Add the targeted packages for owner userId.
+            final int ownerUserId = sessionInfo.mOwnerUserId;
+            if (!deviceOwnerAutomatedPackages.contains(ownerUserId)) {
+                deviceOwnerAutomatedPackages.put(ownerUserId, new ArraySet<>());
+            }
+            deviceOwnerAutomatedPackages.get(ownerUserId).addAll(sessionInfo.mTargetPackages);
+
+            // Add the running packages for all userIds.
+            final SparseArray<ArraySet<String>> userPackageMap = sessionInfo.mRunningPackages;
             for (int j = 0; j < userPackageMap.size(); ++j) {
                 final int userId = userPackageMap.keyAt(j);
                 final ArraySet<String> packages = userPackageMap.valueAt(j);
@@ -253,7 +261,8 @@ public final class AutomatedPackagesRepository {
             }
         }
 
-        SparseArray<ArraySet<String>> oldPackages = mAutomatedPackages.get(deviceOwnerPackageName);
+        final SparseArray<ArraySet<String>> oldPackages =
+                mAutomatedPackages.get(deviceOwnerPackageName);
         // Collect all user IDs from both old and new states.
         final ArraySet<Integer> allUserIds = new ArraySet<>();
         if (oldPackages != null) {
@@ -271,6 +280,10 @@ public final class AutomatedPackagesRepository {
             final ArraySet<String> oldUserPackages =
                     (oldPackages == null) ? null : oldPackages.get(userId);
             final ArraySet<String> newUserPackages = deviceOwnerAutomatedPackages.get(userId);
+
+            Slog.v(TAG, "updateAutomatedPackagesForOwnerLocked called for owner package "
+                    + deviceOwnerPackageName + ", old packages are " + oldUserPackages
+                    + " and new packages are " + newUserPackages + " for user " + userId);
 
             if (Objects.equals(oldUserPackages, newUserPackages)) {
                 continue;
@@ -294,7 +307,7 @@ public final class AutomatedPackagesRepository {
     }
 
     private SparseArray<ArraySet<String>> mapUserIdToPackages(
-            ArraySet<Pair<Integer, String>> uidPackagePairs) {
+            @NonNull ArraySet<Pair<Integer, String>> uidPackagePairs) {
         final SparseArray<ArraySet<String>> userIdToPackages = new SparseArray<>();
         for (int i = 0; i < uidPackagePairs.size(); ++i) {
             final Pair<Integer, String> uidAndPackage = uidPackagePairs.valueAt(i);
@@ -312,12 +325,15 @@ public final class AutomatedPackagesRepository {
     }
 
     private void notifyAutomatedPackagesChanged(
-            String ownerPackageName, List<String> packageNames, int userId) {
+            @NonNull String ownerPackageName, @NonNull List<String> packageNames, int userId) {
         final UserHandle userHandle = UserHandle.of(userId);
         mHandler.post(() -> {
             synchronized (mLock) {
                 mAutomatedPackageListeners.broadcast(listener -> {
                     try {
+                        Slog.v(TAG, "Calling onAutomatedPackagesChanged for owner package "
+                                + ownerPackageName + " for user " + userId + " for automated "
+                                + "packages " + packageNames);
                         listener.onAutomatedPackagesChanged(
                                 ownerPackageName, packageNames, userHandle);
                     } catch (RemoteException e) {
@@ -329,38 +345,63 @@ public final class AutomatedPackagesRepository {
         });
     }
 
-    private void onSessionStateChanged(int deviceId, @NonNull LifecycleState state) {
+    private boolean isPackageConsideredForAutomation(@NonNull String packageName, int userId) {
         synchronized (mLock) {
-            final LifecycleState oldState = mSessionStates.get(deviceId);
-            if (state instanceof LifecycleState.Closed) {
-                mSessionStates.remove(deviceId);
-            } else {
-                mSessionStates.put(deviceId, state);
-            }
-
-            boolean wasSuspended = oldState != null && oldState.isSuspended();
-            boolean isSuspended = state.isSuspended();
-
-            if (wasSuspended != isSuspended) {
-                final String ownerPackageName = mDeviceOwnerPackageNames.get(deviceId);
-                if (ownerPackageName != null) {
-                    updateAutomatedPackagesForOwnerLocked(ownerPackageName);
+            for (int i = 0; i < mSessionInfos.size(); ++i) {
+                final SessionInfo sessionInfo = mSessionInfos.valueAt(i);
+                if (sessionInfo.isPackageConsideredForAutomation(packageName, userId)) {
+                    return true;
                 }
             }
+        }
+        return false;
+    }
+
+    private void onSessionStateChanged(int deviceId, @NonNull LifecycleState state) {
+        synchronized (mLock) {
+            final SessionInfo sessionInfo = mSessionInfos.get(deviceId);
+            if (sessionInfo == null) {
+                Slog.w(TAG, "onSessionStateChanged called for unknown deviceId: " + deviceId);
+                return;
+            }
+            final LifecycleState oldState = sessionInfo.mLifecycleState;
+            if (state instanceof LifecycleState.Closed) {
+                mSessionInfos.remove(deviceId);
+                updateAutomatedPackagesForOwnerLocked(sessionInfo.mOwnerPackageName);
+            } else {
+                sessionInfo.mLifecycleState = state;
+                final boolean wasSuspended = oldState.isSuspended();
+                final boolean isSuspended = state.isSuspended();
+                if (wasSuspended != isSuspended) {
+                    updateAutomatedPackagesForOwnerLocked(sessionInfo.mOwnerPackageName);
+                }
+            }
+        }
+    }
+
+    private void onSessionTargetPackagesChanged(int deviceId, @NonNull String ownerPackageName,
+            int ownerUserId, @NonNull ArraySet<String> targetPackages) {
+        synchronized (mLock) {
+            SessionInfo sessionInfo = mSessionInfos.get(deviceId);
+            if (sessionInfo == null) {
+                sessionInfo = new SessionInfo(ownerPackageName, ownerUserId, targetPackages);
+                mSessionInfos.put(deviceId, sessionInfo);
+            } else {
+                sessionInfo.mTargetPackages.clear();
+                sessionInfo.mTargetPackages.addAll(targetPackages);
+            }
+            updateAutomatedPackagesForOwnerLocked(ownerPackageName);
         }
     }
 
     private final class StopAutomationResultReceiver extends ResultReceiver {
 
         private final int mDeviceId;
-        private final String mDeviceOwnerPackageName;
         private final Runnable mCloseVirtualDevice;
 
-        StopAutomationResultReceiver(int deviceId, @NonNull String deviceOwnerPackageName,
-                @NonNull Runnable closeVirtualDevice) {
+        StopAutomationResultReceiver(int deviceId, @NonNull Runnable closeVirtualDevice) {
             super(mHandler);
             mDeviceId = deviceId;
-            mDeviceOwnerPackageName = deviceOwnerPackageName;
             mCloseVirtualDevice = closeVirtualDevice;
         }
 
@@ -368,14 +409,13 @@ public final class AutomatedPackagesRepository {
         protected void onReceiveResult(int resultCode, Bundle data) {
             switch (resultCode) {
                 case RESULT_STOP_AUTOMATION -> {
-                    // Update the list of packages running on the device to an empty list.
-                    // This is needed during intent interception of automated apps, when the app
-                    // launch should proceed and the automation closed. To prevent subsequent
-                    // interception of the launch intent, we need to clear the automated packages
-                    // repository, then launch, then close the device.
-                    synchronized (mLock) {
-                        updateLocked(mDeviceId, mDeviceOwnerPackageName, new ArraySet<>());
-                    }
+                    // Update the session state to Closed. This is needed during intent interception
+                    // of automated apps, when the app launch should proceed and the automation
+                    // should be closed. To prevent subsequent interception of the launch intent, we
+                    // need to clear the automated packages repository, then launch, then close the
+                    // device.
+                    onSessionStateChanged(mDeviceId, new LifecycleState.Closed(
+                            CLOSE_REASON_CALLER_INITIATED));
                 }
                 case Activity.RESULT_OK -> mCloseVirtualDevice.run();
                 default -> Slog.w(TAG, "Received unexpected resultCode: " + resultCode);
@@ -396,6 +436,35 @@ public final class AutomatedPackagesRepository {
             parcel.recycle();
 
             return ipcFriendly;
+        }
+    }
+
+    private static final class SessionInfo {
+        final String mOwnerPackageName;
+        @UserIdInt final int mOwnerUserId;
+        // These packages are considered to be targeted for automation on the owner's userId.
+        final ArraySet<String> mTargetPackages;
+        // Mapping of userId -> packageNames running on this session.
+        SparseArray<ArraySet<String>> mRunningPackages = new SparseArray<>();
+        LifecycleState mLifecycleState = LifecycleState.ACTIVE;
+
+        SessionInfo(@NonNull String ownerPackageName, @UserIdInt int ownerUserId,
+                @NonNull ArraySet<String> targetPackages) {
+            mOwnerPackageName = ownerPackageName;
+            mOwnerUserId = ownerUserId;
+            mTargetPackages = targetPackages;
+        }
+
+        boolean isPackageConsideredForAutomation(@NonNull String packageName, int userId) {
+            return isPackageTargeted(packageName, userId) || isPackageRunning(packageName, userId);
+        }
+
+        private boolean isPackageTargeted(@NonNull String packageName, int userId) {
+            return userId == mOwnerUserId && mTargetPackages.contains(packageName);
+        }
+
+        private boolean isPackageRunning(@NonNull String packageName, int userId) {
+            return mRunningPackages.get(userId, EMPTY_SET).contains(packageName);
         }
     }
 }

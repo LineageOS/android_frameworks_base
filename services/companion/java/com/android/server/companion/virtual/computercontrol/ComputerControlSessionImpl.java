@@ -137,6 +137,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -261,6 +262,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @GuardedBy("mAllowlistedPackages")
     @VisibleForTesting
     final Set<String> mAllowlistedPackages = new ArraySet<>();
+
+    private final Consumer<ArraySet<String>> mTargetPackagesConsumer;
 
     /** Cache representing whether screenshot is authorized for each Task ID. */
     @GuardedBy("mScreenshotAllowedTaskIds")
@@ -462,14 +465,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             ComputerControlSessionRequest request,
             ComputerControlSessionProcessor.VirtualDeviceFactory virtualDeviceFactory,
             Consumer<ComputerControlSessionImpl> onClosedListener,
-            @Nullable String referenceDisplayAddress) {
+            @Nullable String referenceDisplayAddress,
+            @NonNull BiConsumer<ComputerControlSessionImpl, ArraySet<String>>
+                    targetPackagesConsumer) {
         this(context, DisplayManagerGlobal.getInstance(), allowlistController,
                 ViewConfiguration.get(context), DEFAULT_GLOBAL_SESSION_TIMEOUT_DURATION_MS,
                 SurfaceControl.Transaction::new, request,
                 virtualDeviceFactory, ComputerControlPendingIntentFactory.DEFAULT,
                 onClosedListener, FgThread.getExecutor(),
                 referenceDisplayAddress, Executors.newSingleThreadScheduledExecutor(),
-                DEFAULT_BINDER_DELEGATE);
+                DEFAULT_BINDER_DELEGATE, targetPackagesConsumer);
     }
 
     @VisibleForTesting
@@ -482,7 +487,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             ComputerControlPendingIntentFactory pendingIntentFactory,
             Consumer<ComputerControlSessionImpl> onClosedListener, Executor fgThreadExecutor,
             @Nullable String referenceDisplayAddress, ScheduledExecutorService scheduler,
-            @NonNull BinderDelegate binderDelegate) {
+            @NonNull BinderDelegate binderDelegate,
+            @NonNull BiConsumer<ComputerControlSessionImpl, ArraySet<String>>
+                    targetPackagesConsumer) {
         Trace.asyncTraceForTrackBegin(mTraceTrack, "Session", TRACE_COOKIE_SESSION);
         mBinderDelegate = binderDelegate;
         mFgThreadExecutor = fgThreadExecutor;
@@ -496,6 +503,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mReferenceDisplayAddress = referenceDisplayAddress;
         mScheduler = scheduler;
         mLifecycle = new SessionLifecycle(mScheduler, mStateTransitions);
+
+        mTargetPackagesConsumer = (targetPackages) ->
+                targetPackagesConsumer.accept(this, targetPackages);
 
         mIsTestSession = isTestAgent(request.ownerUid(),
                 request.ownerPackageName(), request.ownerPackageManager(), mPermissionManager);
@@ -633,6 +643,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
 
         postSessionNotification();
+        mTargetPackagesConsumer.accept(new ArraySet<>(mAllowlistedPackages));
 
         mOwnerAppOpsManager = request.ownerContext().getSystemService(AppOpsManager.class);
         mOwnerAppOpsManager.startWatchingMode(AppOpsManager.OP_COMPUTER_CONTROL,
@@ -2173,9 +2184,12 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         @Override
         protected void onReceiveResult(int resultCode, Bundle data) {
             if (resultCode == Activity.RESULT_OK) {
+                final ArraySet<String> targetPackages;
                 synchronized (mAllowlistedPackages) {
                     mAllowlistedPackages.addAll(mPackageNames);
+                    targetPackages = new ArraySet<>(mAllowlistedPackages);
                 }
+                mTargetPackagesConsumer.accept(targetPackages);
                 try {
                     mCallback.onTargetPackagesAdditionSuccess();
                 } catch (RemoteException e) {

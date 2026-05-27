@@ -131,6 +131,9 @@ public final class ComputerControlSessionProcessor {
     @GuardedBy("itself")
     private final List<SessionLifecycleListener> mSessionLifecycleListeners = new ArrayList<>();
 
+    @GuardedBy("itself")
+    private final List<TargetPackagesListener> mTargetPackagesListeners = new ArrayList<>();
+
     private final Object mHandlerThreadLock = new Object();
     @GuardedBy("mHandlerThreadLock")
     @Nullable
@@ -147,6 +150,20 @@ public final class ComputerControlSessionProcessor {
          * @param state the new lifecycle state.
          */
         void onSessionStateChanged(int deviceId, @NonNull LifecycleState state);
+    }
+
+    /** Listener for target packages updates across all running ComputerControlSessions. */
+    public interface TargetPackagesListener {
+        /**
+         * Called when the targeted packages of a session changes.
+         *
+         * @param deviceId the ID of the virtual device associated with the session.
+         * @param ownerPackageName the package name of the session owner.
+         * @param ownerUserId the userId on which the session owner is running.
+         * @param targetPackages the packages targeted in the automation session.
+         */
+        void onSessionTargetPackagesChanged(int deviceId, @NonNull String ownerPackageName,
+                int ownerUserId, @NonNull ArraySet<String> targetPackages);
     }
 
     public ComputerControlSessionProcessor(
@@ -214,6 +231,13 @@ public final class ComputerControlSessionProcessor {
         }
     }
 
+    /** Listen to target packages updates for all ComputerControlSessions. */
+    public void addTargetPackagesListener(@NonNull TargetPackagesListener listener) {
+        synchronized (mTargetPackagesListeners) {
+            mTargetPackagesListeners.add(listener);
+        }
+    }
+
     private void notifySessionStateChanged(int deviceId, @NonNull LifecycleState state) {
         final List<SessionLifecycleListener> listeners;
         synchronized (mSessionLifecycleListeners) {
@@ -221,6 +245,18 @@ public final class ComputerControlSessionProcessor {
         }
         for (int i = 0; i < listeners.size(); i++) {
             listeners.get(i).onSessionStateChanged(deviceId, state);
+        }
+    }
+
+    private void notifySessionTargetPackagesChanged(int deviceId, @NonNull String ownerPackageName,
+            int ownerUserId, @NonNull ArraySet<String> targetPackages) {
+        final List<TargetPackagesListener> listeners;
+        synchronized (mTargetPackagesListeners) {
+            listeners = new ArrayList<>(mTargetPackagesListeners);
+        }
+        for (int i = 0; i < listeners.size(); i++) {
+            listeners.get(i).onSessionTargetPackagesChanged(deviceId, ownerPackageName, ownerUserId,
+                    targetPackages);
         }
     }
 
@@ -514,7 +550,11 @@ public final class ComputerControlSessionProcessor {
                         synchronized (mSessions) {
                             mSessions.remove(closedSession);
                         }
-                    }, mReferenceDisplayAddress);
+                    }, mReferenceDisplayAddress,
+                    (ccSession, targetPackages) ->
+                            notifySessionTargetPackagesChanged(ccSession.getDeviceId(),
+                                    ccSession.getOwnerPackageName(), ccSession.getOwnerUserId(),
+                                    targetPackages));
 
             session.addLifecycleStateConsumer(
                     (state) -> notifySessionStateChanged(session.getDeviceId(), state));
