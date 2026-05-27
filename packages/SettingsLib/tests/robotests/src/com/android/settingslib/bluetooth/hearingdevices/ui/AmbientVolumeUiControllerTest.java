@@ -20,7 +20,10 @@ import static android.bluetooth.AudioInputControl.MUTE_MUTED;
 import static android.bluetooth.AudioInputControl.MUTE_NOT_MUTED;
 import static android.bluetooth.BluetoothDevice.BOND_BONDED;
 
+import static com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_INVALID;
 import static com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_LEFT;
+import static com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_LEFT_AND_RIGHT;
+import static com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_MONO;
 import static com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_RIGHT;
 import static com.android.settingslib.bluetooth.hearingdevices.ui.ExpandableControlUi.SIDE_UNIFIED;
 
@@ -139,7 +142,7 @@ public class AmbientVolumeUiControllerTest {
         when(mTestHandler.post(any(Runnable.class))).thenAnswer(answer);
         when(mTestHandler.postDelayed(any(Runnable.class), anyLong())).thenAnswer(answer);
 
-        prepareDevice(/* hasMember= */ true);
+        prepareDevice(SIDE_LEFT, SIDE_RIGHT);
         prepareRemoteData(mDevice, TEST_AMBIENT, MUTE_NOT_MUTED);
         prepareRemoteData(mMemberDevice, TEST_MEMBER_AMBIENT, MUTE_NOT_MUTED);
         mController.loadDevice(mCachedDevice);
@@ -149,7 +152,7 @@ public class AmbientVolumeUiControllerTest {
 
     @Test
     public void loadDevice_deviceWithoutMember_controlNotExpandable() {
-        prepareDevice(/* hasMember= */ false);
+        prepareDevice(SIDE_LEFT);
 
         mController.loadDevice(mCachedDevice);
 
@@ -158,7 +161,7 @@ public class AmbientVolumeUiControllerTest {
 
     @Test
     public void loadDevice_deviceWithMember_controlExpandable() {
-        prepareDevice(/* hasMember= */ true);
+        prepareDevice(SIDE_LEFT, SIDE_RIGHT);
 
         mController.loadDevice(mCachedDevice);
 
@@ -289,6 +292,38 @@ public class AmbientVolumeUiControllerTest {
     }
 
     @Test
+    public void onSliderMuteIconClick_unifiedMuted_propagateToSides() {
+        mController.onSliderMuteIconClick(SIDE_UNIFIED, true);
+
+        verify(mAmbientLayout).setSliderMuteState(SIDE_LEFT, MUTE_MUTED);
+        verify(mAmbientLayout).setSliderMuteState(SIDE_RIGHT, MUTE_MUTED);
+        verify(mVolumeController).setMuted(mDevice, true);
+        verify(mVolumeController).setMuted(mMemberDevice, true);
+    }
+
+    @Test
+    public void onMuteChanged_sideMuted_updateUnifiedMuteState() {
+        when(mAmbientLayout.getSliderMuteState(SIDE_LEFT)).thenReturn(MUTE_NOT_MUTED, MUTE_MUTED);
+        when(mAmbientLayout.getSliderMuteState(SIDE_RIGHT)).thenReturn(MUTE_NOT_MUTED);
+
+        mController.onMuteChanged(mDevice, MUTE_MUTED);
+
+        verify(mAmbientLayout).setSliderMuteState(SIDE_LEFT, MUTE_MUTED);
+        verify(mAmbientLayout).setSliderMuteState(SIDE_UNIFIED, MUTE_NOT_MUTED);
+    }
+
+    @Test
+    public void onMuteChanged_allSidesMuted_unifiedMuted() {
+        when(mAmbientLayout.getSliderMuteState(SIDE_LEFT)).thenReturn(MUTE_NOT_MUTED, MUTE_MUTED);
+        when(mAmbientLayout.getSliderMuteState(SIDE_RIGHT)).thenReturn(MUTE_MUTED);
+
+        mController.onMuteChanged(mDevice, MUTE_MUTED);
+
+        verify(mAmbientLayout).setSliderMuteState(SIDE_LEFT, MUTE_MUTED);
+        verify(mAmbientLayout).setSliderMuteState(SIDE_UNIFIED, MUTE_MUTED);
+    }
+
+    @Test
     public void refresh_leftAndRightDifferentGainSetting_expandControl() {
         prepareRemoteData(mDevice, 10, MUTE_NOT_MUTED);
         prepareRemoteData(mMemberDevice, 20, MUTE_NOT_MUTED);
@@ -343,17 +378,62 @@ public class AmbientVolumeUiControllerTest {
         verify(mAmbientLayout).setSliderEnabled(SIDE_UNIFIED, true);
     }
 
-    private void prepareDevice(boolean hasMember) {
-        when(mCachedDevice.getDeviceSide()).thenReturn(SIDE_LEFT);
+    @Test
+    public void refresh_monoDevice_ambientLayoutVisibleAndUnifiedVolumeSet() {
+        prepareDevice(SIDE_MONO);
+        prepareRemoteData(mDevice, TEST_AMBIENT, MUTE_NOT_MUTED);
+        mController.loadDevice(mCachedDevice);
+        Mockito.reset(mAmbientLayout);
+
+        mController.refresh();
+
+        verify(mAmbientLayout).setVisible(true);
+        verify(mAmbientLayout).setSliderValue(SIDE_UNIFIED, TEST_AMBIENT);
+    }
+
+    @Test
+    public void refresh_leftAndRightDevice_ambientLayoutVisibleAndUnifiedVolumeSet() {
+        prepareDevice(SIDE_LEFT_AND_RIGHT);
+        prepareRemoteData(mDevice, TEST_AMBIENT, MUTE_NOT_MUTED);
+        mController.loadDevice(mCachedDevice);
+        Mockito.reset(mAmbientLayout);
+
+        mController.refresh();
+
+        verify(mAmbientLayout).setVisible(true);
+        verify(mAmbientLayout).setSliderValue(SIDE_UNIFIED, TEST_AMBIENT);
+    }
+
+    @Test
+    public void refresh_monoDevice_unifiedMuteStateSet() {
+        prepareDevice(SIDE_MONO);
+        prepareRemoteData(mDevice, TEST_AMBIENT, MUTE_MUTED);
+        mController.loadDevice(mCachedDevice);
+        when(mAmbientLayout.getSliderMuteState(SIDE_MONO)).thenReturn(MUTE_MUTED);
+        Mockito.reset(mAmbientLayout);
+        when(mAmbientLayout.getSliderMuteState(SIDE_MONO)).thenReturn(MUTE_MUTED);
+
+        mController.refresh();
+
+        verify(mAmbientLayout).setSliderMuteState(SIDE_MONO, MUTE_MUTED);
+        verify(mAmbientLayout).setSliderMuteState(SIDE_UNIFIED, MUTE_MUTED);
+    }
+
+    private void prepareDevice(int side) {
+        prepareDevice(side, SIDE_INVALID);
+    }
+
+    private void prepareDevice(int side, int memberSide) {
+        when(mCachedDevice.getDeviceSide()).thenReturn(side);
         when(mCachedDevice.getDevice()).thenReturn(mDevice);
         when(mCachedDevice.getBondState()).thenReturn(BOND_BONDED);
         when(mCachedDevice.getProfiles()).thenReturn(List.of(mVolumeControlProfile));
         when(mDevice.getAddress()).thenReturn(TEST_ADDRESS);
         when(mDevice.getAnonymizedAddress()).thenReturn(TEST_ADDRESS);
         when(mDevice.isConnected()).thenReturn(true);
-        if (hasMember) {
+        if (memberSide != SIDE_INVALID) {
             when(mCachedDevice.getMemberDevice()).thenReturn(Set.of(mCachedMemberDevice));
-            when(mCachedMemberDevice.getDeviceSide()).thenReturn(SIDE_RIGHT);
+            when(mCachedMemberDevice.getDeviceSide()).thenReturn(memberSide);
             when(mCachedMemberDevice.getDevice()).thenReturn(mMemberDevice);
             when(mCachedMemberDevice.getBondState()).thenReturn(BOND_BONDED);
             when(mCachedMemberDevice.getProfiles()).thenReturn(List.of(mVolumeControlProfile));

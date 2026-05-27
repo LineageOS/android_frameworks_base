@@ -272,7 +272,10 @@ public class AmbientVolumeSlider extends LinearLayout {
 
     /** Interface definition for a callback invoked when a slider's value is changed. */
     public interface OnChangeListener {
-        /** Called when the finger is take off from the slider. */
+        /**
+         * Called when the slider value is changed by direct user interaction (finger released).
+         * This is strictly triggered by user touch gestures and is never called programmatically.
+         */
         void onValueChange(@NonNull AmbientVolumeSlider slider, int value);
     }
 }

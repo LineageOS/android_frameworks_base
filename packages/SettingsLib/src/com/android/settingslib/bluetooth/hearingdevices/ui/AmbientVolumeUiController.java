@@ -22,8 +22,6 @@ import static android.bluetooth.AudioInputControl.MUTE_NOT_MUTED;
 import static android.bluetooth.BluetoothDevice.BOND_BONDED;
 
 import static com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_INVALID;
-import static com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_LEFT;
-import static com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_RIGHT;
 import static com.android.settingslib.bluetooth.hearingdevices.metrics.HearingDeviceLocalDataManager.Data.INVALID_VOLUME;
 import static com.android.settingslib.bluetooth.hearingdevices.ui.ExpandableControlUi.SIDE_UNIFIED;
 import static com.android.settingslib.bluetooth.hearingdevices.ui.ExpandableControlUi.VALID_SIDES;
@@ -31,6 +29,7 @@ import static com.android.settingslib.bluetooth.hearingdevices.ui.ExpandableCont
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothProfile;
 import android.content.Context;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
 import android.util.SparseBooleanArray;
@@ -53,6 +52,7 @@ import com.android.settingslib.utils.ThreadUtils;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -171,6 +171,7 @@ public class AmbientVolumeUiController implements
         }
         postOnMainThread(() -> {
             mAmbientLayout.setSliderMuteState(side, mute);
+            mAmbientLayout.setSliderMuteState(SIDE_UNIFIED, calculateUnifiedMute());
             if (mute == MUTE_NOT_MUTED) {
                 loadLocalDataToUi(device);
             }
@@ -238,12 +239,16 @@ public class AmbientVolumeUiController implements
     }
 
     @Override
-    public void onSliderMuteChange(int side, boolean muted) {
+    public void onSliderMuteIconClick(int side, boolean muted) {
         final Set<BluetoothDevice> targetDevices = new ArraySet<>();
         if (side == SIDE_UNIFIED) {
             targetDevices.addAll(mSideToDeviceMap.values());
+            mSideToDeviceMap.keySet().forEach(s -> {
+                mAmbientLayout.setSliderMuteState(s, muted ? MUTE_MUTED : MUTE_NOT_MUTED);
+            });
         } else {
             targetDevices.add(mSideToDeviceMap.get(side));
+            mAmbientLayout.setSliderMuteState(SIDE_UNIFIED, calculateUnifiedMute());
         }
         targetDevices.forEach(device -> {
             mVolumeController.setMuted(device, muted);
@@ -440,14 +445,17 @@ public class AmbientVolumeUiController implements
     }
 
     private void loadRemoteDataToUi() {
-        BluetoothDevice leftDevice = mSideToDeviceMap.get(SIDE_LEFT);
-        AmbientVolumeController.RemoteAmbientState leftState =
-                mVolumeController.refreshAmbientState(leftDevice);
-        BluetoothDevice rightDevice = mSideToDeviceMap.get(SIDE_RIGHT);
-        AmbientVolumeController.RemoteAmbientState rightState =
-                mVolumeController.refreshAmbientState(rightDevice);
+        final Map<Integer, AmbientVolumeController.RemoteAmbientState> deviceStates =
+                new ArrayMap<>();
+        mSideToDeviceMap.forEach((side, device) -> {
+            deviceStates.put(side, mVolumeController.refreshAmbientState(device));
+        });
         if (DEBUG) {
-            Log.d(TAG, "loadRemoteDataToUi, left=" + leftState + ", right=" + rightState);
+            Log.d(TAG, "loadRemoteDataToUi, states=" + deviceStates);
+        }
+        // Expand the controls if devices have different remote state
+        if (shouldExpandControls(deviceStates)) {
+            setAmbientControlExpanded(true);
         }
 
         // Update ambient range. This should be done first since the muted state and enabled state
@@ -471,36 +479,28 @@ public class AmbientVolumeUiController implements
             mAmbientLayout.setSliderRange(SIDE_UNIFIED, unifiedMin.get(), unifiedMax.get());
         }
 
-        // Expand the controls if two devices are connected and have different remote state
-        final int leftAmbient = leftState != null ? leftState.gainSetting() : INVALID_VOLUME;
-        final int rightAmbient = rightState != null ? rightState.gainSetting() : INVALID_VOLUME;
-        if (leftAmbient != INVALID_VOLUME && rightAmbient != INVALID_VOLUME
-                && leftAmbient != rightAmbient) {
-            setAmbientControlExpanded(true);
-        }
-        final int leftMuteState = leftState != null ? leftState.mute() : MUTE_DISABLED;
-        final int rightMuteState = rightState != null ? rightState.mute() : MUTE_DISABLED;
-        if (leftMuteState != MUTE_DISABLED && rightMuteState != MUTE_DISABLED
-                && leftMuteState != rightMuteState) {
-            setAmbientControlExpanded(true);
-        }
-
-        // Update ambient volume from remote.
+        // Update ambient volume
         if (mAmbientLayout.isControlExpanded()) {
-            setVolumeIfValid(SIDE_LEFT, leftAmbient);
-            setVolumeIfValid(SIDE_RIGHT, rightAmbient);
+            mSideToDeviceMap.forEach((side, device) -> {
+                AmbientVolumeController.RemoteAmbientState state = deviceStates.get(side);
+                int ambient = state != null ? state.gainSetting() : INVALID_VOLUME;
+                setVolumeIfValid(side, ambient);
+            });
         } else {
-            final int unifiedAmbient = leftAmbient != INVALID_VOLUME ? leftAmbient : rightAmbient;
-            setVolumeIfValid(SIDE_UNIFIED, unifiedAmbient);
+            setVolumeIfValid(SIDE_UNIFIED, calculateUnifiedAmbient(deviceStates));
         }
         // Initialize local data between side and group value.
         initLocalAmbientDataIfNeeded();
 
         // Update slider mute state. This should be done after loading remote ambient into local
-        // database since we'll overwrite minimum value of the slider instead of the remote value if
-        // the device is muted.
-        mAmbientLayout.setSliderMuteState(SIDE_LEFT, leftMuteState);
-        mAmbientLayout.setSliderMuteState(SIDE_RIGHT, rightMuteState);
+        // database since we'll show minimum value of the slider instead of the remote value if the
+        // device is muted.
+        mSideToDeviceMap.forEach((side, device) -> {
+            AmbientVolumeController.RemoteAmbientState state = deviceStates.get(side);
+            int muteState = state != null ? state.mute() : MUTE_DISABLED;
+            mAmbientLayout.setSliderMuteState(side, muteState);
+        });
+        mAmbientLayout.setSliderMuteState(SIDE_UNIFIED, calculateUnifiedMute());
 
         // Update slider enabled state. This should be done after loading remote ambient into local
         // database since we'll overwrite minimum value of the slider instead of the remote value if
@@ -516,6 +516,37 @@ public class AmbientVolumeUiController implements
         });
         final boolean unifiedEnabled = isUnifiedRangeValid && isAnySliderEnabled.get();
         mAmbientLayout.setSliderEnabled(SIDE_UNIFIED, unifiedEnabled);
+    }
+
+    private boolean shouldExpandControls(
+            Map<Integer, AmbientVolumeController.RemoteAmbientState> deviceStates) {
+        if (deviceStates.size() <= 1) {
+            return false;
+        }
+        Integer firstAmbient = null;
+        Integer firstMute = null;
+        for (AmbientVolumeController.RemoteAmbientState state : deviceStates.values()) {
+            if (state == null) {
+                continue;
+            }
+            int ambient = state.gainSetting();
+            if (ambient != INVALID_VOLUME) {
+                if (firstAmbient == null) {
+                    firstAmbient = ambient;
+                } else if (ambient != firstAmbient) {
+                    return true;
+                }
+            }
+            int mute = state.mute();
+            if (mute != MUTE_DISABLED) {
+                if (firstMute == null) {
+                    firstMute = mute;
+                } else if (mute != firstMute) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void setAmbientControlExpanded(boolean expanded) {
@@ -570,6 +601,46 @@ public class AmbientVolumeUiController implements
     private boolean isSliderRangeValid(int min, int max) {
         return min < max && min != INVALID_VOLUME && max != INVALID_VOLUME
                 && min != Integer.MIN_VALUE && max != Integer.MAX_VALUE;
+    }
+
+    private int calculateUnifiedAmbient(
+            Map<Integer, AmbientVolumeController.RemoteAmbientState> deviceStates) {
+        for (int side : VALID_SIDES) {
+            if (side == SIDE_UNIFIED) {
+                continue;
+            }
+            if (deviceStates.containsKey(side)) {
+                AmbientVolumeController.RemoteAmbientState state = deviceStates.get(side);
+                int ambient = state != null ? state.gainSetting() : INVALID_VOLUME;
+                if (ambient != INVALID_VOLUME) {
+                    return ambient;
+                }
+            }
+        }
+        return INVALID_VOLUME;
+    }
+
+    private int calculateUnifiedMute() {
+        boolean anyUnmuted = false;
+        boolean anyEnabled = false;
+
+        for (int side : mSideToDeviceMap.keySet()) {
+            int mute = mAmbientLayout.getSliderMuteState(side);
+            if (mute != MUTE_DISABLED) {
+                anyEnabled = true;
+            }
+            if (mute == MUTE_NOT_MUTED) {
+                anyUnmuted = true;
+            }
+        }
+
+        if (!anyEnabled) {
+            return MUTE_DISABLED;
+        } else if (anyUnmuted) {
+            return MUTE_NOT_MUTED;
+        } else {
+            return MUTE_MUTED;
+        }
     }
 
     private boolean isDeviceAmbientControlAvailable(BluetoothDevice device) {
