@@ -839,9 +839,9 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
             case ROR_NOT_REQUESTED:
                 if (improveRorDebugability()) {
                     Slogf.w(TAG, "RoR clear called before preparation for caller %s", packageName);
-                    return false;
+                } else {
+                    Slog.w(TAG, "RoR clear called before preparation for caller " + packageName);
                 }
-                Slog.w(TAG, "RoR clear called before preparation for caller " + packageName);
                 return true;
             case ROR_REQUESTED_SKIP_CLEAR:
                 return true;
