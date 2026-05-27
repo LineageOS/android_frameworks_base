@@ -2553,7 +2553,10 @@ public class ParsingPackageUtils {
                     final ParseResult<MemoryBudget> memoryBudgetResult =
                             MemoryBudgetParseUtils.parseMemoryBudget(input, pkg, res, parser);
                     if (memoryBudgetResult.isSuccess()) {
-                        pkg.addMemoryBudget(memoryBudgetResult.getResult());
+                        MemoryBudget budget = memoryBudgetResult.getResult();
+                        if (budget != null) {
+                            pkg.addMemoryBudget(budget);
+                        }
                         return input.success(pkg);
                     } else {
                         return input.error(memoryBudgetResult.getErrorMessage());

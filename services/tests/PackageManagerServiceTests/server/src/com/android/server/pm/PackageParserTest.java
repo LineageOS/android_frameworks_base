@@ -194,6 +194,8 @@ public class PackageParserTest {
             "PackageParserTestBackupAgentProcessNotSpecified.apk";
     private static final String TEST_APP_MEMORY_BUDGET_APK =
             "PackageParserTestAppMemoryBudget.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_FUTURE_ATTRIBUTE_APK =
+            "PackageParserTestAppMemoryBudgetFutureAttribute.apk";
     private static final String TEST_APP_MEMORY_BUDGET_NO_STATE_APK =
             "PackageParserTestAppMemoryBudgetNoState.apk";
     private static final String TEST_APP_MEMORY_BUDGET_INVALID_MAX_MB_APK =
@@ -850,6 +852,32 @@ public class PackageParserTest {
             assertEquals(MemoryBudget.STATE_BACKGROUND, b2.getState());
             assertEquals(20, b2.getAdditionalBytesPerDisplayPixel());
             assertEquals("", b2.getFeature());
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetFutureAttribute() throws Exception {
+        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_FUTURE_ATTRIBUTE_APK);
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            // The test manifest contains:
+            // 1. A baseline budget of 200MB for BACKGROUND state.
+            // 2. A "future" budget of 100MB for BACKGROUND state using an unknown attribute
+            //    (android:enabled).
+            //
+            // We expect the second budget (with the unknown attribute) to be ignored entirely.
+            // If it were not ignored, it would override the baseline budget due to the "last seen
+            // wins" rule for the same state, resulting in a single budget of 100MB.
+            // Since it should be ignored, we expect to find only the baseline budget (200MB).
+            assertEquals(1, pkg.getMemoryBudgets().size());
+
+            MemoryBudget b = pkg.getMemoryBudgets().get(0);
+            assertEquals(200, b.getMaxMb());
+            assertEquals(MemoryBudget.STATE_BACKGROUND, b.getState());
+            assertEquals("", b.getFeature());
         } finally {
             testFile.delete();
         }

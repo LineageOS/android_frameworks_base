@@ -36,10 +36,39 @@ import java.io.IOException;
  */
 public class MemoryBudgetParseUtils {
 
+    private static final String ANDROID_NS = "http://schemas.android.com/apk/res/android";
+    private static final String PRV_ANDROID_NS = "http://schemas.android.com/apk/prv/res/android";
+
+    private static boolean hasUnknownAndroidAttributes(XmlResourceParser parser, int[] styleable) {
+        int attributeCount = parser.getAttributeCount();
+        for (int i = 0; i < attributeCount; i++) {
+            String namespace = parser.getAttributeNamespace(i);
+
+            // Only treat an attribute as an "unknown platform attribute" if it belongs
+            // to the standard or private Android namespaces. Attributes from other
+            // namespaces (e.g. custom namespaces for tooling or third-party libraries)
+            // should be ignored by the parser but should not cause the entire
+            // memory-budget element to be discarded.
+            if (ANDROID_NS.equals(namespace) || PRV_ANDROID_NS.equals(namespace)) {
+                int attrResId = parser.getAttributeNameResource(i);
+                if (attrResId == 0 || java.util.Arrays.binarySearch(styleable, attrResId) < 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     @NonNull
     public static ParseResult<MemoryBudget> parseMemoryBudget(ParseInput input,
             ParsingPackage pkg, Resources res, XmlResourceParser parser)
             throws IOException, XmlPullParserException {
+        // If the element contains unknown attributes from standard or private Android namespaces,
+        // it means this budget definition is using features not supported by the current platform.
+        // We ignore the entire element to allow fallback to a baseline budget.
+        if (hasUnknownAndroidAttributes(parser, R.styleable.AndroidManifestMemoryBudget)) {
+            return input.success(null);
+        }
         TypedArray sa = res.obtainAttributes(parser, R.styleable.AndroidManifestMemoryBudget);
         try {
             int maxMb = sa.getInt(R.styleable.AndroidManifestMemoryBudget_maxMb, -1);
