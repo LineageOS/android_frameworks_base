@@ -159,3 +159,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "register_timeout_policy_listeners_when_system_ready"
+    namespace: "power"
+    description: "Cache and register timeout policy listeners when the system is fully ready"
+    bug: "511415362"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
