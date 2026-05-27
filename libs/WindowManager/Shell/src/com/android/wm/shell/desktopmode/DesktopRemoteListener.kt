@@ -176,6 +176,25 @@ constructor(
                 }
             }
 
+            override fun onDefaultDeskChanged(
+                displayId: Int,
+                newDefaultDeskId: Int,
+                oldDefaultDeskId: Int,
+            ) {
+                // protolog:skip-transform
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "%s: onDefaultDeskChanged display=%d new=%d old=%d",
+                    TAG,
+                    displayId,
+                    newDefaultDeskId,
+                    oldDefaultDeskId,
+                )
+                remoteListener?.call { l ->
+                    l.onDefaultDeskChanged(displayId, newDefaultDeskId, oldDefaultDeskId)
+                }
+            }
+
             override fun onCanCreateDesksChanged(canCreateDesks: Boolean) {
                 // protolog:skip-transform
                 ProtoLog.v(

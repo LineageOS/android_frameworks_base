@@ -138,6 +138,7 @@ import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.api.IDesktopMode
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
+import com.android.wm.shell.desktopmode.common.formatted
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction
 import com.android.wm.shell.desktopmode.data.DesktopDisplay
 import com.android.wm.shell.desktopmode.data.DesktopRepository
@@ -7680,10 +7681,17 @@ class DesktopTasksController(
 
         private fun syncInitialState(c: DesktopTasksController) {
             remoteListener.call { l ->
-                l.onListenerConnected(
-                    c.userRepositories.current.getDeskDisplayStateForRemote(),
-                    c.canCreateDesks(),
+                val displayState = c.userRepositories.current.getDeskDisplayStateForRemote()
+                val canCreateDesks = c.canCreateDesks()
+
+                // protolog:skip-transform
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "IDesktopModeImpl: syncInitialState displayState=%s canCreateDesks=%b",
+                    displayState.map { it.formatted() }.joinToString(", "),
+                    canCreateDesks,
                 )
+                l.onListenerConnected(displayState, canCreateDesks)
             }
         }
 

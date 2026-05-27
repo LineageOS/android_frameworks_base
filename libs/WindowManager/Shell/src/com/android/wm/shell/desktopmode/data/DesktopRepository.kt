@@ -310,12 +310,17 @@ class DesktopRepository(
     ) {
         logD("addDesk for displayId=%d and deskId=%d", displayId, deskId)
         val couldCreateDesk = canCreateDesks()
+        val oldDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
         desktopData.createDesk(displayId, deskId, uniqueDisplayId, transientDesk)
         if (transientDesk) return
         val canCreateDesk = canCreateDesks()
+        val newDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
         deskChangeListeners.forEach { (listener, executor) ->
             executor.execute {
                 listener.onDeskAdded(displayId = displayId, deskId = deskId)
+                if (oldDefaultDeskId != newDefaultDeskId) {
+                    listener.onDefaultDeskChanged(displayId, newDefaultDeskId, oldDefaultDeskId)
+                }
                 if (couldCreateDesk != canCreateDesk) {
                     listener.onCanCreateDesksChanged(canCreateDesk)
                 }
@@ -331,6 +336,7 @@ class DesktopRepository(
             newDisplayId,
             newUniqueDisplayId,
         )
+        val oldDefaultDeskIdNewDisplay = getDefaultDeskId(newDisplayId) ?: INVALID_DESK_ID
         val couldCreateDesk = canCreateDesks()
         val desk =
             desktopData.getDesk(deskId)?.deepCopy()
@@ -340,8 +346,18 @@ class DesktopRepository(
         removeDesk(deskId = deskId, checkCanCreateDesksChanged = false)
         desktopData.addDesk(newDisplayId, desk)
         val canCreateDesk = canCreateDesks()
+        val newDefaultDeskIdNewDisplay = getDefaultDeskId(newDisplayId) ?: INVALID_DESK_ID
         deskChangeListeners.forEach { (listener, executor) ->
-            executor.execute { listener.onDeskAdded(displayId = newDisplayId, deskId = deskId) }
+            executor.execute {
+                listener.onDeskAdded(displayId = newDisplayId, deskId = deskId)
+                if (oldDefaultDeskIdNewDisplay != newDefaultDeskIdNewDisplay) {
+                    listener.onDefaultDeskChanged(
+                        newDisplayId,
+                        newDefaultDeskIdNewDisplay,
+                        oldDefaultDeskIdNewDisplay,
+                    )
+                }
+            }
             if (couldCreateDesk != canCreateDesk) {
                 listener.onCanCreateDesksChanged(canCreateDesk)
             }
@@ -410,8 +426,10 @@ class DesktopRepository(
         if (deskId == INVALID_DESK_ID || deskId == oldActiveDeskId) {
             return
         }
+        val oldDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
         desktopData.setActiveDesk(displayId = displayId, deskId = deskId)
         if (desktopData.getDesk(deskId)?.transientDesk == true) return
+        val newDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
         deskChangeListeners.forEach { (listener, executor) ->
             executor.execute {
                 listener.onActiveDeskChanged(
@@ -419,6 +437,9 @@ class DesktopRepository(
                     newActiveDeskId = deskId,
                     oldActiveDeskId = oldActiveDeskId,
                 )
+                if (oldDefaultDeskId != newDefaultDeskId) {
+                    listener.onDefaultDeskChanged(displayId, newDefaultDeskId, oldDefaultDeskId)
+                }
             }
         }
     }
@@ -431,7 +452,9 @@ class DesktopRepository(
             // Desk wasn't active.
             return
         }
+        val oldDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
         desktopData.setDeskInactive(deskId)
+        val newDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
         deskChangeListeners.forEach { (listener, executor) ->
             executor.execute {
                 listener.onActiveDeskChanged(
@@ -439,6 +462,9 @@ class DesktopRepository(
                     newActiveDeskId = INVALID_DESK_ID,
                     oldActiveDeskId = deskId,
                 )
+                if (oldDefaultDeskId != newDefaultDeskId) {
+                    listener.onDefaultDeskChanged(displayId, newDefaultDeskId, oldDefaultDeskId)
+                }
             }
         }
     }
@@ -1153,7 +1179,9 @@ class DesktopRepository(
                 ?: return emptySet<Int>().also {
                     logW("Could not find desk to remove: deskId=%d", deskId)
                 }
-        val wasActive = desktopData.getActiveDesk(desk.displayId)?.deskId == desk.deskId
+        val displayId = desk.displayId
+        val oldDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
+        val wasActive = desktopData.getActiveDesk(displayId)?.deskId == desk.deskId
         val activeTasks = ArraySet(desk.activeTasks)
         desktopData.remove(desk.deskId)
         if (desk.transientDesk) {
@@ -1161,23 +1189,27 @@ class DesktopRepository(
             return activeTasks
         }
         val canCreateDesks = canCreateDesks()
-        notifyVisibleTaskListeners(desk.displayId, getVisibleTaskCount(displayId = desk.displayId))
+        val newDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
+        notifyVisibleTaskListeners(displayId, getVisibleTaskCount(displayId = displayId))
         deskChangeListeners.forEach { (listener, executor) ->
             executor.execute {
                 if (wasActive) {
                     listener.onActiveDeskChanged(
-                        displayId = desk.displayId,
+                        displayId = displayId,
                         newActiveDeskId = INVALID_DESK_ID,
                         oldActiveDeskId = desk.deskId,
                     )
                 }
-                listener.onDeskRemoved(displayId = desk.displayId, deskId = desk.deskId)
+                listener.onDeskRemoved(displayId = displayId, deskId = desk.deskId)
+                if (oldDefaultDeskId != newDefaultDeskId) {
+                    listener.onDefaultDeskChanged(displayId, newDefaultDeskId, oldDefaultDeskId)
+                }
                 if (checkCanCreateDesksChanged && couldCreateDesks != canCreateDesks) {
                     listener.onCanCreateDesksChanged(canCreateDesks)
                 }
             }
         }
-        updatePersistentRepository(desk.displayId)
+        updatePersistentRepository(displayId)
         return activeTasks
     }
 
@@ -1254,6 +1286,7 @@ class DesktopRepository(
                     this.displayId = displayId
                     this.activeDeskId = activeDeskId ?: INVALID_DESK_ID
                     this.deskIds = desks.map { it.deskId }.toIntArray()
+                    this.defaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
                 }
             }
             .toTypedArray()
@@ -1400,6 +1433,9 @@ class DesktopRepository(
 
         /** Called when the active desk in a display has changed. */
         fun onActiveDeskChanged(displayId: Int, newActiveDeskId: Int, oldActiveDeskId: Int)
+
+        /** Called when the default desk in a display has changed. */
+        fun onDefaultDeskChanged(displayId: Int, newDefaultDeskId: Int, oldDefaultDeskId: Int) {}
 
         /** Called when the conditions that allow the creation of a new desk change. */
         fun onCanCreateDesksChanged(canCreateDesks: Boolean)
