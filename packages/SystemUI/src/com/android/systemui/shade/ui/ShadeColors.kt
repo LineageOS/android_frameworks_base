@@ -18,6 +18,7 @@ package com.android.systemui.shade.ui
 
 import android.content.Context
 import com.android.internal.graphics.ColorUtils
+import com.android.systemui.common.shared.colors.BlurPanelColors.panelColor
 import com.android.systemui.res.R
 
 object ShadeColors {
@@ -34,14 +35,14 @@ object ShadeColors {
         return if (blurSupported) {
             if (withScrim) {
                 ColorUtils.compositeColors(
-                    shadePanelStandard(context),
+                    panelColor(context, true),
                     shadePanelScrimBehind(context),
                 )
             } else {
-                shadePanelStandard(context)
+                panelColor(context, true)
             }
         } else {
-            shadePanelFallback(context)
+            panelColor(context, false)
         }
     }
 
@@ -60,20 +61,6 @@ object ShadeColors {
             com.android.internal.R.color.shade_panel_scrim,
             context.theme,
         )
-    }
-
-    @JvmStatic
-    private fun shadePanelStandard(context: Context): Int {
-        val layerAbove =
-            context.resources.getColor(com.android.internal.R.color.shade_panel_fg, context.theme)
-        val layerBelow =
-            context.resources.getColor(com.android.internal.R.color.shade_panel_bg, context.theme)
-        return ColorUtils.compositeColors(layerAbove, layerBelow)
-    }
-
-    @JvmStatic
-    private fun shadePanelFallback(context: Context): Int {
-        return context.getColor(R.color.shade_panel_fallback)
     }
 
     @JvmStatic

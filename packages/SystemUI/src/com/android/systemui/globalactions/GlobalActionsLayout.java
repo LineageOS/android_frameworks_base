@@ -16,6 +16,7 @@
 
 package com.android.systemui.globalactions;
 
+import static com.android.systemui.common.shared.colors.BlurPanelColors.panelWithSE0;
 import static com.android.systemui.shared.system.BlurUtils.isVolumeAndPowerBlurEnabled;
 
 import android.content.Context;
@@ -83,10 +84,7 @@ public abstract class GlobalActionsLayout extends MultiListLayout {
 
     private void updateIsBlurSupported() {
         if (isVolumeAndPowerBlurEnabled() && mBackgroundsSet && mIsBlurSupported != null) {
-            updateBackground(mContext.getColor(
-                    mIsBlurSupported && mTranslucentPowerMenu
-                            ? R.color.global_actions_grid_background_blur
-                            : R.color.global_actions_grid_background_blur_fallback));
+            updateBackground(panelWithSE0(mContext, mIsBlurSupported && mTranslucentPowerMenu));
         }
     }
 

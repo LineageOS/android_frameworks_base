@@ -976,6 +976,7 @@
     <color name="shade_panel_fg">@color/shade_panel_fg_color</color>
     <color name="shade_panel_bg">@color/shade_panel_bg_color</color>
     <color name="shade_panel_scrim">@color/shade_panel_scrim_color</color>
+    <color name="shade_panel_fallback">@android:color/system_accent2_200</color>
 
     <!-- Color for system bars -->
     <color name="navigation_bar_compatible">@android:color/black</color>
