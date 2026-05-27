@@ -39,6 +39,7 @@ import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.MultiDisplayDragMoveIndicatorController
 import com.android.wm.shell.common.MultiDisplayTestUtil.TestDisplay.DISPLAY_0
 import com.android.wm.shell.common.MultiDisplayTestUtil.TestDisplay.DISPLAY_1
+import com.android.wm.shell.desktopmode.calculateInitialBounds
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.windowdecor.WindowDecorationWrapper
 import org.junit.Assert
@@ -290,6 +291,36 @@ class MultiDisplayTaskMoverTest : ShellTestCase() {
         verify(mockInteractionJankMonitor).end(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
         verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
+    fun testOnMoveUpdate_firstMoveWithBoundsRestoration_noSavedBounds_fallsBackToInitialBounds() =
+        runOnUiThread {
+            dragSession.shouldRestoreBoundsOnMove = true
+            // Repository returns null (no saved bounds in cache)
+            whenever(mockDesktopRepository.getBoundsBeforeSnapOrMaximize(TASK_ID)).thenReturn(null)
+
+            // First Move: Trigger the restoration of bounds using calculateInitialBounds fallback
+            val wct = taskMover.onMoveUpdate(dragSession, DISPLAY_0.id, 500f, 100f)
+            Assert.assertNotNull(wct)
+
+            val change = checkNotNull(wct?.changes?.get(mockTaskBinder))
+            val expectedInitialBounds = calculateInitialBounds(spyDisplayLayout0, taskInfo)
+
+            val expectedRestoredBounds =
+                taskMover.calculateOnMoveRestoredBounds(
+                    expectedInitialBounds,
+                    STARTING_BOUNDS,
+                    500f,
+                )
+
+            Assert.assertEquals(
+                expectedRestoredBounds,
+                change.configuration.windowConfiguration.bounds,
+            )
+            Assert.assertEquals(expectedRestoredBounds, dragSession.repositionTaskBounds)
+            Assert.assertFalse(dragSession.shouldRestoreBoundsOnMove)
+        }
 
     companion object {
         private const val TASK_ID = 5
