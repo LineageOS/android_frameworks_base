@@ -1097,7 +1097,6 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         return false;
     }
 
-    // TODO(b/199277065): Re-assess how app-specific locales are applied based on UXR
     // TODO(b/199277729): Consider whether we need to add special casing for edge cases like
     //  activity-embeddings etc.
     void updateAppSpecificSettingsForAllActivitiesInPackage(String packageName, Integer nightMode,
