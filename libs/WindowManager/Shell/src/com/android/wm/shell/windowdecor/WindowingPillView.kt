@@ -98,7 +98,7 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
 
     private val fullscreenBtn: ImageButton
     private val splitscreenBtn: ImageButton
-    private val floatingBtn: ImageButton
+    private val bubbleBtn: ImageButton
     private val desktopBtn: ImageButton
 
     private lateinit var taskInfo: RunningTaskInfo
@@ -106,16 +106,16 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
     private lateinit var desktopModeUiEventLogger: DesktopModeUiEventLogger
     private var shouldShowDesktopModeButton = false
 
-    private lateinit var onPillItemClicked: (() -> Unit)
+    private lateinit var onPillItemClicked: () -> Unit
 
     init {
         LayoutInflater.from(context)
             .inflate(R.layout.desktop_mode_window_decor_windowing_pill, this, true)
 
-        fullscreenBtn = requireViewById<ImageButton>(R.id.fullscreen_button)
-        splitscreenBtn = requireViewById<ImageButton>(R.id.split_screen_button)
-        floatingBtn = requireViewById<ImageButton>(R.id.floating_button)
-        desktopBtn = requireViewById<ImageButton>(R.id.desktop_button)
+        fullscreenBtn = requireViewById(R.id.fullscreen_button)
+        splitscreenBtn = requireViewById(R.id.split_screen_button)
+        bubbleBtn = requireViewById(R.id.floating_button)
+        desktopBtn = requireViewById(R.id.desktop_button)
     }
 
     /**
@@ -131,7 +131,7 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         desktopModeUiEventLogger: DesktopModeUiEventLogger,
         shouldShowDesktopModeButton: Boolean,
         decorThemeUtilFactory: DecorThemeUtil.Factory,
-        onPillItemClicked: (() -> Unit),
+        onPillItemClicked: () -> Unit,
     ) {
         this.windowDecorationActions = windowDecorationActions
         this.desktopModeUiEventLogger = desktopModeUiEventLogger
@@ -139,7 +139,7 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         this.onPillItemClicked = onPillItemClicked
         this.decorThemeUtil = decorThemeUtilFactory.create(context)
 
-        listOf(fullscreenBtn, splitscreenBtn, desktopBtn, floatingBtn).forEach {
+        listOf(fullscreenBtn, splitscreenBtn, desktopBtn, bubbleBtn).forEach {
             it.setOnClickListener(this)
         }
 
@@ -230,6 +230,17 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
                 ),
                 null,
             )
+
+            // Update a11y announcement to say "double tap to enter Bubble"
+            ViewCompat.replaceAccessibilityAction(
+                bubbleBtn,
+                AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+                getString(
+                    R.string.app_handle_menu_accessibility_announce,
+                    getString(R.string.float_button_text),
+                ),
+                null,
+            )
         }
     }
 
@@ -262,7 +273,7 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         background.setTint(style.backgroundColor)
 
         if (!BubbleFlagHelper.enableBubbleToFullscreen() || taskInfo.isFreeform) {
-            floatingBtn.visibility = View.GONE
+            bubbleBtn.visibility = View.GONE
         }
 
         if (!Flags.enableNonDefaultDisplaySplitBugfix() && taskInfo.displayId != DEFAULT_DISPLAY) {
@@ -278,9 +289,9 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         splitscreenBtn.isSelected = isInSplitScreen
         splitscreenBtn.isEnabled = !isInSplitScreen
         splitscreenBtn.imageTintList = style.buttonColor
-        floatingBtn.isSelected = taskInfo.isPinned
-        floatingBtn.isEnabled = !taskInfo.isPinned
-        floatingBtn.imageTintList = style.buttonColor
+        bubbleBtn.isSelected = taskInfo.isPinned
+        bubbleBtn.isEnabled = !taskInfo.isPinned
+        bubbleBtn.imageTintList = style.buttonColor
         desktopBtn.isGone = !shouldShowDesktopModeButton
         desktopBtn.isSelected = taskInfo.isFreeform
         desktopBtn.isEnabled = !taskInfo.isFreeform
@@ -305,7 +316,7 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         }
         updateSplitScreenButtonOrientation(taskInfo.configuration)
 
-        floatingBtn.apply {
+        bubbleBtn.apply {
             background =
                 createBackgroundDrawable(
                     color = style.textColor,
