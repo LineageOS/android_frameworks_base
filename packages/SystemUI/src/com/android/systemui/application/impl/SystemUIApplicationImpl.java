@@ -37,6 +37,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 import androidx.compose.foundation.ComposeFoundationFlags;
+import androidx.compose.ui.ComposeUiFlags;
 import androidx.compose.ui.platform.ComposeView;
 import androidx.compose.ui.platform.ComposeView_androidKt;
 
@@ -145,6 +146,8 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
 
         // TODO(b/458193632): Re-enable once the crash is fixed in Compose.
         ComposeFoundationFlags.isCacheWindowForPagerEnabled = false;
+
+        ComposeUiFlags.isClearNestedScrollCoroutineScopeFixEnabled = true;
 
         // Set the application theme that is inherited by all services. Note that setting the
         // application theme in the manifest does only work for activities. Keep this in sync with
