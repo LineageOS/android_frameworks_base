@@ -1267,7 +1267,7 @@ public class ContextWrapper extends Context {
 
     /** @hide */
     @Override
-    public @Nullable Display getDisplayNoVerify() {
+    public final @Nullable Display getDisplayNoVerify() {
         return mBase.getDisplayNoVerify();
     }
 
@@ -1351,7 +1351,7 @@ public class ContextWrapper extends Context {
 
     /** @hide */
     @Override
-    public boolean canLoadUnsafeResources() {
+    public final boolean canLoadUnsafeResources() {
         return mBase.canLoadUnsafeResources();
     }
 
@@ -1375,7 +1375,7 @@ public class ContextWrapper extends Context {
      * @hide
      */
     @Override
-    public @Nullable IServiceConnection getServiceDispatcher(ServiceConnection conn,
+    public final @Nullable IServiceConnection getServiceDispatcher(ServiceConnection conn,
             Handler handler, long flags) {
         return mBase.getServiceDispatcher(conn, handler, flags);
     }
@@ -1384,7 +1384,7 @@ public class ContextWrapper extends Context {
      * @hide
      */
     @Override
-    public IApplicationThread getIApplicationThread() {
+    public final IApplicationThread getIApplicationThread() {
         return mBase.getIApplicationThread();
     }
 
