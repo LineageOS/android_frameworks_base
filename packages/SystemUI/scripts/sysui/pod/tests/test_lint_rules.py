@@ -8,7 +8,7 @@ from ..lint_rules import (
     MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
     DaggerNameRule, AllowedPropertiesRule
 )
-from bp.parser import EndComment, Module, Property, String, List
+from bp.parser import BlankLine, EndComment, Module, Property, String, List
 
 class FakeLintCollector:
     def __init__(self):
@@ -407,6 +407,47 @@ class TestLintRules(unittest.TestCase):
         ]
         rule._check_inner(bp, self.collector, self.result_factory)
         self.assertEqual(len(self.collector.errors), 1)
+
+
+    def test_BpOrderRule_fix(self):
+        rule = BpOrderRule()
+        blank_line = BlankLine()
+        comment2 = EndComment("main comment")
+        main_module = Module("java_library", [Property("name", String("foo_main"))])
+        comment3 = EndComment("api comment")
+        api_module = Module("java_library", [Property("name", String("foo_api"))])
+        unknown_module = Module("java_library", [Property("name", String("foo_unknown"))])
+        package_comment = EndComment("package comment")
+        package_module = Module("package", [])
+
+        bp = [
+            blank_line,
+            comment2,
+            main_module,
+            blank_line,
+            comment3,
+            api_module,
+            blank_line,
+            unknown_module,
+            package_comment,
+            package_module,
+        ]
+
+        self.assertTrue(rule.has_fix())
+        fixed = rule.fix(bp)
+        expected = [
+            package_comment,
+            package_module,
+            blank_line,
+            comment3,
+            api_module,
+            blank_line,
+            comment2,
+            main_module,
+            blank_line,
+            unknown_module
+        ]
+        self.assertEqual(fixed, expected)
 
 if __name__ == "__main__":
     unittest.main()

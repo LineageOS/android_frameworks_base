@@ -327,3 +327,47 @@ class BpOrderRule(AndroidBpRule):
                         f"Pod module {name} does not appear in order. "
                         f"The order should be {', '.join(BpOrderRule.ORDER)}"))
                     break
+
+    def has_fix(self):
+        return True
+
+    def fix(self, parsed):
+        # A chunk represents a module and any content preceding it, like comments.
+        # The last item in a chunk will always be a module
+        # TODO: Comments trailing a module with no whitespace might belong with the module
+        # above them rather than following them?
+        chunks = []
+        current_chunk = []
+        for item in parsed:
+            if isinstance(item, bp.parser.Module):
+                current_chunk.append(item)
+                chunks.append(current_chunk)
+                current_chunk = []
+            else:
+                current_chunk.append(item)
+
+        # trailing represents footnote comments or other non-module content.
+        trailing = current_chunk
+
+        def get_sort_index(chunk):
+            module = chunk[-1]
+            if module.module_type == "package":
+                return -1
+
+            name_prop = module.get("name")
+            if name_prop:
+                name = name_prop.value.value
+                for idx, s in enumerate(BpOrderRule.ORDER):
+                    if name.endswith(f"_{s}"):
+                        return idx
+
+            return len(BpOrderRule.ORDER)
+
+        chunks.sort(key=get_sort_index)
+
+        reordered = []
+        for chunk in chunks:
+            reordered.extend(chunk)
+        reordered.extend(trailing)
+
+        return reordered
