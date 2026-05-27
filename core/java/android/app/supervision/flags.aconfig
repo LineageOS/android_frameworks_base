@@ -34,6 +34,14 @@ flag {
 }
 
 flag {
+  name: "enable_dev_options_restriction_override"
+  is_exported: false
+  namespace: "supervision"
+  description: "Flag that enables temporary overrides to the Developer Options restriction enforced by parental controls."
+  bug: "512486691"
+}
+
+flag {
   name: "enable_supervision_pin_recovery_screen"
   is_exported: true
   namespace: "supervision"
