@@ -57,6 +57,7 @@ import com.android.systemui.runOnMainThreadAndWaitForIdleSync
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.domain.startable.sceneContainerStartable
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvisioningRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
@@ -93,6 +94,7 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
     private suspend fun prepareOnGoBackTest(
         userManagerLogoutEnabled: Boolean,
         mainUserIsUserUnlocked: Boolean,
+        deviceIsProvisioned: Boolean,
     ) {
         kosmos.fakeUserRepository.setMainUserIsUserSwitching()
         kosmos.fakeUserRepository.setUserManagerLogoutEnabled(userManagerLogoutEnabled)
@@ -100,6 +102,7 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
             UserHandle.of(kosmos.fakeUserRepository.mainUserId),
             mainUserIsUserUnlocked,
         )
+        kosmos.fakeDeviceProvisioningRepository.setDeviceProvisioned(deviceIsProvisioned)
     }
 
     @Test
@@ -402,7 +405,11 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
     @Test
     fun onGoBack_logoutToSystemUser_whenUserIsUnlocked() =
         kosmos.runTest {
-            prepareOnGoBackTest(userManagerLogoutEnabled = true, mainUserIsUserUnlocked = false)
+            prepareOnGoBackTest(
+                userManagerLogoutEnabled = true,
+                mainUserIsUserUnlocked = false,
+                deviceIsProvisioned = true,
+            )
 
             sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
             runCurrent()
@@ -421,7 +428,11 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
     @Test
     fun onGoBack_hidesBouncer_whenUserManagerLogoutDisabled() =
         kosmos.runTest {
-            prepareOnGoBackTest(userManagerLogoutEnabled = false, mainUserIsUserUnlocked = false)
+            prepareOnGoBackTest(
+                userManagerLogoutEnabled = false,
+                mainUserIsUserUnlocked = false,
+                deviceIsProvisioned = true,
+            )
 
             sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
             runCurrent()
@@ -440,7 +451,11 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
     @Test
     fun onGoBack_hidesBouncer_whenUserIsUnlocked() =
         kosmos.runTest {
-            prepareOnGoBackTest(userManagerLogoutEnabled = true, mainUserIsUserUnlocked = true)
+            prepareOnGoBackTest(
+                userManagerLogoutEnabled = true,
+                mainUserIsUserUnlocked = true,
+                deviceIsProvisioned = true,
+            )
 
             sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
             runCurrent()
@@ -454,6 +469,28 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
             assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.Bouncer)
             assertThat(fakeUserRepository.logOutWithUserManagerCallCount)
                 .isEqualTo(logoutToSystemUserCount)
+        }
+
+    @Test
+    fun onGoBack_hidesBouncer_whenNotProvisioned() =
+        kosmos.runTest {
+            prepareOnGoBackTest(
+                userManagerLogoutEnabled = true,
+                mainUserIsUserUnlocked = true,
+                deviceIsProvisioned = false,
+            )
+
+            sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
+            runCurrent()
+            val logoutToSystemUserCount = kosmos.fakeUserRepository.logOutWithUserManagerCallCount
+
+            underTest.onGoBack()
+            runCurrent()
+
+            assertThat(kosmos.fakeUserRepository.logOutWithUserManagerCallCount)
+                .isEqualTo(logoutToSystemUserCount)
+            assertThat(sceneInteractor.currentOverlaysAsState)
+                .doesNotContain(Overlays.Bouncer)
         }
 
     private fun authMethodsToTest(): List<AuthenticationMethodModel> {

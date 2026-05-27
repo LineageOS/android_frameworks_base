@@ -38,6 +38,7 @@ import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.securelockdevice.domain.interactor.secureLockDeviceInteractor
 import com.android.systemui.securelockdevice.ui.viewmodel.secureLockDeviceBiometricAuthContentViewModelFactory
+import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisioningInteractor
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.user.domain.interactor.userLockedInteractor
 import com.android.systemui.user.domain.interactor.userLogoutInteractor
@@ -78,6 +79,7 @@ val Kosmos.bouncerOverlayContentViewModel by Fixture {
         secureLockDeviceInteractor = { secureLockDeviceInteractor },
         secureLockDeviceViewModelFactory = secureLockDeviceBiometricAuthContentViewModelFactory,
         foldPostureViewModelFactory = foldPostureViewModelFactory,
+        deviceProvisioningInteractor = deviceProvisioningInteractor,
     )
 }
 
