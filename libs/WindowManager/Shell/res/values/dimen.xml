@@ -460,7 +460,7 @@
     <dimen name="app_menu_elevation">4dp</dimen>
 
     <!-- Height of desktop mode caption for fullscreen tasks. -->
-    <dimen name="desktop_mode_fullscreen_decor_caption_height">36dp</dimen>
+    <dimen name="desktop_mode_fullscreen_decor_caption_height">48dp</dimen>
 
     <!-- Width of desktop mode caption for fullscreen tasks.
         80 dp for handle + 20 dp for room to grow on the sides when hovered. -->
