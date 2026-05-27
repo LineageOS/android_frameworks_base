@@ -125,7 +125,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
     private final DesktopState mDesktopState;
     private final DesktopModeCompatPolicy mDesktopModeCompatPolicy;
     private RecentsTransitionHandler mTransitionHandler = null;
-    private IRecentTasksListener mListener;
+    @Nullable private IRecentTasksListener mListener;
     private final boolean mPcFeatureEnabled;
 
     // Mapping of split task ids, mappings are symmetrical (ie. if t1 is the taskid of a task in a
@@ -155,6 +155,8 @@ public class RecentTasksController implements TaskStackListenerCallback,
      * Helper class with callback management for {@link TaskLayerPropertyHandoverTarget}.
      */
     private final LayerPropertyTargetHelper mDeskLayerPropertyTargetHelper;
+
+    @Nullable private Runnable mBinderDiedCallback;
 
     /**
      * Creates {@link RecentTasksController}, returns {@code null} if the feature is not
@@ -563,6 +565,18 @@ public class RecentTasksController implements TaskStackListenerCallback,
     @VisibleForTesting
     void unregisterRecentTasksListener() {
         mListener = null;
+    }
+
+    @VisibleForTesting
+    void onBinderDied() {
+        if (mBinderDiedCallback != null) {
+            mBinderDiedCallback.run();
+        }
+    }
+
+    /** Sets a callback to run when the SingleInstanceRemoteListener binder dies */
+    public void setBinderDiedCallback(@Nullable Runnable callback) {
+        mBinderDiedCallback = callback;
     }
 
     @VisibleForTesting
@@ -1205,7 +1219,8 @@ public class RecentTasksController implements TaskStackListenerCallback,
             mController = controller;
             mListener = new SingleInstanceRemoteListener<>(controller,
                     c -> c.registerRecentTasksListener(mRecentTasksListener),
-                    c -> c.unregisterRecentTasksListener());
+                    c -> c.unregisterRecentTasksListener(),
+                    c -> c.onBinderDied());
         }
 
         /**

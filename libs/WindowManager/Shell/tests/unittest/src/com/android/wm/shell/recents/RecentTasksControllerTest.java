@@ -46,6 +46,8 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import static java.lang.Integer.MAX_VALUE;
@@ -1329,5 +1331,37 @@ public class RecentTasksControllerTest extends ShellTestCase {
         when(mDesktopRepository.isVisibleTask(/* taskId= */ 1)).thenReturn(false);
         mRecentTasksControllerReal.onRecentTaskRemovedForAddTask(/* taskId= */ 1);
         verify(mDesktopRepository).removeTask(/* taskId= */ 1);
+    }
+
+    @Test
+    public void testSetBinderDiedCallback_setsReusableCallback() {
+        Runnable callback = mock(Runnable.class);
+
+        mRecentTasksControllerReal.setBinderDiedCallback(callback);
+        mRecentTasksControllerReal.onBinderDied();
+
+        verify(callback, times(1)).run();
+
+        mRecentTasksControllerReal.onBinderDied();
+
+        verify(callback, times(2)).run();
+    }
+
+    @Test
+    public void testSetBinderDiedCallback_onlySetsLatestCallback() {
+        Runnable firstCallback = mock(Runnable.class);
+        Runnable secondCallback = mock(Runnable.class);
+
+        mRecentTasksControllerReal.setBinderDiedCallback(firstCallback);
+        mRecentTasksControllerReal.onBinderDied();
+
+        verify(firstCallback, times(1)).run();
+        verifyNoInteractions(secondCallback);
+
+        mRecentTasksControllerReal.setBinderDiedCallback(secondCallback);
+        mRecentTasksControllerReal.onBinderDied();
+
+        verifyNoMoreInteractions(firstCallback);
+        verify(secondCallback, times(1)).run();
     }
 }
