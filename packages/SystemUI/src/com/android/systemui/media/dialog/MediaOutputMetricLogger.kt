@@ -118,12 +118,12 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
     }
 
     /**
-     * Do the metric logging of device selection.
+     * Do the metric logging of transfer playback.
      *
-     * @param target the device being selected
+     * @param target the device being switched to
      */
-    fun logInteractionSelectDevice(target: MediaDevice) {
-        if (DEBUG) Log.d(TAG, "logInteraction - SelectDevice")
+    fun logInteractionTransferPlayback(target: MediaDevice) {
+        if (DEBUG) Log.d(TAG, "logInteraction - TransferPlayback")
 
         SysUiStatsLog.write(
             SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
@@ -132,6 +132,20 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
             getLoggingPackageName(),
             target.isSuggestedDevice,
             getLoggingSuggestionProvider(target.getSuggestionProvider()),
+        )
+    }
+
+    /** Do the metric logging of tapping metadata. */
+    fun logInteractionTapMetadata() {
+        if (DEBUG) Log.d(TAG, "logInteraction - TapMetadata")
+
+        SysUiStatsLog.write(
+            SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__TAP_METADATA,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__TARGET__UNKNOWN_TYPE,
+            getLoggingPackageName(),
+            /* isSuggestedDevice= */ false,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__SUGGESTION_PROVIDER__UNSPECIFIED,
         )
     }
 
