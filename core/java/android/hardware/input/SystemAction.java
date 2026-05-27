@@ -187,6 +187,41 @@ public final class SystemAction extends CustomizationAction {
     public static final int SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT = 20;
 
     /**
+     * System Action type: Assist.
+     * <p>
+     * Specifies the action to launch the assistant.
+     */
+    public static final int SYSTEM_ACTION_TYPE_ASSIST = 21;
+
+    /**
+     * System Action type: Contextual Insert.
+     * <p>
+     * Specifies the action to trigger contextual insertion on the focused text input field.
+     */
+    public static final int SYSTEM_ACTION_TYPE_CONTEXTUAL_INSERT = 22;
+
+    /**
+     * System Action type: Contextual Search.
+     * <p>
+     * Specifies the action to trigger contextual search.
+     */
+    public static final int SYSTEM_ACTION_TYPE_CONTEXTUAL_SEARCH = 23;
+
+    /**
+     * System Action type: Contextual Query.
+     * <p>
+     * Specifies the action to trigger contextual query.
+     */
+    public static final int SYSTEM_ACTION_TYPE_CONTEXTUAL_QUERY = 24;
+
+    /**
+     * System Action type: Voice Assist.
+     * <p>
+     * Specifies the action to trigger Voice Assistant.
+     */
+    public static final int SYSTEM_ACTION_TYPE_VOICE_ASSIST = 25;
+
+    /**
      * @hide
      */
     @IntDef(prefix = "SYSTEM_ACTION_TYPE_", value = {
@@ -209,7 +244,12 @@ public final class SystemAction extends CustomizationAction {
             SYSTEM_ACTION_TYPE_VOLUME_UP,
             SYSTEM_ACTION_TYPE_DO_NOTHING,
             SYSTEM_ACTION_TYPE_CLOSE_WINDOW,
-            SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT
+            SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT,
+            SYSTEM_ACTION_TYPE_ASSIST,
+            SYSTEM_ACTION_TYPE_CONTEXTUAL_INSERT,
+            SYSTEM_ACTION_TYPE_CONTEXTUAL_SEARCH,
+            SYSTEM_ACTION_TYPE_CONTEXTUAL_QUERY,
+            SYSTEM_ACTION_TYPE_VOICE_ASSIST
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SystemActionType {
@@ -229,7 +269,7 @@ public final class SystemAction extends CustomizationAction {
     public SystemAction(@SystemActionType int systemActionType) {
         // Manual validation because @SystemActionType is SOURCE-retained.
         checkArgument(systemActionType >= SYSTEM_ACTION_TYPE_BACK
-                && systemActionType <= SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT,
+                && systemActionType <= SYSTEM_ACTION_TYPE_VOICE_ASSIST,
                 "Invalid SystemActionType: %s",  systemActionType);
 
         mAidlSystemAction = new AidlSystemAction();
