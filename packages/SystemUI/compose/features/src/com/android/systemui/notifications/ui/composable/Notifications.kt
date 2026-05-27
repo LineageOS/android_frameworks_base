@@ -127,7 +127,7 @@ object Notifications {
         /**
          * The [ElementKey] identifying the rounded rect surface behind Notifications the shade.
          * This surface is fully defined in Compose, so this key can be used to define the Scrim's
-         * behaviour during STL transitions.
+         * behavior during STL transitions.
          */
         val NotificationScrim = ElementKey("NotificationScrim")
         /**
@@ -560,8 +560,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 )
                             }
                             // Added extra bottom padding for keeping footerView inside
-                            // parent Viewbounds during overscroll, refer to
-                            // b/437347340#comment3
+                            // parent ViewBounds during overscroll, refer to b/437347340#comment3
                             .padding(bottom = 4.dp)
                             .onGloballyPositioned { coordinates ->
                                 stackBoundsOnScreen.value = coordinates.boundsInWindow()

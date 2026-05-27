@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.offset
 import com.android.compose.animation.scene.ContentScope
-import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.thenIf
 import com.android.compose.nestedscroll.PriorityNestedScrollConnection
@@ -67,9 +66,8 @@ import kotlinx.coroutines.launch
  * @param shadeSession The session for this shade instance.
  * @param viewModel The view model for this placeholder.
  * @param contentScrollState The scroll state of the scrollable notification scrim content.
- * @param contentOverScrollEffect Overscroll effect of the scrollable notification scrim content.
  * @param jankMonitor To monitor jank.
- * @param statusBarHeader The composable for the status bar header (clock, icons, etc). This header
+ * @param statusBarHeader The composable for the status bar header (clock, icons, etc.). This header
  *   is always visible.
  * @param mediaAndQqsHeader The composable for the media and quick settings header. This header can
  *   be scrolled over.
@@ -83,8 +81,6 @@ fun ContentScope.SingleShadeNestedScrollLayout(
     shadeSession: SaveableSession,
     viewModel: NotificationsPlaceholderViewModel,
     contentScrollState: ScrollState,
-    scrollingContentOverscrollEffect: OffsetOverscrollEffect,
-    shortContentOverscrollEffect: OffsetOverscrollEffect,
     jankMonitor: InteractionJankMonitor,
     statusBarHeader: @Composable () -> Unit,
     mediaAndQqsHeader: @Composable () -> Unit,
@@ -95,7 +91,7 @@ fun ContentScope.SingleShadeNestedScrollLayout(
 ) {
     val coroutineScope = shadeSession.sessionCoroutineScope(key = "SingleShadeNestedScrollLayout")
     val composeViewRoot = LocalView.current
-    // The offset for the notifications scrim. Its upper bound is 0, and its lower bound is
+    // The offset for the NotificationsScrim. Its upper bound is 0, and its lower bound is
     // calculated in minScrimOffset. The scrim is the same height as the screen minus the
     // height of the Shade Header, and at rest (scrimOffset = 0) its top bound is at maxScrimStartY.
     // When fully expanded (scrimOffset = minScrimOffset), its top bound is at minScrimStartY,
