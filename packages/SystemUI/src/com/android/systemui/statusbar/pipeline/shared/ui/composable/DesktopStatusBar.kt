@@ -124,16 +124,6 @@ fun DesktopStatusBar(
             modifier
                 .fillMaxSize()
                 .sysuiResTag("status_bar")
-                .then(
-                    if (!Flags.enableDesktopCalendarOverlay()) {
-                        // TODO(b/500271894): Move this padding to clickable Row below (after
-                        // applying the clickable modifier), so it's included in the click target.
-                        // Ref: b/494287030.
-                        Modifier.padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
-                    } else {
-                        Modifier
-                    }
-                )
                 .layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints)
                     val isVisible = largeScreenViewModel.isVisible
@@ -296,11 +286,14 @@ private fun DateTime(
                 Arrangement.spacedBy(DesktopStatusBar.Dimensions.ElementSpacing, Alignment.Start),
             verticalAlignment = Alignment.CenterVertically,
             modifier =
-                modifier.clickable(
-                    indication = null,
-                    interactionSource = null,
-                    onClick = viewModel::onClockClicked,
-                ),
+                modifier
+                    .clickable(
+                        indication = null,
+                        interactionSource = null,
+                        onClick = viewModel::onClockClicked,
+                    )
+                    .fillMaxHeight()
+                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal),
         ) {
             val clockViewModel =
                 rememberViewModel("HomeStatusBar.Clock") {
