@@ -80,6 +80,7 @@ import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
 import java.io.File;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 
@@ -552,5 +553,9 @@ public abstract class BaseLockSettingsServiceTests {
     protected boolean hasSpProtectorPassword(int profileUserId) {
         return mSpManager.hasProfilePassword(
                 profileUserId, mService.getCurrentLskfBasedProtectorId(profileUserId));
+    }
+
+    protected Duration getHardwareRateLimiterTimeout(LskfIdentifier id) {
+        return mSpManager.getHardwareRateLimiterTimeout(id);
     }
 }

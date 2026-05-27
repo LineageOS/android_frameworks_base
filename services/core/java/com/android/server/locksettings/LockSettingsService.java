@@ -4021,7 +4021,8 @@ public class LockSettingsService extends ILockSettings.Stub {
         checkHavePermission();
         final long protectorId = getCurrentLskfBasedProtectorId(userId);
         final Duration lockoutEndTime;
-        if (protectorId == SyntheticPasswordManager.NULL_PROTECTOR_ID) {
+        if (!android.security.Flags.enableGetLockoutEndTimeForSpecialUserIds()
+                && protectorId == SyntheticPasswordManager.NULL_PROTECTOR_ID) {
             lockoutEndTime = Duration.ZERO;
         } else {
             final LskfIdentifier lskfId = new LskfIdentifier(userId, protectorId);

@@ -22,6 +22,7 @@ import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PIN;
 import static com.android.internal.widget.LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
 import static com.android.internal.widget.LockPatternUtils.USER_FRP;
 import static com.android.internal.widget.LockPatternUtils.USER_REPAIR_MODE;
+import static com.android.internal.widget.LockPatternUtils.isSpecialUserId;
 import static com.android.internal.widget.LockPatternUtils.pinOrPasswordQualityToCredentialType;
 import static com.android.server.locksettings.UnifiedProfilePasswordCrypto.encryptProfilePassword;
 import static com.android.server.locksettings.UnifiedProfilePasswordCrypto.removeKeystoreProfileKey;
@@ -2369,10 +2370,22 @@ class SyntheticPasswordManager {
         if (!android.security.Flags.enableWeaverGetTimeout()) {
             return Duration.ZERO;
         }
+        int slot;
         if (id.isSpecialCredential()) {
-            return Duration.ZERO;
+            if (!android.security.Flags.enableGetLockoutEndTimeForSpecialUserIds()
+                    // Prepare to fail-open to a zero response since this response is informative,
+                    // instead of throwing an IllegalArgumentException on the next line.
+                    || !isSpecialUserId(id.userId)) {
+                return Duration.ZERO;
+            }
+            PersistentData persistentData = getSpecialUserPersistentData(id.userId);
+            if (persistentData.type != PersistentData.TYPE_SP_WEAVER) {
+                return Duration.ZERO;
+            }
+            slot = persistentData.userId;
+        } else {
+            slot = loadWeaverSlot(id.protectorId, id.userId);
         }
-        int slot = loadWeaverSlot(id.protectorId, id.userId);
         if (slot == INVALID_WEAVER_SLOT) {
             return Duration.ZERO;
         }
