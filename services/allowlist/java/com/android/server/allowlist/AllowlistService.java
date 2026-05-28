@@ -429,6 +429,25 @@ public final class AllowlistService extends SystemService {
         }
     }
 
+    /**
+     * Dispatch an allowlist changed event to all listeners for the given allowlist ID.
+     *
+     * <p> Since this method only targets shell allowlists, intended for debugging only, it does not
+     * support filtering by exact requests and might over-dispatch notifications as a result.
+     *
+     * @param allowlistId The ID of the allowlist that changed.
+     */
+    @GuardedBy("mLock")
+    private void dispatchShellAllowlistChangedLocked(int allowlistId) {
+        for (int i = 0; i < mRequestListeners.size(); i++) {
+            AllowlistRequest request = mRequestListeners.keyAt(i);
+            if (request.getAllowlistId() != allowlistId) {
+                continue;
+            }
+            dispatchAllowlistChangedLocked(request);
+        }
+    }
+
     private void dispatchAllowlistServiceEvent(@UserIdInt int userId, boolean isTestAllowlist,
             @NonNull Consumer<IAllowlistProviderService> action) {
         Binder.withCleanCallingIdentity(() -> {
@@ -482,6 +501,7 @@ public final class AllowlistService extends SystemService {
 
             shellAllowlist.putParcelableArrayList(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
                     allowedPackages);
+            dispatchShellAllowlistChangedLocked(allowlistId);
         }
     }
 
@@ -506,6 +526,7 @@ public final class AllowlistService extends SystemService {
             shellAllowlist.putParcelable(
                     AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
                     new SignedPackageMultiMap(multiMap));
+            dispatchShellAllowlistChangedLocked(allowlistId);
         }
     }
 
@@ -539,12 +560,14 @@ public final class AllowlistService extends SystemService {
                     mShellAllowlists.remove(allowlistId);
                 }
             }
+            dispatchShellAllowlistChangedLocked(allowlistId);
         }
     }
 
     void clearShellAllowlist(int allowlistId) {
         synchronized (mLock) {
             mShellAllowlists.remove(allowlistId);
+            dispatchShellAllowlistChangedLocked(allowlistId);
         }
     }
 
