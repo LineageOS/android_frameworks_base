@@ -70,7 +70,6 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
-import android.inputmethodservice.InputMethodService;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
@@ -99,7 +98,6 @@ import android.view.ImeFocusController;
 import android.view.InputChannel;
 import android.view.InputEvent;
 import android.view.InputEventSender;
-import android.view.InsetsAnimationControlCallbacks;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewRootImpl;
@@ -4851,7 +4849,8 @@ public final class InputMethodManager {
     @TestApi
     @RequiresPermission(Manifest.permission.TEST_INPUT_METHOD)
     public void waitUntilNoPendingRequests(long timeoutMs) {
-        IInputMethodManagerGlobalInvoker.waitUntilNoPendingRequests(timeoutMs);
+        IInputMethodManagerGlobalInvoker.getImeTrackerService()
+                .waitUntilNoPendingRequests(timeoutMs);
     }
 
     /**
@@ -4862,7 +4861,7 @@ public final class InputMethodManager {
     @TestApi
     @RequiresPermission(Manifest.permission.TEST_INPUT_METHOD)
     public void finishTrackingPendingRequests() {
-        IInputMethodManagerGlobalInvoker.finishTrackingPendingRequests();
+        IInputMethodManagerGlobalInvoker.getImeTrackerService().finishTrackingPendingRequests();
     }
 
     /**
