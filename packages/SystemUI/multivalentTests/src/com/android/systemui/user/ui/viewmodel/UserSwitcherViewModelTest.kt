@@ -84,6 +84,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
     private lateinit var underTest: UserSwitcherViewModel
 
     private lateinit var userRepository: FakeUserRepository
+    private lateinit var userIconProvider: UserIconProvider
     private lateinit var keyguardRepository: FakeKeyguardRepository
 
     private lateinit var testDispatcher: TestDispatcher
@@ -102,8 +103,8 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
 
         testDispatcher = UnconfinedTestDispatcher()
         testScope = TestScope(testDispatcher)
-        userRepository =
-            FakeUserRepository(context, UserIconProvider(context, manager, testDispatcher))
+        userIconProvider = UserIconProvider(context, manager, testDispatcher)
+        userRepository = FakeUserRepository(context, userIconProvider)
         runBlocking {
             val userInfos =
                 listOf(
@@ -170,6 +171,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         uiEventLogger = uiEventLogger,
                         userRestrictionChecker = mock(),
                         processWrapper = ProcessWrapperFake(activityManager),
+                        userIconProvider = userIconProvider,
                     ),
                 guestUserInteractor = guestUserInteractor,
             )
@@ -484,7 +486,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         /* iconPath= */ "",
                         /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
                         UserManager.USER_TYPE_FULL_SYSTEM,
-                    ),
+                    )
                 )
 
             userRepository.setUserInfos(userInfos)
