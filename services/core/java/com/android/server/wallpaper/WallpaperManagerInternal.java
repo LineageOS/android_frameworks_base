@@ -74,6 +74,9 @@ public abstract class WallpaperManagerInternal {
 
     /**
      * Adds a listener for wallpaper color changes.
+     * <p>
+     * Upon registration, the listener will be invoked immediately with the current wallpaper colors
+     * if they are already available.
      *
      * @param listener The listener to add.
      * @param handler  The handler on which the listener will be invoked.
