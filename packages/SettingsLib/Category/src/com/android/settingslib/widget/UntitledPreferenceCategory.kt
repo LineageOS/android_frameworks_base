@@ -18,6 +18,7 @@ package com.android.settingslib.widget
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.View
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceViewHolder
 import com.android.settingslib.widget.category.R
@@ -44,5 +45,8 @@ constructor(
         super.onBindViewHolder(holder)
         holder.isDividerAllowedAbove = false
         holder.isDividerAllowedBelow = false
+        holder.itemView.isFocusable = false
+        holder.itemView.isClickable = false
+        holder.itemView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 }
