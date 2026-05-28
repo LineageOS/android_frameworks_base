@@ -4673,9 +4673,12 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                     /* sourceType = */ FROM_PARENT,
                     /* animate = */ false);
         }
+    }
+
+    @Override
+    protected void onOutlineRadiiUpdated(float topRoundness, float bottomRoundness) {
         if (mAnimatedNotificationBackground != null) {
-            mAnimatedNotificationBackground.setRadii(
-                    /* top= */ getTopCornerRadius(), /* bottom= */ getBottomCornerRadius());
+            mAnimatedNotificationBackground.setRadii(topRoundness, bottomRoundness);
         }
     }
 
