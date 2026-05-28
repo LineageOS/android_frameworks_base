@@ -16,10 +16,14 @@
 
 package com.android.wm.shell.windowdecor
 
+import android.app.ActivityManager.RunningTaskInfo
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.os.Bundle
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.filters.SmallTest
 import com.android.window.flags.Flags
 import com.android.wm.shell.R
@@ -89,5 +93,97 @@ class LayoutMenuTests : ShellTestCase() {
 
         val container = layoutMenuView.rootView.findViewById<View>(R.id.container)
         assertThat(container.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONSOLIDATED_WINDOW_OPTIONS)
+    fun testRequestAccessibilityFocus_immersiveVisible_focusesImmersiveButton() {
+        val layoutMenuView =
+            LayoutMenuView(
+                context = mContext,
+                windowDecorationActions = mockWindowDecorationActions,
+                desktopModeUiEventLogger = mockDesktopModeUiEventLogger,
+                sizeToggleDirection = LayoutMenuView.SizeToggleDirection.MAXIMIZE,
+                immersiveConfig =
+                    LayoutMenuView.ImmersiveConfig.Visible(
+                        LayoutMenuView.ImmersiveToggleDirection.ENTER
+                    ),
+                showSnapOptions = false,
+                showSizeToggleOption = false,
+                splitScreenController = mockSplitScreenController,
+                decorThemeUtilFactory = decorThemeUtilFactory,
+            )
+
+        val immersiveButton =
+            layoutMenuView.rootView.findViewById<View>(R.id.layout_menu_immersive_toggle_button)
+
+        var actionCalled = false
+        immersiveButton.accessibilityDelegate =
+            object : View.AccessibilityDelegate() {
+                override fun performAccessibilityAction(
+                    host: View,
+                    action: Int,
+                    args: Bundle?,
+                ): Boolean {
+                    if (action == AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS) {
+                        actionCalled = true
+                    }
+                    return super.performAccessibilityAction(host, action, args)
+                }
+            }
+
+        layoutMenuView.requestAccessibilityFocus()
+
+        assertThat(actionCalled).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONSOLIDATED_WINDOW_OPTIONS)
+    fun testRequestAccessibilityFocus_onlyWindowingPillVisible_focusesFirstEnabledButton() {
+        val layoutMenuView =
+            LayoutMenuView(
+                context = mContext,
+                windowDecorationActions = mockWindowDecorationActions,
+                desktopModeUiEventLogger = mockDesktopModeUiEventLogger,
+                sizeToggleDirection = LayoutMenuView.SizeToggleDirection.MAXIMIZE,
+                immersiveConfig = LayoutMenuView.ImmersiveConfig.Hidden,
+                showSnapOptions = false,
+                showSizeToggleOption = false,
+                splitScreenController = mockSplitScreenController,
+                decorThemeUtilFactory = decorThemeUtilFactory,
+            )
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                taskId = 1
+                displayId = 0
+                // Make it fullscreen so fullscreen button is disabled, and next one (split) is
+                // focused
+                configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+            }
+        layoutMenuView.bind(taskInfo)
+
+        val windowingPill =
+            layoutMenuView.rootView.findViewById<WindowingPillView>(R.id.windowing_pill)
+        val splitscreenButton = windowingPill.findViewById<View>(R.id.split_screen_button)
+
+        var actionCalled = false
+        splitscreenButton.accessibilityDelegate =
+            object : View.AccessibilityDelegate() {
+                override fun performAccessibilityAction(
+                    host: View,
+                    action: Int,
+                    args: Bundle?,
+                ): Boolean {
+                    if (action == AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS) {
+                        actionCalled = true
+                    }
+                    return super.performAccessibilityAction(host, action, args)
+                }
+            }
+
+        layoutMenuView.requestAccessibilityFocus()
+
+        assertThat(actionCalled).isTrue()
     }
 }

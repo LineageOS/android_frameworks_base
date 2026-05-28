@@ -338,6 +338,18 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         splitscreenBtn.rotation = if (isLeftRightSplit) 0f else 90f
     }
 
+    /** Request accessibility focus on the first enabled button. */
+    fun requestButtonAccessibilityFocus() {
+        val viewToFocus =
+            listOf(fullscreenBtn, splitscreenBtn, bubbleBtn, desktopBtn).firstOrNull {
+                it.visibility == View.VISIBLE && it.isEnabled
+            }
+        viewToFocus?.performAccessibilityAction(
+            AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS,
+            null,
+        )
+    }
+
     private data class MenuStyle(
         @ColorInt val backgroundColor: Int,
         @ColorInt val textColor: Int,
