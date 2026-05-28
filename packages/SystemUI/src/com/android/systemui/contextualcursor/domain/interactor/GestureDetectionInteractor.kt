@@ -18,21 +18,23 @@ package com.android.systemui.contextualcursor.domain.interactor
 
 import android.provider.Settings
 import android.util.Log
-import androidx.annotation.VisibleForTesting
+import android.view.InputDevice
 import android.view.MotionEvent
+import androidx.annotation.VisibleForTesting
 import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
+import com.android.systemui.contextualcursor.data.model.GestureDetectionParameters
 import com.android.systemui.contextualcursor.data.repository.GestureDetectionRepository
 import com.android.systemui.cursorposition.data.model.CursorPosition
 import com.android.systemui.cursorposition.domain.interactor.MultiDisplayCursorPositionInteractor
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.display.domain.interactor.DisplayWindowPropertiesInteractor
+import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import com.android.systemui.util.time.SystemClock
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
@@ -72,11 +74,7 @@ constructor(
     private val sensitivity =
         secureSettingsRepository
             .intSetting(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 2)
-            .stateIn(
-                scope = backgroundScope,
-                started = SharingStarted.Eagerly,
-                initialValue = 2,
-            )
+            .stateIn(scope = backgroundScope, started = SharingStarted.Eagerly, initialValue = 2)
 
     fun addShakeGestureListener(listener: OnShakeGestureListener) {
         val wasEmpty = listeners.isEmpty()
@@ -114,6 +112,9 @@ constructor(
                     .scan(DetectionState()) { state, newTimedPosRaw ->
                         val currentTime = newTimedPosRaw.timestamp
                         val action = newTimedPosRaw.pos.action
+                        val source = newTimedPosRaw.pos.source
+                        val displayId = newTimedPosRaw.pos.displayId
+
                         val clampedWindowSizeMs =
                             min(currentLevelV2Parameters().windowSizeMs, MAX_WINDOW_SIZE_MS)
 
@@ -130,31 +131,48 @@ constructor(
                         }
 
                         // Calculate kinematics relative to the previous position.
-                        val lastTimedPos = state.recentPositions.lastOrNull()
+                        val lastTimedPos = state.window.lastOrNull()
                         val newTimedPos =
                             processNewPosition(newTimedPosRaw.pos, currentTime, lastTimedPos)
 
-                        val newRecentPositions =
+                        // Update the sliding window and detection state.
+                        val newWindow =
                             if (
                                 CLICK_OR_DRAG_ACTIONS.contains(action) ||
-                                    currentTime < newIgnoreUntil
+                                    (currentTime < newIgnoreUntil)
                             ) {
+                                // Clear the window. Return an empty window if:
+                                // - The new cursor sample is from a click / drag action.
+                                // - We are inside a time period where we should ignore samples.
                                 emptyList()
+                            } else if (
+                                (source != state.lastPointingDevice) ||
+                                    (displayId != state.lastDisplayId)
+                            ) {
+                                // Clear the window. Return a window with only the new sample if:
+                                // - The new cursor sample is from a different pointing device.
+                                // - The new cursor sample is from a different display.
+                                listOf(newTimedPos)
                             } else {
-                                (state.recentPositions.filter {
+                                // Otherwise, update the window: add the new sample and drop old
+                                // ones.
+                                (state.window.filter {
                                     currentTime - it.timestamp <= clampedWindowSizeMs
                                 } + newTimedPos)
                             }
 
+                        // Yield the updated detection state.
                         DetectionState(
                             lastPositionTime = currentTime,
                             ignoreUntil = newIgnoreUntil,
-                            recentPositions = newRecentPositions,
+                            window = newWindow,
+                            lastPointingDevice = source,
+                            lastDisplayId = displayId,
                         )
                     }
                     // Detect whether a shaking event occurred in the window.
                     .map { state ->
-                        val positions = state.recentPositions
+                        val positions = state.window
                         if (isCursorShaking(positions, DetectionVersion.V2)) {
                             positions.last().pos
                         } else {
@@ -299,8 +317,9 @@ constructor(
                 val conditionAngle = cos <= parameters.maxTurnCosine
 
                 // Use the min of the 2 vector magnitudes as the speed of the turn.
+                // This speed threshold is not the same as the peak speed threshold over the window.
                 val speed = min(v0Mag, v1Mag)
-                val conditionTurnSpeed = speed >= parameters.minPeakSpeedDipms
+                val conditionTurnSpeed = speed >= MIN_TURN_SPEED_DIP_MS
                 isSharpTurn = conditionAngle && conditionTurnSpeed
             }
         }
@@ -451,7 +470,15 @@ constructor(
 
         // Compute and score the Length feature as pass / fail.
         val diffPath =
-            computeFeaturePathLength(positions, parameters.minPathLengthDip, null, ratioPxToDp)
+            computeFeaturePathLength(
+                positions,
+                getAdjustedLengthParameterForDevice(
+                    positions.last().pos.source,
+                    parameters.minPathLengthDip,
+                ),
+                null,
+                ratioPxToDp,
+            )
         val conditionPath = diffPath >= 0
         if (!conditionPath) return false
 
@@ -467,7 +494,7 @@ constructor(
         if (getLoggingForFeedbackParameter()) {
             val logString =
                 positions.joinToString(separator = " ") {
-                    "(${it.pos.x},${it.pos.y},${it.timestamp})"
+                    "(${it.pos.x},${it.pos.y},${it.timestamp},source=${it.pos.source},display=${it.pos.displayId})"
                 }
             Log.i(TAG, "Window Positions on Trigger: $logString")
         }
@@ -475,7 +502,7 @@ constructor(
     }
 
     @VisibleForTesting
-    fun currentLevelV2Parameters() =
+    fun currentLevelV2Parameters(): GestureDetectionParameters.V2LevelParameters =
         when (sensitivity.value) {
             0 -> repository.parameters.v2.level0
             1 -> repository.parameters.v2.level1
@@ -484,7 +511,19 @@ constructor(
             else -> repository.parameters.v2.level2
         }
 
-    fun getLoggingForFeedbackParameter() = repository.parameters.loggingForFeedback
+    fun getLoggingForFeedbackParameter(): Boolean = repository.parameters.loggingForFeedback
+
+    /** Adjust a length threshold parameter in DIP for the given pointing device. */
+    fun getAdjustedLengthParameterForDevice(cursorPositionSource: Int, length: Int): Int {
+        // If the pointing device is a mouse, then increase the threshold by a fixed gain.
+        // Currently, the only parameter we change to adapt to different pointing devices is the
+        // path length threshold. This is intentional as the effect of the pointing device on the
+        // other parameters is not yet clear.
+        val gain =
+            if (cursorPositionSource == InputDevice.SOURCE_MOUSE) INPUT_GAIN_PATH_LENGTH_MOUSE
+            else 0
+        return length + gain
+    }
 
     data class TimedPosition(
         // Cursor position with timestamp for when we queried the position from the repository.
@@ -507,7 +546,15 @@ constructor(
     private data class DetectionState(
         val lastPositionTime: Long = 0L,
         val ignoreUntil: Long = 0L,
-        val recentPositions: List<TimedPosition> = emptyList(),
+
+        // The current sliding window of cursor samples.
+        val window: List<TimedPosition> = emptyList(),
+
+        // The pointing device that produced the current positions in the window.
+        val lastPointingDevice: Int = InputDevice.SOURCE_UNKNOWN,
+
+        // The display ID that the current positions in the window are in.
+        val lastDisplayId: Int = 0,
     )
 
     private data class CooldownState(
@@ -543,6 +590,9 @@ constructor(
 
         // A multiplicative factor to control how severely to penalize large cursor paths.
         private const val BOUNDING_BOX_PENALTY = 4.0f
+
+        // The gain added to the minium path length threshold in DIP if using a mouse.
+        private const val INPUT_GAIN_PATH_LENGTH_MOUSE = 20
 
         private const val TAG = "CtxCursorGesture"
 

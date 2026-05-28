@@ -19,8 +19,9 @@ package com.android.systemui.contextualcursor.domain.interactor
 import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.provider.DeviceConfig
-import android.view.Display
 import android.provider.Settings
+import android.view.Display
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -42,11 +43,11 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.shared.settings.data.repository.fakeSecureSettingsRepository
+import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.util.fakeDeviceConfigProxy
 import com.android.systemui.util.time.fakeSystemClock
-import com.android.systemui.shared.settings.data.repository.fakeSecureSettingsRepository
-import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
 import com.google.android.systemui.contextualcursor.data.repository.gestureDetectionRepository
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
@@ -426,6 +427,49 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    fun isShakeGestureDetected_mouseGain_affectsDetection() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+
+            // Calculate the actual path length of pointsSimple in DIP for the current display.
+            val ratio = underTest.getPxDipRatioForDisplay(Display.DEFAULT_DISPLAY)
+            val pathLengthDip = (6 * kotlin.math.hypot(30f, 30f) / ratio).toInt()
+
+            // Set threshold such that it passes for touchpad but fails for mouse (threshold + 20).
+            val threshold = pathLengthDip - 10
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PATH_LENGTH_DIP,
+                threshold.toString(),
+                /* makeDefault= */ false,
+            )
+            fakeExecutor.runAllReady()
+            assertThat(repository.parameters.v2.level2.minPathLengthDip).isEqualTo(threshold)
+
+            // 1. Test with SOURCE_TOUCHPAD
+            // Threshold = threshold. Path length >= threshold. Should trigger.
+            // Note: The first point of a new source is dropped as it clears the window.
+            // We prepend an extra point to ensure the full shake pattern is included.
+            simulateCursorMovement(
+                listOf(Pair(0f, 0f)) + pointsSimple,
+                source = InputDevice.SOURCE_TOUCHPAD,
+            )
+            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
+
+            // Reset listener and wait for cooldown
+            clearInvocations(mockListener)
+            systemClock.advanceTime(GestureDetectionInteractor.COOLDOWN_MS + 1)
+
+            // 2. Test with SOURCE_MOUSE
+            // Threshold = threshold + 20. Path length < threshold + 20. Should NOT trigger.
+            simulateCursorMovement(
+                listOf(Pair(0f, 0f)) + pointsSimple,
+                source = InputDevice.SOURCE_MOUSE,
+            )
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
+        }
+
+    @Test
     fun deviceConfig_minPeakSpeedDipms_affectsDetection() =
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
@@ -453,44 +497,28 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
                 .isEqualTo(repository.parameters.v2.level2)
 
             // Set speed to 1
-            kosmos.fakeSecureSettingsRepository.setInt(
-                Settings.Secure.CONTEXTUAL_CURSOR_SPEED,
-                1,
-            )
+            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 1)
             assertThat(underTest.currentLevelV2Parameters())
                 .isEqualTo(repository.parameters.v2.level1)
 
             // Set speed to 3
-            kosmos.fakeSecureSettingsRepository.setInt(
-                Settings.Secure.CONTEXTUAL_CURSOR_SPEED,
-                3,
-            )
+            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 3)
             assertThat(underTest.currentLevelV2Parameters())
                 .isEqualTo(repository.parameters.v2.level3)
 
             // Set speed to 0
-            kosmos.fakeSecureSettingsRepository.setInt(
-                Settings.Secure.CONTEXTUAL_CURSOR_SPEED,
-                0,
-            )
+            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 0)
             assertThat(underTest.currentLevelV2Parameters())
                 .isEqualTo(repository.parameters.v2.level0)
 
             // Set speed to an invalid value, should default to level 2
-            kosmos.fakeSecureSettingsRepository.setInt(
-                Settings.Secure.CONTEXTUAL_CURSOR_SPEED,
-                -1,
-            )
+            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, -1)
             assertThat(underTest.currentLevelV2Parameters())
                 .isEqualTo(repository.parameters.v2.level2)
-            kosmos.fakeSecureSettingsRepository.setInt(
-                Settings.Secure.CONTEXTUAL_CURSOR_SPEED,
-                4,
-            )
+            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 4)
             assertThat(underTest.currentLevelV2Parameters())
                 .isEqualTo(repository.parameters.v2.level2)
         }
-
 
     private fun createDisplayWindowProperties(displayId: Int = Display.DEFAULT_DISPLAY) =
         DisplayWindowProperties(
@@ -506,8 +534,11 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         y: Float,
         displayId: Int = Display.DEFAULT_DISPLAY,
         action: Int = MotionEvent.ACTION_HOVER_MOVE,
+        source: Int = InputDevice.SOURCE_UNKNOWN,
     ) {
-        cursorPositionRepository.addCursorPosition(CursorPosition(x, y, displayId, action = action))
+        cursorPositionRepository.addCursorPosition(
+            CursorPosition(x, y, displayId, source = source, action = action)
+        )
     }
 
     fun simulateCursorMovement(
@@ -515,9 +546,10 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
         timeStepMs: Long = 10,
         displayId: Int = Display.DEFAULT_DISPLAY,
         action: Int = MotionEvent.ACTION_HOVER_MOVE,
+        source: Int = InputDevice.SOURCE_UNKNOWN,
     ) {
         points.forEach { point ->
-            newCursorPosition(point.first, point.second, displayId, action)
+            newCursorPosition(point.first, point.second, displayId, action, source)
             systemClock.advanceTime(timeStepMs)
         }
     }
