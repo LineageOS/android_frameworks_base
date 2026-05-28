@@ -16,5 +16,4 @@
 
 package {{
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
-    default_visibility: [":__subpackages__"],
 }}

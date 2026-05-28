@@ -32,6 +32,11 @@ java_defaults {
         "jsr330", // javax.inject.*
         "dagger2", // Dagger-specific annotations
     ],
+    visibility: [
+        // TODO(b/517205598): Replace this with a gallery-specific grant once gallery migrates
+        // into AOSP
+        "//vendor:__subpackages__",
+    ],
     defaults_visibility: ["//frameworks/base/packages/SystemUI/pods:__subpackages__"],
 }
 
