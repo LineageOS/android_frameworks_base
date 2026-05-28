@@ -690,8 +690,9 @@ public final class PowerManagerService extends SystemService
     @GuardedBy("mLock")
     private ScreenTimeoutOverridePolicy mScreenTimeoutOverridePolicy;
 
-    private final class DreamManagerStateListener implements
-            DreamManagerInternal.DreamManagerStateListener {
+    private final class DreamManagerListener implements
+            DreamManagerInternal.DreamManagerStateListener,
+            DreamManagerInternal.DreamManagerPolicyListener {
 
         @Override
         public void onDreamingStarted() {
@@ -1454,7 +1455,9 @@ public final class PowerManagerService extends SystemService
 
             if (mDreamManager != null) {
                 // This DreamManager method does not acquire a lock, so it should be safe to call.
-                mDreamManager.registerDreamManagerStateListener(new DreamManagerStateListener());
+                DreamManagerListener listener = new DreamManagerListener();
+                mDreamManager.registerDreamManagerStateListener(listener);
+                mDreamManager.registerDreamManagerPolicyListener(listener);
             }
 
             mWirelessChargerDetector = mInjector.createWirelessChargerDetector(sensorManager,

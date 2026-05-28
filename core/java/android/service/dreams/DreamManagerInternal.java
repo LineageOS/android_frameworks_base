@@ -203,27 +203,41 @@ public abstract class DreamManagerInternal {
     public abstract void unregisterDreamManagerStateListener(DreamManagerStateListener listener);
 
     /**
-     * Called when there are changes to dream state.
+     * Register a {@link DreamManagerPolicyListener}, which will be called when there are changes to
+     * dream policy.
+     *
+     * @param listener The listener to register.
      */
+    public abstract void registerDreamManagerPolicyListener(DreamManagerPolicyListener listener);
+
+    /**
+     * Unregister a {@link DreamManagerPolicyListener}, which will be called when there are changes
+     * to dream policy.
+     *
+     * @param listener The listener to unregister.
+     */
+    public abstract void unregisterDreamManagerPolicyListener(DreamManagerPolicyListener listener);
+
+    /** Called when there are changes to dream state. */
     public interface DreamManagerStateListener {
+
+        /** Called when dreaming has started. */
+        default void onDreamingStarted() {
+        }
+
+        /** Called when dreaming has stopped. */
+        default void onDreamingStopped(@DreamStopReason int reason) {
+        }
+    }
+
+    /** Called when there are changes to dream policy. */
+    public interface DreamManagerPolicyListener {
         /**
          * Called when keep dreaming when plug has changed.
          *
          * @param keepDreaming True if the current dream should continue when undocking.
          */
         default void onKeepDreamingWhenUnpluggingChanged(boolean keepDreaming) {
-        }
-
-        /**
-         * Called when dreaming has started.
-         */
-        default void onDreamingStarted() {
-        }
-
-        /**
-         * Called when dreaming has stopped.
-         */
-        default void onDreamingStopped(@DreamStopReason int reason) {
         }
     }
 }

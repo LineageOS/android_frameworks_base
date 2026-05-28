@@ -23,6 +23,7 @@ import static android.service.dreams.Flags.FLAG_DREAMS_SWITCHER;
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
 import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_TEST_REQUESTED;
 import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_PLAYLIST_CHANGED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_DREAM_FINISHED;
 import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
@@ -74,6 +75,9 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.service.dreams.DreamItem;
+import android.service.dreams.DreamManagerInternal;
+import android.service.dreams.DreamManagerInternal.DreamManagerPolicyListener;
+import android.service.dreams.DreamManagerInternal.DreamManagerStateListener;
 import android.service.dreams.DreamPlaylist;
 import android.service.dreams.IDreamManagerListener;
 import android.testing.TestableContext;
@@ -84,6 +88,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.util.test.LocalServiceKeeperRule;
+import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.pm.UserManagerInternal;
@@ -155,6 +160,8 @@ public class DreamManagerServiceTest {
     private TestableResources mResources;
     private UserHandle mCurrentUser = UserHandle.of(0);
 
+    private DreamController.Listener mDreamControllerListener;
+
     @Before
     public void setUp() throws Exception {
         mTestLooper = new TestLooper();
@@ -211,21 +218,13 @@ public class DreamManagerServiceTest {
 
     @After
     public void tearDown() {
+        LocalServices.removeServiceForTest(DreamManagerInternal.class);
         mResources.removeOverride(
                 com.android.internal.R.bool.config_supportDreamWirelessChargingRestriction);
     }
 
     private DreamManagerService createService() {
-        return new DreamManagerService(
-                new TestInjector(
-                        mContextSpy,
-                        new Handler(mTestLooper.getLooper()),
-                        mDreamControllerMock,
-                        mDozeConfigMock,
-                        mDreamComponentsResolver,
-                        mCurrentUser.getIdentifier(),
-                        mDreamUiEventLogger,
-                        mUiEventLoggerMock));
+        return new DreamManagerService(new TestInjector());
     }
 
     /**
@@ -793,6 +792,61 @@ public class DreamManagerServiceTest {
     }
 
     @Test
+    public void testRegisterStateListener_notifiesOnDreamStartAndStop() {
+        enableDreaming();
+        setupDreamPreconditions();
+
+        final ComponentName resolvedDream =
+                ComponentName.unflattenFromString("default.package/.DefaultDream");
+        when(mDreamComponentsResolver.resolve(anyBoolean(), anyBoolean(), any()))
+                .thenReturn(resolvedDream);
+
+        final DreamManagerService service = createService();
+        service.publishLocalService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        sendBatteryChangeEvent();
+
+        DreamManagerStateListener listener = mock(DreamManagerStateListener.class);
+        DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
+        localService.registerDreamManagerStateListener(listener);
+
+        // Controller notifies service dream started.
+        final Binder token = startDream(service);
+        mDreamControllerListener.onDreamStarted(token);
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamingStarted();
+
+        // Controller notifies service dream stopped.
+        mDreamControllerListener.onDreamStopped(token, DREAM_STOP_REASON_DREAM_FINISHED);
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamingStopped(eq(DREAM_STOP_REASON_DREAM_FINISHED));
+    }
+
+    @Test
+    public void testRegisterPolicyListener_keepDreamingWhenUnplugging_notifiesOnChange() {
+        mResources.addOverride(
+                com.android.internal.R.bool.config_keepDreamingWhenUnplugging, true);
+        final DreamManagerService service = createService();
+        service.publishLocalService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+
+        DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
+        DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
+
+        // First state notified when registered.
+        localService.registerDreamManagerPolicyListener(listener);
+        mTestLooper.dispatchAll();
+        verify(listener).onKeepDreamingWhenUnpluggingChanged(eq(true));
+
+        // Set system dream component
+        final ComponentName systemDream = new ComponentName("system", "dream");
+        final IBinder token = mock(IBinder.class);
+        service.setSystemDreamComponentInternal(systemDream, token);
+        mTestLooper.dispatchAll();
+        verify(listener).onKeepDreamingWhenUnpluggingChanged(eq(false));
+    }
+
+    @Test
     @EnableFlags(FLAG_DREAMS_SWITCHER)
     public void testNotifyPlaylistChanged_deduplication() throws Exception {
         // Initialize service
@@ -1199,38 +1253,12 @@ public class DreamManagerServiceTest {
                 mCurrentUser.getIdentifier());
     }
 
-    private static final class TestInjector implements DreamManagerService.Injector {
-        private final Context mContext;
-        private final Handler mHandler;
-        private final DreamController mDreamController;
-        private final AmbientDisplayConfiguration mDozeConfig;
-        private final DreamComponentsResolver mDreamComponentsResolver;
-        private final int mCurrentUser;
-        private final DreamUiEventLogger mDreamUiEventLogger;
-        private final UiEventLogger mUiEventLogger;
-
-        TestInjector(
-                Context context,
-                Handler handler,
-                DreamController dreamController,
-                AmbientDisplayConfiguration dozeConfig,
-                DreamComponentsResolver dreamComponentsResolver,
-                @UserIdInt int currentUser,
-                DreamUiEventLogger dreamUiEventLogger,
-                UiEventLogger uiEventLogger) {
-            mContext = context;
-            mHandler = handler;
-            mDreamController = dreamController;
-            mDozeConfig = dozeConfig;
-            mDreamComponentsResolver = dreamComponentsResolver;
-            mCurrentUser = currentUser;
-            mDreamUiEventLogger = dreamUiEventLogger;
-            mUiEventLogger = uiEventLogger;
-        }
+    private final class TestInjector implements DreamManagerService.Injector {
+        private final Handler mHandler = new Handler(mTestLooper.getLooper());
 
         @Override
         public Context getContext() {
-            return mContext;
+            return mContextSpy;
         }
 
         @Override
@@ -1240,12 +1268,13 @@ public class DreamManagerServiceTest {
 
         @Override
         public AmbientDisplayConfiguration getDozeConfig() {
-            return mDozeConfig;
+            return mDozeConfigMock;
         }
 
         @Override
         public DreamController getDreamController(DreamController.Listener controllerListener) {
-            return mDreamController;
+            mDreamControllerListener = controllerListener;
+            return mDreamControllerMock;
         }
 
         @Override
@@ -1261,7 +1290,7 @@ public class DreamManagerServiceTest {
 
         @Override
         public int getCurrentUser() {
-            return mCurrentUser;
+            return mCurrentUser.getIdentifier();
         }
 
         @Override
@@ -1271,7 +1300,7 @@ public class DreamManagerServiceTest {
 
         @Override
         public UiEventLogger getUiEventLogger() {
-            return mUiEventLogger;
+            return mUiEventLoggerMock;
         }
     }
 

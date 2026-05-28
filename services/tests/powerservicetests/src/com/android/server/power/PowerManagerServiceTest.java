@@ -36,6 +36,9 @@ import static android.os.PowerManagerInternal.WAKEFULNESS_ASLEEP;
 import static android.os.PowerManagerInternal.WAKEFULNESS_AWAKE;
 import static android.os.PowerManagerInternal.WAKEFULNESS_DOZING;
 import static android.os.PowerManagerInternal.WAKEFULNESS_DREAMING;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_DREAM_FINISHED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_UNKNOWN;
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doThrow;
@@ -126,6 +129,8 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
 import android.provider.Settings;
 import android.service.dreams.DreamManagerInternal;
+import android.service.dreams.DreamManagerInternal.DreamManagerPolicyListener;
+import android.service.dreams.DreamManagerInternal.DreamManagerStateListener;
 import android.sysprop.PowerProperties;
 import android.test.mock.MockContentResolver;
 import android.util.IntArray;
@@ -245,7 +250,8 @@ public class PowerManagerServiceTest {
     private ContextWrapper mContextSpy;
     private BatteryReceiver mBatteryReceiver;
     private UserSwitchedReceiver mUserSwitchedReceiver;
-    private DreamManagerInternal.DreamManagerStateListener mDreamListener;
+    private DreamManagerStateListener mDreamStateListener;
+    private DreamManagerPolicyListener mDreamPolicyListener;
     private Resources mResourcesSpy;
     private OffsettableClock mClock;
     private long mLastElapsedRealtime;
@@ -526,7 +532,7 @@ public class PowerManagerServiceTest {
         mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
 
         // Grab the BatteryReceiver
-        ArgumentCaptor<BatteryReceiver> batCaptor = ArgumentCaptor.forClass(BatteryReceiver.class);
+        var batCaptor = ArgumentCaptor.forClass(BatteryReceiver.class);
         IntentFilter batFilter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         batFilter.setPriority(IntentFilter.SYSTEM_HIGH_PRIORITY);
         verify(mContextSpy).registerReceiver(batCaptor.capture(),
@@ -534,19 +540,19 @@ public class PowerManagerServiceTest {
         mBatteryReceiver = batCaptor.getValue();
 
         // Grab the UserSwitchedReceiver
-        ArgumentCaptor<UserSwitchedReceiver> userSwitchedCaptor =
-                ArgumentCaptor.forClass(UserSwitchedReceiver.class);
+        var userSwitchedCaptor = ArgumentCaptor.forClass(UserSwitchedReceiver.class);
         IntentFilter usFilter = new IntentFilter(Intent.ACTION_USER_SWITCHED);
         verify(mContextSpy).registerReceiver(userSwitchedCaptor.capture(),
                 argThat(new IntentFilterMatcher(usFilter)), isNull(), isA(Handler.class));
         mUserSwitchedReceiver = userSwitchedCaptor.getValue();
 
-        // Grab the DreamManagerStateListener
-        ArgumentCaptor<DreamManagerInternal.DreamManagerStateListener> dreamListenerCaptor =
-                ArgumentCaptor.forClass(DreamManagerInternal.DreamManagerStateListener.class);
-        verify(mDreamManagerInternalMock).registerDreamManagerStateListener(
-                dreamListenerCaptor.capture());
-        mDreamListener = dreamListenerCaptor.getValue();
+        // Grab the DreamManagerStateListener and DreamManagerPolicyListener
+        var dmslCaptor = ArgumentCaptor.forClass(DreamManagerStateListener.class);
+        var dmplCaptor = ArgumentCaptor.forClass(DreamManagerPolicyListener.class);
+        verify(mDreamManagerInternalMock).registerDreamManagerStateListener(dmslCaptor.capture());
+        verify(mDreamManagerInternalMock).registerDreamManagerPolicyListener(dmplCaptor.capture());
+        mDreamStateListener = dmslCaptor.getValue();
+        mDreamPolicyListener = dmplCaptor.getValue();
 
         mService.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
     }
@@ -1764,7 +1770,7 @@ public class PowerManagerServiceTest {
 
         createService();
         startSystem();
-        mDreamListener.onKeepDreamingWhenUnpluggingChanged(false);
+        mDreamPolicyListener.onKeepDreamingWhenUnpluggingChanged(false);
 
         when(mBatteryManagerInternalMock.getPlugType())
                 .thenReturn(BatteryManager.BATTERY_PLUGGED_DOCK);
@@ -1789,7 +1795,7 @@ public class PowerManagerServiceTest {
 
         createService();
         startSystem();
-        mDreamListener.onKeepDreamingWhenUnpluggingChanged(true);
+        mDreamPolicyListener.onKeepDreamingWhenUnpluggingChanged(true);
 
         when(mBatteryManagerInternalMock.getPlugType())
                 .thenReturn(BatteryManager.BATTERY_PLUGGED_DOCK);
@@ -1814,7 +1820,7 @@ public class PowerManagerServiceTest {
 
         createService();
         startSystem();
-        mDreamListener.onKeepDreamingWhenUnpluggingChanged(true);
+        mDreamPolicyListener.onKeepDreamingWhenUnpluggingChanged(true);
 
         when(mBatteryManagerInternalMock.getPlugType())
                 .thenReturn(BatteryManager.BATTERY_PLUGGED_DOCK);
@@ -1822,7 +1828,7 @@ public class PowerManagerServiceTest {
 
         forceAwake();  // Needs to be awake first before it can dream.
         forceDream();
-        mDreamListener.onKeepDreamingWhenUnpluggingChanged(false);
+        mDreamPolicyListener.onKeepDreamingWhenUnpluggingChanged(false);
         when(mBatteryManagerInternalMock.getPlugType()).thenReturn(0);
         setPluggedIn(false);
 
@@ -1844,7 +1850,7 @@ public class PowerManagerServiceTest {
 
         forceAwake();  // Needs to be awake first before it can dream.
         forceDream();
-        mDreamListener.onKeepDreamingWhenUnpluggingChanged(false);
+        mDreamPolicyListener.onKeepDreamingWhenUnpluggingChanged(false);
         when(mBatteryManagerInternalMock.getPlugType()).thenReturn(0);
         setPluggedIn(false);
 
@@ -2422,14 +2428,14 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
 
         // Notify dream started.
-        mDreamListener.onDreamingStarted();
+        mDreamStateListener.onDreamingStarted();
         advanceTime(10);
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
 
         // Notify dream stopped after the attentive timeout.
         when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
-        mDreamListener.onDreamingStopped(DreamManagerInternal.DREAM_STOP_REASON_DREAM_FINISHED);
+        mDreamStateListener.onDreamingStopped(DREAM_STOP_REASON_DREAM_FINISHED);
         advanceTime(10000);
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
@@ -2470,8 +2476,7 @@ public class PowerManagerServiceTest {
 
         // Notify dream failed before the attentive timeout.
         when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
-        mDreamListener.onDreamingStopped(
-                DreamManagerInternal.DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED);
+        mDreamStateListener.onDreamingStopped(DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED);
         advanceTime(100); // Allow handleSandman() to be called asynchronously
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
@@ -2492,7 +2497,7 @@ public class PowerManagerServiceTest {
 
         // Notify dream failed before the attentive timeout.
         when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
-        mDreamListener.onDreamingStopped(DreamManagerInternal.DREAM_STOP_REASON_UNKNOWN);
+        mDreamStateListener.onDreamingStopped(DREAM_STOP_REASON_UNKNOWN);
         advanceTime(100); // Allow handleSandman() to be called asynchronously
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
