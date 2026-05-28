@@ -32,6 +32,7 @@ import android.Manifest;
 import android.app.privatecompute.PccSandboxManager;
 import android.app.role.RoleManager;
 import android.companion.AssociationRequest;
+import android.content.ComponentName;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
@@ -636,6 +637,39 @@ public class AccessControllerTest {
         }
     }
 
+    @EnableFlags(Flags.FLAG_NEW_UNDERSTANDER_REGISTRATION)
+    @Test
+    public void testOemUnderstanderBypass() {
+        final String oemPackage = "com.google.oem";
+        final String oemClass = ".OemUnderstanderService";
+        final ComponentName oemComponent = new ComponentName(oemPackage, oemClass);
+        final String otherPackage = "com.google.other";
+
+        final AccessController controller =
+                new AccessControllerBuilder()
+                        .setOemUnderstanderComponent(oemComponent.flattenToString())
+                        .build();
+
+        assertThat(
+                        controller.isPackageAllowed(
+                                oemPackage,
+                                AccessController.ACCESS_RECEIVE_HINTS_ALLOWLIST
+                                        | AccessController.ACCESS_RECEIVE_HINTS_PERMISSION
+                                        | AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
+                                        | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION))
+                .isTrue();
+
+        // Non-OEM controller package fails checks.
+        assertThat(
+                        controller.isPackageAllowed(
+                                otherPackage,
+                                AccessController.ACCESS_RECEIVE_HINTS_ALLOWLIST
+                                        | AccessController.ACCESS_RECEIVE_HINTS_PERMISSION
+                                        | AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
+                                        | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION))
+                .isFalse();
+    }
+
     private void checkPermission(@AccessController.Access int access, String permission) {
         {
             final AccessController controller = new AccessControllerBuilder()
@@ -704,6 +738,12 @@ public class AccessControllerTest {
 
         public AccessControllerBuilder revokePermission(String permission) {
             mRevokedPermissions.add(permission);
+            return this;
+        }
+
+        public AccessControllerBuilder setOemUnderstanderComponent(String componentName) {
+            when(mResources.getString(R.string.config_oemPersonalContextUnderstanderComponentName))
+                    .thenReturn(componentName);
             return this;
         }
 

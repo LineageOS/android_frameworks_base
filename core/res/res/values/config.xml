@@ -8147,6 +8147,9 @@
     <string-array translatable="false" name="config_allowlistPersonalContextInsightFiltering">
     </string-array>
 
+    <!-- Component name of the OEM understander component -->
+    <string translatable="false" name="config_oemPersonalContextUnderstanderComponentName"></string>
+
     <!-- Timeout for waiting on text classification suggestions from PersonalContextService (milliseconds).
          This default is derived from config_smartSelectionInitializedTimeoutMillis. -->
     <integer name="config_textClassifierPersonalContextTimeoutMillis">180</integer>
