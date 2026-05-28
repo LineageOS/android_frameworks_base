@@ -1731,25 +1731,23 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
             out.startDocument(null, true);
             out.startTag(null, TAG_URI_GRANTS);
             for (UriPermission.Snapshot perm : persist) {
-                if (android.permission.flags.Flags.uriGrantAttributeSizeCheckEnabled()) {
-                    // Do pre-validation then serialize
-                    if (perm.uri == null || perm.sourcePkg == null || perm.targetPkg == null) {
-                        Slog.w(TAG, "Skipping grant with missing data");
-                        continue;
-                    }
-                    if (!stringSizeWithinBounds(perm.uri.toString(), MAX_XML_STRING_ATTR_SIZE)) {
-                        Slog.w(TAG, "Skipping grant: URI too long");
-                        continue;
-                    }
-                    if (!stringSizeWithinBounds(
-                            perm.sourcePkg,
-                            MAX_PACKAGE_NAME_SIZE)
-                            || !stringSizeWithinBounds(
-                            perm.targetPkg,
-                            MAX_PACKAGE_NAME_SIZE)) {
-                        Slog.w(TAG, "Skipping grant: Package name too long");
-                        continue;
-                    }
+                // Do pre-validation then serialize
+                if (perm.uri == null || perm.sourcePkg == null || perm.targetPkg == null) {
+                    Slog.w(TAG, "Skipping grant with missing data");
+                    continue;
+                }
+                if (!stringSizeWithinBounds(perm.uri.toString(), MAX_XML_STRING_ATTR_SIZE)) {
+                    Slog.w(TAG, "Skipping grant: URI too long");
+                    continue;
+                }
+                if (!stringSizeWithinBounds(
+                        perm.sourcePkg,
+                        MAX_PACKAGE_NAME_SIZE)
+                        || !stringSizeWithinBounds(
+                        perm.targetPkg,
+                        MAX_PACKAGE_NAME_SIZE)) {
+                    Slog.w(TAG, "Skipping grant: Package name too long");
+                    continue;
                 }
 
                 out.startTag(null, TAG_URI_GRANT);
