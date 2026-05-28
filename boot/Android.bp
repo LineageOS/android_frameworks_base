@@ -33,7 +33,6 @@ soong_config_module_type {
         "release_npumanager_module",
         "release_ondevice_intelligence_module",
         "release_package_profiling_module",
-        "release_telephony_module",
         "release_uprobestats_bridge_service",
         "release_webapp_module",
         "release_bettertogether_module",
@@ -140,6 +139,10 @@ custom_platform_bootclasspath {
             module: "com.android.sdkext-bootclasspath-fragment",
         },
         {
+            apex: "com.android.telephonycore",
+            module: "com.android.telephony-bootclasspath-fragment",
+        },
+        {
             apex: "com.android.tethering",
             module: "com.android.tethering-bootclasspath-fragment",
         },
@@ -199,15 +202,6 @@ custom_platform_bootclasspath {
                 {
                     apex: "com.android.profiling",
                     module: "com.android.profiling-bootclasspath-fragment",
-                },
-            ],
-        },
-        release_telephony_module: {
-            fragments: [
-                // only used if telephony is enabled.
-                {
-                    apex: "com.android.telephonycore",
-                    module: "com.android.telephony-bootclasspath-fragment",
                 },
             ],
         },

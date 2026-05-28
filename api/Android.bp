@@ -95,6 +95,7 @@ combined_apis {
         "framework-sdksandbox",
         "framework-statsd",
         "framework-telecom",
+        "framework-telephony",
         "framework-tethering",
         "framework-uwb",
         "framework-virtualization",
@@ -119,13 +120,6 @@ combined_apis {
             "framework-ranging",
         ],
         default: [],
-    }) + select(release_flag("RELEASE_TELEPHONY_MODULE"), {
-        true: [
-            "framework-telephony",
-        ],
-        default: [
-            "framework-platformtelephony",
-        ],
     }) + select(release_flag("RELEASE_ANOMALY_DETECTOR"), {
         true: [
             "framework-anomaly-detector",
@@ -508,8 +502,7 @@ framework_non_updatable_visibility = [
     "//frameworks/base/packages/CrashRecovery/framework",
     "//frameworks/base/packages/NetworkSecurityConfig",
     "//packages/modules/NeuralNetworks:__subpackages__",
-    // TODO(b/429127828): Clean this up along with RELEASE_TELEPHONY_MODULE
-    "//packages/modules/Telephony:__subpackages__",
+    "//packages/modules/Telephony/telecom:__subpackages__",
     "//packages/modules/Virtualization:__subpackages__",
     "//frameworks/base",
 ]
