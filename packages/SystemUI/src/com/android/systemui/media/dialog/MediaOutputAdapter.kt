@@ -363,14 +363,16 @@ class MediaOutputAdapter(controller: MediaSwitchingController) :
 
         private fun initializeSeekbarVolume(
             currentVolume: Int,
-            deviceDrawable: Drawable?,
+            inactiveDeviceDrawable: Drawable?,
+            activeDeviceDrawable: Drawable?,
             muteDrawable: Drawable?,
         ) {
             tryResolveVolumeUserRequest(currentVolume)
             if (!isDragging() && hasNoPendingVolumeRequests()) {
                 mSlider.value = currentVolume.toFloat()
                 updateSliderIconsVisibility(
-                    deviceDrawable = deviceDrawable,
+                    inactiveDeviceDrawable = inactiveDeviceDrawable,
+                    activeDeviceDrawable = activeDeviceDrawable,
                     muteDrawable = muteDrawable,
                     sliderVolume = currentVolume,
                 )
@@ -426,9 +428,16 @@ class MediaOutputAdapter(controller: MediaSwitchingController) :
             mSlider.trackIconInactiveColor =
                 ColorStateList.valueOf(colorTheme.sliderInactiveIconColor)
             val muteDrawable = getMuteDrawable(isInputDevice)
+            // Clone the deviceDrawable to ensure trackIconInactiveEnd and trackIconActiveEnd use
+            // independent object instances. Since the Slider mutates and tints the drawable
+            // directly on API 23+, sharing the same instance would permanently overwrite the
+            // inactive icon's dark tint with the active icon's light/white tint.
+            val activeDeviceDrawable = deviceDrawable?.constantState?.newDrawable()
+            val inactiveDeviceDrawable = deviceDrawable?.constantState?.newDrawable()
             initializeSeekbarVolume(
                 currentVolume = currentVolume,
-                deviceDrawable = deviceDrawable,
+                inactiveDeviceDrawable = inactiveDeviceDrawable,
+                activeDeviceDrawable = activeDeviceDrawable,
                 muteDrawable = muteDrawable,
             )
 
@@ -438,7 +447,8 @@ class MediaOutputAdapter(controller: MediaSwitchingController) :
                 if (fromUser) {
                     val seekBarVolume = value.toInt()
                     updateSliderIconsVisibility(
-                        deviceDrawable = deviceDrawable,
+                        inactiveDeviceDrawable = inactiveDeviceDrawable,
+                        activeDeviceDrawable = activeDeviceDrawable,
                         muteDrawable = muteDrawable,
                         sliderVolume = seekBarVolume,
                     )
@@ -478,13 +488,15 @@ class MediaOutputAdapter(controller: MediaSwitchingController) :
         }
 
         private fun updateSliderIconsVisibility(
-            deviceDrawable: Drawable?,
+            inactiveDeviceDrawable: Drawable?,
+            activeDeviceDrawable: Drawable?,
             muteDrawable: Drawable?,
             sliderVolume: Int,
         ) {
-            mSlider.trackIconInactiveEnd = if (sliderVolume == 0) muteDrawable else deviceDrawable
+            mSlider.trackIconInactiveEnd =
+                if (sliderVolume == 0) muteDrawable else inactiveDeviceDrawable
             mSlider.trackIconActiveEnd =
-                if (sliderVolume == mSlider.valueTo.toInt()) deviceDrawable else null
+                if (sliderVolume == mSlider.valueTo.toInt()) activeDeviceDrawable else null
         }
 
         private fun updateTitleIcon(
