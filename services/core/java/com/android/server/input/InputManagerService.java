@@ -4456,7 +4456,7 @@ public class InputManagerService extends IInputManager.Stub
             mKeyGestureController.handleKeyGesture(event.getDeviceId(), event.getKeycodes(),
                     event.getModifierState(), event.getKeyGestureType(), event.getAction(),
                     event.getDisplayId(), /* focusedToken = */null, event.getFlags(),
-                    event.getAppLaunchData());
+                    event.getAppLaunchData(), /* appAction = */null);
         }
 
         @Override

@@ -18,11 +18,14 @@ package com.android.server.input
 
 import android.Manifest
 import android.app.role.RoleManager
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.PermissionChecker
 import android.content.pm.PackageManager
 import android.content.res.XmlResourceParser
 import android.hardware.input.AidlKeyGestureEvent
+import android.hardware.input.AppAction
 import android.hardware.input.AppLaunchData
 import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.IKeyGestureEventListener
@@ -1994,5 +1997,36 @@ class KeyGestureControllerTests {
         testLooper.dispatchAll()
 
         assertEquals("Listener should not get callbacks", 0, events.size)
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    fun testHandleButtonIntercepted_performsAppAction() {
+        setupKeyGestureController()
+        keyGestureController.setCurrentUserId(USER_ID)
+        val button = MotionEvent.BUTTON_BACK
+        val trigger = ButtonCustomizationTrigger(button)
+        val component = ComponentName("com.test", "com.test.Activity")
+        val action = AppAction.Builder(component, Intent.ACTION_MAIN).build()
+        keyGestureController.registerPeripheralCustomization(USER_ID, DEVICE_ID, trigger, action)
+
+        val events = mutableListOf<KeyGestureEvent>()
+        val listener = KeyGestureEventListener { event -> events.add(KeyGestureEvent(event)) }
+        keyGestureController.registerKeyGestureEventListener(listener, 0)
+
+        keyGestureController.handleButtonIntercepted(
+            DEVICE_ID,
+            button,
+            MotionEvent.ACTION_BUTTON_PRESS,
+            DEFAULT_DISPLAY,
+        )
+        testLooper.dispatchAll()
+
+        assertEquals("Listener should get callbacks on button intercepted", 1, events.size)
+        assertEquals(
+            KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM,
+            events[0].keyGestureType,
+        )
+        assertEquals(action, events[0].appAction)
     }
 }
