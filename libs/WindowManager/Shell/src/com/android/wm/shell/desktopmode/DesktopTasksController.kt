@@ -1496,7 +1496,9 @@ class DesktopTasksController(
 
                 val pipTask = pipTransitionState.getOrNull()?.pipTaskInfo
                 // If restore empties an active desk on another display, add it to this list.
-                var emptiedActiveDeskIds = mutableListOf<Int>()
+                val emptiedActiveDeskIds = mutableListOf<Int>()
+                // If any desk is emptied by this restore, add the deskId here.
+                val emptiedDeskIds = mutableListOf<Int>()
                 preservedTaskIds.asReversed().forEach { taskId ->
                     if (!excludedTasks.contains(taskId)) {
                         if (taskId == pipTask?.taskId) {
@@ -1524,6 +1526,7 @@ class DesktopTasksController(
                                     count - 1
                                 } == 0
                         ) {
+                            emptiedDeskIds.add(oldDeskId)
                             val displayIdForOldDesk = repository.getDisplayForDesk(oldDeskId)
                             val isOldDeskActive =
                                 oldDeskId == repository.getActiveDeskId(displayIdForOldDesk)
@@ -1558,17 +1561,20 @@ class DesktopTasksController(
                 // emptied by this restore transition.
                 emptiedActiveDeskIds.forEach { emptiedActiveDeskId ->
                     // Search for a non-emptied desk after we've performed all other changes.
-                    val nonEmptiedDeskId =
-                        repository
-                            .getDeskIds(repository.getDisplayForDesk(emptiedActiveDeskId))
-                            .firstOrNull { tasksPerDesk[it] != 0 }
+                    // Failing that, settle for any other desk that wasn't emptied by this
+                    // transition.
+                    val deskIds =
+                        repository.getDeskIds(repository.getDisplayForDesk(emptiedActiveDeskId))
+                    val newActiveDeskId =
+                        deskIds.firstOrNull { tasksPerDesk[it] != 0 }
+                            ?: deskIds.firstOrNull { !emptiedDeskIds.contains(it) }
                     // If one is found, activate it and remove the emptied desk; otherwise,
                     // leave it alone.
                     // TODO(b/495354558): In the event no non-emptied desk is found, we may want
                     //  to return home rather than leave the empty desk active.
-                    if (nonEmptiedDeskId != null) {
+                    if (newActiveDeskId != null) {
                         addDeskActivationChanges(
-                            deskId = nonEmptiedDeskId,
+                            deskId = newActiveDeskId,
                             wct = wct,
                             userId = userId,
                             enterReason = EnterReason.DISPLAY_CONNECT,

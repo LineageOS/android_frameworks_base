@@ -9693,6 +9693,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 DEFAULT_DISPLAY,
                 DEFAULT_DISPLAY_UNIQUE_ID,
             )
+            // Remove desk created in setUp(), we only want the one desk.
+            taskRepository.removeDesk(deskId = DEFAULT_DISPLAY)
             taskRepository.setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = oldDeskId)
             val transition = Binder()
             whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
@@ -9726,19 +9728,17 @@ class DesktopTasksControllerTest : ShellTestCase() {
     fun restoreDisplay_allTasksRestoredFromOldActiveDesk_otherDesksPresent_otherDeskActivated() =
         testScope.runTest {
             val oldDeskId = 10
-            val otherInternalDeskId = 11
             val taskId = 201
             val otherTaskId = 202
             // Set up pre-disconnect state; 1 desk on SECOND_DISPLAY + task, 1 desk on
-            // DEFAULT_DISPLAY + task
+            // DEFAULT_DISPLAY (created in setUp()) + task
             taskRepository.addDesk(SECOND_DISPLAY, oldDeskId)
-            taskRepository.addDesk(DEFAULT_DISPLAY, otherInternalDeskId)
             taskRepository.setActiveDesk(SECOND_DISPLAY, oldDeskId)
-            taskRepository.setActiveDesk(DEFAULT_DISPLAY, otherInternalDeskId)
+            taskRepository.setActiveDesk(DEFAULT_DISPLAY, DEFAULT_DISPLAY)
             setUpFreeformTask(displayId = SECOND_DISPLAY, deskId = oldDeskId, taskId = taskId)
             setUpFreeformTask(
                 displayId = DEFAULT_DISPLAY,
-                deskId = otherInternalDeskId,
+                deskId = DEFAULT_DISPLAY,
                 taskId = otherTaskId,
             )
 
@@ -9775,7 +9775,116 @@ class DesktopTasksControllerTest : ShellTestCase() {
             // Expect other desk is activated because the active desk was removed
             verify(desksOrganizer).removeDesk(any(), eq(oldDeskId), eq(taskRepository.userId))
             verify(desksOrganizer)
-                .activateDesk(any(), eq(otherInternalDeskId), skipReorder = eq(false))
+                .activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
+        }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
+    )
+    fun restoreDisplay_allTasksRestoredFromOldActiveDesk_otherEmptyDeskPresent_oldDeskRemoved() =
+        testScope.runTest {
+            val oldDeskId = 10
+            val taskId = 201
+            val otherTaskId = 202
+            // Set up pre-disconnect state; 1 desk on SECOND_DISPLAY + task, 1 empty desk on
+            // DEFAULT_DISPLAY created in setUp() with deskId = DEFAULT_DISPLAY
+            taskRepository.addDesk(SECOND_DISPLAY, oldDeskId)
+            taskRepository.setActiveDesk(SECOND_DISPLAY, oldDeskId)
+            taskRepository.setActiveDesk(DEFAULT_DISPLAY, DEFAULT_DISPLAY)
+            setUpFreeformTask(displayId = SECOND_DISPLAY, deskId = oldDeskId, taskId = taskId)
+
+            // Set up post-disconnect state; display preserved + desk moved; disconnected desk
+            // becomes active
+            taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
+            taskRepository.onDeskDisplayChanged(
+                oldDeskId,
+                DEFAULT_DISPLAY,
+                DEFAULT_DISPLAY_UNIQUE_ID,
+            )
+            taskRepository.setActiveDesk(DEFAULT_DISPLAY, oldDeskId)
+            val preservedDisplay =
+                taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
+                    ?: fail("Expected to find preserved display.")
+
+            val transition = Binder()
+            whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
+                .thenReturn(transition)
+            whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
+                .thenAnswer { invocation ->
+                    (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(
+                        deskId = 5
+                    )
+                }
+
+            controller.restoreDisplay(
+                SECOND_DISPLAY_ON_RECONNECT,
+                preservedDisplay,
+                taskRepository.userId,
+            )
+            testScopeImmediate.runCurrent()
+
+            // Expect other desk is activated because the active desk was removed
+            verify(desksOrganizer).removeDesk(any(), eq(oldDeskId), eq(taskRepository.userId))
+            verify(desksOrganizer)
+                .activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
+        }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
+    )
+    fun restoreDisplay_allTasksRestoredFromOldActiveDesk_noOtherDeskPresent_noDeskActivated() =
+        testScope.runTest {
+            val oldDeskId = 10
+            val taskId = 201
+            val otherTaskId = 202
+            // Set up pre-disconnect state; 1 desk on SECOND_DISPLAY + task, 1 empty desk on
+            // DEFAULT_DISPLAY
+            taskRepository.addDesk(SECOND_DISPLAY, oldDeskId)
+            taskRepository.setActiveDesk(SECOND_DISPLAY, oldDeskId)
+            setUpFreeformTask(displayId = SECOND_DISPLAY, deskId = oldDeskId, taskId = taskId)
+
+            // Set up post-disconnect state; display preserved + desk moved; disconnected desk
+            // becomes active
+            taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
+            taskRepository.onDeskDisplayChanged(
+                oldDeskId,
+                DEFAULT_DISPLAY,
+                DEFAULT_DISPLAY_UNIQUE_ID,
+            )
+            taskRepository.setActiveDesk(DEFAULT_DISPLAY, oldDeskId)
+            // Remove desk created in setUp(); we only want the disconnect desk on
+            // DEFAULT_DISPLAY.
+            taskRepository.removeDesk(deskId = DEFAULT_DISPLAY)
+            val preservedDisplay =
+                taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
+                    ?: fail("Expected to find preserved display.")
+
+            val transition = Binder()
+            whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
+                .thenReturn(transition)
+            whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
+                .thenAnswer { invocation ->
+                    (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(
+                        deskId = 5
+                    )
+                }
+
+            controller.restoreDisplay(
+                SECOND_DISPLAY_ON_RECONNECT,
+                preservedDisplay,
+                taskRepository.userId,
+            )
+            testScopeImmediate.runCurrent()
+
+            // Expect other desk is activated because the active desk was removed
+            verify(desksOrganizer, never())
+                .removeDesk(any(), eq(oldDeskId), eq(taskRepository.userId))
+            verify(desksOrganizer, never())
+                .activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
         }
 
     @Test
