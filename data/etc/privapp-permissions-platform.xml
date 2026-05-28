@@ -703,6 +703,7 @@ applications that come with the platform
         <permission name="android.permission.OBSERVE_ROLE_HOLDERS"/>
         <!-- Permission required for CTS test - CtsRoleTestCases -->
         <permission name="android.permission.GET_ROLE_HOLDERS"/>
+        <permission name="android.permission.MANAGE_DEFAULT_SEARCH_ENGINE"/>
         <!-- Permission required for CTS test - CtsAnomalyDetectorTests -->
         <permission name="android.permission.CONFIGURE_ANOMALY_DETECTOR"/>
         <!-- Permission required for CTS test - CtsNpuManagerTestCases -->

@@ -16,10 +16,16 @@
 
 package android.app;
 
+import android.Manifest;
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
+import android.annotation.UserHandleAware;
+import android.annotation.UserIdInt;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
@@ -32,17 +38,24 @@ import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Rect;
 import android.net.Uri;
+import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.ServiceManager.ServiceNotFoundException;
+import android.os.UserHandle;
+import android.permission.flags.Flags;
 import android.text.TextUtils;
+import android.util.ArrayMap;
 import android.util.Log;
 import android.view.KeyEvent;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 /**
  * This class provides access to the system search services.
@@ -542,6 +555,10 @@ public class SearchManager
      */
     private final ISearchManager mService;
 
+    private final Object mLock = new Object();
+    private final ArrayMap<Consumer<UserHandle>, IOnSearchEngineRoleAvailabilityChangedListener>
+            mSearchEngineRoleListeners = new ArrayMap<>();
+
     private final Context mContext;
 
     // package private since they are used by the inner class SearchManagerCallback
@@ -984,6 +1001,149 @@ public class SearchManager
             mService.launchAssist(mContext.getUserId(), args);
         } catch (RemoteException re) {
             throw re.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Set whether the search engine role is available.
+     *
+     * @param available a boolean value indicating whether the search engine role is available
+     */
+    @SystemApi
+    @RequiresPermission(Manifest.permission.MANAGE_DEFAULT_SEARCH_ENGINE)
+    @UserHandleAware
+    @FlaggedApi(Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+    public void setSearchEngineRoleAvailable(boolean available) {
+        try {
+            mService.setSearchEngineRoleAvailable(available, mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Check whether the search engine role is available
+     *
+     * @return role availability
+     * @see #setSearchEngineRoleAvailable
+     */
+    @SystemApi
+    @RequiresPermission(Manifest.permission.MANAGE_ROLE_HOLDERS)
+    @UserHandleAware
+    @FlaggedApi(Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+    public boolean isSearchEngineRoleAvailable() {
+        try {
+            return mService.isSearchEngineRoleAvailable(mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Return the package name of the default search engine user selected during setup wizard
+     *
+     * @return the package name of the default search engine
+     */
+    @SystemApi
+    @RequiresPermission(Manifest.permission.MANAGE_ROLE_HOLDERS)
+    @Nullable
+    @UserHandleAware
+    @FlaggedApi(Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+    public String getUserSetupSearchEngineRoleHolder() {
+        try {
+            return mService.getUserSetupSearchEngineRoleHolder(mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Set role holder of the search engine role as selected by the user during setup wizard.
+     *
+     * @param packageName The name of the package as the search engine role holder
+     */
+    @SystemApi
+    @RequiresPermission(Manifest.permission.MANAGE_DEFAULT_SEARCH_ENGINE)
+    @UserHandleAware
+    @FlaggedApi(Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+    public void setUserSetupSearchEngineRoleHolder(@Nullable String packageName) {
+        try {
+            mService.setUserSetupSearchEngineRoleHolder(packageName, mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Add a listener for changes in search engine role availability.
+     *
+     * @param executor the {@code Executor} to call the listener on.
+     * @param listener the listener to be added
+     */
+    @SystemApi
+    @RequiresPermission(Manifest.permission.MANAGE_ROLE_HOLDERS)
+    @UserHandleAware
+    @FlaggedApi(Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+    public void addOnSearchEngineRoleAvailabilityChangedListener(@NonNull Executor executor,
+            @NonNull Consumer<UserHandle> listener) {
+        Objects.requireNonNull(executor, "executor cannot be null");
+        Objects.requireNonNull(listener, "listener cannot be null");
+
+        synchronized (mLock) {
+            if (mSearchEngineRoleListeners.containsKey(listener)) {
+                return;
+            }
+            IOnSearchEngineRoleAvailabilityChangedListener.Stub listenerDelegate =
+                    new IOnSearchEngineRoleAvailabilityChangedListener.Stub() {
+                        @Override
+                        public void onSearchEngineRoleAvailabilityChanged(@UserIdInt int userId) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                executor.execute(
+                                        () -> listener.accept(UserHandle.of(userId)));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+                    };
+
+            try {
+                mService.addOnSearchEngineRoleAvailabilityChangedListener(listenerDelegate,
+                        mContext.getUserId());
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+            mSearchEngineRoleListeners.put(listener, listenerDelegate);
+        }
+    }
+
+    /**
+     * Remove a listener for changes in search engine role availability.
+     *
+     * @param listener listener to remove
+     */
+    @SystemApi
+    @RequiresPermission(Manifest.permission.MANAGE_ROLE_HOLDERS)
+    @UserHandleAware
+    @FlaggedApi(Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+    public void removeOnSearchEngineRoleAvailabilityChangedListener(
+            @NonNull Consumer<UserHandle> listener) {
+        Objects.requireNonNull(listener, "listener cannot be null");
+
+        synchronized (mLock) {
+            IOnSearchEngineRoleAvailabilityChangedListener listenerDelegate =
+                    mSearchEngineRoleListeners.get(listener);
+            if (listenerDelegate == null) {
+                return;
+            }
+
+            try {
+                mService.removeOnSearchEngineRoleAvailabilityChangedListener(listenerDelegate,
+                        mContext.getUserId());
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+            mSearchEngineRoleListeners.remove(listener);
         }
     }
 }

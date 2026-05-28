@@ -13994,6 +13994,20 @@ public final class Settings {
          */
         @Hide
         public static final int APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD = 2;
+
+        /**
+         * Package name of the selected search engine set in the Choice Screen during setup wizard.
+         *
+         */
+        @Hide
+        public static final String USER_SETUP_SEARCH_ENGINE = "user_setup_search_engine";
+
+        /**
+         * Indicates whether the search engine role is available.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        public static final String SEARCH_ENGINE_ROLE_AVAILABLE = "search_engine_role_available";
     }
 
     /**
