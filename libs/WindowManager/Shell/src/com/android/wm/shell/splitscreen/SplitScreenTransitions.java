@@ -63,7 +63,6 @@ import com.android.wm.shell.transition.Transitions;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Executor;
 
 /** Manages transition animations for split-screen. */
 class SplitScreenTransitions {
@@ -259,9 +258,7 @@ class SplitScreenTransitions {
 
                 toTopDecor.onResized(startTransaction, animated -> {
                     if (animated) {
-                        mTransitions.getMainExecutor().execute(() -> {
-                            onFinish(null /* wct */);
-                        });
+                        onFinish(null /* wct */);
                     }
                 });
                 // Track SplitDecorManager animators too, so that onFinished is only called after
@@ -271,10 +268,8 @@ class SplitScreenTransitions {
                     decorAnimators.get(j).addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(@NonNull Animator animation) {
-                            mTransitions.getMainExecutor().execute(() -> {
-                                mAnimations.remove(animation);
-                                onFinish(null /* wct */);
-                            });
+                            mAnimations.remove(animation);
+                            onFinish(null /* wct */);
                         }
                     });
                 }
@@ -322,9 +317,7 @@ class SplitScreenTransitions {
                 decor.setScreenshotIfNeeded(snapshot, startTransaction);
                 decor.onResized(startTransaction, animated -> {
                     if (animated) {
-                        mTransitions.getMainExecutor().execute(() -> {
-                            onFinish(null /* wct */);
-                        });
+                        onFinish(null /* wct */);
                     }
                 });
                 // Track SplitDecorManager animators too, so that onFinished is only called after
@@ -334,10 +327,8 @@ class SplitScreenTransitions {
                     decorAnimators.get(j).addListener(new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(@NonNull Animator animation) {
-                            mTransitions.getMainExecutor().execute(() -> {
-                                mAnimations.remove(animation);
-                                onFinish(null /* wct */);
-                            });
+                            mAnimations.remove(animation);
+                            onFinish(null /* wct */);
                         }
                     });
                 }
@@ -591,7 +582,7 @@ class SplitScreenTransitions {
         }
     }
 
-    void onFinish(WindowContainerTransaction wct) {
+    void onFinish(@Nullable WindowContainerTransaction wct) {
         if (!mAnimations.isEmpty()) return;
 
         if (wct == null) wct = new WindowContainerTransaction();
@@ -647,10 +638,8 @@ class SplitScreenTransitions {
                 transaction.setAlpha(leash, end);
                 transaction.apply();
                 mTransactionPool.release(transaction);
-                mTransitions.getMainExecutor().execute(() -> {
-                    mAnimations.remove(va);
-                    onFinish(null /* wct */);
-                });
+                mAnimations.remove(va);
+                onFinish(null /* wct */);
             }
         });
         mAnimations.add(va);
@@ -667,10 +656,8 @@ class SplitScreenTransitions {
 
         Animator animator = mSplitTransitionAnimations.buildDismissAnimation(change, t,
                 topOrLeftBounds, bottomOrRightBounds, cornerRadius, (finishedAnimator) -> {
-                    mTransitions.getMainExecutor().execute(() -> {
-                        mAnimations.remove(finishedAnimator);
-                        onFinish(null /* wct */);
-                    });
+                    mAnimations.remove(finishedAnimator);
+                    onFinish(null /* wct */);
                 });
 
         if (animator != null) {
