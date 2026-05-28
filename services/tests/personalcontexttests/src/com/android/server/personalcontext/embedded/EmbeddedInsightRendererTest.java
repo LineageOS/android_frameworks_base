@@ -42,6 +42,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.server.personalcontext.AccessController;
+import com.android.server.personalcontext.ContextSurface;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -130,7 +131,8 @@ public class EmbeddedInsightRendererTest {
 
         final PublishedContextInsight insight =
                 fakePublishInsight(new BundleInsight.Builder().build());
-        mEmbeddedInsightRenderer.render(insight, renderToken);
+        mEmbeddedInsightRenderer.render(
+                insight, new ContextSurface.RenderTokenContextSurface(renderToken));
 
         verify(mVisualizerRegistry).createVisualizationForClient(
                 eq(insight), eq(client), eq(renderToken));

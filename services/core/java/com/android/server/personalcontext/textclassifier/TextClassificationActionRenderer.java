@@ -20,7 +20,6 @@ import static java.util.Objects.requireNonNull;
 
 import android.annotation.Nullable;
 import android.app.RemoteAction;
-import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.TextClassificationHint;
 import android.service.personalcontext.insight.ActionableInsight;
@@ -34,6 +33,7 @@ import android.view.textclassifier.TextClassification;
 
 import androidx.annotation.NonNull;
 
+import com.android.server.personalcontext.ContextSurface;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge.TextClassificationKey;
@@ -68,7 +68,8 @@ public class TextClassificationActionRenderer implements Renderer {
 
     @Override
     public void render(
-            @NonNull PublishedContextInsight publishedContextInsight, RenderToken renderToken) {
+            @NonNull PublishedContextInsight publishedContextInsight,
+            @NonNull ContextSurface contextSurface) {
         Map<TextClassificationKey, TextClassification.Builder> textClassificationSessionToBuilders =
                 new LinkedHashMap<>();
         InsightTraverser.traverse(
