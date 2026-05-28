@@ -73,7 +73,7 @@ constructor(
             combine(ongoingActivityChipsViewModel.chips, mediaSessions, ::Pair).map {
                 (chips, mediaSessions) ->
                 buildList {
-                    for (chip in chips.active) {
+                    for (chip in chips.active.filterNot { it.isHidden }) {
                         add(
                             HeadlineChipItemViewModel(
                                 key = HeadlineItemKey.HeadlineChipItemKey(chip.key),
