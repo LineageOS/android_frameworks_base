@@ -123,7 +123,13 @@ import platform.test.runner.parameterized.Parameters
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 @UsesFlags(Flags::class)
 class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase() {
-    private val mDialogTransitionAnimator = mock<DialogTransitionAnimator>()
+    private val mAnimatorController = mock<ActivityTransitionAnimator.Controller>()
+    private val mDialogLaunchView: View = mock<View>()
+    private val mDialogTransitionAnimator =
+        mock<DialogTransitionAnimator> {
+            on { createActivityTransitionController(mDialogLaunchView) } doReturn
+                mAnimatorController
+        }
     private val mActivityTransitionAnimatorController =
         mock<ActivityTransitionAnimator.Controller>()
     private val mNearbyMediaDevicesManager = mock<NearbyMediaDevicesManager>()
@@ -181,7 +187,6 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
             on { getDevices(AudioManager.GET_DEVICES_INPUTS) } doReturn emptyArray()
         }
     private val mKeyguardManager = mock<KeyguardManager>()
-    private val mController = mock<ActivityTransitionAnimator.Controller>()
     private val mPowerExemptionManager = mock<PowerExemptionManager>()
     private val mNotifCollection = mock<CommonNotifCollection>()
     private val mPackageManager = mock<PackageManager>()
@@ -200,7 +205,6 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
     private val mClock = FakeSystemClock()
     private val mFakeBackgroundExecutor = FakeExecutor(mClock)
 
-    private val mDialogLaunchView: View = mock<View>()
     private val mCallback: MediaSwitchingController.Callback =
         mock<MediaSwitchingController.Callback>()
 
@@ -326,9 +330,6 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
     fun tryToLaunchMediaApplication_packageNotNull_startsAppActivity() {
         val userHandle = UserHandle.of(25)
         val mediaSwitchingController = createMediaSwitchingController(userHandle = userHandle)
-        mDialogTransitionAnimator.stub {
-            on { createActivityTransitionController(mDialogLaunchView) } doReturn mController
-        }
         val intent = Intent(Intent.ACTION_MAIN)
         val userPackageManager =
             mock<PackageManager> { on { getLaunchIntentForPackage(mPackageName) } doReturn intent }
@@ -343,7 +344,7 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
             .startActivity(
                 intentCaptor.capture(),
                 /* dismissShade= */ any(),
-                eq(mController),
+                eq(mAnimatorController),
                 /* showOverLockscreenWhenLocked= */ eq(false),
                 eq(userHandle),
             )
@@ -358,9 +359,6 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         val userHandle = UserHandle.of(25)
         val mediaSwitchingController =
             createMediaSwitchingController(userHandle = userHandle, packageName = null)
-        mDialogTransitionAnimator.stub {
-            on { createActivityTransitionController(mDialogLaunchView) } doReturn mController
-        }
         val intent = Intent(Intent.ACTION_MAIN)
         val userPackageManager =
             mock<PackageManager> { on { getLaunchIntentForPackage(mPackageName) } doReturn intent }
@@ -384,9 +382,6 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
                 on { isPreferenceRouteListingExist } doReturn false
                 on { linkedItemComponentName } doReturn componentName
             }
-        mDialogTransitionAnimator.stub {
-            on { createActivityTransitionController(mDialogLaunchView) } doReturn mController
-        }
         mediaSwitchingController.start(mCallback)
         clearInvocations(mCallback)
 
@@ -398,7 +393,7 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
             .startActivity(
                 intentCaptor.capture(),
                 /* dismissShade= */ any(),
-                eq(mController),
+                eq(mAnimatorController),
                 /* showOverLockscreenWhenLocked= */ eq(false),
                 eq(userHandle),
             )
@@ -420,9 +415,6 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
                 on { isPreferenceRouteListingExist } doReturn false
                 on { linkedItemComponentName } doReturn null
             }
-        mDialogTransitionAnimator.stub {
-            on { createActivityTransitionController(mDialogLaunchView) } doReturn mController
-        }
         mLocalMediaManager.stub { on { linkedItemComponentName } doReturn null }
         mediaSwitchingController.start(mCallback)
         clearInvocations(mCallback)
@@ -1193,9 +1185,6 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         val mediaSwitchingController = createMediaSwitchingController(userHandle = userHandle)
         val spyMediaOutputMetricLogger = spy(mediaSwitchingController.mMetricLogger)
         mediaSwitchingController.mMetricLogger = spyMediaOutputMetricLogger
-        mDialogTransitionAnimator.stub {
-            on { createActivityTransitionController(mDialogLaunchView) } doReturn mController
-        }
         val intent = Intent(Intent.ACTION_MAIN)
         val userPackageManager =
             mock<PackageManager> { on { getLaunchIntentForPackage(mPackageName) } doReturn intent }
