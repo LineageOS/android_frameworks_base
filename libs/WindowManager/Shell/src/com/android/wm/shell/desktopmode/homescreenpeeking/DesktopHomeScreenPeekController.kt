@@ -422,7 +422,7 @@ class DesktopHomeScreenPeekController(
         wct: WindowContainerTransaction,
         displayId: Int,
     ) {
-        if (!desktopState.shouldShowHomeBehindDesktop) {
+        if (!desktopState.shouldShowHomeBehindDesktop(displayId)) {
             val wallpaperActivityToken = desktopWallpaperActivityTokenProvider.getToken(displayId)
             if (wallpaperActivityToken != null) {
                 wct.setHidden(wallpaperActivityToken, true)
@@ -435,7 +435,7 @@ class DesktopHomeScreenPeekController(
         wct: WindowContainerTransaction,
         displayId: Int,
     ) {
-        if (!desktopState.shouldShowHomeBehindDesktop) {
+        if (!desktopState.shouldShowHomeBehindDesktop(displayId)) {
             val wallpaperActivityToken = desktopWallpaperActivityTokenProvider.getToken(displayId)
             if (wallpaperActivityToken != null) {
                 wct.setHidden(wallpaperActivityToken, false)

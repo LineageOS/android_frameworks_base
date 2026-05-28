@@ -47,7 +47,7 @@ abstract class DesktopVisibleHome : TestScenarioBase(Rotation.ROTATION_0) {
         val desktopState = DesktopState.fromContext(instrumentation.context)
         Assume.assumeTrue(
             "Skipped because device does not support desktop or flag isn't active",
-            desktopState.shouldShowHomeBehindDesktop,
+            desktopState.shouldShowHomeBehindDesktop(DEFAULT_DISPLAY),
         )
 
         // Ensure home screen is visible initially
