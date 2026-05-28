@@ -83,7 +83,10 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.composable.HeadsUpNotificationPlaceholder
+import com.android.systemui.notifications.ui.composable.NonScrollingNotificationShadeContent
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
+import com.android.systemui.notifications.ui.composable.StackPlaceholder
+import com.android.systemui.notifications.ui.composable.notificationStackHeight
 import com.android.systemui.notifications.ui.modifier.drawPunchHole
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
@@ -339,12 +342,10 @@ private fun ContentScope.QuickSettingsScene(
                 shadeSession = shadeSession,
                 stackScrollView = notificationStackScrollView,
                 viewModel = notificationsPlaceholderViewModel,
-                notificationRulesParentViewModel = notificationRulesParentViewModel,
                 jankMonitor = jankMonitor,
                 shouldFillMaxHeight = true,
                 stackTopPadding = dimensionResource(id = R.dimen.notification_side_paddings_single),
                 stackBottomPadding = { navigationBarPadding.calculateBottomPadding() },
-                shouldIncludeHeadsUpSpace = false,
                 isActivated = false,
                 modifier =
                     Modifier.semantics { hideFromAccessibility() }
@@ -354,6 +355,26 @@ private fun ContentScope.QuickSettingsScene(
                         .height(LocalWindowInfo.current.containerSize.height.dp)
                         .offset { IntOffset(x = 0, y = minNotificationStackTop) }
                         .padding(horizontal = shadeHorizontalPadding),
+                scrollableContent = {
+                    StackPlaceholder(
+                        tag = "QSScene",
+                        viewModel = notificationsPlaceholderViewModel,
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .notificationStackHeight(view = notificationStackScrollView),
+                    )
+                },
+                fixedContent = {
+                    NonScrollingNotificationShadeContent(
+                        tag = "QSScene",
+                        viewModel = notificationsPlaceholderViewModel,
+                        stackScrollView = notificationStackScrollView,
+                        notificationRulesParentViewModel = notificationRulesParentViewModel,
+                        shouldIncludeHeadsUpSpace = false,
+                        stackTopPadding =
+                            dimensionResource(id = R.dimen.notification_side_paddings_single),
+                    )
+                },
             )
         }
     }
