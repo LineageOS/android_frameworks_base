@@ -186,7 +186,7 @@ private fun Popup(chip: QuickActionChipModel.PopupChip, modifier: Modifier = Mod
         }
 
     if (chip.chipId == QuickActionChipId.ShareScreenPrivacyIndicator) {
-        QuickActionChip(
+        QuickActionPopupChip(
             modifier = positionedModifier,
             isSelected = chip.isPopupShown,
             chipContent = chip.chipContent,
@@ -198,7 +198,7 @@ private fun Popup(chip: QuickActionChipModel.PopupChip, modifier: Modifier = Mod
             horizontalPadding = PaddingValues(horizontal = 8.dp),
         )
     } else {
-        QuickActionChip(
+        QuickActionPopupChip(
             modifier = positionedModifier,
             isSelected = chip.isPopupShown,
             chipContent = chip.chipContent,
