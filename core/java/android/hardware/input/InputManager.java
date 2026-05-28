@@ -1956,7 +1956,9 @@ public final class InputManager {
                         AidlCustomizationAction.systemAction(systemAction.getAidlSystemAction());
                 case AppAction appAction ->
                         AidlCustomizationAction.appAction(appAction.getAidlAppAction());
-                // TODO(b/433405394): Add support and validation SystemActionWithData.
+                case UriSystemAction uriSystemAction ->
+                        AidlCustomizationAction.uriSystemAction(
+                                uriSystemAction.getAidlUriSystemAction());
                 default -> throw new IllegalArgumentException("Unexpected value: " + action);
             };
             mIm.addPeripheralCustomization(data);
@@ -2078,6 +2080,8 @@ public final class InputManager {
                         new SystemAction(data.action.getSystemAction().actionType);
                 case AidlCustomizationAction.appAction ->
                         new AppAction(data.action.getAppAction());
+                case AidlCustomizationAction.uriSystemAction ->
+                        new UriSystemAction(data.action.getUriSystemAction());
                 default -> throw new IllegalStateException(
                         "Unknown CustomizationAction subclass");
             };
@@ -2114,12 +2118,23 @@ public final class InputManager {
                     continue;
                 }
                 AidlCustomizationTrigger aidlTrigger = data.trigger;
-                CustomizationTrigger trigger = new KeyCustomizationTrigger(aidlTrigger.mCode);
+
+                CustomizationTrigger trigger = switch (aidlTrigger.mType) {
+                    case CustomizationTrigger.TRIGGER_TYPE_BUTTON ->
+                            new ButtonCustomizationTrigger(aidlTrigger.mCode);
+                    case CustomizationTrigger.TRIGGER_TYPE_KEY ->
+                            new KeyCustomizationTrigger(aidlTrigger.mCode);
+                    default -> throw new IllegalStateException(
+                            "Unknown CustomizationTrigger type: " + aidlTrigger.mType);
+                };
+
                 CustomizationAction action = switch (data.action.getTag()) {
                     case AidlCustomizationAction.systemAction ->
                             new SystemAction(data.action.getSystemAction().actionType);
                     case AidlCustomizationAction.appAction ->
                             new AppAction(data.action.getAppAction());
+                    case AidlCustomizationAction.uriSystemAction ->
+                            new UriSystemAction(data.action.getUriSystemAction());
                     default -> throw new IllegalStateException(
                             "Unknown CustomizationAction subclass");
                 };
