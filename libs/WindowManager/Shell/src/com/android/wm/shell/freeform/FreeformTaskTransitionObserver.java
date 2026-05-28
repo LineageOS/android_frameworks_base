@@ -21,7 +21,6 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_START_RECENTS_TRANSITION;
 
 import android.app.ActivityManager;
-import android.content.Intent;
 import android.os.IBinder;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
@@ -178,7 +177,7 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
             return true;
         }
 
-        if (hasNoLaunchIntent(taskInfo)) {
+        if (hasNoLaunchComponent(taskInfo)) {
             return true;
         }
 
@@ -208,8 +207,8 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
         return taskParents.contains(change.getContainer());
     }
 
-    private boolean hasNoLaunchIntent(ActivityManager.RunningTaskInfo taskInfo) {
-        return taskInfo.baseIntent.filterEquals(new Intent());
+    private boolean hasNoLaunchComponent(ActivityManager.RunningTaskInfo taskInfo) {
+        return taskInfo.baseIntent.getComponent() == null;
     }
 
     private boolean isBubblesTask(ActivityManager.RunningTaskInfo taskInfo) {

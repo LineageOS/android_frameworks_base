@@ -220,6 +220,21 @@ public class FreeformTaskTransitionObserverTest extends ShellTestCase {
     }
 
     @Test
+    public void openTransition_nonEmptyIntentWithNullComponent_viewModelNotNotifiedOfChange() {
+        final TransitionInfo.Change change = createChange(TRANSIT_OPEN, 1, WINDOWING_MODE_FREEFORM);
+        change.getTaskInfo().baseIntent =
+                new Intent(Intent.ACTION_MAIN); // Populate fields, keep component null
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN, 0).addChange(change).build();
+        final IBinder transition = mock(IBinder.class);
+        final SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
+        final SurfaceControl.Transaction finishT = mock(SurfaceControl.Transaction.class);
+        mTransitionObserver.onTransitionReady(transition, info, startT, finishT);
+        verify(mWindowDecorViewModel, never())
+                .onTaskOpening(any(), any(), any(), any());
+    }
+
+    @Test
     public void openTransition_notifiesOnTaskOpening() {
         final TransitionInfo.Change change = createChange(TRANSIT_OPEN, 1, WINDOWING_MODE_FREEFORM);
         final TransitionInfo info =
