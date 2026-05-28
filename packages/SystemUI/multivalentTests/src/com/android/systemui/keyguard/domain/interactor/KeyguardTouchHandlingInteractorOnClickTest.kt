@@ -118,7 +118,9 @@ class KeyguardTouchHandlingInteractorOnClickTest(private val testScenario: TestS
 
             val runningAuthRequest =
                 kosmos.fakeDeviceEntryFaceAuthRepository.runningAuthRequest.value
-            if (testScenario.faceAuth) {
+            val isFaceAuthExpected =
+                testScenario.faceAuth && !testScenario.isAnyPointingDeviceConnected
+            if (isFaceAuthExpected) {
                 assertThat(runningAuthRequest?.first)
                     .isEqualTo(FaceAuthUiEvent.FACE_AUTH_TRIGGERED_NOTIFICATION_PANEL_CLICKED)
                 assertThat(runningAuthRequest?.second).isTrue()
@@ -142,7 +144,7 @@ class KeyguardTouchHandlingInteractorOnClickTest(private val testScenario: TestS
         val faceAuth: Boolean,
         val isAnyPointingDeviceConnected: Boolean,
     ) {
-        val isBouncerNavigationExpected: Boolean = !faceAuth && isAnyPointingDeviceConnected
+        val isBouncerNavigationExpected: Boolean = isAnyPointingDeviceConnected
     }
 
     companion object {

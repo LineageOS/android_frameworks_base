@@ -201,9 +201,7 @@ constructor(
         }
     }
 
-    /**
-     * Notifies that the user has long-pressed on the lock screen.
-     */
+    /** Notifies that the user has long-pressed on the lock screen. */
     fun onLongPress() {
         if (!isLongPressHandlingEnabled.value) {
             return
@@ -250,10 +248,10 @@ constructor(
         if (!SceneContainerFlag.isEnabled) {
             pulsingGestureListener.onSingleTapUp(x, y)
         }
-        if (faceAuthInteractor.canFaceAuthRun()) {
-            faceAuthInteractor.onNotificationPanelClicked()
-        } else if (_isAnyPointerDeviceConnected.value) {
+        if (_isAnyPointerDeviceConnected.value) {
             attemptDeviceEntry(loggingReason = "Lockscreen clicked")
+        } else if (faceAuthInteractor.canFaceAuthRun()) {
+            faceAuthInteractor.onNotificationPanelClicked()
         }
         if (wallpaperFocalAreaInteractor.hasFocalArea.value) {
             wallpaperFocalAreaInteractor.sendTapPosition(x, y)
@@ -331,7 +329,10 @@ constructor(
     private fun attemptDeviceEntry(loggingReason: String) {
         if (isDeviceAwake()) {
             if (SceneContainerFlag.isEnabled) {
-                deviceEntryInteractor.attemptDeviceEntry(loggingReason)
+                deviceEntryInteractor.attemptDeviceEntry(
+                    loggingReason = loggingReason,
+                    skipShowingAlternateBouncer = true,
+                )
             } else {
                 statusBarKeyguardViewManager.showPrimaryBouncer(
                     true,
