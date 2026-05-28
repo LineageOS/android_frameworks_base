@@ -22,21 +22,17 @@ import android.content.res.TypedArray;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.View;
-import android.widget.ImageView;
-import android.widget.TextView;
 import android.widget.CheckBox;
+import android.widget.ImageView;
 import android.widget.RadioButton;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.preference.CheckBoxPreference;
 import androidx.preference.PreferenceViewHolder;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.AccessibilityDelegateCompat;
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
-import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.android.settingslib.widget.preference.selector.R;
 
@@ -217,11 +213,7 @@ public class SelectorWithWidgetPreference extends CheckBoxPreference {
             info.setClassName(RadioButton.class.getName());
         }
         info.setCheckable(true);
-        if (isChecked()) {
-            info.setChecked(AccessibilityNodeInfo.CHECKED_STATE_TRUE);
-        } else {
-            info.setChecked(AccessibilityNodeInfo.CHECKED_STATE_FALSE);
-        }
+        info.setChecked(isChecked());
     }
 
     /**
