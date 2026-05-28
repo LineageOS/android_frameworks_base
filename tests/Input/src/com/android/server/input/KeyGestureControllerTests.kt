@@ -28,10 +28,12 @@ import android.hardware.input.AidlKeyGestureEvent
 import android.hardware.input.AppAction
 import android.hardware.input.AppLaunchData
 import android.hardware.input.ButtonCustomizationTrigger
+import android.hardware.input.CustomizationAction
 import android.hardware.input.IKeyGestureEventListener
 import android.hardware.input.IKeyGestureHandler
 import android.hardware.input.InputGestureData
 import android.hardware.input.InputManager
+import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.KeyGestureEvent
 import android.hardware.input.SystemAction
 import android.os.Handler
@@ -1927,6 +1929,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     fun testHandleButtonIntercepted_performsSystemAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
@@ -1960,6 +1963,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     fun testHandleButtonIntercepted_noActionMapped() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
@@ -1976,6 +1980,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     fun testHandleButtonIntercepted_notButtonPressAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
@@ -2028,5 +2033,254 @@ class KeyGestureControllerTests {
             events[0].keyGestureType,
         )
         assertEquals(action, events[0].appAction)
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    fun testInterceptPeripheralKeyCustomization_SystemAction() {
+        val events = mutableListOf<AidlKeyGestureEvent>()
+        val keyCode = KeyEvent.KEYCODE_F1
+        val peripheralDeviceId = 20
+
+        setupCustomizedPeripheralKeyboard(
+            peripheralDeviceId,
+            keyCode,
+            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            events,
+        )
+
+        // Intercept the key.
+        val downEvent = createKeyEvent(KeyEvent.ACTION_DOWN, keyCode, 0, 0, peripheralDeviceId)
+        val result = keyGestureController.interceptKeyBeforeDispatching(null, downEvent, 0)
+        assertEquals(KeyGestureController.KEY_INTERCEPT_RESULT_CONSUMED, result)
+
+        // Dispatch posted execution.
+        testLooper.dispatchAll()
+
+        // Verify that the handler received the BACK gesture event.
+        assertEquals(1, events.size)
+        assertEquals(KeyGestureEvent.KEY_GESTURE_TYPE_BACK, events[0].gestureType)
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    fun testInterceptPeripheralKeyCustomization_ConsumeUpDown() {
+        val events = mutableListOf<AidlKeyGestureEvent>()
+        setupCustomizedPeripheralKeyboard(
+            DEVICE_ID,
+            KeyEvent.KEYCODE_F1,
+            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            events,
+        )
+
+        // DOWN event - should be consumed and trigger execute
+        val downEvent = createKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_F1)
+        var result = keyGestureController.interceptKeyBeforeDispatching(null, downEvent, 0)
+        assertEquals(KeyGestureController.KEY_INTERCEPT_RESULT_CONSUMED, result)
+
+        testLooper.dispatchAll()
+        assertEquals(1, events.size)
+        assertEquals(KeyGestureEvent.KEY_GESTURE_TYPE_BACK, events[0].gestureType)
+        assertEquals(KeyGestureEvent.ACTION_GESTURE_COMPLETE, events[0].action)
+
+        // UP event - should be consumed but not execute
+        val upEvent = createKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_F1)
+        result = keyGestureController.interceptKeyBeforeDispatching(null, upEvent, 0)
+        assertEquals(KeyGestureController.KEY_INTERCEPT_RESULT_CONSUMED, result)
+
+        testLooper.dispatchAll()
+        assertEquals(1, events.size) // No extra execution
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    fun testInterceptPeripheralKeyCustomization_RepeatDownConsumesWithoutExecuting() {
+        val events = mutableListOf<AidlKeyGestureEvent>()
+        setupCustomizedPeripheralKeyboard(
+            DEVICE_ID,
+            KeyEvent.KEYCODE_F1,
+            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            events,
+        )
+
+        // Initial DOWN - consumed
+        val downEvent = createKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_F1)
+        keyGestureController.interceptKeyBeforeDispatching(null, downEvent, 0)
+
+        // Repeat DOWN - should be consumed but not execute
+        val repeatEvent = createKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_F1, repeatCount = 1)
+        val result = keyGestureController.interceptKeyBeforeDispatching(null, repeatEvent, 0)
+        assertEquals(KeyGestureController.KEY_INTERCEPT_RESULT_CONSUMED, result)
+
+        testLooper.dispatchAll()
+        assertEquals(1, events.size)
+        assertEquals(KeyGestureEvent.KEY_GESTURE_TYPE_BACK, events[0].gestureType)
+        assertEquals(KeyGestureEvent.ACTION_GESTURE_COMPLETE, events[0].action)
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    fun testInterceptPeripheralKeyCustomization_UpConsumesWithModifiers() {
+        val events = mutableListOf<AidlKeyGestureEvent>()
+        setupCustomizedPeripheralKeyboard(
+            DEVICE_ID,
+            KeyEvent.KEYCODE_F1,
+            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            events,
+        )
+
+        // Initial DOWN - consumed
+        val downEvent = createKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_F1)
+        keyGestureController.interceptKeyBeforeDispatching(null, downEvent, 0)
+
+        // UP with Shift - should still be consumed
+        val upEvent =
+            createKeyEvent(
+                KeyEvent.ACTION_UP,
+                KeyEvent.KEYCODE_F1,
+                metaState = KeyEvent.META_SHIFT_ON,
+            )
+        val result = keyGestureController.interceptKeyBeforeDispatching(null, upEvent, 0)
+        assertEquals(KeyGestureController.KEY_INTERCEPT_RESULT_CONSUMED, result)
+
+        testLooper.dispatchAll()
+        assertEquals(1, events.size)
+        assertEquals(KeyGestureEvent.KEY_GESTURE_TYPE_BACK, events[0].gestureType)
+        assertEquals(KeyGestureEvent.ACTION_GESTURE_COMPLETE, events[0].action)
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    fun testInterceptPeripheralKeyCustomization_UnbalancedUpIsNotConsumed() {
+        val events = mutableListOf<AidlKeyGestureEvent>()
+        setupCustomizedPeripheralKeyboard(
+            DEVICE_ID,
+            KeyEvent.KEYCODE_F1,
+            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            events,
+        )
+
+        // UP without preceding DOWN - should NOT be consumed
+        val upEvent = createKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_F1)
+        val result = keyGestureController.interceptKeyBeforeDispatching(null, upEvent, 0)
+        assertEquals(KeyGestureController.KEY_INTERCEPT_RESULT_NOT_CONSUMED, result)
+
+        testLooper.dispatchAll()
+        assertEquals(0, events.size)
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    fun testInterceptPeripheralKeyCustomization_DoubleUpIsNotConsumed() {
+        val events = mutableListOf<AidlKeyGestureEvent>()
+        setupCustomizedPeripheralKeyboard(
+            DEVICE_ID,
+            KeyEvent.KEYCODE_F1,
+            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            events,
+        )
+
+        // DOWN - consumed
+        val downEvent = createKeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_F1)
+        keyGestureController.interceptKeyBeforeDispatching(null, downEvent, 0)
+
+        // First UP - consumed (state cleared)
+        val upEvent = createKeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_F1)
+        keyGestureController.interceptKeyBeforeDispatching(null, upEvent, 0)
+
+        // Second UP - should NOT be consumed
+        val result = keyGestureController.interceptKeyBeforeDispatching(null, upEvent, 0)
+        assertEquals(KeyGestureController.KEY_INTERCEPT_RESULT_NOT_CONSUMED, result)
+
+        testLooper.dispatchAll()
+        assertEquals(1, events.size)
+        assertEquals(KeyGestureEvent.KEY_GESTURE_TYPE_BACK, events[0].gestureType)
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    fun testInterceptPeripheralKeyCustomization_DifferentDeviceIdIsNotConsumed() {
+        val events = mutableListOf<AidlKeyGestureEvent>()
+        val keyCode = KeyEvent.KEYCODE_F1
+        val peripheralDeviceId = 20
+
+        setupCustomizedPeripheralKeyboard(
+            peripheralDeviceId,
+            keyCode,
+            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            events,
+        )
+
+        // Intercept the key with default deviceId.
+        val downEvent = createKeyEvent(KeyEvent.ACTION_DOWN, keyCode)
+        val result = keyGestureController.interceptKeyBeforeDispatching(null, downEvent, 0)
+        assertEquals(KeyGestureController.KEY_INTERCEPT_RESULT_NOT_CONSUMED, result)
+
+        // Dispatch posted execution.
+        testLooper.dispatchAll()
+
+        // Verify that no events generated.
+        assertEquals(0, events.size)
+    }
+
+    private fun setupCustomizedPeripheralKeyboard(
+        deviceId: Int,
+        keyCode: Int,
+        action: CustomizationAction,
+        eventsList: MutableList<AidlKeyGestureEvent>,
+    ) {
+        setupKeyGestureController()
+        val peripheralDevice =
+            InputDevice.Builder()
+                .setId(deviceId)
+                .setExternal(true)
+                .setSources(InputDevice.SOURCE_KEYBOARD)
+                .build()
+        Mockito.`when`(inputManager.getInputDevice(deviceId)).thenReturn(peripheralDevice)
+
+        keyGestureController.registerPeripheralCustomization(
+            USER_ID,
+            deviceId,
+            KeyCustomizationTrigger(keyCode),
+            action,
+        )
+
+        val gestureType =
+            when (action) {
+                is SystemAction ->
+                    when (action.systemActionType) {
+                        SystemAction.SYSTEM_ACTION_TYPE_BACK ->
+                            KeyGestureEvent.KEY_GESTURE_TYPE_BACK
+                        else -> throw IllegalArgumentException("Unsupported system action type")
+                    }
+                else -> throw IllegalArgumentException("Unsupported customization action type")
+            }
+
+        keyGestureController.registerKeyGestureHandler(
+            intArrayOf(gestureType),
+            KeyGestureHandler { event, _ -> eventsList.add(event) },
+            TEST_PID,
+        )
+    }
+
+    private fun createKeyEvent(
+        action: Int,
+        keyCode: Int,
+        repeatCount: Int = 0,
+        metaState: Int = 0,
+        deviceId: Int = DEVICE_ID,
+    ): KeyEvent {
+        return KeyEvent(
+            SystemClock.uptimeMillis(),
+            SystemClock.uptimeMillis(),
+            action,
+            keyCode,
+            repeatCount,
+            metaState,
+            deviceId,
+            0, // scanCode
+            0, // flags
+            InputDevice.SOURCE_KEYBOARD,
+        )
     }
 }
