@@ -69,16 +69,11 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"తెలియని ప్రోడక్ట్ (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"అనుమతించండి"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"అనుమతించవద్దు"</string>
-    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
-    <skip />
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"హ్యూమన్ ఇంటర్‌ఫేస్ డివైజ్‌ను (HID) యాక్సెస్ చేయడానికి <xliff:g id="APP_NAME">%1$s</xliff:g>‌ను అనుమతించాలా?"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g>‌కు కింది HIDకి డైరెక్ట్ యాక్సెస్ అవసరం. మీరు ఈ యాప్‌ను విశ్వసిస్తున్నారని నిర్ధారించుకోండి. ఒకసారి ఒక యాప్ మాత్రమే మీ HIDని యాక్సెస్ చేయగలదని గుర్తుంచుకోండి."</string>
+    <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"తిరస్కరించండి"</string>
+    <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"ఈ ఒక్కసారి మాత్రమే"</string>
+    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"ఎల్లవేళలా అనుమతించండి"</string>
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"మీరు సిస్టమ్ భాషను <xliff:g id="LANGUAGE">%1$s</xliff:g> భాషకు మార్చాలనుకుంటున్నారా?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"మరొక పరికరం ద్వారా సిస్టమ్ భాష మార్పు రిక్వెస్ట్ చేయబడింది"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"భాషను మార్చండి"</string>
@@ -281,20 +276,16 @@
     <string name="issuerecord_title" msgid="286627115110121849">"సమస్య రికార్డర్"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"సమస్య రికార్డింగ్ ప్రాసెసింగ్"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"సమస్య సేకరణ సెషన్ కోసం కొనసాగుతోన్న నోటిఫికేషన్"</string>
-    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
-    <skip />
+    <string name="issuerecord_channel_name" msgid="7830269103125537238">"సమస్య రికార్డింగ్"</string>
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"సమస్యను రికార్డ్ చేస్తోంది"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"షేర్ చేయండి"</string>
-    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
-    <skip />
+    <string name="issuerecord_stop_label" msgid="4593361841524698365">"ఆపివేయండి"</string>
     <string name="issuerecord_save_title" msgid="4161043023696751591">"సమస్య రికార్డింగ్ సేవ్ అయింది"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"చూడటానికి ట్యాప్ చేయండి"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"సమస్య రికార్డింగ్‌ను సేవ్ చేయడంలో ఎర్రర్ ఏర్పడింది"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"సమస్య రికార్డింగ్‌ను ప్రారంభించడంలో ఎర్రర్ ఏర్పడింది"</string>
-    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
-    <skip />
-    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
-    <skip />
+    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"సిస్టమ్ ట్రేస్‌ను రికార్డ్ చేస్తోంది"</string>
+    <string name="issuerecord_trace_only_text" msgid="7313083086564747669">"సమస్య రికార్డింగ్ ప్రోగ్రెస్‌లో ఉంది"</string>
     <string name="immersive_cling_title" msgid="8372056499315585941">"ఫుల్ స్క్రీన్‌లో చూస్తున్నారు"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"ఎగ్జిట్ అవ్వడానికి, మీ స్క్రీన్ పై నుండి కిందికి స్వైప్ చేయండి"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"సరే"</string>
@@ -1067,8 +1058,7 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# గంట}=2{# గంటలు}other{# గంటలు}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# నిమిషం}other{# నిమిషాలు}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"స్థాయి తగ్గింపు మెనూను తెరవడానికి"</string>
-    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
-    <skip />
+    <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> నుండి టైమ్ సెన్సిటివ్ నోటిఫికేషన్‌లను హైలైట్ చేయండి"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"బ్యాటరీ సేవర్"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"బటన్ <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Home"</string>
@@ -1232,20 +1222,14 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"తక్కువ ప్రాధాన్యత నోటిఫికేషన్ చిహ్నాలను చూపించు"</string>
     <string name="other" msgid="429768510980739978">"ఇతరం"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"టైల్ సైజ్‌ను పెంచడానికి"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"టైల్ సైజ్‌ను తగ్గించడానికి"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"టైల్‌ను తీసివేయండి"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"టైల్‌ను ఇన్‌సర్ట్ చేయండి"</string>
-    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
-    <skip />
+    <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"ప్లేస్‌మెంట్ మోడ్‌ను ఎనేబుల్ చేయడానికి"</string>
+    <string name="accessibility_qs_edit_disable_placement_mode" msgid="2454554223022746972">"ప్లేస్‌మెంట్ మోడ్‌ను డిజేబుల్ చేయడానికి"</string>
+    <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"ఎంచుకోవడానికి"</string>
+    <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"ఎంపికను రద్దు చేయడానికి"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"<xliff:g id="NAME">%1$s</xliff:g>‌ను చివరి స్థానంలో జోడించండి"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"స్థానం <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"టైల్‌ను ఇప్పటికే జోడించారు"</string>
@@ -1529,7 +1513,7 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"గ్రూప్"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"కనెక్ట్ చేయబడింది"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"స్విచ్ చేయడం సాధ్యం కాదు. మళ్ళీ ట్రై చేయడానికి ట్యాప్ చేయండి."</string>
-    <string name="media_output_dialog_button_connect_device" msgid="2819038239946643550">"డివైజ్‌ను కనెక్ట్ చేయండి"</string>
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"డివైజ్‌ను కనెక్ట్ చేయండి"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"తెలియని యాప్"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"ప్రసారాన్ని ఆపివేయండి"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"ఆడియో అవుట్‌పుట్ కోసం అందుబాటులో ఉన్న పరికరాలు."</string>
@@ -1911,14 +1895,10 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"కెమెరా ఉపయోగంలో ఉంది"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"మైక్ ఉపయోగంలో ఉంది"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"కెమెరా, మైక్ ఉపయోగంలో ఉన్నాయి"</string>
-    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
-    <skip />
-    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
-    <skip />
+    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"స్క్రీన్ షేర్ అవుతోంది"</string>
+    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"కెమెరా వినియోగంలో ఉంది, స్క్రీన్ షేర్ అవుతోంది"</string>
+    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"మైక్ వినియోగంలో ఉంది, స్క్రీన్ షేర్ అవుతోంది"</string>
+    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"కెమెరా, మైక్ ఉపయోగంలో ఉన్నాయి, స్క్రీన్ షేర్ అవుతోంది"</string>
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"పోర్ట్రెయిట్ టచప్"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"మైక్రోఫోన్"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"కెమెరా"</string>
@@ -1930,6 +1910,8 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"పోర్ట్రెయిట్ టచప్"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"కెమెరా ఫ్రేమింగ్"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"స్టూడియో మైక్"</string>
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"నాయిస్ క్యాన్సిలేషన్"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"స్టూడియో-క్వాలిటీ మైక్"</string>
     <string name="av_studio_look" msgid="631085505786989852">"స్టూడియో లుక్"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d ఎఫెక్ట్‌లు"</string>
     <string name="av_blur" msgid="405131343487260171">"బ్లర్"</string>

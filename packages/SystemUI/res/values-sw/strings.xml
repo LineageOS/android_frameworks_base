@@ -69,16 +69,11 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Bidhaa isiyojulikana (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Ruhusu"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Usiruhusu"</string>
-    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
-    <skip />
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Ungependa kuruhusu <xliff:g id="APP_NAME">%1$s</xliff:g> ifikie kifaa cha kiolesura cha binadamu (HID)?"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> inahitaji uwezo wa kufikia moja kwa moja HID ifuatayo. Hakikisha kuwa unaamini programu hii. Kumbuka kuwa programu moja tu ndio inaweza kufikia HID yako kwa wakati mmoja."</string>
+    <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Kataa"</string>
+    <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"Mara hii pekee"</string>
+    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"Ruhusu kila wakati"</string>
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"Ungependa kubadilisha lugha ya mfumo kuwa <xliff:g id="LANGUAGE">%1$s</xliff:g>?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"Mabadiliko ya lugha ya mfumo yameombwa na kifaa kingine"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"Badilisha lugha"</string>
@@ -281,20 +276,16 @@
     <string name="issuerecord_title" msgid="286627115110121849">"Kifaa cha Kurekodi Hitilafu"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"Mchakato wa kurekodi hitilafu unaendelea"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"Arifa inayoendelea kuhusu kipindi cha ukusanyaji wa data ya hitilafu"</string>
-    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
-    <skip />
+    <string name="issuerecord_channel_name" msgid="7830269103125537238">"Kurekodi Hitilafu"</string>
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"Inarekodi hitilafu"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"Tuma"</string>
-    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
-    <skip />
+    <string name="issuerecord_stop_label" msgid="4593361841524698365">"Simamisha"</string>
     <string name="issuerecord_save_title" msgid="4161043023696751591">"Imehifadhi rekodi ya hitilafu"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"Gusa ili uangalie"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"Hitilafu imetokea wakati wa kuhifadhi rekodi ya hitilafu"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"Hitilafu imetokea wakati wa kuanza kurekodi hitilafu"</string>
-    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
-    <skip />
-    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
-    <skip />
+    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"Inarekodi Historia ya Shughuli za Mfumo"</string>
+    <string name="issuerecord_trace_only_text" msgid="7313083086564747669">"Inaendelea kurekodi hitilafu"</string>
     <string name="immersive_cling_title" msgid="8372056499315585941">"Unatazama kwenye skrini nzima"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"Telezesha kidole chini kutoka sehemu ya juu ya skrini yako ili ufunge"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"Nimeelewa"</string>
@@ -1067,8 +1058,7 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{Saa #}=2{Saa #}other{Saa #}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{Dakika #}other{Dakika #}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"ili kufungua menyu ya kushusha hadhi"</string>
-    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
-    <skip />
+    <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Angazia arifa kutoka <xliff:g id="APP_NAME">%1$s</xliff:g> zinazozingatia muda"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Kiokoa Betri"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"Kitufe cha <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Mwanzo"</string>
@@ -1232,20 +1222,14 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Onyesha aikoni za arifa zisizo muhimu"</string>
     <string name="other" msgid="429768510980739978">"Nyingine"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"ongeza ukubwa wa kigae"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"punguza ukubwa wa kigae"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Ondoa kigae"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Wekelea kigae"</string>
-    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
-    <skip />
+    <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"washa hali ya uwekaji"</string>
+    <string name="accessibility_qs_edit_disable_placement_mode" msgid="2454554223022746972">"zima hali ya uwekaji"</string>
+    <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"chagua"</string>
+    <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"ondoa alama ya kuchagua"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Weka <xliff:g id="NAME">%1$s</xliff:g> kwenye nafasi ya mwisho"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"Nafasi ya <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Tayari umeweka kigae"</string>
@@ -1529,7 +1513,7 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"Kikundi"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"Imeunganishwa"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"Imeshindwa kubadilisha. Gusa ili ujaribu tena."</string>
-    <string name="media_output_dialog_button_connect_device" msgid="2819038239946643550">"Unganisha Kifaa"</string>
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"Unganisha kifaa"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"Programu isiyojulikana"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Acha kutuma"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Vifaa vya kutoa sauti vilivyopo"</string>
@@ -1911,14 +1895,10 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"Kamera inatumika"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"Maikrofoni inatumika"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"Kamera na maikrofoni zinatumika"</string>
-    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
-    <skip />
-    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
-    <skip />
+    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"Skrini inaweza kufikiwa"</string>
+    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"Kamera inatumika, skrini inaweza kufikiwa"</string>
+    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"Maikrofoni inatumika, skrini inaweza kufikiwa"</string>
+    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"Kamera, maikrofoni inatumika, skrini inaweza kufikiwa"</string>
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"Kuboresha mwonekano"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"Maikrofoni"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"Kamera"</string>
@@ -1930,6 +1910,8 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"Kuboresha mwonekano"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"Kuweka kamera kwenye fremu"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"Maikrofoni ya studio"</string>
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"Udhibiti wa kelele"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"Maikrofoni yenye ubora wa studio"</string>
     <string name="av_studio_look" msgid="631085505786989852">"Mwonekano kistudio"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"Madoido %d"</string>
     <string name="av_blur" msgid="405131343487260171">"Tia ukungu"</string>

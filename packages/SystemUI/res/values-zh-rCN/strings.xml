@@ -69,16 +69,11 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"未知商品（<xliff:g id="VENDOR_ID">%1$04X</xliff:g>：<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>）"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"允许"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"不允许"</string>
-    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
-    <skip />
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"要允许“<xliff:g id="APP_NAME">%1$s</xliff:g>”访问人体学接口设备 (HID) 吗？"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”需要直接访问以下 HID。请确保您信任该应用。注意：一次只能有一个应用访问 HID。"</string>
+    <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"拒绝"</string>
+    <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"仅限这一次"</string>
+    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"始终允许"</string>
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"是否要将系统语言更改为<xliff:g id="LANGUAGE">%1$s</xliff:g>？"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"另一台设备请求更改系统语言"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"更改语言"</string>
@@ -281,20 +276,16 @@
     <string name="issuerecord_title" msgid="286627115110121849">"问题录制器"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"正在处理问题录制"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"针对问题收集会话的持续性通知"</string>
-    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
-    <skip />
+    <string name="issuerecord_channel_name" msgid="7830269103125537238">"问题录制"</string>
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"录制问题"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"分享"</string>
-    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
-    <skip />
+    <string name="issuerecord_stop_label" msgid="4593361841524698365">"停止"</string>
     <string name="issuerecord_save_title" msgid="4161043023696751591">"已保存问题录制内容"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"点按即可查看"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"保存问题录制内容时出错"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"启动问题录制时出错"</string>
-    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
-    <skip />
-    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
-    <skip />
+    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"正在录制系统跟踪记录"</string>
+    <string name="issuerecord_trace_only_text" msgid="7313083086564747669">"正在进行问题录制"</string>
     <string name="immersive_cling_title" msgid="8372056499315585941">"目前处于全屏模式"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"若要退出，请从屏幕顶部向下滑动"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"知道了"</string>
@@ -1067,8 +1058,7 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# 小时}=2{# 小时}other{# 小时}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# 分钟}other{# 分钟}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"用于打开降级选项菜单"</string>
-    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
-    <skip />
+    <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"突出显示来自“<xliff:g id="APP_NAME">%1$s</xliff:g>”的具有时效性通知"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"省电模式"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g>按钮"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Home"</string>
@@ -1232,20 +1222,14 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"显示低优先级的通知图标"</string>
     <string name="other" msgid="429768510980739978">"其他"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"增大功能块"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"缩小功能块"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"移除功能块"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"放置功能块"</string>
-    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
-    <skip />
+    <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"启用位置调整模式"</string>
+    <string name="accessibility_qs_edit_disable_placement_mode" msgid="2454554223022746972">"停用位置调整模式"</string>
+    <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"选择"</string>
+    <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"取消选择"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"将“<xliff:g id="NAME">%1$s</xliff:g>”添加到末尾位置"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"位置 <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"功能块已添加"</string>
@@ -1529,7 +1513,8 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"群组"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"已连接"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"无法切换。点按即可重试。"</string>
-    <string name="media_output_dialog_button_connect_device" msgid="2819038239946643550">"连接设备"</string>
+    <!-- no translation found for media_output_dialog_button_connect_device (3653730007129332485) -->
+    <skip />
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"未知应用"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"停止投放"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"音频输出的可用设备。"</string>
@@ -1911,14 +1896,10 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"相机正在使用中"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"麦克风正在使用中"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"相机和麦克风正在使用中"</string>
-    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
-    <skip />
-    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
-    <skip />
+    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"正在共享屏幕"</string>
+    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"摄像头正在使用中，正在共享屏幕"</string>
+    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"麦克风正在使用中，正在共享屏幕"</string>
+    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"摄像头和麦克风正在使用中，正在共享屏幕"</string>
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"人像美化"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"麦克风"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"相机"</string>
@@ -1930,6 +1911,10 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"人像美化"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"相机取景"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"录音室麦克风"</string>
+    <!-- no translation found for av_noise_cancellation (4893760405892140510) -->
+    <skip />
+    <!-- no translation found for av_studio_quality_mic (3498380026463145924) -->
+    <skip />
     <string name="av_studio_look" msgid="631085505786989852">"摄影棚视效"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d 个特效"</string>
     <string name="av_blur" msgid="405131343487260171">"模糊处理"</string>

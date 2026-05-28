@@ -69,16 +69,11 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"ផលិតផលមិនស្គាល់ (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"អនុញ្ញាត"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"កុំអនុញ្ញាត"</string>
-    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
-    <skip />
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"អនុញ្ញាតឱ្យ <xliff:g id="APP_NAME">%1$s</xliff:g> ចូលប្រើឧបករណ៍ធ្វើអន្តរកម្ម (HID) ឬ?"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> ត្រូវការសិទ្ធិចូលប្រើ HID ខាងក្រោមដោយផ្ទាល់។ សូមប្រាកដថា អ្នកទុកចិត្តកម្មវិធីនេះ។ សូមចំណាំថា មានតែកម្មវិធីមួយប៉ុណ្ណោះដែលអាចចូលប្រើ HID របស់អ្នកក្នុងពេលតែមួយ។"</string>
+    <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"បដិសេធ"</string>
+    <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"តែពេលនេះ​ប៉ុណ្ណោះ"</string>
+    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"អនុញ្ញាត​ជានិច្ច"</string>
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"តើអ្នកចង់ប្ដូរ​ភាសាប្រព័ន្ធ​ទៅភាសា​<xliff:g id="LANGUAGE">%1$s</xliff:g>​ដែរទេ?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"ការប្ដូរភាសា​ប្រព័ន្ធដែលបានស្នើសុំ​ដោយ​ឧបករណ៍ផ្សេងទៀត"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"​ប្ដូរ​ភាសា"</string>
@@ -281,20 +276,16 @@
     <string name="issuerecord_title" msgid="286627115110121849">"កម្មវិធីកត់ត្រាបញ្ហា"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"កំពុងដំណើរការការកត់ត្រាបញ្ហា"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"ការជូនដំណឹងដែលកំពុងបន្តសម្រាប់វគ្គប្រមូលបញ្ហា"</string>
-    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
-    <skip />
+    <string name="issuerecord_channel_name" msgid="7830269103125537238">"ការថតបញ្ហា"</string>
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"កំពុងកត់ត្រាបញ្ហា"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"ចែករំលែក"</string>
-    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
-    <skip />
+    <string name="issuerecord_stop_label" msgid="4593361841524698365">"ឈប់"</string>
     <string name="issuerecord_save_title" msgid="4161043023696751591">"បានរក្សាទុកកំណត់ត្រាបញ្ហា"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"ចុចដើម្បីមើល"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"មានបញ្ហាក្នុងការរក្សាទុកកំណត់ត្រាបញ្ហា"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"មានបញ្ហាក្នុងការចាប់ផ្ដើមកត់ត្រាបញ្ហា"</string>
-    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
-    <skip />
-    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
-    <skip />
+    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"កំពុងថតដានប្រព័ន្ធ"</string>
+    <string name="issuerecord_trace_only_text" msgid="7313083086564747669">"ការថតបញ្ហាកំពុងដំណើរការ"</string>
     <string name="immersive_cling_title" msgid="8372056499315585941">"កំពុងមើលពេញអេក្រង់"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"ដើម្បីចេញ សូមអូសពីផ្នែកខាងលើនៃអេក្រង់របស់អ្នកចុះក្រោម"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"យល់ហើយ"</string>
@@ -1067,8 +1058,7 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# ម៉ោង}=2{# ម៉ោង}other{# ម៉ោង}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# នាទី}other{# នាទី}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"ដើម្បីបើកម៉ឺនុយបញ្ចុះ"</string>
-    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
-    <skip />
+    <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"រំលេចការជូនដំណឹងឱ្យ​យកចិត្តទុកដាក់ជាបន្ទាន់ពី <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"មុខងារ​សន្សំ​ថ្ម"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"ប៊ូតុង <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Home"</string>
@@ -1232,20 +1222,14 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"បង្ហាញ​រូប​ការជូនដំណឹង​ដែលមានអាទិភាពទាប"</string>
     <string name="other" msgid="429768510980739978">"ផ្សេងៗ"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"បង្កើនទំហំរបស់ប្រអប់"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"បន្ថយទំហំរបស់ប្រអប់"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"ដកប្រអប់ចេញ"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"ដាក់ប្រអប់"</string>
-    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
-    <skip />
+    <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"បើកមុខងារដាក់បង្ហាញ"</string>
+    <string name="accessibility_qs_edit_disable_placement_mode" msgid="2454554223022746972">"បិទមុខងារដាក់បង្ហាញ"</string>
+    <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"ជ្រើសរើស"</string>
+    <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"ដក​ការ​ជ្រើសរើស"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"បញ្ចូល <xliff:g id="NAME">%1$s</xliff:g> ទៅទីតាំងចុងក្រោយ"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"ទីតាំងទី <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"បានបញ្ចូលប្រអប់រួចហើយ"</string>
@@ -1529,7 +1513,7 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"ក្រុម"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"បានភ្ជាប់"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"មិនអាចប្ដូរបានទេ។ សូមចុចដើម្បី​ព្យាយាម​ម្ដងទៀត។"</string>
-    <string name="media_output_dialog_button_connect_device" msgid="2819038239946643550">"ភ្ជាប់​ឧបករណ៍"</string>
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"ភ្ជាប់​ឧបករណ៍"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"កម្មវិធី​ដែលមិន​ស្គាល់"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"បញ្ឈប់ការភ្ជាប់"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"ឧបករណ៍​ដែលអាច​ប្រើបាន​សម្រាប់ឧបករណ៍​បញ្ចេញ​សំឡេង។"</string>
@@ -1911,14 +1895,10 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"កាមេរ៉ាកំពុងជាប់ប្រើ"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"មីក្រូហ្វូនកំពុងជាប់ប្រើ"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"កាមេរ៉ា និងមីក្រូហ្វូនកំពុងជាប់ប្រើ"</string>
-    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
-    <skip />
-    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
-    <skip />
+    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"កំពុងបង្ហាញអេក្រង់"</string>
+    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"កំពុងប្រើកាមេរ៉ា និងបង្ហាញអេក្រង់"</string>
+    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"កំពុងប្រើមីក្រូហ្វូន និងបង្ហាញអេក្រង់"</string>
+    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"កំពុងប្រើកាមេរ៉ា មីក្រូហ្វូន និងបង្ហាញអេក្រង់"</string>
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"កែកុនរូបសម្រស់"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"មីក្រូហ្វូន"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"កាមេរ៉ា"</string>
@@ -1930,6 +1910,8 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"កែកុនរូបសម្រស់"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"ការរក្សាឱ្យនៅក្នុងកាមេរ៉ា"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"សំឡេងស្ទូឌីយ៉ូ"</string>
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"ការកាត់បន្ថយសំឡេងរំខាន"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"មីក្រូហ្វូនដែលមានគុណភាពស្ទូឌីយ៉ូ"</string>
     <string name="av_studio_look" msgid="631085505786989852">"វីដេអូស្ទូឌីយ៉ូ"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"បែបផែន %d"</string>
     <string name="av_blur" msgid="405131343487260171">"ព្រាល"</string>

@@ -69,16 +69,11 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Nepoznat proizvod (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Dozvoli"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Ne dozvoli"</string>
-    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
-    <skip />
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Želite da dozvolite da <xliff:g id="APP_NAME">%1$s</xliff:g> pristupa uređaju za ljudski interfejs (HID)?"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> traži direktan pristup sledećem HID-u. Uverite se da imate poverenja u ovu aplikaciju. Imajte u vidu da samo jedna aplikacija može da pristupa HID-u u datom trenutku."</string>
+    <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Odbij"</string>
+    <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"Samo ovaj put"</string>
+    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"Uvek dozvoli"</string>
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"Da li želite da promenite jezik sistema na <xliff:g id="LANGUAGE">%1$s</xliff:g>?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"Drugi uređaj je zatražio promenu jezika sistema"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"Promeni jezik"</string>
@@ -281,20 +276,16 @@
     <string name="issuerecord_title" msgid="286627115110121849">"Snimač problema"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"Obrađuje se snimak problema"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"obaveštenje o aktivnosti u toku za sesiju prikupljanja podataka o problemu"</string>
-    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
-    <skip />
+    <string name="issuerecord_channel_name" msgid="7830269103125537238">"Snimanje problema"</string>
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"Snimamo problem"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"Deli"</string>
-    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
-    <skip />
+    <string name="issuerecord_stop_label" msgid="4593361841524698365">"Zaustavi"</string>
     <string name="issuerecord_save_title" msgid="4161043023696751591">"Snimak problema je sačuvan"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"Dodirnite da biste pregledali"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"Greška pri čuvanju snimka problema"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"Greška pri pokretanju snimanja problema"</string>
-    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
-    <skip />
-    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
-    <skip />
+    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"Snima se Praćenje sistema"</string>
+    <string name="issuerecord_trace_only_text" msgid="7313083086564747669">"Snimanje problema je u toku"</string>
     <string name="immersive_cling_title" msgid="8372056499315585941">"Prikazuje se ceo ekran"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"Da biste zatvorili, prevucite nadole od vrha ekrana"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"Važi"</string>
@@ -1067,8 +1058,7 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# sat}=2{# sata}one{# sat}few{# sata}other{# sati}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# minut}one{# minut}few{# minuta}other{# minuta}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"za otvaranje menija za niži nivo"</string>
-    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
-    <skip />
+    <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Istaknite vremenski ograničena obaveštenja iz aplikacije <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Ušteda baterije"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"Dugme <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Taster Početna"</string>
@@ -1232,20 +1222,14 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Prikaži ikone obaveštenja niskog prioriteta"</string>
     <string name="other" msgid="429768510980739978">"Drugo"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"povećajte veličinu pločice"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"smanjite veličinu pločice"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Uklonite pločicu"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Postavite pločicu"</string>
-    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
-    <skip />
+    <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"omogućite režim postavljanja"</string>
+    <string name="accessibility_qs_edit_disable_placement_mode" msgid="2454554223022746972">"onemogućite režim postavljanja"</string>
+    <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"izaberite"</string>
+    <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"poništite izbor"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Dodajte <xliff:g id="NAME">%1$s</xliff:g> na poslednju poziciju"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"<xliff:g id="POSITION">%1$d</xliff:g>. pozicija"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Pločica je već dodata"</string>
@@ -1529,7 +1513,7 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"Grupa"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"Povezano"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"Prebacivanje nije uspelo. Probajte ponovo."</string>
-    <string name="media_output_dialog_button_connect_device" msgid="2819038239946643550">"Poveži uređaj"</string>
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"Poveži uređaj"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"Nepoznata aplikacija"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Zaustavi prebacivanje"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Dostupni uređaji za audio izlaz."</string>
@@ -1911,14 +1895,10 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"Kamera se koristi"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"Mikrofon se koristi"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"Kamera i mikrofon se koriste"</string>
-    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
-    <skip />
-    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
-    <skip />
+    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"Ekran se deli"</string>
+    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"Kamera se koristi, ekran se deli"</string>
+    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"Mikrofon se koristi, ekran se deli"</string>
+    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"Kamera i mikrofon se koriste, ekran se deli"</string>
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"Doterivanje portreta"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"Mikrofon"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"Kamera"</string>
@@ -1930,6 +1910,8 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"Doterivanje portreta"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"Uokvirivanje kamere"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"Studijski mikrofon"</string>
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"Poništavanje buke"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"Mikrofon studijskog kvaliteta"</string>
     <string name="av_studio_look" msgid="631085505786989852">"Studijski izgled"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"Efekata: %d"</string>
     <string name="av_blur" msgid="405131343487260171">"Zamagli"</string>

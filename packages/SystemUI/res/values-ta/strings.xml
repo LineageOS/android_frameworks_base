@@ -69,16 +69,11 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"அறியப்படாத தயாரிப்பு (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"அனுமதி"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"அனுமதிக்க வேண்டாம்"</string>
-    <!-- no translation found for hid_permission_dialog_title (2664231493894747045) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_message (5712410833213763837) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_deny (6343428946430584059) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_only_this_time (3385646393434879665) -->
-    <skip />
-    <!-- no translation found for hid_permission_dialog_always_allow (1379749020775636064) -->
-    <skip />
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"மனித இடைமுகச் சாதனத்தை (HID - Human Interface Device) <xliff:g id="APP_NAME">%1$s</xliff:g> அணுக அனுமதிக்கவா?"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"பின்வரும் HIDக்கான நேரடி அணுகல் <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்குத் தேவை. இது நம்பகமான ஆப்ஸ் என்பதை உறுதிசெய்துகொள்ளுங்கள். ஒரு நேரத்தில் ஓர் ஆப்ஸ் மட்டுமே உங்கள் HIDயை அணுக முடியும் என்பதை நினைவில்கொள்ளுங்கள்."</string>
+    <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"வேண்டாம்"</string>
+    <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"இப்போது மட்டும்"</string>
+    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"எப்போதும் அனுமதி"</string>
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"சிஸ்டம் மொழியை <xliff:g id="LANGUAGE">%1$s</xliff:g> மொழிக்கு மாற்ற விரும்புகிறீர்களா?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"சிஸ்டம் மொழியை மாற்றும்படி வேறொரு சாதனம் கோருகிறது"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"மொழியை மாற்று"</string>
@@ -281,20 +276,16 @@
     <string name="issuerecord_title" msgid="286627115110121849">"சிக்கல் ரெக்கார்டர்"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"சிக்கல் ரெக்கார்டிங்கைச் செயலாக்குகிறது"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"சிக்கல் சேகரிப்பு அமர்வுக்கான பின்னணிச் செயல்பாட்டின் அறிவிப்பு"</string>
-    <!-- no translation found for issuerecord_channel_name (7830269103125537238) -->
-    <skip />
+    <string name="issuerecord_channel_name" msgid="7830269103125537238">"சிக்கலை ரெக்கார்டு செய்தல்"</string>
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"சிக்கல் ரெக்கார்டு செய்யப்படுகிறது"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"பகிர்"</string>
-    <!-- no translation found for issuerecord_stop_label (4593361841524698365) -->
-    <skip />
+    <string name="issuerecord_stop_label" msgid="4593361841524698365">"நிறுத்து"</string>
     <string name="issuerecord_save_title" msgid="4161043023696751591">"சிக்கல் தொடர்பான ரெக்கார்டிங் சேமிக்கப்பட்டது"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"பார்க்க தட்டவும்"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"சிக்கல் தொடர்பான ரெக்கார்டிங்கைச் சேமிப்பதில் பிழை ஏற்பட்டது"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"சிக்கலை ரெக்கார்டிங் செய்யத் தொடங்குவதில் பிழை ஏற்பட்டது"</string>
-    <!-- no translation found for issuerecord_trace_only_title (1003179172530595027) -->
-    <skip />
-    <!-- no translation found for issuerecord_trace_only_text (7313083086564747669) -->
-    <skip />
+    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"சிஸ்டம் டிரேஸை ரெக்கார்டு செய்கிறது"</string>
+    <string name="issuerecord_trace_only_text" msgid="7313083086564747669">"சிக்கலை ரெக்கார்டு செய்கிறது"</string>
     <string name="immersive_cling_title" msgid="8372056499315585941">"முழுத் திரையில் காட்டுகிறது"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"வெளியேற, உங்கள் திரையின் மேலிருந்து கீழ்நோக்கி ஸ்வைப் செய்யவும்"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"சரி"</string>
@@ -1067,8 +1058,7 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# மணிநேரம்}=2{# மணிநேரம்}other{# மணிநேரம்}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# நிமிடம்}other{# நிமிடங்கள்}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"தரமிறக்கும் மெனுவைத் திறக்க"</string>
-    <!-- no translation found for notification_system_highlight_rule_app_summary (5339566386702910253) -->
-    <skip />
+    <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸில் இருந்து வரும் உடனடி கவனம் தேவைப்படும் அறிவிப்புகளை ஹைலைட் செய்யும்"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"பேட்டரி சேமிப்பு"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g> பட்டன்"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"ஹோம்"</string>
@@ -1232,20 +1222,14 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"குறைந்த முன்னுரிமை உள்ள அறிவிப்பு ஐகான்களைக் காட்டு"</string>
     <string name="other" msgid="429768510980739978">"மற்றவை"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (6369950263719147485) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (2882728356557798443) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"கட்டத்தின் அளவை அதிகரிக்கும்"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"கட்டத்தின் அளவைக் குறைக்கும்"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"கட்டத்தை அகற்றும்"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"கட்டத்தை வைக்கும்"</string>
-    <!-- no translation found for accessibility_qs_edit_enable_placement_mode (7162728850745918891) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_disable_placement_mode (2454554223022746972) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_select (2916639572606867094) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_unselect (4830444825484475432) -->
-    <skip />
+    <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"காட்டுமிட மோடை ஆன் செய்யும்"</string>
+    <string name="accessibility_qs_edit_disable_placement_mode" msgid="2454554223022746972">"காட்டுமிட மோடை ஆஃப் செய்யும்"</string>
+    <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"தேர்வுசெய்யும்"</string>
+    <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"தேர்வுநீக்கும்"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"கடைசி இடத்தில் <xliff:g id="NAME">%1$s</xliff:g> ஐச் சேர்க்கும்"</string>
     <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"இடம்: <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"கட்டம் ஏற்கெனவே சேர்க்கப்பட்டது"</string>
@@ -1529,7 +1513,8 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"குழு"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"இணைக்கப்பட்டது"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"இணைக்க முடியவில்லை. மீண்டும் முயல தட்டவும்."</string>
-    <string name="media_output_dialog_button_connect_device" msgid="2819038239946643550">"சாதனத்தை இணை"</string>
+    <!-- no translation found for media_output_dialog_button_connect_device (3653730007129332485) -->
+    <skip />
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"அறியப்படாத ஆப்ஸ்"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"அலைபரப்புவதை நிறுத்து"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"ஆடியோ அவுட்புட்டுக்குக் கிடைக்கும் சாதனங்கள்."</string>
@@ -1911,14 +1896,10 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"கேமரா உபயோகத்திலுள்ளது"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"மைக் உபயோகத்திலுள்ளது"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"கேமராவும் மைக்கும் உபயோகத்தில் உள்ளன"</string>
-    <!-- no translation found for privacy_chip_screen_in_use (1014950582087177837) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_screen_in_use (1499162705276057446) -->
-    <skip />
-    <!-- no translation found for privacy_chip_mic_screen_in_use (5396462996100512505) -->
-    <skip />
-    <!-- no translation found for privacy_chip_camera_mic_screen_in_use (5167448954675085263) -->
-    <skip />
+    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"திரையைப் பகிர்கிறது"</string>
+    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"கேமராவும் திரைப் பகிர்வும் உபயோகத்தில் உள்ளன"</string>
+    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"மைக்கும் திரைப் பகிர்வும் உபயோகத்தில் உள்ளன"</string>
+    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"கேமரா, மைக், திரைப் பகிர்வு ஆகியவை உபயோகத்தில் உள்ளன"</string>
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"போர்ட்ரெய்ட் டச்-அப்"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"மைக்ரோஃபோன்"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"கேமரா"</string>
@@ -1930,6 +1911,10 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"போர்ட்ரெயிட் டச்-அப்"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"கேமரா ஃபிரேமிங்"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"ஸ்டுடியோ மைக்"</string>
+    <!-- no translation found for av_noise_cancellation (4893760405892140510) -->
+    <skip />
+    <!-- no translation found for av_studio_quality_mic (3498380026463145924) -->
+    <skip />
     <string name="av_studio_look" msgid="631085505786989852">"ஸ்டுடியோ லுக்"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d எஃபெக்ட்டுகள்"</string>
     <string name="av_blur" msgid="405131343487260171">"மங்கலாக்கு"</string>
