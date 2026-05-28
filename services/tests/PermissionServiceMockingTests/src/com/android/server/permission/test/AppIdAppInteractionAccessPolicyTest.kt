@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package com.android.server.permission.test
 
 import android.Manifest.permission.EXECUTE_APP_FUNCTIONS
@@ -36,8 +38,8 @@ import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.MutableAccessState
 import com.android.server.permission.access.MutableUserState
 import com.android.server.permission.access.MutateStateScope
-import com.android.server.permission.access.appfunction.AppIdAppFunctionAccessPolicy
-import com.android.server.permission.access.appfunction.AppIdAppFunctionAccessPolicy.OnAppFunctionAccessFlagsChangedListener
+import com.android.server.permission.access.appinteraction.AppIdAppInteractionAccessPolicy
+import com.android.server.permission.access.appinteraction.AppIdAppInteractionAccessPolicy.OnAppInteractionAccessFlagsChangedListener
 import com.android.server.permission.access.immutable.*
 import com.android.server.pm.pkg.AndroidPackage
 import com.android.server.pm.pkg.PackageState
@@ -50,16 +52,16 @@ import org.junit.Test
 import org.mockito.Mockito
 import org.mockito.Mockito.eq
 
-class AppIdAppFunctionAccessPolicyTest {
+class AppIdAppInteractionAccessPolicyTest {
 
     private lateinit var oldState: MutableAccessState
     private lateinit var newState: MutableAccessState
-    private val appIdAppFunctionPolicy = AppIdAppFunctionAccessPolicy()
+    private val appIdAppInteractionPolicy = AppIdAppInteractionAccessPolicy()
 
-    private val listener = object : OnAppFunctionAccessFlagsChangedListener {
+    private val listener = object : OnAppInteractionAccessFlagsChangedListener {
         val responses = mutableListOf<Int>()
         var updates = 0
-        override fun onAppFunctionAccessFlagsChanged(agentUid: Int) {
+        override fun onAppInteractionAccessFlagsChanged(agentUid: Int) {
             responses.add(agentUid)
         }
 
@@ -130,7 +132,7 @@ class AppIdAppFunctionAccessPolicyTest {
         ))
         listener.responses.clear()
         listener.updates = 0
-        appIdAppFunctionPolicy.listener = listener
+        appIdAppInteractionPolicy.listener = listener
     }
 
     private fun createUserState(userId: Int) {
@@ -138,13 +140,13 @@ class AppIdAppFunctionAccessPolicyTest {
         oldState.mutateUserStatesNoWrite().put(userId, MutableUserState())
     }
 
-    private fun getAppFunctionFlags(
+    private fun getAppInteractionFlags(
         agentAppId: Int,
         userId: Int,
         targetUid: Int,
         state: MutableAccessState = newState,
     ): Int =
-        state.userStates[userId]?.appIdAppFunctionAccessFlags?.get(agentAppId)
+        state.userStates[userId]?.appIdAppInteractionAccessFlags?.get(agentAppId)
             .getWithDefault(targetUid, 0)
 
     private fun setAccessFlags(
@@ -156,7 +158,7 @@ class AppIdAppFunctionAccessPolicyTest {
     ) =
         state
             .mutateUserState(userId)!!
-            .mutateAppIdAppFunctionAccessFlags()
+            .mutateAppIdAppInteractionAccessFlags()
             .mutateOrPut(agentAppId) { MutableIntIntMap() }
             .put(targetUid, flags)
 
@@ -191,7 +193,7 @@ class AppIdAppFunctionAccessPolicyTest {
     private inline fun mutateState(action: MutateStateScope.() -> Unit) {
         newState = oldState.toMutable()
         MutateStateScope(oldState, newState).action()
-        with (appIdAppFunctionPolicy) {
+        with (appIdAppInteractionPolicy) {
             GetStateScope(newState).onStateMutated()
         }
     }
@@ -203,7 +205,7 @@ class AppIdAppFunctionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         assertWithMessage("Flags should default to 0")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, oldState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, oldState))
             .isEqualTo(0)
     }
 
@@ -216,7 +218,7 @@ class AppIdAppFunctionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
         val flags: Int
         GetStateScope(oldState).apply {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 flags = getAccessFlags(
                     AGENT_APP_ID,
                     USER_ID_0,
@@ -236,7 +238,7 @@ class AppIdAppFunctionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 try {
                     updateAccessFlags(
                         AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
@@ -256,7 +258,7 @@ class AppIdAppFunctionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 try {
                     updateAccessFlags(
                         AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0, 0,
@@ -276,7 +278,7 @@ class AppIdAppFunctionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 try {
                     updateAccessFlags(
                         AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
@@ -308,7 +310,7 @@ class AppIdAppFunctionAccessPolicyTest {
         addPackageState(target)
 
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 try {
                     updateAccessFlags(
                         AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
@@ -343,7 +345,7 @@ class AppIdAppFunctionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
 
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     ACCESS_FLAG_USER_GRANTED, 0)
@@ -356,7 +358,7 @@ class AppIdAppFunctionAccessPolicyTest {
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
         addPackageState(target)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
@@ -365,7 +367,7 @@ class AppIdAppFunctionAccessPolicyTest {
         }
 
         assertWithMessage("Flags should not be set for non-installed agent")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
     }
 
@@ -374,7 +376,7 @@ class AppIdAppFunctionAccessPolicyTest {
         val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME)
         addPackageState(agent)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
@@ -383,7 +385,7 @@ class AppIdAppFunctionAccessPolicyTest {
         }
 
         assertWithMessage("Flags should not be set for non-installed target")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
     }
 
@@ -395,7 +397,7 @@ class AppIdAppFunctionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, USER_ID_0,
                     ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
@@ -404,7 +406,7 @@ class AppIdAppFunctionAccessPolicyTest {
         }
 
         assertWithMessage("Invalid users should not have flags set")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, newState))
             .isEqualTo(0)
     }
 
@@ -415,7 +417,7 @@ class AppIdAppFunctionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
@@ -424,7 +426,7 @@ class AppIdAppFunctionAccessPolicyTest {
         }
 
         assertWithMessage("Invalid targets should not have flags set")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
     }
 
@@ -435,7 +437,7 @@ class AppIdAppFunctionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
@@ -444,7 +446,7 @@ class AppIdAppFunctionAccessPolicyTest {
         }
 
         assertWithMessage("Apps without EXECUTE_APP_FUNCTION should not have flags set")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
     }
 
@@ -456,7 +458,7 @@ class AppIdAppFunctionAccessPolicyTest {
         addPackageState(agent)
         addPackageState(target)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
@@ -465,7 +467,7 @@ class AppIdAppFunctionAccessPolicyTest {
         }
 
         assertWithMessage("Non allowlisted agents should not have flags set")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
     }
 
@@ -478,7 +480,7 @@ class AppIdAppFunctionAccessPolicyTest {
 
         val flags = ACCESS_FLAG_USER_GRANTED or ACCESS_FLAG_PREGRANTED
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     flags or ACCESS_FLAG_USER_DENIED, flags
@@ -486,7 +488,7 @@ class AppIdAppFunctionAccessPolicyTest {
             }
         }
         assertWithMessage("Valid flags for valid app IDs should have flags set")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(flags)
     }
 
@@ -500,7 +502,7 @@ class AppIdAppFunctionAccessPolicyTest {
 
         val flags = ACCESS_FLAG_USER_GRANTED or ACCESS_FLAG_PREGRANTED
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, USER_ID_0,
                     flags or ACCESS_FLAG_USER_DENIED, flags
@@ -508,7 +510,7 @@ class AppIdAppFunctionAccessPolicyTest {
             }
         }
         assertWithMessage("Valid flags for valid app IDs should have flags set")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(flags)
     }
 
@@ -533,7 +535,7 @@ class AppIdAppFunctionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_1, UserHandle.getUid(USER_ID_1, TARGET_APP_ID), ACCESS_FLAG_PREGRANTED)
         listener.responses.clear()
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, USER_ID_1,
                    ACCESS_FLAG_PREGRANTED, ACCESS_FLAG_PREGRANTED
@@ -547,7 +549,7 @@ class AppIdAppFunctionAccessPolicyTest {
         listener.updates = 0
 
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 updateAccessFlags(
                     AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, USER_ID_1,
                     ACCESS_FLAG_PREGRANTED, 0
@@ -577,7 +579,7 @@ class AppIdAppFunctionAccessPolicyTest {
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
         addPackageState(notTarget)
         addPackageState(target)
-        val targets = with(appIdAppFunctionPolicy) {
+        val targets = with(appIdAppInteractionPolicy) {
             GetStateScope(oldState).getTargets(0)
         }
         assertWithMessage("Expected target with AppFunctionService to be included in target list")
@@ -599,7 +601,7 @@ class AppIdAppFunctionAccessPolicyTest {
         val notAgent = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(agent)
         addPackageState(notAgent)
-        val targets = with(appIdAppFunctionPolicy) {
+        val targets = with(appIdAppInteractionPolicy) {
             GetStateScope(oldState).getAgents(0)
         }
         assertWithMessage("Expected agent to be included in agents list")
@@ -616,7 +618,7 @@ class AppIdAppFunctionAccessPolicyTest {
         oldState.mutateExternalState().setAgentAllowlist(setOf())
         val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME, isAgent = true)
         addPackageState(agent)
-        val targets = with(appIdAppFunctionPolicy) {
+        val targets = with(appIdAppInteractionPolicy) {
             GetStateScope(oldState).getAgents(0)
         }
         assertWithMessage("Non allowlisted apps should not be included in agents list")
@@ -640,7 +642,7 @@ class AppIdAppFunctionAccessPolicyTest {
         )
         addPackageState(agent)
         addPackageState(agentWithWrongCert)
-        val targets = with(appIdAppFunctionPolicy) {
+        val targets = with(appIdAppInteractionPolicy) {
             GetStateScope(oldState).getAgents(0)
         }
         assertWithMessage("Apps with matching certs should be included in the agents list")
@@ -656,7 +658,7 @@ class AppIdAppFunctionAccessPolicyTest {
         oldState.mutateExternalState().setAgentAllowlist(null)
         val agent = mockPackageState(AGENT_APP_ID, AGENT_PKG_NAME, isAgent = true)
         addPackageState(agent)
-        val targets = with(appIdAppFunctionPolicy) {
+        val targets = with(appIdAppInteractionPolicy) {
             GetStateScope(oldState).getAgents(0)
         }
         assertWithMessage(
@@ -681,18 +683,18 @@ class AppIdAppFunctionAccessPolicyTest {
         setAccessFlags(OTHER_AGENT_APP_ID, USER_ID_0, TARGET_APP_ID,
             ACCESS_FLAG_USER_GRANTED)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 onAppIdRemoved(AGENT_APP_ID)
             }
         }
         assertWithMessage("all flags for an agent should be cleared when its app id is removed")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("all flags for an agent should be cleared when its app id is removed")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_1, OTHER_TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_1, OTHER_TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("only the agent being removed should have its flags cleared")
-            .that(getAppFunctionFlags(OTHER_AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(OTHER_AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(ACCESS_FLAG_USER_GRANTED)
     }
 
@@ -708,15 +710,15 @@ class AppIdAppFunctionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_1, OTHER_TARGET_APP_ID,
             ACCESS_FLAG_USER_GRANTED)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 onAppIdRemoved(TARGET_APP_ID)
             }
         }
         assertWithMessage("target flags should be removed")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("only flags related to the removed app id should be removed")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_1, OTHER_TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_1, OTHER_TARGET_APP_ID, newState))
             .isEqualTo(ACCESS_FLAG_USER_GRANTED)
     }
 
@@ -743,24 +745,24 @@ class AppIdAppFunctionAccessPolicyTest {
             isAgent = true,
             installedUsers = listOf(USER_ID_1)
         ))
-        assertWithMessage("expected to find in old").that(oldState.userStates[USER_ID_1]!!.appIdAppFunctionAccessFlags.contains(AGENT_APP_ID)).isTrue()
+        assertWithMessage("expected to find in old").that(oldState.userStates[USER_ID_1]!!.appIdAppInteractionAccessFlags.contains(AGENT_APP_ID)).isTrue()
         mutateState {
-            assertWithMessage("expected to find in new").that(newState.userStates[USER_ID_1]!!.appIdAppFunctionAccessFlags.contains(AGENT_APP_ID)).isTrue()
-            with(appIdAppFunctionPolicy) {
+            assertWithMessage("expected to find in new").that(newState.userStates[USER_ID_1]!!.appIdAppInteractionAccessFlags.contains(AGENT_APP_ID)).isTrue()
+            with(appIdAppInteractionPolicy) {
                 onPackageUninstalled(AGENT_PKG_NAME, AGENT_APP_ID, USER_ID_0)
             }
         }
         assertWithMessage("flags for an agent in a given user should be cleared when its package is removed from that user")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("flags for an agent in a given user should be cleared when its package is removed from that user")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, OTHER_TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, OTHER_TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("flags for an agent in other users should not be cleared")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, newState))
             .isEqualTo(ACCESS_FLAG_USER_GRANTED)
         assertWithMessage("only the agent being removed should have its flags cleared")
-            .that(getAppFunctionFlags(OTHER_AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(OTHER_AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(ACCESS_FLAG_USER_GRANTED)
     }
 
@@ -786,21 +788,21 @@ class AppIdAppFunctionAccessPolicyTest {
             installedUsers = listOf(USER_ID_1)
         ))
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 onPackageUninstalled(TARGET_PKG_NAME, TARGET_APP_ID, USER_ID_0)
             }
         }
         assertWithMessage("target flags should be removed across all users")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("target flags should be removed across all users")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("target flags for the same package, but another user, should not be removed")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, targetUid, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, targetUid, newState))
             .isEqualTo(ACCESS_FLAG_USER_GRANTED)
         assertWithMessage("only flags related to the removed package should be removed")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, OTHER_TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, OTHER_TARGET_APP_ID, newState))
             .isEqualTo(ACCESS_FLAG_USER_GRANTED)
     }
 
@@ -820,25 +822,25 @@ class AppIdAppFunctionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
         setAccessFlags(OTHER_AGENT_APP_ID, USER_ID_0, TARGET_APP_ID,
             ACCESS_FLAG_USER_GRANTED)
-        assertWithMessage("expected to find in old").that(oldState.userStates[USER_ID_1]!!.appIdAppFunctionAccessFlags.contains(AGENT_APP_ID)).isTrue()
+        assertWithMessage("expected to find in old").that(oldState.userStates[USER_ID_1]!!.appIdAppInteractionAccessFlags.contains(AGENT_APP_ID)).isTrue()
         mutateState {
             removePackageState(agent, newState)
-            assertWithMessage("expected to find in new").that(newState.userStates[USER_ID_1]!!.appIdAppFunctionAccessFlags.contains(AGENT_APP_ID)).isTrue()
-            with(appIdAppFunctionPolicy) {
+            assertWithMessage("expected to find in new").that(newState.userStates[USER_ID_1]!!.appIdAppInteractionAccessFlags.contains(AGENT_APP_ID)).isTrue()
+            with(appIdAppInteractionPolicy) {
                 onPackageRemoved(AGENT_PKG_NAME, AGENT_APP_ID)
             }
         }
         assertWithMessage("flags for an agent in a given user should be cleared when its package is removed from that user")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("flags for an agent in a given user should be cleared when its package is removed from that user")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, OTHER_TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, OTHER_TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("flags for an agent in other users should be cleared")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("only the agent being removed should have its flags cleared")
-            .that(getAppFunctionFlags(OTHER_AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(OTHER_AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(ACCESS_FLAG_USER_GRANTED)
     }
 
@@ -858,21 +860,21 @@ class AppIdAppFunctionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_0, targetUid, ACCESS_FLAG_USER_GRANTED)
         mutateState {
             removePackageState(target, newState)
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 onPackageRemoved(TARGET_PKG_NAME, TARGET_APP_ID)
             }
         }
         assertWithMessage("target flags should be removed across all users")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("target flags should be removed across all users")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("target flags for the same package, but another user, should be removed")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, targetUid, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, targetUid, newState))
             .isEqualTo(0)
         assertWithMessage("only flags related to the removed package should be removed")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, OTHER_TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, OTHER_TARGET_APP_ID, newState))
             .isEqualTo(ACCESS_FLAG_USER_GRANTED)
     }
 
@@ -886,12 +888,12 @@ class AppIdAppFunctionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID,
             ACCESS_FLAG_USER_GRANTED)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 onUserRemoved(USER_ID_0)
             }
         }
         assertWithMessage("all target flags corresponding to the removed user should be removed")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_1, TARGET_APP_ID, newState))
             .isEqualTo(0)
     }
 
@@ -913,15 +915,15 @@ class AppIdAppFunctionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
         setAccessFlags(AGENT_APP_ID, USER_ID_1, targetUid, ACCESS_FLAG_USER_GRANTED)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 onAgentAllowlistChanged(setOf())
             }
         }
         assertWithMessage("all flags for an agent should be cleared when it is removed from the allowlist")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("all flags for an agent should be cleared when it is removed from the allowlist")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_1, targetUid, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_1, targetUid, newState))
             .isEqualTo(0)
     }
 
@@ -934,12 +936,12 @@ class AppIdAppFunctionAccessPolicyTest {
         addPackageState(target)
         setAccessFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
         mutateState {
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 onAgentAllowlistChanged(setOf())
             }
         }
         assertWithMessage("all flags for a non allowlisted agent should be cleared when the allowlist is enabled")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
     }
 
@@ -954,12 +956,12 @@ class AppIdAppFunctionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
         mutateState {
             addPackageState(notAgent, newState)
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 onPackageAdded(notAgent)
             }
         }
         assertWithMessage("all flags for an agent that updates to no longer be an agent should be cleared on package add")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
     }
 
@@ -981,17 +983,17 @@ class AppIdAppFunctionAccessPolicyTest {
         setAccessFlags(AGENT_APP_ID, USER_ID_0, OTHER_TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
         mutateState {
             addPackageState(notTarget, newState)
-            with(appIdAppFunctionPolicy) {
+            with(appIdAppInteractionPolicy) {
                 onPackageAdded(notTarget)
                 // Should be a no op
                 onPackageAdded(otherTarget)
             }
         }
         assertWithMessage("all flags for a target that updates to no longer be a target should be cleared on package add")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
             .isEqualTo(0)
         assertWithMessage("all flags for a target that updates, but is still a target should not be cleared on package add")
-            .that(getAppFunctionFlags(AGENT_APP_ID, USER_ID_0, OTHER_TARGET_APP_ID, newState))
+            .that(getAppInteractionFlags(AGENT_APP_ID, USER_ID_0, OTHER_TARGET_APP_ID, newState))
             .isNotEqualTo(0)
     }
 

@@ -40,6 +40,7 @@ import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.annotation.UserHandleAware;
 import android.app.Activity;
+import android.app.IOnAppInteractionAccessChangeListener;
 import android.app.Service;
 import android.app.appfunctions.AppFunctionManagerHelper.AppFunctionNotFoundException;
 import android.app.appsearch.AppSearchManager;
@@ -57,7 +58,6 @@ import android.os.SystemClock;
 import android.permission.flags.Flags;
 import android.util.ArrayMap;
 import android.util.ArraySet;
-import android.util.Log;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
@@ -191,7 +191,7 @@ public final class AppFunctionManager {
                 ACCESS_REQUEST_STATE_UNREQUESTABLE
             })
     @Retention(RetentionPolicy.SOURCE)
-    @interface AppFunctionAccessState {}
+    public @interface AppInteractionAccessState {}
 
     /**
      * A flag indicating the app function access state has been pregranted by the system
@@ -267,6 +267,7 @@ public final class AppFunctionManager {
                     | ACCESS_FLAG_USER_GRANTED
                     | ACCESS_FLAG_USER_DENIED;
 
+    /** @hide */
     @IntDef(
             prefix = {"ACCESS_FLAG_"},
             flag = true,
@@ -279,7 +280,7 @@ public final class AppFunctionManager {
                 ACCESS_FLAG_USER_DENIED
             })
     @Retention(RetentionPolicy.SOURCE)
-    @interface AppFunctionAccessFlags {}
+    public @interface AppInteractionAccessFlags {}
 
     private final IAppFunctionManager mService;
     private final Context mContext;
@@ -1037,7 +1038,7 @@ public final class AppFunctionManager {
     @SystemApi
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @RequiresPermission(value = MANAGE_APP_FUNCTION_ACCESS, conditional = true)
-    @AppFunctionAccessState
+    @AppInteractionAccessState
     public int getAccessRequestState(
             @NonNull String agentPackageName, @NonNull String targetPackageName) {
         try {
@@ -1064,7 +1065,7 @@ public final class AppFunctionManager {
      *     #ACCESS_REQUEST_STATE_DENIED}, or {@link #ACCESS_REQUEST_STATE_UNREQUESTABLE}
      */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @AppFunctionAccessState
+    @AppInteractionAccessState
     public int getAccessRequestState(@NonNull String targetPackageName) {
         return getAccessRequestState(mContext.getOpPackageName(), targetPackageName);
     }
@@ -1081,7 +1082,7 @@ public final class AppFunctionManager {
     @SystemApi
     @RequiresPermission(MANAGE_APP_FUNCTION_ACCESS)
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @AppFunctionAccessFlags
+    @AppInteractionAccessFlags
     public int getAccessFlags(@NonNull String agentPackageName, @NonNull String targetPackageName) {
         try {
             return mService.getAccessFlags(
@@ -1113,8 +1114,8 @@ public final class AppFunctionManager {
     public void updateAccessFlags(
             @NonNull String agentPackageName,
             @NonNull String targetPackageName,
-            @AppFunctionAccessFlags int flagMask,
-            @AppFunctionAccessFlags int flags) {
+            @AppInteractionAccessFlags int flagMask,
+            @AppInteractionAccessFlags int flags) {
         try {
             mService.updateAccessFlags(
                     agentPackageName,
@@ -1302,7 +1303,7 @@ public final class AppFunctionManager {
     }
 
     private static final class OnAppFunctionAccessChangeListenerDelegate
-            extends IOnAppFunctionAccessChangeListener.Stub {
+            extends IOnAppInteractionAccessChangeListener.Stub {
 
         private final OnAppFunctionAccessChangedListener mListener;
         private final Executor mExecutor;
@@ -1316,7 +1317,7 @@ public final class AppFunctionManager {
         }
 
         @Override
-        public void onAppFunctionAccessChanged(int agentUid) {
+        public void onAppInteractionAccessChanged(int agentUid) {
             final long token = Binder.clearCallingIdentity();
             try {
                 mExecutor.execute(() -> mListener.onAppFunctionAccessChanged(agentUid));

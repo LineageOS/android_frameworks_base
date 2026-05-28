@@ -14,15 +14,17 @@
  * limitations under the License.
  */
 
-package com.android.server.permission.access.appfunction
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
+package com.android.server.permission.access.appinteraction
 
 import android.Manifest
-import android.app.appfunctions.AppFunctionAccessServiceInterface
+import android.app.AppInteractionAccessServiceInterface
+import android.app.IOnAppInteractionAccessChangeListener
 import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_MASK_OTHER
 import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_MASK_USER
 import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_OTHER_DENIED
 import android.app.appfunctions.AppFunctionManager.ACCESS_REQUEST_STATE_UNREQUESTABLE
-import android.app.appfunctions.IOnAppFunctionAccessChangeListener
 import android.content.pm.SignedPackage
 import android.os.Binder
 import android.os.Handler
@@ -38,7 +40,7 @@ import com.android.server.FgThread
 import com.android.server.LocalManagerRegistry
 import com.android.server.LocalServices
 import com.android.server.permission.access.AccessCheckingService
-import com.android.server.permission.access.AppFunctionAccessUri
+import com.android.server.permission.access.AppInteractionAccessUri
 import com.android.server.permission.access.UidUri
 import com.android.server.permission.access.collection.*
 import com.android.server.permission.access.immutable.*
@@ -47,12 +49,12 @@ import com.android.server.pm.PackageManagerLocal
 import com.android.server.pm.UserManagerInternal
 import com.android.server.pm.pkg.PackageState
 
-class AppFunctionAccessService(private val service: AccessCheckingService) :
-    AppFunctionAccessServiceInterface {
+class AppInteractionAccessService(private val service: AccessCheckingService) :
+    AppInteractionAccessServiceInterface {
     private val policy =
-        service.getSchemePolicy(UidUri.SCHEME, AppFunctionAccessUri.SCHEME)
-            as AppIdAppFunctionAccessPolicy
-    private val pregrants = AppFunctionAccessPregrant(this)
+        service.getSchemePolicy(UidUri.SCHEME, AppInteractionAccessUri.SCHEME)
+            as AppIdAppInteractionAccessPolicy
+    private val pregrants = AppInteractionAccessPregrant(this)
 
     private val context = service.context
     private lateinit var packageManagerLocal: PackageManagerLocal
@@ -79,7 +81,7 @@ class AppFunctionAccessService(private val service: AccessCheckingService) :
             return ACCESS_REQUEST_STATE_UNREQUESTABLE
         }
 
-        val methodName = "getAppFunctionAccessRequestState"
+        val methodName = "getAppInteractionAccessRequestState"
         enforceCallingOrSelfCrossUserPermission(methodName, agentUserId, targetUserId)
         if (!allUsersExist(methodName, agentUserId, targetUserId)) {
             return ACCESS_REQUEST_STATE_UNREQUESTABLE
@@ -121,7 +123,7 @@ class AppFunctionAccessService(private val service: AccessCheckingService) :
             return 0
         }
 
-        val methodName = "getAppFunctionAccessFlags"
+        val methodName = "getAppInteractionAccessFlags"
         enforceCallingOrSelfCrossUserPermission(methodName, agentUserId, targetUserId)
         if (!allUsersExist(methodName, agentUserId, targetUserId)) {
             return 0
@@ -165,7 +167,7 @@ class AppFunctionAccessService(private val service: AccessCheckingService) :
             return false
         }
 
-        val methodName = "updateAppFunctionAccessFlags"
+        val methodName = "updateAppInteractionAccessFlags"
         enforceCallingOrSelfCrossUserPermission(methodName, agentUserId, targetUserId)
         if (!allUsersExist(methodName, agentUserId, targetUserId)) {
             return false
@@ -198,7 +200,7 @@ class AppFunctionAccessService(private val service: AccessCheckingService) :
     }
 
     override fun revokeSelfAccess(targetPackageName: String) {
-        val methodName = "revokeSelfAppFunctionAccess"
+        val methodName = "revokeSelfAppInteractionAccess"
         val userId = UserHandle.getUserId(Binder.getCallingUid())
         val targetPackageState =
             getFilteredPackageState(targetPackageName, userId, methodName) ?: return
@@ -267,7 +269,7 @@ class AppFunctionAccessService(private val service: AccessCheckingService) :
     }
 
     override fun addOnAccessChangedListener(
-        listener: IOnAppFunctionAccessChangeListener,
+        listener: IOnAppInteractionAccessChangeListener,
         userId: Int,
     ) {
         if (!appFunctionAccessServiceEnabled()) {
@@ -283,7 +285,7 @@ class AppFunctionAccessService(private val service: AccessCheckingService) :
     }
 
     override fun removeOnAccessChangedListener(
-        listener: IOnAppFunctionAccessChangeListener,
+        listener: IOnAppInteractionAccessChangeListener,
         userId: Int,
     ) {
         if (!appFunctionAccessServiceEnabled()) {
@@ -364,9 +366,10 @@ class AppFunctionAccessService(private val service: AccessCheckingService) :
     }
 
     private class OnAccessChangeListeners(looper: Looper) :
-        Handler(looper), AppIdAppFunctionAccessPolicy.OnAppFunctionAccessFlagsChangedListener {
+        Handler(looper),
+        AppIdAppInteractionAccessPolicy.OnAppInteractionAccessFlagsChangedListener {
         private val listeners =
-            SparseArray<RemoteCallbackList<IOnAppFunctionAccessChangeListener>>()
+            SparseArray<RemoteCallbackList<IOnAppInteractionAccessChangeListener>>()
 
         private val changedAgentUids = MutableIntSet()
 
@@ -374,22 +377,22 @@ class AppFunctionAccessService(private val service: AccessCheckingService) :
             val agentUid = msg.what
             listeners[UserHandle.getUserId(agentUid)]?.broadcast { listener ->
                 try {
-                    listener.onAppFunctionAccessChanged(agentUid)
+                    listener.onAppInteractionAccessChanged(agentUid)
                 } catch (e: RemoteException) {
-                    Slog.e(LOG_TAG, "Error when calling OnAppFunctionAccessChangedListener", e)
+                    Slog.e(LOG_TAG, "Error when calling OnAppInteractionAccessChangedListener", e)
                 }
             }
         }
 
-        fun addListener(listener: IOnAppFunctionAccessChangeListener, userId: Int) {
+        fun addListener(listener: IOnAppInteractionAccessChangeListener, userId: Int) {
             listeners.getOrPut(userId) { RemoteCallbackList() }.register(listener)
         }
 
-        fun removeListener(listener: IOnAppFunctionAccessChangeListener, userId: Int) {
+        fun removeListener(listener: IOnAppInteractionAccessChangeListener, userId: Int) {
             listeners[userId]?.unregister(listener)
         }
 
-        override fun onAppFunctionAccessFlagsChanged(agentUid: Int) {
+        override fun onAppInteractionAccessFlagsChanged(agentUid: Int) {
             changedAgentUids += agentUid
         }
 
@@ -402,6 +405,6 @@ class AppFunctionAccessService(private val service: AccessCheckingService) :
     }
 
     companion object {
-        private val LOG_TAG = AppFunctionAccessService::class.java.simpleName
+        private val LOG_TAG = AppInteractionAccessService::class.java.simpleName
     }
 }
