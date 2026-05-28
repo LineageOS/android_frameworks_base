@@ -38,6 +38,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CELLULAR_DATA_USA
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_COMMON_CRITERIA_MODE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_SAFETY_APPS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEBUGGING_FEATURES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEFAULT_SMS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DISPLAY;
@@ -250,6 +251,10 @@ public class PermissionChecker implements IPermissionChecker {
         }
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_DEBUGGING_FEATURES,
                 MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL);
+        if (android.app.contentsafety.flags.Flags.contentRestrictionApi()) {
+            CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_CONTENT_SAFETY_APPS,
+                    MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL);
+        }
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_DISPLAY,
                 MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL);
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_FUN,

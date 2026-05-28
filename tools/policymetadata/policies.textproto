@@ -381,8 +381,6 @@ policy_metadata {
   affected_resource: RESOURCE_PER_USER
   required_permission: "android.permission.MANAGE_DEVICE_POLICY_CONTENT_SAFETY_APPS"
   required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL"
-  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
-  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
   feature_flag: "android.app.contentsafety.flags.content_restriction_api"
 }
 policy_metadata {
