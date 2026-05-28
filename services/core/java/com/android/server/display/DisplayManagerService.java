@@ -32,8 +32,8 @@ import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIB
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_NITS;
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE;
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_RAW;
-import static android.hardware.display.DisplayManager.EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_DEFAULT;
 import static android.hardware.display.DisplayManager.DEFAULT_HDR_PREFERENCE;
+import static android.hardware.display.DisplayManager.EXTERNAL_DISPLAY_CONNECTION_PREFERENCE_DEFAULT;
 import static android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_ALLOWS_CONTENT_MODE_SWITCH;
 import static android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED;
 import static android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR;
@@ -256,10 +256,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 
 /**
@@ -746,7 +749,7 @@ public final class DisplayManagerService extends SystemService {
                     }
                     deliverTopologyUpdate(topology);
                 };
-        mDisplayTopologyCoordinator = new DisplayTopologyCoordinator(
+        mDisplayTopologyCoordinator = injector.getDisplayTopologyCoordinator(
                 this::isExtendedDisplayAllowed,
                 () -> mContext.getResources().getInteger(
                         com.android.internal.R.integer.config_defaultExternalDisplayPosition),
@@ -894,7 +897,15 @@ public final class DisplayManagerService extends SystemService {
 
     @Override
     public void onUserUnlocked(@NonNull final TargetUser to) {
-        scheduleTopologiesReload(to.getUserIdentifier(), /*isUserSwitching=*/ true);
+        if (Flags.reloadTopologiesCurrentThread()
+                && mDisplayTopologyCoordinator.getTopology().hasMultipleDisplays()) {
+            // If there are multiple displays in the topology, restore the saved topology
+            // immediately.
+            mDisplayTopologyCoordinator.reloadTopologies(
+                    to.getUserIdentifier(), /* isUserSwitching= */ true);
+        } else {
+            scheduleTopologiesReload(to.getUserIdentifier(), /* isUserSwitching= */ true);
+        }
         mLogicalDisplayMapper.forEachLocked(logicalDisplay ->
                 configurePreferredDisplayModeLocked(logicalDisplay, to.getUserIdentifier()));
     }
@@ -947,7 +958,15 @@ public final class DisplayManagerService extends SystemService {
 
             final UserManager userManager = getUserManager();
             if (null != userManager && userManager.isUserUnlockingOrUnlocked(mCurrentUserId)) {
-                scheduleTopologiesReload(mCurrentUserId, /*isUserSwitching=*/ true);
+                if (Flags.reloadTopologiesCurrentThread()
+                        && mDisplayTopologyCoordinator.getTopology().hasMultipleDisplays()) {
+                    // If there are multiple displays in the topology, restore the saved topology
+                    // immediately.
+                    mDisplayTopologyCoordinator.reloadTopologies(
+                            to.getUserIdentifier(), /* isUserSwitching= */ true);
+                } else {
+                    scheduleTopologiesReload(to.getUserIdentifier(), /* isUserSwitching= */ true);
+                }
             }
         }
     }
@@ -1044,7 +1063,15 @@ public final class DisplayManagerService extends SystemService {
 
         mSmallAreaDetectionController = SmallAreaDetectionController.create(mContext);
 
-        scheduleTopologiesReload(mCurrentUserId, /*isUserSwitching=*/ false);
+        if (Flags.reloadTopologiesCurrentThread()
+                && mDisplayTopologyCoordinator.getTopology().hasMultipleDisplays()) {
+            // If there are multiple displays in the topology, restore the saved topology
+            // immediately.
+            mDisplayTopologyCoordinator.reloadTopologies(mCurrentUserId,
+                    /* isUserSwitching= */ false);
+        } else {
+            scheduleTopologiesReload(mCurrentUserId, /* isUserSwitching= */ false);
+        }
 
         mSecondaryDisplayPolicy.forceEnableMirrorBuiltInDisplaySettingIfNeeded();
     }
@@ -4584,6 +4611,20 @@ public final class DisplayManagerService extends SystemService {
 
         boolean doesCallingUidHaveAccessToDisplay(int uid, DisplayInfo info) {
             return info.hasAccess(uid);
+        }
+
+        DisplayTopologyCoordinator getDisplayTopologyCoordinator(
+                BooleanSupplier isExtendedDisplayAllowed,
+                IntSupplier defaultPositionProvider,
+                BooleanSupplier shouldIncludeDefaultDisplayInTopology,
+                Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
+                Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
+                Runnable topologySavedCallback, DisplayManagerFlags flags,
+                DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+            return new DisplayTopologyCoordinator(isExtendedDisplayAllowed, defaultPositionProvider,
+                    shouldIncludeDefaultDisplayInTopology, onTopologyChangedCallback,
+                    topologyChangeExecutor, syncRoot, topologySavedCallback, flags,
+                    displayInfoProvider);
         }
     }
 

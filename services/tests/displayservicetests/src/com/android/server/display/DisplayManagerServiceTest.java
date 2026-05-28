@@ -68,6 +68,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -159,6 +160,7 @@ import android.provider.Settings;
 import android.provider.Settings.SettingNotFoundException;
 import android.test.mock.MockContentResolver;
 import android.text.TextUtils;
+import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.Spline;
@@ -242,9 +244,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import java.util.stream.LongStream;
 
@@ -5384,15 +5389,15 @@ public class DisplayManagerServiceTest {
         Settings.Secure.putInt(mContext.getContentResolver(), INCLUDE_DEFAULT_DISPLAY_IN_TOPOLOGY,
                 1);
 
+        DisplayTopology mockTopology = mock(DisplayTopology.class);
+        doReturn(true).when(mockTopology).hasMultipleDisplays();
+        doReturn(mockTopology).when(mMockDisplayTopologyCoordinator).getTopology();
+
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         setFieldValue(mDisplayManager, "mDisplayTopologyCoordinator",
                 mMockDisplayTopologyCoordinator);
         mDisplayManager.systemReady(/* safeMode= */ false);
         assertThat(mDisplayManager.shouldIncludeDefaultDisplayInTopology()).isTrue();
-
-        DisplayTopology mockTopology = mock(DisplayTopology.class);
-        doReturn(true).when(mockTopology).hasMultipleDisplays();
-        doReturn(mockTopology).when(mMockDisplayTopologyCoordinator).getTopology();
 
         Settings.Secure.putInt(mContext.getContentResolver(), INCLUDE_DEFAULT_DISPLAY_IN_TOPOLOGY,
                 0);
@@ -5430,6 +5435,9 @@ public class DisplayManagerServiceTest {
         Settings.Secure.putInt(mContext.getContentResolver(), INCLUDE_DEFAULT_DISPLAY_IN_TOPOLOGY,
                 0);
 
+        DisplayTopology mockTopology = mock(DisplayTopology.class);
+        doReturn(mockTopology).when(mMockDisplayTopologyCoordinator).getTopology();
+
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         setFieldValue(mDisplayManager, "mDisplayTopologyCoordinator",
                 mMockDisplayTopologyCoordinator);
@@ -5440,6 +5448,301 @@ public class DisplayManagerServiceTest {
         final ContentObserver observer = mDisplayManager.getSettingsObserver();
         observer.onChange(false, Settings.Secure.getUriFor(INCLUDE_DEFAULT_DISPLAY_IN_TOPOLOGY));
         verify(mMockDisplayTopologyCoordinator, never()).onDisplayAdded(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
+    public void testReloadTopologies_systemReady_singleDisplay() {
+        DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
+        mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
+            @Override
+            DisplayTopologyCoordinator getDisplayTopologyCoordinator(
+                    BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
+                    BooleanSupplier shouldIncludeDefaultDisplayInTopology,
+                    Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
+                    Executor topologyChangeExecutor, SyncRoot syncRoot,
+                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                return coordinator;
+            }
+        });
+        DisplayTopology topology = mock(DisplayTopology.class);
+        when(coordinator.getTopology()).thenReturn(topology);
+        when(topology.hasMultipleDisplays()).thenReturn(false);
+
+        mDisplayManager.systemReady(/* safeMode= */ false);
+        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
+                /* isUserSwitching= */ anyBoolean());
+
+        flushHandlers();
+        verify(coordinator).reloadTopologies(UserHandle.USER_SYSTEM, /* isUserSwitching= */ false);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
+    public void testReloadTopologies_systemReady_multipleDisplays() {
+        DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
+        mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
+            @Override
+            DisplayTopologyCoordinator getDisplayTopologyCoordinator(
+                    BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
+                    BooleanSupplier shouldIncludeDefaultDisplayInTopology,
+                    Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
+                    Executor topologyChangeExecutor, SyncRoot syncRoot,
+                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                return coordinator;
+            }
+        });
+        DisplayTopology topology = mock(DisplayTopology.class);
+        when(coordinator.getTopology()).thenReturn(topology);
+        when(topology.hasMultipleDisplays()).thenReturn(true);
+
+        mDisplayManager.systemReady(/* safeMode= */ false);
+
+        verify(coordinator).reloadTopologies(UserHandle.USER_SYSTEM, /* isUserSwitching= */ false);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
+    public void testReloadTopologies_systemReady_multipleDisplays_flagDisabled() {
+        DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
+        mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
+            @Override
+            DisplayTopologyCoordinator getDisplayTopologyCoordinator(
+                    BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
+                    BooleanSupplier shouldIncludeDefaultDisplayInTopology,
+                    Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
+                    Executor topologyChangeExecutor, SyncRoot syncRoot,
+                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                return coordinator;
+            }
+        });
+        DisplayTopology topology = mock(DisplayTopology.class);
+        when(coordinator.getTopology()).thenReturn(topology);
+        when(topology.hasMultipleDisplays()).thenReturn(true);
+
+        mDisplayManager.systemReady(/* safeMode= */ false);
+        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
+                /* isUserSwitching= */ anyBoolean());
+
+        flushHandlers();
+        verify(coordinator).reloadTopologies(UserHandle.USER_SYSTEM, /* isUserSwitching= */ false);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
+    public void testReloadTopologies_onUserUnlocked_singleDisplay() {
+        DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
+        mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
+            @Override
+            DisplayTopologyCoordinator getDisplayTopologyCoordinator(
+                    BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
+                    BooleanSupplier shouldIncludeDefaultDisplayInTopology,
+                    Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
+                    Executor topologyChangeExecutor, SyncRoot syncRoot,
+                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                return coordinator;
+            }
+        });
+        DisplayTopology topology = mock(DisplayTopology.class);
+        when(coordinator.getTopology()).thenReturn(topology);
+        when(topology.hasMultipleDisplays()).thenReturn(false);
+        SystemService.TargetUser user = new SystemService.TargetUser(
+                new UserInfo(123, "user123", /* flags= */ 0));
+
+        mDisplayManager.onUserUnlocked(user);
+        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
+                /* isUserSwitching= */ anyBoolean());
+
+        flushHandlers();
+        verify(coordinator).reloadTopologies(123, /* isUserSwitching= */ true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
+    public void testReloadTopologies_onUserUnlocked_multipleDisplays() {
+        DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
+        mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
+            @Override
+            DisplayTopologyCoordinator getDisplayTopologyCoordinator(
+                    BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
+                    BooleanSupplier shouldIncludeDefaultDisplayInTopology,
+                    Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
+                    Executor topologyChangeExecutor, SyncRoot syncRoot,
+                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                return coordinator;
+            }
+        });
+        DisplayTopology topology = mock(DisplayTopology.class);
+        when(coordinator.getTopology()).thenReturn(topology);
+        when(topology.hasMultipleDisplays()).thenReturn(true);
+        SystemService.TargetUser user = new SystemService.TargetUser(
+                new UserInfo(123, "user123", /* flags= */ 0));
+
+        mDisplayManager.onUserUnlocked(user);
+
+        verify(coordinator).reloadTopologies(123, /* isUserSwitching= */ true);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
+    public void testReloadTopologies_onUserUnlocked_multipleDisplays_flagDisabled() {
+        DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
+        mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
+            @Override
+            DisplayTopologyCoordinator getDisplayTopologyCoordinator(
+                    BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
+                    BooleanSupplier shouldIncludeDefaultDisplayInTopology,
+                    Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
+                    Executor topologyChangeExecutor, SyncRoot syncRoot,
+                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                return coordinator;
+            }
+        });
+        DisplayTopology topology = mock(DisplayTopology.class);
+        when(coordinator.getTopology()).thenReturn(topology);
+        when(topology.hasMultipleDisplays()).thenReturn(true);
+        SystemService.TargetUser user = new SystemService.TargetUser(
+                new UserInfo(123, "user123", /* flags= */ 0));
+
+        mDisplayManager.onUserUnlocked(user);
+        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
+                /* isUserSwitching= */ anyBoolean());
+
+        flushHandlers();
+        verify(coordinator).reloadTopologies(123, /* isUserSwitching= */ true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
+    public void testReloadTopologies_onUserSwitching_singleDisplay() {
+        DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
+        mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
+            @Override
+            DisplayTopologyCoordinator getDisplayTopologyCoordinator(
+                    BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
+                    BooleanSupplier shouldIncludeDefaultDisplayInTopology,
+                    Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
+                    Executor topologyChangeExecutor, SyncRoot syncRoot,
+                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                return coordinator;
+            }
+        });
+        DisplayTopology topology = mock(DisplayTopology.class);
+        when(coordinator.getTopology()).thenReturn(topology);
+        when(topology.hasMultipleDisplays()).thenReturn(false);
+        SystemService.TargetUser user1 = new SystemService.TargetUser(
+                new UserInfo(123, "user123", /* flags= */ 0));
+        SystemService.TargetUser user2 = new SystemService.TargetUser(
+                new UserInfo(456, "user456", /* flags= */ 0));
+        when(mUserManager.isUserUnlockingOrUnlocked(456)).thenReturn(true);
+
+        mDisplayManager.onUserSwitching(user1, user2);
+        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
+                /* isUserSwitching= */ anyBoolean());
+
+        flushHandlers();
+        verify(coordinator).reloadTopologies(456, /* isUserSwitching= */ true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
+    public void testReloadTopologies_onUserSwitching_multipleDisplays() {
+        DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
+        mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
+            @Override
+            DisplayTopologyCoordinator getDisplayTopologyCoordinator(
+                    BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
+                    BooleanSupplier shouldIncludeDefaultDisplayInTopology,
+                    Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
+                    Executor topologyChangeExecutor, SyncRoot syncRoot,
+                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                return coordinator;
+            }
+        });
+        DisplayTopology topology = mock(DisplayTopology.class);
+        when(coordinator.getTopology()).thenReturn(topology);
+        when(topology.hasMultipleDisplays()).thenReturn(true);
+        SystemService.TargetUser user1 = new SystemService.TargetUser(
+                new UserInfo(123, "user123", /* flags= */ 0));
+        SystemService.TargetUser user2 = new SystemService.TargetUser(
+                new UserInfo(456, "user456", /* flags= */ 0));
+        when(mUserManager.isUserUnlockingOrUnlocked(456)).thenReturn(true);
+
+        mDisplayManager.onUserSwitching(user1, user2);
+
+        verify(coordinator).reloadTopologies(456, /* isUserSwitching= */ true);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
+    public void testReloadTopologies_onUserSwitching_multipleDisplays_flagDisabled() {
+        DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
+        mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
+            @Override
+            DisplayTopologyCoordinator getDisplayTopologyCoordinator(
+                    BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
+                    BooleanSupplier shouldIncludeDefaultDisplayInTopology,
+                    Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
+                    Executor topologyChangeExecutor, SyncRoot syncRoot,
+                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                return coordinator;
+            }
+        });
+        DisplayTopology topology = mock(DisplayTopology.class);
+        when(coordinator.getTopology()).thenReturn(topology);
+        when(topology.hasMultipleDisplays()).thenReturn(true);
+        SystemService.TargetUser user1 = new SystemService.TargetUser(
+                new UserInfo(123, "user123", /* flags= */ 0));
+        SystemService.TargetUser user2 = new SystemService.TargetUser(
+                new UserInfo(456, "user456", /* flags= */ 0));
+        when(mUserManager.isUserUnlockingOrUnlocked(456)).thenReturn(true);
+
+        mDisplayManager.onUserSwitching(user1, user2);
+        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
+                /* isUserSwitching= */ anyBoolean());
+
+        flushHandlers();
+        verify(coordinator).reloadTopologies(456, /* isUserSwitching= */ true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
+    public void testReloadTopologies_onUserSwitching_multipleDisplays_userNotUnlocked() {
+        DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
+        mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
+            @Override
+            DisplayTopologyCoordinator getDisplayTopologyCoordinator(
+                    BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
+                    BooleanSupplier shouldIncludeDefaultDisplayInTopology,
+                    Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
+                    Executor topologyChangeExecutor, SyncRoot syncRoot,
+                    Runnable topologySavedCallback, DisplayManagerFlags flags,
+                    DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+                return coordinator;
+            }
+        });
+        DisplayTopology topology = mock(DisplayTopology.class);
+        when(coordinator.getTopology()).thenReturn(topology);
+        when(topology.hasMultipleDisplays()).thenReturn(true);
+        SystemService.TargetUser user1 = new SystemService.TargetUser(
+                new UserInfo(123, "user123", /* flags= */ 0));
+        SystemService.TargetUser user2 = new SystemService.TargetUser(
+                new UserInfo(456, "user456", /* flags= */ 0));
+        when(mUserManager.isUserUnlockingOrUnlocked(456)).thenReturn(false);
+
+        mDisplayManager.onUserSwitching(user1, user2);
+
+        verify(coordinator, never()).reloadTopologies(/* userId= */ anyInt(),
+                /* isUserSwitching= */ anyBoolean());
     }
 
     private void testBrightnessUpdates(Supplier<Float> getBrightnessFunction,
