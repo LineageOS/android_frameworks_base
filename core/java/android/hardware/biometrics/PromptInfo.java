@@ -64,8 +64,10 @@ public class PromptInfo implements Parcelable {
     private ComponentName mRealCallerForConfirmDeviceCredentialActivity = null;
     private String mClassNameIfItIsConfirmDeviceCredentialActivity = null;
     private boolean mIsSystemCaller = false;
+    private boolean mIsEmbeddedPrompt = false;
     private int mDisplayId = Display.DEFAULT_DISPLAY;
     private boolean mNotifyVdmAuthenticationRequested = false;
+    private int mEmbeddedPromptStartMode = 0;
 
     public PromptInfo() {
     }
@@ -108,6 +110,8 @@ public class PromptInfo implements Parcelable {
                 IdentityCheckInfo.class);
         mDisplayId = in.readInt();
         mNotifyVdmAuthenticationRequested = in.readBoolean();
+        mIsEmbeddedPrompt = in.readBoolean();
+        mEmbeddedPromptStartMode = in.readInt();
     }
 
     public static final Creator<PromptInfo> CREATOR = new Creator<PromptInfo>() {
@@ -160,6 +164,8 @@ public class PromptInfo implements Parcelable {
         dest.writeParcelable(mIdentityCheckInfo, 0 /* parcelableFlags */);
         dest.writeInt(mDisplayId);
         dest.writeBoolean(mNotifyVdmAuthenticationRequested);
+        dest.writeBoolean(mIsEmbeddedPrompt);
+        dest.writeInt(mEmbeddedPromptStartMode);
     }
 
     // LINT.IfChange
@@ -383,6 +389,34 @@ public class PromptInfo implements Parcelable {
         mIsSystemCaller = isSystemCaller;
     }
 
+    /**
+     * Whether this is an instance of embedded biometric prompt.
+     * @param isEmbeddedPrompt wWhether this is an instance of embedded biometric prompt
+     */
+    public void setIsEmbeddedPrompt(boolean isEmbeddedPrompt) {
+        mIsEmbeddedPrompt = isEmbeddedPrompt;
+    }
+
+    /**
+     * For embedded biometric prompt, sets the start mode indicating whether the BiometricPrompt
+     * launches and immediately presents the full prompt, or if the prompt is initially hidden
+     * until the client resumes authentication.
+     * @param startMode the start mode for the embedded biometric prompt.
+     */
+    public void setEmbeddedPromptStartMode(int startMode) {
+        mEmbeddedPromptStartMode = startMode;
+    }
+
+    /**
+     * For embedded biometric prompt, gets the start mode indicating whether the BiometricPrompt
+     * launches and immediately presents the full prompt, or if the prompt is initially hidden
+     * until the client resumes authentication.
+     * @return the start mode for the embedded biometric prompt.
+     */
+    public int getEmbeddedPromptStartMode() {
+        return mEmbeddedPromptStartMode;
+    }
+
     public void setDisplayId(int displayId) {
         mDisplayId = displayId;
     }
@@ -548,6 +582,22 @@ public class PromptInfo implements Parcelable {
 
     public boolean isSystemCaller() {
         return mIsSystemCaller;
+    }
+
+    /**
+     * Returns if this is an instance of embedded BiometricPrompt.
+     * @return true if this is an instance of embedded BiometricPrompt.
+     */
+    public boolean isEmbeddedPrompt() {
+        return mIsEmbeddedPrompt;
+    }
+
+    /**
+     * Returns whether the embedded biometric prompt launches in a deferred state.
+     * @return whether the embedded biometric prompt launches in a deferred state.
+     */
+    public boolean isDelayedAuthEnabled() {
+        return mEmbeddedPromptStartMode == 2 /* DEFERRED */;
     }
 
     public List<FallbackOption> getFallbackOptions() {
