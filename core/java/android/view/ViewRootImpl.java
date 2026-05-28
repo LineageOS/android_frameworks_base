@@ -353,7 +353,6 @@ public final class ViewRootImpl implements ViewParent,
     private static final boolean DEBUG_ORIENTATION = false || LOCAL_LOGV;
     private static final boolean DEBUG_TRACKBALL = false || LOCAL_LOGV;
     private static final boolean DEBUG_CONFIGURATION = false || LOCAL_LOGV;
-    private static final boolean DEBUG_FPS = false;
     private static final boolean DEBUG_INPUT_STAGES = false || LOCAL_LOGV;
     private static final boolean DEBUG_KEEP_SCREEN_ON = false || LOCAL_LOGV;
     private static final boolean DEBUG_CONTENT_CAPTURE = false || LOCAL_LOGV;
@@ -652,9 +651,7 @@ public final class ViewRootImpl implements ViewParent,
     boolean mPausedForTransition = false;
 
     SurfaceHolder.Callback2 mSurfaceHolderCallback;
-    BaseSurfaceHolder mSurfaceHolder;
-    boolean mIsCreating;
-    boolean mDrawingAllowed;
+    private TakenSurfaceHolder mSurfaceHolder;
 
     final Region mTransparentRegion;
     final Region mPreviousTransparentRegion;
@@ -1063,11 +1060,6 @@ public final class ViewRootImpl implements ViewParent,
     private boolean mProfileRendering;
     private Choreographer.FrameCallback mRenderProfiler;
     private boolean mRenderProfilingEnabled;
-
-    // Variables to track frames per second, enabled via DEBUG_FPS flag
-    private long mFpsStartTime = -1;
-    private long mFpsPrevTime = -1;
-    private int mFpsNumFrames;
 
     private boolean mInsetsAnimationRunning;
 
@@ -4302,7 +4294,7 @@ public final class ViewRootImpl implements ViewParent,
 
             if (mSurfaceHolder != null) {
                 mSurfaceHolder.mSurfaceLock.lock();
-                mDrawingAllowed = true;
+                mSurfaceHolder.mDrawingAllowed = true;
             }
 
             boolean hwInitialized = false;
@@ -4565,7 +4557,7 @@ public final class ViewRootImpl implements ViewParent,
                 if (surfaceCreated) {
                     mSurfaceHolder.ungetCallbacks();
 
-                    mIsCreating = true;
+                    mSurfaceHolder.mIsCreating = true;
                     SurfaceHolder.Callback[] callbacks = mSurfaceHolder.getCallbacks();
                     if (callbacks != null) {
                         for (SurfaceHolder.Callback c : callbacks) {
@@ -4583,7 +4575,7 @@ public final class ViewRootImpl implements ViewParent,
                                     mWidth, mHeight);
                         }
                     }
-                    mIsCreating = false;
+                    mSurfaceHolder.mIsCreating = false;
                 }
 
                 if (surfaceDestroyed) {
@@ -5867,32 +5859,6 @@ public final class ViewRootImpl implements ViewParent,
     }
 
     /**
-     * Called from draw() when DEBUG_FPS is enabled
-     */
-    private void trackFPS() {
-        // Tracks frames per second drawn. First value in a series of draws may be bogus
-        // because it down not account for the intervening idle time
-        long nowTime = System.currentTimeMillis();
-        if (mFpsStartTime < 0) {
-            mFpsStartTime = mFpsPrevTime = nowTime;
-            mFpsNumFrames = 0;
-        } else {
-            ++mFpsNumFrames;
-            String thisHash = Integer.toHexString(System.identityHashCode(this));
-            long frameTime = nowTime - mFpsPrevTime;
-            long totalTime = nowTime - mFpsStartTime;
-            Log.v(mTag, "0x" + thisHash + "\tFrame time:\t" + frameTime);
-            mFpsPrevTime = nowTime;
-            if (totalTime > 1000) {
-                float fps = (float) mFpsNumFrames * 1000 / totalTime;
-                Log.v(mTag, "0x" + thisHash + "\tFPS:\t" + fps);
-                mFpsStartTime = nowTime;
-                mFpsNumFrames = 0;
-            }
-        }
-    }
-
-    /**
      * Called from draw() to collect metrics for frame rate decision.
      */
     private void collectFrameRateDecisionMetrics() {
@@ -6249,10 +6215,6 @@ public final class ViewRootImpl implements ViewParent,
         Surface surface = mSurface;
         if (!mRenderTargetIsValid) {
             return false;
-        }
-
-        if (DEBUG_FPS) {
-            trackFPS();
         }
 
         if (sToolkitMetricsForFrameRateDecisionFlagValue) {
@@ -12625,6 +12587,9 @@ public final class ViewRootImpl implements ViewParent,
     }
 
     class TakenSurfaceHolder extends BaseSurfaceHolder {
+        boolean mIsCreating;
+        boolean mDrawingAllowed;
+
         @Override
         public boolean onAllowLockCanvas() {
             return mDrawingAllowed;
