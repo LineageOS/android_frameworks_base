@@ -24,6 +24,7 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.LayerDrawable
 import android.gui.EarlyWakeupInfo
 import android.os.Binder
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.SurfaceControl
 import android.view.View
@@ -426,8 +427,21 @@ constructor(
         val count = uiModel.availableButtons.size
         uiModel.availableButtons.fastForEachIndexed { index, ringerButton ->
             val view = getChildAt(count - index) as ImageButton
+            // TODO(b/521484167): reconsider logs after b/470433559 is fixed
+            Log.d(
+                TAG,
+                "view $index of $count; currentIndex ${uiModel.currentButtonIndex}; " +
+                    "ringerButtonMode ${ringerButton.ringerMode}",
+            )
             val isOpen = uiModel.drawerState is RingerDrawerState.Open
             if (index == uiModel.currentButtonIndex) {
+                Log.d(
+                    TAG,
+                    "ringerButtonMode ${ringerButton.ringerMode} " +
+                        "imageIcon ${iconTypeFromResId(ringerButton.imageResId)} " +
+                        "selectedMode ${uiModel.selectedButton.ringerMode} " +
+                        "selectedIcon ${iconTypeFromResId(uiModel.selectedButton.imageResId)}",
+                )
                 view.bindDrawerButton(
                     if (isOpen) ringerButton else uiModel.selectedButton,
                     viewModel,
@@ -583,6 +597,15 @@ constructor(
             setIsBlurSupported(windowRootViewBlurInteractor.isBlurCurrentlySupported.value)
         } else {
             background = background.mutate()
+        }
+    }
+
+    private fun iconTypeFromResId(resId: Int): String {
+        return when (resId) {
+            R.drawable.ic_notifications_active -> "normal"
+            R.drawable.ic_notifications_off -> "silent"
+            R.drawable.ic_mobile_vibrate -> "vibrate"
+            else -> "unknown:$resId"
         }
     }
 
