@@ -366,11 +366,8 @@ public class RecoverySystemServiceTest {
     @Test
     @EnableFlags(FLAG_IMPROVE_ROR_DEBUGABILITY)
     public void clearLskf_callerNotRequested_Failure() throws Exception {
-        IntentSender intentSender = mock(IntentSender.class);
-        assertThat(mRecoverySystemService.requestLskf(FAKE_OTA_PACKAGE_NAME, intentSender),
-                is(true));
-        assertThat(mRecoverySystemService.clearLskf(FAKE_OTHER_PACKAGE_NAME), is(false));
-        verify(mLockSettingsInternal, never()).clearRebootEscrow();
+        // Should have same behavior as the initial change was reverted
+        clearLskf_callerNotRequested_SuccessWhenFlagDisabled();
     }
 
     @Test

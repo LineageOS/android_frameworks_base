@@ -80,9 +80,6 @@ public class RecoverySystemShellCommand extends ShellCommand {
         PrintWriter pw = getOutPrintWriter();
         pw.printf("Request LSKF for packageName: %s, status: %s\n", packageName,
                 success ? "success" : "failure");
-        if (improveRorDebugability()) {
-            return success ? 0 : 1;
-        }
         return 0;
     }
 
@@ -92,9 +89,6 @@ public class RecoverySystemShellCommand extends ShellCommand {
         PrintWriter pw = getOutPrintWriter();
         pw.printf("Clear LSKF for packageName: %s, status: %s\n", packageName,
                 success ? "success" : "failure");
-        if (improveRorDebugability()) {
-            return success ? 0 : 1;
-        }
         return 0;
     }
 
@@ -103,9 +97,6 @@ public class RecoverySystemShellCommand extends ShellCommand {
         boolean captured = mService.isLskfCaptured(packageName);
         PrintWriter pw = getOutPrintWriter();
         pw.printf("%s LSKF capture status: %s\n", packageName, captured ? "true" : "false");
-        if (improveRorDebugability()) {
-            return captured ? 0 : 1;
-        }
         return 0;
     }
 
@@ -126,12 +117,6 @@ public class RecoverySystemShellCommand extends ShellCommand {
         // Keep the old message for cts test.
         pw.printf("%s Reboot and apply status: %s\n", packageName,
                 success ? "success" : "failure");
-        if (improveRorDebugability()) {
-            if (!success) {
-                pw.printf("Error code: %d\n", errorCode);
-            }
-            return errorCode;
-        }
         return 0;
     }
 
