@@ -32,8 +32,14 @@ android_test {
     test_suites: ["device-tests"],
     static_libs: [
         "PlatformAnimationLib-core",
+        "androidx.test.monitor-nodeps",
+        "androidx.test.rules",
+        "androidx.test.runner-nodeps",
+        "compatibility-device-util-axt",
+        "junit",
         "platform-test-rules",
         "testables",
+        "truth",
     ],
     compile_multilib: "both",
     libs: [
@@ -44,4 +50,5 @@ android_test {
     certificate: "platform",
 
     manifest: "AndroidManifest.xml",
+    strict_deps: "error",
 }
