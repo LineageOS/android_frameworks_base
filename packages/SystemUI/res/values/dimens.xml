@@ -151,6 +151,9 @@
     <!-- Height for wifi icon displayed in composables in the status bar -->
     <dimen name="status_bar_composable_wifi_icon_height">12sp</dimen>
 
+    <!-- Height for vpn icon displayed in composables in the status bar -->
+    <dimen name="status_bar_composable_vpn_icon_height">8sp</dimen>
+
     <!-- Height for icons with embedded padding displayed in composables in the status bar -->
     <dimen name="status_bar_composable_icon_height_with_embedded_padding">15sp</dimen>
 
