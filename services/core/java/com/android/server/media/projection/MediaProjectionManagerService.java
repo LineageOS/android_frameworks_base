@@ -1643,10 +1643,14 @@ public final class MediaProjectionManagerService extends SystemService
                         try {
                             oldCallback.onSessionStopped();
                         } catch (RemoteException e) {
-                            throw new RuntimeException(e);
+                            Slog.w(TAG, "Failed to notify old callback of stop", e);
                         }
                     });
-                    mDeathEaters.remove(oldCallback.asBinder());
+                    IBinder oldToken = oldCallback.asBinder();
+                    IBinder.DeathRecipient deathRecipient = mDeathEaters.remove(oldToken);
+                    if (deathRecipient != null) {
+                        oldToken.unlinkToDeath(deathRecipient, 0);
+                    }
                 }
                 mAppContentCallback = callback;
             }
@@ -1664,6 +1668,7 @@ public final class MediaProjectionManagerService extends SystemService
                             stopProjectionLocked(mProjectionGrant, StopReason.STOP_TARGET_REMOVED);
                         }
                         mAppContentCallback = null;
+                        mDeathEaters.remove(binder);
                     }
                 }
             };
