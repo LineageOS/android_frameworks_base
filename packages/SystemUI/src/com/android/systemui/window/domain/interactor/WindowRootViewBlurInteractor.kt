@@ -17,6 +17,7 @@
 package com.android.systemui.window.domain.interactor
 
 import android.content.res.Resources
+import android.view.SurfaceControl
 import com.android.systemui.Flags
 import com.android.systemui.communal.domain.interactor.CommunalInteractor
 import com.android.systemui.dagger.SysUISingleton
@@ -32,7 +33,10 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.window.data.repository.BlurAppliedListener
 import com.android.systemui.window.data.repository.WindowRootViewBlurRepository
 import com.android.systemui.window.shared.model.BlurEffect
+import com.android.systemui.window.ui.BlurChoreographer
+import dagger.Lazy
 import javax.inject.Inject
+import javax.inject.Named
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -59,8 +63,17 @@ constructor(
     keyguardTransitionInteractor: KeyguardTransitionInteractor,
     private val communalInteractor: CommunalInteractor,
     private val repository: WindowRootViewBlurRepository,
+    @Named("ShadeWindowBlurChoreographer") private val blurChoreographer: Lazy<BlurChoreographer>,
 ) {
     private var shadeBlurChangedListener: ShadeBlurChangedListener? = null
+
+    /**
+     * Synchronously clears shade window background blur on a specific Transaction at transition
+     * end.
+     */
+    fun onActivityTransitionAnimationEnd(transaction: SurfaceControl.Transaction) {
+        blurChoreographer.get().applyBlur(transaction, 0)
+    }
 
     private var isPrimaryBouncerVisible: StateFlow<Boolean> =
         if (Flags.bouncerUiRevamp() && !DepthControllerCleanupFlag.isEnabled) {

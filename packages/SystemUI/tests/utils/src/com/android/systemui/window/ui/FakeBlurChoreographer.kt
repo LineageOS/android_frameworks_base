@@ -16,6 +16,7 @@
 
 package com.android.systemui.window.ui
 
+import android.view.SurfaceControl
 import com.android.systemui.window.shared.model.BlurEffect
 
 class FakeBlurChoreographer : BlurChoreographer {
@@ -27,6 +28,10 @@ class FakeBlurChoreographer : BlurChoreographer {
 
     override fun applyBlur(blurEffect: BlurEffect) {
         lastAppliedBlurEffect = blurEffect
+    }
+
+    override fun applyBlur(transaction: SurfaceControl.Transaction, radius: Int) {
+        // Mock implementation for tests
     }
 
     override fun setPersistentEarlyWakeup(persistentEarlyWakeup: Boolean) {
