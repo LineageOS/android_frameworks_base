@@ -21,6 +21,7 @@
 #include <Matrix.h>
 #include <RenderNode.h>
 #include <TreeInfo.h>
+#include <com_android_graphics_hwui_flags.h>
 #include <effects/StretchEffect.h>
 #include <gui/TraceUtils.h>
 #include <hwui/Paint.h>
@@ -660,6 +661,16 @@ static void android_view_RenderNode_requestPositionUpdates(JNIEnv* env, jobject,
             // this callback is dispatched, then we lose the position
             // information for this frame.
             jboolean keepListening;
+            bool boundsSwapped = false;
+            if (com::android::graphics::hwui::flags::rotated_clip_workaround_surfaceviews()) {
+                if ((transform.data[Matrix4::kSkewY] > 0.5f &&
+                     transform.data[Matrix4::kSkewX] < -0.5f) ||
+                    (transform.data[Matrix4::kSkewY] < -0.5f &&
+                     transform.data[Matrix4::kSkewX] > 0.5f)) {
+                    boundsSwapped = true;
+                }
+            }
+
             if (!enableClip) {
                 keepListening = env->CallStaticBooleanMethod(
                         gPositionListener.clazz, gPositionListener.callPositionChanged, mListener,
@@ -675,7 +686,8 @@ static void android_view_RenderNode_requestPositionUpdates(JNIEnv* env, jobject,
                         static_cast<jint>(clipBounds.fLeft), static_cast<jint>(clipBounds.fTop),
                         static_cast<jint>(clipBounds.fRight), static_cast<jint>(clipBounds.fBottom),
                         static_cast<jint>(props.getWidth()), static_cast<jint>(props.getHeight()),
-                        static_cast<jboolean>(shouldDisableClip));
+                        static_cast<jboolean>(shouldDisableClip),
+                        static_cast<jboolean>(boundsSwapped));
             }
             if (!keepListening) {
                 env->DeleteGlobalRef(mListener);
@@ -897,7 +909,7 @@ int register_android_view_RenderNode(JNIEnv* env) {
     gPositionListener.callPositionChanged = GetStaticMethodIDOrDie(
             env, clazz, "callPositionChanged", "(Ljava/lang/ref/WeakReference;JIIII)Z");
     gPositionListener.callPositionChanged2 = GetStaticMethodIDOrDie(
-            env, clazz, "callPositionChanged2", "(Ljava/lang/ref/WeakReference;JIIIIIIIIIIZ)Z");
+            env, clazz, "callPositionChanged2", "(Ljava/lang/ref/WeakReference;JIIIIIIIIIIZZ)Z");
     gPositionListener.callApplyStretch = GetStaticMethodIDOrDie(
             env, clazz, "callApplyStretch", "(Ljava/lang/ref/WeakReference;JFFFFFFFFFF)Z");
     gPositionListener.callPositionLost = GetStaticMethodIDOrDie(

@@ -1356,8 +1356,12 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                     }
                 }
 
-                surfaceUpdateTransaction.setDestinationFrame(mBlastSurfaceControl, mSurfaceWidth,
-                            mSurfaceHeight);
+                if (!mRtDrivenClipping
+                        || !Flags.rotatedClipWorkaroundSurfaceviews()
+                        || !isHardwareAccelerated()) {
+                    surfaceUpdateTransaction.setDestinationFrame(
+                            mBlastSurfaceControl, mSurfaceWidth, mSurfaceHeight);
+                }
 
                 if (isHardwareAccelerated()) {
                     // This will consume the passed in transaction and the transaction will be
@@ -2008,27 +2012,30 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         @Override
         public void positionChanged(long frameNumber, int left, int top, int right, int bottom,
                 int clipLeft, int clipTop, int clipRight, int clipBottom,
-                int nodeWidth, int nodeHeight, boolean shouldDisableClip) {
+                int nodeWidth, int nodeHeight, boolean shouldDisableClip, boolean boundsSwapped) {
             try {
                 if (DEBUG_POSITION) {
                     Log.d(TAG, String.format(
                             "%d updateSurfacePosition RenderWorker, frameNr = %d, "
                                     + "position = [%d, %d, %d, %d] clip = [%d, %d, %d, %d] "
                                     + "surfaceSize = %dx%d renderNodeSize = %dx%d "
-                                    + "shouldDisableClip = %b",
+                                    + "shouldDisableClip = %b boundsSwapped = %b",
                             System.identityHashCode(SurfaceView.this), frameNumber,
                             left, top, right, bottom, clipLeft, clipTop, clipRight, clipBottom,
                             mRtSurfaceWidth, mRtSurfaceHeight,
-                            nodeWidth, nodeHeight, shouldDisableClip));
+                            nodeWidth, nodeHeight, shouldDisableClip, boundsSwapped));
                 }
                 synchronized (mSurfaceControlLock) {
                     if (mSurfaceControl == null) return;
 
                     mRTLastReportedPosition.set(left, top, right, bottom);
-                    final float postScaleX = mRTLastReportedPosition.width()
-                            / (float) mRtSurfaceWidth;
-                    final float postScaleY = mRTLastReportedPosition.height()
-                            / (float) mRtSurfaceHeight;
+                    final boolean isRotated = boundsSwapped
+                            && Flags.rotatedClipWorkaroundSurfaceviews();
+                    float postScaleX = mRTLastReportedPosition.width()
+                            / (float) (isRotated ? mRtSurfaceHeight : mRtSurfaceWidth);
+                    float postScaleY = mRTLastReportedPosition.height()
+                            / (float) (isRotated ? mRtSurfaceWidth : mRtSurfaceHeight);
+
                     onSetSurfacePositionAndScale(mPositionChangedTransaction, mSurfaceControl,
                             mRTLastReportedPosition.left /*positionLeft*/,
                             mRTLastReportedPosition.top /*positionTop*/,
@@ -2049,12 +2056,25 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                     // out to a size of 100x100, and the SurfaceView is ultimately scaled to
                     // 1000x1000, then we need to scale the crop by just the 2x from surface
                     // domain to SV domain.
-                    final float surfaceToNodeScaleX = (float) mRtSurfaceWidth / (float) nodeWidth;
-                    final float surfaceToNodeScaleY = (float) mRtSurfaceHeight / (float) nodeHeight;
+                    float surfaceToNodeScaleX = (float) mRtSurfaceWidth / (float) nodeWidth;
+                    float surfaceToNodeScaleY = (float) mRtSurfaceHeight / (float) nodeHeight;
+
                     mRTLastSetCrop.set(clipLeft * surfaceToNodeScaleX,
                             clipTop * surfaceToNodeScaleY,
                             clipRight * surfaceToNodeScaleX,
                             clipBottom * surfaceToNodeScaleY);
+
+                    if (isRotated) {
+                        mRTLastSetCrop.set(mRTLastSetCrop.top, mRTLastSetCrop.left,
+                                mRTLastSetCrop.bottom, mRTLastSetCrop.right);
+                        mPositionChangedTransaction.setDestinationFrame(
+                                mBlastSurfaceControl,
+                                new Rect(0, 0, mRtSurfaceHeight, mRtSurfaceWidth));
+                    } else {
+                        mPositionChangedTransaction.setDestinationFrame(
+                                mBlastSurfaceControl,
+                                new Rect(0, 0, mRtSurfaceWidth, mRtSurfaceHeight));
+                    }
 
                     if (DEBUG_POSITION) {
                         Log.d(TAG, String.format("Setting layer crop = [%f, %f, %f, %f] "
@@ -2066,8 +2086,15 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                         mPositionChangedTransaction.setCrop(mSurfaceControl, mRTLastSetCrop.left,
                                 mRTLastSetCrop.top, mRTLastSetCrop.right, mRTLastSetCrop.bottom);
                     } else {
-                        mPositionChangedTransaction.setCrop(mSurfaceControl, mViewClipBounds.left,
-                                mViewClipBounds.top, mViewClipBounds.right, mViewClipBounds.bottom);
+                        if (isRotated) {
+                            mPositionChangedTransaction.setCrop(mSurfaceControl,
+                                    mViewClipBounds.top, mViewClipBounds.left,
+                                    mViewClipBounds.bottom, mViewClipBounds.right);
+                        } else {
+                            mPositionChangedTransaction.setCrop(mSurfaceControl,
+                                    mViewClipBounds.left, mViewClipBounds.top,
+                                    mViewClipBounds.right, mViewClipBounds.bottom);
+                        }
                     }
                     if (mRTLastSetCrop.isEmpty() && !mDisableAutoClip && !shouldDisableClip) {
                         mPositionChangedTransaction.hide(mSurfaceControl);
