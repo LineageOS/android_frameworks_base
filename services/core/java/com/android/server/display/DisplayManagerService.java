@@ -3233,7 +3233,7 @@ public final class DisplayManagerService extends SystemService {
                         }
                     }
                 } else {
-                    mModeRequestManager.cancelAndRollback();
+                    mModeRequestManager.clearRequests();
                 }
             }
         }
@@ -7239,23 +7239,31 @@ public final class DisplayManagerService extends SystemService {
     class DesiredDisplayModeSpecsObserver
             implements DisplayModeDirector.DesiredDisplayModeSpecsListener {
 
-        private final Consumer<LogicalDisplay> mSpecsChangedConsumer = display -> {
-            int displayId = display.getDisplayIdLocked();
-            DisplayModeDirector.DesiredDisplayModeSpecs desiredDisplayModeSpecs =
-                    mDisplayModeDirector.getDesiredDisplayModeSpecs(displayId);
-            DisplayModeDirector.DesiredDisplayModeSpecs existingDesiredDisplayModeSpecs =
-                    display.getDesiredDisplayModeSpecsLocked();
-            if (DEBUG) {
-                Slog.i(TAG,
-                        "Comparing display specs: " + desiredDisplayModeSpecs
-                                + ", existing: " + existingDesiredDisplayModeSpecs);
-            }
-            if (!desiredDisplayModeSpecs.equals(existingDesiredDisplayModeSpecs)) {
-                display.setDesiredDisplayModeSpecsLocked(desiredDisplayModeSpecs);
-                mChanged = true;
-            }
-            mModeRequestManager.onSpecsSet(displayId, desiredDisplayModeSpecs);
-        };
+        private final Consumer<LogicalDisplay> mSpecsChangedConsumer =
+                new Consumer<LogicalDisplay>() {
+                    @Override
+                    @GuardedBy("mSyncRoot")
+                    public void accept(LogicalDisplay display) {
+                        int displayId = display.getDisplayIdLocked();
+                        DisplayModeDirector.DesiredDisplayModeSpecs desiredDisplayModeSpecs =
+                                mDisplayModeDirector.getDesiredDisplayModeSpecs(displayId);
+                        DisplayModeDirector.DesiredDisplayModeSpecs
+                                existingDesiredDisplayModeSpecs =
+                                        display.getDesiredDisplayModeSpecsLocked();
+                        if (DEBUG) {
+                            Slog.i(TAG,
+                                    "Comparing display specs: " + desiredDisplayModeSpecs
+                                            + ", existing: " + existingDesiredDisplayModeSpecs);
+                        }
+                        if (!desiredDisplayModeSpecs.equals(existingDesiredDisplayModeSpecs)) {
+                            display.setDesiredDisplayModeSpecsLocked(desiredDisplayModeSpecs);
+                            mChanged = true;
+                        }
+                        if (mModeRequestManager.onSpecsSet(displayId, desiredDisplayModeSpecs)) {
+                            mChanged = true;
+                        }
+                    }
+                };
 
         @GuardedBy("mSyncRoot")
         private boolean mChanged = false;
