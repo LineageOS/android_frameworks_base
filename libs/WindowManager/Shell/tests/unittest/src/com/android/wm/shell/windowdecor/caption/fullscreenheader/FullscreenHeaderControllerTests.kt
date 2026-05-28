@@ -17,6 +17,7 @@
 package com.android.wm.shell.windowdecor.caption.fullscreenheader
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.app.ActivityManager.TaskDescription
 import android.app.assist.AssistContent
 import android.graphics.Insets
 import android.graphics.Point
@@ -29,6 +30,7 @@ import android.testing.TestableLooper
 import android.view.Display
 import android.view.InsetsState
 import android.view.SurfaceControl
+import android.view.WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
 import android.window.WindowContainerTransaction
 import com.android.testing.wm.util.StubTransaction
 import com.android.window.flags.Flags
@@ -56,6 +58,7 @@ import com.android.wm.shell.windowdecor.WindowDecoration2.RelayoutParams
 import com.android.wm.shell.windowdecor.WindowDecorationActions
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.TestWindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.WindowManagerWrapper
+import com.android.wm.shell.windowdecor.caption.CaptionController.CaptionRelayoutResult
 import com.android.wm.shell.windowdecor.caption.CaptionController.CaptionType
 import com.android.wm.shell.windowdecor.caption.fullscreenheader.FullscreenHeaderController.Companion.HEADER_GESTURE_DELAY_MS
 import com.android.wm.shell.windowdecor.caption.verifyHandleMenuCreated
@@ -792,6 +795,42 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
+    fun shouldShowCaption_customHeaderAndFlagEnabled_returnsTrue() = runTest {
+        val taskInfo =
+            createFullscreenTask().apply {
+                taskDescription =
+                    TaskDescription.Builder().build().apply {
+                        topOpaqueSystemBarsAppearance =
+                            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+                    }
+            }
+
+        val controller = createFullscreenHeaderController(taskInfo)
+        testScope.testScheduler.runCurrent()
+
+        assertTrue(controller.shouldShowCaption())
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
+    fun shouldShowCaption_customHeaderAndFlagDisabled_returnsFalse() = runTest {
+        val taskInfo =
+            createFullscreenTask().apply {
+                taskDescription =
+                    TaskDescription.Builder().build().apply {
+                        topOpaqueSystemBarsAppearance =
+                            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+                    }
+            }
+
+        val controller = createFullscreenHeaderController(taskInfo)
+        testScope.testScheduler.runCurrent()
+
+        assertFalse(controller.shouldShowCaption())
+    }
+
+    @Test
     @EnableFlags(
         Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
         Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
@@ -838,6 +877,63 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         // confirming notifyCaptionChanged() here upon scope completion (advanceUntilIdle)
         // verifies that the final end-of-relayout block guarantees at least one notification call.
         verify(mockRepository, atLeastOnce()).notifyCaptionChanged(any())
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+        Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER,
+    )
+    fun relayout_customHeaderChanges_updatesVisibilityImmediately() = runTest {
+        val unconfinedDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val unconfinedScope = TestScope(unconfinedDispatcher)
+
+        // Start with a non-custom header task
+        val taskInfo = createFullscreenTask()
+        val controller =
+            createFullscreenHeaderController(taskInfo = taskInfo, mainScope = unconfinedScope)
+
+        // Initial relayout to establish state
+        controller.relayout(taskInfo)
+
+        // Advance past initial visibility delay so persistence expires
+        testScope.testScheduler.advanceTimeBy(
+            FullscreenHeaderController.INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS + 50
+        )
+        testScope.testScheduler.runCurrent()
+
+        // Assert initially it shouldn't show caption (non-custom, not hovered, not swiped)
+        assertFalse(controller.shouldShowCaption())
+
+        // Transition to a custom header task
+        val newTaskInfo =
+            createFullscreenTask().apply {
+                taskDescription =
+                    TaskDescription.Builder().build().apply {
+                        topOpaqueSystemBarsAppearance =
+                            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+                    }
+            }
+
+        // Relayout with new taskInfo and capture the result
+        val result = controller.relayoutWithResult(newTaskInfo)
+
+        // Assert that the FIRST relayout pass immediately returns isCaptionVisible = true
+        assertTrue(result.isCaptionVisible)
+    }
+
+    private fun FullscreenHeaderController.relayoutWithResult(
+        taskInfo: RunningTaskInfo
+    ): CaptionRelayoutResult {
+        return relayout(
+            params = RelayoutParams(taskInfo, CaptionType.FULLSCREEN_HEADER),
+            parentContainer = decorationSurface,
+            display = mock(),
+            decorWindowContext = context,
+            startT = StubTransaction(),
+            finishT = StubTransaction(),
+            wct = WindowContainerTransaction(),
+        )
     }
 
     private fun createFullscreenHeaderController(
