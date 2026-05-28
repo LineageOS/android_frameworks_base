@@ -3921,6 +3921,11 @@
          framework, but would be sent via modem. -->
     <bool name="config_stk_sms_send_support">false</bool>
 
+    <!-- Flag indicating whether the current device allows framework-side TP-MR handling
+         for STK triggered SMS. If true, the telephony framework manages TP-MR incrementation.
+         This can be overridden to false for devices where the modem manages TP-MR. -->
+    <bool name="config_stk_sms_tp_mr_handling">false</bool>
+
     <!-- Threshold (in ms) under which a screen off / screen on will be considered a reset of the
          immersive mode confirmation prompt.-->
     <integer name="config_immersive_mode_confirmation_panic">5000</integer>
