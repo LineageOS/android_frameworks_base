@@ -148,8 +148,8 @@ constructor(
                                 applicationContext.packageName,
                                 selectedUserId,
                             )
-                        } catch (e: RemoteException) {
-                            Log.d(TAG, "Failed to set disable flags: $flags", e)
+                        } catch (_: RemoteException) {
+                            Log.d(TAG, "Failed to set disable flags: $flags")
                         }
                     }
                 }
@@ -165,8 +165,8 @@ constructor(
                     applicationContext.packageName,
                     selectedUserInteractor.getSelectedUserId(),
                 )
-            } catch (e: RemoteException) {
-                Log.d(TAG, "Failed to clear flags", e)
+            } catch (_: RemoteException) {
+                Log.d(TAG, "Failed to clear flags")
             }
         }
     }

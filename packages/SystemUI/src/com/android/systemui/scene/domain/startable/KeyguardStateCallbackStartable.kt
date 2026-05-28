@@ -80,7 +80,7 @@ constructor(
             )
             callback.onTrustedChanged(trustInteractor.isTrusted.value)
             callback.onSimSecureStateChanged(simBouncerInteractor.isAnySimSecure.value)
-            // TODO(b/348644111): add support for mNeedToReshowWhenReenabled
+            // TODO(b/348644111): add support for mNeedToReshowWhenReenabled.
             callback.onInputRestrictedStateChanged(!deviceEntryInteractor.isDeviceEntered.value)
         }
     }
@@ -99,7 +99,7 @@ constructor(
                             val callback = iterator.next()
                             try {
                                 callback.onShowingStateChanged(!isDeviceEntered, selectedUserId)
-                                // TODO(b/348644111): add support for mNeedToReshowWhenReenabled
+                                // TODO(b/348644111): add support for mNeedToReshowWhenReenabled.
                                 callback.onInputRestrictedStateChanged(!isDeviceEntered)
                             } catch (e: RemoteException) {
                                 if (e is DeadObjectException) {
@@ -134,7 +134,7 @@ constructor(
 
     private fun notifyWhenKeyguardShowingChanged() {
         applicationScope.launch {
-            // This is equivalent to isDeviceEntered but it waits for the full transition animation
+            // This is equivalent to isDeviceEntered, but it waits for the full transition animation
             // to finish before emitting a new value and not just for the current scene to be
             // switched.
             sceneInteractor.transitionStateFlow
