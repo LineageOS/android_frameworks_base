@@ -31,7 +31,6 @@ class LongProcessorTest {
             PolicyIdentifierCompiler.ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
     }
 
-
     @Test
     fun test_simpleLongPolicy_generatesCorrectProto() {
         val generatedProto =
@@ -86,7 +85,8 @@ class LongProcessorTest {
                 }
             """
 
-        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
+        assertThat(generatedProto.policyMetadataList)
+            .isEqualTo(expectedProtoText.parsePolicyMetadataList())
     }
 
     @Test
@@ -266,7 +266,8 @@ class LongProcessorTest {
                 }
             """
 
-        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
+        assertThat(generatedProto.policyMetadataList)
+            .isEqualTo(expectedProtoText.parsePolicyMetadataList())
     }
 
     private fun PolicyMetadataList.getResolutionMechanism():
@@ -277,5 +278,6 @@ class LongProcessorTest {
             ?.getLongMetadata()
             ?.getResolutionMechanism()
 
-    private fun CharSequence.parseProto() = TextFormat.parse(this, PolicyMetadataList::class.java)
+    private fun CharSequence.parsePolicyMetadataList() =
+        TextFormat.parse(this, PolicyMetadataList::class.java).policyMetadataList
 }

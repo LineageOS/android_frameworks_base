@@ -533,8 +533,8 @@ class DevicePolicyAnnotationProcessorTest {
                 }
             """
 
-        assertThat(generatedProto)
-            .isEqualTo(expectedProtoText.parseProto(PolicyMetadataList::class))
+        assertThat(generatedProto.policyMetadataList)
+            .isEqualTo(expectedProtoText.parseProto(PolicyMetadataList::class).policyMetadataList)
     }
 
     @Test
@@ -587,8 +587,169 @@ class DevicePolicyAnnotationProcessorTest {
                 }
             """
 
-        assertThat(generatedProto)
-            .isEqualTo(expectedProtoText.parseProto(PolicyMetadataList::class))
+        assertThat(generatedProto.policyMetadataList)
+            .isEqualTo(expectedProtoText.parseProto(PolicyMetadataList::class).policyMetadataList)
+    }
+
+    @Test
+    fun test_canCollectGroupsOfNestedClasses_generatesCorrectProto() {
+        val policiesClass =
+            JavaFileObjects.forSourceLines(
+                "android.app.admin.policy.SomeGroup",
+                """
+                package android.app.admin.policy;
+
+                import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
+                import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
+
+                import android.processor.devicepolicy.AllowedDpcTypes;
+                import android.processor.devicepolicy.AllowedRoles;
+                import android.processor.devicepolicy.IntegerPolicyDefinition;
+                import android.processor.devicepolicy.IntegerResolutionMechanism;
+                import android.processor.devicepolicy.PolicyDefinition;
+                import android.app.admin.PolicyIdentifier;
+
+                /**
+                 * Documenting the file in SomeGroup.
+                 */
+                public final class SomeGroup {
+                    public static final int POLICY_SCOPE_USER = 1;
+                    public static final int RESOURCE_DEVICE_WIDE = 1;
+
+                    /**
+                    * JavaDoc of the policy itself.
+                    */
+                    @IntegerPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    allowedDpcTypes = @AllowedDpcTypes(
+                                        deviceOwner = DISALLOWED,
+                                        managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
+                                        managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                        fullUserProfileOwner = DISALLOWED),
+                                    allowedRoles = @AllowedRoles(deviceController = ALLOWED)
+                            ),
+                            resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<Integer> FILE_TEST_POLICY =
+                        new PolicyIdentifier<>("FILE_TEST_POLICY");
+
+                    /**
+                    * Documenting the nested class.
+                    */
+                    public static final class NestedClass {
+                        /**
+                        * JavaDoc of the nested policy.
+                        */
+                        @IntegerPolicyDefinition(
+                                base = @PolicyDefinition(
+                                        allowedScopes = { POLICY_SCOPE_USER },
+                                        affectedResource = RESOURCE_DEVICE_WIDE,
+                                        allowedDpcTypes = @AllowedDpcTypes(
+                                                deviceOwner = DISALLOWED,
+                                                managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
+                                                managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                                fullUserProfileOwner = DISALLOWED),
+                                        allowedRoles = @AllowedRoles(deviceController = ALLOWED)
+                                ),
+                                resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                        )
+                        public static final PolicyIdentifier<Integer> NESTED_POLICY =
+                            new PolicyIdentifier<>("NESTED_POLICY");
+                    }
+                }
+                """
+                    .trimIndent(),
+            )
+        val otherGroupClass =
+            JavaFileObjects.forSourceLines(
+                "android.app.admin.policy.OtherGroup",
+                """
+                package android.app.admin.policy;
+
+                import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
+                import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
+
+                import android.processor.devicepolicy.AllowedDpcTypes;
+                import android.processor.devicepolicy.AllowedRoles;
+                import android.processor.devicepolicy.IntegerPolicyDefinition;
+                import android.processor.devicepolicy.IntegerResolutionMechanism;
+                import android.processor.devicepolicy.PolicyDefinition;
+                import android.app.admin.PolicyIdentifier;
+
+                /**
+                 * Documenting the second file in OtherGroup.
+                 */
+                public final class OtherGroup {
+                    public static final int POLICY_SCOPE_USER = 1;
+                    public static final int RESOURCE_DEVICE_WIDE = 1;
+
+                    /**
+                    * JavaDoc of the other policy.
+                    */
+                    @IntegerPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_USER },
+                                    affectedResource = RESOURCE_DEVICE_WIDE,
+                                    allowedDpcTypes = @AllowedDpcTypes(
+                                        deviceOwner = DISALLOWED,
+                                        managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
+                                        managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                        fullUserProfileOwner = DISALLOWED),
+                                    allowedRoles = @AllowedRoles(deviceController = ALLOWED)
+                            ),
+                            resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<Integer> OTHER_FILE_TEST_POLICY =
+                        new PolicyIdentifier<>("OTHER_FILE_TEST_POLICY");
+                }
+                """
+                    .trimIndent(),
+            )
+        val policyIdentifier =
+            JavaFileObjects.forSourceString(
+                POLICY_IDENTIFIER_LOCATION,
+                loadTextResource(POLICY_IDENTIFIER_JAVA),
+            )
+        val requiredSources =
+            REQUIRED_SOURCE_FILES.map { JavaFileObjects.forResource(it) }.toTypedArray()
+
+        val outputProto =
+            compiler.compileExpectSuccess(
+                policiesClass,
+                otherGroupClass,
+                policyIdentifier,
+                *requiredSources,
+            )
+
+        val expectedProtoText =
+            """
+                policy_group {
+                  class_name {
+                    class_name: "SomeGroup.NestedClass"
+                    package_name: "android.app.admin.policy"
+                  }
+                  documentation: "Documenting the nested class."
+                }
+                policy_group {
+                  class_name {
+                    class_name: "SomeGroup"
+                    package_name: "android.app.admin.policy"
+                  }
+                  documentation: "Documenting the file in SomeGroup."
+                }
+                policy_group {
+                  class_name {
+                    class_name: "OtherGroup"
+                    package_name: "android.app.admin.policy"
+                  }
+                  documentation: "Documenting the second file in OtherGroup."
+                }
+            """
+
+        assertThat(outputProto.policyGroupList)
+            .isEqualTo(expectedProtoText.parseProto(PolicyMetadataList::class).policyGroupList)
     }
 
     private fun <T : Message> CharSequence.parseProto(kClass: KClass<T>) =

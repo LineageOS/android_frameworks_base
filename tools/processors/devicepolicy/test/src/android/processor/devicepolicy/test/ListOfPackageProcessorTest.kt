@@ -89,8 +89,10 @@ class ListOfPackageProcessorTest {
                 }
             """
 
-        com.google.common.truth.extensions.proto.ProtoTruth.assertThat(generatedProto)
-            .isEqualTo(expectedProtoText.parseProto())
+        com.google.common.truth.extensions.proto.ProtoTruth.assertThat(
+                generatedProto.policyMetadataList
+            )
+            .isEqualTo(expectedProtoText.parsePolicyMetadataList())
     }
 
     @Test
@@ -247,5 +249,6 @@ class ListOfPackageProcessorTest {
     private fun PolicyMetadataList.getListResolutionMechanism():
         ListPolicyMetadata.ResolutionMechanism? = this.getListMetadata()?.getResolutionMechanism()
 
-    private fun CharSequence.parseProto() = TextFormat.parse(this, PolicyMetadataList::class.java)
+    private fun CharSequence.parsePolicyMetadataList() =
+        TextFormat.parse(this, PolicyMetadataList::class.java).policyMetadataList
 }

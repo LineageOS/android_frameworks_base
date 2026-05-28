@@ -16,6 +16,8 @@
 
 package android.processor.devicepolicy
 
+import android.processor.devicepolicy.protos.FullyQualifiedClassName
+import android.processor.devicepolicy.protos.PolicyGroup
 import android.processor.devicepolicy.protos.PolicyMetadata
 import android.processor.devicepolicy.protos.PolicyMetadataList
 import com.google.protobuf.TextFormat
@@ -23,6 +25,7 @@ import java.io.File
 import java.io.Writer
 import javax.annotation.processing.AbstractProcessor
 import javax.annotation.processing.FilerException
+import javax.annotation.processing.ProcessingEnvironment
 import javax.annotation.processing.RoundEnvironment
 import javax.annotation.processing.SupportedOptions
 import javax.lang.model.SourceVersion
@@ -43,6 +46,7 @@ import javax.tools.Diagnostic
  * <li> The type of the policy. </li>
  * <li> The JavaDoc for the policy. </li>
  * <li> For enums: all options and their documentation. </li>
+ * <li> File-level documentation for each file containing policies. </li>
  * </ul>
  *
  * Data is exported to `policies.textproto`.
@@ -67,34 +71,51 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
             add("*")
         }
 
+    private data class ProcessResult(val element: Element, val metadata: PolicyMetadata)
+
     override fun process(
         annotations: MutableSet<out TypeElement>,
         roundEnvironment: RoundEnvironment,
     ): Boolean {
         reportUnexpectedAnnotations(roundEnvironment)
 
-        val policies =
+        val processors =
             listOf(
-                    runProcessor(roundEnvironment, EnumProcessor(processingEnv)),
-                    runProcessor(roundEnvironment, IntegerProcessor(processingEnv)),
-                    runProcessor(roundEnvironment, LongProcessor(processingEnv)),
-                    runProcessor(roundEnvironment, StringProcessor(processingEnv)),
-                    runProcessor(roundEnvironment, ListOfStringProcessor(processingEnv)),
-                    runProcessor(roundEnvironment, PackageProcessor(processingEnv)),
-                    runProcessor(roundEnvironment, ListOfPackageProcessor(processingEnv)),
-                )
-                .flatten()
+                EnumProcessor(processingEnv),
+                IntegerProcessor(processingEnv),
+                LongProcessor(processingEnv),
+                StringProcessor(processingEnv),
+                ListOfStringProcessor(processingEnv),
+                PackageProcessor(processingEnv),
+                ListOfPackageProcessor(processingEnv),
+            )
+
+        val policyDefinitionsWithProcessor =
+            processors
+                .flatMap { processor ->
+                    roundEnvironment.getElementsAnnotatedWith(processor.annotationClass()).map {
+                        it to processor
+                    }
+                }
+                .toMap()
+
+        val policies = policyDefinitionsWithProcessor.mapNotNull { (element, processor) ->
+            processor.process(element)
+        }
+        val groups = extractPolicyGroups(policyDefinitionsWithProcessor.keys.toList())
 
         validatePolicyNamesAreUnique(roundEnvironment, policies)
 
         try {
-            writePolicies(policies)
+            writeOutput(policies, groups)
         } catch (e: FilerException) {
             processingEnv.messager.printMessage(
                 Diagnostic.Kind.WARNING,
                 "Policies already written, not overwriting: $e",
             )
-
+            return false
+        } catch (e: Exception) {
+            processingEnv.messager.printMessage(Diagnostic.Kind.ERROR, "Error writing outputs: $e")
             return false
         }
 
@@ -118,26 +139,51 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
         }
     }
 
-    private fun <T : Annotation> runProcessor(
-        roundEnvironment: RoundEnvironment,
-        processor: PolicyProcessor<T>,
-    ): List<PolicyMetadata> {
-        return roundEnvironment.getElementsAnnotatedWith(processor.annotationClass()).mapNotNull {
-            processor.process(it)
-        }
+    private fun extractPolicyGroups(policyDefinitions: List<Element>): List<PolicyGroup> {
+        return policyDefinitions
+            .map { it.enclosingElement }
+            .distinct()
+            .map { enclosingClass ->
+                val (packageName, className) =
+                    splitNameAndPackage(processingEnv, enclosingClass as TypeElement)
+                val docComment = processingEnv.elementUtils.getDocComment(enclosingClass)
+                val javaDoc = docComment?.trimIndent()?.trim() ?: ""
+
+                PolicyGroup.newBuilder()
+                    .setClassName(
+                        FullyQualifiedClassName.newBuilder()
+                            .setPackageName(packageName)
+                            .setClassName(className)
+                    )
+                    .setDocumentation(javaDoc)
+                    .build()
+            }
     }
 
-    fun writePolicies(policies: List<PolicyMetadata>) {
-        if (policies.size == 0) {
-            // The annotation processor runs twice and only once actually generates anything.
-            // Ensure the empty file does not overwrite the correct file.
+    private fun splitNameAndPackage(
+        processingEnv: ProcessingEnvironment,
+        enclosingClass: TypeElement,
+    ): Pair<String, String> {
+        val packageName =
+            processingEnv.elementUtils.getPackageOf(enclosingClass).qualifiedName.toString()
+        val className = enclosingClass.qualifiedName.toString().removePrefix("$packageName.")
+        return Pair(packageName, className)
+    }
+
+    private fun writeOutput(policies: List<PolicyMetadata>, groups: List<PolicyGroup>) {
+        if (policies.isEmpty() && groups.isEmpty()) {
             return
         }
 
-        val policyMetadata = PolicyMetadataList.newBuilder().addAllPolicyMetadata(policies).build()
+        val policyListProto =
+            PolicyMetadataList.newBuilder()
+                .addAllPolicyMetadata(policies)
+                .addAllPolicyGroup(groups)
+                .build()
+
         val protoWriter = createResourceWriter(outputFileName)
         try {
-            TextFormat.printer().print(policyMetadata, protoWriter)
+            TextFormat.printer().print(policyListProto, protoWriter)
         } finally {
             protoWriter.close()
         }

@@ -23,6 +23,13 @@ message FullyQualifiedFieldName {
   string package_name = 3;
 }
 
+message PolicyGroup {
+  FullyQualifiedClassName class_name = 1;
+
+  // The documentation of the policy group, extracted from JavaDoc.
+  string documentation = 2;
+}
+
 message PolicyMetadata {
   // `identifier` is the field that contains the PolicyIdentifier for the
   // policy.
@@ -216,4 +223,5 @@ message TypeSpecificPolicyMetadata {
 
 message PolicyMetadataList {
   repeated PolicyMetadata policy_metadata = 1;
+  repeated PolicyGroup policy_group = 2;
 }
