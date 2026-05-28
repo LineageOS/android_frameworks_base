@@ -17,6 +17,7 @@
 package com.android.systemui.scene.domain.interactor
 
 import android.content.ComponentCallbacks2
+import android.util.Log
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import com.android.app.tracing.TraceStateLogger
@@ -578,10 +579,14 @@ open class SceneInteractorImpl(
                 deviceUnlockedInteractor.get().deviceUnlockStatus.value.isUnlocked ||
                 !authenticationInteractor.get().authenticationMethod.value.isSecure ||
                 !keyguardEnabledInteractor.get().isKeyguardEnabled.value
-        check(isChangeAllowed) {
-            "Cannot change to the Gone scene while the device is locked/secured and not currently" +
-                " transitioning from Gone. Current transition state is $transitionState." +
-                " Logging reason for scene change was: $loggingReason"
+
+        if (!isChangeAllowed) {
+            Log.e(
+                TAG,
+                "Change to Gone failed validation. Possible race condition between the" +
+                    " scene change and unlocking/auth flow propagation. Current transition state" +
+                    " is $transitionState. Logging reason for scene change was: $loggingReason",
+            )
         }
 
         return true
@@ -726,4 +731,8 @@ open class SceneInteractorImpl(
     }
 
     private data class IsVisibleWithLoggingReason(val value: Boolean, val loggingReason: String)
+
+    companion object {
+        private val TAG = "SceneInteractorImpl"
+    }
 }

@@ -190,14 +190,6 @@ class SceneInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun changeScene_toGoneWhenStillLocked_throws() =
-        kosmos.runTest {
-            assertThrows(IllegalStateException::class.java) {
-                underTest.changeScene(Scenes.Gone, "reason")
-            }
-        }
-
-    @Test
     fun changeScene_toGoneWhenTransitionToLockedFromGone() =
         kosmos.runTest {
             val currentSceneFlow by collectLastValue(underTest.currentScene)
@@ -318,14 +310,6 @@ class SceneInteractorTest : SysuiTestCase() {
 
             underTest.snapToScene(Scenes.Gone, loggingReason = "reason")
             assertThat(currentScene).isEqualTo(Scenes.Gone)
-        }
-
-    @Test
-    fun snapToScene_toGoneWhenStillLocked_throws() =
-        kosmos.runTest {
-            assertThrows(IllegalStateException::class.java) {
-                underTest.snapToScene(Scenes.Gone, loggingReason = "reason")
-            }
         }
 
     @Test
