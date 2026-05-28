@@ -1073,13 +1073,6 @@ flag {
 }
 
 flag {
-    name: "new_aod_transition"
-    namespace: "systemui"
-    description: "New LOCKSCREEN <=> AOD transition"
-    bug: "301915812"
-}
-
-flag {
     name: "new_screen_record_toolbar"
     namespace: "systemui"
     description: "Enables the new screen record flow."
