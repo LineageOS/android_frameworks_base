@@ -18,7 +18,9 @@ package android.service.personalcontext.embedded;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.anyInt;
 
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -248,6 +250,53 @@ public class InsightSurfaceClientInfoTest {
         assertThat(updatedInfo.shouldBlur()).isTrue();
     }
 
+    @Test
+    public void testOnVisualizationError_doesNotThrow() throws RemoteException {
+        doThrow(new RemoteException("Test Exception")).when(mClient).onVisualizationError(anyInt());
+
+        final InsightSurfaceClientInfo clientInfo =
+                new InsightSurfaceClientInfo(
+                        UUID.randomUUID(),
+                        0,
+                        0,
+                        0,
+                        Color.valueOf(Color.BLACK),
+                        View.SCROLL_AXIS_NONE,
+                        false,
+                        false,
+                        Resources.ID_NULL,
+                        "package.name",
+                        new Configuration(),
+                        mClient);
+
+        clientInfo.onVisualizationError(1);
+
+        verify(mClient).onVisualizationError(1);
+    }
+
+    @Test
+    public void testOnRegistered_doesNotThrow() throws RemoteException {
+        doThrow(new RemoteException("Test Exception")).when(mClient).onRegistered();
+
+        final InsightSurfaceClientInfo clientInfo =
+                new InsightSurfaceClientInfo(
+                        UUID.randomUUID(),
+                        0,
+                        0,
+                        0,
+                        Color.valueOf(Color.BLACK),
+                        View.SCROLL_AXIS_NONE,
+                        false,
+                        false,
+                        Resources.ID_NULL,
+                        "package.name",
+                        new Configuration(),
+                        mClient);
+
+        clientInfo.onRegistered();
+
+        verify(mClient).onRegistered();
+    }
 
     /** Generates a key to use when signing hints. */
     private static SecretKeySpec generateSignedHintKey() {
