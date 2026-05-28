@@ -34,8 +34,6 @@ import com.android.systemui.notifications.ui.NotificationPlaceholderStateStorage
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.notifications.ui.viewmodel.NotificationScrimViewModel
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
-import com.android.systemui.scene.shared.model.Overlays
-import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
@@ -73,8 +71,8 @@ constructor(
     private val placeholderStateStorage: NotificationPlaceholderStateStorage,
     private val scrimViewModel: NotificationScrimViewModel,
     private val interactor: NotificationStackAppearanceInteractor,
-    private val activeNotificationsInteractor: ActiveNotificationsInteractor,
-    private val mediaCarouselInteractor: MediaCarouselInteractor,
+    activeNotificationsInteractor: ActiveNotificationsInteractor,
+    mediaCarouselInteractor: MediaCarouselInteractor,
     private val sceneInteractor: LegacySceneInteractor,
     private val shadeInteractor: ShadeInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
@@ -146,10 +144,6 @@ constructor(
     fun resetStackScale() {
         placeholderStateStorage.resetStackScale(contentKey)
     }
-
-    /** The content key to use for the notification shade. */
-    val notificationsShadeContentKey: ContentKey
-        get() = getNotificationsShadeContentKey(shadeModeInteractor.shadeMode)
 
     /** @see NotificationStackAppearanceInteractor.notificationStackHorizontalAlignment */
     val horizontalAlignment: Alignment.Horizontal
@@ -250,13 +244,6 @@ constructor(
     val expandFraction: Flow<Float> = shadeInteractor.anyExpansion.dumpValue("expandFraction")
 
     /**
-     * The amount [0-1] that quick settings has been opened. At 0, the shade may be open or closed;
-     * at 1, the quick settings are open.
-     */
-    val shadeToQsFraction: Flow<Float> =
-        shadeInteractor.qsExpansionFlow.dumpValue("shadeToQsFraction")
-
-    /**
      * TODO(b/412986215) fix and wire in syntheticScroll updates
      *
      * The amount in px that the notification stack should scroll due to internal expansion. This
@@ -303,10 +290,6 @@ constructor(
         wallpaperFocalAreaInteractor.setNotificationStackAbsoluteBottom(bottom)
     }
 
-    private fun getNotificationsShadeContentKey(shadeMode: ShadeMode): ContentKey {
-        return if (shadeMode is ShadeMode.Dual) Overlays.NotificationsShade else Scenes.Shade
-    }
-
     @AssistedFactory
     interface Factory {
         fun create(contentKey: ContentKey): NotificationsPlaceholderViewModel
@@ -316,7 +299,6 @@ constructor(
 // Expansion fraction thresholds (between 0-1f) at which the corresponding value should be
 // at its maximum, given they are at their minimum value at expansion = 0f.
 object NotificationTransitionThresholds {
-    const val EXPANSION_FOR_MAX_CORNER_RADIUS = 0.1f
     const val EXPANSION_FOR_MAX_SCRIM_ALPHA = 0.3f
     const val EXPANSION_FOR_DELAYED_STACK_FADE_IN = 0.5f
 }

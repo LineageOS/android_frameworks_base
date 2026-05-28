@@ -23,7 +23,7 @@ import androidx.compose.ui.geometry.Rect
 import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
 
-/** ViewModel for the NotificationSrim to be shared between Scenes. */
+/** ViewModel for the NotificationScrim to be shared between Scenes. */
 @SysUISingleton
 class NotificationScrimViewModel @Inject constructor() {
     /** Bounds of the NotificationScrim element in pixels. */
