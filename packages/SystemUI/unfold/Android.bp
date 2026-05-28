@@ -31,6 +31,8 @@ android_library {
         "src/**/*.aidl",
     ],
     static_libs: [
+        "androidx.annotation_annotation",
+        "androidx.core_core",
         "androidx.dynamicanimation_dynamicanimation",
         "dagger2",
         "jsr330",
@@ -40,4 +42,5 @@ android_library {
     sdk_version: "current",
     min_sdk_version: "current",
     plugins: ["dagger2-compiler"],
+    strict_deps: "error",
 }
