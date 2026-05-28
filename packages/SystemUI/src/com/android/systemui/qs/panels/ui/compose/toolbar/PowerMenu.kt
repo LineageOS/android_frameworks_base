@@ -37,11 +37,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -75,6 +79,7 @@ fun PowerMenu(
     modifier: Modifier = Modifier,
 ) {
     val viewModel = rememberViewModel("PowerMenu") { viewModelFactory.create() }
+    val focusRequester = remember { FocusRequester() }
     Popup(
         popupPositionProvider = AnchorBottomEndProvider,
         properties =
@@ -113,12 +118,26 @@ fun PowerMenu(
                     ),
             ) {
                 Column {
-                    viewModel.visibleActions.forEach { action ->
-                        key(action.key) { ActionRow(action) }
+                    viewModel.visibleActions.forEachIndexed { index, action ->
+                        key(action.key) {
+                            ActionRow(
+                                viewModel = action,
+                                modifier =
+                                    if (index == 0) {
+                                        Modifier.focusRequester(focusRequester)
+                                    } else {
+                                        Modifier
+                                    },
+                            )
+                        }
                     }
                 }
             }
         }
+
+        // Automatically focus to the first item.
+        val view = LocalView.current
+        LaunchedEffect(focusRequester) { view.post { focusRequester.requestFocus() } }
     }
 }
 
@@ -142,10 +161,10 @@ private fun ActionRow(viewModel: GlobalActionUiState.Visible, modifier: Modifier
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Icon(
                 icon = viewModel.icon,
-                modifier = Modifier
-                    .size(PowerMenuConstants.ActionIconContainerSize)
-                    .wrapContentSize(Alignment.Center)
-                    .size(PowerMenuConstants.ActionIconSize),
+                modifier =
+                    Modifier.size(PowerMenuConstants.ActionIconContainerSize)
+                        .wrapContentSize(Alignment.Center)
+                        .size(PowerMenuConstants.ActionIconSize),
             )
             Text(
                 text = stringResource(viewModel.textResId),
