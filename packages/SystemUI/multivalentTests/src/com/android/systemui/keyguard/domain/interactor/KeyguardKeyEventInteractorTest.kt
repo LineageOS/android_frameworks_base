@@ -312,7 +312,7 @@ class KeyguardKeyEventInteractorTest : SysuiTestCase() {
         val actionUpMenuKeyEvent = KeyEvent(KeyEvent.ACTION_UP, keycode)
         assertThat(underTest.dispatchKeyEvent(actionUpMenuKeyEvent)).isTrue()
         if (SceneContainerFlag.isEnabled) {
-            verify(deviceEntryInteractor).attemptDeviceEntry(anyString(), isNull(), anyBoolean())
+            verify(deviceEntryInteractor).attemptDeviceEntry(anyString(), isNull(), eq(true))
         } else {
             verify(statusBarKeyguardViewManager)
                 .showPrimaryBouncer(
