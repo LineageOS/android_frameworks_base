@@ -25,7 +25,6 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
@@ -43,17 +42,14 @@ import androidx.annotation.NonNull;
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.RefinerWorkflow;
-import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Understander;
 
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
-import java.util.function.Consumer;
 
 /**
  * Client for understander services.
@@ -61,8 +57,7 @@ import java.util.function.Consumer;
  * @hide
  */
 public class ServiceClientUnderstander
-        extends BaseServiceClientComponent<IUnderstander>
-        implements Understander, Refiner {
+        extends BaseServiceClientComponent<IUnderstander> implements Understander {
     private static final String TAG = "ServiceClientUnderstander";
 
     private HintFilter mFilter = null;
@@ -125,15 +120,6 @@ public class ServiceClientUnderstander
     @Override
     protected IUnderstander getServiceWrapper(IBinder binder) {
         return IUnderstander.Stub.asInterface(binder);
-    }
-
-    @Override
-    public void refine(
-            @NonNull Set<PublishedContextHint> inputHints,
-            @NonNull Consumer<Set<ContextHint>> callback,
-            @NonNull RefinerWorkflow.InsightConsumer insightCallback) {
-        callback.accept(Collections.emptySet());
-        understand(inputHints, insightCallback);
     }
 
     @Override

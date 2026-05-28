@@ -18,15 +18,10 @@ package com.android.server.personalcontext.component;
 
 import android.annotation.Nullable;
 import android.content.ComponentName;
-import android.os.Bundle;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.insight.interaction.InsightEvent;
 
 import androidx.annotation.NonNull;
-
-import com.android.server.personalcontext.RefinerWorkflow;
 
 import java.util.Set;
 import java.util.function.Consumer;
@@ -51,12 +46,5 @@ public interface Refiner extends Component {
     /** Refines hints into more hints. */
     void refine(
             @NonNull Set<PublishedContextHint> inputHints,
-            @NonNull Consumer<Set<ContextHint>> callback,
-            @NonNull RefinerWorkflow.InsightConsumer insightCallback);
-
-    /** Reports an event for logging. */
-    void handleEvent(@NonNull String packageName, @NonNull InsightEvent event);
-
-    /** Reports user feedback. */
-    void handleFeedback(@NonNull PublishedContextInsight insight, @Nullable Bundle feedback);
+            @NonNull Consumer<Set<ContextHint>> callback);
 }

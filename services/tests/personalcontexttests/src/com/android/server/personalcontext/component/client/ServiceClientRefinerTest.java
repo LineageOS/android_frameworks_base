@@ -150,8 +150,7 @@ public class ServiceClientRefinerTest {
                 signedHints,
                 (hints) -> {
                     refinedHints.addAll(hints);
-                },
-                (componentId, insights) -> {});
+                });
         mFakeExecutor.runAll();
         mServiceClientRefiner.onStarted(mIRefiner);
         mFakeExecutor.runAll();
@@ -192,7 +191,7 @@ public class ServiceClientRefinerTest {
         // Submit hints to refine.
         final Set<ContextHint> refinedHints = new HashSet<>();
         mServiceClientRefiner.refine(
-                signedHints, (hints) -> refinedHints.addAll(hints), (componentId, insights) -> {});
+                signedHints, (hints) -> refinedHints.addAll(hints));
         mFakeExecutor.runAll();
         mServiceClientRefiner.onStarted(mIRefiner);
         mFakeExecutor.runAll();
@@ -235,7 +234,7 @@ public class ServiceClientRefinerTest {
         // Submit hints to refine
         AtomicReference<Set<ContextHint>> refinedHints = new AtomicReference<>();
         mServiceClientRefiner.refine(
-                signedHints, (hints) -> refinedHints.set(hints), (componentId, insights) -> {});
+                signedHints, (hints) -> refinedHints.set(hints));
 
         mFakeExecutor.runAll();
         mServiceClientRefiner.onStarted(mIRefiner);

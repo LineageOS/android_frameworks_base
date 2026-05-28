@@ -17,7 +17,6 @@
 package com.android.server.personalcontext;
 
 import android.os.Bundle;
-import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.HintInvalidationHint;
 import android.service.personalcontext.hint.PublishedContextHint;
@@ -29,12 +28,11 @@ import android.service.personalcontext.insight.interaction.InsightEvent;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.android.server.personalcontext.component.Refiner;
+import com.android.server.personalcontext.component.Understander;
 
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 /**
  * Built in understander for {@link HintInvalidationHint} -> {@link HintInvalidationInsight}.
@@ -44,7 +42,7 @@ import java.util.function.Consumer;
  * is valid (e.g. came from the correct package). It just handles the transformation and
  * re-transmittal.
  */
-public class HintInvalidationUnderstander implements Refiner {
+public class HintInvalidationUnderstander implements Understander {
     private static final HintFilter HINT_FILTER = new HintFilter.Builder()
             .addHintType(HintInvalidationHint.class, HintFilter.FILTER_TYPE_REQUIRED)
             .build();
@@ -73,8 +71,7 @@ public class HintInvalidationUnderstander implements Refiner {
     }
 
     @Override
-    public void refine(@NonNull Set<PublishedContextHint> inputHints,
-            @NonNull Consumer<Set<ContextHint>> callback,
+    public void understand(@NonNull Set<PublishedContextHint> inputHints,
             @NonNull RefinerWorkflow.InsightConsumer insightCallback) {
         final HashSet<ContextInsight> insights = new HashSet<>();
         for (PublishedContextHint hint : inputHints) {

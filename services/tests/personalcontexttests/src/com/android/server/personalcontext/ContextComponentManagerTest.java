@@ -236,9 +236,9 @@ public class ContextComponentManagerTest {
                 operatingModeProvider, mAccessController);
         manager.registerComponentsForAllPackages();
 
-        // The above code reports the same service for all requested service types. Because
-        // understanders are modeled as refiners this looks like 2 refiners, but 1 of all others.
-        assertThat(manager.getRefiners().size()).isEqualTo(2);
+        // The above code reports the same service for all requested service types.
+        assertThat(manager.getRefiners().size()).isEqualTo(1);
+        assertThat(manager.getUnderstanders().size()).isEqualTo(1);
         assertThat(manager.getRenderers().size()).isEqualTo(1);
     }
 
@@ -287,7 +287,8 @@ public class ContextComponentManagerTest {
         when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(false);
         manager.registerComponentsForAllPackages();
 
-        assertThat(manager.getRefiners()).hasSize(2);
+        assertThat(manager.getRefiners()).hasSize(1);
+        assertThat(manager.getUnderstanders()).hasSize(1);
         assertThat(manager.getRenderers()).isEmpty();
 
         doAnswer(invocation -> {

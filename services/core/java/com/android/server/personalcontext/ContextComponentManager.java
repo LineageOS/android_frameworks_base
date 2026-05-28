@@ -34,6 +34,7 @@ import androidx.annotation.Nullable;
 import com.android.server.personalcontext.component.Component;
 import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Renderer;
+import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.client.ServiceClientRefiner;
 import com.android.server.personalcontext.component.client.ServiceClientRenderer;
 import com.android.server.personalcontext.component.client.ServiceClientUnderstander;
@@ -68,8 +69,10 @@ class ContextComponentManager
     private final UserHandle mUserHandle;
 
     private final Map<String, Set<Refiner>> mRefinersByPackage = new HashMap<>();
+    private final Map<String, Set<Understander>> mUnderstandersByPackage = new HashMap<>();
     private final Map<String, Set<Renderer>> mRenderersByPackage = new HashMap<>();
     private final Map<UUID, Refiner> mRefiners = new HashMap<>();
+    private final Map<UUID, Understander> mUnderstanders = new HashMap<>();
     private final Map<UUID, Renderer> mRenderers = new HashMap<>();
     private final OperatingModeProvider mOperatingModeProvider;
 
@@ -84,11 +87,20 @@ class ContextComponentManager
         mAccessController = accessController;
     }
 
-    /** Registers an in-process refiner or understander. */
+    /** Registers an in-process refiner. */
     public void register(Refiner refiner) {
         registerComponent(
                 refiner,
                 mRefiners,
+                /* packageName= */ null,
+                /* componentsByPackage= */ null);
+    }
+
+    /** Registers an in-process understander. */
+    public void register(Understander understander) {
+        registerComponent(
+                understander,
+                mUnderstanders,
                 /* packageName= */ null,
                 /* componentsByPackage= */ null);
     }
@@ -139,9 +151,9 @@ class ContextComponentManager
                             | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
                     new ServiceClientUnderstander(mContext, mAccessController, UUID.randomUUID(),
                             serviceInfo, mUserHandle, mOperatingModeProvider),
-                    mRefiners,
+                    mUnderstanders,
                     serviceInfo.packageName,
-                    mRefinersByPackage);
+                    mUnderstandersByPackage);
         }
 
         for (ServiceInfo serviceInfo :
@@ -166,6 +178,8 @@ class ContextComponentManager
 
         mRefiners.clear();
         mRefinersByPackage.clear();
+        mUnderstanders.clear();
+        mUnderstandersByPackage.clear();
         mRenderers.clear();
         mRenderersByPackage.clear();
     }
@@ -173,6 +187,7 @@ class ContextComponentManager
     /** Unregisters all components provided by a given package installed on the device. */
     public void unregisterComponentsForPackage(String packageName) {
         unregisterComponentsForPackage(packageName, mRefiners, mRefinersByPackage);
+        unregisterComponentsForPackage(packageName, mUnderstanders, mUnderstandersByPackage);
         unregisterComponentsForPackage(packageName, mRenderers, mRenderersByPackage);
     }
 
@@ -182,7 +197,12 @@ class ContextComponentManager
         return mRefiners.values();
     }
 
+    /** Gets currently registered refiners/understanders. */
     @Override
+    public Collection<Understander> getUnderstanders() {
+        return mUnderstanders.values();
+    }
+
     public Collection<Renderer> getRenderersWithProperties(
             @Renderer.RendererProperty int properties) {
         final HashSet<Renderer> renderers = new HashSet<>();
@@ -202,8 +222,8 @@ class ContextComponentManager
     }
 
     @Nullable
-    Refiner getRefinerById(UUID id) {
-        return mRefiners.get(id);
+    Understander getUnderstanderById(UUID id) {
+        return mUnderstanders.get(id);
     }
 
     @Nullable
