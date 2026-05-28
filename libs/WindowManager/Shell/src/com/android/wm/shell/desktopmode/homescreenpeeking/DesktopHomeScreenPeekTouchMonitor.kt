@@ -42,6 +42,7 @@ import com.android.wm.shell.desktopmode.data.DesktopRepository.Companion.INVALID
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState.OnPeekStateChangeListener
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry
 
 /**
  * Monitors touch events for Desktop Home Screen Peeking.
@@ -73,9 +74,9 @@ class DesktopHomeScreenPeekTouchMonitor(
     private var inputLayer: TouchMonitorInputLayer? = null
     private var currentParentDeskId: Int? = INVALID_DESK_ID
     private val taskResizeTouchMarginPx =
-        context.resources.getDimensionPixelSize(R.dimen.freeform_edge_handle_outset)
+        DragResizeWindowGeometry.getResizeEdgeHandleSize(context.resources)
     private val taskCornerResizeMarginPx =
-        context.resources.getDimensionPixelSize(R.dimen.desktop_mode_corner_resize_large)
+        DragResizeWindowGeometry.getLargeResizeCornerSize(context.resources)
 
     private val peekStateListener =
         object : OnPeekStateChangeListener {
