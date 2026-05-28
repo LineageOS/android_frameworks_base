@@ -385,7 +385,8 @@ public class DisplayManagerServiceTest {
 
         @Override
         ModeRequestManager getModeRequestManager(Looper looper,
-                ModeRequestManager.ModeSetter modeSetter, Runnable runnable) {
+                ModeRequestManager.ModeSetter modeSetter, Runnable runnable,
+                                                 Runnable performTraversalScheduler) {
             return mMockModeRequestManager;
         }
 
@@ -4226,6 +4227,52 @@ public class DisplayManagerServiceTest {
                         .brightnessDefault,
                 displayManagerBinderService.getBrightness(Display.DEFAULT_DISPLAY),
                 FLOAT_TOLERANCE);
+    }
+
+    @Test
+    public void testOnUserSwitching_UpdatesUserPreferredDisplayMode() throws Exception {
+        mPermissionEnforcer.grant(MODIFY_USER_PREFERRED_DISPLAY_MODE);
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        mDisplayManager.windowManagerAndInputReady();
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        DisplayManagerService.BinderService bs = mDisplayManager.new BinderService();
+
+        Display.Mode[] modes = new Display.Mode[2];
+        modes[0] = new Display.Mode(/*id=*/ 101, /*width=*/ 100, /*height=*/ 200, /*rr=*/ 60);
+        modes[1] = new Display.Mode(/*id=*/ 102, /*width=*/ 200, /*height=*/ 400, /*rr=*/ 60);
+        FakeDisplayDevice displayDevice = createFakeDisplayDevice(
+                mDisplayManager, modes, Display.TYPE_EXTERNAL, "testDevice");
+        flushHandlers();
+
+        int userId1 = 123;
+        int userId2 = 456;
+        UserInfo userInfo1 = new UserInfo();
+        userInfo1.id = userId1;
+        UserInfo userInfo2 = new UserInfo();
+        userInfo2.id = userId2;
+        when(mUserManager.getUserSerialNumber(userId1)).thenReturn(12345);
+        when(mUserManager.getUserSerialNumber(userId2)).thenReturn(45678);
+        final SystemService.TargetUser user1 = new SystemService.TargetUser(userInfo1);
+        final SystemService.TargetUser user2 = new SystemService.TargetUser(userInfo2);
+
+        int displayId = getDisplayIdForDisplayDevice(mDisplayManager, bs, displayDevice);
+
+        // 1. Set preferred mode for User 1
+        mDisplayManager.onUserSwitching(/* from= */ user2, /* to= */ user1);
+        flushHandlers();
+        bs.setUserPreferredDisplayMode(displayId, modes[0], true);
+        assertEquals(modes[0], displayDevice.mPreferredMode);
+
+        // 2. Switch to User 2 and set different mode
+        mDisplayManager.onUserSwitching(/* from= */ user1, /* to= */ user2);
+        flushHandlers();
+        bs.setUserPreferredDisplayMode(displayId, modes[1], true);
+        assertEquals(modes[1], displayDevice.mPreferredMode);
+
+        // 3. Switch back to User 1 and verify mode is restored
+        mDisplayManager.onUserSwitching(/* from= */ user2, /* to= */ user1);
+        flushHandlers();
+        assertEquals(modes[0], displayDevice.mPreferredMode);
     }
 
     @Test

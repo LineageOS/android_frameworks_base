@@ -765,7 +765,7 @@ public final class DisplayManagerService extends SystemService {
                     synchronized (mSyncRoot) {
                         handleModeRequestDowngradeLocked();
                     }
-                });
+                },  () -> scheduleTraversalLocked(false));
         mLogicalDisplayMapper = new LogicalDisplayMapper(mContext, foldSettingProvider,
                 mDisplayDeviceRepo, new LogicalDisplayListener(), mSyncRoot, mHandler, mFlags,
                 isDisplayAllowedInTopoogy,
@@ -895,6 +895,8 @@ public final class DisplayManagerService extends SystemService {
     @Override
     public void onUserUnlocked(@NonNull final TargetUser to) {
         scheduleTopologiesReload(to.getUserIdentifier(), /*isUserSwitching=*/ true);
+        mLogicalDisplayMapper.forEachLocked(logicalDisplay ->
+                configurePreferredDisplayModeLocked(logicalDisplay, to.getUserIdentifier()));
     }
 
     @Override
@@ -907,7 +909,9 @@ public final class DisplayManagerService extends SystemService {
                 mCurrentUserId = newUserId;
             }
             mDisplayModeDirector.onSwitchUser();
+
             mLogicalDisplayMapper.forEachLocked(logicalDisplay -> {
+                configurePreferredDisplayModeLocked(logicalDisplay, newUserId);
                 if (logicalDisplay.getDisplayInfoLocked().type != Display.TYPE_INTERNAL) {
                     return;
                 }
@@ -1573,7 +1577,8 @@ public final class DisplayManagerService extends SystemService {
                 device.setUserPreferredDisplayModeLocked(mode);
             });
         } else {
-            mLogicalDisplayMapper.forEachLocked(this::configurePreferredDisplayModeLocked);
+            mLogicalDisplayMapper.forEachLocked(display ->
+                    configurePreferredDisplayModeLocked(display, mCurrentUserId));
         }
     }
 
@@ -2712,7 +2717,7 @@ public final class DisplayManagerService extends SystemService {
         if (mUserPreferredMode != null) {
             device.setUserPreferredDisplayModeLocked(mUserPreferredMode);
         } else {
-            configurePreferredDisplayModeLocked(display);
+            configurePreferredDisplayModeLocked(display, mCurrentUserId);
         }
 
         DisplayPowerController dpc = addDisplayPowerControllerLocked(display);
@@ -3006,18 +3011,19 @@ public final class DisplayManagerService extends SystemService {
         }
     }
 
-    private void configurePreferredDisplayModeLocked(LogicalDisplay display) {
+    private void configurePreferredDisplayModeLocked(LogicalDisplay display, int userId) {
         DisplayDevice device = display.getPrimaryDisplayDeviceLocked();
-        Display.Mode mode = getStoredUserPreferredModeLocked(device);
+        Display.Mode mode = getStoredUserPreferredModeLocked(device, userId);
         if (mode != null) {
             device.setUserPreferredDisplayModeLocked(mode);
         }
     }
 
     @Nullable
-    private Display.Mode getStoredUserPreferredModeLocked(@Nullable DisplayDevice device) {
+    private Display.Mode getStoredUserPreferredModeLocked(
+            @Nullable DisplayDevice device, int userId) {
         UserManager userManager = getUserManager();
-        int userSerial = userManager != null ? userManager.getUserSerialNumber(mCurrentUserId)
+        int userSerial = userManager != null ? userManager.getUserSerialNumber(userId)
                 : UserHandle.USER_SERIAL_SYSTEM;
         DisplayMode userPreferredDisplayMode = mPersistentDataStore.getUserPreferredDisplayMode(
                 userSerial, device);
@@ -3133,7 +3139,7 @@ public final class DisplayManagerService extends SystemService {
                 mode = new Display.Mode(width, height, refreshRate);
             } else {
                 DisplayDevice displayDevice = getDeviceForDisplayLocked(displayId);
-                mode = getStoredUserPreferredModeLocked(displayDevice);
+                mode = getStoredUserPreferredModeLocked(displayDevice, mCurrentUserId);
             }
             if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
                 setUserPreferredDisplayModesInternal(
@@ -4514,8 +4520,10 @@ public final class DisplayManagerService extends SystemService {
         }
 
         ModeRequestManager getModeRequestManager(Looper looper,
-                ModeRequestManager.ModeSetter modeSetter, Runnable downgradeRunnable) {
-            return new ModeRequestManager(looper, modeSetter, downgradeRunnable);
+                ModeRequestManager.ModeSetter modeSetter, Runnable downgradeRunnable,
+                                                 Runnable  performTraversalScheduler) {
+            return new ModeRequestManager(looper, modeSetter, downgradeRunnable,
+                    performTraversalScheduler);
         }
 
         long getDefaultDisplayDelayTimeout() {
@@ -4969,8 +4977,10 @@ public final class DisplayManagerService extends SystemService {
             // and separated to avoid race conditions.
             handleAfterLogicalDisplayEventsLocked(display, eventMask);
 
+            DisplayInfo baseInfo = new DisplayInfo();
+            display.getNonOverrideDisplayInfoLocked(baseInfo);
             if (mModeRequestManager.onLogicalDisplayUpdated(display.getDisplayIdLocked(),
-                    display.getDisplayInfoLocked(), display.getPrimaryDisplayDeviceLocked())) {
+                    baseInfo, display.getPrimaryDisplayDeviceLocked())) {
                 // TODO (b/449172888) : call deliverDisplaysChangedEventLocked(@Notnull transaction)
                 //  once the token-based synchronization is ready on the SurfaceFlinger side
                 deliverDisplaysChangedEventLocked(/* transaction= */ null);
