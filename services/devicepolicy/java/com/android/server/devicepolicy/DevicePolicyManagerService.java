@@ -274,6 +274,8 @@ import static com.android.server.devicepolicy.DevicePolicyStatsLog.DEVICE_POLICY
 import static com.android.server.devicepolicy.DevicePolicyStatsLog.DEVICE_POLICY_STATE__PASSWORD_COMPLEXITY__COMPLEXITY_MEDIUM;
 import static com.android.server.devicepolicy.DevicePolicyStatsLog.DEVICE_POLICY_STATE__PASSWORD_COMPLEXITY__COMPLEXITY_NONE;
 import static com.android.server.devicepolicy.DevicePolicyStatsLog.DEVICE_POLICY_STATE__PASSWORD_COMPLEXITY__COMPLEXITY_UNSPECIFIED;
+import static com.android.server.devicepolicy.PermissionChecker.MANAGE_DEVICE_POLICY_CERTIFICATES_INSTALLATION;
+import static com.android.server.devicepolicy.PermissionChecker.MANAGE_DEVICE_POLICY_CERTIFICATES_SELECTION;
 import static com.android.server.devicepolicy.PolicyDefinition.CROSS_PROFILE_WIDGET_PROVIDER;
 import static com.android.server.devicepolicy.PolicyDefinition.KEYGUARD_DISABLED_FEATURES;
 import static com.android.server.devicepolicy.PolicyDefinition.PASSWORD_COMPLEXITY;
@@ -526,7 +528,6 @@ import com.android.server.SystemService;
 import com.android.server.SystemServiceManager;
 import com.android.server.accounts.AccountManagerService;
 import com.android.server.devicepolicy.ActiveAdmin.TrustAgentInfo;
-import com.android.server.devicepolicy.handlers.EnumStoredAsBooleanPolicyHandler;
 import com.android.server.devicepolicy.handlers.PolicyDefinitionFactory;
 import com.android.server.devicepolicy.handlers.PolicyHandler;
 import com.android.server.devicepolicy.handlers.PolicyHandlerFactory;
@@ -5829,12 +5830,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             byte[] cert, byte[] chain, String alias, boolean requestAccess,
             boolean isUserSelectable) {
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
-        final boolean isCallerDelegate = isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
-        Preconditions.checkCallAuthorization((caller.hasAdminComponent()
-                && (mDeviceAdmins.isProfileOwner(caller)
-                || mDeviceAdmins.isDefaultDeviceOwner(caller)))
-                || (caller.hasPackage() && (isCallerDelegate || isCredentialManagementApp)));
+        Preconditions.checkCallAuthorization(canInstallCertificates(caller)
+                || isCredentialManagementApp);
+        if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
+                && !caller.hasAdminComponent()) {
+            throw new SecurityException("DPC must specify ComponentName");
+        }
         if (isCredentialManagementApp) {
             Preconditions.checkCallAuthorization(!isUserSelectable, "The credential "
                     + "management app is not allowed to install a user selectable key pair");
@@ -5860,7 +5862,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 DevicePolicyEventLogger
                         .createEvent(DevicePolicyEnums.INSTALL_KEY_PAIR)
                         .setAdmin(caller.getPackageName())
-                        .setBoolean(/* isDelegate */ isCallerDelegate)
+                        .setBoolean(/* isDelegate */
+                                isCallerDelegate(caller, DELEGATION_CERT_INSTALL))
                         .setStrings(isCredentialManagementApp
                                 ? CREDENTIAL_MANAGEMENT_APP : NOT_CREDENTIAL_MANAGEMENT_APP)
                         .write();
@@ -5892,12 +5895,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public boolean removeKeyPair(ComponentName who, String callerPackage, String alias) {
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
-        final boolean isCallerDelegate = isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
-        Preconditions.checkCallAuthorization((caller.hasAdminComponent()
-                && (mDeviceAdmins.isProfileOwner(caller)
-                || mDeviceAdmins.isDefaultDeviceOwner(caller)))
-                || (caller.hasPackage() && (isCallerDelegate || isCredentialManagementApp)));
+        Preconditions.checkCallAuthorization(canInstallCertificates(caller)
+                || isCredentialManagementApp);
+        if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
+                && !caller.hasAdminComponent()) {
+            throw new SecurityException("DPC must specify ComponentName");
+        }
         if (isCredentialManagementApp) {
             Preconditions.checkCallAuthorization(
                     isAliasInCredentialManagementAppPolicy(caller, alias),
@@ -5913,7 +5917,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 DevicePolicyEventLogger
                         .createEvent(DevicePolicyEnums.REMOVE_KEY_PAIR)
                         .setAdmin(caller.getPackageName())
-                        .setBoolean(/* isDelegate */ isCallerDelegate)
+                        .setBoolean(/* isDelegate */
+                                isCallerDelegate(caller, DELEGATION_CERT_INSTALL))
                         .setStrings(isCredentialManagementApp
                                 ? CREDENTIAL_MANAGEMENT_APP : NOT_CREDENTIAL_MANAGEMENT_APP)
                         .write();
@@ -6031,13 +6036,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     private boolean canInstallCertificates(CallerIdentity caller) {
-        return mDeviceAdmins.isProfileOwner(caller) || mDeviceAdmins.isDefaultDeviceOwner(caller)
-                || isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
+        return mPermissions.hasPermission(MANAGE_DEVICE_POLICY_CERTIFICATES, caller)
+                || mPermissions.hasPermission(
+                        MANAGE_DEVICE_POLICY_CERTIFICATES_INSTALLATION, caller);
     }
 
     private boolean canChooseCertificates(CallerIdentity caller) {
-        return mDeviceAdmins.isProfileOwner(caller) || mDeviceAdmins.isDefaultDeviceOwner(caller)
-                || isCallerDelegate(caller, DELEGATION_CERT_SELECTION);
+        return mPermissions.hasPermission(MANAGE_DEVICE_POLICY_CERTIFICATES, caller)
+                || mPermissions.hasPermission(
+                        MANAGE_DEVICE_POLICY_CERTIFICATES_SELECTION, caller);
     }
 
     @Override
@@ -6091,10 +6098,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         Preconditions.checkStringNotEmpty(packageName, "Package to grant to cannot be empty");
 
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
-        Preconditions.checkCallAuthorization((caller.hasAdminComponent()
-                && (mDeviceAdmins.isProfileOwner(caller)
-                        || mDeviceAdmins.isDefaultDeviceOwner(caller)))
-                || (caller.hasPackage() && isCallerDelegate(caller, DELEGATION_CERT_SELECTION)));
+        Preconditions.checkCallAuthorization(canChooseCertificates(caller));
 
         final int granteeUid;
         try {
@@ -6219,17 +6223,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 "Requested Device ID attestation but challenge is empty");
 
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
-        final boolean isCallerDelegate = isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
         if (deviceIdAttestationRequired && attestationUtilsFlags.length > 0) {
             Preconditions.checkCallAuthorization(hasDeviceIdAccessUnchecked(
                     caller.getPackageName(), caller.getUid()));
             enforceIndividualAttestationSupportedIfRequested(attestationUtilsFlags);
         } else {
-            Preconditions.checkCallAuthorization(
-                    (caller.hasAdminComponent() && (mDeviceAdmins.isProfileOwner(caller)
-                            || mDeviceAdmins.isDefaultDeviceOwner(caller)))
-                    || (caller.hasPackage() && (isCallerDelegate || isCredentialManagementApp)));
+            Preconditions.checkCallAuthorization(canInstallCertificates(caller)
+                    || isCredentialManagementApp);
+            if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
+                    && !caller.hasAdminComponent()) {
+                throw new SecurityException("DPC must specify ComponentName");
+            }
             if (isCredentialManagementApp) {
                 Preconditions.checkCallAuthorization(
                         isAliasInCredentialManagementAppPolicy(caller, alias),
@@ -6315,7 +6320,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 DevicePolicyEventLogger
                         .createEvent(DevicePolicyEnums.GENERATE_KEY_PAIR)
                         .setAdmin(caller.getPackageName())
-                        .setBoolean(/* isDelegate */ isCallerDelegate)
+                        .setBoolean(/* isDelegate */
+                                isCallerDelegate(caller, DELEGATION_CERT_INSTALL))
                         .setInt(idAttestationFlags)
                         .setStrings(algorithm, isCredentialManagementApp
                                 ? CREDENTIAL_MANAGEMENT_APP : NOT_CREDENTIAL_MANAGEMENT_APP)
@@ -6495,12 +6501,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     public boolean setKeyPairCertificate(ComponentName who, String callerPackage, String alias,
             byte[] cert, byte[] chain, boolean isUserSelectable) {
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
-        final boolean isCallerDelegate = isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
-        Preconditions.checkCallAuthorization((caller.hasAdminComponent()
-                && (mDeviceAdmins.isProfileOwner(caller)
-                        || mDeviceAdmins.isDefaultDeviceOwner(caller)))
-                || (caller.hasPackage() && (isCallerDelegate || isCredentialManagementApp)));
+        Preconditions.checkCallAuthorization(canInstallCertificates(caller)
+                || isCredentialManagementApp);
+        if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
+                && !caller.hasAdminComponent()) {
+            throw new SecurityException("DPC must specify ComponentName");
+        }
         if (isCredentialManagementApp) {
             Preconditions.checkCallAuthorization(
                     isAliasInCredentialManagementAppPolicy(caller, alias),
@@ -6518,7 +6525,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             DevicePolicyEventLogger
                     .createEvent(DevicePolicyEnums.SET_KEY_PAIR_CERTIFICATE)
                     .setAdmin(caller.getPackageName())
-                    .setBoolean(/* isDelegate */ isCallerDelegate)
+                    .setBoolean(/* isDelegate */
+                            isCallerDelegate(caller, DELEGATION_CERT_INSTALL))
                     .setStrings(isCredentialManagementApp
                             ? CREDENTIAL_MANAGEMENT_APP : NOT_CREDENTIAL_MANAGEMENT_APP)
                     .write();
