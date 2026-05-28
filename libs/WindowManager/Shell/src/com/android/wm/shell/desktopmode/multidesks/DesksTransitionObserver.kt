@@ -398,7 +398,9 @@ class DesksTransitionObserver(
                                     // everything behind it.
                                     hasFullImmersiveTask -> false
                                     // When peeking the home screen, do not leave the active desk.
-                                    desktopHomeScreenPeekController.isPeeking() -> false
+                                    desktopHomeScreenPeekController.isPeeking(
+                                        change.endDisplayId
+                                    ) -> false
                                     // Otherwise deactivate.
                                     else -> true
                                 }
@@ -486,14 +488,15 @@ class DesksTransitionObserver(
                 continue
             }
             val displayId = change.endDisplayId
-            val userId = if (Flags.uniqueGlobalDeskIds()) {
-                desktopUserRepositories.getUserIdForDeskId(deskId)
-            } else {
-                // The [change] userId can't be used here because Desk root tasks are shared across
-                // users, so its |userId| is that of the user that created it, not the user that is
-                // using it. Use the current user id instead.
-                shellController.currentUserId
-            }
+            val userId =
+                if (Flags.uniqueGlobalDeskIds()) {
+                    desktopUserRepositories.getUserIdForDeskId(deskId)
+                } else {
+                    // The [change] userId can't be used here because Desk root tasks are shared
+                    // across users, so its |userId| is that of the user that created it, not the
+                    // user that is using it. Use the current user id instead.
+                    shellController.currentUserId
+                }
             if (userId == null) {
                 ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: No user found for deskId=%d", TAG, deskId)
                 continue

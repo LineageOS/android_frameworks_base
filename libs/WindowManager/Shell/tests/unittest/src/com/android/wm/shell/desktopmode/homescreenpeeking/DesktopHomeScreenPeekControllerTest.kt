@@ -141,7 +141,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val desktopTask = createTask(initialBounds)
         whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(desktopTask)
 
-        peekController.peek()
+        peekController.peek(DEFAULT_DISPLAY)
 
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(peekTransitionHandler).startTransition(any(), wctCaptor.capture(), any())
@@ -171,17 +171,17 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(desktopTask)
 
         // Desk 0 is active by default in setUp()
-        peekController.peek()
+        peekController.peek(DEFAULT_DISPLAY)
 
         assertTrue(desktopHomeScreenPeekState.isPeeking(DEFAULT_DESK_ID))
-        assertTrue(peekController.isPeeking())
+        assertTrue(peekController.isPeeking(DEFAULT_DISPLAY))
 
         // Switch active desk to Desk 1
         val secondDeskId = 1
         whenever(desktopRepository.getActiveDeskId(any())).thenReturn(secondDeskId)
 
         assertFalse(desktopHomeScreenPeekState.isPeeking(secondDeskId))
-        assertFalse(peekController.isPeeking())
+        assertFalse(peekController.isPeeking(DEFAULT_DISPLAY))
         assertTrue(desktopHomeScreenPeekState.isPeeking(DEFAULT_DESK_ID))
     }
 
@@ -193,9 +193,9 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(desktopTask)
         desktopHomeScreenPeekState.addListener(peekListener)
 
-        peekController.peek()
+        peekController.peek(DEFAULT_DISPLAY)
 
-        assertTrue(peekController.isPeeking())
+        assertTrue(peekController.isPeeking(DEFAULT_DISPLAY))
         verify(peekListener).onPeekStarted(DEFAULT_DESK_ID)
     }
 
@@ -287,10 +287,10 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
     @Test
     @DisableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
     fun peek_flagDisabled_doesNothing() {
-        peekController.peek()
+        peekController.peek(DEFAULT_DISPLAY)
 
         verify(peekTransitionHandler, never()).startTransition(any(), anyOrNull(), any())
-        assertFalse(peekController.isPeeking())
+        assertFalse(peekController.isPeeking(DEFAULT_DISPLAY))
     }
 
     @Test
@@ -304,10 +304,10 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
             DesktopHomeScreenPeekState.PeekState.PEEKING,
         )
 
-        peekController.peek()
+        peekController.peek(DEFAULT_DISPLAY)
 
         verify(peekTransitionHandler, never()).startTransition(any(), anyOrNull(), any())
-        assertTrue(peekController.isPeeking())
+        assertTrue(peekController.isPeeking(DEFAULT_DISPLAY))
     }
 
     @Test
@@ -321,7 +321,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
 
         // Verify that the peek operation is aborted and no transition is started
         verify(peekTransitionHandler, never()).startTransition(any(), anyOrNull(), any())
-        assertFalse(peekController.isPeeking())
+        assertFalse(peekController.isPeeking(DEFAULT_DISPLAY))
     }
 
     @Test
@@ -339,7 +339,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
             mapOf(TASK_ID to originalBounds),
         )
 
-        peekController.unpeek()
+        peekController.unpeek(DEFAULT_DISPLAY)
 
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(peekTransitionHandler).startTransition(any(), wctCaptor.capture(), any())
@@ -350,10 +350,10 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
 
     @Test
     fun unpeek_notPeeking_doesNothing() {
-        peekController.unpeek()
+        peekController.unpeek(DEFAULT_DISPLAY)
 
         verify(peekTransitionHandler, never()).startTransition(any(), anyOrNull(), any())
-        assertFalse(peekController.isPeeking())
+        assertFalse(peekController.isPeeking(DEFAULT_DISPLAY))
     }
 
     @Test
@@ -363,7 +363,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val taskInfo = createTask(taskBounds)
         whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(taskInfo)
 
-        peekController.peek()
+        peekController.peek(DEFAULT_DISPLAY)
 
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(peekTransitionHandler).startTransition(any(), wctCaptor.capture(), any())
@@ -383,7 +383,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val taskInfo = createTask(taskBounds)
         whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(taskInfo)
 
-        peekController.peek()
+        peekController.peek(DEFAULT_DISPLAY)
 
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(peekTransitionHandler).startTransition(any(), wctCaptor.capture(), any())
@@ -401,10 +401,10 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
     fun peek_noVisibleTasks_doesNothing() {
         whenever(desktopRepository.getExpandedTasksIdsInDeskOrdered(any())).thenReturn(emptyList())
 
-        peekController.peek()
+        peekController.peek(DEFAULT_DISPLAY)
 
         verify(peekTransitionHandler, never()).startTransition(any(), anyOrNull(), any())
-        assertFalse(peekController.isPeeking())
+        assertFalse(peekController.isPeeking(DEFAULT_DISPLAY))
     }
 
     @Test
@@ -423,7 +423,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
             DesktopHomeScreenPeekState.PeekState.PEEKING,
         )
 
-        peekController.unpeek()
+        peekController.unpeek(DEFAULT_DISPLAY)
 
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(peekTransitionHandler).startTransition(any(), wctCaptor.capture(), any())
@@ -439,7 +439,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val desktopTask = createTask(initialBounds)
         whenever(shellTaskOrganizer.getRunningTaskInfo(any())).thenReturn(desktopTask)
 
-        peekController.peek()
+        peekController.peek(DEFAULT_DISPLAY)
 
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(peekTransitionHandler).startTransition(any(), wctCaptor.capture(), any())
@@ -453,7 +453,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
     fun unpeek_wallpaperActivityEnabled_restoresWallpaperActivity() {
         setUpPeekState()
 
-        peekController.unpeek()
+        peekController.unpeek(DEFAULT_DISPLAY)
 
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(peekTransitionHandler).startTransition(any(), wctCaptor.capture(), any())
@@ -524,7 +524,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
             DesktopHomeScreenPeekState.PeekState.PEEK_REQUESTED,
         )
 
-        peekController.peek()
+        peekController.peek(DEFAULT_DISPLAY)
 
         verify(peekTransitionHandler, never()).startTransition(any(), anyOrNull(), any())
     }
@@ -537,7 +537,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
             DesktopHomeScreenPeekState.PeekState.UNPEEK_REQUESTED,
         )
 
-        peekController.unpeek()
+        peekController.unpeek(DEFAULT_DISPLAY)
 
         verify(peekTransitionHandler, never()).startTransition(any(), anyOrNull(), any())
     }

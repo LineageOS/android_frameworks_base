@@ -526,11 +526,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
 
         deskExitPolicy =
-            DeskExitPolicy(
-                desktopState,
-                rootTaskDisplayAreaOrganizer,
-                userRepositories,
-            )
+            DeskExitPolicy(desktopState, rootTaskDisplayAreaOrganizer, userRepositories)
 
         controller = createController()
         controller.setSplitScreenController(splitScreenController)
@@ -10180,7 +10176,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
         taskRepository.setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
 
-        whenever(desktopHomeScreenPeekController.isPeeking()).thenReturn(true)
+        whenever(desktopHomeScreenPeekController.isPeeking(DEFAULT_DISPLAY)).thenReturn(true)
         val transition = Binder()
         whenever(
                 desktopMixedTransitionHandler.startLaunchTransition(
@@ -11343,7 +11339,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         taskRepository.addDesk(DEFAULT_DISPLAY, activeDeskId)
         taskRepository.setActiveDesk(DEFAULT_DISPLAY, activeDeskId)
         val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, addToRepository = false)
-        whenever(desktopHomeScreenPeekController.isPeeking()).thenReturn(true)
+        whenever(desktopHomeScreenPeekController.isPeeking(DEFAULT_DISPLAY)).thenReturn(true)
         whenever(desktopHomeScreenPeekController.addUnpeekToWct(any(), any(), any(), any(), any()))
             .then {}
         val transition = Binder()
@@ -11359,7 +11355,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desktopHomeScreenPeekController)
-            .addUnpeekToWct(any(), anyOrNull(), eq(task), eq(transition), any())
+            .addUnpeekToWct(any(), anyOrNull(), eq(task), eq(transition), eq(DEFAULT_DISPLAY))
     }
 
     @Test
@@ -11415,7 +11411,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(focusTransitionObserver.getFocusedTaskIdOnDisplay(DEFAULT_DISPLAY))
             .thenReturn(task.taskId)
         whenever(shellTaskOrganizer.getRunningTaskInfo(task.taskId)).thenReturn(task)
-        whenever(desktopHomeScreenPeekController.isPeeking()).thenReturn(false)
+        whenever(desktopHomeScreenPeekController.isPeeking(DEFAULT_DISPLAY)).thenReturn(false)
 
         val intent = Intent(DesktopWallpaperActivity.ACTION_WALLPAPER_TOUCH)
         intent.putExtra(DesktopWallpaperActivity.WALLPAPER_TOUCH_EXTRA_DISPLAY_ID, DEFAULT_DISPLAY)

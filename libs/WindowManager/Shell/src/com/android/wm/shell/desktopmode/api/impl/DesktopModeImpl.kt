@@ -193,10 +193,10 @@ class DesktopModeImpl(
         // protolog:skip-transform
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: togglePeek")
         mainExecutor.execute {
-            if (desktopHomeScreenPeekController.isPeeking()) {
-                desktopHomeScreenPeekController.unpeek()
+            if (desktopHomeScreenPeekController.isPeeking(displayId)) {
+                desktopHomeScreenPeekController.unpeek(displayId)
             } else {
-                desktopHomeScreenPeekController.peek()
+                desktopHomeScreenPeekController.peek(displayId)
             }
         }
     }

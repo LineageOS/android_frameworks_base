@@ -568,7 +568,7 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
 
     @Test
     fun keyGestureTogglePeek_peeking_shouldUnpeek() {
-        whenever(desktopHomeScreenPeekController.isPeeking()).thenReturn(true)
+        whenever(desktopHomeScreenPeekController.isPeeking(DEFAULT_DISPLAY)).thenReturn(true)
         val event =
             KeyGestureEvent.Builder()
                 .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK)
@@ -577,12 +577,12 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         keyGestureEventHandler.handleKeyGestureEvent(event, null)
         testExecutor.flushAll()
 
-        verify(desktopHomeScreenPeekController).unpeek()
+        verify(desktopHomeScreenPeekController).unpeek(DEFAULT_DISPLAY)
     }
 
     @Test
     fun keyGestureTogglePeek_notPeeking_shouldPeek() {
-        whenever(desktopHomeScreenPeekController.isPeeking()).thenReturn(false)
+        whenever(desktopHomeScreenPeekController.isPeeking(DEFAULT_DISPLAY)).thenReturn(false)
         val event =
             KeyGestureEvent.Builder()
                 .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK)
@@ -591,7 +591,7 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         keyGestureEventHandler.handleKeyGestureEvent(event, null)
         testExecutor.flushAll()
 
-        verify(desktopHomeScreenPeekController).peek()
+        verify(desktopHomeScreenPeekController).peek(DEFAULT_DISPLAY)
     }
 
     @Test
