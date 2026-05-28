@@ -458,7 +458,7 @@ public class PhonePipMenuController implements PipMenuController {
      */
     @Override
     public void setAppActions(List<RemoteAction> appActions,
-            RemoteAction closeAction) {
+            RemoteAction closeAction, RemoteAction primaryAction) {
         mAppActions = appActions;
         mCloseAction = closeAction;
         updateMenuActions();

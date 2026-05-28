@@ -227,7 +227,7 @@ public class TvPipActionProviderTest extends ShellTestCase {
     public void customActions_added() {
         mActionsProvider.addListener(mMockListener);
 
-        mActionsProvider.setAppActions(createRemoteActions(2), null);
+        mActionsProvider.setAppActions(createRemoteActions(2), null, null);
 
         assertActionTypes(
                 Arrays.asList(ACTION_FULLSCREEN, ACTION_CLOSE, ACTION_CUSTOM, ACTION_CUSTOM,
@@ -238,10 +238,10 @@ public class TvPipActionProviderTest extends ShellTestCase {
 
     @Test
     public void customActions_replacedMore() {
-        mActionsProvider.setAppActions(createRemoteActions(2), null);
+        mActionsProvider.setAppActions(createRemoteActions(2), null, null);
 
         mActionsProvider.addListener(mMockListener);
-        mActionsProvider.setAppActions(createRemoteActions(3), null);
+        mActionsProvider.setAppActions(createRemoteActions(3), null, null);
 
         assertActionTypes(
                 Arrays.asList(ACTION_FULLSCREEN, ACTION_CLOSE, ACTION_CUSTOM, ACTION_CUSTOM,
@@ -252,10 +252,10 @@ public class TvPipActionProviderTest extends ShellTestCase {
 
     @Test
     public void customActions_replacedLess() {
-        mActionsProvider.setAppActions(createRemoteActions(2), null);
+        mActionsProvider.setAppActions(createRemoteActions(2), null, null);
 
         mActionsProvider.addListener(mMockListener);
-        mActionsProvider.setAppActions(EMPTY_LIST, null);
+        mActionsProvider.setAppActions(EMPTY_LIST, null, null);
 
         assertActionTypes(
                 Arrays.asList(ACTION_FULLSCREEN, ACTION_CLOSE, ACTION_MOVE),
@@ -266,10 +266,10 @@ public class TvPipActionProviderTest extends ShellTestCase {
     @Test
     public void customCloseAdded() {
         List<RemoteAction> customActions = new ArrayList<>();
-        mActionsProvider.setAppActions(customActions, null);
+        mActionsProvider.setAppActions(customActions, null, null);
 
         mActionsProvider.addListener(mMockListener);
-        mActionsProvider.setAppActions(customActions, createRemoteAction());
+        mActionsProvider.setAppActions(customActions, createRemoteAction(), null);
 
         assertActionTypes(
                 Arrays.asList(ACTION_FULLSCREEN, ACTION_CUSTOM_CLOSE, ACTION_MOVE),
@@ -284,7 +284,7 @@ public class TvPipActionProviderTest extends ShellTestCase {
         customActions.add(customClose);
 
         mActionsProvider.addListener(mMockListener);
-        mActionsProvider.setAppActions(customActions, customClose);
+        mActionsProvider.setAppActions(customActions, customClose, null);
 
         assertActionTypes(
                 Arrays.asList(ACTION_FULLSCREEN, ACTION_CUSTOM_CLOSE, ACTION_CUSTOM, ACTION_CUSTOM,
@@ -296,7 +296,7 @@ public class TvPipActionProviderTest extends ShellTestCase {
 
     @Test
     public void mediaActions_added_whileCustomActionsExist() {
-        mActionsProvider.setAppActions(createRemoteActions(2), null);
+        mActionsProvider.setAppActions(createRemoteActions(2), null, null);
 
         mActionsProvider.addListener(mMockListener);
         mActionsProvider.onMediaActionsChanged(createRemoteActions(3));
@@ -311,7 +311,7 @@ public class TvPipActionProviderTest extends ShellTestCase {
     @Test
     public void customActions_removed_whileMediaActionsExist() {
         mActionsProvider.onMediaActionsChanged(createRemoteActions(2));
-        mActionsProvider.setAppActions(createRemoteActions(3), null);
+        mActionsProvider.setAppActions(createRemoteActions(3), null, null);
 
         assertActionTypes(
                 Arrays.asList(ACTION_FULLSCREEN, ACTION_CLOSE, ACTION_CUSTOM, ACTION_CUSTOM,
@@ -319,7 +319,7 @@ public class TvPipActionProviderTest extends ShellTestCase {
                 getActionsTypes());
 
         mActionsProvider.addListener(mMockListener);
-        mActionsProvider.setAppActions(EMPTY_LIST, null);
+        mActionsProvider.setAppActions(EMPTY_LIST, null, null);
 
         assertActionTypes(
                 Arrays.asList(ACTION_FULLSCREEN, ACTION_CLOSE, ACTION_CUSTOM, ACTION_CUSTOM,
@@ -333,7 +333,7 @@ public class TvPipActionProviderTest extends ShellTestCase {
         mActionsProvider.onMediaActionsChanged(createRemoteActions(2));
 
         mActionsProvider.addListener(mMockListener);
-        mActionsProvider.setAppActions(EMPTY_LIST, createRemoteAction());
+        mActionsProvider.setAppActions(EMPTY_LIST, createRemoteAction(), null);
 
         assertActionTypes(
                 Arrays.asList(ACTION_FULLSCREEN, ACTION_CUSTOM_CLOSE, ACTION_CUSTOM, ACTION_CUSTOM,
@@ -346,7 +346,7 @@ public class TvPipActionProviderTest extends ShellTestCase {
     public void customActions_showDisabledActions() {
         List<RemoteAction> customActions = createRemoteActions(2);
         customActions.get(0).setEnabled(false);
-        mActionsProvider.setAppActions(customActions, null);
+        mActionsProvider.setAppActions(customActions, null, null);
 
         assertActionTypes(
                 Arrays.asList(ACTION_FULLSCREEN, ACTION_CLOSE, ACTION_CUSTOM, ACTION_CUSTOM,
@@ -385,7 +385,7 @@ public class TvPipActionProviderTest extends ShellTestCase {
     public void reset_customActions() {
         List<RemoteAction> customActions = createRemoteActions(2);
         customActions.get(0).setEnabled(false);
-        mActionsProvider.setAppActions(customActions, null);
+        mActionsProvider.setAppActions(customActions, null, null);
 
         assertActionTypes(
                 Arrays.asList(ACTION_FULLSCREEN, ACTION_CLOSE, ACTION_CUSTOM, ACTION_CUSTOM,
@@ -400,7 +400,7 @@ public class TvPipActionProviderTest extends ShellTestCase {
 
     @Test
     public void reset_customClose() {
-        mActionsProvider.setAppActions(EMPTY_LIST, createRemoteAction());
+        mActionsProvider.setAppActions(EMPTY_LIST, createRemoteAction(), null);
 
         assertActionTypes(
                 Arrays.asList(ACTION_FULLSCREEN, ACTION_CUSTOM_CLOSE, ACTION_MOVE),
@@ -414,7 +414,7 @@ public class TvPipActionProviderTest extends ShellTestCase {
 
     @Test
     public void reset_All() {
-        mActionsProvider.setAppActions(createRemoteActions(2), createRemoteAction());
+        mActionsProvider.setAppActions(createRemoteActions(2), createRemoteAction(), null);
         mActionsProvider.onMediaActionsChanged(createRemoteActions(3));
 
         assertActionTypes(

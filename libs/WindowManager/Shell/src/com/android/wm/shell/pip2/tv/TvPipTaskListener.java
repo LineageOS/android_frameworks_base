@@ -116,9 +116,11 @@ public class TvPipTaskListener implements ShellTaskOrganizer.TaskListener {
         if (PipUtils.remoteActionsChanged(params.getActions(),
                 mPictureInPictureParams.getActions())
                 || !PipUtils.remoteActionsMatch(params.getCloseAction(),
-                mPictureInPictureParams.getCloseAction())) {
+                mPictureInPictureParams.getCloseAction())
+                || !PipUtils.remoteActionsMatch(params.getPrimaryAction(),
+                mPictureInPictureParams.getPrimaryAction())) {
             mPipParamsChangedForwarder.notifyActionsChanged(params.getActions(),
-                    params.getCloseAction());
+                    params.getCloseAction(), params.getPrimaryAction());
         }
         if (!Objects.equals(params.getTitle(), mPictureInPictureParams.getTitle())) {
             mPipParamsChangedForwarder.notifyTitleChanged(params.getTitle());

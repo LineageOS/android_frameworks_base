@@ -807,7 +807,8 @@ public class PipTaskOrganizer implements ShellTaskOrganizer.TaskListener,
                 mTaskInfo.topActivityInfo);
         if (mPictureInPictureParams != null) {
             mPipParamsChangedForwarder.notifyActionsChanged(mPictureInPictureParams.getActions(),
-                    mPictureInPictureParams.getCloseAction());
+                    mPictureInPictureParams.getCloseAction(),
+                    mPictureInPictureParams.getPrimaryAction());
             mPipParamsChangedForwarder.notifyTitleChanged(
                     mPictureInPictureParams.getTitle());
             mPipParamsChangedForwarder.notifySubtitleChanged(
@@ -1252,9 +1253,11 @@ public class PipTaskOrganizer implements ShellTaskOrganizer.TaskListener,
         if (PipUtils.remoteActionsChanged(params.getActions(),
                 mPictureInPictureParams.getActions())
                 || !PipUtils.remoteActionsMatch(params.getCloseAction(),
-                mPictureInPictureParams.getCloseAction())) {
+                mPictureInPictureParams.getCloseAction())
+                || !PipUtils.remoteActionsMatch(params.getPrimaryAction(),
+                mPictureInPictureParams.getPrimaryAction())) {
             mPipParamsChangedForwarder.notifyActionsChanged(params.getActions(),
-                    params.getCloseAction());
+                    params.getCloseAction(), params.getPrimaryAction());
         }
     }
 

@@ -646,8 +646,8 @@ public class PipController implements PipTransitionController.PipTransitionCallb
 
                     @Override
                     public void onActionsChanged(List<RemoteAction> actions,
-                            RemoteAction closeAction) {
-                        mMenuController.setAppActions(actions, closeAction);
+                            RemoteAction closeAction, RemoteAction primaryAction) {
+                        mMenuController.setAppActions(actions, closeAction, primaryAction);
                     }
                 });
 

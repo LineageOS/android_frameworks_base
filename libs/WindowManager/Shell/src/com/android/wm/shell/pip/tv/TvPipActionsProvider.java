@@ -104,7 +104,8 @@ public class TvPipActionsProvider implements TvPipAction.SystemActionsHandler {
     }
 
     @VisibleForTesting(visibility = PACKAGE)
-    public void setAppActions(@NonNull List<RemoteAction> appActions, RemoteAction closeAction) {
+    public void setAppActions(@NonNull List<RemoteAction> appActions, RemoteAction closeAction,
+            RemoteAction primaryAction) {
         // Update close action.
         mActionsList.set(CLOSE_ACTION_INDEX,
                 closeAction == null ? mDefaultCloseAction

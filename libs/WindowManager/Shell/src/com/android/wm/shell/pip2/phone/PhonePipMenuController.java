@@ -115,6 +115,7 @@ public class PhonePipMenuController implements PipMenuController,
 
     private List<RemoteAction> mAppActions;
     private RemoteAction mCloseAction;
+    private RemoteAction mPrimaryAction;
     private List<RemoteAction> mMediaActions;
 
     private int mMenuState;
@@ -173,11 +174,13 @@ public class PhonePipMenuController implements PipMenuController,
         mPipBoundsState.addOnPipComponentChangedListener(((oldPipComponent, newPipComponent) -> {
             if (mAppActions != null) mAppActions.clear();
             mCloseAction = null;
+            mPrimaryAction = null;
         }));
         mPipTaskListener.addParamsChangedListener(new PipTaskListener.PipParamsChangedCallback() {
             @Override
-            public void onActionsChanged(List<RemoteAction> actions, RemoteAction closeAction) {
-                setAppActions(actions, closeAction);
+            public void onActionsChanged(List<RemoteAction> actions, RemoteAction closeAction,
+                    RemoteAction primaryAction) {
+                setAppActions(actions, closeAction, primaryAction);
             }
         });
         displayInsetsController.addGlobalInsetsChangedListener(
@@ -243,8 +246,13 @@ public class PhonePipMenuController implements PipMenuController,
             detachPipMenuView();
         }
         final Context uiContext = mPipDisplayLayoutState.getCurrentUiContext();
-        mPipMenuView = new PipMenuView(uiContext, this, mMainExecutor, mMainHandler,
-                mPipUiEventLogger);
+        if (android.app.Flags.enablePipUmoExperience() && mPrimaryAction != null) {
+            mPipMenuView = new PipUmoMenuView(uiContext, this, mMainExecutor, mMainHandler,
+                    mPipUiEventLogger);
+        } else {
+            mPipMenuView = new StandardPipMenuView(uiContext, this, mMainExecutor, mMainHandler,
+                    mPipUiEventLogger);
+        }
         mPipMenuView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
@@ -299,6 +307,7 @@ public class PhonePipMenuController implements PipMenuController,
      */
     @Override
     public void updateMenuBounds(Rect destinationBounds) {
+        if (mPipMenuView == null) return;
         mSystemWindows.updateViewLayout(mPipMenuView,
                 getPipMenuLayoutParams(mContext, MENU_WINDOW_TITLE, destinationBounds.width(),
                         destinationBounds.height()));
@@ -492,7 +501,7 @@ public class PhonePipMenuController implements PipMenuController,
                     Debug.getCallers(5, "    "));
         }
         if (isMenuVisible) {
-            mPipMenuView.hideMenu(resize, animationType);
+            mPipMenuView.hideMenu(null, true, resize, animationType);
         }
     }
 
@@ -513,10 +522,19 @@ public class PhonePipMenuController implements PipMenuController,
     /**
      * Sets the menu actions to the actions provided by the current PiP menu.
      */
-    @Override
     public void setAppActions(List<RemoteAction> appActions, RemoteAction closeAction) {
+        setAppActions(appActions, closeAction, null);
+    }
+
+    /**
+     * Sets the menu actions to the actions provided by the current PiP menu.
+     */
+    @Override
+    public void setAppActions(List<RemoteAction> appActions, RemoteAction closeAction,
+            RemoteAction primaryAction) {
         mAppActions = appActions;
         mCloseAction = closeAction;
+        mPrimaryAction = primaryAction;
         updateMenuActions();
     }
 
@@ -543,8 +561,16 @@ public class PhonePipMenuController implements PipMenuController,
      */
     private void updateMenuActions() {
         if (mPipMenuView != null) {
-            mPipMenuView.setActions(mPipBoundsState.getBounds(), resolveMenuActions(),
-                    mCloseAction);
+            boolean useUmo = android.app.Flags.enablePipUmoExperience()
+                    && mPrimaryAction != null;
+            if (useUmo != (mPipMenuView instanceof PipUmoMenuView)) {
+                // attachPipMenuView will handle detaching the current view and creating the
+                // new one.
+                attachPipMenuView();
+                return;
+            }
+            mPipMenuView.setActions(mPipBoundsState.getBounds(),
+                    resolveMenuActions(), mCloseAction, mPrimaryAction);
         }
     }
 
