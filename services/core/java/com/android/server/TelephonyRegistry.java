@@ -337,6 +337,57 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
 
     private int mNumPhones;
 
+    private void clearStaleHandoverCacheIfNeeded(
+            int phoneId, PreciseDataConnectionState newState) {
+        // Only clear when transitioning to CONNECTED
+        int state = newState.getState();
+        if (state != TelephonyManager.DATA_CONNECTED) {
+            return;
+        }
+
+        int newNetId = newState.getNetId();
+        if (newNetId == -1) return;
+
+        Map<Pair<Integer, ApnSetting>, PreciseDataConnectionState> statesMap =
+                mPreciseDataConnectionStates.get(phoneId);
+        if (statesMap == null || statesMap.isEmpty()) return;
+
+        Pair<Integer, ApnSetting> staleKey = null;
+        for (Map.Entry<Pair<Integer, ApnSetting>, PreciseDataConnectionState> entry :
+                statesMap.entrySet()) {
+            Pair<Integer, ApnSetting> key = entry.getKey();
+            PreciseDataConnectionState cachedState = entry.getValue();
+
+            if (key == null || cachedState == null) continue;
+
+            // A. Must be on a different transport (e.g. WLAN vs WWAN)
+            if (key.first == newState.getTransportType()) continue;
+
+            // B. Must belong to the same NetworkAgent (same PDU session)
+            if (cachedState.getNetId() != newNetId) continue;
+
+            // C. Must be the same APN name
+            if (key.second == null
+                    || newState.getApnSetting() == null
+                    || !Objects.equals(key.second.getApnName(),
+                            newState.getApnSetting().getApnName())) {
+                continue;
+            }
+
+            // If all conditions met, we found the stale cache key!
+            staleKey = key;
+            break;
+        }
+
+        if (staleKey != null) {
+            String msg = "Stale cache detected for netId=" + newNetId
+                    + ". Silently removing stale cache for transport=" + staleKey.first;
+            log(msg);
+            mLocalLog.log(msg);
+            statesMap.remove(staleKey);
+        }
+    }
+
     private int[] mCallState;
 
     private String[] mCallIncomingNumber;
@@ -2385,6 +2436,7 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
 
         synchronized (mRecords) {
             if (validatePhoneId(phoneId) && preciseState.getApnSetting() != null) {
+                clearStaleHandoverCacheIfNeeded(phoneId, preciseState);
                 Pair<Integer, ApnSetting> key = Pair.create(preciseState.getTransportType(),
                         preciseState.getApnSetting());
                 PreciseDataConnectionState oldState = mPreciseDataConnectionStates.get(phoneId)
