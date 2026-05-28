@@ -185,9 +185,15 @@ public class StackScrollAlgorithm {
             } else if (SceneContainerFlag.isEnabled() && ambientState.isPlaceholderFading()) {
                 // Use STL-provided alpha value for the overall stack if applicable. While
                 // conceptually this is an alpha for the entire notifications stack, we apply this
-                // alpha to each notification individually in order to allow tracked HUNs to remain
-                // visible.
-                viewState.setAlpha(ambientState.getPlaceholderAlpha(), "placeholder transition");
+                // alpha to each notification individually—except for pinned HUNs, which must remain
+                // fully visible during the transition.
+                if (view instanceof ExpandableNotificationRow && view.isPinned()) {
+                    viewState.setAlpha(1f, "pinned hun visible");
+                } else {
+                    viewState.setAlpha(ambientState.getPlaceholderAlpha(),
+                            "placeholder transition");
+                }
+
             } else if (SceneContainerFlag.isEnabled()
                             && ambientState.isShowingStackOnLockscreen()) {
                     // Adjust alpha for wakeup to lockscreen.

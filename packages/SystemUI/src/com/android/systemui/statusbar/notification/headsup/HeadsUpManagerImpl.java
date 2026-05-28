@@ -134,6 +134,7 @@ public class HeadsUpManagerImpl
             StateFlowKt.MutableStateFlow(false);
     private final MutableStateFlow<Boolean> mTrackingHeadsUp =
             StateFlowKt.MutableStateFlow(false);
+    private boolean mWasTrackingHeadsUp = false;
     private final HashSet<String> mSwipedOutKeys = new HashSet<>();
     @VisibleForTesting
     final HashSet<String> mEntriesToRemoveAfterExpand = new HashSet<>();
@@ -427,6 +428,7 @@ public class HeadsUpManagerImpl
 
     @Override
     public void setTrackingHeadsUp(boolean isTrackingHeadsUp) {
+        mWasTrackingHeadsUp = mTrackingHeadsUp.getValue() && !isTrackingHeadsUp;
         mTrackingHeadsUp.setValue(isTrackingHeadsUp);
     }
 
@@ -455,6 +457,7 @@ public class HeadsUpManagerImpl
                 removeEntry(key, REASON_ON_EXPANDING_FINISHED);
             }
         }
+        mWasTrackingHeadsUp = false;
     }
 
     /**
@@ -476,6 +479,8 @@ public class HeadsUpManagerImpl
         for (String key : waitingKeysToRemove) {
             removeEntry(key, reason + " (waitingKeysToRemove)");
         }
+
+        mWasTrackingHeadsUp = false;
     }
 
     /**
@@ -716,6 +721,9 @@ public class HeadsUpManagerImpl
         updateTopHeadsUpFlow();
         updateHeadsUpFlow();
         mEntriesToRemoveAfterExpand.remove(entry.getKey());
+        if (mHeadsUpEntryMap.isEmpty()) {
+            mWasTrackingHeadsUp = false;
+        }
     }
 
     private void updateTopHeadsUpFlow() {
@@ -957,6 +965,8 @@ public class HeadsUpManagerImpl
         pw.println(mStatusBarState);
         pw.print("  mTouchableRegion=");
         pw.println(mTouchableRegion);
+        pw.print("  mWasTrackingHeadsUp=");
+        pw.println(mWasTrackingHeadsUp);
     }
 
     @Override
@@ -1186,8 +1196,15 @@ public class HeadsUpManagerImpl
     final OnReorderingAllowedListener mOnReorderingAllowedListener = () -> {
         mAvalancheController.setEnableAtRuntime(true);
         if (mHeadsUpEntryMap.isEmpty() && mAvalancheController.getWaitingKeys().isEmpty()) {
+            mWasTrackingHeadsUp = false;
             return;
         }
+
+        final AlertModel topEntry = getTopEntry();
+        if (SceneContainerFlag.isEnabled() && mWasTrackingHeadsUp && topEntry != null) {
+            removeEntry(topEntry.getKey(), "remove top entry on reordering");
+        }
+
         mAnimationStateHandler.setHeadsUpGoingAwayAnimationsAllowed(false);
         releaseAllImmediately(REASON_REORDER_ALLOWED);
         mAnimationStateHandler.setHeadsUpGoingAwayAnimationsAllowed(true);
