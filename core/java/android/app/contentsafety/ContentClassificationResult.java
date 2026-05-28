@@ -23,7 +23,6 @@ import android.app.contentsafety.flags.Flags;
 import android.content.LocusId;
 import android.os.Parcel;
 import android.os.Parcelable;
-import android.os.Parcelable.Creator;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -39,12 +38,13 @@ public final class ContentClassificationResult implements Parcelable {
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_UNCLASSIFIED,
             TYPE_ALLOWED,
-            TYPE_BLOCKED
+            TYPE_BLOCKED,
+            TYPE_WARNING
     })
     public @interface ClassificationType {}
 
     /**
-     * Indicates that the content could not be classified by the content restriction app.
+     * Indicates that the content could not be classified.
      */
     @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
     public static final int TYPE_UNCLASSIFIED = 0;
@@ -56,10 +56,16 @@ public final class ContentClassificationResult implements Parcelable {
     public static final int TYPE_ALLOWED = 1;
 
     /**
-     * Indicates that the content is blocked.
+     * Indicates that the content should be blocked.
      */
     @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
     public static final int TYPE_BLOCKED = 2;
+
+    /**
+     * Indicates that a warning should be issued for the content.
+     */
+    @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
+    public static final int TYPE_WARNING = 3;
 
     /**
      * The LocusId of the content that was filtered.

@@ -20,6 +20,7 @@ import static android.system.OsConstants.F_GETFL;
 import static android.system.OsConstants.O_ACCMODE;
 import static android.system.OsConstants.O_RDONLY;
 
+import android.app.contentsafety.ClassifiableContent;
 import android.app.contentsafety.ContentSafetyManager;
 import android.app.contentsafety.ContentSafetyManager.CheckContentParams;
 import android.os.BadParcelableException;
@@ -36,6 +37,7 @@ import android.util.Log;
 import com.android.framework.protobuf.ByteString;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -96,8 +98,7 @@ public class ContentSafetyBundleUtil {
                 if (obj == null) {
                     /* Null value here could also mean deserializing has failed */
                     throw new BadParcelableException(
-                            "Unsupported Parcelable type encountered in the Bundle: "
-                                    + obj.getClass().getSimpleName());
+                            "Unsupported Parcelable type encountered in the Bundle");
                 }
             }
         }
@@ -167,7 +168,7 @@ public class ContentSafetyBundleUtil {
     }
 
     /**
-     * Make sure file descriptors that are included in the bundle are closed propoerly.
+     * Make sure file descriptors that are included in the bundle are closed properly.
      *
      * @param bundle input files to be closed.
      */
@@ -185,6 +186,25 @@ public class ContentSafetyBundleUtil {
                 }
             } catch (Exception e) {
                 Log.e(TAG, "Error closing resource with key: " + key, e);
+            }
+        }
+    }
+
+    /**
+     * Closes all ParcelFileDescriptors in the provided list of ClassifiableContent.
+     *
+     * @param contents the list of content to close FDs for.
+     */
+    public static void closeAllFds(List<ClassifiableContent> contents) {
+        if (contents == null) {
+            return;
+        }
+        for (ClassifiableContent content : contents) {
+            if (content != null && content.getData() != null) {
+                try {
+                    content.getData().close();
+                } catch (java.io.IOException e) {
+                }
             }
         }
     }

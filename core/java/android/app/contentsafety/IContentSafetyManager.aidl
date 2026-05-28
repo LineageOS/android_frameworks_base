@@ -1,8 +1,10 @@
 package android.app.contentsafety;
 
+import java.util.List;
 import android.content.LocusId;
 import android.os.Bundle;
 import com.android.internal.infra.AndroidFuture;
+import android.app.contentsafety.ClassifiableContent;
 import android.app.contentsafety.ICheckContentCallback;
 import android.app.contentsafety.IIsFeatureEnabledCallback;
 
@@ -13,7 +15,11 @@ import android.app.contentsafety.IIsFeatureEnabledCallback;
 */
 interface IContentSafetyManager {
 
+    /**
+    * @deprecated This method is deprecated. Use {@link #requestClassification(List<ClassifiableContent> , ICheckContentCallback)} instead.
+    */
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)")
+    @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.contentsafety.flags.Flags.FLAG_CONTENT_SAFETY_API_V2)")
     void requestCheckContent(in int featureType, in Bundle input, in  AndroidFuture cancellationSignalFuture, in ICheckContentCallback callback) = 1;
 
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)")
@@ -33,5 +39,9 @@ interface IContentSafetyManager {
 
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)")
     void cancelClassification(in List<LocusId> locusIds) = 7;
+
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)")
+    @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.contentsafety.flags.Flags.FLAG_CONTENT_SAFETY_API_V2)")
+    void requestClassification(in List<ClassifiableContent> input, ICheckContentCallback callback) = 8;
 
 }

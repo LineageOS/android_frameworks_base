@@ -351,6 +351,8 @@ public final class ContentSafetyManager {
     public @interface CheckContentStatus{ }
 
     /**
+     * @deprecated Use {@link #requestCheckContent(List, Executor, CheckContentCallback)} instead.
+     *
      * Checks an input asynchronously based on the provided params, and populate a response in
      * a Map. Each featureType maps to a list of
      * {@link CheckContentStatus} status codes. The order of the status codes is the same as
@@ -373,8 +375,9 @@ public final class ContentSafetyManager {
      * @throws IllegalArgumentException If the provided feature is invalid or failed to
      *     check content.
      */
+    @Deprecated
     @SystemApi
-    @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
+    @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
     @RequiresPermission(Manifest.permission.CHECK_CONTENT_SAFETY)
     public void requestCheckContent(
             @FeatureType int featureType,
@@ -395,7 +398,18 @@ public final class ContentSafetyManager {
                                                 unpackMapFromBundle(resultBundle);
                                         checkContentConsumer.accept(resultMap);
                                     }));
-                }};
+                }
+
+                @Override
+                public void onClassification(List<ContentClassificationResult> results) {
+                    // No-op as this API is deprecated.
+                }
+
+                @Override
+                public void onClassificationComplete() {
+                    // No-op as this API is deprecated.
+                }
+            };
 
             mService.requestCheckContent(
                     featureType,
@@ -404,6 +418,58 @@ public final class ContentSafetyManager {
                     callback);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Classifies the supplied content.
+     *
+     * @param content the list of content to be classified
+     * @param executor the {@code Executor} to call the callback on
+     * @param callback the callback to deliver classification results
+     *
+     */
+    @SystemApi
+    @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
+    @RequiresPermission(Manifest.permission.CHECK_CONTENT_SAFETY)
+    public void requestCheckContent(
+            @NonNull List<ClassifiableContent> content,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull CheckContentCallback callback) {
+        try {
+            mService.requestClassification(
+                    content,
+                    new CheckContentCallbackDelegate(executor, callback));
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    private static class CheckContentCallbackDelegate extends ICheckContentCallback.Stub {
+        private final Executor mExecutor;
+        private final CheckContentCallback mCallback;
+
+        CheckContentCallbackDelegate(@NonNull Executor executor,
+                @NonNull CheckContentCallback callback) {
+            mExecutor = executor;
+            mCallback = callback;
+        }
+
+        @Override
+        public void onClassification(List<ContentClassificationResult> results) {
+            Binder.withCleanCallingIdentity(() ->
+                    mExecutor.execute(() -> mCallback.onClassification(results)));
+        }
+
+        @Override
+        public void onClassificationComplete() {
+            Binder.withCleanCallingIdentity(() ->
+                    mExecutor.execute(() -> mCallback.onClassificationComplete()));
+        }
+
+        @Override
+        public void onResult(Bundle result) {
+            // No-op as onResult in ICheckContentCallback is deprecated.
         }
     }
 

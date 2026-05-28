@@ -20,12 +20,15 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.PackageManagerInternal;
 import android.os.IBinder;
 import android.provider.Settings;
 import android.service.contentsafety.IContentSafetySandboxedService;
 import android.util.Slog;
 
 import com.android.internal.infra.ServiceConnector;
+import com.android.server.LocalServices;
 import com.android.server.contentsafety.ContentSafetyManagerService.SandboxedServiceType;
 
 import java.util.concurrent.TimeUnit;
@@ -42,6 +45,7 @@ public class RemoteContentSafetySandboxedService
     private final Intent mIntent;
     private final int mBindingFlags;
     @SandboxedServiceType private final int mSandboxedServiceType;
+    private int mCallingUid;
     private static final long LONG_TIMEOUT = TimeUnit.HOURS.toMillis(1);
 
     /**
@@ -68,6 +72,10 @@ public class RemoteContentSafetySandboxedService
         this.mIntent = serviceIntent;
         this.mBindingFlags = bindingFlags;
         this.mSandboxedServiceType = sandboxedServiceType;
+        PackageManagerInternal packageManagerInternal = LocalServices.getService(
+                PackageManagerInternal.class);
+        mCallingUid = packageManagerInternal.getPackageUid(serviceIntent.getPackage(),
+                PackageManager.MATCH_ANY_USER, userId);
     }
 
     @Override
@@ -98,6 +106,13 @@ public class RemoteContentSafetySandboxedService
                     e);
             return false;
         }
+    }
+
+    /**
+     * Returns the UID of the caller that initiated the service binding.
+     */
+    public int getCallingUid() {
+        return mCallingUid;
     }
 
     @Override
