@@ -18,7 +18,6 @@ package com.android.wm.shell.desktopmode.homescreenpeeking
 
 import android.app.ActivityManager
 import android.graphics.Rect
-import android.view.Display.DEFAULT_DISPLAY
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.desktopmode.data.DesktopRepository.Companion.INVALID_DESK_ID
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
@@ -112,10 +111,6 @@ class DesktopHomeScreenPeekState {
     fun removeListener(listener: OnPeekStateChangeListener) {
         listeners.remove(listener)
     }
-
-    // Currently we only peek the default display, as Launcher is not present on other displays,
-    // but define this as a function here for future expansion.
-    internal fun getSupportedDisplayId(): Int = DEFAULT_DISPLAY
 
     /** Listener for home screen peek state changes. */
     interface OnPeekStateChangeListener {

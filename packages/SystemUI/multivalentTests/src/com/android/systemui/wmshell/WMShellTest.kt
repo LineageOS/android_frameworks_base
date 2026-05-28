@@ -304,8 +304,9 @@ class WMShellTest : SysuiTestCase() {
             verify(desktopMode).addPeekStateListener(listenerCaptor.capture())
             val listener = listenerCaptor.value
             displaySysUiState?.setFlag(SYSUI_STATE_HOME_SCREEN_PEEKING, false)?.commitUpdate()
+            val deskId = 1
 
-            listener.onPeekStarted(displayId)
+            listener.onPeekStarted(deskId)
             fakeExecutor.runAllReady()
 
             assertThat(displaySysUiState?.isFlagEnabled(SYSUI_STATE_HOME_SCREEN_PEEKING)).isTrue()

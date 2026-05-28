@@ -32,7 +32,6 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
-import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.TaskStackListenerCallback
 import com.android.wm.shell.common.TaskStackListenerImpl
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
@@ -79,6 +78,9 @@ class DesktopHomeScreenPeekController(
 
     private val accessibilityManager =
         context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+
+    private val multiDisplayEnabled =
+        context.resources.getBoolean(R.bool.config_desktopHomeScreenPeekMultiDisplay)
 
     init {
         if (desktopState.canEnterDesktopMode) {
@@ -173,75 +175,97 @@ class DesktopHomeScreenPeekController(
             ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: Unable to peek. Flag not enabled", TAG)
             return
         }
-        val displayIdToPeek = displayId ?: desktopHomeScreenPeekState.getSupportedDisplayId()
-        if (isPeeking(displayIdToPeek)) {
-            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: Unable to peek. Already peeking.", TAG)
-            return
+        val wct = WindowContainerTransaction()
+        val peekedDisplayIds = mutableSetOf<Int>()
+        val targetDisplays = getTargetDisplayIds(displayId)
+        targetDisplays.forEach { targetDisplayId ->
+            val desktopTasks = canPeek(targetDisplayId) ?: return@forEach
+            val activeDeskId = getActiveDeskId(targetDisplayId) ?: return@forEach
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: peek requested on display %d desk %d",
+                TAG,
+                targetDisplayId,
+                activeDeskId,
+            )
+            desktopHomeScreenPeekState.setPeekState(
+                activeDeskId,
+                DesktopHomeScreenPeekState.PeekState.PEEK_REQUESTED,
+            )
+            val beforePeekBounds = mutableMapOf<Int, Rect>()
+            val duringPeekBounds = mutableMapOf<Int, Rect>()
+            desktopTasks.forEach desktopTasksForEach@{ task ->
+                val taskBounds =
+                    calculatePeekBounds(task, targetDisplayId) ?: return@desktopTasksForEach
+                wct.setBounds(task.token, taskBounds)
+                beforePeekBounds[task.taskId] = Rect(task.configuration.windowConfiguration.bounds)
+                duringPeekBounds[task.taskId] = taskBounds
+            }
+            desktopHomeScreenPeekState.updateTaskBoundsBeforePeek(activeDeskId, beforePeekBounds)
+            desktopHomeScreenPeekState.updateTaskBoundsDuringPeek(activeDeskId, duringPeekBounds)
+            hideDesktopWallpaperActivityIfExists(wct, targetDisplayId)
+            peekedDisplayIds.add(targetDisplayId)
         }
-        if (isPeekTransitionInProgress(displayIdToPeek)) {
-            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: peek ignored, transition in progress.", TAG)
-            return
+        if (peekedDisplayIds.isNotEmpty()) {
+            peekTransitionHandler.startTransition(isPeek = true, wct, peekedDisplayIds)
         }
-        if (displayIdToPeek != desktopHomeScreenPeekState.getSupportedDisplayId()) {
+    }
+
+    /**
+     * Evaluates whether a peek transition can be initiated for the specified [displayId], and if
+     * so, returns a list of visible desktop tasks to peek.
+     */
+    private fun canPeek(displayId: Int): List<ActivityManager.RunningTaskInfo>? {
+        if (isPeeking(displayId)) {
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
-                "%s: Unable to peek. Display ID %d not supported.",
+                "%s: Unable to peek display %d. Already peeking.",
                 TAG,
-                displayIdToPeek,
+                displayId,
             )
-            return
+            return null
         }
-        val desktopTasks = getVisibleDesktopTasks()
+        if (isPeekTransitionInProgress(displayId)) {
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: peek ignored on display %d, transition in progress.",
+                TAG,
+                displayId,
+            )
+            return null
+        }
+        val desktopTasks = getVisibleDesktopTasks(displayId)
         if (desktopTasks.isEmpty()) {
-            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: not peeking. No visible desktop tasks", TAG)
-            return
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: not peeking display %d. No visible desktop tasks",
+                TAG,
+                displayId,
+            )
+            return null
         }
-        val activeDeskId = getActiveDeskId(displayIdToPeek) ?: return
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: peek requested", TAG)
-        val wct = WindowContainerTransaction()
-        desktopHomeScreenPeekState.setPeekState(
-            activeDeskId,
-            DesktopHomeScreenPeekState.PeekState.PEEK_REQUESTED,
-        )
-        val beforePeekBounds = mutableMapOf<Int, Rect>()
-        val duringPeekBounds = mutableMapOf<Int, Rect>()
-        desktopTasks.forEach { task ->
-            val taskBounds = calculatePeekBounds(task)
-            wct.setBounds(task.token, taskBounds)
-            beforePeekBounds[task.taskId] = Rect(task.configuration.windowConfiguration.bounds)
-            duringPeekBounds[task.taskId] = taskBounds
-        }
-        desktopHomeScreenPeekState.updateTaskBoundsBeforePeek(activeDeskId, beforePeekBounds)
-        desktopHomeScreenPeekState.updateTaskBoundsDuringPeek(activeDeskId, duringPeekBounds)
-        hideDesktopWallpaperActivityIfExists(wct)
-        peekTransitionHandler.startTransition(isPeek = true, wct, setOf(displayIdToPeek))
+        return desktopTasks
     }
 
     /**
      * Initiates a transition to restore peeked tasks to their original positions.
      *
      * This method restores the bounds of all desktop tasks to their state before the peek was
-     * initiated. If the controller is not currently in a peeked state, this method does nothing.
+     * initiated. If the display is not currently in a peeked state, this method does nothing.
      */
     fun unpeek(displayId: Int? = null) {
-        val displayIdToUnpeek = displayId ?: desktopHomeScreenPeekState.getSupportedDisplayId()
-        if (!isPeeking(displayIdToUnpeek)) {
-            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: Unable to unpeek. Not currently peeking.", TAG)
-            return
-        }
-        if (isPeekTransitionInProgress(displayIdToUnpeek)) {
-            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: unpeek ignored, transition in progress.", TAG)
-            return
-        }
-        val desktopTasks = getVisibleDesktopTasks()
-        if (desktopTasks.isEmpty()) {
-            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: not unpeeking. No visible desktop tasks", TAG)
-            return
-        }
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: unpeek requested", TAG)
         val wct = WindowContainerTransaction()
-        addUnpeekToWct(wct, desktopTasks, displayId = displayIdToUnpeek)
-        peekTransitionHandler.startTransition(isPeek = false, wct, setOf(displayIdToUnpeek))
+        val unpeekedDisplayIds = mutableSetOf<Int>()
+        val targetDisplays = getTargetDisplayIds(displayId)
+        targetDisplays.forEach { targetDisplayId ->
+            val desktopTasks = canUnpeek(targetDisplayId) ?: return@forEach
+            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: unpeeking on display %d", TAG, targetDisplayId)
+            addUnpeekToWctForDisplay(wct, desktopTasks, displayId = targetDisplayId)
+            unpeekedDisplayIds.add(targetDisplayId)
+        }
+        if (unpeekedDisplayIds.isNotEmpty()) {
+            peekTransitionHandler.startTransition(isPeek = false, wct, unpeekedDisplayIds)
+        }
     }
 
     /**
@@ -251,19 +275,40 @@ class DesktopHomeScreenPeekController(
      */
     fun addUnpeekToWct(
         wct: WindowContainerTransaction,
-        desktopTasks: List<ActivityManager.RunningTaskInfo>? = null,
         launchingTask: ActivityManager.RunningTaskInfo? = null,
         existingTransition: IBinder? = null,
         displayId: Int = DEFAULT_DISPLAY,
+    ): Set<Int> {
+        val unpeekedDisplayIds = mutableSetOf<Int>()
+        val targetDisplays = getTargetDisplayIds(displayId)
+        targetDisplays.forEach { targetDisplayId ->
+            if (!isPeeking(targetDisplayId)) return@forEach
+            addUnpeekToWctForDisplay(wct, displayId = targetDisplayId)
+            unpeekedDisplayIds.add(targetDisplayId)
+        }
+        if (unpeekedDisplayIds.isNotEmpty()) {
+            launchingTask?.let {
+                wct.reorder(it.token, /* onTop= */ true, /* includingParents= */ true)
+            }
+            existingTransition?.let {
+                peekTransitionHandler.markTransition(it, isPeek = false, unpeekedDisplayIds)
+            }
+        }
+        return unpeekedDisplayIds
+    }
+
+    private fun addUnpeekToWctForDisplay(
+        wct: WindowContainerTransaction,
+        desktopTasks: List<ActivityManager.RunningTaskInfo>? = null,
+        displayId: Int = DEFAULT_DISPLAY,
     ) {
-        if (!isPeeking(displayId)) return
-        val visibleDesktopTasks = desktopTasks ?: getVisibleDesktopTasks()
+        val visibleDesktopTasks = desktopTasks ?: getVisibleDesktopTasks(displayId)
         val activeDeskId = getActiveDeskId(displayId) ?: return
         desktopHomeScreenPeekState.setPeekState(
             activeDeskId,
             DesktopHomeScreenPeekState.PeekState.UNPEEK_REQUESTED,
         )
-        restoreDesktopWallpaperActivityIfExists(wct)
+        restoreDesktopWallpaperActivityIfExists(wct, displayId)
         visibleDesktopTasks.forEach { task ->
             val restoreBounds =
                 desktopHomeScreenPeekState.getRestoreBoundsForTask(activeDeskId, task)
@@ -280,16 +325,45 @@ class DesktopHomeScreenPeekController(
                 wct.setBounds(task.token, restoreBounds)
             }
         }
-        launchingTask?.let {
-            wct.reorder(it.token, /* onTop= */ true, /* includingParents= */ true)
+    }
+
+    /**
+     * Evaluates whether an unpeek transition can be initiated for the specified [displayId], and if
+     * so, returns a list of visible desktop tasks to unpeek.
+     */
+    private fun canUnpeek(displayId: Int): List<ActivityManager.RunningTaskInfo>? {
+        if (!isPeeking(displayId)) {
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: Unable to unpeek display %d. Not currently peeking.",
+                TAG,
+                displayId,
+            )
+            return null
         }
-        existingTransition?.let {
-            peekTransitionHandler.markTransition(it, isPeek = false, setOf(displayId))
+        if (isPeekTransitionInProgress(displayId)) {
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: unpeek ignored on display %d, transition in progress.",
+                TAG,
+                displayId,
+            )
+            return null
         }
+        val desktopTasks = getVisibleDesktopTasks(displayId)
+        if (desktopTasks.isEmpty()) {
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: not unpeeking display %d. No visible desktop tasks",
+                TAG,
+                displayId,
+            )
+            return null
+        }
+        return desktopTasks
     }
 
     /** Records the intent of a transition to identify it during animation. */
-    // TODO(b/496146839): Replace DEFAULT_DISPLAY calls to be per provided display.
     fun markTransition(
         transition: IBinder,
         isPeek: Boolean,
@@ -303,16 +377,16 @@ class DesktopHomeScreenPeekController(
      * left of the screen's center, it shifts off the left edge. Otherwise, it shifts off the right
      * edge. A small, fixed size margin of the window remains visible in both cases.
      */
-    private fun calculatePeekBounds(task: ActivityManager.RunningTaskInfo): Rect {
+    private fun calculatePeekBounds(task: ActivityManager.RunningTaskInfo, displayId: Int): Rect? {
         val taskBounds = task.configuration.windowConfiguration.bounds
         val displayLayout =
-            displayController.getDisplayLayout(desktopHomeScreenPeekState.getSupportedDisplayId())
-                ?: DisplayLayout(context, context.display).also {
+            displayController.getDisplayLayout(displayId)
+                ?: return null.also {
                     ProtoLog.e(
                         WM_SHELL_DESKTOP_MODE,
                         "%s: DisplayLayout for DisplayId %d is null.",
                         TAG,
-                        desktopHomeScreenPeekState.getSupportedDisplayId(),
+                        displayId,
                     )
                 }
         val screenWidth = displayLayout.width()
@@ -324,11 +398,16 @@ class DesktopHomeScreenPeekController(
         return Rect(taskBounds).apply { offsetTo(targetX, taskBounds.top) }
     }
 
+    /** Returns the collection of target display IDs for peeking. */
+    private fun getTargetDisplayIds(displayId: Int? = null): Collection<Int> =
+        displayController.takeIf { multiDisplayEnabled }?.getAllDisplaysByUniqueId()?.values
+            ?: listOf(displayId ?: DEFAULT_DISPLAY)
+
     /** Returns a list of the currently visible desktop tasks. */
-    private fun getVisibleDesktopTasks(): List<ActivityManager.RunningTaskInfo> =
+    private fun getVisibleDesktopTasks(displayId: Int): List<ActivityManager.RunningTaskInfo> =
         userRepositories.getProfile(shellController.currentUserId).let { desktopRepository ->
             desktopRepository
-                .getActiveDeskId(desktopHomeScreenPeekState.getSupportedDisplayId())
+                .getActiveDeskId(displayId)
                 ?.let { activeDeskId ->
                     desktopRepository.getExpandedTasksIdsInDeskOrdered(activeDeskId).mapNotNull {
                         taskId ->
@@ -339,12 +418,12 @@ class DesktopHomeScreenPeekController(
         }
 
     /** Hides the DesktopWallpaperActivity, revealing home. */
-    private fun hideDesktopWallpaperActivityIfExists(wct: WindowContainerTransaction) {
+    private fun hideDesktopWallpaperActivityIfExists(
+        wct: WindowContainerTransaction,
+        displayId: Int,
+    ) {
         if (!desktopState.shouldShowHomeBehindDesktop) {
-            val wallpaperActivityToken =
-                desktopWallpaperActivityTokenProvider.getToken(
-                    desktopHomeScreenPeekState.getSupportedDisplayId()
-                )
+            val wallpaperActivityToken = desktopWallpaperActivityTokenProvider.getToken(displayId)
             if (wallpaperActivityToken != null) {
                 wct.setHidden(wallpaperActivityToken, true)
             }
@@ -352,12 +431,12 @@ class DesktopHomeScreenPeekController(
     }
 
     /** Restores the DesktopWallpaperActivity, hiding the home screen. */
-    private fun restoreDesktopWallpaperActivityIfExists(wct: WindowContainerTransaction) {
+    private fun restoreDesktopWallpaperActivityIfExists(
+        wct: WindowContainerTransaction,
+        displayId: Int,
+    ) {
         if (!desktopState.shouldShowHomeBehindDesktop) {
-            val wallpaperActivityToken =
-                desktopWallpaperActivityTokenProvider.getToken(
-                    desktopHomeScreenPeekState.getSupportedDisplayId()
-                )
+            val wallpaperActivityToken = desktopWallpaperActivityTokenProvider.getToken(displayId)
             if (wallpaperActivityToken != null) {
                 wct.setHidden(wallpaperActivityToken, false)
                 wct.reorder(wallpaperActivityToken, true)
