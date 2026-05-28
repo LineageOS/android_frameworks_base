@@ -133,7 +133,10 @@ public abstract class PolicyValidator<T> {
                                         + policy.getId());
                     }
 
-                    if (!stringPolicy.isUnstrippedStringAllowed() && !value.equals(value.strip())) {
+                    if (!stringPolicy.isUnstrippedStringAllowed()
+                            && !value.isEmpty()
+                            && (Character.isWhitespace(value.charAt(0))
+                                    || Character.isWhitespace(value.charAt(value.length() - 1)))) {
                         throw new IllegalArgumentException(
                                 "Unstripped string is not allowed for policy " + policy.getId());
                     }
