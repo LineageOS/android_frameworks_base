@@ -582,8 +582,7 @@
     <string name="use_system_language_to_select_input_method_subtypes" msgid="4865195835541387040">"Usar idiomas del sistema"</string>
     <string name="failed_to_open_app_settings_toast" msgid="764897252657692092">"Se produjo un error al abrir la configuración de <xliff:g id="SPELL_APPLICATION_NAME">%1$s</xliff:g>."</string>
     <string name="ime_security_warning" msgid="6547562217880551450">"El método de entrada puede recopilar todo el texto que escribas, incluidos los datos personales como contraseñas y números de tarjetas de crédito. Proviene de la aplicación <xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g>. ¿Deseas utilizar este método de entrada?"</string>
-    <!-- no translation found for direct_boot_unaware_dialog_message (2084765590414547842) -->
-    <skip />
+    <string name="direct_boot_unaware_dialog_message" msgid="2084765590414547842">"Nota: Luego de reiniciar el dispositivo, hasta que lo desbloquees, esta app no podrá iniciarse"</string>
     <string name="ims_reg_title" msgid="8197592958123671062">"Estado de registro de IMS"</string>
     <string name="ims_reg_status_registered" msgid="884916398194885457">"Registrado"</string>
     <string name="ims_reg_status_not_registered" msgid="2989287366045704694">"Sin registrar"</string>

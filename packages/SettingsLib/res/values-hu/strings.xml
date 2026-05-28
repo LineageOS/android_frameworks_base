@@ -175,8 +175,7 @@
     <string name="bluetooth_opp_profile_summary_use_for" msgid="461981154387015457">"Felhasználás fájlátvitelre"</string>
     <string name="bluetooth_hid_profile_summary_use_for" msgid="4289460627406490952">"Használat beviteli eszközként"</string>
     <string name="bluetooth_hearing_aid_profile_summary_use_for" msgid="3374057355721486932">"Hallókészülékkel való használat"</string>
-    <!-- no translation found for bluetooth_le_audio_profile_summary_use_for (884531243640434826) -->
-    <skip />
+    <string name="bluetooth_le_audio_profile_summary_use_for" msgid="884531243640434826">"Használat ennél: Alacsony energiaszintű hangátvitel"</string>
     <string name="bluetooth_pairing_accept" msgid="2054232610815498004">"Párosítás"</string>
     <string name="bluetooth_pairing_accept_all_caps" msgid="2734383073450506220">"PÁROSÍTÁS"</string>
     <string name="bluetooth_pairing_decline" msgid="6483118841204885890">"Mégse"</string>
@@ -583,8 +582,7 @@
     <string name="use_system_language_to_select_input_method_subtypes" msgid="4865195835541387040">"Rendszernyelvek használata"</string>
     <string name="failed_to_open_app_settings_toast" msgid="764897252657692092">"Nem sikerült megnyitni a(z) <xliff:g id="SPELL_APPLICATION_NAME">%1$s</xliff:g> beállításait."</string>
     <string name="ime_security_warning" msgid="6547562217880551450">"Ez a beviteli módszer alkalmas lehet a beírt szövegek – köztük az olyan személyes adatok, mint a jelszavak és a hitelkártyaszámok - összegyűjtésére. A <xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g> alkalmazás kapcsolta be. Használja ezt a módszert?"</string>
-    <!-- no translation found for direct_boot_unaware_dialog_message (2084765590414547842) -->
-    <skip />
+    <string name="direct_boot_unaware_dialog_message" msgid="2084765590414547842">"Megjegyzés: Újraindítás után ez az alkalmazás csak az eszköz feloldását követően indul el"</string>
     <string name="ims_reg_title" msgid="8197592958123671062">"IMS-regisztráció állapota"</string>
     <string name="ims_reg_status_registered" msgid="884916398194885457">"Regisztrált"</string>
     <string name="ims_reg_status_not_registered" msgid="2989287366045704694">"Nem regisztrált"</string>
