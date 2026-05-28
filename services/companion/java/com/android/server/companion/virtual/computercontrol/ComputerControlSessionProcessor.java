@@ -486,6 +486,10 @@ public final class ComputerControlSessionProcessor {
                 == PackageManager.PERMISSION_GRANTED) {
             return mConsentController.getUserConsent(agentUid, agentPackageName, targetPackageName);
         }
+        if (mAllowlistController.isSuperAgent(agentPackageName,
+                getPackageManagerForUser(UserHandle.getUserId(agentUid)))) {
+            return mConsentController.getUserConsent(agentUid, agentPackageName, targetPackageName);
+        }
         if (!hasComputerControlAccessPermission(agentUid, mPermissionManager)) {
             throw new SecurityException(
                     "Caller doesn't have the required ACCESS_COMPUTER_CONTROL permission");
@@ -555,14 +559,17 @@ public final class ComputerControlSessionProcessor {
                 == PackageManager.PERMISSION_GRANTED) {
             return isPackageTargetableForAutomation(targetPackage, userId, /* isTestAgent= */false);
         }
-        mContext.enforceCallingOrSelfPermission(
-                ACCESS_COMPUTER_CONTROL, "Requires ACCESS_COMPUTER_CONTROL permission");
         int callingUserId = UserHandle.getUserId(callingUid);
         if (callingUserId != userId) {
             throw new SecurityException("Provided UserId does not match calling UserId");
         }
-        if (isTestAgent(callingUid, callingPackageName,
-                getPackageManagerForUser(userId), mPermissionManager)) {
+        final PackageManager packageManager = getPackageManagerForUser(userId);
+        if (mAllowlistController.isSuperAgent(callingPackageName, packageManager)) {
+            return isPackageTargetableForAutomation(targetPackage, userId, /* isTestAgent= */false);
+        }
+        mContext.enforceCallingOrSelfPermission(
+                ACCESS_COMPUTER_CONTROL, "Requires ACCESS_COMPUTER_CONTROL permission");
+        if (isTestAgent(callingUid, callingPackageName, packageManager, mPermissionManager)) {
             return isPackageTargetableForAutomation(targetPackage, userId, /* isTestAgent= */true);
         }
         if (!hasComputerControlAccessPermission(callingUid, mPermissionManager)) {

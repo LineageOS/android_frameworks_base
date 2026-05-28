@@ -859,6 +859,24 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
+    public void getUserConsent_superAgent_returnsConsent() throws Exception {
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.ALLOWED);
+        when(mPermissionManager.checkUidPermission(
+                eq(ATTRIBUTION_SOURCE.getUid()), eq(ACCESS_COMPUTER_CONTROL), anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mAllowlistController.isSuperAgent(eq(OWNER_PACKAGE_NAME), any()))
+                .thenReturn(true);
+
+        int result = mProcessor.getUserConsent(
+                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE);
+
+        assertEquals(ComputerControlConsentManager.ALLOWED, result);
+        verify(mConsentController).getUserConsent(
+                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME, TARGET_PACKAGE);
+    }
+
+    @Test
     public void clearAllUserConsents_delegatesToConsentController() {
         mProcessor.clearAllUserConsents(ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
 
@@ -1127,5 +1145,22 @@ public class ComputerControlSessionProcessorTest {
                 mProcessor.isPackageTargetableForAutomation(
                         targetPackage, UserHandle.SYSTEM.getIdentifier(), Process.myUid(),
                         OWNER_PACKAGE_NAME));
+    }
+
+    @Test
+    public void isPackageTargetableForAutomation_superAgent_returnsTrue()
+            throws Exception {
+        final String targetPackage = "com.allowlisted.target";
+        when(mPermissionManager.checkUidPermission(eq(Process.myUid()), eq(ACCESS_COMPUTER_CONTROL),
+                anyString())).thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mAllowlistController.isSuperAgent(eq(OWNER_PACKAGE_NAME), any()))
+                .thenReturn(true);
+        when(mAllowlistController.isPackageTargetableForAutomation(
+                eq(targetPackage), eq(UserHandle.SYSTEM.getIdentifier()), eq(false)))
+                .thenReturn(true);
+
+        assertTrue(mProcessor.isPackageTargetableForAutomation(
+                targetPackage, UserHandle.SYSTEM.getIdentifier(), Process.myUid(),
+                OWNER_PACKAGE_NAME));
     }
 }
