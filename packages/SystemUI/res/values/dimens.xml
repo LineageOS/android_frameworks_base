@@ -716,6 +716,17 @@
     <dimen name="brightness_dialog_expanded_width">364dp</dimen>
     <dimen name="brightness_dialog_margin_end">24dp</dimen>
     <dimen name="brightness_dialog_margin_top">8dp</dimen>
+    <!-- Brightness dialog paddings -->
+    <dimen name="brightness_dialog_horizontal_padding">6dp</dimen>
+    <dimen name="brightness_dialog_expanded_horizontal_padding">0dp</dimen>
+    <dimen name="brightness_dialog_outer_vertical_padding">8dp</dimen>
+    <dimen name="brightness_dialog_expanded_outer_vertical_padding">0dp</dimen>
+    <dimen name="brightness_dialog_inner_vertical_padding">0dp</dimen>
+    <dimen name="brightness_dialog_expanded_inner_vertical_padding">8dp</dimen>
+    <dimen name="brightness_dialog_inner_horizontal_padding">10dp</dimen>
+    <dimen name="brightness_dialog_expanded_inner_horizontal_padding">12dp</dimen>
+    <dimen name="brightness_dialog_expanded_slider_button_spacing">12dp</dimen>
+
     <dimen name="qqs_layout_margin_top">16dp</dimen>
     <dimen name="qqs_layout_padding_bottom">24dp</dimen>
     <item name="qqs_expand_clock_scale" format="float" type="dimen">2.57</item>

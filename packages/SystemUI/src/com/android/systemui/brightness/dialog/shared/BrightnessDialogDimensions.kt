@@ -16,9 +16,13 @@
 
 package com.android.systemui.brightness.dialog.shared
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.android.systemui.brightness.ui.compose.BrightnessSliderDimensions
+import com.android.systemui.res.R
 
 /** Shared dimensions for the brightness dialog slider */
 object BrightnessDialogDimensions {
@@ -33,4 +37,34 @@ object BrightnessDialogDimensions {
             backgroundFrameWidth = 12.dp,
             backgroundFrameHeight = 4.dp,
         )
+}
+
+/** Shared paddings for the brightness dialog visual layout wrapper */
+data class BrightnessDialogPaddings(
+    val outerVerticalPadding: Dp,
+    val innerVerticalPadding: Dp,
+    val innerHorizontalPadding: Dp,
+)
+
+@Composable
+fun brightnessDialogPaddings(isExpanded: Boolean): BrightnessDialogPaddings {
+    return if (isExpanded) {
+        BrightnessDialogPaddings(
+            outerVerticalPadding =
+                dimensionResource(R.dimen.brightness_dialog_expanded_outer_vertical_padding),
+            innerVerticalPadding =
+                dimensionResource(R.dimen.brightness_dialog_expanded_inner_vertical_padding),
+            innerHorizontalPadding =
+                dimensionResource(R.dimen.brightness_dialog_expanded_inner_horizontal_padding),
+        )
+    } else {
+        BrightnessDialogPaddings(
+            outerVerticalPadding =
+                dimensionResource(R.dimen.brightness_dialog_outer_vertical_padding),
+            innerVerticalPadding =
+                dimensionResource(R.dimen.brightness_dialog_inner_vertical_padding),
+            innerHorizontalPadding =
+                dimensionResource(R.dimen.brightness_dialog_inner_horizontal_padding),
+        )
+    }
 }

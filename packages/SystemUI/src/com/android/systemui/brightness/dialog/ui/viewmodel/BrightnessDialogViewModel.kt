@@ -16,15 +16,42 @@
 
 package com.android.systemui.brightness.dialog.ui.viewmodel
 
+import android.content.Context
+import android.hardware.display.ColorDisplayManager
+import androidx.compose.runtime.getValue
+import com.android.systemui.accessibility.domain.interactor.NightDisplayButtonInteractor
 import com.android.systemui.brightness.dialog.domain.interactor.BrightnessDialogVisibilityInteractor
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.res.R
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.flow.map
 
 class BrightnessDialogViewModel
 @AssistedInject
 constructor(
-    private val brightnessDialogVisibilityInteractor: BrightnessDialogVisibilityInteractor
-) {
+    private val brightnessDialogVisibilityInteractor: BrightnessDialogVisibilityInteractor,
+    private val nightDisplayButtonInteractor: NightDisplayButtonInteractor,
+    @Application private val context: Context,
+) : HydratedActivatable(enableEnqueuedActivations = true) {
+
+    val isNightLightActivated by
+        nightDisplayButtonInteractor.nightDisplayState
+            .map { it.isActivated }
+            .hydratedStateOf(initialValue = false)
+
+    val isNightLightButtonVisible: Boolean
+        get() =
+            context.resources.getBoolean(
+                R.bool.config_qsShowNightLightButtonNextToBrightnessSlider
+            ) && ColorDisplayManager.isNightDisplayAvailable(context)
+
+    fun toggleNightLight() {
+        enqueueOnActivatedScope {
+            nightDisplayButtonInteractor.setNightDisplayActivated(!isNightLightActivated)
+        }
+    }
 
     fun onUserInteraction(isPressed: Boolean) {
         brightnessDialogVisibilityInteractor.onUserInteraction(isPressed)
