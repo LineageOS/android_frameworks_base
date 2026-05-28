@@ -51,6 +51,11 @@ public class MediaRouteChooserContentManager {
          * Returns true if the progress bar should be shown when the list view is empty.
          */
         boolean showProgressBarWhenEmpty();
+
+        /** Returns whether the share cast button should be shown if the feature is enabled. */
+        default boolean showShareCastButton() {
+            return true;
+        }
     }
 
     Context mContext;
@@ -259,7 +264,9 @@ public class MediaRouteChooserContentManager {
 
     private void updateShareCastButton() {
         if (mShareCastButton != null) {
-            if (mShareCastFeatureEnabled && enableShareCastInMediaChooserDialog()) {
+            if (mShareCastFeatureEnabled
+                    && enableShareCastInMediaChooserDialog()
+                    && mDelegate.showShareCastButton()) {
                 mShareCastButton.setVisibility(View.VISIBLE);
                 mShareCastButton.setEnabled(getShareCastRoute() != null);
             } else {
