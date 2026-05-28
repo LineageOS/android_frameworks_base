@@ -744,7 +744,10 @@ public final class DisplayManagerService extends SystemService {
                     deliverTopologyUpdate(topology);
                 };
         mDisplayTopologyCoordinator = new DisplayTopologyCoordinator(
-                this::isExtendedDisplayAllowed, this::shouldIncludeDefaultDisplayInTopology,
+                this::isExtendedDisplayAllowed,
+                () -> mContext.getResources().getInteger(
+                        com.android.internal.R.integer.config_defaultExternalDisplayPosition),
+                this::shouldIncludeDefaultDisplayInTopology,
                 topologyChangedCallback, new HandlerExecutor(mHandler), mSyncRoot,
                 backupManager::dataChanged, mFlags,
                 displayId -> getDisplayInfoInternal(displayId, Process.myUid()));

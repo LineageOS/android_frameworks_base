@@ -8212,5 +8212,11 @@
     <integer name="config_notifCooldownCounterReset">10</integer>
     <!-- Time after an avalanche event where the avalanche cooldown strategy is in effect -->
     <integer name="config_notifAvalancheTimeoutMillis">120000</integer>
+    <!-- Default placement of the external display relative to the internal display.
+         0 = Left
+         1 = Top
+         2 = Right
+         3 = Bottom -->
+    <integer name="config_defaultExternalDisplayPosition">1</integer>
 
 </resources>

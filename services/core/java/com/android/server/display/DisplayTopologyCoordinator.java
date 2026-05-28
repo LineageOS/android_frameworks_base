@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
 /**
  * Manages the relative placement (topology) of extended displays. Responsible for updating and
@@ -56,6 +57,12 @@ class DisplayTopologyCoordinator {
 
     // Persistent data store for display topologies.
     private final DisplayTopologyStore mTopologyStore;
+
+    // The default position provider must be lazy (IntSupplier) because the resource value
+    // config_defaultExternalDisplayPosition can change at runtime (e.g., due to Runtime
+    // Resource Overlays or configuration updates). Evaluating it statically at construction
+    // time would cache a stale value.
+    private final IntSupplier mDefaultPositionProvider;
 
     @GuardedBy("mSyncRoot")
     private DisplayTopology mTopology;
@@ -91,24 +98,29 @@ class DisplayTopologyCoordinator {
     private final DisplayManagerService.DisplayInfoProvider mDisplayInfoProvider;
 
     DisplayTopologyCoordinator(BooleanSupplier isExtendedDisplayAllowed,
+            IntSupplier defaultPositionProvider,
             BooleanSupplier shouldIncludeDefaultDisplayInTopology,
             Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
             Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
             Runnable topologySavedCallback, DisplayManagerFlags flags,
             DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
-        this(new Injector(), isExtendedDisplayAllowed, shouldIncludeDefaultDisplayInTopology,
+        this(new Injector(), isExtendedDisplayAllowed, defaultPositionProvider,
+                shouldIncludeDefaultDisplayInTopology,
                 onTopologyChangedCallback, topologyChangeExecutor, syncRoot, topologySavedCallback,
                 flags, displayInfoProvider);
     }
 
     @VisibleForTesting
     DisplayTopologyCoordinator(Injector injector, BooleanSupplier isExtendedDisplayAllowed,
+            IntSupplier defaultPositionProvider,
             BooleanSupplier shouldIncludeDefaultDisplayInTopology,
             Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
             Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
             Runnable topologySavedCallback, DisplayManagerFlags flags,
             DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+        mDefaultPositionProvider = defaultPositionProvider;
         mTopology = injector.getTopology();
+        mTopology.setDefaultPosition(mDefaultPositionProvider.getAsInt());
         mIsExtendedDisplayAllowed = isExtendedDisplayAllowed;
         mShouldIncludeDefaultDisplayInTopology = shouldIncludeDefaultDisplayInTopology;
         mOnTopologyChangedCallback = onTopologyChangedCallback;
@@ -131,6 +143,8 @@ class DisplayTopologyCoordinator {
         }
         synchronized (mSyncRoot) {
             addDisplayIdMappingLocked(info);
+            int currentDefaultPosition = mDefaultPositionProvider.getAsInt();
+            mTopology.setDefaultPosition(currentDefaultPosition);
             mTopology.addDisplay(
                     info.displayId, info.logicalWidth, info.logicalHeight, info.logicalDensityDpi);
             Slog.i(TAG, "Display " + info.displayId + " added, new topology: " + mTopology);
@@ -242,6 +256,7 @@ class DisplayTopologyCoordinator {
             Trace.traceBegin(Trace.TRACE_TAG_POWER, "setTopology");
             try {
                 verifyRearrangement(mTopology, topology);
+                topology.setDefaultPosition(mDefaultPositionProvider.getAsInt());
                 topology.normalize();
                 mTopology = topology;
                 sendTopologyUpdateLocked();
@@ -343,6 +358,7 @@ class DisplayTopologyCoordinator {
             return false;
         }
         mTopology = restoredTopology;
+        mTopology.setDefaultPosition(mDefaultPositionProvider.getAsInt());
         mTopology.normalize();
         return true;
     }
