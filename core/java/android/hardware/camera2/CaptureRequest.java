@@ -1518,8 +1518,8 @@ public final class CaptureRequest extends CameraMetadata<CaptureRequest.Key<?>>
      * <p>The weights are relative to weights of other exposure metering regions, so if only one
      * region is used, all non-zero weights will have the same effect. A region with 0
      * weight is ignored.</p>
-     * <p>If all regions have 0 weight, then no specific metering area needs to be used by the
-     * camera device.</p>
+     * <p>If all regions have 0 weight, the camera device returns to the default
+     * auto-exposure metering behavior.</p>
      * <p>If the metering region is outside the used {@link CaptureRequest#SCALER_CROP_REGION android.scaler.cropRegion} returned in
      * capture result metadata, the camera device will ignore the sections outside the crop
      * region and output only the intersection rectangle as the metering region in the result
@@ -1767,8 +1767,8 @@ public final class CaptureRequest extends CameraMetadata<CaptureRequest.Key<?>>
      * <p>The weights are relative to weights of other metering regions, so if only one region
      * is used, all non-zero weights will have the same effect. A region with 0 weight is
      * ignored.</p>
-     * <p>If all regions have 0 weight, then no specific metering area needs to be used by the
-     * camera device. The capture result will either be a zero weight region as well, or
+     * <p>If all regions have 0 weight, the camera device returns to the default focus regions
+     * behavior. The capture result will either be a zero weight region as well, or
      * the region selected by the camera device as the focus area of interest.</p>
      * <p>If the metering region is outside the used {@link CaptureRequest#SCALER_CROP_REGION android.scaler.cropRegion} returned in
      * capture result metadata, the camera device will ignore the sections outside the crop
@@ -1993,8 +1993,8 @@ public final class CaptureRequest extends CameraMetadata<CaptureRequest.Key<?>>
      * <p>The weights are relative to weights of other white balance metering regions, so if
      * only one region is used, all non-zero weights will have the same effect. A region with
      * 0 weight is ignored.</p>
-     * <p>If all regions have 0 weight, then no specific metering area needs to be used by the
-     * camera device.</p>
+     * <p>If all regions have 0 weight, the camera device returns to the default white balance
+     * region behavior.</p>
      * <p>If the metering region is outside the used {@link CaptureRequest#SCALER_CROP_REGION android.scaler.cropRegion} returned in
      * capture result metadata, the camera device will ignore the sections outside the crop
      * region and output only the intersection rectangle as the metering region in the result
