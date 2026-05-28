@@ -126,7 +126,20 @@ public class ProtoLog {
      */
     public static void d(@NonNull IProtoLogGroup group, @NonNull String messageString,
             @NonNull Object... args) {
-        logStringMessage(LogLevel.DEBUG, group, messageString, args);
+        logStringMessage(null, LogLevel.DEBUG, group, messageString, args);
+    }
+
+    /**
+     * DEBUG level log with a Throwable.
+     *
+     * @param tr            Throwable to log.
+     * @param group         {@code IProtoLogGroup} controlling this log call.
+     * @param messageString constant format string for the logged message.
+     * @param args          parameters to be used with the format string.
+     */
+    public static void d(@Nullable Throwable tr, @NonNull IProtoLogGroup group,
+            @NonNull String messageString, @NonNull Object... args) {
+        logStringMessage(tr, LogLevel.DEBUG, group, messageString, args);
     }
 
     /**
@@ -141,7 +154,20 @@ public class ProtoLog {
      */
     public static void v(@NonNull IProtoLogGroup group, @NonNull String messageString,
             @NonNull Object... args) {
-        logStringMessage(LogLevel.VERBOSE, group, messageString, args);
+        logStringMessage(null, LogLevel.VERBOSE, group, messageString, args);
+    }
+
+    /**
+     * VERBOSE level log with a Throwable.
+     *
+     * @param tr            Throwable to log.
+     * @param group         {@code IProtoLogGroup} controlling this log call.
+     * @param messageString constant format string for the logged message.
+     * @param args          parameters to be used with the format string.
+     */
+    public static void v(@Nullable Throwable tr, @NonNull IProtoLogGroup group,
+            @NonNull String messageString, @NonNull Object... args) {
+        logStringMessage(tr, LogLevel.VERBOSE, group, messageString, args);
     }
 
     /**
@@ -157,7 +183,20 @@ public class ProtoLog {
      */
     public static void i(@NonNull IProtoLogGroup group, @NonNull String messageString,
             @NonNull Object... args) {
-        logStringMessage(LogLevel.INFO, group, messageString, args);
+        logStringMessage(null, LogLevel.INFO, group, messageString, args);
+    }
+
+    /**
+     * INFO level log with a Throwable.
+     *
+     * @param tr            Throwable to log.
+     * @param group         {@code IProtoLogGroup} controlling this log call.
+     * @param messageString constant format string for the logged message.
+     * @param args          parameters to be used with the format string.
+     */
+    public static void i(@Nullable Throwable tr, @NonNull IProtoLogGroup group,
+            @NonNull String messageString, @NonNull Object... args) {
+        logStringMessage(tr, LogLevel.INFO, group, messageString, args);
     }
 
     /**
@@ -172,7 +211,20 @@ public class ProtoLog {
      */
     public static void w(@NonNull IProtoLogGroup group, @NonNull String messageString,
             @NonNull Object... args) {
-        logStringMessage(LogLevel.WARN, group, messageString, args);
+        logStringMessage(null, LogLevel.WARN, group, messageString, args);
+    }
+
+    /**
+     * WARNING level log with a Throwable.
+     *
+     * @param tr            Throwable to log.
+     * @param group         {@code IProtoLogGroup} controlling this log call.
+     * @param messageString constant format string for the logged message.
+     * @param args          parameters to be used with the format string.
+     */
+    public static void w(@Nullable Throwable tr, @NonNull IProtoLogGroup group,
+            @NonNull String messageString, @NonNull Object... args) {
+        logStringMessage(tr, LogLevel.WARN, group, messageString, args);
     }
 
     /**
@@ -188,7 +240,20 @@ public class ProtoLog {
      */
     public static void e(@NonNull IProtoLogGroup group, @NonNull String messageString,
             @NonNull Object... args) {
-        logStringMessage(LogLevel.ERROR, group, messageString, args);
+        logStringMessage(null, LogLevel.ERROR, group, messageString, args);
+    }
+
+    /**
+     * ERROR level log with a Throwable.
+     *
+     * @param tr            Throwable to log.
+     * @param group         {@code IProtoLogGroup} controlling this log call.
+     * @param messageString constant format string for the logged message.
+     * @param args          parameters to be used with the format string.
+     */
+    public static void e(@Nullable Throwable tr, @NonNull IProtoLogGroup group,
+            @NonNull String messageString, @NonNull Object... args) {
+        logStringMessage(tr, LogLevel.ERROR, group, messageString, args);
     }
 
     /**
@@ -203,7 +268,20 @@ public class ProtoLog {
      */
     public static void wtf(@NonNull IProtoLogGroup group, @NonNull String messageString,
             @NonNull Object... args) {
-        logStringMessage(LogLevel.WTF, group, messageString, args);
+        logStringMessage(null, LogLevel.WTF, group, messageString, args);
+    }
+
+    /**
+     * WHAT A TERRIBLE FAILURE level log with a Throwable.
+     *
+     * @param tr            Throwable to log.
+     * @param group         {@code IProtoLogGroup} controlling this log call.
+     * @param messageString constant format string for the logged message.
+     * @param args          parameters to be used with the format string.
+     */
+    public static void wtf(@Nullable Throwable tr, @NonNull IProtoLogGroup group,
+            @NonNull String messageString, @NonNull Object... args) {
+        logStringMessage(tr, LogLevel.WTF, group, messageString, args);
     }
 
     /**
@@ -261,8 +339,9 @@ public class ProtoLog {
         }
     }
 
-    private static void logStringMessage(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group,
-            @NonNull String stringMessage, @NonNull Object... args) {
+    private static void logStringMessage(@Nullable Throwable tr, @NonNull LogLevel logLevel,
+            @NonNull IProtoLogGroup group, @NonNull String stringMessage,
+            @NonNull Object... args) {
         IProtoLog instance = sController.mProtoLogInstance;
         if (instance == null) {
             instance = initializeInstance(group);
@@ -272,7 +351,7 @@ public class ProtoLog {
         }
 
         if (instance.isEnabled(group, logLevel)) {
-            instance.log(logLevel, group, stringMessage, args);
+            instance.log(tr, logLevel, group, stringMessage, args);
         }
     }
 
