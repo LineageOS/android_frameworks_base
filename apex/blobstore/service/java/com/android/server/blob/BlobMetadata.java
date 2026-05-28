@@ -46,6 +46,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.blob.BlobHandle;
 import android.app.blob.LeaseInfo;
+import android.app.privatecompute.flags.Flags;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.ResourceId;
@@ -69,7 +70,9 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.XmlUtils;
+import com.android.server.LocalServices;
 import com.android.server.blob.BlobStoreManagerService.DumpArgs;
+import com.android.server.privatecompute.PccSandboxManagerInternal;
 
 import libcore.io.IoUtils;
 
@@ -278,6 +281,11 @@ class BlobMetadata {
                 }
             }
 
+            // Compute once outside the loops
+            final boolean isCallerPccSafe = !Flags.enablePccFrameworkSupportV2()
+                    || Process.isPrivateComputeCoreUid(callingUid)
+                    || isPccTrustedSystemComponent(callingUid, callingPackage);
+
             final int callingUserId = UserHandle.getUserId(callingUid);
             for (int i = 0, size = mCommitters.size(); i < size; ++i) {
                 final Committer committer = mCommitters.valueAt(i);
@@ -288,6 +296,11 @@ class BlobMetadata {
                 // Check if the caller is the same package that committed the blob.
                 if (committer.equals(callingPackage, callingUid)) {
                     return true;
+                }
+
+                // Enforce PCC egress restrictions.
+                if (!isPccSafeAccess(committer.uid, callingUid, isCallerPccSafe)) {
+                    continue;
                 }
 
                 // Check if the caller is allowed access as per the access mode specified
@@ -310,6 +323,11 @@ class BlobMetadata {
                     continue;
                 }
                 if (!isPackageInstalledOnUser(callingPackage, committerUserId)) {
+                    continue;
+                }
+
+                // Enforce PCC egress restrictions.
+                if (!isPccSafeAccess(committer.uid, callingUid, isCallerPccSafe)) {
                     continue;
                 }
 
@@ -757,6 +775,46 @@ class BlobMetadata {
         blobMetadata.setCommitters(committers);
         blobMetadata.setLeasees(leasees);
         return blobMetadata;
+    }
+
+    @VisibleForTesting
+    static boolean isPccTrustedSystemComponent(int callingUid, @NonNull String callingPackage) {
+        final PccSandboxManagerInternal pccSandboxManagerInternal =
+                LocalServices.getService(PccSandboxManagerInternal.class);
+        return pccSandboxManagerInternal != null
+                && pccSandboxManagerInternal.isPccTrustedSystemComponent(
+                        callingUid, callingPackage);
+    }
+
+    /**
+     * Checks if the access is safe regarding Private Compute Core (PCC) restrictions.
+     * If the committer of the blob is a PCC package, the reader must also be a PCC package
+     * or a trusted system component (e.g. Private Compute Services) to be allowed access.
+     *
+     * @param committerUid The UID of the package that committed the blob.
+     * @param callingUid The UID of the package requesting access.
+     * @param isCallerPccSafe True if the calling package is either a Private Compute Core
+     *                        UID or a PCC trusted component.
+     */
+    @VisibleForTesting
+    static boolean isPccSafeAccess(int committerUid, int callingUid, boolean isCallerPccSafe) {
+        if (!Flags.enablePccFrameworkSupportV2()) {
+            return true;
+        }
+
+        if (!Process.isPrivateComputeCoreUid(committerUid)) {
+            // Committer is not PCC, standard rules apply.
+            return true;
+        }
+
+        if (isCallerPccSafe) {
+            return true;
+        }
+
+        Slog.w(TAG, "Disallowing blob read access out of PCC into non-PCC; committerUid="
+                + committerUid + ", callingUid=" + callingUid);
+        // Block all other access
+        return false;
     }
 
     static final class Committer extends Accessor {
