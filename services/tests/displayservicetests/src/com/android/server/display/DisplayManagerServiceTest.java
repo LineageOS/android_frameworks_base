@@ -153,7 +153,6 @@ import android.os.UserManager;
 import android.os.test.FakePermissionEnforcer;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -355,6 +354,13 @@ public class DisplayManagerServiceTest {
                                         getSurfaceControlProxy() {
                                     return mSurfaceControlProxy;
                                 }
+                                @Override
+                                public DisplayDeviceConfig createDisplayDeviceConfig(
+                                        Context context,
+                                        long physicalDisplayId, int port, boolean isFirstDisplay,
+                                        DisplayManagerFlags flags) {
+                                    return mMockDisplayDeviceConfig;
+                                }
                             }, modeRequestManager);
                 }
 
@@ -425,6 +431,12 @@ public class DisplayManagerServiceTest {
                         @Override
                         public LocalDisplayAdapter.SurfaceControlProxy getSurfaceControlProxy() {
                             return mSurfaceControlProxy;
+                        }
+                        @Override
+                        public DisplayDeviceConfig createDisplayDeviceConfig(Context context,
+                                long physicalDisplayId, int port, boolean isFirstDisplay,
+                                DisplayManagerFlags flags) {
+                            return mMockDisplayDeviceConfig;
                         }
                     }, modeRequestManager);
         }
@@ -569,9 +581,21 @@ public class DisplayManagerServiceTest {
         doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
                 .checkCallingPermission(eq(ADD_TRUSTED_DISPLAY));
         when(mContext.getResources()).thenReturn(mResources);
+        doReturn(60).when(mResources).getInteger(
+                com.android.internal.R.integer.config_defaultPeakRefreshRate);
+        doReturn(60).when(mResources).getInteger(
+                com.android.internal.R.integer.config_defaultRefreshRate);
         mUserManager = Mockito.spy(mContext.getSystemService(UserManager.class));
         when(mMockDisplayDeviceConfig.getTempSensor()).thenReturn(
                 SensorData.loadTempSensorUnspecifiedConfig());
+        when(mMockDisplayDeviceConfig.getRefreshRateData()).thenReturn(
+                com.android.server.display.config.RefreshRateData.DEFAULT_REFRESH_RATE_DATA);
+        when(mMockDisplayDeviceConfig.getLowDisplayBrightnessThresholds()).thenReturn(new float[0]);
+        when(mMockDisplayDeviceConfig.getLowAmbientBrightnessThresholds()).thenReturn(new float[0]);
+        when(mMockDisplayDeviceConfig.getHighDisplayBrightnessThresholds()).thenReturn(
+                new float[0]);
+        when(mMockDisplayDeviceConfig.getHighAmbientBrightnessThresholds()).thenReturn(
+                new float[0]);
 
         when(mMockActivityTaskManagerInternal.getLockTaskModeState()).thenReturn(
                 ActivityManager.LOCK_TASK_MODE_NONE);
@@ -4617,6 +4641,38 @@ public class DisplayManagerServiceTest {
         final ContentObserver observer = mDisplayManager.getSettingsObserver();
         observer.onChange(false, Settings.Secure.getUriFor(MIRROR_BUILT_IN_DISPLAY));
         assertThat(mDisplayManager.shouldMirrorBuiltInDisplay()).isTrue();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_VIRTUAL_DISPLAYS_CONNECTED_DISPLAYS_IN_DMS,
+                         Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE})
+    public void testMirrorBuiltInDisplayTriggersLogicalDisplayUpdate() {
+        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
+        // set mirroring off
+        Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 0);
+
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.systemReady(/* safeMode= */ false);
+
+        // Get LogicalDisplayMapper, create a spy on it,
+        // and inject it back into DisplayManagerService
+        LogicalDisplayMapper ldm = mDisplayManager.getLogicalDisplayMapper();
+        LogicalDisplayMapper spyLdm = spy(ldm);
+        setFieldValue(mDisplayManager, "mLogicalDisplayMapper", spyLdm);
+
+        // Add an external display that allows content mode switch
+        FakeDisplayDevice externalDisplay = createFakeDisplayDevice(
+                mDisplayManager, new float[]{60f}, Display.TYPE_EXTERNAL);
+
+        clearInvocations(spyLdm);
+
+        // set mirroring on
+        Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 1);
+        final ContentObserver observer = mDisplayManager.getSettingsObserver();
+        observer.onChange(false, Settings.Secure.getUriFor(MIRROR_BUILT_IN_DISPLAY));
+
+        verify(spyLdm).updateLogicalDisplaysLocked();
     }
 
     @Test
