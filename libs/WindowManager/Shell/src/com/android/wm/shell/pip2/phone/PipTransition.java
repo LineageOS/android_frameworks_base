@@ -667,12 +667,12 @@ public class PipTransition extends PipTransitionController implements
                     pipActivityChange);
         }
 
-        startTransaction.merge(finishTransaction);
         PipEnterAnimator animator = new PipEnterAnimator(mContext, mPipSurfaceTransactionHelper,
                 pipLeash,
                 startTransaction, finishTransaction, destinationBounds, delta);
         animator.setEnterStartState(pipChange);
         animator.onEnterAnimationUpdate(1.0f /* fraction */, startTransaction);
+        animator.onEnterAnimationUpdate(1.0f /* fraction */, finishTransaction);
         startTransaction.apply();
 
         if (swipePipToHomeOverlay != null) {
