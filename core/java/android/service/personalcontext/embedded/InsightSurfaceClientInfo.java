@@ -330,7 +330,7 @@ public final class InsightSurfaceClientInfo implements Parcelable {
             mClient.onVisualizationError(errorCode);
         } catch (RemoteException e) {
             Log.e(TAG, "Error calling onVisualizationError", e);
-            throw e.rethrowFromSystemServer();
+            // We can't rethrow because it could crash system server.
         }
     }
 
@@ -344,7 +344,7 @@ public final class InsightSurfaceClientInfo implements Parcelable {
             mClient.onRegistered();
         } catch (RemoteException e) {
             Log.e(TAG, "Error calling onRegistered", e);
-            throw e.rethrowFromSystemServer();
+            // We can't rethrow because it could crash system server.
         }
     }
 
