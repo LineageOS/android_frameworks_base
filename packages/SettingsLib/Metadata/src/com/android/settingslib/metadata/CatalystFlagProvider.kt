@@ -25,4 +25,9 @@ interface CatalystFlagProvider {
      * for parameterized preferences.
      */
     fun catalystUseKeyParameters(): Boolean
+
+    /**
+     * Returns `true` if the Parameterized List support is enabled in Catalyst and executors.
+     */
+    fun settingsCatalystInfraUpdate26q4(): Boolean
 }

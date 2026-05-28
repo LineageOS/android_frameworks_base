@@ -51,6 +51,9 @@ import com.android.settingslib.metadata.test.R
 import com.android.settingslib.preference.PreferenceFragment
 import com.android.settingslib.testutils.GraphTestUtils
 import com.google.common.truth.Truth.assertThat
+import com.android.settingslib.metadata.preferencesapi.types.ListType
+import com.android.settingslib.metadata.preferencesapi.types.CustomEnum
+import com.android.settingslib.metadata.preferencesapi.types.EnumApiWithString
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -453,7 +456,12 @@ class PreferencesApiScreenTest {
             .isEqualTo(context.getString(R.string.preconditions_description1))
 
         // Create the API operation context to be used in ApiPreference calls
-        val apiOperationContext = ApiOperationContext(context = context, apiContext = apiContext, parameters = ValidatedKeyParameters.EMPTY)
+        val apiOperationContext =
+            ApiOperationContext(
+                context = context,
+                apiContext = apiContext,
+                parameters = ValidatedKeyParameters.EMPTY
+            )
 
         // Evaluate each preconditions case
         for (case in ApiPreconditionsMapper.entries) {
@@ -570,7 +578,12 @@ class PreferencesApiScreenTest {
             .isEqualTo(preconditionDescription)
 
         // Create the API operation context to be used in ApiPreference calls
-        val apiOperationContext = ApiOperationContext(context = context, apiContext = apiContext, parameters = ValidatedKeyParameters.EMPTY)
+        val apiOperationContext =
+            ApiOperationContext(
+                context = context,
+                apiContext = apiContext,
+                parameters = ValidatedKeyParameters.EMPTY
+            )
 
         // Evaluate each preconditions case
         for (case in ApiPreconditionsMapper.entries) {
@@ -1631,7 +1644,7 @@ class PreferencesApiScreenTest {
                                 execute { value -> preferenceValue = value }
 
                                 valuePrecondition(R.string.value_preconditions_description1) {
-                                    value ->
+                                        value ->
                                     Allowed
                                 }
                             }
@@ -1789,11 +1802,11 @@ class PreferencesApiScreenTest {
                         get { execute { false } }
                         set {
                             valuePrecondition(R.string.value_preconditions_description1) {
-                                value ->
+                                    value ->
                                 Allowed
                             }
                             valuePrecondition(R.string.value_preconditions_description2) {
-                                value ->
+                                    value ->
                                 Allowed
                             }
 
@@ -2064,7 +2077,7 @@ class PreferencesApiScreenTest {
         }
     }
 
-        @Test
+    @Test
     fun createPreferencesApiScreen_withoutTags_returnsApiFirstAndUncategorizedDeviceState() {
         val screen =
             object :
@@ -2097,7 +2110,7 @@ class PreferencesApiScreenTest {
         assertThat(screen.tags(context)).asList().containsExactly("tag1", "tag2", "api-first", "getUncategorizedDeviceState")
     }
 
-        @Test
+    @Test
     fun createPreferencesApiScreen_withAppFunctionTag_returnsTagsWithApiFirstWithoutUncategorizedDeviceState() {
         val screen =
             object :
@@ -2180,6 +2193,193 @@ class PreferencesApiScreenTest {
             .isEqualTo(
                 "Screen '$SCREEN_KEY' is missing a destination. It must either be a Fragment screen, define a `spaRoutePrefix` for a static SPA screen, use the `parameters` block to define a `prepareSpaRoute` for a dynamic SPA screen, or define an `intent` block."
             )
+    }
+
+    private enum class DummyEnum(override val asApiValue: String, override val purpose: String) :
+        EnumApiWithString<String> {
+        ON("on", "On state"),
+        OFF("off", "Off state"),
+    }
+
+    @Test
+    fun createPreferencesApiScreenWithStringList_succeedsAndReturnsCorrectValues() {
+        val listKey = "string_list_preference"
+        val originalList = listOf("Home-WiFi", "Office,WiFi", "Guest\\WiFi")
+        val preferenceScreen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    fragment = PreferenceFragment::class,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    preference(
+                        key = listKey,
+                        purpose = R.string.preference_purpose1,
+                        type = ListType.withString,
+                    ) {
+                        get { execute { originalList } }
+                    }
+                }
+            }
+
+        val preferencesSize = preferenceScreen.preferences.size
+        val preference = preferenceScreen.preferences[0] as ApiPreference<List<String>, List<String>>
+        val preferenceKey = preference.key
+        @Suppress("UNCHECKED_CAST")
+        val retrievedList = preference.storage(context, apiContext).getValue(listKey, List::class.java) as List<String>
+        val serializedValue = preference.type.externalType.toString(retrievedList)
+
+        assertThat(preferencesSize).isEqualTo(1)
+        assertThat(preferenceKey).isEqualTo(listKey)
+        assertThat(retrievedList).containsExactlyElementsIn(originalList).inOrder()
+        assertThat(serializedValue).isEqualTo("[\"Home-WiFi\",\"Office,WiFi\",\"Guest\\\\WiFi\"]")
+    }
+
+    @Test
+    fun createPreferencesApiScreenWithIntList_succeedsAndReturnsCorrectValues() {
+        val listKey = "int_list_preference"
+        val originalList = listOf(1, -2, 333)
+        val preferenceScreen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    fragment = PreferenceFragment::class,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    preference(
+                        key = listKey,
+                        purpose = R.string.preference_purpose1,
+                        type = ListType.withInt,
+                    ) {
+                        get { execute { originalList } }
+                    }
+                }
+            }
+
+        val preferencesSize = preferenceScreen.preferences.size
+        val preference = preferenceScreen.preferences[0] as ApiPreference<List<Int>, List<Int>>
+        val preferenceKey = preference.key
+        @Suppress("UNCHECKED_CAST")
+        val retrievedList = preference.storage(context, apiContext).getValue(listKey, List::class.java) as List<Int>
+        val serializedValue = preference.type.externalType.toString(retrievedList)
+
+        assertThat(preferencesSize).isEqualTo(1)
+        assertThat(preferenceKey).isEqualTo(listKey)
+        assertThat(retrievedList).containsExactlyElementsIn(originalList).inOrder()
+        assertThat(serializedValue).isEqualTo("[1,-2,333]")
+    }
+
+    @Test
+    fun createPreferencesApiScreenWithBooleanList_succeedsAndReturnsCorrectValues() {
+        val listKey = "boolean_list_preference"
+        val originalList = listOf(true, false, true)
+        val preferenceScreen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    fragment = PreferenceFragment::class,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    preference(
+                        key = listKey,
+                        purpose = R.string.preference_purpose1,
+                        type = ListType.withBoolean,
+                    ) {
+                        get { execute { originalList } }
+                    }
+                }
+            }
+
+        val preferencesSize = preferenceScreen.preferences.size
+        val preference = preferenceScreen.preferences[0] as ApiPreference<List<Boolean>, List<Boolean>>
+        val preferenceKey = preference.key
+        @Suppress("UNCHECKED_CAST")
+        val retrievedList = preference.storage(context, apiContext).getValue(listKey, List::class.java) as List<Boolean>
+        val serializedValue = preference.type.externalType.toString(retrievedList)
+
+        assertThat(preferencesSize).isEqualTo(1)
+        assertThat(preferenceKey).isEqualTo(listKey)
+        assertThat(retrievedList).containsExactlyElementsIn(originalList).inOrder()
+        assertThat(serializedValue).isEqualTo("[true,false,true]")
+    }
+
+    @Test
+    fun createPreferencesApiScreenWithCustomEnumList_succeedsAndReturnsCorrectValues() {
+        val listKey = "enum_list_preference"
+        val originalList = listOf(DummyEnum.ON, DummyEnum.OFF, DummyEnum.ON)
+        val expectedExternalList = listOf("on", "off", "on")
+        val customEnum = CustomEnum(DummyEnum::class, "Dummy Enum Description")
+        val preferenceScreen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    fragment = PreferenceFragment::class,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    preference(
+                        key = listKey,
+                        purpose = R.string.preference_purpose1,
+                        type = ListType(customEnum),
+                    ) {
+                        get { execute { originalList } }
+                    }
+                }
+            }
+
+        val preferencesSize = preferenceScreen.preferences.size
+        val preference = preferenceScreen.preferences[0] as ApiPreference<List<DummyEnum>, List<String>>
+        val preferenceKey = preference.key
+        @Suppress("UNCHECKED_CAST")
+        val retrievedList = preference.storage(context, apiContext).getValue(listKey, List::class.java) as List<String>
+        val serializedValue = preference.type.externalType.toString(retrievedList)
+
+        assertThat(preferencesSize).isEqualTo(1)
+        assertThat(preferenceKey).isEqualTo(listKey)
+        assertThat(retrievedList).containsExactlyElementsIn(expectedExternalList).inOrder()
+        assertThat(serializedValue).isEqualTo("[\"on\",\"off\",\"on\"]")
+    }
+
+    @Test
+    fun createPreferencesApiScreenWithStringListAndSetter_succeedsAndSetsValue() {
+        val listKey = "string_list_preference"
+        val originalList = listOf("Home-WiFi", "Office-WiFi")
+        val newList = listOf("Guest-WiFi", "Public-WiFi")
+        var storedValue = originalList
+
+        val preferenceScreen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    fragment = PreferenceFragment::class,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    preference(
+                        key = listKey,
+                        purpose = R.string.preference_purpose1,
+                        type = ListType.withString,
+                    ) {
+                        get { execute { storedValue } }
+                        set { execute { value -> storedValue = value } }
+                    }
+                }
+            }
+
+        val preference = preferenceScreen.preferences[0] as ApiPreference<List<String>, List<String>>
+        preference.storage(context, apiContext).setValue(listKey, List::class.java, newList)
+        @Suppress("UNCHECKED_CAST")
+        val retrievedList = preference.storage(context, apiContext).getValue(listKey, List::class.java) as List<String>
+
+        assertThat(retrievedList).containsExactlyElementsIn(newList).inOrder()
     }
 
     companion object {

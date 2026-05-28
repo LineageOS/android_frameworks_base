@@ -202,7 +202,7 @@ class SetConfig<V : Any>(
  * @property flagConfig Flag configuration for the preference.
  * @property appliesTo The [PreferenceTarget] to which the preference applies.
  */
-abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
+abstract class ApiPreference<InternalType : Any, ExternalType : Any>(
     val flagConfig: FlagConfig?,
     val appliesTo: PreferenceTarget
 ) : PersistentPreference<ExternalType> {
@@ -345,7 +345,7 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
     // for direct use within the Api-First framework. In an Api-First context, permissions
     // and preconditions are checked via the storage method that accepts ApiContext.
     // Throwing ApiDslValidationException helps catch misconfigurations during development.
-    override fun storage(context: Context) : KeyValueStore =
+    override fun storage(context: Context): KeyValueStore =
         throw ApiDslValidationException(
             "The storage operation should not be called without an ApiContext. " +
                     "This indicates a potential misconfiguration in an Api-First preference setup."
@@ -384,7 +384,9 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
                     // If value type is not of the preference valueType (V), throw an exception
                     // Normalize expected and actual types to their object wrapper equivalents to
                     // prevent primitive/boxed type mismatches.
-                    if (value != null && this@ApiPreference.valueType.kotlin.javaObjectType != value.javaClass.kotlin.javaObjectType) {
+                    val expectedType = this@ApiPreference.valueType.kotlin.javaObjectType
+                    val actualType = value?.javaClass?.kotlin?.javaObjectType
+                    if (actualType != null && !expectedType.isAssignableFrom(actualType)) {
                         throw IllegalArgumentException(
                             buildValueTypeMismatchError(
                                 this@ApiPreference.valueType,
@@ -395,7 +397,11 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
 
                     // This cast is safe because we already checked the `value` is of type `V`
                     val valueV = value as ExternalType
-                    val preconditionResult = evaluatePreconditions(context, apiContext, set?.preconditions ?: emptyList())
+                    val preconditionResult = evaluatePreconditions(
+                        context,
+                        apiContext,
+                        set?.preconditions ?: emptyList()
+                    )
                     if (preconditionResult is Disallowed) {
                         error(preconditionResult.getReason(operationContext.context))
                     }
@@ -421,7 +427,7 @@ abstract class ApiPreference<InternalType: Any, ExternalType : Any>(
 
     /**
      * A function that returns the key parameters schema for the preference.
-    */
+     */
     abstract val getParametersSchema: () -> KeyParametersSchema?
 
     /**
@@ -644,10 +650,18 @@ class WarningConfigBuilder<V : Any> {
     internal fun build(): WarningConfig<V> {
         return when {
             warning != null ->
-                WarningConfig(warning = warning!!, preconditions = preconditionsList, valuePreconditions = valuePreconditionsList)
+                WarningConfig(
+                    warning = warning!!,
+                    preconditions = preconditionsList,
+                    valuePreconditions = valuePreconditionsList
+                )
 
             warningRes != null ->
-                WarningConfig(warning = warningRes!!, preconditions = preconditionsList, valuePreconditions = valuePreconditionsList)
+                WarningConfig(
+                    warning = warningRes!!,
+                    preconditions = preconditionsList,
+                    valuePreconditions = valuePreconditionsList
+                )
 
             else -> throw ApiDslValidationException("warning 'warn' block is required")
         }
@@ -670,7 +684,7 @@ internal annotation class ApiPreferenceDsl
  * ```
  */
 @ApiPreferenceDsl
-class GetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: ApiType<InternalType, ExternalType>) {
+class GetConfigBuilder<InternalType : Any, ExternalType : Any>(private val type: ApiType<InternalType, ExternalType>) {
     private var permissionsConfig: Permissions? = null
     private val preconditionsList = mutableListOf<Precondition>()
     private var executeBlock: (suspend ApiOperationContext.() -> ExternalType)? = null
@@ -786,7 +800,8 @@ class GetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
         return GetConfig(
             permissions = permissionsConfig,
             preconditions = preconditionsList,
-            execute = executeBlock ?: throw ApiDslValidationException("get 'execute' block is required")
+            execute = executeBlock
+                ?: throw ApiDslValidationException("get 'execute' block is required")
         )
     }
 }
@@ -804,7 +819,7 @@ class GetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
  * ```
  */
 @ApiPreferenceDsl
-class SetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: ApiType<InternalType, ExternalType>) {
+class SetConfigBuilder<InternalType : Any, ExternalType : Any>(private val type: ApiType<InternalType, ExternalType>) {
     private var permissionsConfig: Permissions? = null
     private val preconditionsList = mutableListOf<Precondition>()
     private val valuePreconditionsList = mutableListOf<ValuePrecondition<ExternalType>>()
@@ -1000,7 +1015,8 @@ class SetConfigBuilder<InternalType: Any, ExternalType : Any>(private val type: 
             preconditions = preconditionsList,
             valuePreconditions = valuePreconditionsList,
             warning = warningConfig,
-            execute = executeBlock ?: throw ApiDslValidationException("Set 'execute' block is required")
+            execute = executeBlock
+                ?: throw ApiDslValidationException("Set 'execute' block is required")
         )
     }
 }
@@ -1220,16 +1236,20 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
         override fun tags(context: Context): Array<String> =
             (tagsList?.toTypedArray() ?: emptyArray()) + "api-first"
 
-        override val get: GetConfig<ExternalType> = getConfig ?: throw ApiDslValidationException("'get' block is required")
+        override val get: GetConfig<ExternalType> =
+            getConfig ?: throw ApiDslValidationException("'get' block is required")
         override val set: SetConfig<ExternalType>? = setConfig
         override val supportsWrite: Boolean = setConfig != null
-        override val type: ApiType<InternalType, ExternalType> = this@ApiPreferenceConfigBuilder.type
+        override val type: ApiType<InternalType, ExternalType> =
+            this@ApiPreferenceConfigBuilder.type
         override val valueType: Class<ExternalType> = this@ApiPreferenceConfigBuilder.valueType
         override val key: String = this@ApiPreferenceConfigBuilder.key
         override val purpose: Int = this@ApiPreferenceConfigBuilder.purpose
         override val getScreenParameters: () -> ValidatedKeyParameters? =
             this@ApiPreferenceConfigBuilder.getScreenParameters
-        override val getParametersSchema: () -> KeyParametersSchema? = this@ApiPreferenceConfigBuilder.getScreenParameterSchema
-        override val getParameters: () -> ValidatedKeyParameters? = this@ApiPreferenceConfigBuilder.getScreenParameters
+        override val getParametersSchema: () -> KeyParametersSchema? =
+            this@ApiPreferenceConfigBuilder.getScreenParameterSchema
+        override val getParameters: () -> ValidatedKeyParameters? =
+            this@ApiPreferenceConfigBuilder.getScreenParameters
     }
 }

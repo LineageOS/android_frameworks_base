@@ -94,7 +94,6 @@ import com.android.settingslib.utils.runSafely
 import com.android.settingslib.utils.runSafelyAsync
 import com.google.errorprone.annotations.CanIgnoreReturnValue
 import java.util.Locale
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -126,7 +125,7 @@ private constructor(
     private val includeParameters = (request.flags and PreferenceGetterFlags.PARAMETERS) != 0
     private val includeHierarchy = (request.flags and PreferenceGetterFlags.EXCLUDE_HIERARCHY) == 0
     private val shrinkHierarchy = (request.flags and PreferenceGetterFlags.SHRINK_HIERARCHY) != 0
-    private val apiContext : ApiContext = PreferenceScreenRegistry.apiContextGenerator(context)
+    private val apiContext: ApiContext = PreferenceScreenRegistry.apiContextGenerator(context)
 
     private suspend fun init() {
         val factories = PreferenceScreenRegistry.preferenceScreenMetadataFactories
@@ -165,7 +164,7 @@ private constructor(
             intent.setClassName(context, activityClassName)
             if (
                 context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) ==
-                    null
+                null
             ) {
                 Log.e(TAG, "$activityClassName is not activity")
                 return
@@ -295,7 +294,8 @@ private constructor(
             }
             if (includeParameters) {
                 if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
-                    factory.keyParameters(context, apiContext).collect { screen.addKeyParameters(it.toProto()) }
+                    factory.keyParameters(context, apiContext)
+                        .collect { screen.addKeyParameters(it.toProto()) }
                 } else {
                     factory.parameters(context).collect { screen.addParameters(it.toProto()) }
                 }
@@ -353,7 +353,8 @@ private constructor(
             if (!checkScreenFlag(metadata)) return false
             if (!metadata.isExposable(context)) return false
 
-            val actualCoordinate = coordinate ?: PreferenceScreenCoordinate(metadata.key, metadata.keyParameters)
+            val actualCoordinate =
+                coordinate ?: PreferenceScreenCoordinate(metadata.key, metadata.keyParameters)
 
             // Enforce a safety timeout with thread interruption support:
             // - withTimeout: Handles the timeout boundary.
@@ -423,7 +424,11 @@ private constructor(
                 false
             }
         } catch (e: LinkageError) {
-            Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to add preference screen $safeKey due to linkage error", e)
+            Log.e(
+                TAG,
+                "[CATALYST_SCREEN_FAILURE] Failed to add preference screen $safeKey due to linkage error",
+                e
+            )
             return false
         }
     }
@@ -657,7 +662,7 @@ private constructor(
     private suspend fun Class<out Fragment>.toActionTarget(extras: Bundle?): ActionTarget? {
         if (
             !PreferenceScreenProvider::class.java.isAssignableFrom(this) &&
-                !PreferenceScreenBindingKeyProvider::class.java.isAssignableFrom(this)
+            !PreferenceScreenBindingKeyProvider::class.java.isAssignableFrom(this)
         ) {
             return null
         }
@@ -895,7 +900,11 @@ fun PreferenceMetadata.toProto(
                 }
             }
         } else if (metadata is PreferencesApiScreen) {
-            val operationContext = ApiOperationContext(context, apiContext, parameters = metadata.keyParameters ?: ValidatedKeyParameters.EMPTY)
+            val operationContext = ApiOperationContext(
+                context,
+                apiContext,
+                parameters = metadata.keyParameters ?: ValidatedKeyParameters.EMPTY
+            )
             for (precondition in metadata.screenPreconditions) {
                 addPreconditionStatus(
                     context,
@@ -952,13 +961,14 @@ fun PreferenceMetadata.toProto(
         sensitivityLevel = metadata.sensitivityLevel
         if (metadata !is PersistentPreference<*> || metadata is PreferenceScreenMetadata) {
             if (metadata is PreferencesApiScreen && flags.includeValue()) {
-                val preconditions = runBlocking { metadata.evaluatePreconditions(context, apiContext) }
+                val preconditions =
+                    runBlocking { metadata.evaluatePreconditions(context, apiContext) }
                 if (preconditions is Disallowed) {
                     value = preferenceValueProto {
                         error = preferenceErrorProto {
                             if (
                                 preconditions.stability ==
-                                    PreconditionStability.STABLE_UNTIL_APK_UPDATE
+                                PreconditionStability.STABLE_UNTIL_APK_UPDATE
                             ) {
                                 error =
                                     "read precondition not met: ${preconditions.getReason(context)} (stable)"
@@ -980,7 +990,8 @@ fun PreferenceMetadata.toProto(
         }
         val readPermit = metadata.evalReadPermit(context, apiContext, callingPid, callingUid)
         val writePermit =
-            metadata.evalWritePermit(context, apiContext, callingPid, callingUid) ?: ReadWritePermit.ALLOW
+            metadata.evalWritePermit(context, apiContext, callingPid, callingUid)
+                ?: ReadWritePermit.ALLOW
         readWritePermit = ReadWritePermit.make(readPermit, writePermit)
         if (flags.includeValue()) {
             val errorString =
@@ -988,7 +999,7 @@ fun PreferenceMetadata.toProto(
                     if (metadata is PreferenceAvailabilityProvider) {
                         if (
                             metadata.getAvailabilityStability() ==
-                                PreconditionStability.STABLE_UNTIL_APK_UPDATE
+                            PreconditionStability.STABLE_UNTIL_APK_UPDATE
                         ) {
                             "read precondition not met: ${metadata.availabilityDescription} (stable)"
                         } else {
@@ -1002,15 +1013,19 @@ fun PreferenceMetadata.toProto(
                 } else if (readPermit != ReadWritePermit.ALLOW) {
                     if (metadata is ApiPreference<*, *>) {
                         val failure = runBlocking {
-                            metadata.evaluatePreconditions(context, apiContext, metadata.get.preconditions)
+                            metadata.evaluatePreconditions(
+                                context,
+                                apiContext,
+                                metadata.get.preconditions
+                            )
                         }
                         if (failure is Disallowed) {
                             failure.getReason(context)
                         } else {
-                            "read precondition not met: missing readPermit with unknown reason - ${failure} - ${readPermit}"
+                            "read precondition not met: missing readPermit with unknown reason - $failure - $readPermit"
                         }
                     } else {
-                        "read precondition not met: missing readPermit with unknown reason - ${readPermit}"
+                        "read precondition not met: missing readPermit with unknown reason - $readPermit"
                     }
                 } else {
                     null
@@ -1045,7 +1060,10 @@ fun PreferenceMetadata.toProto(
                             CharSequence::class.javaObjectType,
                             String::class.java,
                             String::class.javaObjectType ->
-                                storage.getString(key)?.let { stringValue = it.toString() }
+                                storage.getString(key)?.let { stringValue = it }
+
+                            List::class.java ->
+                                getListStringValue(metadata, storage, key)?.let { stringValue = it }
 
                             else -> {
                                 Log.e(
@@ -1137,6 +1155,7 @@ fun PreferenceMetadata.toProto(
                         Long::class.java,
                         Long::class.javaObjectType -> longType = true
 
+                        List::class.java,
                         CharSequence::class.java,
                         CharSequence::class.javaObjectType,
                         String::class.java,
@@ -1153,11 +1172,30 @@ fun PreferenceMetadata.toProto(
     }
 }
 
+
+private fun getListStringValue(
+    metadata: PersistentPreference<*>,
+    storage: KeyValueStore,
+    key: String,
+): String? {
+    val isInfraUpdateEnabled = CatalystFlagProviderFactory.getInstance().settingsCatalystInfraUpdate26q4()
+    if (!isInfraUpdateEnabled) {
+        return null
+    }
+
+    val listValue = storage.getValue(key, List::class.java) as? List<Any> ?: return null
+    val apiPreference = metadata as ApiPreference<*, *>
+    @Suppress("UNCHECKED_CAST")
+    val type = apiPreference.type as ApiType<List<Any>, List<Any>>
+    return type.externalType.toString(listValue)
+}
+
+
 fun <T> PersistentPreference<T>.getStorage(
     context: Context,
     apiContext: ApiContext
 ): KeyValueStore =
-    when(this) {
+    when (this) {
         is ApiPreference<*, *> -> this.storage(context, apiContext)
         else -> this.storage(context)
     }
@@ -1176,7 +1214,7 @@ fun <T> PersistentPreference<T>.evalReadPermit(
 
         else ->
             runSafely(TAG, "getReadPermit for $key", ReadWritePermit.DISALLOW) {
-                when(this) {
+                when (this) {
                     is ApiPreference<*, *> -> getReadPermit(context, apiContext)
                     else -> getReadPermit(context, callingPid, callingUid)
                 }
@@ -1221,7 +1259,7 @@ fun <T> PersistentPreference<T>.evalWritePermit(
         // Otherwise, delegate to the specific permit logic.
         else ->
             runSafely(TAG, "getWritePermit for $key", ReadWritePermit.DISALLOW) {
-                when(this) {
+                when (this) {
                     is ApiPreference<*, *> -> getWritePermit(context, apiContext)
                     else -> getWritePermit(context, callingPid, callingUid)
                 }
@@ -1250,7 +1288,13 @@ private fun KeyParametersSchema.toProto(
         val paramProto = ParameterDefinitionProto.newBuilder().setRequired(required)
         purpose?.let { paramProto.setPurpose(it) }
 
-        paramProto.setValueDescriptor(definition.type.toProto(context, apiContext, valueDescriptors))
+        paramProto.setValueDescriptor(
+            definition.type.toProto(
+                context,
+                apiContext,
+                valueDescriptors
+            )
+        )
 
         builder.putParameters(name, paramProto.build())
     }
@@ -1289,6 +1333,7 @@ private fun ApiType<*, *>.toProto(
             Long::class.java,
             Long::class.javaObjectType -> longType = true
 
+            List::class.java,
             String::class.java,
             String::class.javaObjectType -> stringType = true
 

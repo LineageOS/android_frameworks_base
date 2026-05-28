@@ -28,4 +28,5 @@
     <string name="sim_slot_id_type_description">A valid SIM slot ID.</string>
     <string name="subscription_id_type_description">A valid subscription ID.</string>
     <string name="wifi_ssid_type_description">The SSID of a Wi-Fi network.</string>
+    <string name="list_type_description">List of: %1$s</string>
 </resources>
