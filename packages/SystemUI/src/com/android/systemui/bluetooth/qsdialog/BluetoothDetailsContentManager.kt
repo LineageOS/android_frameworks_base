@@ -641,8 +641,7 @@ constructor(
                             )
                         } else {
                             context.getColor(
-                                if (isDeviceConnected)
-                                    InternalR.color.materialColorOnPrimaryContainer
+                                if (isDeviceConnected) InternalR.color.materialColorOnPrimary
                                 else InternalR.color.materialColorOnSurface
                             )
                         }
