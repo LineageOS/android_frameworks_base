@@ -62,6 +62,7 @@ import kotlin.math.sign
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -537,9 +538,16 @@ private class NestedDraggableNode(
     }
 
     private fun onDragStopped(controller: NestedDraggable.Controller, velocity: Velocity) {
-        // We launch in the scope of the dispatcher so that the fling is not cancelled if this node
-        // is removed right after onDragStopped() is called.
-        nestedScrollDispatcher.coroutineScope.launch {
+        // We launch in the scope of the dispatcher if possible so that the fling is not cancelled
+        // if this node is removed right after onDragStopped() is called.
+        val activeScope =
+            if (nestedScrollDispatcher.coroutineScope.isActive) {
+                nestedScrollDispatcher.coroutineScope
+            } else {
+                coroutineScope
+            }
+
+        activeScope.launch {
             val flingCompletable = CompletableDeferred<Unit>()
             try {
                 flingWithOverscroll(velocity) { velocityFromOverscroll ->
