@@ -13,14 +13,43 @@
  */
 package com.android.server.people.prediction.utils;
 
-import android.database.Cursor;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.database.Cursor;
+import android.util.Log;
+
+import java.util.ArrayList;
+import java.util.List;
+
 
 /** Utility methods for working with Cursors. */
 public final class CursorUtils {
 
+    /**
+     * Maximum number of parameters allowed in a Content Provider query batch to
+     * avoid SQLite limits.
+     */
+    private static final int CONTENT_PROVIDER_MAX_BATCH_SIZE = 900;
+
     private CursorUtils() {}
+
+
+
+    /**
+     * Partitions a list into sublists of default size (CONTENT_PROVIDER_MAX_BATCH_SIZE).
+     * Uses subList views for memory efficiency.
+     */
+    @NonNull
+    public static <T> List<List<T>> partition(@NonNull List<T> list) {
+        // Equivalent to ceil(list.size() / CONTENT_PROVIDER_MAX_BATCH_SIZE).
+        int capacity = (list.size() + CONTENT_PROVIDER_MAX_BATCH_SIZE - 1)
+                / CONTENT_PROVIDER_MAX_BATCH_SIZE;
+        List<List<T>> parts = new ArrayList<>(capacity);
+        for (int i = 0; i < list.size(); i += CONTENT_PROVIDER_MAX_BATCH_SIZE) {
+            parts.add(list.subList(i, Math.min(i + CONTENT_PROVIDER_MAX_BATCH_SIZE, list.size())));
+        }
+        return parts;
+    }
 
     /**
      * Checks if the value in the specified column is null. Returns true if the column doesn't exist
@@ -46,7 +75,7 @@ public final class CursorUtils {
     @Nullable
     public static Integer getIntOrNull(@NonNull Cursor cursor, @NonNull String columnName) {
         int idx = cursor.getColumnIndex(columnName);
-        if (idx < 0) {
+        if (idx < 0 || cursor.isNull(idx)) {
             return null;
         }
         return cursor.getInt(idx);
@@ -62,7 +91,7 @@ public final class CursorUtils {
     @Nullable
     public static Long getLongOrNull(@NonNull Cursor cursor, @NonNull String columnName) {
         int idx = cursor.getColumnIndex(columnName);
-        if (idx < 0) {
+        if (idx < 0 || cursor.isNull(idx)) {
             return null;
         }
         return cursor.getLong(idx);

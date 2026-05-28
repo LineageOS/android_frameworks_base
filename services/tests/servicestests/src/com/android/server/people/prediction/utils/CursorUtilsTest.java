@@ -14,7 +14,6 @@
 package com.android.server.people.prediction.utils;
 
 import static com.google.common.truth.Truth.assertThat;
-
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -27,6 +26,10 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
+
+import java.util.ArrayList;
+import java.util.List;
+
 
 @RunWith(JUnit4.class)
 public final class CursorUtilsTest {
@@ -59,7 +62,7 @@ public final class CursorUtilsTest {
         assertThat(CursorUtils.getIntOrNull(mCursor, "int_col")).isEqualTo(1);
 
         mCursor.moveToNext();
-        assertThat(CursorUtils.getIntOrNull(mCursor, "int_col")).isEqualTo(0);
+        assertThat(CursorUtils.getIntOrNull(mCursor, "int_col")).isNull();
 
         assertThat(CursorUtils.getIntOrNull(mCursor, "non_existent_col")).isNull();
     }
@@ -70,7 +73,7 @@ public final class CursorUtilsTest {
         assertThat(CursorUtils.getLongOrNull(mCursor, "long_col")).isEqualTo(2L);
 
         mCursor.moveToNext();
-        assertThat(CursorUtils.getLongOrNull(mCursor, "long_col")).isEqualTo(0L);
+        assertThat(CursorUtils.getLongOrNull(mCursor, "long_col")).isNull();
 
         assertThat(CursorUtils.getLongOrNull(mCursor, "non_existent_col")).isNull();
     }
@@ -84,5 +87,38 @@ public final class CursorUtilsTest {
         assertThat(CursorUtils.getStringOrNull(mCursor, "string_col")).isNull();
 
         assertThat(CursorUtils.getStringOrNull(mCursor, "non_existent_col")).isNull();
+    }
+
+    @Test
+    public void testPartition() {
+        List<Integer> list = new ArrayList<>();
+        for (int i = 0; i < 2000; i++) {
+            list.add(i);
+        }
+        List<List<Integer>> parts = CursorUtils.partition(list);
+        assertThat(parts.size()).isEqualTo(3);
+        assertThat(parts.get(0).size()).isEqualTo(900);
+        assertThat(parts.get(1).size()).isEqualTo(900);
+        assertThat(parts.get(2).size()).isEqualTo(200);
+
+        assertThat(parts.get(0).get(0)).isEqualTo(0);
+        assertThat(parts.get(0).get(899)).isEqualTo(899);
+        assertThat(parts.get(1).get(0)).isEqualTo(900);
+        assertThat(parts.get(2).get(199)).isEqualTo(1999);
+    }
+
+    @Test
+    public void testPartition_emptyList() {
+        List<Integer> list = new ArrayList<>();
+        List<List<Integer>> parts = CursorUtils.partition(list);
+        assertThat(parts).isEmpty();
+    }
+
+    @Test
+    public void testPartition_smallList() {
+        List<Integer> list = List.of(1, 2, 3);
+        List<List<Integer>> parts = CursorUtils.partition(list);
+        assertThat(parts.size()).isEqualTo(1);
+        assertThat(parts.get(0)).containsExactly(1, 2, 3);
     }
 }
