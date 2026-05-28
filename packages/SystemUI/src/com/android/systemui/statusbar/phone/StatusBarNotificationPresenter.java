@@ -18,17 +18,14 @@ import static com.android.systemui.statusbar.notification.interruption.VisualInt
 import static com.android.systemui.statusbar.notification.interruption.VisualInterruptionType.PEEK;
 import static com.android.systemui.statusbar.notification.interruption.VisualInterruptionType.PULSE;
 import static com.android.systemui.statusbar.phone.CentralSurfaces.CLOSE_PANEL_WHEN_EMPTIED;
-import static com.android.systemui.statusbar.phone.CentralSurfaces.DEBUG;
 
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.ServiceManager;
-import android.service.notification.StatusBarNotification;
 import android.service.vr.IVrManager;
 import android.service.vr.IVrStateCallbacks;
-import android.util.Log;
 import android.util.Slog;
 
 import androidx.annotation.NonNull;
@@ -200,7 +197,12 @@ class StatusBarNotificationPresenter implements NotificationPresenter, CommandQu
                 && !isCollapsing()) {
             // wait for child animations before we close the shade to have a smooth transition
             mNsslController.runAfterAnimationFinished(
-                    () -> mStatusBarStateController.setState(StatusBarState.KEYGUARD));
+                    () -> {
+                        // Make sure the state hasn't changed since the animation started
+                        if (mStatusBarStateController.getState() == StatusBarState.SHADE_LOCKED) {
+                            mStatusBarStateController.setState(StatusBarState.KEYGUARD);
+                        }
+                    });
         }
     }
 

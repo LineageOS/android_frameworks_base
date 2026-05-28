@@ -44,6 +44,7 @@ import com.android.systemui.statusbar.lockscreenShadeTransitionController
 import com.android.systemui.statusbar.notification.collection.EntryAdapterFactoryImpl
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.NotificationEntryBuilder
+import com.android.systemui.statusbar.notification.collection.render.NotifShadeEventSource
 import com.android.systemui.statusbar.notification.domain.interactor.notificationAlertsInteractor
 import com.android.systemui.statusbar.notification.dynamicPrivacyController
 import com.android.systemui.statusbar.notification.headsup.headsUpManager
@@ -89,6 +90,8 @@ class StatusBarNotificationPresenterTest : SysuiTestCase() {
             // are not cleaned up after these tests
             lockscreenShadeTransitionController = mock()
         }
+
+    private val notifShadeEventSource: NotifShadeEventSource = mock()
 
     // initiated by argumentCaptors later in the setup step,
     private var alertsDisabledCondition: VisualInterruptionCondition? = null
@@ -244,6 +247,65 @@ class StatusBarNotificationPresenterTest : SysuiTestCase() {
             verify(kosmos.activityStarter).dismissKeyguardThenExecute(any(), eq(null), eq(false))
         }
 
+    @Test
+    fun maybeClosePanelForShadeEmptied_remainsShadeLocked_transitionsToKeyguard() {
+        // Given the status bar state is SHADE_LOCKED
+        kosmos.sysuiStatusBarStateController.state = StatusBarState.SHADE_LOCKED
+
+        // And the shade is emptied
+        val shadeEmptiedCallback =
+            argumentCaptor<Runnable>()
+                .apply { verify(notifShadeEventSource).setShadeEmptiedCallback(capture()) }
+                .lastValue
+        shadeEmptiedCallback.run()
+
+        // Then we capture the runAfterAnimationFinished callback
+        val animationFinishedCallback =
+            argumentCaptor<Runnable>()
+                .apply {
+                    verify(kosmos.notificationStackScrollLayoutController)
+                        .runAfterAnimationFinished(capture())
+                }
+                .lastValue
+
+        // When the animation finishes
+        animationFinishedCallback.run()
+
+        // Then we should transition to KEYGUARD
+        assertThat(kosmos.sysuiStatusBarStateController.state).isEqualTo(StatusBarState.KEYGUARD)
+    }
+
+    @Test
+    fun maybeClosePanelForShadeEmptied_unlocksDuringAnimation_doesNotTransitionToKeyguard() {
+        // Given the status bar state is SHADE_LOCKED
+        kosmos.sysuiStatusBarStateController.state = StatusBarState.SHADE_LOCKED
+
+        // And the shade is emptied
+        val shadeEmptiedCallback =
+            argumentCaptor<Runnable>()
+                .apply { verify(notifShadeEventSource).setShadeEmptiedCallback(capture()) }
+                .lastValue
+        shadeEmptiedCallback.run()
+
+        // Then we capture the runAfterAnimationFinished callback
+        val animationFinishedCallback =
+            argumentCaptor<Runnable>()
+                .apply {
+                    verify(kosmos.notificationStackScrollLayoutController)
+                        .runAfterAnimationFinished(capture())
+                }
+                .lastValue
+
+        // When the device is unlocked during the animation, state transitions to SHADE
+        kosmos.sysuiStatusBarStateController.state = StatusBarState.SHADE
+
+        // When the animation finishes
+        animationFinishedCallback.run()
+
+        // Then we should NOT transition to KEYGUARD, it remains in SHADE
+        assertThat(kosmos.sysuiStatusBarStateController.state).isEqualTo(StatusBarState.SHADE)
+    }
+
     private fun createPresenter(): StatusBarNotificationPresenter {
         val initController: InitController = InitController()
         return StatusBarNotificationPresenter(
@@ -265,7 +327,7 @@ class StatusBarNotificationPresenterTest : SysuiTestCase() {
                 kosmos.commandQueue,
                 kosmos.notificationLockscreenUserManager,
                 kosmos.sysuiStatusBarStateController,
-                /* notifShadeEventSource = */ mock(),
+                /* notifShadeEventSource = */ notifShadeEventSource,
                 /* notificationMediaManager = */ mock(),
                 /* notificationGutsManager = */ mock(),
                 /* initController = */ initController,
