@@ -29,7 +29,6 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_COMMUNAL_HUB
-import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_BLURRED_BACKGROUND
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.broadcast.broadcastDispatcher
@@ -214,14 +213,6 @@ class CommunalSettingsRepositoryImplTest(flags: FlagsParameterization?) : SysuiT
 
             setKeyguardFeaturesDisabled(WORK_PROFILE, KEYGUARD_DISABLE_WIDGETS_ALL)
             assertThat(widgetsAllowedForWorkProfile).isFalse()
-        }
-
-    @Test
-    @DisableFlags(FLAG_GLANCEABLE_HUB_BLURRED_BACKGROUND)
-    fun backgroundType_defaultValue() =
-        kosmos.runTest {
-            val backgroundType by collectLastValue(underTest.getBackground())
-            assertThat(backgroundType).isEqualTo(CommunalBackgroundType.ANIMATED)
         }
 
     @Test

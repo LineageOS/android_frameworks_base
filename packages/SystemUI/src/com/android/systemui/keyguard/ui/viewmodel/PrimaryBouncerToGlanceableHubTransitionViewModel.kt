@@ -16,7 +16,6 @@
 
 package com.android.systemui.keyguard.ui.viewmodel
 
-import com.android.systemui.Flags
 import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor
 import com.android.systemui.communal.shared.model.CommunalBackgroundType
 import com.android.systemui.dagger.SysUISingleton
@@ -50,15 +49,11 @@ constructor(
         transitionAnimation.immediatelyTransitionTo(1f)
 
     override val windowBlurRadius: Flow<Float> =
-        if (Flags.glanceableHubBlurredBackground()) {
-            communalSettingsInteractor.communalBackground
-                .filter { it != CommunalBackgroundType.BLUR }
-                .flatMapLatest {
-                    transitionAnimation.immediatelyTransitionTo(blurConfig.minBlurRadiusPx)
-                }
-        } else {
-            transitionAnimation.immediatelyTransitionTo(blurConfig.minBlurRadiusPx)
-        }
+        communalSettingsInteractor.communalBackground
+            .filter { it != CommunalBackgroundType.BLUR }
+            .flatMapLatest {
+                transitionAnimation.immediatelyTransitionTo(blurConfig.minBlurRadiusPx)
+            }
 
     override val notificationBlurRadius: Flow<Float> =
         transitionAnimation.immediatelyTransitionTo(0.0f)

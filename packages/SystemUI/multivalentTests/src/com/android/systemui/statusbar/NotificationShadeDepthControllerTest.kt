@@ -513,15 +513,6 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_BOUNCER_UI_REVAMP, Flags.FLAG_GLANCEABLE_HUB_BLURRED_BACKGROUND)
-    fun ignoreShadeBlurUntilHidden_schedulesFrame() {
-        notificationShadeDepthController.blursDisabledForAppLaunch = true
-        verify(blurUtils).prepareBlur(anyInt())
-        verify(choreographer)
-            .postFrameCallback(eq(notificationShadeDepthController.updateBlurCallback))
-    }
-
-    @Test
     @EnableFlags(Flags.FLAG_BOUNCER_UI_REVAMP)
     fun ignoreShadeBlurUntilHidden_requestsBlur_windowBlurFlag() {
         notificationShadeDepthController.blursDisabledForAppLaunch = true
@@ -572,29 +563,6 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
     fun brightnessMirrorVisible_whenHidden() {
         notificationShadeDepthController.brightnessMirrorVisible = false
         verify(brightnessSpring).animateTo(eq(0))
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_BOUNCER_UI_REVAMP, Flags.FLAG_GLANCEABLE_HUB_BLURRED_BACKGROUND)
-    fun brightnessMirror_hidesShadeBlur_withAppPushback() {
-        // Brightness mirror is fully visible
-        `when`(brightnessSpring.ratio).thenReturn(1f)
-        // And shade is blurred
-        notificationShadeDepthController.onPanelExpansionChanged(
-            ShadeExpansionChangeEvent(fraction = 1f, expanded = true, tracking = false)
-        )
-        `when`(shadeAnimation.radius).thenReturn(maxBlur.toFloat())
-
-        notificationShadeDepthController.updateBlurCallback.doFrame(0)
-        verify(notificationShadeWindowController).setBackgroundBlurRadius(eq(0))
-        verify(blurUtils).prepareBlur(eq(0))
-        verify(blurUtils)
-            .applyBlur(
-                eq(viewRootImpl),
-                eq(0),
-                eq(false),
-                eq(notificationShadeDepthController.zoomOutAsScale(0f)),
-            )
     }
 
     @Test

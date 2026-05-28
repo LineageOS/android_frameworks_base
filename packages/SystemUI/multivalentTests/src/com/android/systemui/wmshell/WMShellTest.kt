@@ -16,32 +16,21 @@
 package com.android.systemui.wmshell
 
 import android.content.pm.UserInfo
-import android.graphics.Color
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.Display
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.keyguard.keyguardUpdateMonitor
-import com.android.systemui.Flags.FLAG_COMMUNAL_HUB
-import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_BLURRED_BACKGROUND
-import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.communal.domain.interactor.setCommunalAvailable
 import com.android.systemui.communal.ui.viewmodel.communalTransitionViewModel
-import com.android.systemui.communal.util.fakeCommunalColors
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.display.data.repository.createPerDisplayInstanceSysUIStateRepository
 import com.android.systemui.flags.Flags.COMMUNAL_SERVICE_ENABLED
 import com.android.systemui.flags.fakeFeatureFlagsClassic
 import com.android.systemui.keyguard.ScreenLifecycle
-import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
-import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
-import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.wakefulnessLifecycle
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.model.sysUiState
 import com.android.systemui.notetask.NoteTaskInitializer
@@ -76,7 +65,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
@@ -278,31 +266,6 @@ class WMShellTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.initRecentTasks(recentTasks)
             verify(recentTasks).addAnimationStateListener(any(Executor::class.java), any())
-        }
-
-    @Test
-    @EnableFlags(FLAG_COMMUNAL_HUB)
-    @DisableFlags(FLAG_GLANCEABLE_HUB_BLURRED_BACKGROUND, FLAG_SCENE_CONTAINER)
-    fun initRecentTasks_setRecentsBackgroundColorWhenCommunal() =
-        kosmos.runTest {
-            val black = Color.valueOf(Color.BLACK)
-            fakeCommunalColors.setBackgroundColor(black)
-
-            fakeKeyguardRepository.setKeyguardShowing(false)
-
-            underTest.initRecentTasks(recentTasks)
-            verify(recentTasks).setTransitionBackgroundColor(null)
-            verify(recentTasks, never()).setTransitionBackgroundColor(black)
-
-            // Transition to occluded from the glanceable hub.
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.GLANCEABLE_HUB,
-                to = KeyguardState.OCCLUDED,
-                testScope,
-            )
-            setCommunalAvailable(true)
-
-            verify(recentTasks).setTransitionBackgroundColor(black)
         }
 
     @Test

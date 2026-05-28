@@ -16,7 +16,6 @@
 
 package com.android.systemui.keyguard.ui.viewmodel
 
-import com.android.systemui.Flags
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
 import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor
 import com.android.systemui.communal.shared.model.CommunalBackgroundType
@@ -55,15 +54,11 @@ constructor(
             .setupWithoutSceneContainer(edge = Edge.create(GLANCEABLE_HUB, PRIMARY_BOUNCER))
 
     override val windowBlurRadius: Flow<Float> =
-        if (Flags.glanceableHubBlurredBackground()) {
-            communalSettingsInteractor.communalBackground
-                .filter { it != CommunalBackgroundType.BLUR }
-                .flatMapLatest {
-                    transitionAnimation.immediatelyTransitionTo(blurConfig.maxBlurRadiusPx)
-                }
-        } else {
-            transitionAnimation.immediatelyTransitionTo(blurConfig.maxBlurRadiusPx)
-        }
+        communalSettingsInteractor.communalBackground
+            .filter { it != CommunalBackgroundType.BLUR }
+            .flatMapLatest {
+                transitionAnimation.immediatelyTransitionTo(blurConfig.maxBlurRadiusPx)
+            }
 
     /** Whether to delay the animation to fade in bouncer elements. */
     fun willDelayAppearAnimation(isLandscape: Boolean): Boolean =
