@@ -30,7 +30,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContent
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -109,7 +109,7 @@ constructor(
             aodAlignment: Alignment,
             modifier: Modifier = Modifier,
         ) {
-            Box(modifier = Modifier.fillMaxSize().then(modifier)) {
+            Box(modifier = Modifier.shadeContentWidth().then(modifier)) {
                 AODNotifications(Modifier.align(aodAlignment))
                 // Make the Notification section overlap with the AOD icons, to avoid jumps while
                 // animating them in.
@@ -124,22 +124,22 @@ constructor(
 
         @Composable
         protected fun LockscreenScope<ContentScope>.MediaCarousel(modifier: Modifier = Modifier) {
+            val topPadding =
+                if (viewModel.shadeMode is ShadeMode.Dual && !viewModel.narrowLayout) {
+                    // Push the content down to match its vertical position in the shade.
+                    dimensionResource(R.dimen.notification_side_paddings_dual)
+                } else {
+                    0.dp
+                }
             val bottomPadding =
                 dimensionResource(R.dimen.notification_section_divider_height_lockscreen)
-            val notificationWidth =
-                dimensionResource(R.dimen.overlay_panel_width) -
-                    (dimensionResource(R.dimen.overlay_qs_layout_horizontal_padding) * 2)
-            val widthModifier =
-                if (viewModel.shadeMode == ShadeMode.Dual) {
-                    Modifier.width(notificationWidth)
-                } else {
-                    Modifier.fillMaxWidth()
-                }
 
             LockscreenElement(
                 MediaCarousel,
                 modifier =
-                    Modifier.then(widthModifier).padding(bottom = bottomPadding).then(modifier),
+                    Modifier.shadeContentWidth()
+                        .padding(top = topPadding, bottom = bottomPadding)
+                        .then(modifier),
             )
         }
 
@@ -150,6 +150,19 @@ constructor(
             Column(modifier) {
                 LockscreenElement(Notifications.AOD.Promoted, Modifier.padding(bottom = 4.dp))
                 LockscreenElement(Notifications.AOD.IconShelf)
+            }
+        }
+
+        @Composable
+        /** Applies the same width as the width of Notifications/Media in the shade. */
+        private fun Modifier.shadeContentWidth(): Modifier {
+            return if (viewModel.shadeMode is ShadeMode.Dual) {
+                width(
+                    dimensionResource(R.dimen.overlay_panel_width) -
+                        dimensionResource(R.dimen.notification_side_paddings_dual) * 2
+                )
+            } else {
+                fillMaxWidth()
             }
         }
 
@@ -246,8 +259,8 @@ constructor(
             val widePadding =
                 if (viewModel.shadeMode is ShadeMode.Dual) {
                     max(
-                        dimensionResource(R.dimen.upper_region_wide_horizontal_padding),
-                        WindowInsets.safeContent
+                        dimensionResource(R.dimen.overlay_panel_margin_horizontal),
+                        WindowInsets.safeDrawing
                             .asPaddingValues()
                             .calculateStartPadding(LocalLayoutDirection.current),
                     )
@@ -444,8 +457,8 @@ constructor(
         inner class TwoColumnScope(private val columnPadding: Dp) {
             @Composable
             fun StartColumn(
-                useLargeClockPadding: Boolean = false,
                 modifier: Modifier = Modifier,
+                useLargeClockPadding: Boolean = false,
                 content: @Composable ColumnScope.() -> Unit = {},
             ) {
                 val paddingModifier =
@@ -464,8 +477,8 @@ constructor(
 
             @Composable
             fun EndColumn(
-                useLargeClockPadding: Boolean = false,
                 modifier: Modifier = Modifier,
+                useLargeClockPadding: Boolean = false,
                 content: @Composable ColumnScope.() -> Unit = {},
             ) {
                 val paddingModifier =
@@ -489,8 +502,15 @@ constructor(
             content: @Composable TwoColumnScope.() -> Unit = {},
         ) {
             Row(modifier) {
-                val padding = dimensionResource(R.dimen.upper_region_wide_column_horizontal_padding)
-                with(TwoColumnScope(padding)) { content() }
+                val columnPadding =
+                    dimensionResource(
+                        if (viewModel.shadeMode is ShadeMode.Dual) {
+                            R.dimen.notification_side_paddings_dual
+                        } else {
+                            R.dimen.upper_region_wide_column_horizontal_padding
+                        }
+                    )
+                with(TwoColumnScope(columnPadding)) { content() }
             }
         }
     }
