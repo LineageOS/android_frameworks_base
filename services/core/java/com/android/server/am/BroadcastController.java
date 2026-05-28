@@ -36,8 +36,6 @@ import static android.os.Process.SHELL_UID;
 import static android.os.Process.SYSTEM_UID;
 
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_BACKGROUND_CHECK;
-import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_BROADCAST;
-import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_BROADCAST_LIGHT;
 import static com.android.server.am.ActivityManagerDebugConfig.POSTFIX_BROADCAST;
 import static com.android.server.am.ActivityManagerService.CLEAR_DNS_CACHE_MSG;
 import static com.android.server.am.ActivityManagerService.HANDLE_TRUST_STORAGE_UPDATE_MSG;
@@ -47,6 +45,7 @@ import static com.android.server.am.ActivityManagerService.UPDATE_HTTP_PROXY_MSG
 import static com.android.server.am.ActivityManagerService.UPDATE_TIME_PREFERENCE_MSG;
 import static com.android.server.am.ActivityManagerService.UPDATE_TIME_ZONE;
 import static com.android.server.am.ActivityManagerService.checkComponentPermission;
+import static com.android.server.am.BroadcastConstants.DEBUG_BROADCAST;
 import static com.android.server.am.BroadcastRecord.debugLog;
 import static com.android.server.am.BroadcastRecord.intentToString;
 import static com.android.server.am.psc.Constants.INVALID_ADJ;
@@ -999,7 +998,7 @@ class BroadcastController {
             intent.addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY);
         }
 
-        if (DEBUG_BROADCAST_LIGHT) {
+        if (DEBUG_BROADCAST) {
             Slog.v(TAG_BROADCAST,
                     (sticky ? "Broadcast sticky: " : "Broadcast: ") + intent
                             + " ordered=" + ordered + " userid=" + userId
@@ -2243,7 +2242,7 @@ class BroadcastController {
             @Nullable BroadcastOptions options, int callingUid) {
         if (options != null && callingUid != Process.SYSTEM_UID) {
             if (options.isAlarmBroadcast()) {
-                if (DEBUG_BROADCAST_LIGHT) {
+                if (DEBUG_BROADCAST) {
                     Slog.w(TAG, "Non-system caller " + callingUid
                             + " may not flag broadcast as alarm");
                 }

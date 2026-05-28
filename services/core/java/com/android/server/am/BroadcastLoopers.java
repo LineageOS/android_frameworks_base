@@ -16,7 +16,7 @@
 
 package com.android.server.am;
 
-import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_BROADCAST;
+import static com.android.server.am.BroadcastConstants.DEBUG_BROADCAST;
 
 import android.annotation.NonNull;
 import android.os.Handler;

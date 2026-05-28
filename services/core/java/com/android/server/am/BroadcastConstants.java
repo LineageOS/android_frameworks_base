@@ -51,6 +51,8 @@ import java.util.concurrent.TimeUnit;
 public class BroadcastConstants {
     private static final String TAG = "BroadcastConstants";
 
+    static final boolean DEBUG_BROADCAST = ActivityManagerDebugConfig.DEBUG_ALL || false;
+
     // TODO: migrate remaining constants to be loaded from DeviceConfig
     // TODO: migrate fg/bg values into single constants instance
 
