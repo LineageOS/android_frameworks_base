@@ -153,12 +153,9 @@ public abstract class SysuiTestCase {
     private Instrumentation mRealInstrumentation;
     private SysuiTestDependency mSysuiDependency;
 
-    static {
-        waitUntilMockitoCanBeInitialized();
-    }
-
     @Before
     public void SysuiSetup() throws Exception {
+        waitUntilMockitoCanBeInitialized();
         ProtoLog.REQUIRE_PROTOLOGTOOL = false;
         mSysuiDependency = new SysuiTestDependency(mContext, shouldFailOnLeakedReceiver());
         mDependency = mSysuiDependency.install();

@@ -68,7 +68,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
-import java.lang.ref.WeakReference;
 
 /**
  *  Build/Install/Run:
@@ -369,17 +368,23 @@ public class ContextTest {
         doNothing().when(mockController).detachIfNeeded(any());
         WindowTokenClientController.overrideForTesting(mockController);
 
-        WeakReference<Context> windowContextRef = new WeakReference<>(
-                ActivityThread.currentActivityThread()
-                        .createSystemUiContextForTesting(DEFAULT_DISPLAY));
-        final WindowTokenClient token =
-                (WindowTokenClient) windowContextRef.get().getWindowContextToken();
+        try {
+            // Note that we explicitly move temporary Context creation into a standalone method
+            // to avoid any local references that might otherwise interfere with GC.
+            final WindowTokenClient token = createAndGetSystemUiContextToken();
 
-        GcUtils.runGcAndFinalizersSync();
+            GcUtils.runGcAndFinalizersSync();
 
-        verify(mockController).detachIfNeeded(eq(token));
+            verify(mockController).detachIfNeeded(eq(token));
+        } finally {
+            WindowTokenClientController.overrideForTesting(origController);
+        }
+    }
 
-        WindowTokenClientController.overrideForTesting(origController);
+    private WindowTokenClient createAndGetSystemUiContextToken() {
+        Context context = ActivityThread.currentActivityThread()
+                .createSystemUiContextForTesting(DEFAULT_DISPLAY);
+        return (WindowTokenClient) context.getWindowContextToken();
     }
 
     @Test

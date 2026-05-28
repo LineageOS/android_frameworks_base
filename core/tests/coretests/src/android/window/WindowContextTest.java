@@ -115,9 +115,9 @@ public class WindowContextTest {
                     false /* launchActivity */);
 
     private final Instrumentation mInstrumentation = InstrumentationRegistry.getInstrumentation();
-    private final WindowContext mWindowContext = createWindowContext();
     private final IWindowManager mWms = WindowManagerGlobal.getWindowManagerService();
     private WindowTokenClientController mOriginalWindowTokenClientController;
+    private WindowContext mWindowContext;
 
     private static final int TIMEOUT_IN_SECONDS = 4;
 
@@ -125,6 +125,8 @@ public class WindowContextTest {
     public void setUp() {
         // Keeping the original to set it back after each test, in case they applied any override.
         mOriginalWindowTokenClientController = WindowTokenClientController.getInstance();
+
+        mWindowContext = createWindowContext();
     }
 
     @After
@@ -666,9 +668,13 @@ public class WindowContextTest {
                 2 /* maxImages */);
         final Context context = mInstrumentation.getTargetContext();
         final DisplayManager displayManager = context.getSystemService(DisplayManager.class);
-        return displayManager.createVirtualDisplay(
+        final VirtualDisplay virtualDisplay = displayManager.createVirtualDisplay(
                 WindowContextTest.class.getName(), width, height, density, reader.getSurface(),
                 VIRTUAL_DISPLAY_FLAG_PUBLIC | VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY);
+        // Ensure virtual display attachment before returning to avoid downstream races.
+        PollingCheck.waitFor(() -> displayManager.getDisplay(
+                virtualDisplay.getDisplay().getDisplayId()) != null);
+        return virtualDisplay;
     }
 
     private WindowContext createWindowContext() {
