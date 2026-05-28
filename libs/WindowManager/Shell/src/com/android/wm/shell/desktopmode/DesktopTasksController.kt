@@ -138,8 +138,8 @@ import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.api.IDesktopMode
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
-import com.android.wm.shell.desktopmode.common.formatted
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction
+import com.android.wm.shell.desktopmode.common.formatted
 import com.android.wm.shell.desktopmode.data.DesktopDisplay
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.data.DesktopRepository.Companion.INVALID_DESK_ID
@@ -158,9 +158,9 @@ import com.android.wm.shell.desktopmode.multidesks.DeskTransition
 import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
-import com.android.wm.shell.desktopmode.multidesks.isDeactivationAction
 import com.android.wm.shell.desktopmode.multidesks.OnDeskRemovedListener
 import com.android.wm.shell.desktopmode.multidesks.PreserveDisplayRequestHandler
+import com.android.wm.shell.desktopmode.multidesks.isDeactivationAction
 import com.android.wm.shell.draganddrop.DragAndDropController
 import com.android.wm.shell.freeform.FreeformTaskTransitionStarter
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
@@ -5382,13 +5382,12 @@ class DesktopTasksController(
     /**
      * Applies the [wct] changes needed when a task is first moving to a desk.
      *
-     * Note that this recalculates the initial bounds of the task, so it should not be used when
-     * transferring a task between desks.
+     * If the task is already on a desk and moving to another desk on the same display, it preserves
+     * the current bounds. Otherwise, it calculates new initial bounds.
      *
-     * TODO: b/362720497 - this should be improved to be reusable by desk-to-desk CUJs where
-     *   [DesksOrganizer.moveTaskToDesk] needs to be called and even cross-display CUJs where
+     * TODO: b/362720497 - this should be improved to be reusable by even cross-display CUJs where
      *   [applyFreeformDisplayChange] needs to be called. Potentially by comparing source vs
-     *   destination desk ids and display ids, or adding extra arguments to the function.
+     *   destination display ids, or adding extra arguments to the function.
      */
     fun addMoveToDeskTaskChanges(
         wct: WindowContainerTransaction,
@@ -5405,11 +5404,19 @@ class DesktopTasksController(
             targetDisplayId,
         )
 
-        // Inherit bounds from closing task instance whenever applicable to prevent application
-        // jumping different cascading positions.
+        val sourceDeskId = repository.getDeskIdForTask(task.taskId)
+        val sourceDisplayId = task.displayId
+
         val taskBounds =
-            getInheritedExistingTaskBounds(repository, shellTaskOrganizer, task, deskId)
-                ?: getInitialBounds(displayLayout, task, deskId)
+            if (sourceDeskId != null && sourceDisplayId == targetDisplayId) {
+                // Desk-to-desk move on the same display: keep current bounds
+                task.configuration.windowConfiguration.bounds
+            } else {
+                // First time moving to a desk, or cross-display move
+                getInheritedExistingTaskBounds(repository, shellTaskOrganizer, task, deskId)
+                    ?: getInitialBounds(displayLayout, task, deskId)
+            }
+
         wct.setBounds(task.token, taskBounds)
         desksOrganizer.moveTaskToDesk(wct = wct, deskId = deskId, task = task)
         if (desktopConfig.useDesktopOverrideDensity) {

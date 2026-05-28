@@ -526,11 +526,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
 
         deskExitPolicy =
-            DeskExitPolicy(
-                desktopState,
-                rootTaskDisplayAreaOrganizer,
-                userRepositories,
-            )
+            DeskExitPolicy(desktopState, rootTaskDisplayAreaOrganizer, userRepositories)
 
         controller = createController()
         controller.setSplitScreenController(splitScreenController)
@@ -1262,6 +1258,25 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val finalBounds = findBoundsChange(wct, task)
         assertThat(stableBounds.getDesktopTaskPosition(finalBounds!!))
             .isEqualTo(DesktopTaskPosition.Center)
+    }
+
+    @Test
+    fun addMoveToDeskTaskChanges_deskToDeskSameDisplay_preservesBounds() {
+        setUpLandscapeDisplay()
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 1)
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 2)
+
+        // Set up a task on desk 1 with specific bounds
+        val customBounds = Rect(100, 100, 500, 500)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, bounds = customBounds, deskId = 1)
+
+        // Move it to desk 2 (same display)
+        val wct = WindowContainerTransaction()
+        controller.addMoveToDeskTaskChanges(wct, task, deskId = 2)
+
+        // Verify that the bounds set in WCT match the original custom bounds
+        val finalBounds = findBoundsChange(wct, task)
+        assertThat(finalBounds).isEqualTo(customBounds)
     }
 
     @Test
