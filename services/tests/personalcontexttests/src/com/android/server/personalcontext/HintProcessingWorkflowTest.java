@@ -30,8 +30,6 @@ import static java.util.Collections.emptySet;
 
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.hint.ContextHintTestUtils;
-import android.service.personalcontext.hint.PublishedContextHint;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -44,13 +42,10 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.security.GeneralSecurityException;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Consumer;
-
-import javax.crypto.spec.SecretKeySpec;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -70,7 +65,7 @@ public class HintProcessingWorkflowTest {
     private static Refiner buildMockRefiner() {
         Refiner refiner = mock(Refiner.class);
 
-        doAnswer(invocation ->  invocation.getArgument(0, Set.class))
+        doAnswer(invocation -> invocation.getArgument(0, Set.class))
                 .when(refiner).getInterestedHintClusters(any());
 
         return refiner;
@@ -78,7 +73,6 @@ public class HintProcessingWorkflowTest {
 
     @Test
     public void testWorkflowWithNoRefiners() throws GeneralSecurityException {
-        final SecretKeySpec key = ContextHintTestUtils.generateSignedHintKey();
         final HintProcessingWorkflow.EventListener listener =
                 mock(HintProcessingWorkflow.EventListener.class);
         final HintProcessingWorkflow.ComponentProvider provider =
@@ -89,12 +83,9 @@ public class HintProcessingWorkflowTest {
         HintProcessingWorkflow.start(
                 provider,
                 Set.of(
-                        new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
-                                .build(),
-                        new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
-                                .build()),
+                        new BundleHint.Builder().build(),
+                        new BundleHint.Builder().build()),
                 emptySet(),
-                key,
                 listener,
                 INLINE_EXECUTOR,
                 mock(HintProcessingWorkflow.InsightConsumer.class));
@@ -106,7 +97,6 @@ public class HintProcessingWorkflowTest {
 
     @Test
     public void testWorkflowWithSingleRefinerHintsInParallel() throws GeneralSecurityException {
-        final SecretKeySpec key = ContextHintTestUtils.generateSignedHintKey();
         final HintProcessingWorkflow.EventListener listener =
                 mock(HintProcessingWorkflow.EventListener.class);
         final HintProcessingWorkflow.ComponentProvider provider =
@@ -123,12 +113,9 @@ public class HintProcessingWorkflowTest {
         HintProcessingWorkflow.start(
                 provider,
                 Set.of(
-                        new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
-                                .build(),
-                        new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
-                                .build()),
+                        new BundleHint.Builder().build(),
+                        new BundleHint.Builder().build()),
                 emptySet(),
-                key,
                 listener,
                 INLINE_EXECUTOR,
                 mock(HintProcessingWorkflow.InsightConsumer.class));
@@ -141,7 +128,6 @@ public class HintProcessingWorkflowTest {
 
     @Test
     public void testWorkflowWithSeriesRefiners() throws GeneralSecurityException {
-        final SecretKeySpec key = ContextHintTestUtils.generateSignedHintKey();
         final BundleHint hint1 = new BundleHint.Builder().build();
         final BundleHint hint2 = new BundleHint.Builder().build();
 
@@ -154,8 +140,7 @@ public class HintProcessingWorkflowTest {
         final Refiner refiner2 = buildMockRefiner();
 
         doAnswer(invocation -> {
-            final Set<ContextHint> hints = PublishedContextHint.unwrapInto(
-                    invocation.getArgument(0, Set.class), new HashSet<>());
+            final Set<ContextHint> hints = invocation.getArgument(0, Set.class);
             final Consumer<Set<ContextHint>> callback = invocation.getArgument(1, Consumer.class);
             if (hints.contains(hint2)) {
                 callback.accept(emptySet());
@@ -179,24 +164,22 @@ public class HintProcessingWorkflowTest {
 
         HintProcessingWorkflow.start(
                 provider,
-                Set.of(new PublishedContextHint.Builder(hint1, key).build()),
+                Set.of(hint1),
                 emptySet(),
-                ContextHintTestUtils.generateSignedHintKey(),
                 listener,
                 INLINE_EXECUTOR,
                 mock(HintProcessingWorkflow.InsightConsumer.class));
 
         verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
         verify(listener).onHintsSentToComponent(anyLong(), any(), eq(refiner1));
-        verify(listener, times(2)).onHintsSentToComponent(anyLong(), any(), eq(refiner2));
         verify(listener).onHintsReceivedFromRefiner(anyLong(), any(), eq(refiner1));
         verify(listener).onHintProcessingWorkflowFinished(anyLong());
+        verify(listener, times(2)).onHintsSentToComponent(anyLong(), any(), eq(refiner2));
         verify(listener, never()).onHintProcessingWorkflowError(anyLong(), any());
     }
 
     @Test
     public void testNoWorkExpireWaitsForSlowRefiner() throws GeneralSecurityException {
-        final SecretKeySpec key = ContextHintTestUtils.generateSignedHintKey();
         final HintProcessingWorkflow.EventListener listener =
                 mock(HintProcessingWorkflow.EventListener.class);
         final HintProcessingWorkflow.ComponentProvider provider =
@@ -210,12 +193,9 @@ public class HintProcessingWorkflowTest {
         final HintProcessingWorkflow workflow = HintProcessingWorkflow.start(
                 provider,
                 Set.of(
-                        new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
-                                .build(),
-                        new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
-                                .build()),
+                        new BundleHint.Builder().build(),
+                        new BundleHint.Builder().build()),
                 emptySet(),
-                key,
                 listener,
                 INLINE_EXECUTOR,
                 mock(HintProcessingWorkflow.InsightConsumer.class));

@@ -17,6 +17,7 @@
 package com.android.server.personalcontext.component.builtin;
 
 import android.os.Bundle;
+import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.HintInvalidationHint;
 import android.service.personalcontext.hint.PublishedContextHint;
@@ -68,19 +69,20 @@ public class HintInvalidationUnderstander implements Understander {
 
     @Nullable
     @Override
-    public Set<PublishedContextHint> getInterestedHintClusters(
-            @NonNull Set<PublishedContextHint> allContextHints) {
+    public Set<ContextHint> getInterestedHintClusters(
+            @NonNull Set<ContextHint> allContextHints) {
         return HINT_FILTER.getInterestedHintClusters(allContextHints);
     }
 
     @Override
     public void understand(
-            @NonNull Set<PublishedContextHint> inputHints,
+            @NonNull Set<ContextHint> inputHints,
             @NonNull Set<ContextDestination> destinations,
             @NonNull UnderstandCallback callback) {
         final InsightCollection.Builder insightBuilder = new InsightCollection.Builder();
-        for (PublishedContextHint hint : inputHints) {
-            insightBuilder.addInsight(new HintInvalidationInsight.Builder(hint).build());
+        for (ContextHint hint : inputHints) {
+            insightBuilder.addInsight(new HintInvalidationInsight.Builder(
+                    new PublishedContextHint(hint)).build());
         }
         final InsightCollection insight = insightBuilder.build();
         final Map<ContextDestination, ContextInsight> result = new HashMap<>();

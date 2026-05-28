@@ -25,9 +25,9 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
-import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.destination.ContextDestination;
@@ -107,8 +107,7 @@ public class ServiceClientUnderstander
     }
 
     @Override
-    public Set<PublishedContextHint> getInterestedHintClusters(
-            Set<PublishedContextHint> allContextHints) {
+    public Set<ContextHint> getInterestedHintClusters(Set<ContextHint> allContextHints) {
         if (mFilter == null) {
             return null;
         } else {
@@ -123,7 +122,7 @@ public class ServiceClientUnderstander
 
     @Override
     public void understand(
-            @NonNull Set<PublishedContextHint> inputHints,
+            @NonNull Set<ContextHint> inputHints,
             @NonNull Set<ContextDestination> destinations,
             @NonNull UnderstandCallback callback) {
         if (!isAllowed(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION)) {
@@ -147,7 +146,7 @@ public class ServiceClientUnderstander
             try {
                 binder.understand(
                         getParcelComponentId(),
-                        ContextHintWrapper.wrapList(PublishedContextHint.unwrapList(inputHints)),
+                        ContextHintWrapper.wrapList(inputHints),
                         new ArrayList<>(destinations),
                         understandCallback,
                         opCallback);

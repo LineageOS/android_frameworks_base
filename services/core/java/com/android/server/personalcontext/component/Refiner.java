@@ -19,7 +19,6 @@ package com.android.server.personalcontext.component;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.hint.PublishedContextHint;
 
 import androidx.annotation.NonNull;
 
@@ -40,11 +39,11 @@ public interface Refiner extends Component {
 
     /** Gets a grouping of hints the refiner is interested in. */
     @Nullable
-    Set<PublishedContextHint> getInterestedHintClusters(
-            @NonNull Set<PublishedContextHint> allContextHints);
+    Set<ContextHint> getInterestedHintClusters(
+            @NonNull Set<ContextHint> allContextHints);
 
     /** Refines hints into more hints. */
     void refine(
-            @NonNull Set<PublishedContextHint> inputHints,
+            @NonNull Set<ContextHint> inputHints,
             @NonNull Consumer<Set<ContextHint>> callback);
 }

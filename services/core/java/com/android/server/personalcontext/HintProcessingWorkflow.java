@@ -21,7 +21,6 @@ import static java.util.Collections.emptySet;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.destination.ContextDestination;
 import android.text.TextUtils;
@@ -33,7 +32,6 @@ import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.util.FragileReference;
 
-import java.security.GeneralSecurityException;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -44,8 +42,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
-
-import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Workflow for taking hints that have been passed in to the system and distributing them to all
@@ -68,9 +64,8 @@ public final class HintProcessingWorkflow {
     /** Starts a new pass of the hint processing workflow with a seeded set of hints. */
     public static HintProcessingWorkflow start(
             ComponentProvider provider,
-            Set<PublishedContextHint> initialHints,
+            Set<ContextHint> initialHints,
             Set<ContextSurface> surfaces,
-            SecretKeySpec secretKey,
             EventListener eventListener,
             ScheduledExecutorService executor,
             InsightConsumer insightConsumer) {
@@ -78,7 +73,6 @@ public final class HintProcessingWorkflow {
         final HintProcessingWorkflow workflow = new HintProcessingWorkflow(
                 provider,
                 surfaces,
-                secretKey,
                 eventListener,
                 executor,
                 insightConsumer);
@@ -90,11 +84,10 @@ public final class HintProcessingWorkflow {
     }
 
     private final long mFlowId = FLOW_COUNTER.incrementAndGet();
-    private final Set<PublishedContextHint> mAllHints = new HashSet<>();
+    private final Set<ContextHint> mAllHints = new HashSet<>();
     private final Map<Component, Set<UUID>> mSeenHintIds = new HashMap<>();
     private final Set<ComponentCallback> mPendingComponentCallbacks = new HashSet<>();
     private final ComponentProvider mProvider;
-    private final SecretKeySpec mSecretKey;
     private final EventListener mEventListener;
     private final ScheduledExecutorService mExecutor;
     private final InsightConsumer mInsightConsumer;
@@ -106,12 +99,10 @@ public final class HintProcessingWorkflow {
     private HintProcessingWorkflow(
             ComponentProvider provider,
             Set<ContextSurface> surfaces,
-            SecretKeySpec secretKey,
             EventListener eventListener,
             ScheduledExecutorService executor,
             InsightConsumer insightConsumer) {
         mProvider = provider;
-        mSecretKey = secretKey;
         mEventListener = eventListener != null ? eventListener : new EventListener() {};
         mExecutor = executor;
         mInsightConsumer = insightConsumer;
@@ -144,7 +135,7 @@ public final class HintProcessingWorkflow {
         mEventListener.onHintProcessingWorkflowFinished(mFlowId);
     }
 
-    private void seedHints(Set<PublishedContextHint> initialHints) {
+    private void seedHints(Set<ContextHint> initialHints) {
         mExecutor.execute(() -> {
             try {
                 // Report this to the listener.
@@ -160,7 +151,7 @@ public final class HintProcessingWorkflow {
 
     private void addHints(
             Set<ContextHint> newHints,
-            Set<PublishedContextHint> attributionHints,
+            Set<ContextHint> attributionHints,
             @NonNull Component source,
             @NonNull ComponentCallback callback) {
         mExecutor.execute(() -> {
@@ -207,17 +198,18 @@ public final class HintProcessingWorkflow {
                     runPassOnAllComponents(emptySet());
                 }
 
-                // Sign the hints.
-                final Set<PublishedContextHint> signedHints =
-                        signHints(newHints, attributionHints, (Refiner) source);
+                // Mark the hints as published.
+                final Set<ContextHint> publishedHints =
+                        convertHintsToPublished(newHints, attributionHints, (Refiner) source);
 
                 // Report this to the listener.
-                mEventListener.onHintsReceivedFromRefiner(mFlowId, signedHints, (Refiner) source);
+                mEventListener.onHintsReceivedFromRefiner(
+                        mFlowId, publishedHints, (Refiner) source);
 
                 // Mark this source as having seen these hints. No point in sending them back.
                 markHintsAsSeen(source, newHints);
 
-                runPassOnAllComponents(signedHints);
+                runPassOnAllComponents(publishedHints);
             } catch (Exception e) {
                 Slog.e(TAG, "Error running workflow " + mFlowId, e);
                 expire();
@@ -237,29 +229,26 @@ public final class HintProcessingWorkflow {
         }
     }
 
-    private Set<PublishedContextHint> signHints(
+    private Set<ContextHint> convertHintsToPublished(
             Collection<ContextHint> newHints,
-            Collection<PublishedContextHint> attributionHints,
-            Refiner source) throws GeneralSecurityException {
-        final Set<PublishedContextHint> result = new HashSet<>();
+            Collection<ContextHint> attributionHints,
+            Refiner source) {
+        final Set<ContextHint> result = new HashSet<>();
         if (newHints != null) {
             for (ContextHint hint : newHints) {
                 final ComponentName componentName = source.getComponentName();
                 final String packageName =
                         componentName != null ? componentName.getPackageName() : null;
-                result.add(new PublishedContextHint.Builder(hint, mSecretKey)
-                        .setOriginatingPackage(packageName)
-                        .addAttributionHints(attributionHints)
-                        .build());
+                result.add(hint.convertToPublishedHint(packageName, attributionHints, Set.of()));
             }
         }
         return result;
     }
 
-    private void runPassOnAllComponents(Set<PublishedContextHint> signedHints) {
-        if (!signedHints.isEmpty()) {
+    private void runPassOnAllComponents(Set<ContextHint> publishedHints) {
+        if (!publishedHints.isEmpty()) {
             // Stage new hints in the collection of pending hints.
-            mAllHints.addAll(signedHints);
+            mAllHints.addAll(publishedHints);
 
             // Run a full pass for each understander available.
             for (Understander understander : mProvider.getUnderstanders()) {
@@ -293,16 +282,16 @@ public final class HintProcessingWorkflow {
         final Set<UUID> seenIds = mSeenHintIds.get(component);
 
         // Filter the hints to get just the ones that the component hasn't seen yet.
-        final Set<PublishedContextHint> unseenHints = new HashSet<>();
-        for (PublishedContextHint hint : mAllHints) {
-            if (!seenIds.contains(hint.getContextHint().getHintId())) {
+        final Set<ContextHint> unseenHints = new HashSet<>();
+        for (ContextHint hint : mAllHints) {
+            if (!seenIds.contains(hint.getHintId())) {
                 unseenHints.add(hint);
             }
         }
 
         // Ask the component's filter for the clusters of hints that the component wants as input.
         // If this is null then we skip the component.
-        final Set<PublishedContextHint> interestedHints;
+        final Set<ContextHint> interestedHints;
         if (component instanceof Refiner refiner) {
             interestedHints = refiner.getInterestedHintClusters(unseenHints);
         } else if (component instanceof Understander understander) {
@@ -325,14 +314,14 @@ public final class HintProcessingWorkflow {
             Slog.d(TAG, TextUtils.formatSimple(
                     "  Component wants %s hints: %s", interestedHints.size(), component));
 
-            for (PublishedContextHint hint : interestedHints) {
+            for (ContextHint hint : interestedHints) {
                 Slog.d(TAG, "    Hint: " + hint);
             }
         }
 
         // Add all of the interesting hints' IDs to the set of IDs this component has seen.
-        for (PublishedContextHint hint : interestedHints) {
-            seenIds.add(hint.getContextHint().getHintId());
+        for (ContextHint hint : interestedHints) {
+            seenIds.add(hint.getHintId());
         }
 
         // Report this batch to the listener.
@@ -381,15 +370,15 @@ public final class HintProcessingWorkflow {
     public interface EventListener {
         /** Called when a workflow is started. */
         default void onHintProcessingWorkflowStarted(
-                long flowId, Collection<PublishedContextHint> hints) { }
+                long flowId, Collection<ContextHint> hints) { }
 
         /** Called when a set of hints is sent to a component. */
         default void onHintsSentToComponent(
-                long flowId, Collection<PublishedContextHint> hints, Component component) { }
+                long flowId, Collection<ContextHint> hints, Component component) { }
 
         /** Called when a set of hints is received from a refiner. */
         default void onHintsReceivedFromRefiner(
-                long flowId, Collection<PublishedContextHint> hints, Refiner refiner) { }
+                long flowId, Collection<ContextHint> hints, Refiner refiner) { }
 
         /** Called when a workflow stops. */
         default void onHintProcessingWorkflowFinished(long flowId) { }
@@ -402,14 +391,14 @@ public final class HintProcessingWorkflow {
     private static final class ComponentCallback implements Consumer<Set<ContextHint>> {
         private FragileReference<HintProcessingWorkflow> mWorkflow;
         private final long mWorkflowId;
-        private final Set<PublishedContextHint> mAttributionHints;
+        private final Set<ContextHint> mAttributionHints;
         private final Component mComponent;
         private final ScheduledExecutorService mExecutor;
 
         ComponentCallback(
                 FragileReference<HintProcessingWorkflow> workflow,
                 long workflowId,
-                Set<PublishedContextHint> attributionHints,
+                Set<ContextHint> attributionHints,
                 Component component,
                 ScheduledExecutorService executor) {
             mWorkflow = workflow;

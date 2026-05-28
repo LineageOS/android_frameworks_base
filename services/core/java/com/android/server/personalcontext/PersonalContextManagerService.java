@@ -540,42 +540,37 @@ public class PersonalContextManagerService extends SystemService {
                 AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
                         | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
 
-        try {
-            final Set<PublishedContextHint> signedAttributionHints = new HashSet<>();
-            if (attributionHints != null) {
-                for (ContextHint hint : attributionHints) {
-                    signedAttributionHints.add(signHint(
-                            hint, originatingPackageName, emptySet(), emptySet()));
-                }
+        final Set<ContextHint> publishedAttributionHints = new HashSet<>();
+        if (attributionHints != null) {
+            for (ContextHint hint : attributionHints) {
+                publishedAttributionHints.add(hint.convertToPublishedHint(
+                        originatingPackageName, emptySet(), emptySet()));
             }
-
-            final Set<PublishedContextHint> signedHints = new HashSet<>();
-            for (ContextHint hint : hints) {
-                signedHints.add(signHint(
-                        hint, originatingPackageName, renderTokens, signedAttributionHints));
-            }
-
-            final Set<ContextSurface> allSurfaces = new HashSet<>(surfaces);
-            for (RenderToken renderToken : renderTokens) {
-                allSurfaces.add(new ContextSurface.RenderTokenContextSurface(renderToken));
-            }
-
-            if (allSurfaces.isEmpty()) {
-                allSurfaces.add(userState.catchAllRenderer().getSurface());
-            }
-
-            HintProcessingWorkflow.start(
-                    userState.componentManager,
-                    signedHints,
-                    allSurfaces,
-                    HINT_SIGNING_KEY,
-                    mLogger,
-                    mExecutor,
-                    (componentId, insights)
-                            -> startPublishedInsightWorkflow(userId, componentId, insights));
-        } catch (GeneralSecurityException e) {
-            throw new RuntimeException(e);
         }
+
+        final Set<ContextHint> publishedHints = new HashSet<>();
+        for (ContextHint hint : hints) {
+            publishedHints.add(hint.convertToPublishedHint(
+                    originatingPackageName, publishedAttributionHints, renderTokens));
+        }
+
+        final Set<ContextSurface> allSurfaces = new HashSet<>(surfaces);
+        for (RenderToken renderToken : renderTokens) {
+            allSurfaces.add(new ContextSurface.RenderTokenContextSurface(renderToken));
+        }
+
+        if (allSurfaces.isEmpty()) {
+            allSurfaces.add(userState.catchAllRenderer().getSurface());
+        }
+
+        HintProcessingWorkflow.start(
+                userState.componentManager,
+                publishedHints,
+                allSurfaces,
+                mLogger,
+                mExecutor,
+                (componentId, insights)
+                        -> startPublishedInsightWorkflow(userId, componentId, insights));
     }
 
     @VisibleForTesting

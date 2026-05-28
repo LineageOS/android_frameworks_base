@@ -42,9 +42,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.hint.ContextHintTestUtils;
 import android.service.personalcontext.hint.ContextHintWrapper;
-import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.refiner.IRefineCallback;
 import android.service.personalcontext.refiner.IRefiner;
@@ -136,17 +134,12 @@ public class ServiceClientRefinerTest {
         when(mAccessController.isClientAllowed(
                 any(), eq(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION))).thenReturn(true);
 
-        BundleHint bundleHint = new BundleHint.Builder().build();
-        PublishedContextHint hint =
-                new PublishedContextHint.Builder(
-                        bundleHint, ContextHintTestUtils.generateSignedHintKey())
-                        .build();
-        final Set<PublishedContextHint> signedHints = Set.of(hint);
+        BundleHint hint = new BundleHint.Builder().build();
 
         // Submit hints to refine.
         final Set<ContextHint> refinedHints = new HashSet<>();
         mServiceClientRefiner.refine(
-                signedHints,
+                Set.of(hint),
                 (hints) -> {
                     refinedHints.addAll(hints);
                 });
@@ -158,7 +151,7 @@ public class ServiceClientRefinerTest {
         assertThat(mIRefiner.mInputHints).hasSize(1);
         final ContextHint refinedHint =
                 mIRefiner.mInputHints.getFirst().getContextHint();
-        assertThat(refinedHint).isEqualTo(hint.getContextHint());
+        assertThat(refinedHint).isEqualTo(hint);
 
         // Refiner generates a new hint.
         final Bundle dataBundle = new Bundle();
@@ -179,15 +172,12 @@ public class ServiceClientRefinerTest {
         doThrow(new SecurityException()).when(mAccessController).enforcePermissions(anyInt(),
                 anyInt(), eq(AccessController.ACCESS_PUBLISH_HINTS_PERMISSION));
 
-
-        ContextHint hint = new BundleHint.Builder().build()
-                .convertToPublishedHint("test", Set.of(), Set.of());
-        final Set<PublishedContextHint> signedHints = Set.of(new PublishedContextHint(hint));
+        ContextHint hint = new BundleHint.Builder().build();
 
         // Submit hints to refine.
         final Set<ContextHint> refinedHints = new HashSet<>();
         mServiceClientRefiner.refine(
-                signedHints, (hints) -> refinedHints.addAll(hints));
+                Set.of(hint), (hints) -> refinedHints.addAll(hints));
         mFakeExecutor.runAll();
         mServiceClientRefiner.onStarted(mIRefiner);
         mFakeExecutor.runAll();
@@ -220,17 +210,12 @@ public class ServiceClientRefinerTest {
                         anyInt()))
                 .thenReturn(PermissionManager.PERMISSION_HARD_DENIED);
 
-        BundleHint bundleHint = new BundleHint.Builder().build();
-        PublishedContextHint hint =
-                new PublishedContextHint.Builder(
-                                bundleHint, ContextHintTestUtils.generateSignedHintKey())
-                        .build();
-        final Set<PublishedContextHint> signedHints = Set.of(hint);
+        BundleHint hint = new BundleHint.Builder().build();
 
         // Submit hints to refine
         AtomicReference<Set<ContextHint>> refinedHints = new AtomicReference<>();
         mServiceClientRefiner.refine(
-                signedHints, (hints) -> refinedHints.set(hints));
+                Set.of(hint), (hints) -> refinedHints.set(hints));
 
         mFakeExecutor.runAll();
         mServiceClientRefiner.onStarted(mIRefiner);
