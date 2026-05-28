@@ -18,7 +18,6 @@ package com.android.systemui.qs.ui.composable
 
 import com.android.systemui.jank.interactionJankMonitor
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.notificationRulesParentViewModelFactory
 import com.android.systemui.qs.ui.viewmodel.quickSettingsSceneContentViewModelFactory
 import com.android.systemui.qs.ui.viewmodel.quickSettingsUserActionsViewModelFactory
 import com.android.systemui.shade.ui.composable.fakeShadeSession
@@ -33,7 +32,6 @@ val Kosmos.quickSettingsScene by
             notificationsPlaceholderViewModelFactory = notificationsPlaceholderViewModelFactory,
             actionsViewModelFactory = quickSettingsUserActionsViewModelFactory,
             contentViewModelFactory = quickSettingsSceneContentViewModelFactory,
-            notificationRulesParentViewModelFactory = notificationRulesParentViewModelFactory,
             jankMonitor = interactionJankMonitor,
         )
     }
