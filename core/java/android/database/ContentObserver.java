@@ -83,7 +83,7 @@ public abstract class ContentObserver {
      *
      * @hide
      */
-    public IContentObserver getContentObserver() {
+    public final IContentObserver getContentObserver() {
         synchronized (mLock) {
             if (mTransport == null) {
                 mTransport = new Transport(this);
@@ -99,7 +99,7 @@ public abstract class ContentObserver {
      * @hide
      */
     @UnsupportedAppUsage
-    public IContentObserver releaseContentObserver() {
+    public final IContentObserver releaseContentObserver() {
         synchronized (mLock) {
             final Transport oldTransport = mTransport;
             if (oldTransport != null) {
