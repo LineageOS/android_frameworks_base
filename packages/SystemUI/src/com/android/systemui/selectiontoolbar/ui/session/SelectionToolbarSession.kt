@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 class SelectionToolbarSession(
     context: Context,
     uiHandler: Handler,
-    private val hostUid: Int,
+    val hostUid: Int,
     showInfo: ShowInfo,
     callbackWrapper: SelectionToolbarRenderCallback,
     onPasteAction: (uid: Int) -> Unit,

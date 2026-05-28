@@ -20,14 +20,12 @@ import android.graphics.Rect;
 import android.graphics.Region;
 import android.os.ParcelableException;
 import android.view.SurfaceControlViewHost;
-import android.view.selectiontoolbar.SelectionToolbarSessionResponse;
-import android.view.selectiontoolbar.WidgetInfo;
 
 /**
  * @hide
  */
 oneway interface ISelectionToolbarClient {
-    void onSessionOpened(in SelectionToolbarSessionResponse response);
+    void onSessionOpened();
     void onSessionError(in ParcelableException e);
     void onUpdated(in SurfaceControlViewHost.SurfacePackage surfacePackage, in Rect contentRect, in Region touchableRegion);
     void onVisibilityChanged(boolean visible);
