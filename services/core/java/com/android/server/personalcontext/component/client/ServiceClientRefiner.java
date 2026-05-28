@@ -32,7 +32,6 @@ import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
-import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
@@ -127,14 +126,17 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
     }
 
     @Override
-    protected void initializeClient(IRefiner client) {
-    }
-
-    @Override
     public void refine(
             @NonNull Set<PublishedContextHint> inputHints,
             @NonNull Consumer<Set<ContextHint>> callback,
             @NonNull RefinerWorkflow.InsightConsumer insightCallback) {
+        refine(inputHints, callback);
+    }
+
+    /** Actual refine implementation. */
+    public void refine(
+            @NonNull Set<PublishedContextHint> inputHints,
+            @NonNull Consumer<Set<ContextHint>> callback) {
         if (!isAllowed(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION)) {
             Slog.w(TAG, getComponentName() + " is not allowed to receive hints.");
             callback.accept(Collections.emptySet());
@@ -153,17 +155,6 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
 
                         callback.accept(ContextHintWrapper.unwrapInto(hints, new HashSet<>()));
                     }
-
-                    @PermissionManuallyEnforced
-                    @Override
-                    public void onUnderstood(List<ContextInsightWrapper> insights) {
-                        enforcePermissions(getCallingPid(), getCallingUid(),
-                                AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
-
-                        insightCallback.accept(
-                                getComponentId(),
-                                ContextInsightWrapper.unwrapInto(insights, new HashSet<>()));
-                    }
                 };
 
         final List<PublishedContextHintWrapper> hints =
@@ -181,13 +172,7 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
 
     @Override
     public void handleEvent(@NonNull String packageName, @NonNull InsightEvent event) {
-        runWithScopedBinder((binder, opCallback) -> {
-            try {
-                binder.handleEvent(getParcelComponentId(), packageName, event, opCallback);
-            } catch (RemoteException e) {
-                Slog.w(TAG, this + " handleEvent() failed", e);
-            }
-        });
+        throw new IllegalStateException("Refiners do not support feedback");
     }
 
     @Override

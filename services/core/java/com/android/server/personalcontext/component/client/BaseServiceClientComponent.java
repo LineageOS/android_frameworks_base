@@ -97,24 +97,7 @@ public abstract class BaseServiceClientComponent<C> implements Component {
                 Slog.d(TAG, BaseServiceClientComponent.this + " is online");
             }
 
-            final C client;
-            try {
-                client = getServiceWrapper(binder);
-                initializeClient(client);
-            } catch (Exception e) {
-                Slog.w(TAG, BaseServiceClientComponent.this + " failed", e);
-                if (Flags.serviceClientCleanup()) {
-                    stop();
-                } else {
-                    mExecutor.execute(() -> {
-                        mBindingStarted = false;
-                        mClient = null;
-                    });
-                }
-                return;
-            }
-
-            onStarted(client);
+            onStarted(getServiceWrapper(binder));
         }
 
         @Override
@@ -403,8 +386,6 @@ public abstract class BaseServiceClientComponent<C> implements Component {
     }
 
     protected abstract C getServiceWrapper(IBinder binder);
-
-    protected abstract void initializeClient(C client) throws RemoteException;
 
     protected final boolean isAllowed(int accessFlags) {
         return mAccessController.isClientAllowed(this,

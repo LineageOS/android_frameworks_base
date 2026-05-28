@@ -46,8 +46,6 @@ import android.service.personalcontext.hint.ContextHintTestUtils;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
-import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.refiner.IRefineCallback;
 import android.service.personalcontext.refiner.IRefiner;
@@ -286,19 +284,5 @@ public class ServiceClientRefinerTest {
         @Override
         public void getFilter(
                 ParcelUuid componentId, IGetFilterCallback callback, IOpCallback opCallback) {}
-
-        @Override
-        public void handleEvent(
-                ParcelUuid componentId,
-                String packageName,
-                InsightEvent event,
-                IOpCallback opCallback) {}
-
-        @Override
-        public void handleFeedback(
-                ParcelUuid componentId,
-                PublishedContextInsightWrapper insight,
-                Bundle feedback,
-                IOpCallback opCallback) {}
     }
 }
