@@ -16,7 +16,6 @@
 package com.android.dx.mockito.inline.extended;
 
 import android.platform.test.ravenwood.RavenwoodUnsupportedApiException;
-
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.stubbing.Answer;
@@ -30,6 +29,12 @@ public class ExtendedMockito extends Mockito {
 
     //@GuardedBy("sLock")
     private static final List<StaticMockitoSession> sSessions = new ArrayList<>();
+
+    private static final ThreadLocal<Object> sSpyInProgressInstance = new ThreadLocal<>();
+
+    public static boolean isSpyInProgress(Object obj) {
+        return sSpyInProgressInstance.get() == obj;
+    }
 
     private static void ensureEnabled() {
         if (!"1".equals(System.getProperty(
@@ -132,9 +137,111 @@ public class ExtendedMockito extends Mockito {
 
     @SuppressWarnings("CheckReturnValue")
     public static void spyOn(Object toSpy) {
-        throw new RavenwoodUnsupportedApiException().setReason(
-                "com.android.dx.mockito.inline.extended.ExtendedMockito#spyOn");
+        ensureEnabled();
+
+        var mode = System.getProperty(
+                "android.ravenwood.prop.ravenwood.enable_extended_mockito_spyon", "");
+        switch (mode) {
+            case "1":
+                spyOnWithMockitoInternals(toSpy);
+                break;
+            case "3":
+                spyOnWithCustomMockMaker(toSpy);
+                break;
+            default:
+                throw new RavenwoodUnsupportedApiException()
+                        .setReason("com.android.dx.mockito.inline.extended.ExtendedMockito#spyOn");
+        }
     }
+
+
+    /**
+     * spyOn() implementation "mode 3". Cleanest.
+     *
+     * TODO: Once this proves useful enough, delete spyOnWithMockitoInternals().
+     */
+    @SuppressWarnings("CheckReturnValue")
+    private static void spyOnWithCustomMockMaker(Object toSpy) {
+        if (toSpy == null) {
+            throw new IllegalArgumentException("Object to spy on cannot be null");
+        }
+        sSpyInProgressInstance.set(toSpy);
+        try {
+            Mockito.spy(toSpy);
+        } finally {
+            sSpyInProgressInstance.remove();
+        }
+    }
+
+    /**
+     * spyOn() implementation "mode 1". It's the first working version, but it uses mockito
+     * internal via reflections, so we don't really want to use it. But we keep it for now so
+     * we can try it, just in case "mode 3" doesn't work
+     *
+     * TODO If mode 3 works, we can delete it.
+     */
+    private static void spyOnWithMockitoInternals(Object toSpy) {
+        if (toSpy == null) {
+            throw new IllegalArgumentException("Object to spy on cannot be null");
+        }
+        Class<?> clazz = toSpy.getClass();
+        try {
+            // 1. Build settings for spy (calls real methods by default)
+            org.mockito.internal.creation.MockSettingsImpl<?> settings =
+                    (org.mockito.internal.creation.MockSettingsImpl<?>) Mockito.withSettings()
+                            .defaultAnswer(Mockito.CALLS_REAL_METHODS);
+            org.mockito.mock.MockCreationSettings<?> validatedSettings = settings.build(clazz);
+
+            // 2. Get MockMaker and trigger class instrumentation
+            Class<?> pluginsClass = Class.forName(
+                    "org.mockito.internal.configuration.plugins.Plugins");
+            java.lang.reflect.Method getMockMakerMethod = pluginsClass.getMethod("getMockMaker");
+            Object mockMaker = getMockMakerMethod.invoke(null);
+
+            if (mockMaker.getClass().getName().equals(
+                    "org.mockito.internal.creation.bytebuddy.InlineByteBuddyMockMaker")) {
+                
+                java.lang.reflect.Method createMockTypeMethod = mockMaker.getClass().getMethod(
+                        "createMockType", org.mockito.mock.MockCreationSettings.class);
+                createMockTypeMethod.invoke(mockMaker, validatedSettings);
+
+                // 3. Create handler and interceptor
+                org.mockito.invocation.MockHandler<?> handler
+                        = org.mockito.internal.handler.MockHandlerFactory
+                        .createMockHandler(validatedSettings);
+                org.mockito.internal.creation.bytebuddy.MockMethodInterceptor interceptor =
+                        new org.mockito.internal.creation.bytebuddy.MockMethodInterceptor(
+                                handler, validatedSettings);
+
+                // 4. Get 'mocks' map from delegate
+                java.lang.reflect.Field delegateField = mockMaker.getClass().getDeclaredField(
+                        "inlineDelegateByteBuddyMockMaker");
+                delegateField.setAccessible(true);
+                Object delegate = delegateField.get(mockMaker);
+
+                java.lang.reflect.Field mocksField = delegate.getClass().getDeclaredField("mocks");
+                mocksField.setAccessible(true);
+                Object mocksMap = mocksField.get(delegate);
+
+                // 5. Put toSpy into mocks map
+                java.lang.reflect.Method putMethod = mocksMap.getClass().getMethod(
+                        "put", Object.class, Object.class);
+                putMethod.invoke(mocksMap, toSpy, interceptor);
+            } else {
+                throw new UnsupportedOperationException(
+                        "spyOn is only supported with InlineByteBuddyMockMaker");
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to spy on " + clazz.getName(), e);
+        }
+    }
+
+    /**
+     * spyOn() implementation "mode 2" -- BROKEN!!
+     *
+     * It (mostly) avoids mockito internals, but is a lot more complicated.
+     */
+
 
     public static void verify(MockedVoidMethod method) {
         verify(method, times(1));

@@ -29,4 +29,4 @@ The wrapper works by maintaining a `StaticMockitoSession` which tracks all activ
 ## Remaining Challenges
 
 *   **Strict Static InOrder**: Further investigate how to correctly register `MockedStatic` with `InOrder` in Mockito 5. Current attempts to pass `MockedStatic` to `Mockito.inOrder()` result in `NotAMockException`, forcing the "best effort" fallback which might skip strict sequence validation for static methods.
-*   **spyOn Support**: `ExtendedMockito.spyOn()` is currently a stub. In-place spying on existing instances is not natively supported by Mockito 5's inline mock maker on a standard JVM.
+*   **spyOn Support**: We have an tentative implementation. See [README-spyon-summary.md].
