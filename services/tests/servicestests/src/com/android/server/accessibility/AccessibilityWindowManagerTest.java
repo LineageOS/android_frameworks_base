@@ -476,6 +476,49 @@ public class AccessibilityWindowManagerTest {
     }
 
     @Test
+    public void onWindowsChanged_shouldRemoveAssociationForUnaddedWindows() {
+        final AccessibilityWindow controllerWindow = mWindows.get(Display.DEFAULT_DISPLAY).get(0);
+        final AccessibilityWindow controlledWindow = mWindows.get(Display.DEFAULT_DISPLAY).get(1);
+
+        // Create a token for a window that is not added
+        final IBinder unaddedToken = Mockito.mock(IBinder.class);
+
+        // Set up associations with the unadded token
+        controllerWindow.getWindowInfo().attachedByWindowTokens = new ArrayList<>(
+                Arrays.asList(unaddedToken));
+        controlledWindow.getWindowInfo().attachedToWindowToken = unaddedToken;
+
+        onAccessibilityWindowsChanged(Display.DEFAULT_DISPLAY, SEND_ON_WINDOW_CHANGES);
+
+        // Verify that the unadded token is removed from the WindowInfo to prevent invalid
+        // references
+        assertNull(controlledWindow.getWindowInfo().attachedToWindowToken);
+        assertEquals(0, controllerWindow.getWindowInfo().attachedByWindowTokens.size());
+    }
+
+    @Test
+    public void onWindowsChanged_shouldKeepAssociationForAddedWindows() {
+        final AccessibilityWindow controllerWindow = mWindows.get(Display.DEFAULT_DISPLAY).get(0);
+        final AccessibilityWindow controlledWindow = mWindows.get(Display.DEFAULT_DISPLAY).get(1);
+
+        final IBinder controllerToken = controllerWindow.getWindowInfo().token;
+        final IBinder controlledToken = controlledWindow.getWindowInfo().token;
+
+        // Set up valid associations between added windows
+        controllerWindow.getWindowInfo().attachedByWindowTokens = new ArrayList<>(
+                Arrays.asList(controlledToken));
+        controlledWindow.getWindowInfo().attachedToWindowToken = controllerToken;
+
+        onAccessibilityWindowsChanged(Display.DEFAULT_DISPLAY, SEND_ON_WINDOW_CHANGES);
+
+        // Verify that the valid tokens are kept in the WindowInfo
+        assertEquals(controllerToken, controlledWindow.getWindowInfo().attachedToWindowToken);
+        assertEquals(1, controllerWindow.getWindowInfo().attachedByWindowTokens.size());
+        assertEquals(controlledToken,
+                controllerWindow.getWindowInfo().attachedByWindowTokens.get(0));
+    }
+
+    @Test
     public void onWindowsChangedAndForceSend_shouldUpdateWindows() {
         assertNotEquals("new title",
                 toString(mA11yWindowManager.getWindowListLocked(Display.DEFAULT_DISPLAY)
