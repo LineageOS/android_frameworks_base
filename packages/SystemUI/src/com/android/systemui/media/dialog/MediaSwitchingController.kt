@@ -878,6 +878,9 @@ constructor(
     }
 
     fun launchBluetoothPairing(view: View) {
+        if (Flags.enableOutputSwitcherInteractionLogging()) {
+            mMetricLogger.logInteractionConnectNewDevice()
+        }
         val controller = mDialogTransitionAnimator.createActivityTransitionController(view)
 
         if (controller == null || (mKeyGuardManager?.isKeyguardLocked == true)) {
@@ -909,6 +912,9 @@ constructor(
     }
 
     fun launchAudioSharing(view: View) {
+        if (Flags.enableOutputSwitcherInteractionLogging()) {
+            mMetricLogger.logInteractionShareAudio()
+        }
         val controller = mDialogTransitionAnimator.createActivityTransitionController(view)
 
         if (controller == null || (mKeyGuardManager?.isKeyguardLocked == true)) {
