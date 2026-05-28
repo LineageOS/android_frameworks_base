@@ -468,10 +468,28 @@ class AssetManager2 {
   bool IsSystemPackage(const ConfiguredPackage& package, ApkAssetsCookie cookie,
                        const AssetsSet& non_system_overlays) const;
 
+  struct EnabledBagEntry {
+    ResTable_map map;
+
+    // Even though this struct is only for entries that are enabled, it is important to know
+    // if the entry was flagged so they override unflagged values.
+    bool has_flag;
+  };
+
+  base::expected<std::vector<EnabledBagEntry>, NullOrIOError> GetEnabledBagEntries(
+      const FindEntryResult& entry, incfs::verified_map_ptr<ResTable_map_entry> map) const;
+
+  bool IsEnabled(const ResTable_flagged_map& flagged_entry, ApkAssetsCookie cookie) const;
+
   // AssetManager2::GetBag(resid) wraps this function to track which resource ids have already
   // been seen while traversing bag parents.
   base::expected<const ResolvedBag*, NullOrIOError> GetBag(
       uint32_t resid, std::vector<uint32_t>& child_resids) const;
+
+
+
+  base::expected<ResolvedBag::Entry, NullOrIOError> ResolveBagEntry(
+      const FindEntryResult& entry, uint32_t resid, const ResTable_map* child_map) const;
 
   // Finish an operation that was running with the current asset manager, and clean up the
   // promoted apk assets when the last operation ends.

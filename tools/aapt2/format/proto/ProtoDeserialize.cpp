@@ -732,12 +732,15 @@ static bool DeserializeReferenceFromPb(const pb::Reference& pb_ref, Reference* o
   if (!pb_ref.name().empty()) {
     ResourceNameRef name_ref;
     if (!ResourceUtils::ParseResourceName(pb_ref.name(), &name_ref, nullptr)) {
-      std::ostringstream error;
-      error << "reference has invalid resource name '" << pb_ref.name() << "'";
-      *out_error = error.str();
-      return false;
+      if (pb_ref.id() == 0) {
+        std::ostringstream error;
+        error << "reference has invalid resource name '" << pb_ref.name() << "'";
+        *out_error = error.str();
+        return false;
+      }
+    } else {
+      out_ref->name = name_ref.ToResourceName();
     }
-    out_ref->name = name_ref.ToResourceName();
   }
   if (pb_ref.type_flags() != 0) {
     out_ref->type_flags = pb_ref.type_flags();
