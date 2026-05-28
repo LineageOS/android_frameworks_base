@@ -38,4 +38,5 @@ java_library {
         "//frameworks/base/packages/SystemUI/compose/scene/tests:__pkg__",
         "//frameworks/libs/systemui/mechanics/compose:__pkg__",
     ],
+    strict_deps: "error",
 }

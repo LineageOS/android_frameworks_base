@@ -27,18 +27,35 @@ android_library {
 
     static_libs: [
         "PlatformComposeCore",
+        "PlatformComposeSceneTransitionLayout",
         "PlatformComposeSceneTransitionLayoutDemoLib",
         "//frameworks/libs/systemui:SystemUI-compile-constants",
         "WindowManager-Shell-shared",
 
+        "androidx.activity_activity",
         "androidx.activity_activity-compose",
         "androidx.appcompat_appcompat",
+        "androidx.compose.animation_animation-core",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
         "androidx.compose.material3_material3",
         "androidx.compose.material_material-icons-core",
         "androidx.compose.runtime_runtime",
         "androidx.compose.runtime_runtime-tracing",
-        "androidx.navigation_navigation-compose",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.core_core",
+        "androidx.datastore_datastore-core",
         "androidx.datastore_datastore-preferences",
+        "androidx.datastore_datastore-preferences-core",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-viewmodel",
+        "androidx.navigation_navigation-compose",
+        "androidx.navigationevent_navigationevent",
+        "androidx.savedstate_savedstate",
+        "kotlinx_coroutines",
     ],
 
     libs: ["android.test.mock.stubs.system"],
@@ -48,6 +65,7 @@ android_library {
         "-P plugin:androidx.compose.compiler.plugins.kotlin:sourceInformation=true",
     ],
     use_resource_processor: true,
+    strict_deps: "error",
 }
 
 android_app {
@@ -67,4 +85,5 @@ android_app {
 
     dxflags: ["--multi-dex"],
     use_resource_processor: true,
+    strict_deps: "error",
 }
