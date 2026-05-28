@@ -3071,7 +3071,13 @@ public class TelecomManager {
      * {@link PhoneAccount#CAPABILITY_CONNECTION_MANAGER}
      * are not supported and will cause an exception to be thrown.
      * <p>
+     * <b>Foreground Service (FGS) Guidance:</b>
      * <p>
+     * To maintain Telecom's temporary FGS delegation, VoIP apps must use a stable Notification ID
+     * for the duration of the call. When transitioning from an incoming to an ongoing call, update
+     * the existing notification in place using
+     * {@link android.app.NotificationManager#notify(int, android.app.Notification)}
+     * instead of canceling the previous notification.
      * <p>
      * <b>Usage example:</b>
      * <pre>
