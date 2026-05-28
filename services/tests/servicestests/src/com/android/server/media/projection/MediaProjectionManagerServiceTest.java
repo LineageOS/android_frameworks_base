@@ -45,6 +45,7 @@ import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -1501,6 +1502,55 @@ public class MediaProjectionManagerServiceTest {
         mTestLooper.dispatchAll();
         mTestLooper.dispatchAll();
         verify(callback1, timeout(1000)).onSessionStopped();
+    }
+
+    @Test
+    public void stop_appContentProjection_callbackThrowsRemoteException_doesNotCrash()
+            throws Exception {
+        IBinder binder = mock(IBinder.class);
+        IAppContentProjectionCallback callback = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session = mock(IAppContentProjectionSession.class);
+        when(callback.asBinder()).thenReturn(binder);
+
+        // Make the callback throw a RemoteException when onSessionStopped is called
+        doThrow(new RemoteException()).when(callback).onSessionStopped();
+
+        IMediaProjection projection = createAppContentProjection(session, callback);
+        projection.start(mIMediaProjectionCallback);
+
+        // Stop the projection. This will trigger setAppContentCallback(null),
+        // which posts a task to call oldCallback.onSessionStopped().
+        projection.stop(StopReason.STOP_HOST_APP);
+
+        // Dispatch the handler to execute the posted task.
+        // It should catch the RemoteException and not crash.
+        mTestLooper.dispatchAll();
+
+        // Verify that the projection is stopped
+        assertThat(mService.getActiveProjectionInfo()).isNull();
+    }
+
+    @Test
+    public void stop_appContentProjection_unlinksDeathRecipient()
+            throws Exception {
+        IBinder binder = mock(IBinder.class);
+        IAppContentProjectionCallback callback = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session = mock(IAppContentProjectionSession.class);
+        when(callback.asBinder()).thenReturn(binder);
+
+        IMediaProjection projection = createAppContentProjection(session, callback);
+        projection.start(mIMediaProjectionCallback);
+
+        ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor =
+                ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+        verify(binder).linkToDeath(deathRecipientCaptor.capture(), eq(0));
+
+        // Stop the projection. This will trigger setAppContentCallback(null),
+        // which should unlink the death recipient.
+        projection.stop(StopReason.STOP_HOST_APP);
+
+        // Verify that unlinkToDeath was called on the binder with the correct DeathRecipient
+        verify(binder).unlinkToDeath(deathRecipientCaptor.getValue(), 0);
     }
 
     private void verifySetSessionWithContent(@RecordContent int content) {
