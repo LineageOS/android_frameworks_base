@@ -42,6 +42,7 @@ cc_test {
         "android.se.omapi-V1-ndk",
         "android.hardware.audio.common.test.utility",
         "libxml2",
+        "libomapivtsutil",
     ],
     data: [
         ":omapi_uuid_map_config",
