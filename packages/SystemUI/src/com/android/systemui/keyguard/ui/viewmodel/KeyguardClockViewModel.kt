@@ -62,7 +62,7 @@ constructor(
     aodNotificationIconViewModel: NotificationIconContainerAlwaysOnDisplayViewModel,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val systemBarUtils: SystemBarUtilsProxy,
-    private val zenModeInteractor: ZenModeInteractor,
+    zenModeInteractor: ZenModeInteractor,
     @ShadeDisplayAware configurationInteractor: ConfigurationInteractor,
     // TODO: b/374267505 - Use ShadeDisplayAware resources here.
     @Main private val resources: Resources,
@@ -182,14 +182,6 @@ constructor(
             )
             .getSmallClockTopPadding()
     }
-
-    val smallClockTopMargin =
-        combine(
-            configurationInteractor.onAnyConfigurationChange,
-            shadeModeInteractor.isFullWidthShadeFlow,
-        ) { _, _ ->
-            getSmallClockTopMargin()
-        }
 
     /** Calculates the top margin for the large clock. */
     fun getLargeClockTopMargin(): Int {
