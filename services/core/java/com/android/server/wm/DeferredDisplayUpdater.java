@@ -273,9 +273,13 @@ class DeferredDisplayUpdater {
                 final boolean willStopHostingTasks = !newDisplayInfo.canHostTasks
                         && mLastWmDisplayInfo.canHostTasks
                         && DesktopExperienceFlags.ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue();
+                int reparentDisplay = INVALID_DISPLAY;
                 if (willStopHostingTasks && !physicalDisplayUpdated) {
                     // Collect the DisplayContent before running onStartCollect so callers
                     // can refer against whether or not it is a participant.
+                    reparentDisplay = chooseDisplayToReparentTo();
+                    transition.addDisconnectReparentDisplay(mDisplayContent.getDisplayId(),
+                                reparentDisplay);
                     transition.collect(mDisplayContent);
                 }
                 onStartCollect.run();
@@ -288,10 +292,7 @@ class DeferredDisplayUpdater {
                     // If the display has become unable to host tasks, identify a potential
                     // reparent display.
                     if (willStopHostingTasks) {
-                        final int reparentDisplay = chooseDisplayToReparentTo();
                         displayChange.setDisconnectReparentDisplay(reparentDisplay);
-                        transition.addDisconnectReparentDisplay(mDisplayContent.getDisplayId(),
-                                reparentDisplay);
                     }
 
                     final List<TransitionRequestInfo.DisplayChange> displayChanges =
