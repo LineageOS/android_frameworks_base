@@ -18,6 +18,9 @@
 #include <android-base/file.h>
 #include <utils/Trace.h>
 
+#undef ATRACE_TAG
+#define ATRACE_TAG ATRACE_TAG_GRAPHICS
+
 #include "FeatureFlags.h"
 #include "HardwareBitmapUploader.h"
 #include "Properties.h"
@@ -61,6 +64,7 @@
 #include <atomic>
 #include <format>
 #include <limits>
+#include <unordered_map>
 
 namespace android {
 
@@ -173,10 +177,30 @@ std::string Bitmap::getAshmemId(const char* tag, uint64_t bitmapId,
 }
 
 sk_sp<Bitmap> Bitmap::allocateAshmemBitmap(SkBitmap* bitmap) {
-    return allocateBitmap(bitmap, &Bitmap::allocateAshmemBitmap);
+    const SkImageInfo& info = bitmap->info();
+    if (info.colorType() == kUnknown_SkColorType) {
+        LOG_ALWAYS_FATAL("unknown bitmap configuration");
+        return nullptr;
+    }
+
+    size_t size;
+
+    // we must respect the rowBytes value already set on the bitmap instead of
+    // attempting to compute our own.
+    const size_t rowBytes = bitmap->rowBytes();
+    if (!Bitmap::computeAllocationSize(rowBytes, bitmap->height(), &size)) {
+        return nullptr;
+    }
+
+    auto wrapper = allocateAshmemBitmap(size, info, rowBytes);
+    if (wrapper) {
+        wrapper->getSkBitmap(bitmap);
+    }
+    return wrapper;
 }
 
-sk_sp<Bitmap> Bitmap::allocateAshmemBitmap(size_t size, const SkImageInfo& info, size_t rowBytes) {
+sk_sp<Bitmap> Bitmap::allocateAshmemBitmap(size_t size, const SkImageInfo& info, size_t rowBytes,
+                                          uint64_t sourceId) {
 #ifdef __ANDROID__
     // Create new ashmem region with read/write priv
     uint64_t id = getId(PixelStorageType::Ashmem);
@@ -202,7 +226,7 @@ sk_sp<Bitmap> Bitmap::allocateAshmemBitmap(size_t size, const SkImageInfo& info,
         close(fd);
         return nullptr;
     }
-    return sk_sp<Bitmap>(new Bitmap(addr, fd, size, info, rowBytes, id));
+    return sk_sp<Bitmap>(new Bitmap(addr, fd, size, info, rowBytes, id, sourceId));
 #else
     return Bitmap::allocateHeapBitmap(size, info, rowBytes);
 #endif
@@ -278,7 +302,7 @@ sk_sp<Bitmap> Bitmap::createFrom(AHardwareBuffer* hardwareBuffer, const SkImageI
 #endif
 
 sk_sp<Bitmap> Bitmap::createFrom(const SkImageInfo& info, size_t rowBytes, int fd, void* addr,
-                                 size_t size, bool readOnly) {
+                                 size_t size, bool readOnly, uint64_t id, uint64_t sourceId) {
 #ifdef _WIN32 // ashmem not implemented on Windows
      return nullptr;
 #else
@@ -297,7 +321,7 @@ sk_sp<Bitmap> Bitmap::createFrom(const SkImageInfo& info, size_t rowBytes, int f
         }
     }
 
-    sk_sp<Bitmap> bitmap(new Bitmap(addr, fd, size, info, rowBytes));
+    sk_sp<Bitmap> bitmap(new Bitmap(addr, fd, size, info, rowBytes, id, sourceId));
     if (readOnly) {
         bitmap->setImmutable();
     }
@@ -331,7 +355,8 @@ Bitmap::Bitmap(void* address, size_t size, const SkImageInfo& info, size_t rowBy
         : SkPixelRef(info.width(), info.height(), address, rowBytes)
         , mInfo(validateAlpha(info))
         , mPixelStorageType(PixelStorageType::Heap)
-        , mId(getId(mPixelStorageType)) {
+        , mId(getId(mPixelStorageType))
+        , mSourceId(UNDEFINED_SOURCE_ID) {
     mPixelStorage.heap.address = address;
     mPixelStorage.heap.size = size;
     traceBitmapCreate();
@@ -342,7 +367,8 @@ Bitmap::Bitmap(SkPixelRef& pixelRef, const SkImageInfo& info)
         : SkPixelRef(info.width(), info.height(), pixelRef.pixels(), pixelRef.rowBytes())
         , mInfo(validateAlpha(info))
         , mPixelStorageType(PixelStorageType::WrappedPixelRef)
-        , mId(getId(mPixelStorageType)) {
+        , mId(getId(mPixelStorageType))
+        , mSourceId(UNDEFINED_SOURCE_ID) {
     pixelRef.ref();
     mPixelStorage.wrapped.pixelRef = &pixelRef;
     traceBitmapCreate();
@@ -350,11 +376,12 @@ Bitmap::Bitmap(SkPixelRef& pixelRef, const SkImageInfo& info)
 }
 
 Bitmap::Bitmap(void* address, int fd, size_t mappedSize, const SkImageInfo& info, size_t rowBytes,
-               uint64_t id)
+               uint64_t id, uint64_t sourceId)
         : SkPixelRef(info.width(), info.height(), address, rowBytes)
         , mInfo(validateAlpha(info))
         , mPixelStorageType(PixelStorageType::Ashmem)
-        , mId(id != UNDEFINED_BITMAP_ID ? id : getId(mPixelStorageType)) {
+        , mId(id != UNDEFINED_BITMAP_ID ? id : getId(mPixelStorageType))
+        , mSourceId(sourceId) {
     mPixelStorage.ashmem.address = address;
     mPixelStorage.ashmem.fd = fd;
     mPixelStorage.ashmem.size = mappedSize;
@@ -374,6 +401,14 @@ Bitmap::Bitmap(AHardwareBuffer* buffer, const SkImageInfo& info, size_t rowBytes
     mPixelStorage.hardware.buffer = buffer;
     mPixelStorage.hardware.size = AHardwareBuffer_getAllocationSize(buffer);
     AHardwareBuffer_acquire(buffer);
+
+    uint64_t bufferId = 0;
+    if (AHardwareBuffer_getId(buffer, &bufferId) == 0) {
+        mSourceId = bufferId;
+    } else {
+        mSourceId = UNDEFINED_SOURCE_ID;
+    }
+
     setImmutable();  // HW bitmaps are always immutable
     mImage = SkImages::DeferredFromAHardwareBuffer(buffer, mInfo.alphaType(),
                                                    mInfo.refColorSpace());
@@ -744,10 +779,35 @@ std::mutex Bitmap::mLock{};
 
 size_t Bitmap::mTotalBitmapBytes = 0;
 size_t Bitmap::mTotalBitmapCount = 0;
+/**
+ * Tracks the number of Bitmap instances in this process that share the same global ID.
+ * This is used to deduplicate ATRACE and Perfetto counter metrics for shared ashmem
+ * or hardware bitmaps.
+ */
+static std::unordered_map<uint64_t, int> sSharedIdCount;
+
+static bool perfettoDedupeEnabled() {
+    using namespace com::android::graphics::hwui::flags;
+    static bool enabled = perfetto_tracking_dedupe_ashmem_bitmaps();
+    return enabled;
+}
 
 void Bitmap::traceBitmapCreate() {
+    uint64_t id = getSharedId();
     size_t bytes = getAllocationByteCount();
     std::lock_guard lock{mLock};
+
+    if (perfettoDedupeEnabled()) {
+        bool isShared = mPixelStorageType == PixelStorageType::Ashmem ||
+                        mPixelStorageType == PixelStorageType::Hardware;
+
+        if (isShared) {
+            if (++sSharedIdCount[id] > 1) {
+                return;
+            }
+        }
+    }
+
     mTotalBitmapBytes += bytes;
     mTotalBitmapCount++;
     if (ATRACE_ENABLED()) {
@@ -757,8 +817,25 @@ void Bitmap::traceBitmapCreate() {
 }
 
 void Bitmap::traceBitmapDelete() {
+    uint64_t id = getSharedId();
     size_t bytes = getAllocationByteCount();
     std::lock_guard lock{mLock};
+
+    if (perfettoDedupeEnabled()) {
+        bool isShared = mPixelStorageType == PixelStorageType::Ashmem ||
+                        mPixelStorageType == PixelStorageType::Hardware;
+
+        if (isShared) {
+            auto it = sSharedIdCount.find(id);
+            if (it != sSharedIdCount.end()) {
+                if (--it->second > 0) {
+                    return;
+                }
+                sSharedIdCount.erase(it);
+            }
+        }
+    }
+
     mTotalBitmapBytes -= bytes;
     mTotalBitmapCount--;
     if (ATRACE_ENABLED()) {

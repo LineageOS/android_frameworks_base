@@ -65,6 +65,8 @@ android_test {
     static_libs: [
         "TestParameterInjector",
         "android-common",
+        "framework_graphics_flags_java_lib",
+        "hwui_flags_java_lib",
         "android.app.usage.flags-aconfig-java",
         "android.content.res.flags-aconfig-java",
         "android.os.binder.flags-aconfig-java",
