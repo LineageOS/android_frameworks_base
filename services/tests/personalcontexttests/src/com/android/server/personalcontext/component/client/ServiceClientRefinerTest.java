@@ -45,7 +45,6 @@ import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintTestUtils;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.refiner.IRefineCallback;
 import android.service.personalcontext.refiner.IRefiner;
@@ -157,9 +156,9 @@ public class ServiceClientRefinerTest {
 
         // Hints are sent to the refiner service.
         assertThat(mIRefiner.mInputHints).hasSize(1);
-        final PublishedContextHint refinedHint =
-                mIRefiner.mInputHints.getFirst().getPublishedContextHint();
-        assertThat(refinedHint).isEqualTo(hint);
+        final ContextHint refinedHint =
+                mIRefiner.mInputHints.getFirst().getContextHint();
+        assertThat(refinedHint).isEqualTo(hint.getContextHint());
 
         // Refiner generates a new hint.
         final Bundle dataBundle = new Bundle();
@@ -181,12 +180,9 @@ public class ServiceClientRefinerTest {
                 anyInt(), eq(AccessController.ACCESS_PUBLISH_HINTS_PERMISSION));
 
 
-        BundleHint bundleHint = new BundleHint.Builder().build();
-        PublishedContextHint hint =
-                new PublishedContextHint.Builder(
-                                bundleHint, ContextHintTestUtils.generateSignedHintKey())
-                        .build();
-        final Set<PublishedContextHint> signedHints = Set.of(hint);
+        ContextHint hint = new BundleHint.Builder().build()
+                .convertToPublishedHint("test", Set.of(), Set.of());
+        final Set<PublishedContextHint> signedHints = Set.of(new PublishedContextHint(hint));
 
         // Submit hints to refine.
         final Set<ContextHint> refinedHints = new HashSet<>();
@@ -198,8 +194,8 @@ public class ServiceClientRefinerTest {
 
         // Hints are sent to the refiner service.
         assertThat(mIRefiner.mInputHints).hasSize(1);
-        final PublishedContextHint refinedHint =
-                mIRefiner.mInputHints.getFirst().getPublishedContextHint();
+        final ContextHint refinedHint =
+                mIRefiner.mInputHints.getFirst().getContextHint();
         assertThat(refinedHint).isEqualTo(hint);
 
         // Refiner generates a hint.
@@ -208,7 +204,7 @@ public class ServiceClientRefinerTest {
                 SecurityException.class,
                 () ->
                         mIRefiner.mIRefineCallback.onHintsRefined(
-                                List.of(new ContextHintWrapper(bundleHint))));
+                                List.of(new ContextHintWrapper(hint))));
 
         // Generated hint is NOT provided to the callback because the permissions check failed.
         assertThat(refinedHints).isEmpty();
@@ -267,13 +263,13 @@ public class ServiceClientRefinerTest {
     }
 
     private static class TestIRefiner extends IRefiner.Stub {
-        List<PublishedContextHintWrapper> mInputHints;
+        List<ContextHintWrapper> mInputHints;
         IRefineCallback mIRefineCallback;
 
         @Override
         public void refine(
                 ParcelUuid componentId,
-                List<PublishedContextHintWrapper> inputHints,
+                List<ContextHintWrapper> inputHints,
                 IRefineCallback callback,
                 IOpCallback opCallback) {
             mInputHints = inputHints;

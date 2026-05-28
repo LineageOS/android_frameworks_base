@@ -20,15 +20,13 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import android.os.ParcelUuid;
 import android.service.personalcontext.IOpCallback;
+import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
-import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.testutil.FakeExecutor;
 
 import androidx.annotation.NonNull;
@@ -41,6 +39,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @SmallTest
@@ -79,13 +78,10 @@ public class HintRefinerServiceTest {
 
     private void verifyCallbackFromInput(List<ContextHint> inHints, List<ContextHint> outputHints)
             throws Exception {
-        ArrayList<PublishedContextHint> signedHints = new ArrayList<>();
+        ArrayList<ContextHint> signedHints = new ArrayList<>();
 
         for (ContextHint inHint : inHints) {
-            final PublishedContextHint contextHintWithSignature = mock(
-                    PublishedContextHint.class);
-            when(contextHintWithSignature.getContextHint()).thenReturn(inHint);
-            signedHints.add(contextHintWithSignature);
+            signedHints.add(inHint.convertToPublishedHint("android", Set.of(), Set.of()));
         }
 
         final HintRefinerService service = new HintRefinerService() {
@@ -108,7 +104,7 @@ public class HintRefinerServiceTest {
         final IRefineCallback refineCallback = mock(IRefineCallback.class);
         final IOpCallback callback = mock(IOpCallback.class);
         refiner.refine(new ParcelUuid(UUID.randomUUID()),
-                PublishedContextHintWrapper.wrapList(signedHints),
+                ContextHintWrapper.wrapList(signedHints),
                 refineCallback, callback);
         mFakeExecutor.runAll();
         verify(callback).signalCompletion();
@@ -122,8 +118,9 @@ public class HintRefinerServiceTest {
 
     @Test
     public void testOnRefineList() throws Exception {
-        verifyCallbackFromInput(List.of(mock(ContextHint.class)),
-                List.of(mock(ContextHint.class), mock(ContextHint.class)));
+        verifyCallbackFromInput(
+                List.of(new BundleHint.Builder().build()),
+                List.of(new BundleHint.Builder().build(), new BundleHint.Builder().build()));
     }
 
     @Test

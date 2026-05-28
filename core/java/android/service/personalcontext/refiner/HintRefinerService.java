@@ -32,8 +32,6 @@ import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
-import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.util.BinderRequestProcessor;
 
 import androidx.annotation.NonNull;
@@ -180,14 +178,14 @@ public abstract class HintRefinerService extends Service {
         @Override
         public void refine(
                 ParcelUuid componentId,
-                List<PublishedContextHintWrapper> inputHints, IRefineCallback callback,
+                List<ContextHintWrapper> inputHints, IRefineCallback callback,
                 IOpCallback opCallback) {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<HintRefinerService>(
                             opCallback, serviceInstance -> {
                         callback.onHintsRefined(ContextHintWrapper.wrapList(
-                                serviceInstance.onRefine(PublishedContextHint.unwrapList(
-                                        PublishedContextHintWrapper.unwrapList(inputHints)))));
+                                serviceInstance.onRefine(
+                                        ContextHintWrapper.unwrapList(inputHints))));
                     }).setComponentId(componentId)
                             .build());
 
