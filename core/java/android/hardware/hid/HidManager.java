@@ -133,7 +133,7 @@ public final class HidManager {
             IHidManager service = getService();
             if (service == null) {
                 Log.w(TAG, "Service not found");
-                return new ArrayList<>();
+                return Collections.emptyList();
             }
             List<HidDeviceInfo> infos = service.getDevices();
             if (infos == null) {
@@ -141,7 +141,7 @@ public final class HidManager {
                 synchronized (mLock) {
                     mDeviceCache.clear();
                 }
-                return new ArrayList<>();
+                return Collections.emptyList();
             }
 
             List<HidDevice> devices = new ArrayList<>(infos.size());
