@@ -67,91 +67,95 @@ fun ExpandedHeadline(
     state: ExpandedHeadlineState,
     modifier: Modifier = Modifier,
 ) {
-    CompositionLocalProvider(
-        LocalContentColor provides Color.White,
-        LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized,
-    ) {
-        Row(
-            modifier = modifier.sysUiResTagContainer().height(HeadlineHeight),
-            verticalAlignment = Alignment.CenterVertically,
+    AlwaysDarkTheme {
+        CompositionLocalProvider(
+            LocalContentColor provides MaterialTheme.colorScheme.tertiary,
+            LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized,
         ) {
-            val limit = state.items.size.coerceAtMost(4)
-            for (index in 0 until limit) {
-                val chip = state.items[index]
+            Row(
+                modifier = modifier.sysUiResTagContainer().height(HeadlineHeight),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val limit = state.items.size.coerceAtMost(4)
+                for (index in 0 until limit) {
+                    val chip = state.items[index]
 
-                key(chip.item.key) {
-                    val transition =
-                        rememberTransition(
-                            chip.transitionState,
-                            label = "transition-${chip.item.key}",
-                        )
-                    val contentAlpha by transition.animateContentAlpha()
-                    val maxWidth by transition.animateMaxWidth()
-                    val padding by transition.animatePadding()
-
-                    Box(
-                        modifier =
-                            Modifier.sysuiResTag(chip.item.key.key.toString())
-                                .layout { measurable, constraints ->
-                                    val maxWidthPx = maxWidth.roundToPx()
-                                    val paddingPx = padding.roundToPx()
-
-                                    // Restrict constraints based on animated maxWidth
-                                    val resolvedMaxWidthPx =
-                                        maxWidthPx.coerceIn(0, constraints.maxWidth)
-                                    val resolvedMinWidthPx =
-                                        constraints.minWidth.coerceIn(0, resolvedMaxWidthPx)
-
-                                    // Calculate animated height based on the width for both
-                                    // dimensions to grow at the same rate
-                                    val headlineHeightPx = HeadlineHeight.roundToPx()
-                                    val currentHeightPx =
-                                        resolvedMaxWidthPx.coerceIn(0, headlineHeightPx)
-
-                                    val childConstraints =
-                                        constraints.copy(
-                                            minWidth = resolvedMinWidthPx,
-                                            maxWidth = resolvedMaxWidthPx,
-                                            minHeight = currentHeightPx,
-                                            maxHeight = currentHeightPx,
-                                        )
-
-                                    val placeable = measurable.measure(childConstraints)
-
-                                    // Layout with animated padding included in width
-                                    val totalWidth = placeable.width + (paddingPx * 2)
-                                    layout(totalWidth, currentHeightPx) {
-                                        placeable.placeRelative(
-                                            paddingPx,
-                                            (currentHeightPx - placeable.height) / 2,
-                                        )
-                                    }
-                                }
-                                .clip(CircleShape)
-                                .background(Color.Black)
-                                .border(
-                                    OutlineWidth,
-                                    MaterialTheme.colorScheme.outline,
-                                    CircleShape,
-                                )
-                                .clickable(
-                                    enabled =
-                                        transition.currentState == HeadlineCompactChipState.Visible
-                                ) {
-                                    // TODO(b/487716357): Add dot click to expand shade
-                                    viewModel.onItemClicked(chip.item)
-                                },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        // Use IntrinsicSize.Max to force the content to take its full natural width
-                        // and avoid resizing during the transition when the outer container shrinks
-                        Box(modifier = Modifier.width(IntrinsicSize.Max).alpha(contentAlpha)) {
-                            HeadlineItemContents(
-                                contents = chip.item.startContents + chip.item.endContents,
-                                iconViewStore = viewModel::iconView,
-                                modifier =
-                                    Modifier.align(Alignment.Center).padding(horizontal = 8.dp),
+                    key(chip.item.key) {
+                        val transition =
+                            rememberTransition(
+                                chip.transitionState,
+                                label = "transition-${chip.item.key}",
                             )
+                        val contentAlpha by transition.animateContentAlpha()
+                        val maxWidth by transition.animateMaxWidth()
+                        val padding by transition.animatePadding()
+
+                        Box(
+                            modifier =
+                                Modifier.sysuiResTag(chip.item.key.key.toString())
+                                    .layout { measurable, constraints ->
+                                        val maxWidthPx = maxWidth.roundToPx()
+                                        val paddingPx = padding.roundToPx()
+
+                                        // Restrict constraints based on animated maxWidth
+                                        val resolvedMaxWidthPx =
+                                            maxWidthPx.coerceIn(0, constraints.maxWidth)
+                                        val resolvedMinWidthPx =
+                                            constraints.minWidth.coerceIn(0, resolvedMaxWidthPx)
+
+                                        // Calculate animated height based on the width for both
+                                        // dimensions to grow at the same rate
+                                        val headlineHeightPx = HeadlineHeight.roundToPx()
+                                        val currentHeightPx =
+                                            resolvedMaxWidthPx.coerceIn(0, headlineHeightPx)
+
+                                        val childConstraints =
+                                            constraints.copy(
+                                                minWidth = resolvedMinWidthPx,
+                                                maxWidth = resolvedMaxWidthPx,
+                                                minHeight = currentHeightPx,
+                                                maxHeight = currentHeightPx,
+                                            )
+
+                                        val placeable = measurable.measure(childConstraints)
+
+                                        // Layout with animated padding included in width
+                                        val totalWidth = placeable.width + (paddingPx * 2)
+                                        layout(totalWidth, currentHeightPx) {
+                                            placeable.placeRelative(
+                                                paddingPx,
+                                                (currentHeightPx - placeable.height) / 2,
+                                            )
+                                        }
+                                    }
+                                    .clip(CircleShape)
+                                    .background(Color.Black)
+                                    .border(
+                                        OutlineWidth,
+                                        MaterialTheme.colorScheme.outline,
+                                        CircleShape,
+                                    )
+                                    .clickable(
+                                        enabled =
+                                            transition.currentState ==
+                                                HeadlineCompactChipState.Visible
+                                    ) {
+                                        // TODO(b/487716357): Add dot click to expand shade
+                                        viewModel.onItemClicked(chip.item)
+                                    },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            // Use IntrinsicSize.Max to force the content to take its full natural
+                            // width and avoid resizing during the transition when the outer
+                            // container shrinks
+                            Box(modifier = Modifier.width(IntrinsicSize.Max).alpha(contentAlpha)) {
+                                HeadlineItemContents(
+                                    contents = chip.item.startContents + chip.item.endContents,
+                                    iconViewStore = viewModel::iconView,
+                                    modifier =
+                                        Modifier.align(Alignment.Center).padding(horizontal = 8.dp),
+                                )
+                            }
                         }
                     }
                 }
