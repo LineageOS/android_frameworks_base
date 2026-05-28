@@ -72,7 +72,7 @@ public class HintInvalidationUnderstander implements Understander {
 
     @Override
     public void understand(@NonNull Set<PublishedContextHint> inputHints,
-            @NonNull RefinerWorkflow.InsightConsumer insightCallback) {
+            @NonNull HintProcessingWorkflow.InsightConsumer insightCallback) {
         final HashSet<ContextInsight> insights = new HashSet<>();
         for (PublishedContextHint hint : inputHints) {
             insights.add(new HintInvalidationInsight.Builder(hint).build());

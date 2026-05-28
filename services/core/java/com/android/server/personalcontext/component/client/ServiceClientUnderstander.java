@@ -40,8 +40,8 @@ import android.util.Slog;
 import androidx.annotation.NonNull;
 
 import com.android.server.personalcontext.AccessController;
+import com.android.server.personalcontext.HintProcessingWorkflow;
 import com.android.server.personalcontext.OperatingModeProvider;
-import com.android.server.personalcontext.RefinerWorkflow;
 import com.android.server.personalcontext.component.Understander;
 
 import java.util.HashSet;
@@ -125,7 +125,7 @@ public class ServiceClientUnderstander
     @Override
     public void understand(
             @NonNull Set<PublishedContextHint> inputHints,
-            @NonNull RefinerWorkflow.InsightConsumer insightCallback) {
+            @NonNull HintProcessingWorkflow.InsightConsumer insightCallback) {
         if (!isAllowed(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION)) {
             Slog.w(TAG, getComponentName() + " is not allowed to receive hints.");
             return;

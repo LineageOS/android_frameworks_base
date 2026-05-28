@@ -41,7 +41,7 @@ import java.util.concurrent.Executor;
 
 /** @hide */
 public class ContextLogger implements
-        RefinerWorkflow.EventListener,
+        HintProcessingWorkflow.EventListener,
         RendererWorkflow.EventListener,
         AccessController.EventListener {
     private static final int MAX_RECENT_TIMELINES_TO_KEEP = 3;
@@ -60,7 +60,8 @@ public class ContextLogger implements
 
     /** Called when a workflow is started. */
     @Override
-    public void onRefinerWorkflowStarted(long flowId, Collection<PublishedContextHint> hints) {
+    public void onHintProcessingWorkflowStarted(
+            long flowId, Collection<PublishedContextHint> hints) {
         mExecutor.execute(() -> {
             final Timeline flowTimeline = new Timeline();
 
@@ -74,7 +75,7 @@ public class ContextLogger implements
         });
     }
 
-    /** Called when a set of hints is sent to a refiner. */
+    /** Called when a set of hints is sent to a component. */
     @Override
     public void onHintsSentToComponent(
             long flowId, Collection<PublishedContextHint> hints, Component component) {
@@ -110,20 +111,20 @@ public class ContextLogger implements
 
     /** Called when a workflow stops. */
     @Override
-    public void onRefinerWorkflowFinished(long flowId) {
+    public void onHintProcessingWorkflowFinished(long flowId) {
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
 
             flowTimeline.addStringDetail("Hint workflow %s finished", flowId);
 
-            flushRefinerWorkflowTimeline(flowId, flowTimeline);
+            flushHintProcessingWorkflowTimeline(flowId, flowTimeline);
         });
     }
 
     /** Called when a workflow has an unexpected error. */
     @Override
-    public void onRefinerWorkflowError(long flowId, Throwable t) {
+    public void onHintProcessingWorkflowError(long flowId, Throwable t) {
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
@@ -131,11 +132,11 @@ public class ContextLogger implements
             flowTimeline.addStringDetail("Hint workflow %s failed", flowId);
             flowTimeline.addThrowableDetail(t);
 
-            flushRefinerWorkflowTimeline(flowId, flowTimeline);
+            flushHintProcessingWorkflowTimeline(flowId, flowTimeline);
         });
     }
 
-    private void flushRefinerWorkflowTimeline(long flowId, Timeline timeline) {
+    private void flushHintProcessingWorkflowTimeline(long flowId, Timeline timeline) {
         mActiveRefinerTimelines.remove(flowId);
         mRecentRefinerTimelines.add(timeline);
         while (mRecentRefinerTimelines.size() > MAX_RECENT_TIMELINES_TO_KEEP) {
