@@ -3683,8 +3683,11 @@ public class NotificationStackScrollLayout
                 }
                 boolean shouldHunAppearFromTheBottom =
                         mStackScrollAlgorithm.shouldHunAppearFromBottom(mAmbientState, viewState);
+                boolean hasAnimatedBackground =
+                        row instanceof ExpandableNotificationRow enr
+                                && enr.usingAnimatedBackground();
                 if (isHeadsUp && (mAddedHeadsUpChildren.contains(row) || pinnedAndClosed)) {
-                    if (pinnedAndClosed || shouldHunAppearFromTheBottom) {
+                    if (pinnedAndClosed || shouldHunAppearFromTheBottom || hasAnimatedBackground) {
                         // Our custom add animation
                         type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_APPEAR;
                         if (mStackScrollAlgorithm.isCyclingIn(row, mAmbientState)) {

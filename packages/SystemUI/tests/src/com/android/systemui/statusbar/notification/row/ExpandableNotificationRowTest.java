@@ -993,6 +993,26 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
     }
 
     @Test
+    public void onAppearAnimationFinished_wasAppearing_shouldResetValues() throws Exception {
+        final ExpandableNotificationRow row = mKosmos.createRow();
+
+        row.onAppearAnimationStarted(true /* isAppear */, ClipSide.BOTTOM);
+
+        row.setContentAlpha(0.3f);
+        row.getShowingLayout().setScaleX(0.4f);
+        row.getShowingLayout().setScaleY(0.5f);
+
+        // on appear animation ends
+        row.onAppearAnimationFinished(/* wasAppearing= */ true, /* cancelled= */ false);
+        TestableLooper.get(this).processAllMessages();
+
+        // Verify values are reset.
+        assertThat(row.getShowingLayout().getAlpha()).isEqualTo(1f);
+        assertThat(row.getShowingLayout().getScaleX()).isEqualTo(1f);
+        assertThat(row.getShowingLayout().getScaleY()).isEqualTo(1f);
+    }
+
+    @Test
     public void onHUNAppear_cancelAppearDrawing_shouldResetAnimationState() throws Exception {
         final ExpandableNotificationRow row = mKosmos.createRow();
 
@@ -1559,6 +1579,29 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         assertThat(row.getClipBounds()).isNotNull();
         assertThat(row.getClipToOutline()).isTrue();
         assertThat(row.getClipToPadding()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void onAppearAnimationFinished_wasNotAppearingButAnimated_shouldResetValues()
+            throws Exception {
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = mKosmos.createRow();
+
+        row.setAnimatedBackgroundEnabled(true);
+        row.onAppearAnimationStarted(true /* isAppear */, ClipSide.BOTTOM);
+
+        row.setContentAlpha(0.3f);
+        row.getShowingLayout().setScaleX(0.4f);
+        row.getShowingLayout().setScaleY(0.5f);
+
+        // on appear animation ends
+        row.onAppearAnimationFinished(/* wasAppearing= */ false, /* cancelled= */ false);
+
+        // Verify values are reset.
+        assertThat(row.getShowingLayout().getAlpha()).isEqualTo(1f);
+        assertThat(row.getShowingLayout().getScaleX()).isEqualTo(1f);
+        assertThat(row.getShowingLayout().getScaleY()).isEqualTo(1f);
     }
 
     private void setDrawableIconsInImageView(CachingIconView icon, Drawable iconDrawable,
