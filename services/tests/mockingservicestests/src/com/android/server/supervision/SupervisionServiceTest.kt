@@ -561,7 +561,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_REMOVE_POLICIES_ON_SUPERVISION_DISABLE)
     fun setSupervisionEnabledForUser_removesPoliciesWhenDisabling() {
         for ((role, packageName) in supervisionRoleHolders) {
             setRoleHoldersAsUser(role, UserHandle.of(USER_ID), listOf(packageName))
@@ -587,7 +586,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_REMOVE_POLICIES_ON_SUPERVISION_DISABLE)
     fun setSupervisionEnabledForUser_doesntRemovePoliciesWhenEnabling() {
         setSupervisionEnabledForUser(USER_ID, true)
 
@@ -1100,7 +1098,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_REMOVE_POLICIES_ON_SUPERVISION_DISABLE)
     fun onRoleHoldersChanged_removesPackageSuspensionForRemovedRoleHolder() {
         val packageName = "com.example.supervisionapp"
         val roleName = RoleManager.ROLE_SUPERVISION
@@ -1221,7 +1218,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_REMOVE_POLICIES_ON_SUPERVISION_DISABLE)
     fun clearPackageSuspensions_unsuspendsSupervisionPackages() {
         assertThat(service.isSupervisionEnabledForUser(USER_ID)).isFalse()
         for ((role, packageName) in supervisionRoleHolders) {
@@ -1237,7 +1233,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_REMOVE_POLICIES_ON_SUPERVISION_DISABLE)
     fun clearPackageSuspensions_noSupervisionPackages_doesNothing() {
         setSupervisionEnabledForUser(USER_ID, false)
 

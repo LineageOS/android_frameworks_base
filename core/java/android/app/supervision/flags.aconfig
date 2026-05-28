@@ -154,15 +154,6 @@ flag {
   description: "Enables usage of lock task feature to enable Quick Settings on LockTask mode"
   bug: "401576820"
 }
-
-flag {
-  name: "enable_remove_policies_on_supervision_disable"
-  is_exported: false
-  namespace: "supervision"
-  description: "Removes all enforced policies to the user when supervision is disabled."
-  bug: "414575617"
-}
-
 flag {
     name: "enable_app_store_filters_screen"
     is_exported: false

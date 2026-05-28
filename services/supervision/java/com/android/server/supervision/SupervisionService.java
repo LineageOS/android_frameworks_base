@@ -1094,10 +1094,6 @@ public class SupervisionService extends ISupervisionManager.Stub {
     }
 
     private void clearAllDevicePoliciesAndSuspendedPackages(@UserIdInt int userId) {
-        if (!Flags.enableRemovePoliciesOnSupervisionDisable()) {
-            return;
-        }
-
         enforcePermission(MANAGE_ROLE_HOLDERS);
         UserHandle user = UserHandle.of(userId);
         List<String> supervisionPackages =
