@@ -1804,6 +1804,10 @@ public class NotificationContentView extends FrameLayout implements Notification
             boolean colorized = sbn.getNotification().isColorized();
             smartReplyView.setBackgroundTintColor(backgroundColor, colorized);
             smartReplyContainer.setVisibility(View.VISIBLE);
+            if (com.android.systemui.Flags.preventClippingSmartActionButtons()) {
+                smartReplyContainer.setClipChildren(false);
+                smartReplyContainer.setClipToPadding(false);
+            }
         }
         return smartReplyView;
     }
