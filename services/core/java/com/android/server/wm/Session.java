@@ -1123,7 +1123,7 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
             // TODO(b/353463205) check if we can use mService.getDefaultDisplayContentLocked()
             //  instead of window
             final WindowState win = mService.windowForClient(this, window);
-            if (win != null) {
+            if (win != null && win == win.getDisplayContent().getImeWindow()) {
                 final InsetsStateController insetsStateController =
                         win.getDisplayContent().getInsetsStateController();
                 ProtoLog.d(WM_DEBUG_IME, "notifyImeWindowVisibilityChangedFromClient: %s",
@@ -1133,6 +1133,9 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
                 insetsStateController.getImeSourceProvider().receiveImeStatsToken(visible,
                         statsToken);
             } else {
+                Slog.i(TAG_WM,
+                        "notifyImeWindowVisibilityChangedFromClient(): Not a valid IME window:"
+                                + win);
                 ImeTracker.forLogging().onFailed(statsToken,
                         ImeTracker.PHASE_SERVER_NOTIFY_IME_VISIBILITY_CHANGED_FROM_CLIENT);
             }
