@@ -88,7 +88,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         ClipData clipData = ClipData.newPlainText("label", text);
 
         mUniversalClipboardController.sendClip(clipData);
-        verify(mMockTaskContinuityMessenger, never()).sendMessage(any());
+        verify(mMockTaskContinuityMessenger, never()).sendMessage(any(), any());
     }
 
     @Test
@@ -119,7 +119,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
         mUniversalClipboardController.sendClip(clipData);
 
-        verify(mMockTaskContinuityMessenger, never()).sendMessage(any());
+        verify(mMockTaskContinuityMessenger, never()).sendMessage(any(), any());
     }
 
     @Test
@@ -133,7 +133,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .build();
         when(mMockTaskContinuityMessenger.getConnectedAssociations())
                 .thenReturn(List.of(associationInfo));
-        when(mMockTaskContinuityMessenger.sendMessage(any()))
+        when(mMockTaskContinuityMessenger.sendMessage(any(), any()))
                 .thenReturn(TaskContinuityMessenger.SendMessageResult.SUCCESS);
 
         String text = "text content";
@@ -151,7 +151,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         ArgumentCaptor<TaskContinuityMessage> messageCaptor =
                 ArgumentCaptor.forClass(TaskContinuityMessage.class);
         verify(mMockTaskContinuityMessenger, times(2))
-                .sendMessage(messageCaptor.capture());
+                .sendMessage(eq(new int[] {associationId}), messageCaptor.capture());
 
         List<TaskContinuityMessage> sentMessages = messageCaptor.getAllValues();
 
