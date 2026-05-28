@@ -1137,6 +1137,7 @@ public final class ViewRootImpl implements ViewParent,
     private final ImeFocusController mImeFocusController;
 
     private boolean mIsSurfaceOpaque;
+    private boolean mIsWouldBeOpaqueWithoutCorners;
     private boolean mIsSurfaceColorSpaceAgnostic;
 
     private final BackgroundBlurDrawable.Aggregator mBlurRegionAggregator =
@@ -10533,23 +10534,53 @@ public final class ViewRootImpl implements ViewParent,
     private void updateOpacity(WindowManager.LayoutParams params, boolean dragResizing,
             boolean forceUpdate) {
         boolean opaque = false;
+        boolean wouldBeOpaqueWithoutCorners = false;
 
-        if (!PixelFormat.formatHasAlpha(params.format)
-                // Don't make surface with surfaceInsets opaque as they display a
-                // translucent shadow.
-                && params.surfaceInsets.left == 0
-                && params.surfaceInsets.top == 0
-                && params.surfaceInsets.right == 0
-                && params.surfaceInsets.bottom == 0
-                // Don't make surface opaque when resizing to reduce the amount of
-                // artifacts shown in areas the app isn't drawing content to.
-                && !dragResizing
-                && mCornerRadii.isEmpty()) {
-            opaque = true;
-        }
+        if (com.android.window.flags.Flags.enableClientRoundedCornerGraphiteOpaqueHint()) {
+            if (!PixelFormat.formatHasAlpha(params.format)
+                    // Don't make surface with surfaceInsets opaque as they display a
+                    // translucent shadow.
+                    && params.surfaceInsets.left == 0
+                    && params.surfaceInsets.top == 0
+                    && params.surfaceInsets.right == 0
+                    && params.surfaceInsets.bottom == 0
+                    // Don't make surface opaque when resizing to reduce the amount of
+                    // artifacts shown in areas the app isn't drawing content to.
+                    && !dragResizing) {
+                wouldBeOpaqueWithoutCorners = true;
+                if (mCornerRadii.isEmpty()) {
+                    opaque = true;
+                }
+            }
 
-        if (!forceUpdate && mIsSurfaceOpaque == opaque) {
-            return;
+            boolean wouldBeOpaqueChanged =
+                    mIsWouldBeOpaqueWithoutCorners != wouldBeOpaqueWithoutCorners;
+
+            if (!forceUpdate && mIsSurfaceOpaque == opaque && !wouldBeOpaqueChanged) {
+                return;
+            }
+
+            mTransaction.setWouldBeOpaqueIfNotForClientRoundedCorners(
+                    mSurfaceControl, wouldBeOpaqueWithoutCorners && !mCornerRadii.isEmpty());
+            mIsWouldBeOpaqueWithoutCorners = wouldBeOpaqueWithoutCorners;
+        } else {
+            if (!PixelFormat.formatHasAlpha(params.format)
+                    // Don't make surface with surfaceInsets opaque as they display a
+                    // translucent shadow.
+                    && params.surfaceInsets.left == 0
+                    && params.surfaceInsets.top == 0
+                    && params.surfaceInsets.right == 0
+                    && params.surfaceInsets.bottom == 0
+                    // Don't make surface opaque when resizing to reduce the amount of
+                    // artifacts shown in areas the app isn't drawing content to.
+                    && !dragResizing
+                    && mCornerRadii.isEmpty()) {
+                opaque = true;
+            }
+
+            if (!forceUpdate && mIsSurfaceOpaque == opaque) {
+                return;
+            }
         }
 
         applyOpacity(opaque);
