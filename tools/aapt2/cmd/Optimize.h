@@ -69,6 +69,9 @@ struct OptimizeOptions {
 
   // Path to the output map of original resource paths/names to obfuscated paths/names.
   std::optional<std::string> obfuscation_map_path;
+
+  // Whether the fastest level of zip compression should be used when compressing.
+  bool throughput_compression = false;
 };
 
 class OptimizeCommand : public Command {
@@ -147,6 +150,9 @@ class OptimizeCommand : public Command {
         "Has no effect on APKs where resource names are kept.",
         &options_.table_flattener_options.deduplicate_entry_values);
     AddOptionalSwitch("-v", "Enables verbose logging", &verbose_);
+    AddOptionalSwitch("-Othroughput",
+                      "Use faster compression (level 1) for better build throughput.",
+                      &options_.throughput_compression);
   }
 
   int Action(const std::vector<std::string>& args) override;

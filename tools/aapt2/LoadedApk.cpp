@@ -295,7 +295,11 @@ bool LoadedApk::WriteToArchive(IAaptContext* context, ResourceTable* split_table
         return false;
       }
 
-      uint32_t compression_flags = file->WasCompressed() ? ArchiveEntry::kCompress : 0u;
+      uint32_t compression_flags = 0u;
+      if (file->WasCompressed()) {
+        compression_flags = file->UsesMinCompression() ? ArchiveEntry::kCompressOThroughput
+                                                       : ArchiveEntry::kCompress;
+      }
       android::BigBufferInputStream manifest_buffer_in(&buffer);
       if (!io::CopyInputStreamToArchive(context, &manifest_buffer_in, path, compression_flags,
                                         writer)) {
