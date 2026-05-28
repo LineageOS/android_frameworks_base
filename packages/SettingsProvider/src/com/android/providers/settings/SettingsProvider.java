@@ -2677,7 +2677,7 @@ public class SettingsProvider extends ContentProvider {
      * @hide
      */
     public static void enforceReadPermission(@NonNull Context context, String namespace) {
-        if (context.checkCallingPermission(Manifest.permission.READ_DEVICE_CONFIG)
+        if (context.checkCallingOrSelfPermission(Manifest.permission.READ_DEVICE_CONFIG)
                 != PackageManager.PERMISSION_GRANTED) {
             // When namespace is null, we are returning everything so we must enforce permission
             if (namespace == null || !DeviceConfig.getPublicNamespaces().contains(namespace)) {
