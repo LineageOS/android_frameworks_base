@@ -388,9 +388,9 @@ class BubbleBarExpandedViewTest {
     }
 
     @Test
-    fun elevation_pinningEnabled_setsHighElevation() {
+    fun elevation_scrimDisabled_setsHighElevation() {
         val featureConfig = FakeBubbleFeatureConfig()
-        featureConfig.isPinningEnabled = true
+        featureConfig.isScrimEnabled = false
 
         val expandedView =
             LayoutInflater.from(context)
@@ -415,9 +415,9 @@ class BubbleBarExpandedViewTest {
     }
 
     @Test
-    fun elevation_pinningDisabled_keepsDefaultElevation() {
+    fun elevation_scrimEnabled_keepsDefaultElevation() {
         val featureConfig = FakeBubbleFeatureConfig()
-        featureConfig.isPinningEnabled = false
+        featureConfig.isScrimEnabled = true
 
         val expandedView =
             LayoutInflater.from(context)

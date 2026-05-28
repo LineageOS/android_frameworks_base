@@ -754,17 +754,17 @@ class BubbleBarLayerViewTest {
         assertThat(bubbleBarLayerView.children.count { it is BubbleBarExpandedView }).isEqualTo(1)
     }
 
-    /** Tests scenario where pinning is disabled on this display, so the scrim is shown. */
+    /** Tests scenario where the scrim is enabled on this display, so the scrim is shown. */
     @Test
     fun showAndCollapse_updatesScrimAlpha() {
-        bubbleFeatureConfig.isPinningEnabled = false
+        bubbleFeatureConfig.isScrimEnabled = true
         validateScrimAlpha_showAndCollapse(BUBBLE_BAR_EXPANDED_SCRIM_ALPHA)
     }
 
-    /** Tests scenario where pinning is enabled on this display, so the scrim isn't shown. */
+    /** Tests scenario where the scrim is disabled on this display, so the scrim isn't shown. */
     @Test
     fun showAndCollapse_desktopSupported_hasNoScrim() {
-        bubbleFeatureConfig.isPinningEnabled = true
+        bubbleFeatureConfig.isScrimEnabled = false
         validateScrimAlpha_showAndCollapse(0F)
     }
 

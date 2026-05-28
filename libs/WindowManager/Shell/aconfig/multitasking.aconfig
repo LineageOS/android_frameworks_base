@@ -243,6 +243,16 @@ flag {
 }
 
 flag {
+    name: "no_bubble_scrim"
+    namespace: "multitasking"
+    description: "Remove the scrim when the bubble is expanded."
+    bug: "502281487"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_bubble_swipe_down_to_collapse"
     namespace: "multitasking"
     description: "Enables swipe down gesture on bubble bar expanded view to collapse it, and delays drag until threshold is met."

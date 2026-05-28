@@ -34,4 +34,7 @@ interface BubbleFeatureConfig {
      * other windows without the bubble collapsing.
      */
     fun isPinningEnabled(displayId: Int): Boolean
+
+    /** Returns {@code true} if the scrim can be shown when the bubble is expanded. */
+    fun isScrimEnabled(displayId: Int): Boolean
 }
