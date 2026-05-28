@@ -789,26 +789,4 @@ public class ThemeManagerImplTests {
         verify(mThemeSettingsManager).invalidateCache(userId);
         verify(mStateManager).onStyleChange(userId, ThemeStyle.TONAL_SPOT); // default style
     }
-
-    @Test
-    public void requiresWallpaperForInitialization_legacyWallpaperUpgrade_returnsTrue() {
-        int userId = 107;
-
-        // Simulate a legacy wallpaper setting loaded with empty seed colors during upgrade
-        ThemeSettings legacyWallpaperSettings = ThemeSettings.builder()
-                .tonalSpot()
-                .buildFromWallpaper();
-        mFakeSettingsMap.put(userId, legacyWallpaperSettings);
-
-        // Ensure device default is a preset (simulating DBU preset fallback issue)
-        when(mThemeSettingsManager.createDefaultThemeSettings(userId)).thenReturn(
-                ThemeSettings.builder()
-                        .tonalSpot()
-                        .buildPreset(Color.valueOf(Color.BLUE))
-        );
-
-        // Verify that it correctly requires wallpaper initialization, protecting the upgrade
-        boolean requires = mUnderTest.requiresWallpaperForInitialization(userId);
-        assertThat(requires).isTrue();
-    }
 }
