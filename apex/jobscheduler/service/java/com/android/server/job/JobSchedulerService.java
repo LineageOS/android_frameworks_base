@@ -5810,15 +5810,6 @@ public class JobSchedulerService extends com.android.server.SystemService
         return 0;
     }
 
-    // Shell command infrastructure: set flex policy
-    void setFlexPolicy(boolean override, int appliedConstraints) {
-        if (DEBUG) {
-            Slog.v(TAG, "setFlexPolicy(): " + override + "/" + appliedConstraints);
-        }
-
-        mFlexibilityController.setLocalPolicyForTesting(override, appliedConstraints);
-    }
-
     void setMonitorBattery(boolean enabled) {
         synchronized (mLock) {
             mBatteryStateTracker.setMonitorBatteryLocked(enabled);

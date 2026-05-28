@@ -60,3 +60,23 @@ flag {
     bug: "496786394"
 }
 
+flag {
+    name: "flex_charging_oriented"
+    namespace: "backstage_power"
+    description: "Apply only charging and battery not low constraints in FlexibilityController."
+    bug: "479584677"
+}
+
+flag {
+    name: "flex_preferred_connectivity_oriented"
+    namespace: "backstage_power"
+    description: "Apply only ethernet, wifi, and battery not low constraints in FlexibilityController."
+    bug: "479584677"
+}
+
+flag {
+    name: "flex_everything"
+    namespace: "backstage_power"
+    description: "Apply all supported flexible constraints in FlexibilityController."
+    bug: "479584677"
+}
