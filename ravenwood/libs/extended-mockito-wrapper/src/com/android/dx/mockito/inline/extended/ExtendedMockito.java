@@ -16,6 +16,7 @@
 package com.android.dx.mockito.inline.extended;
 
 import android.platform.test.ravenwood.RavenwoodUnsupportedApiException;
+
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.stubbing.Answer;
@@ -142,6 +143,9 @@ public class ExtendedMockito extends Mockito {
         var mode = System.getProperty(
                 "android.ravenwood.prop.ravenwood.enable_extended_mockito_spyon", "");
         switch (mode) {
+            case "0": // Use spy() as-is. It won't work, but keep it for referfences.
+                Mockito.spy(toSpy);
+                break;
             case "1":
                 spyOnWithMockitoInternals(toSpy);
                 break;
@@ -209,9 +213,29 @@ public class ExtendedMockito extends Mockito {
                 org.mockito.invocation.MockHandler<?> handler
                         = org.mockito.internal.handler.MockHandlerFactory
                         .createMockHandler(validatedSettings);
-                org.mockito.internal.creation.bytebuddy.MockMethodInterceptor interceptor =
-                        new org.mockito.internal.creation.bytebuddy.MockMethodInterceptor(
-                                handler, validatedSettings);
+                // MockMethodInterceptor moved from 'org.mockito.internal.creation.bytebuddy'
+                // to 'org.mockito.internal.creation.bytebuddy.access' between Mockito 5.14.2 and
+                // 5.23.0.
+                // We use reflection to resolve the class dynamically so this wrapper remains
+                // compatible with both Mockito versions, allowing it to build on HEAD while being
+                // ready for the upcoming Mockito upgrade.
+                Object interceptor;
+                try {
+                    Class<?> interceptorClass;
+                    try {
+                        interceptorClass = Class.forName(
+                                "org.mockito.internal.creation.bytebuddy.access.MockMethodInterceptor");
+                    } catch (ClassNotFoundException e) {
+                        interceptorClass = Class.forName(
+                                "org.mockito.internal.creation.bytebuddy.MockMethodInterceptor");
+                    }
+                    java.lang.reflect.Constructor<?> constructor = interceptorClass.getConstructor(
+                            org.mockito.invocation.MockHandler.class,
+                            org.mockito.mock.MockCreationSettings.class);
+                    interceptor = constructor.newInstance(handler, validatedSettings);
+                } catch (Exception e) {
+                    throw new RuntimeException("Failed to create MockMethodInterceptor", e);
+                }
 
                 // 4. Get 'mocks' map from delegate
                 java.lang.reflect.Field delegateField = mockMaker.getClass().getDeclaredField(
