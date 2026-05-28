@@ -2359,12 +2359,8 @@ public class BubbleController implements ConfigurationChangeListener,
 
     void updateNotNotifyingEntry(Bubble b, BubbleEntry entry, boolean showInShade) {
         boolean showInShadeBefore = b.showInShade();
-        boolean isBubbleSelected = Objects.equals(b, mBubbleData.getSelectedBubble());
-        boolean isBubbleExpandedAndSelected = isStackExpanded() && isBubbleSelected;
-        b.setEntry(entry);
-        boolean suppress = isBubbleExpandedAndSelected || !showInShade || !b.showInShade();
-        b.setSuppressNotification(suppress);
-        b.setShowDot(!isBubbleExpandedAndSelected);
+        Bubble bubble = mBubbleData.getOrCreateBubble(entry, null /* persistedBubble */);
+        mBubbleData.notificationEntryUpdated(bubble, true /* suppressFlyout */, showInShade);
         if (showInShadeBefore != b.showInShade()) {
             mImpl.mCachedState.updateBubbleSuppressedState(b);
         }
