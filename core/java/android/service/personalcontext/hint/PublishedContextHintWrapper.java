@@ -30,6 +30,7 @@ import java.util.List;
 /**
  * Parcelable version of PublishedContextHint.
  */
+// TODO(b/516534291): Mark this as deprecated.
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 @TestApi
 public final class PublishedContextHintWrapper implements Parcelable {
@@ -41,7 +42,8 @@ public final class PublishedContextHintWrapper implements Parcelable {
     }
 
     private PublishedContextHintWrapper(Parcel source) {
-        mHint = new PublishedContextHint(source);
+        mHint = new PublishedContextHint(
+                source.readParcelable(null, ContextHintWrapper.class).getContextHint());
     }
 
     @Override
@@ -51,7 +53,7 @@ public final class PublishedContextHintWrapper implements Parcelable {
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        mHint.writeToParcel(dest, flags);
+        dest.writeParcelable(new ContextHintWrapper(mHint.getContextHint()), flags);
     }
 
     @NonNull

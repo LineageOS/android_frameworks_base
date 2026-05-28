@@ -27,6 +27,7 @@ import android.annotation.TestApi;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
+import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.Token;
 import android.util.Log;
 
@@ -148,11 +149,19 @@ public abstract class ContextHint {
     private static final String KEY_HINT_DATA = "key_hint_data";
     private static final String KEY_CREATION_TIME = "key_creation_time";
     private static final String KEY_HINT_TYPE_NAME = "key_hint_type_name";
+    private static final String KEY_PUBLISHING_PACKAGE = "key_publishing_package";
+    private static final String KEY_PUBLISHED_TIMESTAMP = "key_published_timestamp";
+    private static final String KEY_ATTRIBUTION_HINTS = "key_attribution_hints";
+    private static final String KEY_RENDER_TOKENS = "key_render_tokens";
 
     /** Unique identifier for this hint. */
     private final UUID mId;
     private final Set<Token> mTokens;
     private final Instant mCreationTime;
+    private final String mPublishingPackage;
+    private final Instant mPublishedTimestamp;
+    private final Set<ContextHint> mAttributionHints;
+    private final Set<RenderToken> mRenderTokens;
 
     /**
      * Internal constructor for generating a new hint. This should be called by subclasses in their
@@ -164,6 +173,10 @@ public abstract class ContextHint {
         mId = params.mId;
         mTokens = Collections.unmodifiableSet(new HashSet<>(params.mTokens));
         mCreationTime = params.mCreationTime;
+        mPublishingPackage = params.mPublishingPackage;
+        mPublishedTimestamp = params.mPublishedTimestamp;
+        mAttributionHints = Collections.unmodifiableSet(params.mAttributionHints);
+        mRenderTokens = params.mRenderTokens;
     }
 
     /**
@@ -209,6 +222,45 @@ public abstract class ContextHint {
         return mCreationTime;
     }
 
+    /**
+     * Gets the package name of the package that published this hint. This is null for hints that
+     * have not been published yet.
+     * @hide
+     */
+    // TODO(b/516534291): Make this public.
+    @Nullable
+    public String getPublishingPackage() {
+        return mPublishingPackage;
+    }
+
+    /**
+     * Gets the time when the hint was published. This is null for hints that have not been
+     * published yet.
+     * @hide
+     */
+    // TODO(b/516534291): Make this public.
+    @Nullable
+    public Instant getPublishedTime() {
+        if (mPublishedTimestamp.toEpochMilli() == 0) return null;
+        return mPublishedTimestamp;
+    }
+
+    /**
+     * Gets the attribution hints used to create this hint. This is empty for hints that have not
+     * been published yet.
+     * @hide
+     */
+    // TODO(b/516534291): Make this public.
+    @NonNull
+    public Set<ContextHint> getAttributionHints() {
+        return mAttributionHints;
+    }
+
+    /** @hide */
+    public Set<RenderToken> getRenderTokens() {
+        return mRenderTokens;
+    }
+
     @NonNull
     abstract Bundle toBundleImpl();
 
@@ -237,6 +289,12 @@ public abstract class ContextHint {
         b.putBundle(KEY_HINT_DATA, toBundleImpl());
         b.putLong(KEY_CREATION_TIME, mCreationTime.toEpochMilli());
         b.putString(KEY_HINT_TYPE_NAME, getHintTypeName());
+        b.putString(KEY_PUBLISHING_PACKAGE, mPublishingPackage);
+        b.putLong(KEY_PUBLISHED_TIMESTAMP, mPublishedTimestamp.toEpochMilli());
+        b.putParcelableArrayList(
+                KEY_ATTRIBUTION_HINTS,
+                new ArrayList<>(ContextHintWrapper.wrapList(mAttributionHints)));
+        b.putParcelableArrayList(KEY_RENDER_TOKENS, new ArrayList<>(mRenderTokens));
         return b;
     }
 
@@ -248,6 +306,25 @@ public abstract class ContextHint {
     @Override
     public String toString() {
         return getClass().getSimpleName() + "{" + mId + "}";
+    }
+
+    /** @hide */
+    @NonNull
+    public ContextHint convertToPublishedHint(
+            @NonNull String publishingPackage,
+            Collection<ContextHint> attributionHints,
+            Collection<RenderToken> renderTokens) {
+        final Bundle bundle = toBundle();
+        bundle.putString(KEY_PUBLISHING_PACKAGE, publishingPackage);
+        bundle.putLong(KEY_PUBLISHED_TIMESTAMP, Instant.now().toEpochMilli());
+        bundle.putParcelableArrayList(
+                KEY_ATTRIBUTION_HINTS,
+                new ArrayList<>(ContextHintWrapper.wrapList(attributionHints)));
+        bundle.putParcelableArrayList(
+                KEY_RENDER_TOKENS,
+                new ArrayList<>(renderTokens));
+
+        return createHintFromBundle(bundle);
     }
 
     /**
@@ -264,7 +341,15 @@ public abstract class ContextHint {
         final ConstructorParams constructorParams = new ConstructorParams(
                 UUID.fromString(bundle.getString(KEY_HINT_ID)),
                 bundle.getParcelableArrayList(KEY_HINT_TOKENS, Token.class),
-                Instant.ofEpochMilli(bundle.getLong(KEY_CREATION_TIME)));
+                Instant.ofEpochMilli(bundle.getLong(KEY_CREATION_TIME)),
+                bundle.getString(KEY_PUBLISHING_PACKAGE),
+                Instant.ofEpochMilli(bundle.getLong(KEY_PUBLISHED_TIMESTAMP)),
+                ContextHintWrapper.unwrapInto(
+                        bundle.getParcelableArrayList(
+                                KEY_ATTRIBUTION_HINTS, ContextHintWrapper.class),
+                        new HashSet<>()),
+                new HashSet<>(bundle.getParcelableArrayList(KEY_RENDER_TOKENS, RenderToken.class)));
+
 
         try {
             return switch (bundle.getInt(KEY_HINT_TYPE, HINT_TYPE_ERROR)) {
@@ -313,15 +398,37 @@ public abstract class ContextHint {
         private final UUID mId;
         private final Collection<Token> mTokens;
         private final Instant mCreationTime;
+        private final String mPublishingPackage;
+        private final Instant mPublishedTimestamp;
+        private final Set<ContextHint> mAttributionHints;
+        private final Set<RenderToken> mRenderTokens;
 
         private ConstructorParams(Collection<Token> tokens) {
-            this(UUID.randomUUID(), tokens, Instant.now());
+            this(
+                    UUID.randomUUID(),
+                    tokens,
+                    Instant.now(),
+                    null,
+                    Instant.ofEpochMilli(0),
+                    Collections.emptySet(),
+                    Collections.emptySet());
         }
 
-        private ConstructorParams(UUID id, Collection<Token> tokens, Instant creationTime) {
+        private ConstructorParams(
+                UUID id,
+                Collection<Token> tokens,
+                Instant creationTime,
+                String publishingPackage,
+                Instant publishedTimestamp,
+                Set<ContextHint> attributionHints,
+                Set<RenderToken> renderTokens) {
             mId = id;
             mTokens = tokens;
             mCreationTime = creationTime;
+            mPublishingPackage = publishingPackage;
+            mPublishedTimestamp = publishedTimestamp;
+            mAttributionHints = attributionHints;
+            mRenderTokens = renderTokens;
         }
 
         static final class Builder {

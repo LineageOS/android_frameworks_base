@@ -264,44 +264,4 @@ public class PublishedContextHintTest {
         assertThat(signedHint.getOriginatingPackage()).isEqualTo(origin.getPackageName());
         assertThat(signedHint.getAttributionHints().size()).isEqualTo(0);
     }
-
-    @Test
-    public void testSignatureWrongKey() throws GeneralSecurityException {
-        final BundleHint hint = new BundleHint.Builder().build();
-
-        final PublishedContextHint signedHint =
-                new PublishedContextHint.Builder(
-                        hint, ContextHintTestUtils.generateSignedHintKey()).build();
-
-        assertThat(signedHint.isSignatureValid(ContextHintTestUtils.generateSignedHintKey()))
-                .isFalse();
-    }
-
-    @Test
-    public void testSignatureBadHash() throws GeneralSecurityException {
-        final SecretKeySpec key = ContextHintTestUtils.generateSignedHintKey();
-        final BundleHint hint = new BundleHint.Builder().build();
-
-        final Parcel parcel = Parcel.obtain();
-        new PublishedContextHint.Builder(hint, key)
-                .build()
-                .writeToParcel(parcel, 0);
-
-        // Modify hash bytes in parcel.
-        parcel.setDataPosition(0);
-        final byte[] hash = parcel.createByteArray();
-
-        hash[0] ^= 1;
-
-        parcel.setDataPosition(0);
-        parcel.writeByteArray(hash);
-        parcel.setDataPosition(0);
-
-        // Re-read the parcel with a bad signature.
-        final PublishedContextHint signedHint = new PublishedContextHint(parcel);
-
-        parcel.recycle();
-
-        assertThat(signedHint.isSignatureValid(key)).isFalse();
-    }
 }

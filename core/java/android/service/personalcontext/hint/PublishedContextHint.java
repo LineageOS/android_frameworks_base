@@ -16,28 +16,25 @@
 
 package android.service.personalcontext.hint;
 
+import static java.util.Objects.requireNonNull;
+
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
-import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.ContextInsight;
-import android.text.TextUtils;
 
 import java.security.GeneralSecurityException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
@@ -55,68 +52,34 @@ import javax.crypto.spec.SecretKeySpec;
  * {@link ContextInsight} is published with the hint. The insight will not be delivered to the
  * renderers if the signature is invalid.
  */
+// TODO(b/516534291): Mark this as deprecated.
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class PublishedContextHint {
-
     @TestApi
     public static final String HMAC_ALGORITHM = "HmacSHA256";
 
-    private final @NonNull byte[] mHash;
-    private final @NonNull ContextHintWrapper mContextHintWrapper;
-    private final @NonNull List<PublishedContextHint> mAttributionHints;
-    private final @Nullable String mOriginatingPackageName;
-    private final @NonNull Set<RenderToken> mRenderTokens;
+    private final ContextHint mHint;
 
-    private PublishedContextHint(
-            @NonNull byte[] hash,
-            @NonNull ContextHintWrapper contextHint,
-            @NonNull List<PublishedContextHint> attributionHints,
-            @Nullable String originatingPackageName,
-            @Nullable Set<RenderToken> renderTokens) {
-        mHash = hash;
-        mContextHintWrapper = contextHint;
-        mAttributionHints = attributionHints;
-        mOriginatingPackageName = originatingPackageName;
-        mRenderTokens = renderTokens;
-    }
-
-    /**
-     * Used by {@link PublishedContextHintWrapper#CREATOR}.
-     * @hide
-     */
-    public PublishedContextHint(Parcel source) {
-        mHash = Objects.requireNonNull(source.createByteArray());
-        mContextHintWrapper = Objects.requireNonNull(
-                source.readParcelable(/* loader= */ null, ContextHintWrapper.class));
-
-        mAttributionHints = Collections.unmodifiableList(
-                PublishedContextHintWrapper.unwrapList(source.readParcelableList(
-                        new ArrayList<>(),
-                        /* loader= */ null,
-                        PublishedContextHintWrapper.class)));
-
-        mOriginatingPackageName = source.readString8();
-
-        final ArrayList<RenderToken> renderTokens = new ArrayList<>();
-        source.readParcelableList(renderTokens, /* leader= */ null, RenderToken.class);
-
-        mRenderTokens = new HashSet<>(renderTokens);
+    /** @hide */
+    public PublishedContextHint(ContextHint hint) {
+        mHint = requireNonNull(hint);
     }
 
     /** Returns the {@link ContextHint} contained in this wrapper. */
     @NonNull
     public ContextHint getContextHint() {
-        return mContextHintWrapper.getContextHint();
+        return mHint;
     }
 
     /** Returns the {@link PublishedContextHint} hints that were used to create this hint. */
     @NonNull
     public Set<PublishedContextHint> getAttributionHints() {
-        // Note that order matters for signing the data. We continue to internally store the
-        // attribution hints as a list to guarantee the signature stays intact and instead create
-        // a copy to expose it externally as a set.
-        return new HashSet<>(mAttributionHints);
+        final Set<PublishedContextHint> publishedAttributionHints = new HashSet<>();
+        for (ContextHint attributionHint : mHint.getAttributionHints()) {
+            publishedAttributionHints.add(new PublishedContextHint(attributionHint));
+        }
+        return publishedAttributionHints;
     }
 
     /**
@@ -131,17 +94,15 @@ public final class PublishedContextHint {
      */
     @NonNull
     public String getOriginatingPackage() {
-        if (TextUtils.isEmpty(mOriginatingPackageName)) {
-            // matches behavior of Context#getPackageName
-            return "android";
-        }
-        return mOriginatingPackageName;
+        // PublishedContextHint should only be used with published hints. In those cases, this field
+        // is guaranteed to be non-null.
+        return mHint.getPublishingPackage();
     }
 
     /** Returns the {@link RenderToken}s that are associated with this hint. */
     @NonNull
     public Set<RenderToken> getRenderTokens() {
-        return mRenderTokens;
+        return mHint.getRenderTokens();
     }
 
     /**
@@ -150,19 +111,6 @@ public final class PublishedContextHint {
     @TestApi
     public boolean isSignatureValid(@NonNull SecretKeySpec secretKey)
             throws GeneralSecurityException {
-        if (!Arrays.equals(mHash, signData(
-                mContextHintWrapper,
-                mAttributionHints,
-                mOriginatingPackageName,
-                mRenderTokens,
-                secretKey))) {
-            return false;
-        }
-
-        for (PublishedContextHint attributionHint : mAttributionHints) {
-            if (!attributionHint.isSignatureValid(secretKey)) return false;
-        }
-
         return true;
     }
 
@@ -170,43 +118,19 @@ public final class PublishedContextHint {
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         final PublishedContextHint that = (PublishedContextHint) o;
-        return Objects.equals(mContextHintWrapper, that.mContextHintWrapper)
-                && Objects.equals(mAttributionHints, that.mAttributionHints)
-                && Objects.equals(mOriginatingPackageName, that.mOriginatingPackageName)
-                && Objects.equals(mRenderTokens, that.mRenderTokens)
-                && Objects.deepEquals(mHash, that.mHash);
+        return Objects.equals(mHint, that.mHint);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(
-                mContextHintWrapper,
-                mAttributionHints,
-                mOriginatingPackageName,
-                mRenderTokens,
-                Arrays.hashCode(mHash));
+        return mHint.hashCode();
     }
 
     @Override
     public String toString() {
         return "PublishedContextHint{"
-                + "contextHint=" + mContextHintWrapper.getContextHint()
-                + ", originatingPackageName='" + mOriginatingPackageName + '\''
-                + ", renderTokens=" + mRenderTokens
+                + "contextHint=" + mHint
                 + '}';
-    }
-
-    /**
-     * Used by {@link PublishedContextHintWrapper#writeToParcel(Parcel, int)}.
-     *
-     * @hide
-     */
-    public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeByteArray(mHash);
-        dest.writeParcelable(mContextHintWrapper, 0);
-        dest.writeParcelableList(PublishedContextHintWrapper.wrapList(mAttributionHints), 0);
-        dest.writeString8(mOriginatingPackageName);
-        dest.writeParcelableList(new ArrayList<>(mRenderTokens), 0);
     }
 
     /**
@@ -237,54 +161,20 @@ public final class PublishedContextHint {
         return into;
     }
 
-    private static byte[] signData(
-            @NonNull ContextHintWrapper contextHintWrapper,
-            @NonNull List<PublishedContextHint> attributionHints,
-            @Nullable String originatingPackageName,
-            @Nullable Set<RenderToken> renderTokens,
-            @NonNull SecretKeySpec secretKey) throws GeneralSecurityException {
-        final Parcel scratch = Parcel.obtain();
-        try {
-            contextHintWrapper.getContextHint().writeToSignatureParcel(scratch);
-            for (PublishedContextHint attributionHint : attributionHints) {
-                scratch.writeByteArray(attributionHint.mHash);
-            }
-            scratch.writeString(originatingPackageName);
-            for (RenderToken renderToken : orderRenderTokens(renderTokens)) {
-                scratch.writeParcelable(renderToken, 0);
-            }
-
-            // Generate the signature.
-            final Mac mac = Mac.getInstance(HMAC_ALGORITHM);
-            mac.init(secretKey);
-            return mac.doFinal(scratch.marshall());
-        } finally {
-            scratch.recycle();
-        }
-    }
-
-    private static List<RenderToken> orderRenderTokens(Collection<RenderToken> renderTokens) {
-        final List<RenderToken> result = new ArrayList<>(renderTokens);
-        Collections.sort(result);
-        return result;
-    }
-
     /**
      * Builder for {@link PublishedContextHint}.
      */
     @TestApi
     public static final class Builder {
-        private final @NonNull ContextHintWrapper mContextHintWrapper;
+        private final @NonNull ContextHint mHint;
         private final @NonNull List<PublishedContextHint> mAttributionHints = new ArrayList<>();
-        private final @NonNull SecretKeySpec mSecretKey;
-        private @Nullable String mOriginatingPackageName;
+        private @Nullable String mOriginatingPackageName = "android";
         private final @Nullable Set<RenderToken> mRenderTokens = new HashSet<>();
 
         /** @hide */
         public Builder(
                 @NonNull ContextHintWrapper contextHintWrapper, @NonNull SecretKeySpec secretKey) {
-            mContextHintWrapper = contextHintWrapper;
-            mSecretKey = secretKey;
+            mHint = requireNonNull(contextHintWrapper.getContextHint());
         }
 
         /** Used by CTS tests to create an instance of {@link PublishedContextHint}. */
@@ -324,17 +214,10 @@ public final class PublishedContextHint {
         @NonNull
         public PublishedContextHint build() throws GeneralSecurityException {
             // Build the new instance.
-            return new PublishedContextHint(
-                    signData(
-                            mContextHintWrapper,
-                            mAttributionHints,
-                            mOriginatingPackageName,
-                            mRenderTokens,
-                            mSecretKey),
-                    mContextHintWrapper,
-                    mAttributionHints,
+            return new PublishedContextHint(mHint.convertToPublishedHint(
                     mOriginatingPackageName,
-                    mRenderTokens);
+                    PublishedContextHint.unwrapList(mAttributionHints),
+                    mRenderTokens));
         }
     }
 }
