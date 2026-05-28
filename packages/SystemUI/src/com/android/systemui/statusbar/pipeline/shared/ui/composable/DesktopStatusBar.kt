@@ -154,9 +154,14 @@ fun DesktopStatusBar(
 
         Spacer(
             modifier =
-                Modifier.weight(1f).clickable(onClick = viewModel::onSpacerClicked).semantics {
-                    hideFromAccessibility()
-                }
+                Modifier.weight(1f)
+                    .clickable(
+                        indication = null,
+                        interactionSource = null,
+                        onClick = viewModel::onSpacerClicked,
+                    )
+                    .semantics { hideFromAccessibility() }
+                    .fillMaxHeight()
         )
 
         EndSide(
