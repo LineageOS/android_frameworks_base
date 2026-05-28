@@ -27,15 +27,12 @@ import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.server.LocalServices;
-import com.android.server.pm.UserManagerInternal;
 
 import com.google.ux.material.libmonet.dynamiccolor.DynamicScheme.Platform;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -87,7 +84,6 @@ public class ThemeStateManager {
     private final ExecutorService mUpdateExecutor;
     private final ThemeEnvironment mEnvironment;
 
-    private UserManagerInternal mUserManager;
     private ThemeOverlayHelper mThemeOverlayHelper;
 
     ThemeStateManager(Context context, ThemeEnvironment environment) {
@@ -109,8 +105,6 @@ public class ThemeStateManager {
      * Initializes the necessary internal components.
      */
     void onServicesReady() {
-        mUserManager = LocalServices.getService(UserManagerInternal.class);
-
         if (mThemeOverlayHelper == null) {
             mThemeOverlayHelper = new ThemeOverlayHelper();
         }
@@ -278,8 +272,7 @@ public class ThemeStateManager {
                 // CASE 3: userId is a new user
                 ThemeStatePair newState = new ThemeStatePair(userId, isSetup, seedColors, contrast,
                         style, mEnvironment);
-                int[] profiles = Objects.requireNonNullElse(
-                        mUserManager.getProfileIds(userId, false), new int[0]);
+                int[] profiles = mEnvironment.getProfileIds(userId);
 
                 for (int profileId : profiles) {
                     if (profileId != userId) {

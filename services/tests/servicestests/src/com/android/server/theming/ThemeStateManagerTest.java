@@ -36,6 +36,7 @@ import android.app.ActivityManagerInternal;
 import android.content.om.OverlayManagerTransaction;
 import android.content.theming.ThemeStyle;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.testing.TestableContext;
 import android.testing.TestableResources;
 
@@ -73,6 +74,8 @@ public class ThemeStateManagerTest {
 
     @Mock
     private UserManagerInternal mUserManager;
+    @Mock
+    private UserManager mUserManagerPublic;
     @Mock
     private OverlayManagerInternal mOverlayManager;
     @Mock
@@ -133,6 +136,16 @@ public class ThemeStateManagerTest {
 
         doReturn(mUserContext).when(mMainContext).createContextAsUser(any(UserHandle.class),
                 anyInt());
+
+        mMainContext.addMockSystemService(UserManager.class, mUserManagerPublic);
+        mUserContext.addMockSystemService(UserManager.class, mUserManagerPublic);
+
+        when(mUserManagerPublic.getProfileParent(eq(UserHandle.of(DEFAULT_USER_ID))))
+                .thenReturn(UserHandle.of(DEFAULT_USER_ID));
+        when(mUserManagerPublic.getProfileParent(eq(UserHandle.of(PROFILE_ID))))
+                .thenReturn(UserHandle.of(DEFAULT_USER_ID));
+        when(mUserManagerPublic.getEnabledProfileIds(eq(DEFAULT_USER_ID)))
+                .thenReturn(new int[]{DEFAULT_USER_ID});
 
         when(mUserManager.getProfileParentId(eq(DEFAULT_USER_ID))).thenReturn(DEFAULT_USER_ID);
         when(mUserManager.getProfileParentId(eq(PROFILE_ID))).thenReturn(DEFAULT_USER_ID);
