@@ -107,7 +107,7 @@ class AppHeaderController(
     taskOrganizer: ShellTaskOrganizer,
     @ShellMainThread private val mainHandler: Handler,
     @ShellMainThread private val mainDispatcher: MainCoroutineDispatcher,
-    @ShellMainThread private val mainScope: CoroutineScope,
+    @ShellMainThread mainScope: CoroutineScope,
     @ShellBackgroundThread bgScope: CoroutineScope,
     private val syncQueue: SyncTransactionQueue,
     private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
