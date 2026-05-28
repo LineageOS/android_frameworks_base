@@ -2189,7 +2189,11 @@ class DesktopTasksController(
      *
      * @param taskInfo task entering split that requires a bounds update
      */
-    fun onDesktopSplitSelectChoice(taskInfo: RunningTaskInfo) {
+    fun onDesktopSplitSelectChoice(taskInfo: RunningTaskInfo?) {
+        if (taskInfo == null) {
+            logW("onDesktopSplitSelectChoice: unexpectedly null taskInfo")
+            return
+        }
         val wct = WindowContainerTransaction()
         wct.setBounds(taskInfo.token, Rect())
         shellTaskOrganizer.applyTransaction(wct)
@@ -2761,7 +2765,6 @@ class DesktopTasksController(
         } else {
             moveTaskToFront(task, remoteTransition, unminimizeReason)
         }
-
     }
 
     /**
@@ -7616,7 +7619,7 @@ class DesktopTasksController(
             )
         }
 
-        override fun onDesktopSplitSelectChoice(taskInfo: RunningTaskInfo) {
+        override fun onDesktopSplitSelectChoice(taskInfo: RunningTaskInfo?) {
             executeRemoteCallWithTaskPermission(controller, "onDesktopSplitSelectChoice") { c ->
                 c.onDesktopSplitSelectChoice(taskInfo)
             }

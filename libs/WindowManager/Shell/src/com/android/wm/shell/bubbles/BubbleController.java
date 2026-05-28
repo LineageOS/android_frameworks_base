@@ -1834,6 +1834,12 @@ public class BubbleController implements ConfigurationChangeListener,
     public void expandStackAndSelectBubble(ActivityManager.RunningTaskInfo taskInfo,
             @Nullable BubbleTransitions.DragData dragData) {
         if (!BubbleFlagHelper.enableCreateAnyBubble()) return;
+        if (taskInfo == null) {
+            BubbleLog.w(
+                    "BubbleController.expandStackAndSelectBubble() unexpectedly null taskInfo, so"
+                            + " do nothing");
+            return;
+        }
         Bubble b = mBubbleData.getOrCreateBubble(taskInfo); // Removes from overflow
         BubbleLog.v("BubbleController.expandStackAndSelectBubble() taskId=%d", taskInfo.taskId);
         BubbleBarLocation location = null;
