@@ -40,7 +40,9 @@ import com.android.internal.annotations.GuardedBy;
 import java.util.TimeZone;
 import java.util.concurrent.Executor;
 
-/** The interface through which system components can interact with time and time zone services. */
+/**
+ * The system service through which system components can interact with time and time zone services.
+ */
 @SystemService(Context.TIME_MANAGER_SERVICE)
 @FlaggedApi(Flags.FLAG_ENABLE_HOME_TIME_ZONE_API)
 public final class TimeManager {
