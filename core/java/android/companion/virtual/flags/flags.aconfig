@@ -312,6 +312,13 @@ flag {
 }
 
 flag {
+    name: "virtual_camera_custom_session_params"
+    namespace: "virtual_devices"
+    description: "Enable support for custom session parameters in the Virtual Camera"
+    bug: "515213073"
+}
+
+flag {
     name: "computer_control_from_service_bindings"
     namespace: "virtual_devices"
     description: "Enable apps having service bindings with a VD owner to create a computer control session"
