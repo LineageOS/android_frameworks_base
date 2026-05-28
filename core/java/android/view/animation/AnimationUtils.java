@@ -30,8 +30,6 @@ import android.content.res.XmlResourceParser;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.ravenwood.annotation.RavenwoodIgnore;
-import android.ravenwood.annotation.RavenwoodKeep;
-import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.ravenwood.annotation.RavenwoodReplace;
 import android.util.AttributeSet;
@@ -50,9 +48,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Defines common utilities for working with animations.
  *
  */
-// This class would probably just work as-is on Ravenwood, but until we port the test, we just keep
-// the minimal surface for Choreographer.
-@RavenwoodKeepPartialClass(comment = "Keeping just enough for Choreographer to work")
+@RavenwoodKeepWholeClass
 public class AnimationUtils {
 
     /**
@@ -470,7 +466,6 @@ public class AnimationUtils {
     /**
      * @hide
      */
-    @RavenwoodKeepPartialClass(comment = "Keeping just enough for Choreographer to work")
     public static class AnimationTime {
         // Resync triggering threshold for a single frame, as a multiplier of the frame interval.
         private static final int EXTRA_SEVERE_JANK_FRAMES = 6;
@@ -489,8 +484,20 @@ public class AnimationUtils {
         // Accessed from any thread.
         private AtomicBoolean mVsyncScheduled = new AtomicBoolean(false);
 
-        @RavenwoodKeep
         public AnimationTime() {
+        }
+
+        /**
+         * Reset the state. Used in tests.
+         */
+        void reset() {
+            mLastVsyncNanos = 0;
+            mLastFrameIntervalNanos = 0;
+            mVsyncTimeOfAnimationStart = 0;
+            mAnimationTime = 0;
+            mAnimating = false;
+            mInCallbacks = false;
+            mVsyncScheduled.set(false);
         }
 
         /**
@@ -655,7 +662,6 @@ public class AnimationUtils {
         /**
          * @hide
          */
-        @RavenwoodKeepWholeClass
         public static class JankHistory {
             private static final int SIZE = 16;
 

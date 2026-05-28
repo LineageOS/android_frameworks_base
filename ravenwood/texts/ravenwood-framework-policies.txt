@@ -131,8 +131,6 @@ class android.app.Instrumentation exp
 class android.app.LoadedApk exp
 class android.hardware.display.DisplayManagerGlobal exp
 
-class android.view.animation.AnimationUtils exp
-
 class android.view.Display exp
 
 class android.os.UserManager exp
