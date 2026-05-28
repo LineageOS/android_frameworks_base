@@ -37,6 +37,7 @@ class DesktopInOrderTransitionObserver(
     private val desktopBackNavTransitionObserver: Optional<DesktopBackNavTransitionObserver>,
     private val desktopModeLoggerTransitionObserver: DesktopModeLoggerTransitionObserver,
     private val trampolineLaunchTransitionObserver: TrampolineLaunchTransitionObserver,
+    private val desktopTasksTransitionObserver: Optional<DesktopTasksTransitionObserver>,
 ) : Transitions.TransitionObserver {
 
     override fun onTransitionReady(
@@ -68,6 +69,10 @@ class DesktopInOrderTransitionObserver(
         // Call after the focus state update to have the correct focused window.
         desktopImeHandler.ifPresent { it.onTransitionReady(transition, info) }
         desktopBackNavTransitionObserver.ifPresent { it.onTransitionReady(transition, info) }
+        // Trigger this after desktopBackNavTransitionObserver as DesktopTasksTransitionObserver
+        // contains fallback logic for adding closing task transitions to
+        // DesktopMixedTransitionHandler.
+        desktopTasksTransitionObserver.ifPresent { it.onTransitionReady(transition, info) }
         desktopModeLoggerTransitionObserver.onTransitionReady(transition, info, startT, finishT)
         if (Flags.trampolineLaunchTaskCleanup()) {
             trampolineLaunchTransitionObserver.onTransitionReady(info)
@@ -97,6 +102,8 @@ class DesktopInOrderTransitionObserver(
                 h.onTransitionFinished(transition, aborted)
             }
         }
+        desktopTasksTransitionObserver.ifPresent { it.onTransitionFinished(transition) }
+
         desktopModeLoggerTransitionObserver.onTransitionFinished(transition, aborted)
     }
 

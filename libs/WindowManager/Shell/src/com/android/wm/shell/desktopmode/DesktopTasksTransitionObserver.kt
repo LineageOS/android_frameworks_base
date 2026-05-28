@@ -16,13 +16,11 @@
 
 package com.android.wm.shell.desktopmode
 
-import android.app.ActivityManager
 import android.app.TaskInfo
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.graphics.Rect
 import android.graphics.RectF
 import android.os.IBinder
-import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_OPEN
@@ -39,8 +37,6 @@ import com.android.wm.shell.pinnedlayer.phone.isNotPinned
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil.isClosingMode
 import com.android.wm.shell.shared.TransitionUtil.isOpeningMode
-import com.android.wm.shell.shared.desktopmode.DesktopState
-import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 
 /**
@@ -56,35 +52,15 @@ class DesktopTasksTransitionObserver(
     private val desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
     private val displayController: DisplayController,
     private val pinnedLayerController: PinnedLayerController?,
-    desktopState: DesktopState,
-    shellInit: ShellInit,
-) : Transitions.TransitionObserver {
+) {
 
     data class CloseWallpaperTransition(val transition: IBinder, val displayId: Int)
 
     private var transitionToCloseWallpaper: CloseWallpaperTransition? = null
     private var closingTransitionToTransitionInfo = HashMap<IBinder, TransitionInfo>()
-    private var currentProfileId: Int
     private val pendingUserBoundsChangeTransitions = mutableSetOf<IBinder>()
 
-    init {
-        if (desktopState.canEnterDesktopMode) {
-            shellInit.addInitCallback(::onInit, this)
-        }
-        currentProfileId = ActivityManager.getCurrentUser()
-    }
-
-    fun onInit() {
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "DesktopTasksTransitionObserver: onInit")
-        transitions.registerObserver(this)
-    }
-
-    override fun onTransitionReady(
-        transition: IBinder,
-        info: TransitionInfo,
-        startTransaction: SurfaceControl.Transaction,
-        finishTransaction: SurfaceControl.Transaction,
-    ) {
+    fun onTransitionReady(transition: IBinder, info: TransitionInfo) {
         // TODO: b/332682201 Update repository state
         updateTopTransparentFullscreenTaskId(info)
         updateWallpaperToken(info)
@@ -170,20 +146,11 @@ class DesktopTasksTransitionObserver(
             ) {
                 transitionToCloseWallpaper =
                     CloseWallpaperTransition(transition, taskInfo.displayId)
-                currentProfileId = taskInfo.userId
             }
         }
     }
 
-    override fun onTransitionStarting(transition: IBinder) {
-        // TODO: b/332682201 Update repository state
-    }
-
-    override fun onTransitionMerged(merged: IBinder, playing: IBinder) {
-        // TODO: b/332682201 Update repository state
-    }
-
-    override fun onTransitionFinished(transition: IBinder, aborted: Boolean) {
+    fun onTransitionFinished(transition: IBinder) {
         val lastSeenTransitionToCloseWallpaper = transitionToCloseWallpaper
         // TODO: b/332682201 Update repository state
         if (lastSeenTransitionToCloseWallpaper?.transition == transition) {
