@@ -201,6 +201,13 @@ flag {
 }
 
 flag {
+    name: "support_poem_input_customization"
+    namespace: "input"
+    description: "Guards the processing of peripheral input customization"
+    bug: "433405394"
+}
+
+flag {
     name: "enable_contextual_cursor_desktop_entrypoints"
     namespace: "input"
     description: "Enables desktop entrypoints for contextual cursor"
