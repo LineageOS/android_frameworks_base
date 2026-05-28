@@ -32,6 +32,7 @@ import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.Brightness
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.Media
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.TilesGrid
+import com.android.systemui.qs.panels.ui.viewmodel.EditModeHapticsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModelImpl
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 
@@ -50,6 +51,7 @@ fun EditLayoutTabScreen(
         EditModeLayoutTabViewModelImpl(
             fakeShadeComponentsViewModelFactory,
             UiEventLoggerFake(),
+            fakeHapticsViewModel,
             isDualShade = false,
         )
     },
@@ -92,4 +94,13 @@ internal val fakeShadeComponentsViewModelFactory =
                 }
             }
         }
+    }
+
+internal val fakeHapticsViewModel =
+    object : EditModeHapticsViewModel {
+        override fun onResize() {}
+
+        override fun onLongPress() {}
+
+        override fun onReorder() {}
     }

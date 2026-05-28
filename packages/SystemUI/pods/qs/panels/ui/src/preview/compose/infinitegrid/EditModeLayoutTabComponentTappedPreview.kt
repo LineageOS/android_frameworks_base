@@ -47,6 +47,7 @@ fun EditLayoutTabComponentTappedScreen(
         EditModeLayoutTabViewModelImpl(
                 fakeShadeComponentsViewModelFactory,
                 UiEventLoggerFake(),
+                fakeHapticsViewModel,
                 false,
             )
             .apply { onComponentDoubleTap(QsShadeComponent.TILES_GRID) }

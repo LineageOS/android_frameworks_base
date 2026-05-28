@@ -29,6 +29,7 @@ import com.android.systemui.qs.panels.ui.compose.selection.PlacementEvent
 import com.android.systemui.qs.panels.ui.model.GridCell
 import com.android.systemui.qs.panels.ui.model.TileGridCell
 import com.android.systemui.qs.panels.ui.model.toGridCells
+import com.android.systemui.qs.panels.ui.viewmodel.EditModeHapticsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.EditTileViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
 
@@ -41,6 +42,7 @@ class EditTileListState(
     initialLargeTiles: Set<TileSpec>,
     val columns: Int,
     val largeTilesSpan: Int,
+    private val hapticsViewModel: EditModeHapticsViewModel?,
 ) : DragAndDropState {
     override var draggedCell by mutableStateOf<SizedTile<EditTileViewModel>?>(null)
         private set
@@ -121,6 +123,7 @@ class EditTileListState(
 
             if (cell.isIcon == toIcon) return
 
+            hapticsViewModel?.onResize()
             _tiles[fromIndex] = cell.copy(width = if (toIcon) 1 else largeTilesSpan)
             regenerateGrid(fromIndex)
         }
@@ -131,6 +134,7 @@ class EditTileListState(
     }
 
     override fun onStarted(cell: SizedTile<EditTileViewModel>, dragType: DragType) {
+        hapticsViewModel?.onLongPress()
         draggedCell = cell
         this.dragType = dragType
     }
@@ -144,6 +148,7 @@ class EditTileListState(
         }
 
         val insertionIndex = if (insertAfter) target + 1 else target
+        val oldTiles = tileSpecs()
         if (fromIndex != INVALID_INDEX) {
             val cell = _tiles.removeAt(fromIndex)
             regenerateGrid()
@@ -152,6 +157,10 @@ class EditTileListState(
             // Add the tile with a temporary row/col which will get reassigned when
             // regenerating spacers
             _tiles.add(insertionIndex.coerceIn(0, _tiles.size), TileGridCell(draggedTile, 0, 0))
+        }
+
+        if (oldTiles != tileSpecs()) {
+            hapticsViewModel?.onReorder()
         }
 
         regenerateGrid()

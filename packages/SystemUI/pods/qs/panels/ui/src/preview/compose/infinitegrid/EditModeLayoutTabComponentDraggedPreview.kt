@@ -47,6 +47,7 @@ fun EditLayoutTabComponentDraggedScreen(
         EditModeLayoutTabViewModelImpl(
                 fakeShadeComponentsViewModelFactory,
                 UiEventLoggerFake(),
+                fakeHapticsViewModel,
                 false,
             )
             .apply {

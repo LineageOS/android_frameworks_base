@@ -26,6 +26,7 @@ val Kosmos.editModeLayoutTabViewModelFactory: EditModeLayoutTabViewModelImpl.Fac
             return EditModeLayoutTabViewModelImpl(
                 qsShadeComponentsViewModelFactory,
                 uiEventLoggerFake,
+                editModeHapticsViewModel,
                 isDualShade,
             )
         }
