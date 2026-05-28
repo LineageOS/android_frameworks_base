@@ -178,6 +178,7 @@ constructor(
                     if (notificationId != null) {
                         session.shareTracesOnly(notificationId)
                     }
+                    stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 }
             }
