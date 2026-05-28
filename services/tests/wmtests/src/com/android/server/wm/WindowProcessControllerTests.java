@@ -592,7 +592,9 @@ public class WindowProcessControllerTests extends WindowTestsBase {
                 WINDOWING_MODE_FREEFORM).build();
         mWpc.addRecentTask(task);
 
-        assertEquals("Freeform-Tasks=1 On-External-Display=Yes", mWpc.getCrashTag());
+        assertEquals(
+                "Freeform-Tasks=1 Tasks-On-External-Display=1 Tasks-On-Secondary-Display=1",
+                mWpc.getCrashTag());
     }
 
     @Test

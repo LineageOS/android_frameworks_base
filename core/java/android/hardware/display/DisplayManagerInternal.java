@@ -197,6 +197,11 @@ public abstract class DisplayManagerInternal {
     public abstract Set<DisplayInfo> getPossibleDisplayInfo(int displayId);
 
     /**
+     * Returns the number of connected external displays in the topology.
+     */
+    public abstract int getExternalDisplayCountInTopology();
+
+    /**
      * Returns the position of the display's projection.
      *
      * @param displayId The logical display id.
