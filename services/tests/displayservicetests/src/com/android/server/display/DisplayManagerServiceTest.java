@@ -415,6 +415,7 @@ public class DisplayManagerServiceTest {
         ModeRequestManager getModeRequestManager(Looper looper,
                 ModeRequestManager.ModeSetter modeSetter, Runnable runnable,
                                                  Runnable performTraversalScheduler) {
+            mCapturedModeSetter = modeSetter;
             return mMockModeRequestManager;
         }
 
@@ -521,6 +522,7 @@ public class DisplayManagerServiceTest {
 
     @Mock DisplayNotificationManager mMockedDisplayNotificationManager;
     @Mock ModeRequestManager mMockModeRequestManager;
+    private ModeRequestManager.ModeSetter mCapturedModeSetter;
     @Mock IMediaProjectionManager mMockProjectionService;
     @Mock InputManagerInternal mMockInputManagerInternal;
     @Mock VirtualDeviceManagerInternal mMockVirtualDeviceManagerInternal;
@@ -632,6 +634,10 @@ public class DisplayManagerServiceTest {
                     new float[0]);
             when(mMockDisplayDeviceConfig.getBrightnessAnimationConfigData()).thenReturn(
                     BrightnessAnimationConfigData.loadDefaultValues());
+            when(mMockDisplayDeviceConfig.getThermalBrightnessThrottlingDataMapByThrottlingId())
+                    .thenReturn(java.util.Collections.emptyMap());
+            when(mMockDisplayDeviceConfig.getPowerThrottlingDataMapByThrottlingId())
+                    .thenReturn(java.util.Collections.emptyMap());
 
             when(mMockActivityTaskManagerInternal.getLockTaskModeState()).thenReturn(
                     ActivityManager.LOCK_TASK_MODE_NONE);
@@ -649,7 +655,7 @@ public class DisplayManagerServiceTest {
             PropertyInvalidatedCache.disableForTestMode();
             setUpDisplay();
 
-            when(mMockModeRequestManager.onUserPreferredModesRequestedLocked(any(), any()))
+            when(mMockModeRequestManager.onUserPreferredModesRequestedLocked(any(), any(), any()))
                     .thenReturn(true);
 
             // Setup for CallbackRecord tests
@@ -1344,7 +1350,6 @@ public class DisplayManagerServiceTest {
 
     @Test
     public void testDockedDeviceState_displayStateUpdated() {
-        Assume.assumeFalse(com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay());
         mDisplayManager = new DisplayManagerService(mContext,
                 mShortMockedInjector);
         DisplayManagerService.LocalService localService = mDisplayManager.new LocalService();
@@ -4777,8 +4782,6 @@ public class DisplayManagerServiceTest {
 
     @Test
     public void testSetGlobalUserPreferredDisplayMode() throws Exception {
-        // TODO(b/512052440): remove next line after a long-term solution for global multi displays
-        Assume.assumeFalse(com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay());
         mPermissionEnforcer.grant(MODIFY_USER_PREFERRED_DISPLAY_MODE);
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
 
@@ -4809,6 +4812,51 @@ public class DisplayManagerServiceTest {
         // Verify that getting the global user preferred mode returns the mode we just set
         Display.Mode globalMode = bs.getUserPreferredDisplayMode(Display.INVALID_DISPLAY);
         assertEquals(modes[1], globalMode);
+    }
+
+    @Test
+    public void testSetGlobalUserPreferredDisplayModeRollback() throws Exception {
+        Assume.assumeTrue(com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay());
+        mPermissionEnforcer.grant(MODIFY_USER_PREFERRED_DISPLAY_MODE);
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        when(mMockModeRequestManager.infoUpdated(anyInt(),
+                any(java.util.function.IntFunction.class)))
+                .thenReturn(true);
+        doAnswer(invocation -> {
+            when(mMockModeRequestManager.isRollingBack()).thenReturn(true);
+            when(mMockModeRequestManager.isGlobalRequestInProgress()).thenReturn(true);
+            when(mMockModeRequestManager.getGlobalPriorUserPreferredMode()).thenReturn(null);
+            when(mMockModeRequestManager.shouldRestoreGlobalSettingsOnRollback()).thenReturn(true);
+            mCapturedModeSetter.setModes(new ModeRequestManager.UserPreferredModeRequest[0]);
+            when(mMockModeRequestManager.isRollingBack()).thenReturn(false);
+            when(mMockModeRequestManager.isGlobalRequestInProgress()).thenReturn(false);
+            return null;
+        }).when(mMockModeRequestManager).cancelAndRollback();
+
+        Display.Mode[] modes = new Display.Mode[2];
+        modes[0] = new Display.Mode(/*id=*/1, /*width=*/100, /*height=*/200, /*rr=*/60);
+        modes[1] = new Display.Mode(/*id=*/2, /*width=*/200, /*height=*/400, /*rr=*/30);
+
+        // Set up two fake displays
+        createFakeDisplayDevice(mDisplayManager, modes, Display.TYPE_EXTERNAL, "testDevice1");
+        createFakeDisplayDevice(mDisplayManager, modes, Display.TYPE_EXTERNAL, "testDevice2");
+        flushHandlers();
+
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+
+        DisplayManagerService.BinderService bs = mDisplayManager.new BinderService();
+
+        assertNull(bs.getUserPreferredDisplayMode(Display.INVALID_DISPLAY));
+
+        bs.setUserPreferredDisplayMode(Display.INVALID_DISPLAY, modes[1], true);
+
+        assertEquals(modes[1], bs.getUserPreferredDisplayMode(Display.INVALID_DISPLAY));
+
+        // Trigger rollback on ModeRequestManager
+        mDisplayManager.mModeRequestManager.cancelAndRollback();
+
+        // Verify that the global user preferred mode is rolled back to null
+        assertNull(bs.getUserPreferredDisplayMode(Display.INVALID_DISPLAY));
     }
 
     @Test

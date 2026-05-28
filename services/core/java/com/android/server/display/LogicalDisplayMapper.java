@@ -466,7 +466,14 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
 
     public boolean onUserPreferredModesRequestedLocked(
             @NonNull ModeRequestManager.UserPreferredModeRequest[] requests) {
-        return mModeRequestManager.onUserPreferredModesRequestedLocked(requests, mLogicalDisplays);
+        return onUserPreferredModesRequestedLocked(requests, null);
+    }
+
+    public boolean onUserPreferredModesRequestedLocked(
+            @NonNull ModeRequestManager.UserPreferredModeRequest[] requests,
+            @Nullable Display.Mode priorGlobalMode) {
+        return mModeRequestManager.onUserPreferredModesRequestedLocked(requests, mLogicalDisplays,
+                priorGlobalMode);
     }
 
     public List<Integer> downgradePreferredModesLocked() {

@@ -107,13 +107,32 @@ public class ModeRequestManagerTest {
         verify(mModeSetter).setModes(any());
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void testOnUserPreferredModesRequestedLocked_InvalidDisplay() {
+        int displayId1 = 1;
+        int displayId2 = 2;
+        Display.Mode mode = new Display.Mode(1, 1920, 1080, 60f);
+        Display.Mode priorMode = new Display.Mode(2, 1280, 720, 60f);
         ModeRequestManager.UserPreferredModeRequest request =
-                new ModeRequestManager.UserPreferredModeRequest(Display.INVALID_DISPLAY, null,
+                new ModeRequestManager.UserPreferredModeRequest(Display.INVALID_DISPLAY, mode,
                         true);
-        mManager.onUserPreferredModesRequestedLocked(
-                new ModeRequestManager.UserPreferredModeRequest[]{request}, new SparseArray<>());
+
+        SparseArray<LogicalDisplay> displays = new SparseArray<>();
+        displays.put(displayId1, mockLogicalDisplay(displayId1, 1));
+        displays.put(displayId2, mockLogicalDisplay(displayId2, 2));
+
+        assertThat(mManager.onUserPreferredModesRequestedLocked(
+                new ModeRequestManager.UserPreferredModeRequest[]{request}, displays, priorMode))
+                .isTrue();
+
+        assertThat(mManager.getStatus(displayId1)).isEqualTo(RequestStatus.IDLE);
+        assertThat(mManager.getStatus(displayId2)).isEqualTo(RequestStatus.IDLE);
+
+        assertThat(mManager.isRequestInProgress(displayId1)).isTrue();
+        assertThat(mManager.isRequestInProgress(displayId2)).isTrue();
+        assertThat(mManager.isGlobalRequestInProgress()).isTrue();
+        assertThat(mManager.getGlobalPriorUserPreferredMode()).isEqualTo(priorMode);
+        assertThat(mManager.shouldRestoreGlobalSettingsOnRollback()).isTrue();
     }
 
     @Test
