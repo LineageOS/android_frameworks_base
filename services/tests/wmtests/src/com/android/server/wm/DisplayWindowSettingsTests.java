@@ -253,6 +253,30 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
     }
 
     @Test
+    public void testPrimaryDisplayStickyFreeform_HasFreeformSupport_NonPc() {
+        mWm.mAtmService.mSupportsFreeformWindowManagement = true;
+        mWm.setIsPc(false);
+        mPrimaryDisplay.getDefaultTaskDisplayArea().setWindowingMode(WINDOWING_MODE_FREEFORM);
+
+        mDisplayWindowSettings.updateSettingsForDisplay(mPrimaryDisplay);
+
+        assertEquals(WINDOWING_MODE_FREEFORM,
+                mPrimaryDisplay.getDefaultTaskDisplayArea().getWindowingMode());
+    }
+
+    @Test
+    public void testPrimaryDisplayRevertToFullscreen_NoFreeformSupport_NonPc() {
+        mWm.mAtmService.mSupportsFreeformWindowManagement = false;
+        mWm.setIsPc(false);
+        mPrimaryDisplay.getDefaultTaskDisplayArea().setWindowingMode(WINDOWING_MODE_FREEFORM);
+
+        mDisplayWindowSettings.updateSettingsForDisplay(mPrimaryDisplay);
+
+        assertEquals(WINDOWING_MODE_FULLSCREEN,
+                mPrimaryDisplay.getDefaultTaskDisplayArea().getWindowingMode());
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_DISABLE_DISPLAY_FORCE_FREEFORM_ON_PC)
     public void testSecondaryDisplayDefaultToFullscreen_HasFreeformSupport_IsPc() {
         mWm.mAtmService.mSupportsFreeformWindowManagement = true;

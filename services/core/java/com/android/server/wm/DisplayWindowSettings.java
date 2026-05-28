@@ -168,7 +168,8 @@ class DisplayWindowSettings {
             // Move to fullscreen as a fallback.
             return WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
         }
-        if (currentWindowingMode == WindowConfiguration.WINDOWING_MODE_FREEFORM) {
+        if (currentWindowingMode == WindowConfiguration.WINDOWING_MODE_FREEFORM
+                && !mService.mAtmService.mSupportsFreeformWindowManagement) {
             // Freeform was enabled before but disabled now, the TDA should now move to fullscreen.
             return WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
         }
