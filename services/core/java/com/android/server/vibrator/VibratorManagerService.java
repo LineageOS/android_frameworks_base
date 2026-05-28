@@ -191,6 +191,8 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     @GuardedBy("mLock")
     private VibrationSession mNextSession;
     @GuardedBy("mLock")
+    private VibrationSession mDuckingSession;
+    @GuardedBy("mLock")
     private boolean mServiceReady;
 
     @VisibleForTesting
@@ -711,8 +713,32 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                         } else {
                             vib.stats.reportInterruptedAnotherVibration(
                                     mCurrentSession.getCallerInfo());
-                            mCurrentSession.requestEnd(Status.CANCELLED_SUPERSEDED, callerInfo,
-                                    /* immediate= */ false);
+                            if (Flags.audioCoupledHapticsDucking()
+                                    && mCurrentSession instanceof ExternalVibrationSession evs) {
+                                if (DEBUG) {
+                                    Slog.d(TAG, "Ducking external vibration " + evs.id);
+                                }
+                                if (!evs.mute()) {
+                                    Slog.w(TAG, "External vibration mute failed.");
+                                    // If we failed to mute the external vibration, we should end
+                                    // the external vibration session as usual.
+                                    mCurrentSession.requestEnd(Status.CANCELLED_SUPERSEDED,
+                                            callerInfo, /* immediate= */ false);
+                                } else {
+                                    setExternalControl(false, evs.stats);
+                                    // For external vibration ducking, always prioritize the new
+                                    // ducking session over the old ducking session.
+                                    if (mDuckingSession != null) {
+                                        mDuckingSession.requestEnd(Status.CANCELLED_SUPERSEDED,
+                                                callerInfo, /* immediate= */ false);
+                                    }
+                                    mDuckingSession = evs;
+                                    mCurrentSession = null;
+                                }
+                            } else {
+                                mCurrentSession.requestEnd(Status.CANCELLED_SUPERSEDED, callerInfo,
+                                        /* immediate= */ false);
+                            }
                         }
                     }
                     clearNextSessionLocked(Status.CANCELLED_SUPERSEDED, callerInfo);
@@ -765,6 +791,13 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                         (mNextSession instanceof ExternalVibrationSession) ? null : token;
                 if (shouldCancelSession(mNextSession, usageFilter, cancelToken)) {
                     clearNextSessionLocked(Status.CANCELLED_BY_USER);
+                }
+                if (Flags.audioCoupledHapticsDucking()) {
+                    cancelToken = (mDuckingSession instanceof ExternalVibrationSession)
+                            ? null : token;
+                    if (shouldCancelSession(mDuckingSession, usageFilter, cancelToken)) {
+                        mDuckingSession.requestEnd(Status.CANCELLED_BY_USER);
+                    }
                 }
                 cancelToken = (mCurrentSession instanceof ExternalVibrationSession) ? null : token;
                 if (shouldCancelSession(mCurrentSession, usageFilter, cancelToken)) {
@@ -1091,6 +1124,19 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 pw.println("null");
             }
             pw.decreaseIndent();
+
+            if (Flags.audioCoupledHapticsDucking()) {
+                pw.println();
+                pw.println("DuckingVibration:");
+                pw.increaseIndent();
+                if (mDuckingSession != null) {
+                    mDuckingSession.getDebugInfo().dump(pw);
+                } else {
+                    pw.println("null");
+                }
+                pw.decreaseIndent();
+                pw.println();
+            }
         }
 
         pw.println();
@@ -1268,6 +1314,30 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 }
                 endSessionLocked(session, errorStatus);
             }
+        } else if (Flags.audioCoupledHapticsDucking()
+                && mNextSession == null && mDuckingSession != null) {
+            if (mDuckingSession instanceof ExternalVibrationSession session
+                    && !session.hasEnded() && session.getCallerToken().isBinderAlive()) {
+                if (DEBUG) {
+                    Slog.d(TAG, "Unmuting ducking external vibration " + session.id);
+                }
+                setExternalControl(true, session.stats);
+                if (!session.unmute()) {
+                    if (DEBUG) {
+                        Slog.d(TAG, "Failed to unmute external vibration " + session.id);
+                    }
+                    setExternalControl(false, session.stats);
+                    session.requestEnd(Status.IGNORED_ERROR_TOKEN, null, false);
+                } else {
+                    if (DEBUG) {
+                        Slog.d(TAG, "Successfully unmuted external vibration " + session.id);
+                    }
+                    mCurrentSession = session;
+                    mDuckingSession = null;
+                }
+            }
+            // We do not clean the mDuckingSession here, because it should be cleaned by
+            // ExternalVibrationSession.binderDied -> onExternalVibrationReleased.
         } // External vibrations cannot be started asynchronously.
     }
 
@@ -2074,6 +2144,17 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             Trace.traceBegin(TRACE_TAG_VIBRATOR, "onExternalVibrationReleased");
             try {
                 synchronized (mLock) {
+                    if (Flags.audioCoupledHapticsDucking()
+                            && mDuckingSession instanceof ExternalVibrationSession session
+                            && session.id == vibrationId) {
+                        if (DEBUG) {
+                            Slog.d(TAG, "Releasing ducking external vibration " + vibrationId);
+                        }
+                        mDuckingSession.unlinkToDeath();
+                        logAndRecordVibration(mDuckingSession.getDebugInfo());
+                        mDuckingSession = null;
+                        return;
+                    }
                     if (!(mCurrentSession instanceof ExternalVibrationSession session)) {
                         if (Build.IS_DEBUGGABLE) {
                             Slog.wtf(TAG, "VibrationSession invalid on external vibration release."
@@ -2667,6 +2748,10 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         if (shouldEndSessionPredicate.test(mNextSession)) {
             clearNextSessionLocked(endStatus);
         }
+        if (Flags.audioCoupledHapticsDucking()
+                && shouldEndSessionPredicate.test(mDuckingSession)) {
+            mDuckingSession.requestEnd(endStatus);
+        }
         if (shouldEndSessionPredicate.test(mCurrentSession)) {
             mCurrentSession.requestEnd(endStatus);
         }
@@ -2862,9 +2947,17 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                             Slog.d(TAG, "Stopping external vibration: " + vib);
                         }
                         mCurrentSession.requestEnd(Status.FINISHED);
+                    } else if (Flags.audioCoupledHapticsDucking()
+                            && (mDuckingSession instanceof ExternalVibrationSession evs)
+                            && evs.isHoldingSameVibration(vib)) {
+                        if (DEBUG) {
+                            Slog.d(TAG, "Stopping ducking external vibration: " + vib);
+                        }
+                        mDuckingSession.requestEnd(Status.FINISHED);
                     } else if (Build.IS_DEBUGGABLE) {
                         Slog.wtf(TAG, "VibrationSession invalid on external vibration stop."
-                                + " currentSession=" + mCurrentSession + ", received=" + vib);
+                                + " currentSession=" + mCurrentSession + ", duckingSession="
+                                + mDuckingSession + ", received=" + vib);
                     }
                 }
             } finally {
