@@ -532,11 +532,23 @@ constructor(
             !splitScreenController.isLeftRightSplit &&
                 (splitScreenController.getSplitPosition(targetTaskInfo.taskId) ==
                     SPLIT_POSITION_BOTTOM_OR_RIGHT)
-        val isInsetSource = (isAppHeader && !inFullImmersive) || isPinnedLayer || isBottomSplit
+        val isInsetSource =
+            (isAppHeader && !inFullImmersive) ||
+                isPinnedLayer ||
+                isBottomSplit ||
+                (Flags.enableCustomHeaderInFullscreen() &&
+                    isFullscreenHeader &&
+                    targetTaskInfo.isTransparentCaptionBarAppearance)
         var inputFeatures = 0
         var insetSourceFlags = 0
         var shouldSetAppBounds = false
-        if (isAppHeader || isPinnedLayer) {
+        if (
+            isAppHeader ||
+                isPinnedLayer ||
+                (Flags.enableCustomHeaderInFullscreen() &&
+                    isFullscreenHeader &&
+                    targetTaskInfo.isTransparentCaptionBarAppearance)
+        ) {
             if (targetTaskInfo.isTransparentCaptionBarAppearance) {
                 // The app is requesting to customize the caption bar, which means input on
                 // customizable/exclusion regions must go to the app instead of to the system.
