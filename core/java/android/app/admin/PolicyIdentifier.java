@@ -922,6 +922,7 @@ public final class PolicyIdentifier<T> {
 
     /** Will be removed when callers are updated to use the new location. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
+    @NonNull
     public static final PolicyIdentifier<Integer> AUTO_TIME = DateTime.AUTO_TIME;
 
     /** Will be removed when callers are updated to use the new location. */
@@ -948,5 +949,6 @@ public final class PolicyIdentifier<T> {
 
     /** Will be removed when callers are updated to use the new location. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
+    @NonNull
     public static final PolicyIdentifier<Integer> AUTO_TIME_ZONE = DateTime.AUTO_TIME_ZONE;
 }
