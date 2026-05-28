@@ -693,13 +693,13 @@ class FullscreenHeaderController(
                 decorThemeUtilFactory = decorThemeUtilFactory,
             )
 
+        viewHolder = fullscreenHeaderViewHolder
         mainControllerScope.launch {
             val (name, icon) = taskResourceLoader.getNameAndHeaderIcon(taskInfo)
             viewHolder.setAppName(name)
             viewHolder.setAppIcon(icon)
             notifyCaptionStateChanged()
         }
-        viewHolder = fullscreenHeaderViewHolder
         return fullscreenHeaderViewHolder
     }
 
