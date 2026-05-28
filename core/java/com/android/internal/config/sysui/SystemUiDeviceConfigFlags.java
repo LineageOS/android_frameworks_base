@@ -564,6 +564,31 @@ public final class SystemUiDeviceConfigFlags {
     public static final String CONTEXTUAL_CURSOR_GESTURE_USE_V3 =
             "contextual_cursor_gesture_use_v3";
 
+    /**
+     * (long) The cooldown between the last trigger and the next detection cycle.
+     * The value is a positive integer.
+     * The unit is milliseconds.
+     */
+    public static final String CONTEXTUAL_CURSOR_GESTURE_COOLDOWN_MS =
+            "contextual_cursor_gesture_cooldown_ms";
+
+    /**
+     * (long) The threshold after which the first cursor movement window is ignored (i.e. how long
+     * the cursor must be idle before the detection is paused).
+     * The value is a positive integer.
+     * The unit is milliseconds.
+     */
+    public static final String CONTEXTUAL_CURSOR_GESTURE_IDLE_THRESHOLD_MS =
+            "contextual_cursor_gesture_idle_threshold_ms";
+
+    /**
+     * (long) How long the detection is paused after a click-release action.
+     * The value is a positive integer.
+     * The unit is milliseconds.
+     */
+    public static final String CONTEXTUAL_CURSOR_GESTURE_POST_CLICK_IGNORE_MS =
+            "contextual_cursor_gesture_post_click_ignore_ms";
+
     // V2 gesture detection parameters
 
     /**
@@ -605,7 +630,16 @@ public final class SystemUiDeviceConfigFlags {
      * This version is for the level_0 sensitivity setting.
      */
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MIN_PEAK_SPEED_DIPMS =
-            "contextual_cursor_gesture_v2_level_0_min_turn_count";
+            "contextual_cursor_gesture_v2_level_0_min_peak_speed_dipms";
+
+    /**
+     * (float) The required instantaneous speed during a turn.
+     * The value is a positive floating point.
+     * The unit is device independent pixels per milliseconds.
+     * This version is for the level_0 sensitivity setting.
+     */
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MIN_TURN_SPEED_DIPMS =
+            "contextual_cursor_gesture_v2_level_0_min_turn_speed_dipms";
 
     // The following V2 flags have the same type and meaning as above but for different sensitivity
     // level settings.
@@ -619,7 +653,9 @@ public final class SystemUiDeviceConfigFlags {
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PATH_LENGTH_DIP =
             "contextual_cursor_gesture_v2_level_1_min_path_length_dip";
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PEAK_SPEED_DIPMS =
-            "contextual_cursor_gesture_v2_level_1_min_turn_count";
+            "contextual_cursor_gesture_v2_level_1_min_peak_speed_dipms";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_TURN_SPEED_DIPMS =
+            "contextual_cursor_gesture_v2_level_1_min_turn_speed_dipms";
 
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_WINDOW_SIZE_MS =
             "contextual_cursor_gesture_v2_level_2_window_size_ms";
@@ -630,7 +666,9 @@ public final class SystemUiDeviceConfigFlags {
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PATH_LENGTH_DIP =
             "contextual_cursor_gesture_v2_level_2_min_path_length_dip";
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PEAK_SPEED_DIPMS =
-            "contextual_cursor_gesture_v2_level_2_min_turn_count";
+            "contextual_cursor_gesture_v2_level_2_min_peak_speed_dipms";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_TURN_SPEED_DIPMS =
+            "contextual_cursor_gesture_v2_level_2_min_turn_speed_dipms";
 
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_WINDOW_SIZE_MS =
             "contextual_cursor_gesture_v2_level_3_window_size_ms";
@@ -641,7 +679,9 @@ public final class SystemUiDeviceConfigFlags {
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MIN_PATH_LENGTH_DIP =
             "contextual_cursor_gesture_v2_level_3_min_path_length_dip";
     public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MIN_PEAK_SPEED_DIPMS =
-            "contextual_cursor_gesture_v2_level_3_min_turn_count";
+            "contextual_cursor_gesture_v2_level_3_min_peak_speed_dipms";
+    public static final String CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MIN_TURN_SPEED_DIPMS =
+            "contextual_cursor_gesture_v2_level_3_min_turn_speed_dipms";
 
     // V3 gesture detection parameters
 

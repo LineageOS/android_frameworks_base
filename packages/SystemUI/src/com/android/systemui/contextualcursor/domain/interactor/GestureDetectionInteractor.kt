@@ -120,14 +120,15 @@ constructor(
 
                         val isIdleLongEnough =
                             state.lastPositionTime != 0L &&
-                                currentTime - state.lastPositionTime >= IDLE_THRESHOLD_MS
+                                currentTime - state.lastPositionTime >= getIdleThresholdParameter()
 
                         var newIgnoreUntil = state.ignoreUntil
                         if (isIdleLongEnough) {
                             newIgnoreUntil = max(newIgnoreUntil, currentTime + clampedWindowSizeMs)
                         }
                         if (action == MotionEvent.ACTION_BUTTON_RELEASE) {
-                            newIgnoreUntil = max(newIgnoreUntil, currentTime + POST_CLICK_IGNORE_MS)
+                            newIgnoreUntil =
+                                max(newIgnoreUntil, currentTime + getPostClickIgnoreParameter())
                         }
 
                         // Calculate kinematics relative to the previous position.
@@ -186,7 +187,8 @@ constructor(
                     .scan(CooldownState(0L, false)) { state, lastPosition ->
                         val currentTime = systemClock.currentTimeMillis()
                         if (
-                            lastPosition != null && currentTime - state.lastShakeTime >= COOLDOWN_MS
+                            lastPosition != null &&
+                                currentTime - state.lastShakeTime >= getCooldownParameter()
                         ) {
                             CooldownState(currentTime, true, lastPosition)
                         } else {
@@ -319,7 +321,7 @@ constructor(
                 // Use the min of the 2 vector magnitudes as the speed of the turn.
                 // This speed threshold is not the same as the peak speed threshold over the window.
                 val speed = min(v0Mag, v1Mag)
-                val conditionTurnSpeed = speed >= MIN_TURN_SPEED_DIP_MS
+                val conditionTurnSpeed = speed >= parameters.minTurnSpeedDipms
                 isSharpTurn = conditionAngle && conditionTurnSpeed
             }
         }
@@ -513,6 +515,12 @@ constructor(
 
     fun getLoggingForFeedbackParameter(): Boolean = repository.parameters.loggingForFeedback
 
+    fun getCooldownParameter(): Long = repository.parameters.cooldownMs
+
+    fun getPostClickIgnoreParameter(): Long = repository.parameters.postClickIgnoreMs
+
+    fun getIdleThresholdParameter(): Long = repository.parameters.idleThresholdMs
+
     /** Adjust a length threshold parameter in DIP for the given pointing device. */
     fun getAdjustedLengthParameterForDevice(cursorPositionSource: Int, length: Int): Int {
         // If the pointing device is a mouse, then increase the threshold by a fixed gain.
@@ -565,15 +573,6 @@ constructor(
 
     // TODO b/484184229 - Create flags for trigger parameters.
     companion object {
-        // Cooldown between the last positive trigger event and next detection cycle.
-        const val COOLDOWN_MS = 1000L
-
-        // Idle threshold after which the first movement window is ignored.
-        private const val IDLE_THRESHOLD_MS = 60_000L
-
-        // Ignore window after a click release.
-        private const val POST_CLICK_IGNORE_MS = 300L
-
         // Maximum cap on windowSizeMs to avoid overconsumption of memory.
         private const val MAX_WINDOW_SIZE_MS = 10_000
 
@@ -583,10 +582,6 @@ constructor(
 
         // Minimum number of samples in the window before detection is run.
         private const val MIN_SAMPLE_COUNT_IN_WINDOW = 3
-
-        // Minimum speed when turning to be considered a sharp turn.
-        // Set this to be very low as we want to accept slow turns but not complete stops.
-        private const val MIN_TURN_SPEED_DIP_MS = 0.005f
 
         // A multiplicative factor to control how severely to penalize large cursor paths.
         private const val BOUNDING_BOX_PENALTY = 4.0f

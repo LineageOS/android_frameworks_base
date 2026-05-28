@@ -271,13 +271,13 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
 
             // Second shake: Advance time by less than COOLDOWN_MS, shake not detected.
-            systemClock.advanceTime(GestureDetectionInteractor.COOLDOWN_MS / 2)
+            systemClock.advanceTime(underTest.getCooldownParameter() / 2)
             simulateCursorMovement(pointsSimple)
 
             verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
 
             // Third shake attempt: Should be detected as cooldown has passed
-            systemClock.advanceTime(GestureDetectionInteractor.COOLDOWN_MS * 2)
+            systemClock.advanceTime(underTest.getCooldownParameter() * 2)
             simulateCursorMovement(pointsSimple)
 
             verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
@@ -458,7 +458,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
 
             // Reset listener and wait for cooldown
             clearInvocations(mockListener)
-            systemClock.advanceTime(GestureDetectionInteractor.COOLDOWN_MS + 1)
+            systemClock.advanceTime(underTest.getCooldownParameter() + 1)
 
             // 2. Test with SOURCE_MOUSE
             // Threshold = threshold + 20. Path length < threshold + 20. Should NOT trigger.
