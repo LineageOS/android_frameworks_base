@@ -108,8 +108,6 @@ import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.model.fakeSysUIStatePerDisplayRepository
-import com.android.systemui.notifications.visualalerts.headsup.data.repository.FakeHeadsUpRowRepository
-import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
 import com.android.systemui.plugins.statusbar.statusBarStateController
 import com.android.systemui.power.data.repository.fakePowerRepository
 import com.android.systemui.power.data.repository.powerRepository
@@ -173,8 +171,6 @@ import platform.test.runner.parameterized.Parameters
 class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     companion object {
-        const val SECONDARY_DISPLAY = Display.DEFAULT_DISPLAY + 1
-
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
@@ -195,8 +191,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
         mock<ActivityTransitionAnimator>().also { kosmos.activityTransitionAnimator = it }
     private val mockSysUiState =
         kosmos.fakeSysUIStatePerDisplayRepository[Display.DEFAULT_DISPLAY]!!
-    private val secondaryDisplaySysUIState =
-        kosmos.fakeSysUIStatePerDisplayRepository[SECONDARY_DISPLAY]!!
 
     private lateinit var underTest: SceneContainerStartable
 
@@ -699,7 +693,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             underTest.start()
             runCurrent()
 
-            // Run all pending dismiss succeeded/cancelled calls from setup:
+            // Run all pending dismiss succeeded/canceled calls from setup:
             fakeExecutor.runAllReady()
 
             val dismissCallback: IKeyguardDismissCallback = mock()
@@ -1266,7 +1260,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
                 isKeyguardEnabled = true,
             )
 
-            // Do not suppress keyguard at start
+            // Do not suppress keyguard at start.
             whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false)
 
             // Even when lockscreen is disabled, device must be unlocked to make sure locked SIM
@@ -1282,7 +1276,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
             assertThat(canWakeDirectlyToGone).isFalse()
 
-            // Change disabled state, which will be read when the device is awake
+            // Change disabled state, which will be read when the device is awake.
             whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(true)
 
             powerInteractor.setAwakeForTest()
@@ -1363,7 +1357,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             underTest.start()
             runCurrent()
 
-            // Device unlock status is reset only when the lock screen timeout expires
+            // Device unlock status is reset only when the lock screen timeout expires.
             deviceEntryRepository.deviceUnlockStatus.value =
                 DeviceUnlockStatus(true, deviceUnlockSource = null)
             runCurrent()
@@ -1525,7 +1519,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             runCurrent()
             // Make sure that the startable changed the scene to Gone because the device unlocked.
             assertThat(currentScene).isEqualTo(Scenes.Gone)
-            // Make the transition state match the current state
+            // Make the transition state match the current state.
             setSceneTransition(ObservableTransitionState.Idle(Scenes.Gone))
             runCurrent()
             verify(mockFalsingCollector).onSuccessfulUnlock()
@@ -2435,7 +2429,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             enableSingleShade()
 
             val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
             val backStack by collectLastValue(sceneBackInteractor.backStack)
 
             prepareState()
@@ -2453,7 +2446,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             assertThat(backStack?.asIterable()?.toList())
                 .isEqualTo(listOf(Scenes.Occluded, Scenes.Lockscreen))
 
-            // Changing occlusion state underneath the shade should remove it from the backstack
+            // Changing occlusion state underneath the shade should remove it from the backstack.
             keyguardOcclusionInteractor.setOccludedFromWm(false)
             runCurrent()
 
@@ -2545,7 +2538,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
                 RunningTaskInfo().apply {
                     topActivityType = WindowConfiguration.ACTIVITY_TYPE_DREAM
                 }
-            // Use an insecure auth method so the device is unlocked but still on the lockscreen
+            // Use an insecure auth method so the device is unlocked but still on the lockscreen.
             prepareState(
                 isDeviceUnlocked = true,
                 initialSceneKey = Scenes.Lockscreen,
@@ -2678,7 +2671,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             assertThat(backStack?.asIterable()?.toList())
                 .isEqualTo(listOf(Scenes.Dream, Scenes.Lockscreen))
 
-            // Changing dream state underneath the shade should remove it from the backstack
+            // Changing dream state underneath the shade should remove it from the backstack.
             keyguardOcclusionInteractor.setOccludedFromWm(false)
             runCurrent()
 
@@ -2945,7 +2938,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             underTest.start()
             runCurrent()
 
-            // Run all pending dismiss succeeded/cancelled calls from setup:
+            // Run all pending dismiss succeeded/canceled calls from setup:
             fakeExecutor.runAllReady()
 
             val dismissCallback: IKeyguardDismissCallback = mock()
@@ -3490,17 +3483,6 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
 
         runCurrent()
     }
-
-    private fun buildNotificationRows(isPinned: Boolean = false): List<HeadsUpRowRepository> =
-        listOf(
-            fakeHeadsUpRowRepository(key = "0", isPinned = isPinned),
-            fakeHeadsUpRowRepository(key = "1", isPinned = isPinned),
-            fakeHeadsUpRowRepository(key = "2", isPinned = isPinned),
-            fakeHeadsUpRowRepository(key = "3", isPinned = isPinned),
-        )
-
-    private fun fakeHeadsUpRowRepository(key: String, isPinned: Boolean) =
-        FakeHeadsUpRowRepository(key = key, elementKey = Any(), isPinned = isPinned)
 
     private fun Kosmos.setFingerprintSensorType(fingerprintSensorType: FingerprintSensorType) {
         fingerprintPropertyRepository.setProperties(
