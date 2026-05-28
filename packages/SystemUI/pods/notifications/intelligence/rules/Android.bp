@@ -68,6 +68,10 @@ java_library {
     name: "com.android.systemui.notifications.intelligence.rules_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        "SystemUILogCoreLib",
+        "com.android.systemui.apps.data_api",
+        "com.android.systemui-api",
+        "com.android.systemui.lifecycle_api",
         "androidx.compose.runtime_runtime",
         "androidx.core_core",
         "androidx.test.ext.junit-nodeps",

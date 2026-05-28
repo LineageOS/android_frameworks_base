@@ -34,9 +34,10 @@ java_library {
         "src/main/**/*.kt",
     ],
     libs: [
-        "dagger2",
-        "com.android.systemui.statusbar.pipeline.airplane.shared-api",
+        "SystemUILogLib",
         "SystemUISharedLib",
+        "com.android.systemui.statusbar.pipeline.airplane.shared-api",
+        "dagger2",
     ],
     defaults: [
         "SystemUI_pod_defaults_impl",

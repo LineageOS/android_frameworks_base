@@ -43,6 +43,7 @@ java_library {
         "com.android.systemui.util.settings_api",
         "dagger2",
         "kotlinx_coroutines",
+        "SystemUILogLib",
         "SystemUISharedLib",
         "SystemUI-shared-utils",
     ],
