@@ -49,19 +49,19 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
         // Add chip1
         viewModel.updateChips(listOf(CHIP_1))
-        composeTestRule.mainClock.advanceTimeByFrame()
+        advanceFrameAndAwaitIdle()
 
         assertThat(underTest.allChipsScenes).containsExactly(CHIP_1)
 
         // Remove chip1. This triggers a transition to GoneScene and chip1 should be retained
         viewModel.updateChips(emptyList())
-        composeTestRule.mainClock.advanceTimeByFrame()
+        advanceFrameAndAwaitIdle()
 
         assertThat(underTest.allChipsScenes).containsExactly(CHIP_1)
 
         // Add chip1 back while still transitioning
         viewModel.updateChips(listOf(CHIP_1))
-        composeTestRule.mainClock.advanceTimeByFrame()
+        advanceFrameAndAwaitIdle()
 
         // It should be deduped
         assertThat(underTest.allChipsScenes).containsExactly(CHIP_1)
@@ -79,12 +79,12 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
         // Start with two chips
         viewModel.updateChips(listOf(CHIP_1, CHIP_2))
-        composeTestRule.mainClock.advanceTimeByFrame()
+        advanceFrameAndAwaitIdle()
         assertThat(underTest.allChipsScenes).containsExactly(CHIP_1, CHIP_2).inOrder()
 
         // Remove the second chip, it is not the current scene and shouldn't be retained
         viewModel.updateChips(listOf(CHIP_1))
-        composeTestRule.mainClock.advanceTimeByFrame()
+        advanceFrameAndAwaitIdle()
 
         assertThat(underTest.allChipsScenes).containsExactly(CHIP_1)
     }
@@ -101,11 +101,11 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
         // Start with chip1
         viewModel.updateChips(listOf(CHIP_1))
-        composeTestRule.mainClock.advanceTimeByFrame()
+        advanceFrameAndAwaitIdle()
 
         // Swap for chip2, chip2 should be second and chip1 is retained in first position
         viewModel.updateChips(listOf(CHIP_2))
-        composeTestRule.mainClock.advanceTimeByFrame()
+        advanceFrameAndAwaitIdle()
 
         assertThat(underTest.allChipsScenes).containsExactly(CHIP_1, CHIP_2).inOrder()
 
@@ -131,7 +131,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
         // Remove chip2, it should be retained in the middle
         viewModel.updateChips(listOf(CHIP_1, CHIP_3))
-        composeTestRule.mainClock.advanceTimeByFrame()
+        advanceFrameAndAwaitIdle()
 
         assertThat(underTest.allChipsScenes).containsExactly(CHIP_1, CHIP_2, CHIP_3).inOrder()
     }
@@ -163,7 +163,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
             )
 
         viewModel.updateChips(listOf(CHIP_1, newChip2, CHIP_3))
-        composeTestRule.mainClock.advanceTimeByFrame()
+        advanceFrameAndAwaitIdle()
 
         // We should STILL be on chip2, not reset to chip1
         assertThat(underTest.state.currentScene).isEqualTo(CHIP_2.key.toSceneKey())
@@ -188,7 +188,7 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
         // Remove chip2 (current scene)
         viewModel.updateChips(listOf(CHIP_1))
-        composeTestRule.mainClock.advanceTimeByFrame()
+        advanceFrameAndAwaitIdle()
 
         // We should transition to chip1 (new preferred scene) because current scene was removed
         assertThat(underTest.state.currentScene).isEqualTo(CHIP_1.key.toSceneKey())
@@ -210,10 +210,17 @@ class HeadlineCarouselSceneStateTest : SysuiTestCase() {
 
         // Add chip2 at the top (higher priority)
         viewModel.updateChips(listOf(CHIP_2, CHIP_1))
-        composeTestRule.mainClock.advanceTimeByFrame()
+        advanceFrameAndAwaitIdle()
 
         // We should move to chip2 because it is newly added
         assertThat(underTest.state.currentScene).isEqualTo(CHIP_2.key.toSceneKey())
+    }
+
+    private fun advanceFrameAndAwaitIdle() {
+        composeTestRule.mainClock.advanceTimeByFrame()
+
+        // Wait for LaunchedEffect in rememberHeadlineCarouselSceneState to run
+        composeTestRule.waitForIdle()
     }
 
     private companion object {
