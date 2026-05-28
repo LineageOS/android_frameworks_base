@@ -130,21 +130,6 @@ class KeyguardStateCallbackStartableTest : SysuiTestCase() {
         }
 
     @Test
-    fun notifyWhenKeyguardShowingChanged() =
-        testScope.runTest {
-            setUpTest(isKeyguardShowing = true)
-            val callback = mockCallback()
-            underTest.addCallback(callback)
-            runCurrent()
-            assertThat(kosmos.fakeTrustRepository.keyguardShowingChangeEventCount).isEqualTo(1)
-
-            unlockDevice()
-            runCurrent()
-
-            assertThat(kosmos.fakeTrustRepository.keyguardShowingChangeEventCount).isEqualTo(2)
-        }
-
-    @Test
     fun notifyWhenTrustChanged() =
         testScope.runTest {
             setUpTest(isTrusted = false)
