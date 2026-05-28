@@ -8,6 +8,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.settings.FakeDisplayTracker
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +25,13 @@ class GenericGestureDetectorTest : SysuiTestCase() {
     fun setUp() {
         displayTracker = FakeDisplayTracker(mContext)
         gestureDetector = TestGestureDetector()
+    }
+
+    @After
+    fun tearDown() {
+        // This is necessary to ensure the InputEventReceiver is properly disposed
+        // prior to garbage collection. Otherwise, this will cause a native crash.
+        gestureDetector.stopGestureListening()
     }
 
     @Test
