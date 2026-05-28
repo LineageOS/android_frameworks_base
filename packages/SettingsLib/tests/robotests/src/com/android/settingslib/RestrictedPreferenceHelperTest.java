@@ -24,6 +24,7 @@ import static com.google.common.truth.Truth.assertWithMessage;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.atMostOnce;
 import static org.mockito.Mockito.doReturn;
@@ -32,6 +33,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.Activity;
 import android.app.admin.Authority;
 import android.app.admin.DeviceAdminAuthority;
 import android.app.admin.DevicePolicyIdentifiers;
@@ -54,6 +56,7 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.Settings;
 import android.view.View;
 import android.widget.TextView;
 
@@ -119,6 +122,9 @@ public class RestrictedPreferenceHelperTest {
         doReturn(mDevicePolicyManager).when(mContext)
                 .getSystemService(DevicePolicyManager.class);
         doReturn(mUserManager).when(mContext).getSystemService(Context.USER_SERVICE);
+        SupervisionManager mockSupervisionManager = mock(SupervisionManager.class);
+        doReturn(mockSupervisionManager).when(mContext).getSystemService(SupervisionManager.class);
+        when(mockSupervisionManager.isSupervisionEnabled()).thenReturn(true);
         when(mUserManager.hasBaseUserRestriction(anyString(), any())).thenReturn(false);
         mViewHolder = PreferenceViewHolder.createInstanceForTests(mock(View.class));
         mHelper = new RestrictedPreferenceHelper(mContext, mPreference, null);
@@ -546,5 +552,93 @@ public class RestrictedPreferenceHelperTest {
         mHelper.setDisabledByEnforcingAdmin(mSupervisionAdmin);
 
         verify(mPreference).setEnabled(true);
+    }
+
+    @Test
+    @EnableFlags(
+            android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void performClick_isOverridableBySupervision_startsActivity() {
+        Activity mockActivity = mock(Activity.class);
+        when(mockActivity.canStartActivityForResult()).thenReturn(true);
+        doReturn(mDevicePolicyManager)
+                .when(mockActivity)
+                .getSystemService(DevicePolicyManager.class);
+        doReturn(mUserManager).when(mockActivity).getSystemService(Context.USER_SERVICE);
+        SupervisionManager mockSupervisionManager = mock(SupervisionManager.class);
+        doReturn(mockSupervisionManager)
+                .when(mockActivity)
+                .getSystemService(SupervisionManager.class);
+        when(mockSupervisionManager.isSupervisionEnabled())
+                .thenReturn(true);
+
+        RestrictedPreferenceHelper localHelper =
+                new RestrictedPreferenceHelper(mockActivity, mPreference, null);
+
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
+        when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+                .thenReturn(mockInfo);
+
+        when(mPreference.getKey()).thenReturn("test_key");
+        localHelper.setUserRestriction("restriction");
+
+        boolean result = localHelper.performClick();
+
+        assertThat(result).isTrue();
+        org.mockito.ArgumentCaptor<Intent> intentCaptor =
+                org.mockito.ArgumentCaptor.forClass(Intent.class);
+        verify(mockActivity)
+                .startActivityForResult(
+                        (String) org.mockito.ArgumentMatchers.isNull(),
+                        intentCaptor.capture(),
+                        eq(RestrictedPreferenceHelper.REQUEST_BYPASS_SUPERVISION_RESTRICTION),
+                        (android.os.Bundle) org.mockito.ArgumentMatchers.isNull());
+        Intent intent = intentCaptor.getValue();
+        assertThat(intent.getAction()).isEqualTo(Settings.ACTION_BYPASS_SUPERVISION_RESTRICTION);
+        assertThat(intent.getStringExtra(Settings.EXTRA_SUPERVISION_RESTRICTION))
+                .isEqualTo("restriction");
+        assertThat(intent.getStringExtra(Settings.EXTRA_SUPERVISION_PREFERENCE_KEY))
+                .isEqualTo("test_key");
+    }
+
+    @Test
+    @EnableFlags(
+            android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void performClick_isOverridableBySupervision_enforcedOnOtherUser_showsAdminDialog() {
+        Activity mockActivity = mock(Activity.class);
+        when(mockActivity.canStartActivityForResult()).thenReturn(true);
+        doReturn(mDevicePolicyManager)
+                .when(mockActivity)
+                .getSystemService(DevicePolicyManager.class);
+        doReturn(mUserManager).when(mockActivity).getSystemService(Context.USER_SERVICE);
+        SupervisionManager mockSupervisionManager = mock(SupervisionManager.class);
+        doReturn(mockSupervisionManager)
+                .when(mockActivity)
+                .getSystemService(SupervisionManager.class);
+        when(mockSupervisionManager.isSupervisionEnabled()).thenReturn(false);
+
+        RestrictedPreferenceHelper localHelper =
+                new RestrictedPreferenceHelper(mockActivity, mPreference, null);
+
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
+        when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+                .thenReturn(mockInfo);
+
+        when(mPreference.getKey()).thenReturn("test_key");
+        localHelper.setUserRestriction("restriction");
+
+        boolean result = localHelper.performClick();
+
+        assertThat(result).isFalse();
+        verify(mockActivity, never())
+                .startActivityForResult(
+                        (String) any(),
+                        any(),
+                        anyInt(),
+                        (android.os.Bundle) any());
+        verify(mockActivity, never()).startActivity(any(Intent.class));
     }
 }

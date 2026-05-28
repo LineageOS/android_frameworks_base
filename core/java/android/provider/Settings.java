@@ -2772,7 +2772,7 @@ public final class Settings {
             "android.settings.BYPASS_SUPERVISION_RESTRICTION";
 
     /**
-     * Intent extra: supervision restriction that we are trying to pybass.
+     * Intent extra: supervision restriction that we are trying to bypass.
      *
      * <p>This should be used when launching {@link #ACTION_BYPASS_SUPERVISION_RESTRICTION} .
      *
@@ -2780,6 +2780,16 @@ public final class Settings {
      */
     public static final String EXTRA_SUPERVISION_RESTRICTION =
             "android.settings.EXTRA_SUPERVISION_RESTRICTION";
+
+    /**
+     * Intent extra: preference key of the restricted preference.
+     *
+     * <p>This should be used when launching {@link #ACTION_BYPASS_SUPERVISION_RESTRICTION} .
+     *
+     * @hide
+     */
+    public static final String EXTRA_SUPERVISION_PREFERENCE_KEY =
+            "android.settings.EXTRA_SUPERVISION_PREFERENCE_KEY";
 
     /**
      * Activity Action: Show a dialog for remote bugreport flow.
