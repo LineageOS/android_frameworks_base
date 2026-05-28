@@ -1658,9 +1658,8 @@ public final class CameraManager {
             @Nullable PackageManager packageManager, @Nullable String packageName) {
 
         // Disabled by default
-        boolean lensFacingFrontToBackOverride = CompatChanges.isChangeEnabled(
-                OVERRIDE_CAMERA_LENS_FACING_FRONT) &&
-                        com.android.window.flags.Flags.cameraCompatSingleFrontCameraTreatment();
+        boolean lensFacingFrontToBackOverride = shouldOverrideLensFacingFrontToBack(
+                packageManager, packageName);
         if (isCameraCompatibilityInfoRequested()) {
             // Keep the WindowManagers requested camera compatibility info intact.
             return getRequestedCameraCompatibilityInfo(
@@ -1707,14 +1706,40 @@ public final class CameraManager {
         return builder.build();
     }
 
-    private static CameraCompatibilityInfo getLandscapeToPortraitOverride(
+    private CameraCompatibilityInfo getLandscapeToPortraitOverride(
             boolean shouldOverrideRotation) {
-        boolean shouldOverrideLensFacingFrontToBack =
-                CompatChanges.isChangeEnabled(OVERRIDE_CAMERA_LENS_FACING_FRONT) &&
-                        com.android.window.flags.Flags.cameraCompatSingleFrontCameraTreatment();
+        PackageManager packageManager = null;
+        String packageName = null;
+        if (mContext != null) {
+            packageManager = mContext.getPackageManager();
+            packageName = mContext.getOpPackageName();
+        }
+
+        boolean shouldOverrideLensFacingFrontToBack = shouldOverrideLensFacingFrontToBack(
+                packageManager, packageName);
         return getCameraCompatibilityInfo(
                 shouldOverrideRotation,
                 shouldOverrideLensFacingFrontToBack);
+    }
+
+    private static boolean shouldOverrideLensFacingFrontToBack(
+            @Nullable PackageManager packageManager, @Nullable String packageName) {
+        if (!com.android.window.flags.Flags.cameraCompatSingleFrontCameraTreatment()) {
+            return false;
+        }
+        if (!CompatChanges.isChangeEnabled(OVERRIDE_CAMERA_LENS_FACING_FRONT)) {
+            return false;
+        }
+        if (packageManager != null && packageName != null) {
+            try {
+                return packageManager.getProperty(
+                        PackageManager.PROPERTY_COMPAT_OVERRIDE_LENS_FACING_FRONT, packageName)
+                        .getBoolean();
+            } catch (PackageManager.NameNotFoundException e) {
+                // No such property, default to true because override is enabled
+            }
+        }
+        return true;
     }
 
     private static CameraCompatibilityInfo getCameraCompatibilityInfo(

@@ -303,6 +303,27 @@ public abstract class PackageManager {
 
     /**
      * Application level {@link android.content.pm.PackageManager.Property PackageManager
+     * .Property} for an app to inform the system that the app should be opted out from the
+     * compatibility override that overrides the lens facing of front camera to back camera.
+     *
+     * <p>With this property set to {@code false}, the lens facing override will not be applied.
+     *
+     * <p><b>Syntax:</b>
+     * <pre>
+     * &lt;application&gt;
+     *   &lt;property
+     *     android:name="android.camera.PROPERTY_COMPAT_OVERRIDE_LENS_FACING_FRONT"
+     *     android:value="true|false"/&gt;
+     * &lt;/application&gt;
+     * </pre>
+     *
+     * @hide
+     */
+    public static final String PROPERTY_COMPAT_OVERRIDE_LENS_FACING_FRONT =
+            "android.camera.PROPERTY_COMPAT_OVERRIDE_LENS_FACING_FRONT";
+
+    /**
+     * Application level {@link android.content.pm.PackageManager.Property PackageManager
      * .Property} for a privileged system installer to define a list of up to 500 packages that
      * should not have their updates owned by any installer. The list must be provided via a default
      * XML resource with the following format:
