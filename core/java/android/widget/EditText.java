@@ -238,7 +238,7 @@ public class EditText extends TextView {
 
     /** @hide */
     @Override
-    protected boolean supportsAutoSizeText() {
+    protected final boolean supportsAutoSizeText() {
         return false;
     }
 
