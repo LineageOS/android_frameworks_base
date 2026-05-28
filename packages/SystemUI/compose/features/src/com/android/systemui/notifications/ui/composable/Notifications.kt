@@ -485,7 +485,8 @@ fun ContentScope.NestedScrollingNotificationPanel(
         shouldBackgroundFillMaxHeight = shouldScrimBackgroundFillMaxHeight,
         content = {
             /** Whether the content is tall enough to use [verticalScroll]. */
-            val isScrollable by remember { derivedStateOf { contentScrollState.maxValue > 0 } }
+            val isScrollable by
+                remember(contentScrollState) { derivedStateOf { contentScrollState.maxValue > 0 } }
 
             var layoutCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
 
