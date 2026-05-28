@@ -19,8 +19,10 @@ package com.android.server.location.injector;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static com.android.server.location.injector.LocationUsageLogger.GRACE_PERIOD_MILLIS;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -31,6 +33,9 @@ import android.app.AppOpsManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.location.flags.Flags;
+import android.os.Handler;
+import android.os.Message;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.runner.AndroidJUnit4;
@@ -42,6 +47,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -69,6 +75,8 @@ public class LocationUsageLoggerTest {
     private LocationUsageLogger.MockableSystemClock mSystemClock;
     @Mock
     private LocationUsageLogger.MockableStatsLog mStatsLog;
+    @Mock
+    private Handler mHandler;
 
     private LocationUsageLogger mLogger;
 
@@ -84,7 +92,7 @@ public class LocationUsageLoggerTest {
         // Default clock start
         when(mSystemClock.elapsedRealtime()).thenReturn(0L);
 
-        mLogger = new LocationUsageLogger(mContext, mSystemClock, mStatsLog);
+        mLogger = new LocationUsageLogger(mContext, mSystemClock, mStatsLog, mHandler);
     }
 
     @After
@@ -298,6 +306,45 @@ public class LocationUsageLoggerTest {
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FLUSH_EVENTS_FOR_LOCATION_AUDITING)
+    public void testDelayedFlush_WithoutSubsequentActivity() {
+        mLogger.logLocationEnabledStateChanged(false);
+        when(mActivityManager.getUidProcessState(UID)).thenReturn(
+                ActivityManager.PROCESS_STATE_TOP);
+
+        long eventTime = GRACE_PERIOD_MILLIS + 100_000L;
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime);
+
+        mLogger.logLocationOpNoted(OP_CODE, UID, PACKAGE_NAME, ATTRIBUTION_TAG, 0,
+                AppOpsManager.MODE_ALLOWED);
+
+        // Capture the Message scheduled by Handler
+        ArgumentCaptor<Message> messageCaptor = ArgumentCaptor.forClass(Message.class);
+        verify(mHandler).sendMessageAtTime(messageCaptor.capture(), anyLong());
+
+        // Verify it is NOT logged immediately (the "after" grace period has not passed)
+        verify(mStatsLog, never()).write(eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
+                anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                anyInt(), anyBoolean(), anyBoolean());
+
+        // Advance time to simulate grace period passing, then run the captured runnable callback
+        when(mSystemClock.elapsedRealtime())
+                .thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1000 + 1);
+        messageCaptor.getValue().getCallback().run();
+
+        // Verify that it is logged after the delayed flush executes
+        verify(mStatsLog).write(
+                eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
+                eq(OP_CODE), eq(PACKAGE_NAME), eq(ATTRIBUTION_TAG), eq(0),
+                eq(AppOpsManager.MODE_ALLOWED),
+                eq(true) /* isForeground */, anyInt(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(),
+                anyBoolean(), eq(GRACE_PERIOD_MILLIS), eq(false) /* inGraceWindow */,
+                eq(false) /* isInEmergency */);
     }
 
 }

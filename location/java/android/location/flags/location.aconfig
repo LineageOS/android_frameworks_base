@@ -267,3 +267,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "flush_events_for_location_auditing"
+    namespace: "location"
+    description: "Ensure location violation events are flushed via Handler"
+    bug: "494322834"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

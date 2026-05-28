@@ -28,6 +28,8 @@ import android.location.Geofence;
 import android.location.LocationManager;
 import android.location.LocationRequest;
 import android.location.flags.Flags;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.stats.location.LocationStatsEnums;
@@ -37,6 +39,7 @@ import android.util.LongArrayQueue;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.FrameworkStatsLog;
+import com.android.server.FgThread;
 
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -139,6 +142,8 @@ public class LocationUsageLogger {
 
     private final MockableStatsLog mStatsLog;
 
+    private final Handler mHandler;
+
     /** Interface for abstracting SystemClock for testability. */
     @VisibleForTesting
     interface MockableSystemClock {
@@ -211,17 +216,25 @@ public class LocationUsageLogger {
     }
 
     public LocationUsageLogger(Context context) {
-        this(context, new SystemClockWrapper(), new FrameworkStatsLogWrapper());
+        this(context, new SystemClockWrapper(), new FrameworkStatsLogWrapper(),
+                FgThread.getHandler());
     }
 
     @VisibleForTesting
     LocationUsageLogger(Context context, MockableSystemClock systemClock,
             MockableStatsLog statsLog) {
+        this(context, systemClock, statsLog, FgThread.getHandler());
+    }
+
+    @VisibleForTesting
+    LocationUsageLogger(Context context, MockableSystemClock systemClock,
+            MockableStatsLog statsLog, Handler handler) {
         mContext = context;
         mActivityManager = context.getSystemService(ActivityManager.class);
         mPackageManager = context.getPackageManager();
         mSystemClock = systemClock;
         mStatsLog = statsLog;
+        mHandler = handler;
     }
 
     /**
@@ -386,7 +399,15 @@ public class LocationUsageLogger {
                 mLastMlsTransitionTimeMillis,
                 mLastEmergencyTransitionTimeMillis));
 
+        // Process events which happened GRACE_PERIOD_MILLIS ago.
         processEvents();
+
+        if (Flags.flushEventsForLocationAuditing()) {
+            // Schedule a delayed processEvents call to handle events that have not yet been
+            // processed. The 1000ms delay is to handle race conditions (when the delayed call is
+            // scheduled right before the grace period has passed).
+            mHandler.postDelayed(this::processEvents, GRACE_PERIOD_MILLIS + 1000);
+        }
     }
 
     private synchronized void processEvents() {
