@@ -25,7 +25,7 @@ import android.service.personalcontext.insight.interaction.InsightEvent;
 
 import androidx.annotation.NonNull;
 
-import com.android.server.personalcontext.RefinerWorkflow;
+import com.android.server.personalcontext.HintProcessingWorkflow;
 
 import java.util.Set;
 
@@ -49,7 +49,7 @@ public interface Understander extends Component {
     /** Refines hints into more hints. */
     void understand(
             @NonNull Set<PublishedContextHint> inputHints,
-            @NonNull RefinerWorkflow.InsightConsumer insightCallback);
+            @NonNull HintProcessingWorkflow.InsightConsumer insightCallback);
 
     /** Reports an event for logging. */
     void handleEvent(@NonNull String packageName, @NonNull InsightEvent event);

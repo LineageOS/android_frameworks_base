@@ -53,8 +53,8 @@ import javax.crypto.spec.SecretKeySpec;
  *
  * @hide
  */
-public final class RefinerWorkflow {
-    private static final String TAG = "RefinerWorkflow";
+public final class HintProcessingWorkflow {
+    private static final String TAG = "HintProcessingWorkflow";
     private static final int WORKFLOW_TIMEOUT_MS = 5_000;
     private static final AtomicLong FLOW_COUNTER = new AtomicLong(0);
 
@@ -65,8 +65,8 @@ public final class RefinerWorkflow {
         void accept(UUID componentId, Set<ContextInsight> insights);
     }
 
-    /** Starts a new pass of the refiner workflow with a seeded set of hints. */
-    public static RefinerWorkflow start(
+    /** Starts a new pass of the hint processing workflow with a seeded set of hints. */
+    public static HintProcessingWorkflow start(
             ComponentProvider provider,
             Set<PublishedContextHint> initialHints,
             Set<RenderToken> renderTokens,
@@ -75,7 +75,7 @@ public final class RefinerWorkflow {
             ScheduledExecutorService executor,
             InsightConsumer insightConsumer) {
         // Build a new workflow instance.
-        final RefinerWorkflow workflow = new RefinerWorkflow(
+        final HintProcessingWorkflow workflow = new HintProcessingWorkflow(
                 provider, renderTokens, secretKey, eventListener, executor, insightConsumer);
 
         // Seed it with the first round of hints.
@@ -93,11 +93,12 @@ public final class RefinerWorkflow {
     private final SecretKeySpec mSecretKey;
     private final EventListener mEventListener;
     private final ScheduledExecutorService mExecutor;
-    private final FragileReference<RefinerWorkflow> mFragileSelf = new FragileReference<>(this);
+    private final FragileReference<HintProcessingWorkflow> mFragileSelf =
+            new FragileReference<>(this);
 
     private final InsightConsumer mInsightConsumer;
 
-    private RefinerWorkflow(
+    private HintProcessingWorkflow(
             ComponentProvider provider,
             Set<RenderToken> renderTokens,
             SecretKeySpec secretKey,
@@ -115,32 +116,32 @@ public final class RefinerWorkflow {
         mExecutor.schedule(this::expire, WORKFLOW_TIMEOUT_MS, TimeUnit.MILLISECONDS);
 
         if (Log.isLoggable(TAG, Log.DEBUG)) {
-            Slog.d(TAG, "Starting refiner workflow " + mFlowId);
+            Slog.d(TAG, "Starting hint processing workflow " + mFlowId);
         }
     }
 
-    /** Immediately triggers the timeout for responses from refiners. */
+    /** Immediately triggers the timeout for responses from components. */
     public void expire() {
-        // Expire the {@link FragileReference}. Outstanding refiners will be ignored.
+        // Expire the {@link FragileReference}. Outstanding components will be ignored.
         if (mFragileSelf.get() == null) return;
 
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Slog.d(TAG, TextUtils.formatSimple(
-                    "Workflow %s has expired, %s refiner calls pending, no more hints accepted",
+                    "Workflow %s has expired, %s component calls pending, no more hints accepted",
                     mFlowId, mPendingComponentCallbacks.size()));
         }
 
         mFragileSelf.expire();
-        mEventListener.onRefinerWorkflowFinished(mFlowId);
+        mEventListener.onHintProcessingWorkflowFinished(mFlowId);
     }
 
     private void seedHints(Set<PublishedContextHint> initialHints) {
         mExecutor.execute(() -> {
             try {
                 // Report this to the listener.
-                mEventListener.onRefinerWorkflowStarted(mFlowId, initialHints);
+                mEventListener.onHintProcessingWorkflowStarted(mFlowId, initialHints);
 
-                runPassOnAllRefiners(initialHints);
+                runPassOnAllComponents(initialHints);
             } catch (Exception e) {
                 Slog.e(TAG, "Error running workflow " + mFlowId, e);
                 expire();
@@ -188,13 +189,13 @@ public final class RefinerWorkflow {
                 mPendingComponentCallbacks.remove(callback);
                 if (Log.isLoggable(TAG, Log.DEBUG)) {
                     Slog.d(TAG, TextUtils.formatSimple(
-                            "Waiting on responses from %s refiner calls",
+                            "Waiting on responses from %s component calls",
                             mPendingComponentCallbacks.size()));
                 }
 
                 // If we don't have any new hints, then there's no point in doing a bunch of work.
                 if (newHints == null || newHints.isEmpty()) {
-                    runPassOnAllRefiners(emptySet());
+                    runPassOnAllComponents(emptySet());
                 }
 
                 // Sign the hints.
@@ -205,9 +206,9 @@ public final class RefinerWorkflow {
                 mEventListener.onHintsReceivedFromRefiner(mFlowId, signedHints, (Refiner) source);
 
                 // Mark this source as having seen these hints. No point in sending them back.
-                markHintsAsSeen((Refiner) source, newHints);
+                markHintsAsSeen(source, newHints);
 
-                runPassOnAllRefiners(signedHints);
+                runPassOnAllComponents(signedHints);
             } catch (Exception e) {
                 Slog.e(TAG, "Error running workflow " + mFlowId, e);
                 expire();
@@ -215,10 +216,10 @@ public final class RefinerWorkflow {
         });
     }
 
-    /** Marks a collection of hints as seen by a refiner. */
-    private void markHintsAsSeen(Refiner refiner, Collection<ContextHint> hints) {
-        if (refiner != null && hints != null && !hints.isEmpty()) {
-            final Set<UUID> seenIds = mSeenHintIds.get(refiner);
+    /** Marks a collection of hints as seen by a component. */
+    private void markHintsAsSeen(Component component, Collection<ContextHint> hints) {
+        if (component != null && hints != null && !hints.isEmpty()) {
+            final Set<UUID> seenIds = mSeenHintIds.get(component);
             if (seenIds != null) {
                 for (ContextHint hint : hints) {
                     seenIds.add(hint.getHintId());
@@ -247,7 +248,7 @@ public final class RefinerWorkflow {
         return result;
     }
 
-    private void runPassOnAllRefiners(Set<PublishedContextHint> signedHints) {
+    private void runPassOnAllComponents(Set<PublishedContextHint> signedHints) {
         if (!signedHints.isEmpty()) {
             // Stage new hints in the collection of pending hints.
             mAllHints.addAll(signedHints);
@@ -271,19 +272,19 @@ public final class RefinerWorkflow {
             expire();
         } else if (Log.isLoggable(TAG, Log.DEBUG)) {
             Slog.d(TAG, TextUtils.formatSimple(
-                    "Waiting on responses from %s refiner calls",
+                    "Waiting on responses from %s component calls",
                     mPendingComponentCallbacks.size()));
 
-            Slog.d(TAG, "Completed refiner pass for workflow " + mFlowId);
+            Slog.d(TAG, "Completed hint pass for workflow " + mFlowId);
         }
     }
 
     private void runPassOnSingleComponent(Component component) {
-        // Get the list of hint IDs this refiner has seen or create a new one.
+        // Get the list of hint IDs this component has seen or create a new one.
         mSeenHintIds.putIfAbsent(component, new HashSet<>());
         final Set<UUID> seenIds = mSeenHintIds.get(component);
 
-        // Filter the hints to get just the ones that the refiner hasn't seen yet.
+        // Filter the hints to get just the ones that the component hasn't seen yet.
         final Set<PublishedContextHint> unseenHints = new HashSet<>();
         for (PublishedContextHint hint : mAllHints) {
             if (!seenIds.contains(hint.getContextHint().getHintId())) {
@@ -291,8 +292,8 @@ public final class RefinerWorkflow {
             }
         }
 
-        // Ask the refiner's filter for the clusters of hints that the refiner wants as input.
-        // If this is null then we skip the refiner.
+        // Ask the component's filter for the clusters of hints that the component wants as input.
+        // If this is null then we skip the component.
         final Set<PublishedContextHint> interestedHints;
         if (component instanceof Refiner refiner) {
             interestedHints = refiner.getInterestedHintClusters(unseenHints);
@@ -302,7 +303,7 @@ public final class RefinerWorkflow {
             interestedHints = emptySet();
         }
 
-        // If the refiner isn't interested in any clusters, skip it.
+        // If the component isn't interested in any clusters, skip it.
         if (interestedHints == null || interestedHints.isEmpty()) {
             if (Log.isLoggable(TAG, Log.DEBUG)) {
                 Slog.d(TAG, TextUtils.formatSimple(
@@ -321,7 +322,7 @@ public final class RefinerWorkflow {
             }
         }
 
-        // Add all of the interesting hints' IDs to the set of IDs this refiner has seen.
+        // Add all of the interesting hints' IDs to the set of IDs this component has seen.
         for (PublishedContextHint hint : interestedHints) {
             seenIds.add(hint.getContextHint().getHintId());
         }
@@ -335,7 +336,7 @@ public final class RefinerWorkflow {
 
         mPendingComponentCallbacks.add(callback);
 
-        // Finally, actually call the refiner.
+        // Finally, actually call the component.
         if (component instanceof Refiner refiner) {
             refiner.refine(interestedHints, callback);
         } else if (component instanceof Understander understander) {
@@ -344,14 +345,14 @@ public final class RefinerWorkflow {
     }
 
     /**
-     * Provides components needed by a RefinerWorkflow.
+     * Provides components needed by a HintProcessingWorkflow.
      * @hide
      */
     public interface ComponentProvider {
         /** Gets currently-configured refiners. */
         Collection<Refiner> getRefiners();
 
-        /** Gets currently-configured refiners. */
+        /** Gets currently-configured understanders. */
         Collection<Understander> getUnderstanders();
     }
 
@@ -361,10 +362,10 @@ public final class RefinerWorkflow {
      */
     public interface EventListener {
         /** Called when a workflow is started. */
-        default void onRefinerWorkflowStarted(
+        default void onHintProcessingWorkflowStarted(
                 long flowId, Collection<PublishedContextHint> hints) { }
 
-        /** Called when a set of hints is sent to a refiner. */
+        /** Called when a set of hints is sent to a component. */
         default void onHintsSentToComponent(
                 long flowId, Collection<PublishedContextHint> hints, Component component) { }
 
@@ -373,22 +374,22 @@ public final class RefinerWorkflow {
                 long flowId, Collection<PublishedContextHint> hints, Refiner refiner) { }
 
         /** Called when a workflow stops. */
-        default void onRefinerWorkflowFinished(long flowId) { }
+        default void onHintProcessingWorkflowFinished(long flowId) { }
 
         /** Called when a workflow has an unexpected error. */
-        default void onRefinerWorkflowError(long flowId, Throwable t) { }
+        default void onHintProcessingWorkflowError(long flowId, Throwable t) { }
     }
 
     /** Explicit class for this callback so we don't hold a strong reference to the workflow. */
     private static final class ComponentCallback implements Consumer<Set<ContextHint>> {
-        private FragileReference<RefinerWorkflow> mWorkflow;
+        private FragileReference<HintProcessingWorkflow> mWorkflow;
         private final long mWorkflowId;
         private final Set<PublishedContextHint> mAttributionHints;
         private final Component mComponent;
         private final ScheduledExecutorService mExecutor;
 
         ComponentCallback(
-                FragileReference<RefinerWorkflow> workflow,
+                FragileReference<HintProcessingWorkflow> workflow,
                 long workflowId,
                 Set<PublishedContextHint> attributionHints,
                 Component component,
@@ -420,7 +421,7 @@ public final class RefinerWorkflow {
                 }
 
                 // Grab the workflow, and set mWorkflow to null so it can't be used again.
-                final RefinerWorkflow workflow = mWorkflow.get();
+                final HintProcessingWorkflow workflow = mWorkflow.get();
                 mWorkflow = null;
 
                 // If workflow is null then the workflow has timed out.

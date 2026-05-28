@@ -805,7 +805,7 @@ public class PersonalContextManagerServiceTest {
         List<ContextHintWrapper> hints = List.of(hintWrapper);
         mBinderService.publishTriggeringHint(mMetadataUser1, hints, List.of(), List.of());
 
-        verify(mService).startRefinerWorkflow(
+        verify(mService).startHintProcessingWorkflow(
                 eq(USER_ID_1),
                 anyInt(),
                 eq(mMetadataUser1.getPackageName()),
@@ -822,7 +822,7 @@ public class PersonalContextManagerServiceTest {
         List<ContextHintWrapper> hints = List.of(hintWrapper);
         mBinderService.publishTriggeringHint(mMetadataUser1, hints, List.of(), List.of());
 
-        verify(mService).startRefinerWorkflow(
+        verify(mService).startHintProcessingWorkflow(
                 eq(USER_ID_1),
                 anyInt(),
                 eq(mMetadataUser1.getPackageName()),
@@ -895,7 +895,7 @@ public class PersonalContextManagerServiceTest {
         hints.add(new BundleHint.Builder().build());
         mLocalService.publishTriggeringHint(hints, null, USER_ID_1);
 
-        verify(mService).startRefinerWorkflow(
+        verify(mService).startHintProcessingWorkflow(
                 eq(USER_ID_1),
                 anyInt(),
                 eq("android"),
@@ -914,8 +914,8 @@ public class PersonalContextManagerServiceTest {
         hints.add(new BundleHint.Builder().build());
         mLocalService.publishTriggeringHint(hints, null, USER_ID_1);
 
-        // startRefinerWorkflow runs but does not throw an exception.
-        verify(mService).startRefinerWorkflow(
+        // startHintProcessingWorkflow runs but does not throw an exception.
+        verify(mService).startHintProcessingWorkflow(
                 eq(USER_ID_1), anyInt(), any(), eq(hints), any(), any());
     }
 

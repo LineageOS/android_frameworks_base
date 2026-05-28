@@ -54,7 +54,7 @@ import javax.crypto.spec.SecretKeySpec;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
-public class RefinerWorkflowTest {
+public class HintProcessingWorkflowTest {
     private static final ScheduledExecutorService INLINE_EXECUTOR;
 
     static {
@@ -79,13 +79,14 @@ public class RefinerWorkflowTest {
     @Test
     public void testWorkflowWithNoRefiners() throws GeneralSecurityException {
         final SecretKeySpec key = ContextHintTestUtils.generateSignedHintKey();
-        final RefinerWorkflow.EventListener listener = mock(RefinerWorkflow.EventListener.class);
-        final RefinerWorkflow.ComponentProvider provider =
-                mock(RefinerWorkflow.ComponentProvider.class);
+        final HintProcessingWorkflow.EventListener listener =
+                mock(HintProcessingWorkflow.EventListener.class);
+        final HintProcessingWorkflow.ComponentProvider provider =
+                mock(HintProcessingWorkflow.ComponentProvider.class);
 
         doReturn(emptySet()).when(provider).getRefiners();
 
-        RefinerWorkflow.start(
+        HintProcessingWorkflow.start(
                 provider,
                 Set.of(
                         new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
@@ -96,19 +97,20 @@ public class RefinerWorkflowTest {
                 key,
                 listener,
                 INLINE_EXECUTOR,
-                mock(RefinerWorkflow.InsightConsumer.class));
+                mock(HintProcessingWorkflow.InsightConsumer.class));
 
-        verify(listener).onRefinerWorkflowStarted(anyLong(), any());
-        verify(listener).onRefinerWorkflowFinished(anyLong());
-        verify(listener, never()).onRefinerWorkflowError(anyLong(), any());
+        verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(listener).onHintProcessingWorkflowFinished(anyLong());
+        verify(listener, never()).onHintProcessingWorkflowError(anyLong(), any());
     }
 
     @Test
     public void testWorkflowWithSingleRefinerHintsInParallel() throws GeneralSecurityException {
         final SecretKeySpec key = ContextHintTestUtils.generateSignedHintKey();
-        final RefinerWorkflow.EventListener listener = mock(RefinerWorkflow.EventListener.class);
-        final RefinerWorkflow.ComponentProvider provider =
-                mock(RefinerWorkflow.ComponentProvider.class);
+        final HintProcessingWorkflow.EventListener listener =
+                mock(HintProcessingWorkflow.EventListener.class);
+        final HintProcessingWorkflow.ComponentProvider provider =
+                mock(HintProcessingWorkflow.ComponentProvider.class);
         final Refiner refiner = buildMockRefiner();
 
         doReturn(Set.of(refiner)).when(provider).getRefiners();
@@ -118,7 +120,7 @@ public class RefinerWorkflowTest {
         })
                 .when(refiner).refine(any(), any());
 
-        RefinerWorkflow.start(
+        HintProcessingWorkflow.start(
                 provider,
                 Set.of(
                         new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
@@ -129,12 +131,12 @@ public class RefinerWorkflowTest {
                 key,
                 listener,
                 INLINE_EXECUTOR,
-                mock(RefinerWorkflow.InsightConsumer.class));
+                mock(HintProcessingWorkflow.InsightConsumer.class));
 
-        verify(listener).onRefinerWorkflowStarted(anyLong(), any());
+        verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
         verify(listener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
-        verify(listener).onRefinerWorkflowFinished(anyLong());
-        verify(listener, never()).onRefinerWorkflowError(anyLong(), any());
+        verify(listener).onHintProcessingWorkflowFinished(anyLong());
+        verify(listener, never()).onHintProcessingWorkflowError(anyLong(), any());
     }
 
     @Test
@@ -143,9 +145,10 @@ public class RefinerWorkflowTest {
         final BundleHint hint1 = new BundleHint.Builder().build();
         final BundleHint hint2 = new BundleHint.Builder().build();
 
-        final RefinerWorkflow.EventListener listener = mock(RefinerWorkflow.EventListener.class);
-        final RefinerWorkflow.ComponentProvider provider =
-                mock(RefinerWorkflow.ComponentProvider.class);
+        final HintProcessingWorkflow.EventListener listener =
+                mock(HintProcessingWorkflow.EventListener.class);
+        final HintProcessingWorkflow.ComponentProvider provider =
+                mock(HintProcessingWorkflow.ComponentProvider.class);
 
         final Refiner refiner1 = buildMockRefiner();
         final Refiner refiner2 = buildMockRefiner();
@@ -174,36 +177,37 @@ public class RefinerWorkflowTest {
 
         doReturn(Set.of(refiner1, refiner2)).when(provider).getRefiners();
 
-        RefinerWorkflow.start(
+        HintProcessingWorkflow.start(
                 provider,
                 Set.of(new PublishedContextHint.Builder(hint1, key).build()),
                 /* renderToken= */ emptySet(),
                 ContextHintTestUtils.generateSignedHintKey(),
                 listener,
                 INLINE_EXECUTOR,
-                mock(RefinerWorkflow.InsightConsumer.class));
+                mock(HintProcessingWorkflow.InsightConsumer.class));
 
-        verify(listener).onRefinerWorkflowStarted(anyLong(), any());
+        verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
         verify(listener).onHintsSentToComponent(anyLong(), any(), eq(refiner1));
         verify(listener, times(2)).onHintsSentToComponent(anyLong(), any(), eq(refiner2));
         verify(listener).onHintsReceivedFromRefiner(anyLong(), any(), eq(refiner1));
-        verify(listener).onRefinerWorkflowFinished(anyLong());
-        verify(listener, never()).onRefinerWorkflowError(anyLong(), any());
+        verify(listener).onHintProcessingWorkflowFinished(anyLong());
+        verify(listener, never()).onHintProcessingWorkflowError(anyLong(), any());
     }
 
     @Test
     public void testNoWorkExpireWaitsForSlowRefiner() throws GeneralSecurityException {
         final SecretKeySpec key = ContextHintTestUtils.generateSignedHintKey();
-        final RefinerWorkflow.EventListener listener = mock(RefinerWorkflow.EventListener.class);
-        final RefinerWorkflow.ComponentProvider provider =
-                mock(RefinerWorkflow.ComponentProvider.class);
+        final HintProcessingWorkflow.EventListener listener =
+                mock(HintProcessingWorkflow.EventListener.class);
+        final HintProcessingWorkflow.ComponentProvider provider =
+                mock(HintProcessingWorkflow.ComponentProvider.class);
         final Refiner refiner = buildMockRefiner();
 
         doReturn(Set.of(refiner)).when(provider).getRefiners();
 
         // Refiner does not do anything in render() call to simulate a badly written refiner.
 
-        final RefinerWorkflow workflow = RefinerWorkflow.start(
+        final HintProcessingWorkflow workflow = HintProcessingWorkflow.start(
                 provider,
                 Set.of(
                         new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
@@ -214,16 +218,16 @@ public class RefinerWorkflowTest {
                 key,
                 listener,
                 INLINE_EXECUTOR,
-                mock(RefinerWorkflow.InsightConsumer.class));
+                mock(HintProcessingWorkflow.InsightConsumer.class));
 
-        verify(listener).onRefinerWorkflowStarted(anyLong(), any());
+        verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
         verify(listener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
         verify(listener, never()).onHintsReceivedFromRefiner(anyLong(), any(), eq(refiner));
-        verify(listener, never()).onRefinerWorkflowFinished(anyLong());
+        verify(listener, never()).onHintProcessingWorkflowFinished(anyLong());
 
         // Now expire the workflow and make sure it's been marked as finished.
         workflow.expire();
-        verify(listener).onRefinerWorkflowFinished(anyLong());
-        verify(listener, never()).onRefinerWorkflowError(anyLong(), any());
+        verify(listener).onHintProcessingWorkflowFinished(anyLong());
+        verify(listener, never()).onHintProcessingWorkflowError(anyLong(), any());
     }
 }

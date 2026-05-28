@@ -499,7 +499,7 @@ public class PersonalContextManagerService extends SystemService {
     }
 
     @VisibleForTesting
-    void startRefinerWorkflow(
+    void startHintProcessingWorkflow(
             @UserIdInt int userId,
             int callingUid,
             String originatingPackageName,
@@ -548,7 +548,7 @@ public class PersonalContextManagerService extends SystemService {
                         hint, originatingPackageName, renderTokens, signedAttributionHints));
             }
 
-            RefinerWorkflow.start(
+            HintProcessingWorkflow.start(
                     userState.componentManager,
                     signedHints,
                     renderTokens,
@@ -684,7 +684,7 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         // Permissions/allowlists to publish hints are checked when starting the workflow.
-        startRefinerWorkflow(
+        startHintProcessingWorkflow(
                 userId, callingUid, originatingPackageName, hints, Set.of(renderToken), emptySet());
     }
 
@@ -1039,7 +1039,7 @@ public class PersonalContextManagerService extends SystemService {
 
             final int callingUid = Binder.getCallingUid();
             Binder.withCleanCallingIdentity(
-                    () -> getService().startRefinerWorkflow(
+                    () -> getService().startHintProcessingWorkflow(
                             metadata.getUserId(),
                             callingUid,
                             metadata.getPackageName(),
@@ -1367,7 +1367,7 @@ public class PersonalContextManagerService extends SystemService {
                 rendererTokens.add(renderer.mintRenderToken());
             }
 
-            startRefinerWorkflow(
+            startHintProcessingWorkflow(
                     user.getIdentifier(),
                     Process.myUid(),
                     SYSTEM_PACKAGE,
@@ -1395,7 +1395,7 @@ public class PersonalContextManagerService extends SystemService {
                 return;
             }
 
-            startRefinerWorkflow(
+            startHintProcessingWorkflow(
                     userId,
                     Process.myUid(),
                     SYSTEM_PACKAGE,
@@ -1407,7 +1407,7 @@ public class PersonalContextManagerService extends SystemService {
         @Override
         public void publishTriggeringHint(@NonNull Set<ContextHint> hints,
                 @Nullable Set<RenderToken> renderTokens, int userId) {
-            startRefinerWorkflow(
+            startHintProcessingWorkflow(
                     userId,
                     Process.myUid(),
                     SYSTEM_PACKAGE,
