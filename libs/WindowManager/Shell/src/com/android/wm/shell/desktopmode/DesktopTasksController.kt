@@ -1988,6 +1988,16 @@ class DesktopTasksController(
                 .toBundle(),
         )
 
+        if (!Flags.desktopScrimAlwaysUseAlteredTaskBoundsBugfix()) {
+            desktopScrimController.updateDesktopScrimIfNeeded(
+                targetDisplayId,
+                userId,
+                excludeTaskId = taskId,
+                targetDeskId = deskId,
+                pendingTaskBounds = initialBounds,
+            )
+        }
+
         val transition: IBinder
         if (targetTransition != null) {
             transition = targetTransition
@@ -4988,7 +4998,7 @@ class DesktopTasksController(
             }
             addPendingTaskLimitTransition(transition, targetDeskId, task.taskId)
 
-            if (!shouldActivateDesk) {
+            if (!shouldActivateDesk || !Flags.desktopScrimAlwaysUseAlteredTaskBoundsBugfix()) {
                 // If the desk is being activated, addDeskActivationChanges has already updated
                 // the scrim with the pending task bounds, so we can skip it here.
                 val finalTaskBounds = bounds ?: task.configuration.windowConfiguration.bounds
