@@ -82,17 +82,15 @@ fun QuickActionLaunchChip(
 
         val chipHeight = DesktopStatusBar.Dimensions.chipHeight()
         ShadeHighlightChip(
-            modifier =
-                modifier
-                    .height(chipHeight)
-                    .widthIn(min = chipHeight)
-                    .contentDescription(contentDescription)
-                    .sysuiResTag(chipId.value)
-                    .focusable(interactionSource = interactionSource),
+            modifier = modifier.height(chipHeight).widthIn(min = chipHeight),
             enableFocusIndication = true,
             interactionSource = interactionSource,
             onClick = onClick,
-            clickTargetModifier = Modifier.fillMaxHeight(),
+            clickTargetModifier =
+                Modifier.fillMaxHeight()
+                    .contentDescription(contentDescription, mergeDescendants = true)
+                    .sysuiResTag(chipId.value)
+                    .focusable(interactionSource = interactionSource),
             backgroundColor = chipHighlightModel.backgroundColor,
             hoverBackgroundColor = hoverColor,
             rippleColor = rippleColor,
@@ -142,7 +140,12 @@ private val chipTextStyle
         )
 
 @Composable
-private fun Modifier.contentDescription(description: ContentDescription?): Modifier {
+private fun Modifier.contentDescription(
+    description: ContentDescription?,
+    mergeDescendants: Boolean = false,
+): Modifier {
     val resolvedDescription = description?.load() ?: return this
-    return this.semantics { contentDescription = resolvedDescription }
+    return this.semantics(mergeDescendants = mergeDescendants) {
+        contentDescription = resolvedDescription
+    }
 }

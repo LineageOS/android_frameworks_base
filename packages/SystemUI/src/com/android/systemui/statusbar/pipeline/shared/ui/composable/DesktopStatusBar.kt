@@ -229,12 +229,6 @@ private fun DateTimeChip(
                 modifier
                     .height(DesktopStatusBar.Dimensions.chipHeight())
                     .widthIn(min = DesktopStatusBar.Dimensions.chipHeight())
-                    .sysuiResTag("dateTimeChip")
-                    .focusable(interactionSource = interactionSource),
-            onClick = { largeScreenViewModel.onDateTimeChipClicked(RectF(boundsCache)) },
-            clickTargetModifier =
-                Modifier.fillMaxHeight()
-                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
                     .onGloballyPositioned { coordinates ->
                         val boundsInWindow = coordinates.boundsInWindow()
                         boundsCache.set(
@@ -244,6 +238,13 @@ private fun DateTimeChip(
                             boundsInWindow.bottom,
                         )
                     },
+            onClick = { largeScreenViewModel.onDateTimeChipClicked(RectF(boundsCache)) },
+            clickTargetModifier =
+                Modifier.fillMaxHeight()
+                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
+                    .sysuiResTag("dateTimeChip")
+                    .focusable(interactionSource = interactionSource)
+                    .semantics(mergeDescendants = true) {},
             enableFocusIndication = true,
             interactionSource = interactionSource,
             backgroundColor = chipHighlightModel.backgroundColor,
@@ -405,10 +406,7 @@ private fun NotificationsChip(viewModel: HomeStatusBarViewModel, modifier: Modif
             modifier =
                 modifier
                     .height(DesktopStatusBar.Dimensions.chipHeight())
-                    .widthIn(min = DesktopStatusBar.Dimensions.chipHeight())
-                    .semantics { this.contentDescription = contentDescription }
-                    .sysuiResTag("notificationIcons")
-                    .focusable(interactionSource = interactionSource),
+                    .widthIn(min = DesktopStatusBar.Dimensions.chipHeight()),
             onClick = viewModel::onNotificationIconChipClicked,
             clickTargetModifier =
                 Modifier.fillMaxHeight()
@@ -416,7 +414,12 @@ private fun NotificationsChip(viewModel: HomeStatusBarViewModel, modifier: Modif
                         // Divide by two, since the spacing between this chip and the next one is
                         // divided among the corresponding touch targets.
                         end = DesktopStatusBar.Dimensions.ElementSpacing / 2
-                    ),
+                    )
+                    .sysuiResTag("notificationIcons")
+                    .semantics(mergeDescendants = true) {
+                        this.contentDescription = contentDescription
+                    }
+                    .focusable(interactionSource = interactionSource),
             enableFocusIndication = true,
             interactionSource = interactionSource,
             backgroundColor = chipHighlightModel.backgroundColor,
