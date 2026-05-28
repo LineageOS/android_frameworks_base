@@ -514,7 +514,8 @@ public final class AuthSession implements IBinder.DeathRecipient {
         }
 
         if ((mState == STATE_AUTH_PAUSED || mState == STATE_AUTH_PAUSED_RESUMING)
-                && error == BiometricConstants.BIOMETRIC_ERROR_CANCELED) {
+                && (error == BiometricConstants.BIOMETRIC_ERROR_CANCELED
+                        || error == BiometricConstants.BIOMETRIC_ERROR_USER_CANCELED)) {
             return false;
         }
 
@@ -584,6 +585,9 @@ public final class AuthSession implements IBinder.DeathRecipient {
             }
 
             case STATE_AUTH_PAUSED:
+                Slog.d(TAG, "Biometric error, ignoring from state: " + mState);
+                break;
+
             case STATE_AUTH_PAUSED_RESUMING: {
                 // In the "try again" state, we should forward canceled errors to
                 // the client and clean up. The only error we should get here is

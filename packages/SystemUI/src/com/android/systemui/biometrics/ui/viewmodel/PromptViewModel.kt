@@ -22,6 +22,7 @@ import android.graphics.drawable.Drawable
 import android.hardware.biometrics.BiometricFingerprintConstants
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
+import android.hardware.biometrics.BiometricPromptStyleSpec
 import android.hardware.biometrics.Flags.embeddedBpApi
 import android.hardware.biometrics.Flags.promptAuthPurpose
 import android.hardware.biometrics.PromptContentView
@@ -211,10 +212,9 @@ constructor(
     val isAuthenticated: Flow<PromptAuthState> = _isAuthenticated.asStateFlow()
 
     /** If the auth is pending confirmation. */
-    val isPendingConfirmation: Flow<Boolean> =
-        isAuthenticated.map { authState ->
-            authState.isAuthenticated && authState.needsUserConfirmation
-        }
+    val isPendingConfirmation: Flow<Boolean> = isAuthenticated.map { authState ->
+        authState.isAuthenticated && authState.needsUserConfirmation
+    }
 
     private val isRetrySupported: Flow<Boolean> = modalities.map { it.hasFace }
 
@@ -304,10 +304,13 @@ constructor(
     private val _surfacePackage = MutableStateFlow<SurfacePackage?>(null)
     val surfacePackage: StateFlow<SurfacePackage?> = _surfacePackage.asStateFlow()
 
+    private val _surfaceViewLayoutParams = MutableStateFlow<Pair<Int, Int>>(Pair(0, 0))
+    val surfaceViewLayoutParams: StateFlow<Pair<Int, Int>> = _surfaceViewLayoutParams.asStateFlow()
+
     /** Called when SystemUI receives the SurfacePackage from the framework. */
     fun onSurfacePackageAvailable(pkg: SurfacePackage?, width: Int, height: Int) {
         _surfacePackage.value = pkg
-        // TODO (b/492291599): Use provided width and height to constrain SurfaceView dimensions
+        _surfaceViewLayoutParams.value = Pair(width, height)
     }
 
     /** Prompt panel size padding */
@@ -1016,6 +1019,31 @@ constructor(
      */
     fun setIsAuthenticationDelayed(isDelayed: Boolean) {
         _isAuthenticationDelayedOverride.value = isDelayed
+    }
+
+    private var _measuredWidth = 0
+    private var _measuredHeight = 0
+
+    /** Sets the measured dimensions of the prompt. */
+    fun setMeasuredDimensions(width: Int, height: Int) {
+        _measuredWidth = width
+        _measuredHeight = height
+    }
+
+    fun getStyleSpec(): BiometricPromptStyleSpec {
+        val backgroundColorAttr =
+            context.obtainStyledAttributes(
+                R.style.AuthCredentialPanelStyle,
+                intArrayOf(android.R.attr.background),
+            )
+
+        val bgColor = backgroundColorAttr.getColor(0, 0)
+        backgroundColorAttr.recycle()
+
+        val cornerRadiusPx =
+            context.resources.getDimensionPixelSize(R.dimen.biometric_dialog_corner_size)
+
+        return BiometricPromptStyleSpec(bgColor, _measuredWidth, _measuredHeight, cornerRadiusPx)
     }
 
     /** The state of haptic feedback to play. */

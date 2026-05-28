@@ -22,6 +22,7 @@ import android.hardware.biometrics.BiometricAuthenticator
 import android.hardware.biometrics.BiometricConstants
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
+import android.hardware.biometrics.Flags.FLAG_EMBEDDED_BP_API
 import android.hardware.biometrics.PromptContentViewWithMoreOptionsButton
 import android.hardware.biometrics.PromptInfo
 import android.hardware.biometrics.PromptVerticalListContentView
@@ -30,6 +31,7 @@ import android.hardware.fingerprint.FingerprintSensorPropertiesInternal
 import android.os.IBinder
 import android.os.UserManager
 import android.os.userManager
+import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import android.testing.TestableLooper.RunWithLooper
 import android.testing.ViewUtils
@@ -48,7 +50,6 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.domain.interactor.promptSelectorInteractor
 import com.android.systemui.biometrics.faceSensorPropertiesInternal
 import com.android.systemui.biometrics.fingerprintSensorPropertiesInternal
-import com.android.systemui.biometrics.promptInfo
 import com.android.systemui.biometrics.ui.viewmodel.credentialViewModelFactory
 import com.android.systemui.biometrics.ui.viewmodel.fallbackViewModelFactory
 import com.android.systemui.biometrics.ui.viewmodel.promptViewModel
@@ -62,6 +63,7 @@ import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import java.util.Optional
 import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Before
@@ -80,7 +82,6 @@ import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when` as whenever
 import org.mockito.junit.MockitoJUnit
-import java.util.Optional
 
 private const val OP_PACKAGE_NAME = "biometric.testapp"
 
@@ -560,14 +561,24 @@ open class AuthContainerViewTest : SysuiTestCase() {
     @Test
     fun testLayoutParams_hasSecureWindowFlag() {
         val layoutParams =
-            AuthContainerView.getLayoutParams(windowToken, "", false /* isCredentialView */)
+            AuthContainerView.getLayoutParams(
+                windowToken,
+                "",
+                false /* isCredentialView */,
+                false, /* isEmbeddedPrompt */
+            )
         assertThat((layoutParams.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0).isTrue()
     }
 
     @Test
     fun testLayoutParams_hasShowWhenLockedFlag() {
         val layoutParams =
-            AuthContainerView.getLayoutParams(windowToken, "", false /* isCredentialView */)
+            AuthContainerView.getLayoutParams(
+                windowToken,
+                "",
+                false /* isCredentialView */,
+                false, /* isEmbeddedPrompt */
+            )
         assertThat((layoutParams.flags and WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED) != 0)
             .isTrue()
     }
@@ -575,7 +586,12 @@ open class AuthContainerViewTest : SysuiTestCase() {
     @Test
     fun testLayoutParams_hasDimbehindWindowFlag() {
         val layoutParams =
-            AuthContainerView.getLayoutParams(windowToken, "", false /* isCredentialView */)
+            AuthContainerView.getLayoutParams(
+                windowToken,
+                "",
+                false /* isCredentialView */,
+                false, /* isEmbeddedPrompt */
+            )
         val lpFlags = layoutParams.flags
         val lpDimAmount = layoutParams.dimAmount
 
@@ -586,7 +602,12 @@ open class AuthContainerViewTest : SysuiTestCase() {
     @Test
     fun testLayoutParams_excludesImeInsets() {
         val layoutParams =
-            AuthContainerView.getLayoutParams(windowToken, "", false /* isCredentialView */)
+            AuthContainerView.getLayoutParams(
+                windowToken,
+                "",
+                false /* isCredentialView */,
+                false, /* isEmbeddedPrompt */
+            )
         assertThat((layoutParams.fitInsetsTypes and WindowInsets.Type.ime()) == 0).isTrue()
     }
 
@@ -742,7 +763,12 @@ open class AuthContainerViewTest : SysuiTestCase() {
     @Test
     fun testLayoutParams_hasCutoutModeAlwaysFlag() {
         val layoutParams =
-            AuthContainerView.getLayoutParams(windowToken, "", false /* isCredentialView */)
+            AuthContainerView.getLayoutParams(
+                windowToken,
+                "",
+                false /* isCredentialView */,
+                false, /* isEmbeddedPrompt */
+            )
         val lpFlags = layoutParams.flags
 
         assertThat(
@@ -754,8 +780,59 @@ open class AuthContainerViewTest : SysuiTestCase() {
     @Test
     fun testLayoutParams_excludesSystemBarInsets() {
         val layoutParams =
-            AuthContainerView.getLayoutParams(windowToken, "", false /* isCredentialView */)
+            AuthContainerView.getLayoutParams(
+                windowToken,
+                "",
+                false /* isCredentialView */,
+                false, /* isEmbeddedPrompt */
+            )
         assertThat((layoutParams.fitInsetsTypes and WindowInsets.Type.systemBars()) == 0).isTrue()
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    fun testLayoutParams_excludesDimBehind_forEmbeddedPrompt() {
+        val layoutParams =
+            AuthContainerView.getLayoutParams(
+                windowToken,
+                "",
+                false /* isCredentialView */,
+                true, /* isEmbeddedPrompt */
+            )
+        val lpFlags = layoutParams.flags
+
+        assertThat((lpFlags and WindowManager.LayoutParams.FLAG_DIM_BEHIND) == 0).isTrue()
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    fun testLayoutParams_includesPrivateFlagTrustedOverlay_forEmbeddedPrompt() {
+        val layoutParams =
+            AuthContainerView.getLayoutParams(
+                windowToken,
+                "",
+                false /* isCredentialView */,
+                true, /* isEmbeddedPrompt */
+            )
+        val privateFlags = layoutParams.privateFlags
+
+        assertThat((privateFlags and WindowManager.LayoutParams.PRIVATE_FLAG_TRUSTED_OVERLAY) != 0)
+            .isTrue()
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    fun testLayoutParams_dimAmount0_forEmbeddedPrompt() {
+        val layoutParams =
+            AuthContainerView.getLayoutParams(
+                windowToken,
+                "",
+                false /* isCredentialView */,
+                true, /* isEmbeddedPrompt */
+            )
+        val dimAmount = layoutParams.dimAmount
+
+        assertThat(dimAmount).isEqualTo(0.0f)
     }
 }
 

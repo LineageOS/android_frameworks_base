@@ -1231,6 +1231,8 @@
     <dimen name="biometric_prompt_one_pane_medium_top_guideline_padding">119dp</dimen>
     <dimen name="biometric_prompt_one_pane_medium_horizontal_guideline_padding">0dp</dimen>
     <integer name="biometric_prompt_desktop_two_pane_max_height">720</integer>
+    <dimen name="embedded_biometric_prompt_landscape_panel_max_width">412dp</dimen>
+    <dimen name="embedded_biometric_prompt_landscape_content_max_width">392dp</dimen>
 
     <!-- Dimensions for biometric prompt scroll view padding -->
     <dimen name="biometric_prompt_top_scroll_view_bottom_padding">24dp</dimen>
