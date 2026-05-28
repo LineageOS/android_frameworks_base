@@ -439,7 +439,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                 underTest.calculateBackgroundBlur(
                     TransitionState.Idle(Scenes.Shade),
                     1f,
-                    isBrightnessMirrorShowing = false,
                     aodBlurRadius = 0f,
                 )
             assertThat(result).isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 0.975f))
@@ -453,7 +452,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                 underTest.calculateBackgroundBlur(
                     TransitionState.Idle(Scenes.QuickSettings),
                     1f,
-                    isBrightnessMirrorShowing = false,
                     aodBlurRadius = 0f,
                 )
             assertThat(result).isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 0.975f))
@@ -470,7 +468,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                         currentOverlays = setOf(Overlays.NotificationsShade),
                     ),
                     1f,
-                    isBrightnessMirrorShowing = false,
                     aodBlurRadius = 0f,
                 )
             assertThat(result).isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 0.975f))
@@ -488,7 +485,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                         currentOverlays = setOf(Overlays.QuickSettingsShade),
                     ),
                     1f,
-                    isBrightnessMirrorShowing = false,
                     aodBlurRadius = 0f,
                 )
             assertThat(result).isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 0.975f))
@@ -513,13 +509,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                     progressValue = 1f,
                 )
 
-            val result =
-                underTest.calculateBackgroundBlur(
-                    transition,
-                    1f,
-                    isBrightnessMirrorShowing = false,
-                    aodBlurRadius = 0f,
-                )
+            val result = underTest.calculateBackgroundBlur(transition, 1f, aodBlurRadius = 0f)
             assertThat(result?.scale).isEqualTo(0.95f)
         }
 
@@ -544,13 +534,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                     progressValue = 1f,
                 )
 
-            val result =
-                underTest.calculateBackgroundBlur(
-                    transition,
-                    1f,
-                    isBrightnessMirrorShowing = false,
-                    aodBlurRadius = 0f,
-                )
+            val result = underTest.calculateBackgroundBlur(transition, 1f, aodBlurRadius = 0f)
             assertThat(result?.scale).isEqualTo(0.975f)
         }
 
@@ -568,13 +552,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                     progressValue = 1f,
                 )
 
-            val result =
-                underTest.calculateBackgroundBlur(
-                    transition,
-                    1f,
-                    isBrightnessMirrorShowing = false,
-                    aodBlurRadius = 0f,
-                )
+            val result = underTest.calculateBackgroundBlur(transition, 1f, aodBlurRadius = 0f)
             assertThat(result?.scale).isEqualTo(1f)
         }
 
@@ -597,13 +575,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                     progressValue = 1f,
                 )
 
-            val result =
-                underTest.calculateBackgroundBlur(
-                    transition,
-                    1f,
-                    isBrightnessMirrorShowing = false,
-                    aodBlurRadius = 0f,
-                )
+            val result = underTest.calculateBackgroundBlur(transition, 1f, aodBlurRadius = 0f)
             assertThat(result?.scale).isEqualTo(1f)
         }
 
@@ -622,13 +594,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                     progressValue = 1f,
                 )
 
-            val result =
-                underTest.calculateBackgroundBlur(
-                    transition,
-                    1f,
-                    isBrightnessMirrorShowing = false,
-                    aodBlurRadius = 0f,
-                )
+            val result = underTest.calculateBackgroundBlur(transition, 1f, aodBlurRadius = 0f)
             assertThat(result?.scale).isEqualTo(1f)
         }
 
@@ -644,22 +610,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                 underTest.calculateBackgroundBlur(
                     TransitionState.Idle(Scenes.Shade),
                     1f,
-                    isBrightnessMirrorShowing = false,
-                    aodBlurRadius = 0f,
-                )
-            assertThat(result).isEqualTo(BlurEffect(0f, 1f))
-        }
-
-    @Test
-    @EnableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP)
-    fun calculateBlur_brightnessMirrorShowing_mapsToZeroBlurAndScale() =
-        kosmos.runTest {
-            enableSingleShade()
-            val result =
-                underTest.calculateBackgroundBlur(
-                    TransitionState.Idle(Scenes.Shade),
-                    1f,
-                    isBrightnessMirrorShowing = true,
                     aodBlurRadius = 0f,
                 )
             assertThat(result).isEqualTo(BlurEffect(0f, 1f))
@@ -678,7 +628,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                 underTest.calculateBackgroundBlur(
                     TransitionState.Idle(Scenes.Lockscreen),
                     1f,
-                    isBrightnessMirrorShowing = false,
                     aodBlurRadius = aodBlur,
                 )
             assertThat(result?.radius).isEqualTo(aodBlur)
@@ -696,7 +645,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                 underTest.calculateBackgroundBlur(
                     TransitionState.Idle(Scenes.Lockscreen),
                     1f,
-                    isBrightnessMirrorShowing = false,
                     aodBlurRadius = 0f,
                 )
             assertThat(result?.radius).isEqualTo(blurConfig.minBlurRadiusPx)
@@ -717,7 +665,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                 underTest.calculateBackgroundBlur(
                     TransitionState.Idle(Scenes.Shade),
                     1f,
-                    isBrightnessMirrorShowing = false,
                     aodBlurRadius = 0f,
                 )
             assertThat(result?.radius).isEqualTo(blurConfig.maxBlurRadiusPx)
@@ -738,7 +685,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                 underTest.calculateBackgroundBlur(
                     TransitionState.Idle(Scenes.Shade),
                     1f,
-                    isBrightnessMirrorShowing = false,
                     aodBlurRadius = 0f,
                 )
             assertThat(result?.radius).isEqualTo(0f)
@@ -762,7 +708,6 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                         currentOverlays = setOf(Overlays.Bouncer),
                     ),
                     1f,
-                    isBrightnessMirrorShowing = false,
                     aodBlurRadius = 0f,
                 )
             assertThat(result?.radius).isEqualTo(blurConfig.maxBlurRadiusPx)

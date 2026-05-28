@@ -16,15 +16,11 @@
 
 package com.android.systemui.scene.ui.composable
 
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.snapshot.ObserveReads
@@ -37,49 +33,32 @@ fun WindowBackgroundBlur(
     viewModel: SceneTransitionBlurViewModel,
     layoutState: SceneTransitionLayoutState,
 ) {
-    val targetBlurEffect by
-        remember(viewModel, layoutState) {
-            derivedStateOf {
-                val transitionState = layoutState.transitionState
-                viewModel.calculateBackgroundBlur(
-                    transitionState = transitionState,
-                    transitionProgress =
-                        (transitionState as? TransitionState.Transition)?.progress ?: 1f,
-                    isBrightnessMirrorShowing = viewModel.isBrightnessMirrorShowing,
-                    aodBlurRadius = viewModel.aodBlurRadius,
-                )
-            }
-        }
-
-    val isTransition by
-        remember(layoutState) {
-            derivedStateOf { layoutState.transitionState is TransitionState.Transition }
-        }
-    val animationSpec: AnimationSpec<Float> =
-        if (isTransition) {
-            // rely on the STL transition spec for the current transition to animate the blur.
-            snap()
-        } else {
-            // use spring animation for non-transition changes like brightness mirror, aod blur
-            spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioNoBouncy)
-        }
-
-    val animatedBlurRadius by
+    val brightnessMirrorBlurProgress by
         animateFloatAsState(
-            targetValue = targetBlurEffect?.radius ?: 0f,
-            animationSpec = animationSpec,
-        )
-
-    val animatedScale by
-        animateFloatAsState(
-            targetValue = targetBlurEffect?.scale ?: 1f,
-            animationSpec = animationSpec,
+            targetValue = if (viewModel.isBrightnessMirrorShowing) 0f else 1f,
+            animationSpec =
+                spring(stiffness = Spring.StiffnessLow, dampingRatio = Spring.DampingRatioNoBouncy),
         )
 
     ObserveReads {
+        val transitionState = layoutState.transitionState
+        val progress = (transitionState as? TransitionState.Transition)?.progress ?: 1f
+
+        val rawBlurEffect =
+            viewModel.calculateBackgroundBlur(
+                transitionState = transitionState,
+                transitionProgress = progress,
+                aodBlurRadius = viewModel.aodBlurRadius,
+            ) ?: BlurEffect(0f, 1f)
+
+        // animate blur radius from max -> 0 and scale from zoomed out for shade expansion -> 1
+        // when brightness mirror is showing.
+        val finalBlurRadius = rawBlurEffect.radius * brightnessMirrorBlurProgress
+        val finalScale = 1f + (rawBlurEffect.scale - 1f) * brightnessMirrorBlurProgress
+
         viewModel.requestWindowBackgroundBlur(
-            transitionState = layoutState.transitionState,
-            blurEffect = BlurEffect(animatedBlurRadius, animatedScale),
+            transitionState = transitionState,
+            blurEffect = BlurEffect(finalBlurRadius, finalScale),
         )
     }
 }
