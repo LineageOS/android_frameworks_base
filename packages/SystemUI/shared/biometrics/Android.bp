@@ -21,4 +21,5 @@ android_library {
         "res",
     ],
     min_sdk_version: "current",
+    strict_deps: "error",
 }
