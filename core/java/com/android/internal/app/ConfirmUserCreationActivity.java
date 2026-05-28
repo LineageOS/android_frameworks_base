@@ -93,6 +93,10 @@ public class ConfirmUserCreationActivity extends AlertActivity
             throw new SecurityException(
                     "User Creation intent must be launched with startActivityForResult");
         }
+        if (!callingPackage.equals(getLaunchedFromPackage())) {
+            throw new SecurityException(
+                    "callingPackage and launchedFromPackage do not match");
+        }
         final ApplicationInfo appInfo;
         try {
             appInfo = getPackageManager().getApplicationInfo(callingPackage, 0);
