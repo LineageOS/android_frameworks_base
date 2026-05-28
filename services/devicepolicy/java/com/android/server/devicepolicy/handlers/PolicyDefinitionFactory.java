@@ -320,6 +320,7 @@ public class PolicyDefinitionFactory {
             var builder =
                     PolicyDefinition.<T>builder()
                             .setKey(new NoArgsPolicyKey(mIdentifier.getId()))
+                            .setPolicyIdentifier(mIdentifier)
                             .setEnforcerCallback(PolicyEnforcerCallbacks::noOp)
                             .setSerializer(getSerializer());
 

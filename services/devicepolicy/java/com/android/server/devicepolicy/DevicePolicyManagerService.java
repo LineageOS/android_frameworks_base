@@ -342,6 +342,7 @@ import android.app.admin.FactoryResetProtectionPolicy;
 import android.app.admin.FullyManagedDeviceProvisioningParams;
 import android.app.admin.IAuditLogEventsCallback;
 import android.app.admin.IDevicePolicyManager;
+import android.app.admin.IDevicePolicyValueCallback;
 import android.app.admin.IDeviceProvisioningCallback;
 import android.app.admin.IntegerPolicyValue;
 import android.app.admin.IntentFilterPolicyKey;
@@ -974,6 +975,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private final Object mSubscriptionsChangedListenerLock = new Object();
     @GuardedBy("mSubscriptionsChangedListenerLock")
     private SubscriptionManager.OnSubscriptionsChangedListener mSubscriptionsChangedListener;
+    @Nullable
+    private final PolicyCallbackManager mPolicyCallbackManager;
 
     /**
      * Contains the list of OEM Default Role Holders for Contact-related roles
@@ -1823,6 +1826,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         mDeviceAdmins = new DeviceAdmins(mLock, mInjector,
                 makeOwners(injector, pathProvider), this);
 
+        if (Flags.policyStreamliningSubscriptions()) {
+            mPolicyCallbackManager = new PolicyCallbackManager(mHandler);
+        } else {
+            mPolicyCallbackManager = null;
+        }
+
         mDevicePolicyEngine = new DevicePolicyEngine(
                 mContext,
                 mDeviceAdminServiceController,
@@ -1830,6 +1839,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 mPathProvider,
                 mPolicyDefinitionMap
         );
+        if (Flags.policyStreamliningSubscriptions()) {
+            mDevicePolicyEngine.setPolicyChangedListener(mPolicyCallbackManager);
+        }
+
         mRcsArchivalAppTracker = new RcsArchivalAppTracker(injector, mDevicePolicyEngine, mHandler);
 
 
@@ -24522,5 +24535,70 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             handler.checkReadResolvedPerUserPermissions(caller, userId);
             return handler.getResolvedPerUserPolicyUnchecked(userId);
         });
+    }
+
+    @Override
+    public void addResolvedDeviceWidePolicyCallback(
+            String callerPackageName, String id, IDevicePolicyValueCallback callback) {
+        if (!Flags.policyStreamliningSubscriptions()) {
+            throw new UnsupportedOperationException(
+                    "Policy streamlining subscriptions is not enabled");
+        }
+
+        PolicyHandler<?> handler = mPolicyHandlers.get(id);
+        CallerIdentity caller = getCallerIdentity(callerPackageName);
+        handler.checkReadResolvedDeviceWidePermissions(caller);
+
+        addResolvedDeviceWidePolicyCallback(caller, handler, callback);
+    }
+
+    private void addResolvedDeviceWidePolicyCallback(
+            CallerIdentity caller, PolicyHandler<?> handler, IDevicePolicyValueCallback callback) {
+        if (VERBOSE_LOG) {
+            Slogf.d(
+                    LOG_TAG,
+                    "Subscribing to policy %s changes for UID %d through generic API",
+                    handler.getKey(),
+                    caller.getUid());
+        }
+
+        if (mPolicyCallbackManager != null) {
+            mPolicyCallbackManager.addResolvedDeviceWidePolicyCallback(
+                    handler.getKey(), callback);
+        }
+    }
+
+    @Override
+    public void removeResolvedDeviceWidePolicyCallback(
+            String callerPackageName, String id, IDevicePolicyValueCallback callback
+    ) {
+        if (!Flags.policyStreamliningSubscriptions()) {
+            throw new UnsupportedOperationException(
+                    "Policy streamlining subscriptions is not enabled");
+        }
+
+        PolicyHandler<?> handler = mPolicyHandlers.get(id);
+        removeResolvedDeviceWidePolicyCallback(
+                getCallerIdentity(callerPackageName), handler, callback);
+    }
+
+    private void removeResolvedDeviceWidePolicyCallback(
+            CallerIdentity caller,
+            PolicyHandler<?> handler,
+            IDevicePolicyValueCallback callback
+    ) {
+        // Not checking permissions, disabling your own callback should always be safe.
+        if (VERBOSE_LOG) {
+            Slogf.d(
+                    LOG_TAG,
+                    "Unsubscribing to policy %s changes for UID %d through generic API",
+                    handler.getKey(),
+                    caller.getUid());
+        }
+
+        if (mPolicyCallbackManager != null) {
+            mPolicyCallbackManager.removeResolvedDeviceWidePolicyCallback(
+                    handler.getKey(), callback);
+        }
     }
 }

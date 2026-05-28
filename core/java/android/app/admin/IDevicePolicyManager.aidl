@@ -60,6 +60,7 @@ import android.telephony.data.ApnSetting;
 import com.android.internal.infra.AndroidFuture;
 import android.app.admin.DevicePolicyState;
 import android.app.admin.EnforcingAdmin;
+import android.app.admin.IDevicePolicyValueCallback;
 import android.app.admin.PolicyValueTransport;
 
 import java.util.List;
@@ -681,4 +682,6 @@ interface IDevicePolicyManager {
             in int idAttestationFlags, int scope);
     boolean removeKeyPairWithScope(in String callerPackage, String alias, int scope);
     boolean hasKeyPairWithScope(in String callerPackage, in String alias, int scope);
+    void addResolvedDeviceWidePolicyCallback(in String callerPackageName, in String policy, in IDevicePolicyValueCallback callback);
+    void removeResolvedDeviceWidePolicyCallback(in String callerPackageName, in String policy, in IDevicePolicyValueCallback callback);
 }
