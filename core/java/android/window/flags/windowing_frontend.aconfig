@@ -103,6 +103,16 @@ flag {
 }
 
 flag {
+  name: "async_relayout_on_activity_launch"
+  namespace: "windowing_frontend"
+  description: "Make activity startup relayout asynchronous when configuration matches"
+  bug: "472424549"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "deprecate_make_task_launch_behind"
   namespace: "windowing_frontend"
   description: "Deprecate ActivityOptions#makeTaskLaunchBehind"

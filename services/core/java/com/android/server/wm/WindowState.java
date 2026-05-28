@@ -241,6 +241,7 @@ import android.view.WindowInfo;
 import android.view.WindowInsets;
 import android.view.WindowInsets.Type.InsetsType;
 import android.view.WindowManager;
+import android.view.WindowRelayoutResult;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
@@ -3886,6 +3887,39 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     @NonNull
     WindowProcessController getProcess() {
         return mSession.mProcess;
+    }
+
+    /**
+     * Fills the initial {@link WindowRelayoutResult} required for adding a window. This populates
+     * the insets, attached frames, and configuration (currently only for activity).
+     *
+     * @param outResult The result to be sent back to the client.
+     */
+    void fillAddWindowResult(@NonNull WindowRelayoutResult outResult) {
+        fillInsetsState(outResult.insetsState, true /* copySources */);
+        WindowManagerService.getInsetsSourceControls(this, outResult.activeControls);
+
+        if (mLayoutAttached) {
+            outResult.frames.attachedFrame = new Rect(getParentWindow().getFrame());
+            if (mInvGlobalScale != 1f) {
+                outResult.frames.attachedFrame.scale(mInvGlobalScale);
+            }
+        } else {
+            outResult.frames.attachedFrame = null;
+        }
+        outResult.frames.compatScale = getCompatScaleForClient();
+
+        if (com.android.window.flags.Flags.asyncRelayoutOnActivityLaunch()
+                && mActivityRecord != null) {
+            outResult.activityWindowInfo =
+                    new ActivityWindowInfo(mActivityRecord.getActivityWindowInfo());
+            final Configuration globalConfig = getProcessGlobalConfiguration();
+            final Configuration overrideConfig = getMergedOverrideConfiguration();
+            outResult.mergedConfiguration.setConfiguration(globalConfig, overrideConfig);
+            mLastConfigReportedToClient = true;
+        } else {
+            outResult.syncSeqId = incrementSeqForRelayout();
+        }
     }
 
     /**

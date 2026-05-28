@@ -31,7 +31,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.InsetsFrameProvider;
@@ -44,9 +46,11 @@ import android.widget.FrameLayout;
 import androidx.annotation.Nullable;
 
 import com.android.server.wm.utils.CommonUtils;
+import com.android.window.flags.Flags;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 
 import java.util.Arrays;
@@ -55,6 +59,10 @@ import java.util.concurrent.TimeUnit;
 
 @Presubmit
 public class WindowLayoutObserverTests {
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule(
+            SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT);
+
     private static final String TAG = "WindowLayoutObserverTests";
     private static final int WAIT_TIMEOUT_MS = 5000 * HW_TIMEOUT_MULTIPLIER;
 
@@ -83,6 +91,7 @@ public class WindowLayoutObserverTests {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ASYNC_RELAYOUT_ON_ACTIVITY_LAUNCH) // For end-to-end test coverage.
     public void testRegularCallbackOnLaunch() {
         mActivity = TestActivity.launch();
 

@@ -950,6 +950,26 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         assertThat(mDisplayContent.getImeWindow()).isEqualTo(win);
     }
 
+    @EnableFlags(Flags.FLAG_ASYNC_RELAYOUT_ON_ACTIVITY_LAUNCH)
+    @Test
+    public void testAddActivityWindow_fillsResultConfiguration() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                TYPE_BASE_APPLICATION);
+        params.token = activity.token;
+        final WindowRelayoutResult result = new WindowRelayoutResult();
+        mWm.addWindow(getTestSession(), new TestIWindow(), params, View.VISIBLE, DEFAULT_DISPLAY,
+                UserHandle.USER_SYSTEM, WindowInsets.Type.defaultVisible(),
+                null /* outInputChannel */, result);
+        final WindowState window = activity.findMainWindow();
+
+        assertNotNull(window);
+        assertTrue(window.isLastConfigReportedToClient());
+        assertEquals(window.getMergedOverrideConfiguration(),
+                result.mergedConfiguration.getOverrideConfiguration());
+        assertNotNull(result.activityWindowInfo);
+    }
+
     @Test
     public void testIsInTouchMode_returnsDefaultInTouchModeForinexistingDisplay() {
         assertThat(mWm.isInTouchMode(INVALID_DISPLAY)).isEqualTo(
