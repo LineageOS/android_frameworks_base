@@ -65,6 +65,7 @@ import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
+import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -77,7 +78,10 @@ import platform.test.runner.parameterized.Parameters
 @SmallTest
 @SystemUiIntegrationTest
 @RunWith(ParameterizedAndroidJunit4::class)
-class InfiniteGridLayoutEditTileGridTest(flags: FlagsParameterization) : SysuiTestCase() {
+class InfiniteGridLayoutEditTileGridTest(
+    flags: FlagsParameterization,
+    private val shadeMode: ShadeMode
+) : SysuiTestCase() {
 
     init {
         mSetFlagsRule.setFlagsParameterization(flags)
@@ -109,6 +113,7 @@ class InfiniteGridLayoutEditTileGridTest(flags: FlagsParameterization) : SysuiTe
 
     @Before
     fun setUp() {
+        kosmos.fakeShadeModeInteractor.shadeMode = shadeMode
         kosmos.apply {
             currentTilesInteractor.setTiles(TestEditTiles)
             editModeViewModel.startEditing()
@@ -363,9 +368,15 @@ class InfiniteGridLayoutEditTileGridTest(flags: FlagsParameterization) : SysuiTe
 
     companion object {
 
-        @Parameters(name = "{0}")
+        @Parameters(name = "{0}_{1}")
         @JvmStatic
-        fun data() = FlagsParameterization.progressionOf(QsLayoutMode.FLAG_NAME)
+        fun data(): Collection<Array<Any>> {
+            val flagParams = FlagsParameterization.progressionOf(QsLayoutMode.FLAG_NAME)
+            val shadeModes = listOf(ShadeMode.Single, ShadeMode.Dual)
+            return flagParams.flatMap { fp ->
+                shadeModes.map { sm -> arrayOf(fp, sm) }
+            }
+        }
 
         private val AVAILABLE_TILES_GRID_TEST_TAG = resIdToTestTag("AvailableTilesGrid")
         private const val OPTIONS_DROP_DOWN_TEST_TAG = "OptionsDropdown"
