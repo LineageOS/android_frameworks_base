@@ -53,7 +53,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.inputmethod.SoftInputShowHideReason;
 import com.android.internal.protolog.ProtoLog;
 import com.android.server.LocalServices;
-import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import java.io.PrintWriter;
@@ -72,7 +71,6 @@ public final class ImeVisibilityStateComputer {
     private final int mUserId;
 
     private final InputMethodManagerService mService;
-    private final UserManagerInternal mUserManagerInternal;
     private final WindowManagerInternal mWindowManagerInternal;
 
     final InputMethodManagerService.ImeDisplayValidator mImeDisplayValidator;
@@ -121,14 +119,12 @@ public final class ImeVisibilityStateComputer {
 
     public ImeVisibilityStateComputer(@NonNull InputMethodManagerService service,
             @UserIdInt int userId) {
-        this(service, LocalServices.getService(UserManagerInternal.class),
-                LocalServices.getService(WindowManagerInternal.class), userId);
+        this(service, LocalServices.getService(WindowManagerInternal.class), userId);
     }
 
     private ImeVisibilityStateComputer(@NonNull InputMethodManagerService service,
-            UserManagerInternal userManagerInternal, WindowManagerInternal wmInternal,
-            @UserIdInt int userId) {
-        this(service, userManagerInternal, wmInternal,
+            WindowManagerInternal wmInternal, @UserIdInt int userId) {
+        this(service, wmInternal,
                 new InputMethodManagerService.ImeDisplayValidator() {
                     @Override
                     public int getDisplayImePolicy(int displayId) {
@@ -145,14 +141,11 @@ public final class ImeVisibilityStateComputer {
     @VisibleForTesting
     public ImeVisibilityStateComputer(@NonNull InputMethodManagerService service,
             @NonNull Injector injector) {
-        this(service, injector.getUserManagerService(), injector.getWmService(),
+        this(service, injector.getWmService(),
                 injector.getImeValidator(), new ImeVisibilityPolicy(), injector.getUserId());
     }
 
     interface Injector {
-        @NonNull
-        UserManagerInternal getUserManagerService();
-
         @NonNull
         WindowManagerInternal getWmService();
 
@@ -164,13 +157,11 @@ public final class ImeVisibilityStateComputer {
     }
 
     private ImeVisibilityStateComputer(InputMethodManagerService service,
-            UserManagerInternal userManagerInternal,
             WindowManagerInternal wmService,
             InputMethodManagerService.ImeDisplayValidator imeDisplayValidator,
             ImeVisibilityPolicy imePolicy, @UserIdInt int userId) {
         mUserId = userId;
         mService = service;
-        mUserManagerInternal = userManagerInternal;
         mWindowManagerInternal = wmService;
         mImeDisplayValidator = imeDisplayValidator;
         mPolicy = imePolicy;

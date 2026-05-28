@@ -47,7 +47,6 @@ import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.Before;
@@ -75,13 +74,6 @@ public class ImeVisibilityStateComputerTest extends InputMethodManagerServiceTes
     public void setUp() throws RemoteException {
         super.setUp();
         final var injector = new ImeVisibilityStateComputer.Injector() {
-
-            @NonNull
-            @Override
-            public UserManagerInternal getUserManagerService() {
-                return mMockUserManagerInternal;
-            }
-
             @NonNull
             @Override
             public WindowManagerInternal getWmService() {
