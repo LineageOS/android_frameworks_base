@@ -18,21 +18,19 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Virtual Device Manager"</string>
-    <!-- no translation found for request_computer_control_access_dialog_title (3118596458475005370) -->
-    <skip />
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"Sovellus voi nähdä muiden sovellusten näytön sisällön ja auttaa sinua suorittamaan tehtäviä sen avulla, vaikka sovellukset olisivat taustalla"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Saako &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; käyttää näytön automaatiota: &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> voi nähdä tämän sovelluksen näytön sisällön ja auttaa sinua suorittamaan tehtäviä sen avulla, vaikka sovellus olisi taustalla"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Vain tämän kerran"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Älä salli"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Salli aina"</string>
     <string name="automated_app_launch_warning_dialog_title" msgid="5210938311581044737">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> käyttää tätä: <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for automated_app_launch_warning_dialog_description (2938837096818590200) -->
-    <skip />
-    <!-- no translation found for automated_app_launch_warning_dialog_view_progress (3911769642556859032) -->
-    <skip />
+    <string name="automated_app_launch_warning_dialog_description" msgid="2938837096818590200">"Jos <xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g> keskeytetään nyt, se voi menettää edistymisensä sovelluksessa (<xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>).<xliff:g id="EMPTY_LINE">
+
+</xliff:g>Voit aloittaa tehtävän uudelleen milloin tahansa sovelluksessa (<xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g>)."</string>
+    <string name="automated_app_launch_warning_dialog_view_progress" msgid="3911769642556859032">"Katso edistyminen"</string>
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"Lopeta tehtävä ja avaa sovellus"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"Sulje"</string>
     <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"Toimi pian"</string>
-    <!-- no translation found for automated_app_launch_action_needed_description (1885874380400451340) -->
-    <skip />
+    <string name="automated_app_launch_action_needed_description" msgid="1885874380400451340">"Tehtävä on keskeytetty, koska <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> tarvitsee sinulta lisätietoa."</string>
     <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"Avaa <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>"</string>
 </resources>

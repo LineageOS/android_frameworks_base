@@ -18,21 +18,19 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Διαχείριση εικονικών συσκευών"</string>
-    <!-- no translation found for request_computer_control_access_dialog_title (3118596458475005370) -->
-    <skip />
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"Αυτή η εφαρμογή θα μπορεί να βλέπει και να αλληλεπιδρά με το περιεχόμενο της οθόνης άλλων εφαρμογών, για να σας βοηθά να ολοκληρώνετε εργασίες, ακόμα και όταν οι εφαρμογές βρίσκονται στο παρασκήνιο"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Να επιτρέπεται στο &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; η χρήση του αυτοματισμού οθόνης με &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;;"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"Η εφαρμογή <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> θα μπορεί να βλέπει και να αλληλεπιδρά με το περιεχόμενο οθόνης αυτής της εφαρμογής, για να σας βοηθά να ολοκληρώνετε εργασίες, ακόμα και όταν η εφαρμογή βρίσκεται στο παρασκήνιο"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Μόνο αυτή τη φορά"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Να μην επιτρέπεται"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Να επιτρέπεται πάντα"</string>
     <string name="automated_app_launch_warning_dialog_title" msgid="5210938311581044737">"Το <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> χρησιμοποιεί την εφαρμογή <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for automated_app_launch_warning_dialog_description (2938837096818590200) -->
-    <skip />
-    <!-- no translation found for automated_app_launch_warning_dialog_view_progress (3911769642556859032) -->
-    <skip />
+    <string name="automated_app_launch_warning_dialog_description" msgid="2938837096818590200">"Αν σταματήσετε το <xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g> τώρα, η πρόοδός του στην εφαρμογή <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g> ενδέχεται να χαθεί.<xliff:g id="EMPTY_LINE">
+
+</xliff:g>Μπορείτε να επανεκκινήσετε την εργασία ανά πάσα στιγμή στην εφαρμογή <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g>."</string>
+    <string name="automated_app_launch_warning_dialog_view_progress" msgid="3911769642556859032">"Προβολή προόδου"</string>
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"Διακοπή εργασίας και άνοιγμα εφαρμογής"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"Κλείσιμο"</string>
     <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"Απαιτείται ενέργεια"</string>
-    <!-- no translation found for automated_app_launch_action_needed_description (1885874380400451340) -->
-    <skip />
+    <string name="automated_app_launch_action_needed_description" msgid="1885874380400451340">"Η εργασία σας έχει τεθεί σε παύση, επειδή το <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> χρειάζεται περισσότερες πληροφορίες από εσάς."</string>
     <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"Άνοιγμα <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>"</string>
 </resources>

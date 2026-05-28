@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"भर्चुअल डिभाइस म्यानेजर"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"&lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; लाई &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; मार्फत स्क्रिन अटोमेसन प्रयोग गर्न दिने हो?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"यो एपले तपाईंलाई कार्यहरू पूरा गर्न सघाउन अन्य एपहरू ब्याकग्राउन्डमा चलिरहेका बेला पनि ती एपको स्क्रिनमा भएको सामग्री हेर्न र उक्त सामग्रीसँग अन्तर्क्रिया गर्न सक्ने छ"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> ले तपाईंलाई कार्यहरू पूरा गर्न सघाउन यो एप ब्याकग्राउन्डमा चलिरहेका बेला पनि यो एपको स्क्रिनमा भएको सामग्री हेर्न र उक्त सामग्रीसँग अन्तर्क्रिया गर्न सक्ने छ"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"यस पटक मात्र"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"अनुमति नदिनुहोस्"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"सधैँ अनुमति दिनुहोस्"</string>

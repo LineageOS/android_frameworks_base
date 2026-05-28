@@ -18,21 +18,19 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Virtualiųjų įrenginių tvarkymo įrankis"</string>
-    <!-- no translation found for request_computer_control_access_dialog_title (3118596458475005370) -->
-    <skip />
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"Ši programa galės peržiūrėti kitų programų ekrano turinį ir sąveikauti su juo, kad padėtų jums atlikti užduotis, net kai programos veikia fone"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Leisti programai &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; naudoti ekrano automatizavimą su &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"„<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>“ galės peržiūrėti šios programos ekrano turinį ir sąveikauti su juo, kad padėtų jums atlikti užduotis, net kai programa veikia fone"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Tik šį kartą"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Neleisti"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Visada leisti"</string>
     <string name="automated_app_launch_warning_dialog_title" msgid="5210938311581044737">"„<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>“ naudoja „<xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>“"</string>
-    <!-- no translation found for automated_app_launch_warning_dialog_description (2938837096818590200) -->
-    <skip />
-    <!-- no translation found for automated_app_launch_warning_dialog_view_progress (3911769642556859032) -->
-    <skip />
+    <string name="automated_app_launch_warning_dialog_description" msgid="2938837096818590200">"Jei dabar sustabdysite programą „<xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g>“, tai, kas jau buvo atlikta programoje „<xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>“, gali būti prarasta.<xliff:g id="EMPTY_LINE">
+
+</xliff:g>Galite bet kada iš naujo paleisti užduotį programoje „<xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g>“."</string>
+    <string name="automated_app_launch_warning_dialog_view_progress" msgid="3911769642556859032">"Žr. pažangą"</string>
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"Sustabdyti užduotį ir atidaryti programą"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"Uždaryti"</string>
     <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"Būtina imtis veiksmų"</string>
-    <!-- no translation found for automated_app_launch_action_needed_description (1885874380400451340) -->
-    <skip />
+    <string name="automated_app_launch_action_needed_description" msgid="1885874380400451340">"Užduotis pristabdyta, nes programai „<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>“ reikia daugiau informacijos iš jūsų."</string>
     <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"Atidaryti „<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>“"</string>
 </resources>

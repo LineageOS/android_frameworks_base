@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Менеджар віртуальных прылад"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Дазволіць праграме &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; выкарыстоўваць аўтаматызацыю экрана з праграмай &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"Гэта праграма зможа праглядаць змесціва экрана іншых праграм і ўзаемадзейнічаць з ім, каб дапамагаць вам выконваць задачы, нават калі праграмы працуюць у фонавым рэжыме"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"Праграма \"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>\" зможа праглядаць змесціва экрана гэтай праграмы і ўзаемадзейнічаць з ім, каб дапамагаць вам выконваць задачы, нават калі праграма працуе ў фонавым рэжыме"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Толькі ў гэты раз"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Не дазваляць"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Заўсёды дазваляць"</string>

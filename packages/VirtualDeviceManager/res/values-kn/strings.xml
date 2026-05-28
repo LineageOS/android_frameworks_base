@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"ವರ್ಚುವಲ್ ಡಿವೈಸ್ ಮ್ಯಾನೇಜರ್"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"&lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; ಜೊತೆ ಸ್ಕ್ರೀನ್ ಆಟೋಮೇಷನ್ ಬಳಸಲು &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ಗೆ ಅನುಮತಿಸಬೇಕೇ?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"ಕಾರ್ಯಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ನಿಮಗೆ ನೆರವಾಗುವುದಕ್ಕಾಗಿ, ಈ ಆ್ಯಪ್‌ಗೆ ಇತರ ಆ್ಯಪ್‌ಗಳು ಹಿನ್ನೆಲೆಯಲ್ಲಿರುವಾಗಲೂ ಸಹ ಅವುಗಳ ಸ್ಕ್ರೀನ್ ಕಂಟೆಂಟ್ ಅನ್ನು ನೋಡಲು ಮತ್ತು ಅದರೊಂದಿಗೆ ಸಂವಹನ ನಡೆಸಲು ಸಾಧ್ಯವಾಗುತ್ತದೆ"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"ಆ್ಯಪ್ ಹಿನ್ನೆಲೆಯಲ್ಲಿರುವಾಗಲೂ ಸಹ ಕಾರ್ಯಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ನಿಮಗೆ ಸಹಾಯ ಮಾಡಲು ಈ ಆ್ಯಪ್‌ನ ಸ್ಕ್ರೀನ್ ಕಂಟೆಂಟ್ ಅನ್ನು ನೋಡಲು ಮತ್ತು ಸಂವಹನ ನಡೆಸಲು <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> ಗೆ ಸಾಧ್ಯವಾಗುತ್ತದೆ"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"ಈ ಬಾರಿ ಮಾತ್ರ"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"ಅನುಮತಿಸಬೇಡಿ"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"ಯಾವಾಗಲೂ ಅನುಮತಿಸಿ"</string>

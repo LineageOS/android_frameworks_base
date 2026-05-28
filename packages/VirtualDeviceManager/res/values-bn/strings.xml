@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"ভার্চুয়াল ডিভাইস ম্যানেজার"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"&lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt;-কে &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;-সহ স্ক্রিন অটোমেশন ব্যবহার করতে দেবেন?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"এই অ্যাপটি অন্যান্য অ্যাপের স্ক্রিন কন্টেন্ট দেখতে ও সেগুলির সাথে ইন্টার‍্যাক্ট করতে পারবে যাতে আপনাকে টাস্ক সম্পূর্ণ করতে সাহায্য করা যায়, এমনকি অ্যাপগুলি ব্যাকগ্রাউন্ডে থাকলেও অ্যাপটি কাজ করবে"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"আপনাকে টাস্ক সম্পূর্ণ করতে সাহায্য করার জন্য, <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> এই অ্যাপের স্ক্রিন কন্টেন্ট দেখতে ও সেটির সাথে ইন্টার‍্যাক্ট করতে পারবে, এমনকি অ্যাপটি ব্যাকগ্রাউন্ডে থাকলেও"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"শুধু এখন"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"অনুমতি দেবেন না"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"সবসময় অনুমতি দিন"</string>

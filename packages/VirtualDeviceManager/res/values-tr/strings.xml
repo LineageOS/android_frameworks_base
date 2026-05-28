@@ -18,21 +18,19 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Sanal Cihaz Yönetim Paneli"</string>
-    <!-- no translation found for request_computer_control_access_dialog_title (3118596458475005370) -->
-    <skip />
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"Bu uygulama, görevleri tamamlamanıza yardımcı olmak için arka planda olsalar bile diğer uygulamaların ekran içeriklerini görebilir ve bunlarla etkileşim kurabilir"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"&lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; uygulamasının &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; ile ekran otomasyonunu kullanmasına izin verilsin mi?"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>, görevleri tamamlamanıza yardımcı olmak için arka planda olsa bile bu uygulamanın ekran içeriklerini görebilir ve bunlarla etkileşim kurabilir"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Yalnız bu sefer"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"İzin verme"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Her zaman izin ver"</string>
     <string name="automated_app_launch_warning_dialog_title" msgid="5210938311581044737">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>, <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g> uygulamasını kullanıyor"</string>
-    <!-- no translation found for automated_app_launch_warning_dialog_description (2938837096818590200) -->
-    <skip />
-    <!-- no translation found for automated_app_launch_warning_dialog_view_progress (3911769642556859032) -->
-    <skip />
+    <string name="automated_app_launch_warning_dialog_description" msgid="2938837096818590200">"<xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g> şimdi durdurulursa <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g> uygulamasındaki ilerleme durumunu kaybedebilir.<xliff:g id="EMPTY_LINE">
+
+</xliff:g>Görevi dilediğiniz zaman <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g> uygulamasından yeniden başlatabilirsiniz."</string>
+    <string name="automated_app_launch_warning_dialog_view_progress" msgid="3911769642556859032">"İlerleme durumunu göster"</string>
     <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"Görevi durdur ve uygulamayı aç"</string>
     <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"Kapat"</string>
     <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"İşlem gerekiyor"</string>
-    <!-- no translation found for automated_app_launch_action_needed_description (1885874380400451340) -->
-    <skip />
+    <string name="automated_app_launch_action_needed_description" msgid="1885874380400451340">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> sizden daha fazla bilgi istediği için göreviniz duraklatıldı."</string>
     <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> uygulamasını aç"</string>
 </resources>

@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Gestor de dispositivos virtuales"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"¿Permitir que &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; use la automatización de pantalla con &lt;/strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="3423347516805473691">"Esta aplicación podrá ver e interactuar con el contenido de la pantalla de otras aplicaciones para ayudarte a completar tareas, incluso cuando las aplicaciones estén en segundo plano"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> podrá ver e interactuar con el contenido de la pantalla de esta aplicación para ayudarte a completar tareas, incluso cuando la aplicación esté en segundo plano"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Solo esta vez"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"No permitir"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Permitir siempre"</string>
