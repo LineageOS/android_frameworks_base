@@ -633,7 +633,7 @@ public class Application extends ContextWrapper implements ComponentCallbacks2 {
     /** @hide */
     @Override
     @android.ravenwood.annotation.RavenwoodIgnore(blockedBy = AutofillManager.class)
-    public AutofillManager.AutofillClient getAutofillClient() {
+    public final AutofillManager.AutofillClient getAutofillClient() {
         final AutofillManager.AutofillClient client = super.getAutofillClient();
         if (client != null) {
             return client;
