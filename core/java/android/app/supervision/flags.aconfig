@@ -252,3 +252,14 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "enable_app_store_filters_zero_state_preference"
+  is_exported: false
+  namespace: "supervision"
+  description: "Enables zero state preference for app store filters screen when no app stores are enabled"
+  bug: "477692457"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
