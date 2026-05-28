@@ -614,11 +614,11 @@ public class TvPipController implements PipTransitionController.PipTransitionCal
         provider.addListener(new PipParamsChangedForwarder.PipParamsChangedCallback() {
             @Override
             public void onActionsChanged(List<RemoteAction> actions,
-                    RemoteAction closeAction) {
+                    RemoteAction closeAction, RemoteAction primaryAction) {
                 ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                         "%s: onActionsChanged()", TAG);
 
-                mTvPipActionsProvider.setAppActions(actions, closeAction);
+                mTvPipActionsProvider.setAppActions(actions, closeAction, primaryAction);
             }
 
             @Override

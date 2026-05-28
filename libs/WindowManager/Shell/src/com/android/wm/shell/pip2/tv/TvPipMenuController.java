@@ -371,7 +371,8 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
     }
 
     @Override
-    public void setAppActions(List<RemoteAction> actions, RemoteAction closeAction) {
+    public void setAppActions(List<RemoteAction> actions, RemoteAction closeAction,
+            RemoteAction primaryAction) {
         // NOOP - handled via the TvPipActionsProvider
     }
 

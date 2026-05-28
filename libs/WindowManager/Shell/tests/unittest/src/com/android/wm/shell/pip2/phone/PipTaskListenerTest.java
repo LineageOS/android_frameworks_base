@@ -179,7 +179,7 @@ public class PipTaskListenerTest {
                 aspectRatio, action1));
 
         verify(mMockPipParamsChangedCallback).onActionsChanged(
-                mRemoteActionListCaptor.capture(), any());
+                mRemoteActionListCaptor.capture(), any(), any());
         assertEquals(1, mRemoteActionListCaptor.getValue().size());
         assertEquals(action1, mRemoteActionListCaptor.getValue().get(0).getTitle());
     }
@@ -244,7 +244,7 @@ public class PipTaskListenerTest {
         verify(mMockPipTransitionState, times(0))
                 .setOnIdlePipTransitionStateRunnable(any(Runnable.class));
         verify(mMockPipParamsChangedCallback).onActionsChanged(
-                mRemoteActionListCaptor.capture(), any());
+                mRemoteActionListCaptor.capture(), any(), any());
         assertEquals(1, mRemoteActionListCaptor.getValue().size());
         assertEquals(action1, mRemoteActionListCaptor.getValue().get(0).getTitle());
     }
