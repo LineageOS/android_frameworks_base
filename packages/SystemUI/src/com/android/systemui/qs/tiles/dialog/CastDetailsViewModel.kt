@@ -108,6 +108,11 @@ constructor(
         return false
     }
 
+    override fun showShareCastButton(): Boolean {
+        // Share Cast is not supported in the Quick Settings tile for the initial release.
+        return false
+    }
+
     companion object {
         const val CHOOSER_VIEW_TEST_TAG = "CastChooserView"
         const val CONTROLLER_VIEW_TEST_TAG = "CastControllerView"
