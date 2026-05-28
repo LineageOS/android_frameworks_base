@@ -2199,6 +2199,8 @@
     <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"ప్రైవేట్ స్పేస్‌ను తొలగించడానికి, ఈ డివైజ్‌లో స్క్రీన్ లాక్‌ను సెట్ చేయండి"</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"యాప్ అందుబాటులో లేదు"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"<xliff:g id="APP_NAME">%1$s</xliff:g> ప్రస్తుతం అందుబాటులో లేదు."</string>
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"పాలసీ ఆధారంగా <xliff:g id="APP_NAME">%1$s</xliff:g> ఈ కంటెంట్‌ను బ్లాక్ చేసింది"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"పాలసీ ఆధారంగా ఈ కంటెంట్ బ్లాక్ చేయబడింది"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"<xliff:g id="ACTIVITY">%1$s</xliff:g> అందుబాటులో లేదు"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"అనుమతి రిక్వెస్ట్ బ్లాక్ చేయబడింది"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"కెమెరా అందుబాటులో లేదు"</string>
