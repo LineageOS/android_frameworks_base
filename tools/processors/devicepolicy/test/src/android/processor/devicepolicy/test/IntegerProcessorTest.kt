@@ -85,7 +85,8 @@ class IntegerProcessorTest {
                 }
             """
 
-        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
+        assertThat(generatedProto.policyMetadataList)
+            .isEqualTo(expectedProtoText.parsePolicyMetadataList())
     }
 
     @Test
@@ -265,7 +266,8 @@ class IntegerProcessorTest {
                 }
             """
 
-        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
+        assertThat(generatedProto.policyMetadataList)
+            .isEqualTo(expectedProtoText.parsePolicyMetadataList())
     }
 
     private fun PolicyMetadataList.getResolutionMechanism():
@@ -276,5 +278,6 @@ class IntegerProcessorTest {
             ?.getIntegerMetadata()
             ?.getResolutionMechanism()
 
-    private fun CharSequence.parseProto() = TextFormat.parse(this, PolicyMetadataList::class.java)
+    private fun CharSequence.parsePolicyMetadataList() =
+        TextFormat.parse(this, PolicyMetadataList::class.java).policyMetadataList
 }

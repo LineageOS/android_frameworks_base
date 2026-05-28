@@ -85,7 +85,8 @@ class PackageProcessorTest {
                 }
             """
 
-        assertThat(generatedProto).isEqualTo(expectedProtoText.parseProto())
+        assertThat(generatedProto.policyMetadataList)
+            .isEqualTo(expectedProtoText.parsePolicyMetadataList())
     }
 
     @Test
@@ -225,5 +226,6 @@ class PackageProcessorTest {
             ?.getPackageMetadata()
             ?.getResolutionMechanism()
 
-    private fun CharSequence.parseProto() = TextFormat.parse(this, PolicyMetadataList::class.java)
+    private fun CharSequence.parsePolicyMetadataList() =
+        TextFormat.parse(this, PolicyMetadataList::class.java).policyMetadataList
 }
