@@ -140,6 +140,7 @@ android_test {
         "libnativehelper",
         "libpsi",
         "libui",
+        "libukey2_jni_shared",
         "libunwindstack",
         "libutils",
         "netd_aidl_interface-V5-cpp",
