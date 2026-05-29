@@ -59,6 +59,7 @@ import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceInteractor
 import com.android.systemui.securelockdevice.ui.viewmodel.SecureLockDeviceBiometricAuthContentViewModel
+import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.user.domain.interactor.UserLockedInteractor
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor
 import com.android.systemui.user.ui.viewmodel.UserSwitcherViewModel
@@ -109,6 +110,7 @@ constructor(
     private val secureLockDeviceInteractor: Lazy<SecureLockDeviceInteractor>,
     val secureLockDeviceViewModelFactory: SecureLockDeviceBiometricAuthContentViewModel.Factory,
     val foldPostureViewModelFactory: FoldPostureViewModel.Factory,
+    private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
 ) : HydratedActivatable(enableEnqueuedActivations = enableWeaverWarmup()) {
     private val _selectedUserImage = MutableStateFlow<Bitmap?>(null)
     val selectedUserImage: StateFlow<Bitmap?> = _selectedUserImage.asStateFlow()
@@ -577,13 +579,14 @@ constructor(
     /**
      * Checks if the user should be signed out when going back.
      *
-     * True if the user logged in, but not yet unlocked.
+     * True if the user logged in, but not yet unlocked and the device is provisioned.
      *
      * @return True to sign out, false otherwise.
      */
     private suspend fun shouldSignOutOnGoBack(): Boolean {
         return userLogoutInteractor.isLogoutToSystemUserEnabled.value &&
-            userLockedInteractor.isCurrentUserStorageLocked()
+            userLockedInteractor.isCurrentUserStorageLocked() &&
+            deviceProvisioningInteractor.isDeviceProvisioned()
     }
 
     private fun navigateBack() {
