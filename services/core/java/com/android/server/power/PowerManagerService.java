@@ -2818,7 +2818,7 @@ public final class PowerManagerService extends SystemService
             return;
         }
 
-        if (com.android.server.power.feature.flags.Flags.faceDownDetectorWakelockOptimization()) {
+        if (com.android.server.power.feature.flags.Flags.faceDownDetectorWakelockBugfix()) {
             final PowerGroup defaultGroup = mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP);
             final boolean isStayAwakeWakelockActive = defaultGroup != null
                     && (defaultGroup.getWakeLockSummaryLocked()
