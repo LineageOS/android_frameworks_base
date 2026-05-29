@@ -48,6 +48,8 @@ private constructor(
 
     private data class AppBoundsExclusion(val taskFrame: Rect)
 
+    private val insetsId = InsetsSource.createId(owner, INDEX, WindowInsets.Type.captionBar())
+
     constructor(
         token: WindowContainerToken,
         owner: Binder,
@@ -74,7 +76,8 @@ private constructor(
         if (!shouldAddCaptionInset) return
         logD(
             TAG,
-            "update insets for wc=%s with frame=%s, rects=%s, appBoundsExclusion=%s",
+            "update insets with id=%d for wc=%s with frame=%s, rects=%s, appBoundsExclusion=%s",
+            insetsId,
             token,
             frame,
             if (com.android.window.flags.Flags.improveFluidResizingPerformance()) {
@@ -187,6 +190,7 @@ private constructor(
 
     /** Removes the caption insets. */
     fun remove(wct: WindowContainerTransaction) {
+        logD(TAG, "removing insets with id=%d for wc=%s", insetsId, token)
         wct.removeInsetsSource(token, owner, INDEX, WindowInsets.Type.captionBar())
         wct.removeInsetsSource(token, owner, INDEX, WindowInsets.Type.mandatorySystemGestures())
         if (!Flags.refactorCaptionSandboxingToCore()) {
