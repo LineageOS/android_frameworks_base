@@ -133,6 +133,14 @@ public class GraphicsEnvironment {
 
     private int mAngleOptInIndex = -1;
     private boolean mShouldUseAngle = false;
+    // b/512126823. Early initialize EGL driver to make sure any driver swap is completed before
+    // app issues egl calls.
+    // mForceEGLEarlyLoad is set to true when current process requests to load non DEFAULT driver:
+    // ANGLE, NATIVE, or updatable driver apk. In these cases, there is a chance we need to unload
+    // system default driver and then load requested driver. To prevent the race condition when app
+    // still uses functions from the system default driver while the unload is happening, we force
+    // the driver unload early before app issues egl calls.
+    private boolean mForceEGLEarlyLoad = false;
 
     /**
      * Set up GraphicsEnvironment
@@ -175,6 +183,11 @@ public class GraphicsEnvironment {
             }
         }
         Trace.traceEnd(Trace.TRACE_TAG_GRAPHICS);
+
+        if (android.os.Flags.earlyInitEglDriver() && mForceEGLEarlyLoad) {
+            Log.v(TAG, "Early Initialize EGL");
+            nativeEarlyInitEgl();
+        }
     }
 
     /**
@@ -717,8 +730,11 @@ public class GraphicsEnvironment {
                     applicationInfoWithMetaData);
 
             if (settingsChoice.equals(ANGLE_GL_DRIVER_CHOICE_ANGLE)) {
-                 // If choice was ANGLE, we explicitly want to set it up
+                // If choice was ANGLE, we explicitly want to set it up
                 setupANGLE = true;
+                if (android.os.Flags.earlyInitEglDriver()) {
+                    mForceEGLEarlyLoad = true;
+                }
 
             } else if (settingsChoice.equals(ANGLE_GL_DRIVER_CHOICE_NATIVE)) {
                 // If choice was NATIVE, we only check the readonly value
@@ -727,6 +743,9 @@ public class GraphicsEnvironment {
                 if (!setupANGLE) {
                     // We are using readonly choice and it is not ANGLE, inform the loader
                     nativeSetAngleInfo("", true, packageName, null);
+                }
+                if (android.os.Flags.earlyInitEglDriver()) {
+                    mForceEGLEarlyLoad = true;
                 }
 
             } else if (settingsChoice.equals(ANGLE_GL_DRIVER_CHOICE_DEFAULT)) {
@@ -1124,6 +1143,9 @@ public class GraphicsEnvironment {
         setGpuStats(driverPackageName, driverPackageInfo.versionName, driverAppInfo.longVersionCode,
                 Long.parseLong(driverBuildTime.substring(1)), packageName, 0);
 
+        if (android.os.Flags.earlyInitEglDriver()) {
+            mForceEGLEarlyLoad = true;
+        }
         return true;
     }
 
@@ -1181,4 +1203,5 @@ public class GraphicsEnvironment {
      * Then the app process is allowed to send stats to GpuStats module.
      */
     public static native void hintActivityLaunch();
+    private static native void nativeEarlyInitEgl();
 }
