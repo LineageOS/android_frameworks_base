@@ -612,23 +612,29 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
      * idle, and then re-pause the handler.
      */
     private void waitForIdle() throws Exception {
-        mLooper.release();
-        mQueue.waitForIdle(LOG_WRITER_INFO);
-        final CountDownLatch latch = new CountDownLatch(1);
-        mHandlerThread.getThreadHandler().post(latch::countDown);
-        latch.await();
-        mLooper = Objects.requireNonNull(InstrumentationRegistry.getInstrumentation()
-                .acquireLooperManager(mHandlerThread.getLooper()));
+        releaseLooper();
+        try {
+            mQueue.waitForIdle(LOG_WRITER_INFO);
+            final CountDownLatch latch = new CountDownLatch(1);
+            mHandlerThread.getThreadHandler().post(latch::countDown);
+            latch.await();
+        } finally {
+            mLooper = Objects.requireNonNull(InstrumentationRegistry.getInstrumentation()
+                    .acquireLooperManager(mHandlerThread.getLooper()));
+        }
     }
 
     /**
      * Un-pause our handler to wait for a condition to be true, and then re-pause the handler.
      */
     private void waitForEvent(String desc, BooleanSupplier condition) {
-        mLooper.release();
-        waitUntil(desc, condition);
-        mLooper = Objects.requireNonNull(InstrumentationRegistry.getInstrumentation()
-                .acquireLooperManager(mHandlerThread.getLooper()));
+        releaseLooper();
+        try {
+            waitUntil(desc, condition);
+        } finally {
+            mLooper = Objects.requireNonNull(InstrumentationRegistry.getInstrumentation()
+                    .acquireLooperManager(mHandlerThread.getLooper()));
+        }
     }
 
     /**
@@ -2224,7 +2230,7 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         assertFalse(mQueue.isBeyondBarrierLocked(afterFirst));
         assertFalse(mQueue.isBeyondBarrierLocked(afterSecond));
 
-        mLooper.release();
+        releaseLooper();
 
         mQueue.waitForBarrier(LOG_WRITER_INFO);
         assertTrue(mQueue.isBeyondBarrierLocked(afterFirst));
@@ -2257,7 +2263,7 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         assertFalse(mQueue.isDispatchedLocked(timeTick));
         assertFalse(mQueue.isDispatchedLocked(timezone));
 
-        mLooper.release();
+        releaseLooper();
 
         mQueue.waitForDispatched(timeTick, LOG_WRITER_INFO);
         assertTrue(mQueue.isDispatchedLocked(timeTick));
