@@ -7,13 +7,14 @@ package {
     default_applicable_licenses: ["frameworks_base_license"],
 }
 
-// Sources that undergo ProtoLog transformation.
-// These are excluded from services.core-sources to avoid double-inclusion,
-// and are added back via :services.core.protologsrc in services.core.unboosted.
 filegroup {
-    name: "services.core-sources-wm",
+    name: "services.core-sources-am-wm",
     srcs: [
+        "java/com/android/server/am/**/*.java",
         "java/com/android/server/wm/**/*.java",
+    ],
+    exclude_srcs: [
+        ":services.core.psc-sources",
     ],
     path: "java",
     visibility: ["//frameworks/base/services"],
@@ -42,7 +43,7 @@ filegroup {
     name: "services.core-sources",
     srcs: ["java/**/*.java"],
     exclude_srcs: [
-        ":services.core-sources-wm",
+        ":services.core-sources-am-wm",
         ":services.core.psc-sources",
     ],
     path: "java",
@@ -78,7 +79,7 @@ java_genrule {
     srcs: [
         ":protolog-impl",
         ":protolog-groups",
-        ":services.core-sources-wm",
+        ":services.core-sources-am-wm",
     ],
     tools: [
         "protologtool",
@@ -89,7 +90,7 @@ java_genrule {
         "--loggroups-jar $(location :protolog-groups) " +
         "--viewer-config-file-path /etc/core.protolog.pb " +
         "--output-srcjar $(out) " +
-        "$(locations :services.core-sources-wm)",
+        "$(locations :services.core-sources-am-wm)",
     out: ["services.core.protolog.srcjar"],
 }
 
@@ -97,7 +98,7 @@ java_genrule {
     name: "gen-core.protolog.pb",
     srcs: [
         ":protolog-groups",
-        ":services.core-sources-wm",
+        ":services.core-sources-am-wm",
     ],
     tools: [
         "protologtool",
@@ -107,7 +108,7 @@ java_genrule {
         "--loggroups-class com.android.internal.protolog.WmProtoLogGroups " +
         "--loggroups-jar $(location :protolog-groups) " +
         "--viewer-config $(out) " +
-        "$(locations :services.core-sources-wm)",
+        "$(locations :services.core-sources-am-wm)",
     out: ["core.protolog.pb"],
 }
 
