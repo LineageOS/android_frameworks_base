@@ -13382,6 +13382,7 @@ package android.os.allowlist {
     field public static final String REQUEST_KEY_INSTALLED_PACKAGES_ONLY = "android.allowlist.request.key.INSTALLED_PACKAGES_ONLY";
     field public static final String RESPONSE_KEY_ALLOWED_PACKAGES = "android.allowlist.response.key.ALLOWED_PACKAGES";
     field public static final String RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP = "android.allowlist.response.key.ALLOWED_PACKAGE_MULTI_MAP";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String RESPONSE_KEY_REGISTERED_STORE_REGION_SUPPORTED = "android.allowlist.response.key.REGISTERED_STORE_REGION_SUPPORTED";
     field public static final int RESPONSE_STATUS_ERROR_INVALID_REQUEST = 3; // 0x3
     field public static final int RESPONSE_STATUS_ERROR_NETWORK = 4; // 0x4
     field public static final int RESPONSE_STATUS_ERROR_PROVIDER = 2; // 0x2
