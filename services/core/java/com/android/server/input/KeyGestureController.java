@@ -58,6 +58,7 @@ import android.hardware.input.AidlAppAction;
 import android.hardware.input.AidlCustomizationAction;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlKeyGestureEvent;
+import android.hardware.input.AidlUriSystemAction;
 import android.hardware.input.AppAction;
 import android.hardware.input.AppLaunchData;
 import android.hardware.input.CustomizationAction;
@@ -71,6 +72,7 @@ import android.hardware.input.KeyGestureEvent;
 import android.hardware.input.SystemAction;
 import android.hardware.input.UriSystemAction;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -81,6 +83,7 @@ import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.DeviceConfig;
+import android.provider.DocumentsContract;
 import android.provider.Settings;
 import android.util.IndentingPrintWriter;
 import android.util.Log;
@@ -2216,22 +2219,29 @@ final class KeyGestureController {
         final int currentUserId = getCurrentUserId();
         final int baseAppId = UserHandle.getAppId(appAction.oemUid);
         final int oemUid = UserHandle.getUid(currentUserId, baseAppId);
-        final String targetPackageName = appAction.component.getPackageName();
 
+        Intent intent = new Intent();
+        intent.setComponent(appAction.component);
+        intent.setAction(appAction.action);
+        if (appAction.data != null) {
+            intent.setDataAndNormalize(appAction.data);
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        startActivityAsOemApp(currentUserId, oemUid, appAction.oemPackageName, intent, displayId,
+                "executeAppAction");
+    }
+
+    private void startActivityAsOemApp(@UserIdInt int userId, int oemUid,
+            @NonNull String callingPackageName, @NonNull Intent intent,
+            int displayId, @NonNull String reason) {
         mBackgroundHandler.post(() -> {
             if (!isUserSetupComplete()
                     || mWindowManagerCallbacks.isKeyguardLocked(displayId)) {
-                Slog.w(TAG, "Skipping app customization execution: User setup not complete or "
-                        + "keyguard is locked. isUserSetupComplete=" + isUserSetupComplete()
-                        + ", isKeyguardLocked="
-                        + mWindowManagerCallbacks.isKeyguardLocked(displayId));
+                Slog.w(TAG, "Skipping OEM app execution (" + reason
+                        + "): User setup not complete or keyguard is locked.");
                 return;
             }
-            Intent intent = new Intent();
-            intent.setComponent(appAction.component);
-            intent.setAction(appAction.action);
-            intent.setData(appAction.data);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
             ActivityOptions options = ActivityOptions.makeBasic();
             options.setLaunchDisplayId(displayId);
@@ -2246,7 +2256,7 @@ final class KeyGestureController {
                         oemUid,
                         /* realCallingPid= */ callingPid,
                         /* realCallingUid= */ callingUid,
-                        targetPackageName,
+                        callingPackageName,
                         /* callingFeatureId= */ null,
                         intent,
                         /* resolvedType= */ null,
@@ -2255,47 +2265,61 @@ final class KeyGestureController {
                         /* requestCode= */ 0,
                         /* startFlags= */ 0,
                         new SafeActivityOptions(options, callingPid, callingUid),
-                        currentUserId,
+                        userId,
                         /* inTask= */ null,
-                        "executeAppAction",
+                        reason,
                         /* validateIncomingUser= */ false,
                         /* originatingPendingIntent= */ null,
                         /* allowBalExemptionForSystemProcess= */ true);
             } catch (Exception e) {
-                Slog.e(TAG, "Failed to execute app customization activity launch", e);
+                Slog.e(TAG, "Failed to execute OEM app activity launch for " + reason, e);
             }
         });
     }
 
     private void executeUriSystemAction(@NonNull UriSystemAction action, int displayId) {
         int actionType = action.getType();
+        final AidlUriSystemAction aidlAction = action.getAidlUriSystemAction();
+        final int currentUserId = getCurrentUserId();
+        final int baseAppId = UserHandle.getAppId(aidlAction.oemUid);
+        final int oemUid = UserHandle.getUid(currentUserId, baseAppId);
+        final String oemPackageName = aidlAction.oemPackageName;
+        final Uri uri = action.getUri();
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        String reason = null;
+
         switch (actionType) {
             case UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FILE -> {
-                // TODO(b/503220746): Implement OPEN_FILE execution.
-                if (DEBUG) {
-                    Slog.d(TAG, "executeUriSystemAction: OPEN_FILE for " + action.getUri()
-                            + " on displayID: " + displayId);
-                }
+                reason = "executeUriSystemAction:OPEN_FILE";
+                intent.setDataAndNormalize(uri);
             }
+
             case UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER -> {
-                // TODO(b/503220746): Implement OPEN_FOLDER execution.
-                if (DEBUG) {
-                    Slog.d(TAG, "executeUriSystemAction: OPEN_FOLDER for " + action.getUri()
-                            + " on displayID: " + displayId);
-                }
+                reason = "executeUriSystemAction:OPEN_FOLDER";
+                // Explicitly set the mime type to directory to guarantee the right type is used
+                // and we get predictable behavior.
+                intent.setDataAndTypeAndNormalize(uri, DocumentsContract.Document.MIME_TYPE_DIR);
+                // Selector Intent: Target the files app category
+                Intent selectorIntent = Intent.makeMainSelectorActivity(
+                        Intent.ACTION_MAIN, Intent.CATEGORY_APP_FILES);
+                intent.setSelector(selectorIntent);
             }
+
             case UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL -> {
-                // TODO(b/503220746): Implement OPEN_URL execution.
-                if (DEBUG) {
-                    Slog.d(TAG, "executeUriSystemAction: OPEN_URL for " + action.getUri()
-                            + " on displayID: " + displayId);
-                }
+                reason = "executeUriSystemAction:OPEN_URL";
+                // TODO(b/503220746): Move scheme validation to UriSystemAction constructor.
+                // For now, we rely on the system resolver to handle invalid URIs.
+                // Selector Intent: Forces resolution to target the browser category.
+                Intent selectorIntent = Intent.makeMainSelectorActivity(
+                        Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER);
+                intent.setSelector(selectorIntent);
             }
             default ->
                 throw new IllegalArgumentException("Unknown action type: " + actionType);
         }
+        startActivityAsOemApp(currentUserId, oemUid, oemPackageName, intent, displayId, reason);
     }
-
 
     @VisibleForTesting
     static class Injector {
