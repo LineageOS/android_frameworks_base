@@ -1740,7 +1740,7 @@
     </style>
 
     <style name="TextAppearance.TileDetailsEntryTitle.Inactive">
-        <item name="android:textColor">@color/materialColorOnPrimaryContainer</item>
+        <item name="android:textColor">@color/materialColorOnSurface</item>
     </style>
 
     <style name="InternetDetails.EntryTitle.Active">
@@ -1760,7 +1760,7 @@
     </style>
 
     <style name="TextAppearance.TileDetailsEntrySubTitle.Inactive">
-        <item name="android:textColor">@color/materialColorOnPrimaryContainer</item>
+        <item name="android:textColor">@color/materialColorOnSurface</item>
     </style>
 
     <style name="InternetDetails.EntrySubTitle.Active">
