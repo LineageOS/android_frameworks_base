@@ -166,6 +166,8 @@ fun DesktopStatusBar(
 
         EndSide(
             viewModel = viewModel,
+            largeScreenViewModel = largeScreenViewModel,
+            clockViewModelFactory = clockViewModelFactory,
             statusBarIconController = statusBarIconController,
             iconManagerFactory = iconManagerFactory,
             iconViewStore = iconViewStore,
@@ -183,10 +185,12 @@ private fun StartSide(
     largeScreenViewModel: LargeScreenStatusBarViewModel,
     clockViewModelFactory: ClockViewModel.Factory,
 ) {
-    if (Flags.enableDesktopCalendarOverlay()) {
-        DateTimeChip(viewModel, largeScreenViewModel, clockViewModelFactory)
-    } else {
-        DateTime(viewModel, clockViewModelFactory)
+    if (!Flags.statusBarMoveDateTimeToFarRight()) {
+        if (Flags.enableDesktopCalendarOverlay()) {
+            DateTimeChip(viewModel, largeScreenViewModel, clockViewModelFactory)
+        } else {
+            DateTime(viewModel, clockViewModelFactory)
+        }
     }
 }
 
@@ -324,12 +328,14 @@ private fun DateTime(
 
 /**
  * Represents the end-aligned section of the desktop status bar. Currently contains the sign-out
- * button, ongoing activity chips, quick action popup chips, notification chip, and quick settings
- * chip (which includes system icons and battery).
+ * button, ongoing activity chips, quick action popup chips, notification chip, quick settings
+ * chip (which includes system icons and battery), and date/time chip.
  */
 @Composable
 private fun EndSide(
     viewModel: HomeStatusBarViewModel,
+    largeScreenViewModel: LargeScreenStatusBarViewModel,
+    clockViewModelFactory: ClockViewModel.Factory,
     statusBarIconController: StatusBarIconController,
     iconManagerFactory: TintedIconManager.Factory,
     iconViewStore: NotificationIconContainerViewBinder.IconViewStore?,
@@ -372,6 +378,14 @@ private fun EndSide(
                 statusBarIconController = statusBarIconController,
                 iconManagerFactory = iconManagerFactory,
             )
+
+            if (Flags.statusBarMoveDateTimeToFarRight()) {
+                if (Flags.enableDesktopCalendarOverlay()) {
+                    DateTimeChip(viewModel, largeScreenViewModel, clockViewModelFactory)
+                } else {
+                    DateTime(viewModel, clockViewModelFactory)
+                }
+            }
         }
     }
 }

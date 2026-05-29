@@ -1754,6 +1754,13 @@ flag {
 }
 
 flag {
+    name: "status_bar_move_date_time_to_far_right"
+    namespace: "systemui"
+    description: "Move date/time view in DesktopStatusBar to the far right corner."
+    bug: "399966089"
+}
+
+flag {
     name: "status_bar_popup_chips"
     namespace: "systemui"
     description: "Show rich ongoing processes as chips in the status bar"
