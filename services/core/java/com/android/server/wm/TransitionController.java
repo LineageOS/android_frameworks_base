@@ -57,6 +57,7 @@ import android.view.SurfaceControl;
 import android.view.WindowManager;
 import android.window.ITransitionMetricsReporter;
 import android.window.ITransitionPlayer;
+import android.window.IWindowingLayerChangeCallback;
 import android.window.RemoteTransition;
 import android.window.StartingWindowRemovalInfo;
 import android.window.TransitionInfo;
@@ -2239,6 +2240,14 @@ class TransitionController {
         public void removeStartingWindow(StartingWindowRemovalInfo removalInfo)
                 throws RemoteException {
         }
+
+        @Override
+        public void requestWindowingLayerChange(
+                IBinder transitionToken,
+                ActivityManager.RunningTaskInfo taskInfo,
+                TransitionRequestInfo.WindowingLayerChange change,
+                IWindowingLayerChangeCallback callback)
+                throws RemoteException {}
 
         /**
          * proxy of {@link com.android.wm.shell.transition.Transitions#setupStartState} but only
