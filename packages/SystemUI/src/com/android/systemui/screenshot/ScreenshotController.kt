@@ -194,8 +194,11 @@ internal constructor(
         screenshotTakenInPortrait =
             context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
 
-        // Optimizations
-        currentBitmap.setHasAlpha(false)
+        // Provided images (such as app window screenshots) may have transparent rounded corners.
+        // Setting hasAlpha to false would turn these transparent corners solid black(b/506035934).
+        if (screenshot.type != TAKE_SCREENSHOT_PROVIDED_IMAGE) {
+            currentBitmap.setHasAlpha(false)
+        }
         currentBitmap.prepareToDraw()
 
         prepareViewForNewScreenshot(screenshot, oldPackageName)
