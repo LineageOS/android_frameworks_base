@@ -23,6 +23,7 @@ import android.platform.test.ravenwood.RavenwoodNativeLoader;
 import android.view.InputDevice;
 import android.view.InputEvent;
 import android.view.KeyCharacterMap;
+import android.view.WindowManagerGlobal;
 
 import java.nio.file.Path;
 
@@ -65,10 +66,33 @@ public class IInputManager_ravenwood extends IInputManager.Default {
     @Override
     public boolean injectInputEventToTarget(InputEvent ev, int mode, int targetUid) {
         onExperimentalApiCalled(2);
+        var wmg = WindowManagerGlobal.getInstance();
+        for (var name : wmg.getViewRootNames()) {
+            var view = wmg.getRootView(name);
+            if (view != null) {
+                var root = view.getViewRootImpl();
+                if (root != null) {
+                    InputEvent eventCopy = ev.copy();
+                    root.enqueueInputEvent(eventCopy);
+                    if (mode != 0 /* INJECT_INPUT_EVENT_MODE_ASYNC */) {
+                        android.platform.test.ravenwood.RavenwoodUtils.runOnHandlerAsAsyncAndWait(
+                                view.getHandler(), () -> {
+                                });
+                    }
+                    return true;
+                }
+            }
+        }
         return false;
     }
 
     @Override
     public void registerInputDevicesChangedListener(IInputDevicesChangedListener listener) {
+    }
+
+    @Override
+    public boolean setPointerIcon(android.view.PointerIcon icon, int displayId, int deviceId,
+            int pointerId, android.os.IBinder windowToken) {
+        return true;
     }
 }

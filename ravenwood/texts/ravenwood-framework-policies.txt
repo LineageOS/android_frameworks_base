@@ -127,6 +127,7 @@ class android.app.ActivityThread exp
 class android.app.ActivityThread$H exp
 class android.app.Instrumentation exp
     method startActivitySync (Landroid/content/Intent;Landroid/os/Bundle;)Landroid/app/Activity; redirect
+    method setInTouchMode (Z)V exp
 
 class android.app.LoadedApk exp
 class android.hardware.display.DisplayManagerGlobal exp
@@ -275,6 +276,9 @@ class android.view.SurfaceControl exp
 
 class android.view.accessibility.AccessibilityManager
     method isEnabled i #experimental -- accessibility disabled
+
+class android.media.AudioManager exp
+class android.os.SystemVibrator exp
 
 class android.view.WindowManager
 # Un-comment this line to disable "client surface", which is a deprecated mode but works for now. Comment out this line to enable "client surface"

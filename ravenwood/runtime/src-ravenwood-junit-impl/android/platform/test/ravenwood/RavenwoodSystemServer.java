@@ -32,6 +32,7 @@ import android.graphics.Rect;
 import android.hardware.display.IDisplayManager;
 import android.hardware.input.IInputManager;
 import android.hardware.input.IInputManager_ravenwood;
+import android.media.IAudioService;
 import android.os.IInterface;
 import android.os.IUserManager;
 import android.os.ServiceManager;
@@ -47,6 +48,7 @@ import android.view.DisplayInfo;
 import android.view.IWindow;
 import android.view.IWindowManager;
 import android.view.IWindowSession;
+import android.view.InputChannel;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl_ravenwood;
 import android.view.WindowManagerGlobal;
@@ -206,6 +208,9 @@ public class RavenwoodSystemServer {
         ServiceManager.addService(Context.ACTIVITY_SERVICE,
                 IActivityManager_ravenwood.sIBinder.asBinder());
 
+        ServiceManager.addService(Context.AUDIO_SERVICE,
+                IAudioService_ravenwood.sIBinder.asBinder());
+
         ServiceManager.addService(Context.WINDOW_SERVICE,
                 IWindowManager_ravenwood.sIBinder.asBinder());
 
@@ -300,6 +305,7 @@ public class RavenwoodSystemServer {
                         case "openSession" -> IWindowSession_ravenwood.sIBinder;
                         case "getWindowInsets",
                              "hasNavigationBar",
+                             "setInTouchMode",
                              "setInTouchModeOnAllDisplays",
                              "syncInputTransactions",
                              "attachWindowContextToDisplayArea" ->
@@ -337,11 +343,19 @@ public class RavenwoodSystemServer {
         public static final IWindowSession sIBinder =
                 newExperimentalProxy(IWindowSession.class, (proxy, method, args) -> {
                     return switch (method.getName()) {
+                        case "getWindowId" -> (Object) null;
                         case "addToDisplayAsUser" -> {
                             var driver = android.app.RavenwoodAppDriver.getInstance();
                             fillWindowRelayoutResult((WindowRelayoutResult) args[7],
                                     driver.getDisplayLogicalWidth(),
                                     driver.getDisplayLogicalHeight());
+                            InputChannel outInputChannel = (InputChannel) args[6];
+                            if (outInputChannel != null) {
+                                InputChannel[] channels = InputChannel.openInputChannelPair(
+                                        "ravenwood-window");
+                                channels[0].copyTo(outInputChannel);
+                                channels[1].dispose();
+                            }
                             yield WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
                         }
                         case "relayout", "relayout2" -> {
@@ -490,6 +504,24 @@ public class RavenwoodSystemServer {
                     return switch (method.getName()) {
                         case "getIntentSenderWithFeature" ->
                                 newExperimentalProxy(IIntentSender.class, sNotImplementedHandler);
+                        default -> sNotImplementedHandler.invoke(proxy, method, args);
+                    };
+                });
+    }
+
+    /**
+     * Minimal implementation of {@link IAudioService} to allow experimental APIs to work.
+     */
+    public static class IAudioService_ravenwood {
+        private static final String TAG = "IAudioService_ravenwood";
+
+        public static final IAudioService sIBinder =
+                newExperimentalProxy(IAudioService.class, (proxy, method, args) -> {
+                    return switch (method.getName()) {
+                        case "areNavigationRepeatSoundEffectsEnabled" -> false;
+                        case "playSoundEffect", "playSoundEffectVolume",
+                             "adjustSuggestedStreamVolume",
+                                "adjustSuggestedStreamVolumeForUid" -> null;
                         default -> sNotImplementedHandler.invoke(proxy, method, args);
                     };
                 });
