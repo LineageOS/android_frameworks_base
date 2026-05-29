@@ -240,6 +240,13 @@ test_module_config {
 }
 
 test_module_config {
+    name: "FunctionalTestsDesktopMode-drag-DragAppWindowMultiWindowTest",
+    base: "FunctionalTestsDesktopMode",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.wm.shell.functional.drag.DragAppWindowMultiWindowTest"],
+}
+
+test_module_config {
     name: "FunctionalTestsDesktopMode-drag-DragAppWindowSingleWindowTest",
     base: "FunctionalTestsDesktopMode",
     test_suites: ["device-tests"],
@@ -639,6 +646,13 @@ test_module_config {
 }
 
 test_module_config {
+    name: "FunctionalTestsDesktopMode-keyboardshortcuts-ToggleFullscreenViaFullscreenKeyTest",
+    base: "FunctionalTestsDesktopMode",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.wm.shell.functional.keyboardshortcuts.ToggleFullscreenViaFullscreenKeyTest"],
+}
+
+test_module_config {
     name: "FunctionalTestsDesktopMode-launchbounds-RememberedBoundsTest",
     base: "FunctionalTestsDesktopMode",
     test_suites: ["device-tests"],
@@ -685,6 +699,13 @@ test_module_config {
     base: "FunctionalTestsDesktopMode",
     test_suites: ["device-tests"],
     include_filters: ["com.android.wm.shell.functional.mediaprojection.StartScreenMediaProjectionWithMaxDesktopWindowsTest"],
+}
+
+test_module_config {
+    name: "FunctionalTestsDesktopMode-mediaprojection-StartScreenRecordingAppSelectorFromQSTest",
+    base: "FunctionalTestsDesktopMode",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.wm.shell.functional.mediaprojection.StartScreenRecordingAppSelectorFromQSTest"],
 }
 
 test_module_config {

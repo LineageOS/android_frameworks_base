@@ -228,10 +228,10 @@
       "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenUnlimitedAppsTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchBetweenDesktopAndFullScreenViaQuickSwitchTest"
+      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchFocusBetweenAppsTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchFocusBetweenAppsTest"
+      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchBetweenDesktopAndFullScreenViewViaQuickSwitchTest"
     },
     {
       "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchToHomeFromDesktopTest"
@@ -246,7 +246,7 @@
       "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchOutDesktopModeTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchToUnminimizeInDesktopModeFlickerTest"
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchToUnminimizeInDesktopModeTest"
     },
     {
       "name": "FunctionalTestsDesktopMode-keyboardshortcuts-CloseSplitScreenTaskViaKeyboardShortcutTest"
@@ -549,7 +549,7 @@
       "keywords": ["desktop"]
     },
     {
-      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchBetweenDesktopAndFullScreenViaQuickSwitchTest",
+      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchBetweenDesktopAndFullScreenViewViaQuickSwitchTest",
       "keywords": ["desktop"]
     },
     {
@@ -597,7 +597,7 @@
       "keywords": ["desktop"]
     },
     {
-      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchToUnminimizeInDesktopModeFlickerTest",
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchToUnminimizeInDesktopModeTest",
       "keywords": ["desktop"]
     },
     {
@@ -629,11 +629,11 @@
       "keywords": ["desktop"]
     },
     {
-      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-OpenBrowserWithKeyboardShortcutTest",
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-ToggleFullscreenViaFullscreenKeyTest",
       "keywords": ["desktop"]
     },
     {
-      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-ToggleFullscreenViaFullscreenKeyTest",
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-OpenBrowserWithKeyboardShortcutTest",
       "keywords": ["desktop"]
     },
     {
