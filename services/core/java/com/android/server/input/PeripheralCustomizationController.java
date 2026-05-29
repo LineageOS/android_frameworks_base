@@ -56,9 +56,12 @@ import android.view.MotionEvent;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.os.BackgroundThread;
+import com.android.server.LocalServices;
 import com.android.server.input.data.InputDataStore;
 import com.android.server.input.data.PeripheralCustomizationPersistedData;
 import com.android.server.input.data.PeripheralCustomizationRecord;
+import com.android.server.uri.GrantUri;
+import com.android.server.uri.UriGrantsManagerInternal;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -110,6 +113,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
     private InputManager mInputManager;
     private UserManager mUserManager;
+    private UriGrantsManagerInternal mUriGrantsManagerInternal;
 
     PeripheralCustomizationController(@NonNull Context context,
             @NonNull InputDeviceRemapper inputDeviceRemapper, @NonNull Looper ioLooper,
@@ -129,6 +133,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     public void systemRunning() {
         mInputManager = Objects.requireNonNull(mContext.getSystemService(InputManager.class));
         mUserManager = Objects.requireNonNull(mContext.getSystemService(UserManager.class));
+        mUriGrantsManagerInternal = Objects.requireNonNull(
+                LocalServices.getService(UriGrantsManagerInternal.class));
         mInputManager.registerInputDeviceListener(this, mIoHandler);
         registerPackageUninstallBroadcastReceiver();
     }
@@ -323,7 +329,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 if (callingPackageName.isEmpty()) {
                     throw new SecurityException("No packages associated with calling UID");
                 }
-                validateUriPermissions(aidlUriAction.uri, callingUid, Binder.getCallingPid());
+                validateUriPermissions(aidlUriAction.uri, callingUid, userId);
                 aidlUriAction.oemPackageName = callingPackageName;
                 aidlUriAction.oemUid = callingUid;
                 customizationAction = new UriSystemAction(aidlUriAction);
@@ -393,19 +399,21 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         }
     }
 
-    private void validateUriPermissions(@Nullable Uri uri, int callingUid, int callingPid) {
+    private void validateUriPermissions(@Nullable Uri uri, int callingUid, int userId) {
         if (uri == null) {
             return;
         }
+        GrantUri grantUri = GrantUri.resolve(
+                userId, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-        int uriPermission = mContext.checkUriPermission(
-                uri,
-                callingPid,
+        boolean granted = mUriGrantsManagerInternal.checkUriPermission(
+                grantUri,
                 callingUid,
-                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                /* isFullAccessForContentUri */ true
         );
 
-        if (uriPermission != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+        if (!granted) {
             throw new SecurityException("Caller does not have permission to access URI: " + uri);
         }
     }
@@ -448,7 +456,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                     + aidlAppAction.component);
         }
 
-        validateUriPermissions(aidlAppAction.data, callingUid, Binder.getCallingPid());
+        validateUriPermissions(aidlAppAction.data, callingUid, userId);
     }
 
     @GuardedBy("mUserLock")
