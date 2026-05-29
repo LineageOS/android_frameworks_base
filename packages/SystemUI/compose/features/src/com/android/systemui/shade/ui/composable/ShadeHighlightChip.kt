@@ -41,6 +41,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalWindowInfo
 import com.android.compose.modifiers.clickableWithoutFocus
 import com.android.compose.modifiers.thenIf
@@ -164,6 +169,17 @@ fun ShadeHighlightChip(
                     isClickable
                 ) {
                     Modifier.clip(CircleShape)
+                        .onKeyEvent { keyEvent ->
+                            if (
+                                keyEvent.type == KeyEventType.KeyDown &&
+                                    (keyEvent.key == Key.Enter || keyEvent.key == Key.NumPadEnter)
+                            ) {
+                                onClick()
+                                true
+                            } else {
+                                false
+                            }
+                        }
                         .indication(
                             interactionSource = interactionSource,
                             indication =
