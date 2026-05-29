@@ -25,6 +25,7 @@ platform_compat_config {
 
 java_library {
     name: "SystemUI-compat-library",
+    strict_deps: "error",
     srcs: ["src/**/*.java"],
     libs: ["app-compat-annotations"],
 }
