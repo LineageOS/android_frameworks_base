@@ -18,7 +18,7 @@ package com.android.hardware.input.test.app
 
 import android.content.Context
 import android.hardware.input.KeyCustomizationTrigger
-import android.hardware.input.SystemAction
+import android.hardware.input.SimpleCustomizationAction
 import android.view.KeyEvent
 import android.view.MotionEvent
 import com.android.hardware.input.test.app.model.ActionOption
@@ -149,91 +149,91 @@ object CustomizableTriggers {
     fun getAllActionOptions(context: Context): List<ActionOption> {
         return listOf(
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP,
+                SimpleCustomizationAction.TYPE_SHOW_DESKTOP,
                 context.getString(R.string.action_show_desktop),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_LOCK,
+                SimpleCustomizationAction.TYPE_LOCK,
                 context.getString(R.string.action_lock),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_BACK,
+                SimpleCustomizationAction.TYPE_BACK,
                 context.getString(R.string.action_back),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_FORWARD,
+                SimpleCustomizationAction.TYPE_FORWARD,
                 context.getString(R.string.action_forward),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PLAY_PAUSE,
+                SimpleCustomizationAction.TYPE_MEDIA_PLAY_PAUSE,
                 context.getString(R.string.action_media_play_pause),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PREVIOUS,
+                SimpleCustomizationAction.TYPE_MEDIA_PREVIOUS,
                 context.getString(R.string.action_media_previous),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_MEDIA_NEXT,
+                SimpleCustomizationAction.TYPE_MEDIA_NEXT,
                 context.getString(R.string.action_media_next),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN,
+                SimpleCustomizationAction.TYPE_VOLUME_DOWN,
                 context.getString(R.string.action_volume_down),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP,
+                SimpleCustomizationAction.TYPE_VOLUME_UP,
                 context.getString(R.string.action_volume_up),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE,
+                SimpleCustomizationAction.TYPE_VOLUME_MUTE,
                 context.getString(R.string.action_volume_mute),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_DOWN,
+                SimpleCustomizationAction.TYPE_BRIGHTNESS_DOWN,
                 context.getString(R.string.action_brightness_down),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_UP,
+                SimpleCustomizationAction.TYPE_BRIGHTNESS_UP,
                 context.getString(R.string.action_brightness_up),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_PRINT_SCREEN,
+                SimpleCustomizationAction.TYPE_PRINT_SCREEN,
                 context.getString(R.string.action_print_screen),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE,
+                SimpleCustomizationAction.TYPE_SCREEN_CAPTURE,
                 context.getString(R.string.action_screen_capture),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_CALCULATOR,
+                SimpleCustomizationAction.TYPE_CALCULATOR,
                 context.getString(R.string.action_calculator),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_EMOJI_MENU,
+                SimpleCustomizationAction.TYPE_EMOJI_MENU,
                 context.getString(R.string.action_emoji_menu),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_DICTATION,
+                SimpleCustomizationAction.TYPE_DICTATION,
                 context.getString(R.string.action_dictation),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_ASSIST,
+                SimpleCustomizationAction.TYPE_ASSIST,
                 context.getString(R.string.action_assist),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_INSERT,
+                SimpleCustomizationAction.TYPE_CONTEXTUAL_INSERT,
                 context.getString(R.string.action_contextual_insert),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_SEARCH,
+                SimpleCustomizationAction.TYPE_CONTEXTUAL_SEARCH,
                 context.getString(R.string.action_contextual_search),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_QUERY,
+                SimpleCustomizationAction.TYPE_CONTEXTUAL_QUERY,
                 context.getString(R.string.action_contextual_query),
             ),
             ActionOption.System(
-                SystemAction.SYSTEM_ACTION_TYPE_VOICE_ASSIST,
+                SimpleCustomizationAction.TYPE_VOICE_ASSIST,
                 context.getString(R.string.action_voice_assist),
             ),
             ActionOption.CustomApp(context.getString(R.string.action_custom_app)),

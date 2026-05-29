@@ -27,7 +27,7 @@ import android.hardware.input.ButtonCustomizationTrigger;
 import android.hardware.input.CustomizationAction;
 import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.KeyCustomizationTrigger;
-import android.hardware.input.SystemAction;
+import android.hardware.input.SimpleCustomizationAction;
 import android.hardware.input.UriSystemAction;
 import android.net.Uri;
 import android.util.ArrayMap;
@@ -63,7 +63,7 @@ public final class PeripheralCustomizationPersistedData
     private static final String TAG_KEY_TRIGGER = "key-trigger";
     private static final String TAG_APP_ACTION = "app-action";
     private static final String TAG_BUTTON_TRIGGER = "button-trigger";
-    private static final String TAG_SYSTEM_ACTION = "system-action";
+    private static final String TAG_SIMPLE_ACTION = "simple-action";
     private static final String TAG_URI_SYSTEM_ACTION = "uri-system-action";
 
     private static final String ATTR_VENDOR_ID = "vendorId";
@@ -163,13 +163,13 @@ public final class PeripheralCustomizationPersistedData
                     int buttonCode = parser.getAttributeInt(null, ATTR_BUTTON);
                     trigger = new ButtonCustomizationTrigger(buttonCode);
                 }
-                case TAG_SYSTEM_ACTION -> {
+                case TAG_SIMPLE_ACTION -> {
                     if (action != null) {
                         throw new XmlPullParserException(
                                 "Found multiple actions in a single customization block.");
                     }
                     int actionType = parser.getAttributeInt(null, ATTR_TYPE);
-                    action = new SystemAction(actionType);
+                    action = new SimpleCustomizationAction(actionType);
                 }
                 case TAG_APP_ACTION -> {
                     if (action != null) {
@@ -288,11 +288,11 @@ public final class PeripheralCustomizationPersistedData
 
                     CustomizationAction action = entry.getValue();
                     switch (action) {
-                        case SystemAction sa -> {
-                            serializer.startTag(null, TAG_SYSTEM_ACTION);
+                        case SimpleCustomizationAction sca -> {
+                            serializer.startTag(null, TAG_SIMPLE_ACTION);
                             serializer.attributeInt(null, ATTR_TYPE,
-                                    sa.getSystemActionType());
-                            serializer.endTag(null, TAG_SYSTEM_ACTION);
+                                    sca.getType());
+                            serializer.endTag(null, TAG_SIMPLE_ACTION);
                         }
                         case AppAction aa -> {
                             serializer.startTag(null, TAG_APP_ACTION);

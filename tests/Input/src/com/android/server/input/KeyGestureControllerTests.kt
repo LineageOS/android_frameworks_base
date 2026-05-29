@@ -35,7 +35,7 @@ import android.hardware.input.InputGestureData
 import android.hardware.input.InputManager
 import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.KeyGestureEvent
-import android.hardware.input.SystemAction
+import android.hardware.input.SimpleCustomizationAction
 import android.hardware.input.UriSystemAction
 import android.net.Uri
 import android.os.Handler
@@ -1932,12 +1932,12 @@ class KeyGestureControllerTests {
 
     @Test
     @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
-    fun testHandleButtonIntercepted_performsSystemAction() {
+    fun testHandleButtonIntercepted_performsSimpleCustomizationAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
         val button = MotionEvent.BUTTON_BACK
         val trigger = ButtonCustomizationTrigger(button)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK)
+        val action = SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK)
         keyGestureController.registerPeripheralCustomization(USER_ID, DEVICE_ID, trigger, action)
 
         // Register dummy handler for BACK gesture so it is supported
@@ -1988,7 +1988,7 @@ class KeyGestureControllerTests {
         keyGestureController.setCurrentUserId(USER_ID)
         val button = MotionEvent.BUTTON_BACK
         val trigger = ButtonCustomizationTrigger(button)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK)
+        val action = SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK)
         keyGestureController.registerPeripheralCustomization(USER_ID, DEVICE_ID, trigger, action)
 
         val events = mutableListOf<KeyGestureEvent>()
@@ -2070,7 +2070,7 @@ class KeyGestureControllerTests {
 
     @Test
     @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
-    fun testInterceptPeripheralKeyCustomization_SystemAction() {
+    fun testInterceptPeripheralKeyCustomization_SimpleCustomizationAction() {
         val events = mutableListOf<AidlKeyGestureEvent>()
         val keyCode = KeyEvent.KEYCODE_F1
         val peripheralDeviceId = 20
@@ -2078,7 +2078,7 @@ class KeyGestureControllerTests {
         setupCustomizedPeripheralKeyboard(
             peripheralDeviceId,
             keyCode,
-            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK),
             events,
         )
 
@@ -2196,7 +2196,7 @@ class KeyGestureControllerTests {
         setupCustomizedPeripheralKeyboard(
             DEVICE_ID,
             KeyEvent.KEYCODE_F1,
-            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK),
             events,
         )
 
@@ -2226,7 +2226,7 @@ class KeyGestureControllerTests {
         setupCustomizedPeripheralKeyboard(
             DEVICE_ID,
             KeyEvent.KEYCODE_F1,
-            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK),
             events,
         )
 
@@ -2252,7 +2252,7 @@ class KeyGestureControllerTests {
         setupCustomizedPeripheralKeyboard(
             DEVICE_ID,
             KeyEvent.KEYCODE_F1,
-            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK),
             events,
         )
 
@@ -2283,7 +2283,7 @@ class KeyGestureControllerTests {
         setupCustomizedPeripheralKeyboard(
             DEVICE_ID,
             KeyEvent.KEYCODE_F1,
-            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK),
             events,
         )
 
@@ -2303,7 +2303,7 @@ class KeyGestureControllerTests {
         setupCustomizedPeripheralKeyboard(
             DEVICE_ID,
             KeyEvent.KEYCODE_F1,
-            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK),
             events,
         )
 
@@ -2334,7 +2334,7 @@ class KeyGestureControllerTests {
         setupCustomizedPeripheralKeyboard(
             peripheralDeviceId,
             keyCode,
-            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+            SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK),
             events,
         )
 
@@ -2374,10 +2374,9 @@ class KeyGestureControllerTests {
 
         val gestureType =
             when (action) {
-                is SystemAction ->
-                    when (action.systemActionType) {
-                        SystemAction.SYSTEM_ACTION_TYPE_BACK ->
-                            KeyGestureEvent.KEY_GESTURE_TYPE_BACK
+                is SimpleCustomizationAction ->
+                    when (action.type) {
+                        SimpleCustomizationAction.TYPE_BACK -> KeyGestureEvent.KEY_GESTURE_TYPE_BACK
                         else -> throw IllegalArgumentException("Unsupported system action type")
                     }
                 else -> throw IllegalArgumentException("Unsupported customization action type")

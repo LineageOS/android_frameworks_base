@@ -36,7 +36,7 @@ import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.InputDeviceIdentifier;
 import android.hardware.input.InputManager;
 import android.hardware.input.KeyCustomizationTrigger;
-import android.hardware.input.SystemAction;
+import android.hardware.input.SimpleCustomizationAction;
 import android.hardware.input.UriSystemAction;
 import android.net.Uri;
 import android.os.Binder;
@@ -141,47 +141,59 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     }
 
     /**
-     * Returns the {@link KeyEvent} key code associated with a given {@code SystemActionType}.
+     * Returns the {@link KeyEvent} key code associated with a given
+     * {@code SimpleCustomizationAction}.
      *
-     * @param action The {@code SystemActionType} to convert.
+     * @param action The {@code SimpleCustomizationAction.Type} to convert.
      * @return A valid {@code KeyEvent.KEYCODE_*} constant if the action can be remapped to a
      *         hardware key, {@link #NOT_REMAPPABLE} if the action is a software action that
      *         should not be remapped by the hardware layer, or {@link KeyEvent#KEYCODE_UNKNOWN}
-     *         if the {@code SystemActionType} is not supported.
+     *         if the {@code SimpleCustomizationAction.Type} is not supported.
      */
-    private static int getKeyCodeForActionType(@SystemAction.SystemActionType int action) {
+    private static int getKeyCodeForActionType(@SimpleCustomizationAction.Type int action) {
         return switch (action) {
-            case SystemAction.SYSTEM_ACTION_TYPE_BACK -> KeyEvent.KEYCODE_BACK;
-            case SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_DOWN ->
+            case SimpleCustomizationAction.TYPE_BACK -> KeyEvent.KEYCODE_BACK;
+            case SimpleCustomizationAction.TYPE_BRIGHTNESS_DOWN ->
                     KeyEvent.KEYCODE_BRIGHTNESS_DOWN;
-            case SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_UP -> KeyEvent.KEYCODE_BRIGHTNESS_UP;
-            case SystemAction.SYSTEM_ACTION_TYPE_CALCULATOR -> KeyEvent.KEYCODE_CALCULATOR;
-            case SystemAction.SYSTEM_ACTION_TYPE_DICTATION -> KeyEvent.KEYCODE_DICTATE;
-            case SystemAction.SYSTEM_ACTION_TYPE_EMOJI_MENU -> KeyEvent.KEYCODE_EMOJI_PICKER;
-            case SystemAction.SYSTEM_ACTION_TYPE_FORWARD -> KeyEvent.KEYCODE_FORWARD;
-            case SystemAction.SYSTEM_ACTION_TYPE_LOCK -> KeyEvent.KEYCODE_LOCK;
-            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_NEXT -> KeyEvent.KEYCODE_MEDIA_NEXT;
-            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PLAY_PAUSE ->
+            case SimpleCustomizationAction.TYPE_BRIGHTNESS_UP
+                    -> KeyEvent.KEYCODE_BRIGHTNESS_UP;
+            case SimpleCustomizationAction.TYPE_CALCULATOR
+                    -> KeyEvent.KEYCODE_CALCULATOR;
+            case SimpleCustomizationAction.TYPE_DICTATION -> KeyEvent.KEYCODE_DICTATE;
+            case SimpleCustomizationAction.TYPE_EMOJI_MENU
+                    -> KeyEvent.KEYCODE_EMOJI_PICKER;
+            case SimpleCustomizationAction.TYPE_FORWARD -> KeyEvent.KEYCODE_FORWARD;
+            case SimpleCustomizationAction.TYPE_LOCK -> KeyEvent.KEYCODE_LOCK;
+            case SimpleCustomizationAction.TYPE_MEDIA_NEXT
+                    -> KeyEvent.KEYCODE_MEDIA_NEXT;
+            case SimpleCustomizationAction.TYPE_MEDIA_PLAY_PAUSE ->
                     KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
-            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PREVIOUS -> KeyEvent.KEYCODE_MEDIA_PREVIOUS;
-            case SystemAction.SYSTEM_ACTION_TYPE_PRINT_SCREEN -> KeyEvent.KEYCODE_SYSRQ;
-            case SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE -> KeyEvent.KEYCODE_SCREENSHOT;
-            case SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP -> KeyEvent.KEYCODE_HOME;
-            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN -> KeyEvent.KEYCODE_VOLUME_DOWN;
-            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE -> KeyEvent.KEYCODE_VOLUME_MUTE;
-            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP -> KeyEvent.KEYCODE_VOLUME_UP;
-            case SystemAction.SYSTEM_ACTION_TYPE_ASSIST -> KeyEvent.KEYCODE_ASSIST;
-            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_INSERT ->
+            case SimpleCustomizationAction.TYPE_MEDIA_PREVIOUS
+                    -> KeyEvent.KEYCODE_MEDIA_PREVIOUS;
+            case SimpleCustomizationAction.TYPE_PRINT_SCREEN
+                    -> KeyEvent.KEYCODE_SYSRQ;
+            case SimpleCustomizationAction.TYPE_SCREEN_CAPTURE
+                    -> KeyEvent.KEYCODE_SCREENSHOT;
+            case SimpleCustomizationAction.TYPE_SHOW_DESKTOP -> KeyEvent.KEYCODE_HOME;
+            case SimpleCustomizationAction.TYPE_VOLUME_DOWN
+                    -> KeyEvent.KEYCODE_VOLUME_DOWN;
+            case SimpleCustomizationAction.TYPE_VOLUME_MUTE
+                    -> KeyEvent.KEYCODE_VOLUME_MUTE;
+            case SimpleCustomizationAction.TYPE_VOLUME_UP
+                    -> KeyEvent.KEYCODE_VOLUME_UP;
+            case SimpleCustomizationAction.TYPE_ASSIST -> KeyEvent.KEYCODE_ASSIST;
+            case SimpleCustomizationAction.TYPE_CONTEXTUAL_INSERT ->
                     KeyEvent.KEYCODE_CONTEXTUAL_INSERT;
-            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_SEARCH ->
+            case SimpleCustomizationAction.TYPE_CONTEXTUAL_SEARCH ->
                     KeyEvent.KEYCODE_CONTEXTUAL_SEARCH;
-            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_QUERY ->
+            case SimpleCustomizationAction.TYPE_CONTEXTUAL_QUERY ->
                     KeyEvent.KEYCODE_CONTEXTUAL_QUERY;
-            case SystemAction.SYSTEM_ACTION_TYPE_VOICE_ASSIST -> KeyEvent.KEYCODE_VOICE_ASSIST;
+            case SimpleCustomizationAction.TYPE_VOICE_ASSIST
+                    -> KeyEvent.KEYCODE_VOICE_ASSIST;
             // Software-actions: Return NOT_REMAPPABLE to avoid hardware remapping
-            case SystemAction.SYSTEM_ACTION_TYPE_DO_NOTHING,
-                 SystemAction.SYSTEM_ACTION_TYPE_CLOSE_WINDOW,
-                 SystemAction.SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT -> NOT_REMAPPABLE;
+            case SimpleCustomizationAction.TYPE_DO_NOTHING,
+                 SimpleCustomizationAction.TYPE_CLOSE_WINDOW,
+                 SimpleCustomizationAction.TYPE_PARTIAL_SCREENSHOT -> NOT_REMAPPABLE;
             default -> KeyEvent.KEYCODE_UNKNOWN;
         };
     }
@@ -318,8 +330,9 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         PeripheralCustomizationRecord dataToSave;
         CustomizationAction customizationAction;
         switch (data.action.getTag()) {
-            case AidlCustomizationAction.systemAction -> {
-                customizationAction = new SystemAction(data.action.getSystemAction().actionType);
+            case AidlCustomizationAction.simpleAction -> {
+                customizationAction = new SimpleCustomizationAction(data.action
+                        .getSimpleAction().actionType);
             }
             case AidlCustomizationAction.appAction -> {
                 AidlAppAction aidlAppAction = data.action.getAppAction();
@@ -352,8 +365,9 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         switch (trigger) {
             case KeyCustomizationTrigger keyTrigger -> {
                 switch (customizationAction) {
-                    case SystemAction systemAction ->
-                        applySystemActionRemapping(userId, devices, keyTrigger, systemAction);
+                    case SimpleCustomizationAction simpleAction ->
+                        applySimpleCustomizationActionRemapping(
+                                userId, devices, keyTrigger, simpleAction);
                     case AppAction appAction ->
                         registerPeripheralCustomization(userId, devices, keyTrigger, appAction);
                     case UriSystemAction uriAction ->
@@ -378,10 +392,11 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 MSG_PERSIST_PERIPHERAL_CUSTOMIZATIONS, userId, 0, dataToSave));
     }
 
-    private void applySystemActionRemapping(@UserIdInt int userId, List<InputDevice> devices,
-            @NonNull KeyCustomizationTrigger trigger, @NonNull SystemAction action) {
+    private void applySimpleCustomizationActionRemapping(@UserIdInt int userId,
+            List<InputDevice> devices, @NonNull KeyCustomizationTrigger trigger,
+            @NonNull SimpleCustomizationAction action) {
         int keyCode = trigger.getKeyCode();
-        int toKey = getKeyCodeForActionType(action.getSystemActionType());
+        int toKey = getKeyCodeForActionType(action.getType());
         for (InputDevice device : devices) {
             switch (toKey) {
                 case NOT_REMAPPABLE -> {
@@ -391,8 +406,9 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                             userId, device.getId(), trigger, action);
                 }
                 case KeyEvent.KEYCODE_UNKNOWN ->
-                        throw new IllegalArgumentException("Unsupported system action type: "
-                                + action.getSystemActionType());
+                        throw new IllegalArgumentException(
+                                "Unsupported simple customization action type: "
+                                        + action.getType());
                 default ->
                         mInputDeviceRemapper.remapPeripheralKey(
                                 userId, device.getIdentifier(), keyCode, toKey);
@@ -716,8 +732,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     @Nullable
     private AidlCustomizationAction toAidlCustomizationAction(@NonNull CustomizationAction action) {
         return switch (action) {
-            case SystemAction systemAction ->
-                    AidlCustomizationAction.systemAction(systemAction.getAidlSystemAction());
+            case SimpleCustomizationAction simpleAction ->
+                    AidlCustomizationAction.simpleAction(simpleAction.getAidl());
             case AppAction appAction ->
                     AidlCustomizationAction.appAction(appAction.getAidlAppAction());
             case UriSystemAction usa ->
@@ -809,8 +825,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 case KeyCustomizationTrigger keyTrigger -> {
                     int fromKey = keyTrigger.getKeyCode();
                     switch (action) {
-                        case SystemAction systemAction -> {
-                            int toKey = getKeyCodeForActionType(systemAction.getSystemActionType());
+                        case SimpleCustomizationAction simpleAction -> {
+                            int toKey = getKeyCodeForActionType(simpleAction.getType());
                             if (toKey != KeyEvent.KEYCODE_UNKNOWN) {
                                 mInputDeviceRemapper.remapPeripheralKey(
                                         userId, identifier, fromKey, toKey);

@@ -69,7 +69,7 @@ import android.hardware.input.InputGestureData;
 import android.hardware.input.InputManager;
 import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.KeyGestureEvent;
-import android.hardware.input.SystemAction;
+import android.hardware.input.SimpleCustomizationAction;
 import android.hardware.input.UriSystemAction;
 import android.media.AudioManager;
 import android.net.Uri;
@@ -1501,8 +1501,8 @@ final class KeyGestureController {
                 mInputGestureManager.getActionForPeripheralButton(
                     userId, deviceId, button);
         switch (mappedAction) {
-            case SystemAction systemAction ->
-                    executeCustomSystemAction(systemAction, displayId);
+            case SimpleCustomizationAction simpleAction ->
+                    executeSimpleAction(simpleAction, displayId);
             case AppAction appAction ->
                     executeCustomAppAction(deviceId, appAction, displayId);
             case UriSystemAction uriSystemAction -> {
@@ -1537,70 +1537,72 @@ final class KeyGestureController {
                 /* flags = */0, /* appLaunchData= */null, uriAction);
     }
 
-    private void executeCustomSystemAction(SystemAction action, int displayId) {
-        int actionType = action.getSystemActionType();
+    private void executeSimpleAction(SimpleCustomizationAction action, int displayId) {
+        int actionType = action.getType();
         switch (actionType) {
-            case SystemAction.SYSTEM_ACTION_TYPE_BACK ->
+            case SimpleCustomizationAction.TYPE_BACK ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_BACK, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_DOWN ->
+            case SimpleCustomizationAction.TYPE_BRIGHTNESS_DOWN ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_DOWN, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_UP ->
+            case SimpleCustomizationAction.TYPE_BRIGHTNESS_UP ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_UP, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_CALCULATOR -> {
-                Slog.d(TAG, "System action type is currently unsupported: " + actionType);
+            case SimpleCustomizationAction.TYPE_CALCULATOR -> {
+                Slog.d(TAG, "Simple customization action type is currently unsupported: "
+                        + actionType);
                 // TODO(b/515326047): Implement once app action landed
             }
-            case SystemAction.SYSTEM_ACTION_TYPE_LOCK ->
+            case SimpleCustomizationAction.TYPE_LOCK ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_LOCK_SCREEN, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PLAY_PAUSE -> {
+            case SimpleCustomizationAction.TYPE_MEDIA_PLAY_PAUSE -> {
                 // Call dispatch directly till we address unification in b/516641593.
                 dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
             }
-            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_NEXT -> {
+            case SimpleCustomizationAction.TYPE_MEDIA_NEXT -> {
                 // Call dispatch directly till we address unification in b/516641593.
                 dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT);
             }
-            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PREVIOUS -> {
+            case SimpleCustomizationAction.TYPE_MEDIA_PREVIOUS -> {
                 // Call dispatch directly till we address unification in b/516641593.
                 dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS);
             }
-            case SystemAction.SYSTEM_ACTION_TYPE_PRINT_SCREEN ->
+            case SimpleCustomizationAction.TYPE_PRINT_SCREEN ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_SCREENSHOT, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT,
-                 SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE -> invokeGesture(
+            case SimpleCustomizationAction.TYPE_PARTIAL_SCREENSHOT,
+                 SimpleCustomizationAction.TYPE_SCREEN_CAPTURE -> invokeGesture(
                     KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_PARTIAL_SCREENSHOT, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP ->
+            case SimpleCustomizationAction.TYPE_SHOW_DESKTOP ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_HOME, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN ->
+            case SimpleCustomizationAction.TYPE_VOLUME_DOWN ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_DOWN, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE ->
+            case SimpleCustomizationAction.TYPE_VOLUME_MUTE ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_MUTE, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP ->
+            case SimpleCustomizationAction.TYPE_VOLUME_UP ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_UP, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_DO_NOTHING ->
-                Slog.d(TAG, "Consuming key event for DO_NOTHING action.");
-            case SystemAction.SYSTEM_ACTION_TYPE_ASSIST ->
+            case SimpleCustomizationAction.TYPE_DO_NOTHING ->
+                    Slog.d(TAG, "Consuming key event for DO_NOTHING action.");
+            case SimpleCustomizationAction.TYPE_ASSIST ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_ASSISTANT, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_INSERT ->
+            case SimpleCustomizationAction.TYPE_CONTEXTUAL_INSERT ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_CONTEXTUAL_INPUT, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_SEARCH ->
+            case SimpleCustomizationAction.TYPE_CONTEXTUAL_SEARCH ->
                     invokeGesture(
                             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH,
                             displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_QUERY ->
+            case SimpleCustomizationAction.TYPE_CONTEXTUAL_QUERY ->
                     invokeGesture(
                             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR,
                             displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_VOICE_ASSIST ->
+            case SimpleCustomizationAction.TYPE_VOICE_ASSIST ->
                     invokeGesture(
                             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT,
                             displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_FORWARD,
-                 SystemAction.SYSTEM_ACTION_TYPE_DICTATION,
-                 SystemAction.SYSTEM_ACTION_TYPE_EMOJI_MENU,
-                 SystemAction.SYSTEM_ACTION_TYPE_CLOSE_WINDOW -> {
-                Slog.d(TAG, "System action type is currently unsupported: " + actionType);
-                // TODO(b/515326047): Implement unsupported system actions.
+            case SimpleCustomizationAction.TYPE_FORWARD,
+                 SimpleCustomizationAction.TYPE_DICTATION,
+                 SimpleCustomizationAction.TYPE_EMOJI_MENU,
+                 SimpleCustomizationAction.TYPE_CLOSE_WINDOW -> {
+                Slog.d(TAG, "Simple customization action type is currently unsupported: "
+                        + actionType);
+                // TODO(b/515326047): Implement unsupported simple customization actions.
             }
         }
     }
@@ -2503,7 +2505,8 @@ final class KeyGestureController {
     private void executePeripheralKeyAction(int deviceId, int keyCode,
             CustomizationAction mappedAction, int displayId) {
         switch (mappedAction) {
-            case SystemAction systemAction -> executeCustomSystemAction(systemAction, displayId);
+            case SimpleCustomizationAction simpleAction ->
+                    executeSimpleAction(simpleAction, displayId);
             case AppAction appAction ->
                 executeCustomAppAction(deviceId, appAction, displayId);
             case UriSystemAction uriSystemAction ->

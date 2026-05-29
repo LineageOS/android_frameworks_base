@@ -27,7 +27,7 @@ import android.hardware.input.AidlAppAction
 import android.hardware.input.AidlCustomizationAction
 import android.hardware.input.AidlCustomizationTrigger
 import android.hardware.input.AidlPeripheralCustomizationData
-import android.hardware.input.AidlSystemAction
+import android.hardware.input.AidlSimpleAction
 import android.hardware.input.AidlUriSystemAction
 import android.hardware.input.AppAction
 import android.hardware.input.ButtonCustomizationTrigger
@@ -35,7 +35,7 @@ import android.hardware.input.CustomizationTrigger
 import android.hardware.input.InputDeviceIdentifier
 import android.hardware.input.InputManager
 import android.hardware.input.KeyCustomizationTrigger
-import android.hardware.input.SystemAction
+import android.hardware.input.SimpleCustomizationAction
 import android.hardware.input.UriSystemAction
 import android.net.Uri
 import android.os.Binder
@@ -233,7 +233,7 @@ class PeripheralCustomizationControllerTest {
     }
 
     @Test
-    fun testAddPeripheralCustomization_keyToSystemAction() {
+    fun testAddPeripheralCustomization_keyToSimpleCustomizationAction() {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
         val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
 
@@ -244,9 +244,9 @@ class PeripheralCustomizationControllerTest {
                 productId = TEST_PRODUCT_ID
                 this.trigger = trigger.getAidlTrigger()
                 action =
-                    AidlCustomizationAction.systemAction(
-                        AidlSystemAction().apply {
-                            actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                    AidlCustomizationAction.simpleAction(
+                        AidlSimpleAction().apply {
+                            actionType = SimpleCustomizationAction.TYPE_VOLUME_MUTE
                         }
                     )
             },
@@ -288,9 +288,9 @@ class PeripheralCustomizationControllerTest {
                 productId = TEST_PRODUCT_ID
                 this.trigger = trigger.getAidlTrigger()
                 action =
-                    AidlCustomizationAction.systemAction(
-                        AidlSystemAction().apply {
-                            actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP
+                    AidlCustomizationAction.simpleAction(
+                        AidlSimpleAction().apply {
+                            actionType = SimpleCustomizationAction.TYPE_VOLUME_UP
                         }
                     )
             },
@@ -327,9 +327,9 @@ class PeripheralCustomizationControllerTest {
                     productId = UNKNOWN_PRODUCT_ID
                     this.trigger = trigger.getAidlTrigger()
                     action =
-                        AidlCustomizationAction.systemAction(
-                            AidlSystemAction().apply {
-                                actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                        AidlCustomizationAction.simpleAction(
+                            AidlSimpleAction().apply {
+                                actionType = SimpleCustomizationAction.TYPE_VOLUME_MUTE
                             }
                         )
                 },
@@ -351,9 +351,9 @@ class PeripheralCustomizationControllerTest {
                 productId = TEST_PRODUCT_ID
                 this.trigger = invalidTrigger
                 action =
-                    AidlCustomizationAction.systemAction(
-                        AidlSystemAction().apply {
-                            actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                    AidlCustomizationAction.simpleAction(
+                        AidlSimpleAction().apply {
+                            actionType = SimpleCustomizationAction.TYPE_VOLUME_MUTE
                         }
                     )
             }
@@ -380,9 +380,9 @@ class PeripheralCustomizationControllerTest {
                     productId = TEST_PRODUCT_ID
                     this.trigger = trigger.getAidlTrigger()
                     action =
-                        AidlCustomizationAction.systemAction(
-                            AidlSystemAction().apply {
-                                actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                        AidlCustomizationAction.simpleAction(
+                            AidlSimpleAction().apply {
+                                actionType = SimpleCustomizationAction.TYPE_VOLUME_MUTE
                             }
                         )
                 },
@@ -643,9 +643,9 @@ class PeripheralCustomizationControllerTest {
                 productId = TEST_PRODUCT_ID
                 this.trigger = trigger.getAidlTrigger()
                 action =
-                    AidlCustomizationAction.systemAction(
-                        AidlSystemAction().apply {
-                            actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                    AidlCustomizationAction.simpleAction(
+                        AidlSimpleAction().apply {
+                            actionType = SimpleCustomizationAction.TYPE_VOLUME_MUTE
                         }
                     )
             },
@@ -667,9 +667,9 @@ class PeripheralCustomizationControllerTest {
                 productId = TEST_PRODUCT_ID
                 this.trigger = trigger.getAidlTrigger()
                 action =
-                    AidlCustomizationAction.systemAction(
-                        AidlSystemAction().apply {
-                            actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                    AidlCustomizationAction.simpleAction(
+                        AidlSimpleAction().apply {
+                            actionType = SimpleCustomizationAction.TYPE_VOLUME_MUTE
                         }
                     )
             },
@@ -708,9 +708,9 @@ class PeripheralCustomizationControllerTest {
                 productId = TEST_PRODUCT_ID
                 this.trigger = trigger.getAidlTrigger()
                 action =
-                    AidlCustomizationAction.systemAction(
-                        AidlSystemAction().apply {
-                            actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                    AidlCustomizationAction.simpleAction(
+                        AidlSimpleAction().apply {
+                            actionType = SimpleCustomizationAction.TYPE_VOLUME_MUTE
                         }
                     )
             },
@@ -748,9 +748,9 @@ class PeripheralCustomizationControllerTest {
                 productId = TEST_PRODUCT_ID
                 this.trigger = trigger.getAidlTrigger()
                 action =
-                    AidlCustomizationAction.systemAction(
-                        AidlSystemAction().apply {
-                            actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                    AidlCustomizationAction.simpleAction(
+                        AidlSimpleAction().apply {
+                            actionType = SimpleCustomizationAction.TYPE_VOLUME_MUTE
                         }
                     )
             },
@@ -769,8 +769,8 @@ class PeripheralCustomizationControllerTest {
         assertEquals(trigger.getAidlTrigger(), result?.trigger)
         assertNotNull(result?.action)
         assertEquals(
-            SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE,
-            result?.action?.systemAction?.actionType,
+            SimpleCustomizationAction.TYPE_VOLUME_MUTE,
+            result?.action?.simpleAction?.actionType,
         )
     }
 
@@ -796,17 +796,17 @@ class PeripheralCustomizationControllerTest {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F2))).thenReturn(booleanArrayOf(true))
 
         val trigger1 = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
-        val action1 = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
+        val action1 = SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_MUTE)
 
         val trigger2 = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2)
-        val action2 = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE)
+        val action2 = SimpleCustomizationAction(SimpleCustomizationAction.TYPE_SCREEN_CAPTURE)
 
         val data1 =
             AidlPeripheralCustomizationData().apply {
                 vendorId = TEST_VENDOR_ID
                 productId = TEST_PRODUCT_ID
                 trigger = trigger1.getAidlTrigger()
-                action = AidlCustomizationAction.systemAction(action1.getAidlSystemAction())
+                action = AidlCustomizationAction.simpleAction(action1.getAidl())
             }
 
         val data2 =
@@ -814,7 +814,7 @@ class PeripheralCustomizationControllerTest {
                 vendorId = TEST_VENDOR_ID
                 productId = TEST_PRODUCT_ID
                 trigger = trigger2.getAidlTrigger()
-                action = AidlCustomizationAction.systemAction(action2.getAidlSystemAction())
+                action = AidlCustomizationAction.simpleAction(action2.getAidl())
             }
 
         mPeripheralCustomizationController.addPeripheralCustomization(
@@ -852,10 +852,10 @@ class PeripheralCustomizationControllerTest {
     }
 
     @Test
-    fun testAddPeripheralCustomization_keyToSystemAction_persistsData() {
+    fun testAddPeripheralCustomization_keyToSimpleCustomizationAction_persistsData() {
         `when`(mInputDevice1.hasKeys(KeyEvent.KEYCODE_F1)).thenReturn(booleanArrayOf(true))
         val localTrigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
-        val localAction = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
+        val localAction = SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_MUTE)
         val identifier = mInputDevice1.identifier
 
         mPeripheralCustomizationController.addPeripheralCustomization(
@@ -864,7 +864,7 @@ class PeripheralCustomizationControllerTest {
                 vendorId = TEST_VENDOR_ID
                 productId = TEST_PRODUCT_ID
                 trigger = localTrigger.getAidlTrigger()
-                action = AidlCustomizationAction.systemAction(localAction.getAidlSystemAction())
+                action = AidlCustomizationAction.simpleAction(localAction.getAidl())
             },
             TEST_CALLING_UID,
         )
@@ -888,7 +888,7 @@ class PeripheralCustomizationControllerTest {
         assertThat(capturedRecord.keyRemappingMap())
             .containsExactly(
                 KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1),
-                SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE),
+                SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_MUTE),
             )
     }
 
@@ -905,9 +905,9 @@ class PeripheralCustomizationControllerTest {
                 productId = TEST_PRODUCT_ID
                 trigger = localTrigger.getAidlTrigger()
                 action =
-                    AidlCustomizationAction.systemAction(
-                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
-                            .getAidlSystemAction()
+                    AidlCustomizationAction.simpleAction(
+                        SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_MUTE)
+                            .getAidl()
                     )
             },
             TEST_CALLING_UID,
@@ -965,9 +965,9 @@ class PeripheralCustomizationControllerTest {
                 TEST_PKG_NAME,
                 mapOf(
                     KeyCustomizationTrigger(KeyEvent.KEYCODE_F1) to
-                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
+                        SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_UP),
                     KeyCustomizationTrigger(KeyEvent.KEYCODE_F2) to
-                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN),
+                        SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_DOWN),
                 ),
             )
 
@@ -1089,9 +1089,9 @@ class PeripheralCustomizationControllerTest {
                 productId = TEST_PRODUCT_ID
                 this.trigger = trigger.getAidlTrigger()
                 action =
-                    AidlCustomizationAction.systemAction(
-                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE)
-                            .getAidlSystemAction()
+                    AidlCustomizationAction.simpleAction(
+                        SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_MUTE)
+                            .getAidl()
                     )
             }
 
@@ -1147,9 +1147,9 @@ class PeripheralCustomizationControllerTest {
                     productId = TEST_PRODUCT_ID
                     this.trigger = trigger.getAidlTrigger()
                     action =
-                        AidlCustomizationAction.systemAction(
-                            AidlSystemAction().apply {
-                                actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE
+                        AidlCustomizationAction.simpleAction(
+                            AidlSimpleAction().apply {
+                                actionType = SimpleCustomizationAction.TYPE_VOLUME_MUTE
                             }
                         )
                 },
@@ -1379,8 +1379,8 @@ class PeripheralCustomizationControllerTest {
         `when`(mInputDevice1.supportedButtons).thenReturn(MotionEvent.BUTTON_TERTIARY)
         val trigger =
             ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY)
-        val aidlSystemAction =
-            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_BACK }
+        val aidlSimpleAction =
+            AidlSimpleAction().apply { actionType = SimpleCustomizationAction.TYPE_BACK }
 
         mPeripheralCustomizationController.addPeripheralCustomization(
             USER_ID,
@@ -1388,7 +1388,7 @@ class PeripheralCustomizationControllerTest {
                 vendorId = TEST_VENDOR_ID
                 productId = TEST_PRODUCT_ID
                 this.trigger = trigger.getAidlTrigger()
-                action = AidlCustomizationAction.systemAction(aidlSystemAction)
+                action = AidlCustomizationAction.simpleAction(aidlSimpleAction)
             },
             TEST_CALLING_UID,
         )
@@ -1403,14 +1403,14 @@ class PeripheralCustomizationControllerTest {
 
         assertNotNull(result)
         assertEquals(trigger.getAidlTrigger(), result?.trigger)
-        assertEquals(AidlCustomizationAction.systemAction(aidlSystemAction), result?.action)
+        assertEquals(AidlCustomizationAction.simpleAction(aidlSimpleAction), result?.action)
         verifyNoInteractions(mInputDeviceRemapper)
         verify(mKeyGestureController)
             .registerPeripheralCustomization(
                 eq(USER_ID),
                 eq(TEST_DEVICE_ID_1),
                 eq(trigger),
-                eq(SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK)),
+                eq(SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK)),
             )
         verify(mNative)
             .requestPolicyInterceptionForButtons(
@@ -1425,8 +1425,8 @@ class PeripheralCustomizationControllerTest {
         `when`(mInputDevice1.supportedButtons).thenReturn(MotionEvent.BUTTON_FORWARD)
         val trigger =
             ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD)
-        val aidlSystemAction =
-            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP }
+        val aidlSimpleAction =
+            AidlSimpleAction().apply { actionType = SimpleCustomizationAction.TYPE_VOLUME_UP }
 
         mPeripheralCustomizationController.addPeripheralCustomization(
             USER_ID,
@@ -1434,7 +1434,7 @@ class PeripheralCustomizationControllerTest {
                 vendorId = TEST_VENDOR_ID
                 productId = TEST_PRODUCT_ID
                 this.trigger = trigger.getAidlTrigger()
-                action = AidlCustomizationAction.systemAction(aidlSystemAction)
+                action = AidlCustomizationAction.simpleAction(aidlSimpleAction)
             },
             TEST_CALLING_UID,
         )
@@ -1449,8 +1449,8 @@ class PeripheralCustomizationControllerTest {
 
         assertNotNull(result)
         assertEquals(
-            SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP,
-            result?.action?.systemAction?.actionType,
+            SimpleCustomizationAction.TYPE_VOLUME_UP,
+            result?.action?.simpleAction?.actionType,
         )
     }
 
@@ -1463,10 +1463,10 @@ class PeripheralCustomizationControllerTest {
             ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY)
         val triggerForward =
             ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD)
-        val aidlSystemAction1 =
-            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_BACK }
-        val aidlSystemAction2 =
-            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN }
+        val aidlSimpleAction1 =
+            AidlSimpleAction().apply { actionType = SimpleCustomizationAction.TYPE_BACK }
+        val aidlSimpleAction2 =
+            AidlSimpleAction().apply { actionType = SimpleCustomizationAction.TYPE_VOLUME_DOWN }
 
         mPeripheralCustomizationController.addPeripheralCustomization(
             USER_ID,
@@ -1474,7 +1474,7 @@ class PeripheralCustomizationControllerTest {
                 vendorId = TEST_VENDOR_ID
                 productId = TEST_PRODUCT_ID
                 this.trigger = triggerTertiary.getAidlTrigger()
-                action = AidlCustomizationAction.systemAction(aidlSystemAction1)
+                action = AidlCustomizationAction.simpleAction(aidlSimpleAction1)
             },
             TEST_CALLING_UID,
         )
@@ -1484,7 +1484,7 @@ class PeripheralCustomizationControllerTest {
                 vendorId = TEST_VENDOR_ID
                 productId = TEST_PRODUCT_ID
                 this.trigger = triggerForward.getAidlTrigger()
-                action = AidlCustomizationAction.systemAction(aidlSystemAction2)
+                action = AidlCustomizationAction.simpleAction(aidlSimpleAction2)
             },
             TEST_CALLING_UID,
         )
@@ -1509,14 +1509,14 @@ class PeripheralCustomizationControllerTest {
         `when`(mInputDevice1.supportedButtons).thenReturn(MotionEvent.BUTTON_TERTIARY)
         val trigger =
             ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY)
-        val aidlSystemAction =
-            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_BACK }
+        val aidlSimpleAction =
+            AidlSimpleAction().apply { actionType = SimpleCustomizationAction.TYPE_BACK }
         val data =
             AidlPeripheralCustomizationData().apply {
                 vendorId = TEST_VENDOR_ID
                 productId = TEST_PRODUCT_ID
                 this.trigger = trigger.getAidlTrigger()
-                action = AidlCustomizationAction.systemAction(aidlSystemAction)
+                action = AidlCustomizationAction.simpleAction(aidlSimpleAction)
             }
 
         mPeripheralCustomizationController.addPeripheralCustomization(
@@ -1562,10 +1562,10 @@ class PeripheralCustomizationControllerTest {
             ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY)
         val triggerForward =
             ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD)
-        val aidlSystemAction1 =
-            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_BACK }
-        val aidlSystemAction2 =
-            AidlSystemAction().apply { actionType = SystemAction.SYSTEM_ACTION_TYPE_BACK }
+        val aidlSimpleAction1 =
+            AidlSimpleAction().apply { actionType = SimpleCustomizationAction.TYPE_BACK }
+        val aidlSimpleAction2 =
+            AidlSimpleAction().apply { actionType = SimpleCustomizationAction.TYPE_BACK }
 
         mPeripheralCustomizationController.addPeripheralCustomization(
             USER_ID,
@@ -1573,7 +1573,7 @@ class PeripheralCustomizationControllerTest {
                 vendorId = TEST_VENDOR_ID
                 productId = TEST_PRODUCT_ID
                 this.trigger = triggerTertiary.getAidlTrigger()
-                action = AidlCustomizationAction.systemAction(aidlSystemAction1)
+                action = AidlCustomizationAction.simpleAction(aidlSimpleAction1)
             },
             TEST_CALLING_UID,
         )
@@ -1583,7 +1583,7 @@ class PeripheralCustomizationControllerTest {
                 vendorId = TEST_VENDOR_ID
                 productId = TEST_PRODUCT_ID
                 this.trigger = triggerForward.getAidlTrigger()
-                action = AidlCustomizationAction.systemAction(aidlSystemAction2)
+                action = AidlCustomizationAction.simpleAction(aidlSimpleAction2)
             },
             TEST_CALLING_UID,
         )

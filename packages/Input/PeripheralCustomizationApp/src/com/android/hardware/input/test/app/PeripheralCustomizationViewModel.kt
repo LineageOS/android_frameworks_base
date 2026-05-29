@@ -25,7 +25,7 @@ import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.CustomizationAction
 import android.hardware.input.InputManager
 import android.hardware.input.KeyCustomizationTrigger
-import android.hardware.input.SystemAction
+import android.hardware.input.SimpleCustomizationAction
 import android.net.Uri
 import android.os.Process
 import android.util.Log
@@ -325,10 +325,10 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
     }
 
     private fun getReadableAction(action: CustomizationAction): String {
-        if (action is SystemAction) {
+        if (action is SimpleCustomizationAction) {
             return availableActions
                 .filterIsInstance<ActionOption.System>()
-                .find { it.actionType == action.getSystemActionType() }
+                .find { it.actionType == action.getType() }
                 ?.label ?: context.getString(R.string.unknown_action)
         }
         return context.getString(R.string.unknown_action)
@@ -368,7 +368,7 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                                 .build()
                         }
                         is ActionOption.System -> {
-                            SystemAction(actionOption.actionType)
+                            SimpleCustomizationAction(actionOption.actionType)
                         }
                     }
 

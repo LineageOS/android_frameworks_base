@@ -16,14 +16,14 @@
 
 package android.hardware.input;
 
-import android.hardware.input.SystemActionType;
+import android.hardware.input.SimpleActionType;
 
 /** @hide */
 @JavaDerive(equals=true, toString=true)
-parcelable AidlSystemAction {
+parcelable AidlSimpleAction {
     /**
-     * The type of system action to be performed.
-     * @see SystemActionType
+     * The type of simple customization action to be performed.
+     * @see SimpleActionType
      */
-    SystemActionType actionType;
+    SimpleActionType actionType;
 }
