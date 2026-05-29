@@ -20,11 +20,9 @@ import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
 import android.util.Log
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.statusbar.notification.data.repository.AnimationState
 import com.android.systemui.statusbar.notification.data.repository.SummarizationAnimationRepository
 import com.android.systemui.statusbar.notification.domain.interactor.SummarizationInteractor
-import com.android.systemui.util.concurrency.DelayableExecutor
 import javax.inject.Inject
 
 /** View model for notification summarization features. */
@@ -34,11 +32,9 @@ class SummarizationIconViewModel
 constructor(
     val repository: SummarizationAnimationRepository,
     val interactor: SummarizationInteractor,
-    @param:Main private val mainExecutor: DelayableExecutor,
 ) {
     val TAG = "SummIconViewModel"
     val DEBUG: Boolean = Log.isLoggable(TAG, Log.DEBUG)
-    private val ICON_ANIMATION_DELAY = 1000L
 
     fun onTriggered(entryKeys: List<String>) {
         entryKeys.forEach { entryKey ->
@@ -51,7 +47,7 @@ constructor(
                     }
                     AnimationState.NEEDS_ANIMATION -> {
                         if (!drawable.isRunning) {
-                            mainExecutor.executeDelayed({ drawable.start() }, ICON_ANIMATION_DELAY)
+                            drawable.start()
                             interactor.onTriggered(entryKey)
                         } else {
                             if (DEBUG) Log.d(TAG, "Skip $entryKey: Animation already running")
