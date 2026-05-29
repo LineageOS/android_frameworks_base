@@ -875,6 +875,40 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun shadeExpansion_communalToShade() =
+        kosmos.runTest {
+            enableSingleShade()
+            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
+
+            driveSceneTransition(
+                currentScene = Scenes.Communal,
+                targetScene = Scenes.Shade,
+                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(0f) },
+                verifyTransitionStep = { progress ->
+                    assertThat(expandFraction).isEqualTo(progress)
+                },
+                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(1f) },
+            )
+        }
+
+    @Test
+    fun shadeExpansion_shadeToCommunal() =
+        kosmos.runTest {
+            enableSingleShade()
+            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
+
+            driveSceneTransition(
+                currentScene = Scenes.Shade,
+                targetScene = Scenes.Communal,
+                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(1f) },
+                verifyTransitionStep = { progress ->
+                    assertThat(expandFraction).isEqualTo(1f - progress)
+                },
+                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(0f) },
+            )
+        }
+
+    @Test
     fun expandFraction_showBouncerOverlay_mustRemainExpanded() =
         kosmos.runTest {
             val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
