@@ -3561,7 +3561,9 @@ public class NotificationStackScrollLayout
 
     boolean isAddOrRemoveAnimationPending() {
         return mNeedsAnimation
-                && (!mChildrenToAddAnimated.isEmpty() || !mChildrenToRemoveAnimated.isEmpty());
+                && (!mChildrenToAddAnimated.isEmpty()
+                    || !mChildrenToRemoveAnimated.isEmpty()
+                    || !mChildrenChangingPositions.isEmpty());
     }
 
     public void generateAddAnimation(ExpandableView child, boolean fromMoreCard) {
@@ -3644,6 +3646,11 @@ public class NotificationStackScrollLayout
                 mController.removeActiveHun((ExpandableNotificationRow) event.mChangingView);
             }
         }
+    }
+
+    @VisibleForTesting
+    protected List<AnimationEvent> getAnimationEvents() {
+        return mAnimationEvents;
     }
 
     private void generateAllAnimationEvents() {
@@ -3839,7 +3846,8 @@ public class NotificationStackScrollLayout
         mChildrenToRemoveAnimated.clear();
     }
 
-    private void generatePositionChangeEvents() {
+    @VisibleForTesting
+    protected void generatePositionChangeEvents() {
         for (ExpandableView child : mChildrenChangingPositions) {
             Integer duration = null;
             if (child instanceof ExpandableNotificationRow row) {
@@ -3848,11 +3856,16 @@ public class NotificationStackScrollLayout
                     row.getEntryAdapter().markForUserTriggeredMovement(false);
                 }
             }
-            AnimationEvent animEvent = duration == null
-                    ? new AnimationEvent(child, AnimationEvent.ANIMATION_TYPE_CHANGE_POSITION)
-                    : new AnimationEvent(
-                    child, AnimationEvent.ANIMATION_TYPE_CHANGE_POSITION, duration);
-            mAnimationEvents.add(animEvent);
+            // Do not animate notifications changing position on shade->LS transition
+            final boolean animatePositionChanges =
+                        !(SceneContainerFlag.isEnabled() && mTopPaddingNeedsAnimation);
+            if (animatePositionChanges) {
+                AnimationEvent animEvent = duration == null
+                        ? new AnimationEvent(child, AnimationEvent.ANIMATION_TYPE_CHANGE_POSITION)
+                        : new AnimationEvent(
+                                child, AnimationEvent.ANIMATION_TYPE_CHANGE_POSITION, duration);
+                mAnimationEvents.add(animEvent);
+            }
         }
         mChildrenChangingPositions.clear();
     }
@@ -6114,9 +6127,11 @@ public class NotificationStackScrollLayout
     @Override
     public void setAlphaForLockscreenFadeIn(float alphaForLockscreenFadeIn) {
         if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) return;
-        mAmbientState.setLockscreenStackFadeInProgress(alphaForLockscreenFadeIn);
-        if (alphaForLockscreenFadeIn == 0f || alphaForLockscreenFadeIn == 1f) {
-            requestChildrenUpdate();
+        if (mAmbientState.getLockscreenStackFadeInProgress() != alphaForLockscreenFadeIn) {
+            mAmbientState.setLockscreenStackFadeInProgress(alphaForLockscreenFadeIn);
+            if (alphaForLockscreenFadeIn == 0f || alphaForLockscreenFadeIn == 1f) {
+                onTopPaddingChanged(/* animate = */ true);
+            }
         }
     }
 
