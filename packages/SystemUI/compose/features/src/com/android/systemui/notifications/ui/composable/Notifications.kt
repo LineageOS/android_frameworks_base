@@ -220,14 +220,11 @@ fun ContentScope.ScrollingNotificationPanel(
     shadeSession: SaveableSession,
     stackScrollView: NotificationScrollView,
     viewModel: NotificationsPlaceholderViewModel,
-    notificationRulesParentViewModel: NotificationRulesParentViewModel?,
     jankMonitor: InteractionJankMonitor,
     stackTopPadding: Dp,
     stackBottomPadding: () -> Dp,
     modifier: Modifier = Modifier,
-    aboveNotifications: @Composable (modifier: Modifier) -> Unit = {},
     shouldFillMaxHeight: Boolean = false,
-    shouldIncludeHeadsUpSpace: Boolean = true,
     shouldDrawScrimBackground: Boolean = true,
     useVerticalOverscrollEffect: Boolean = true,
     isActivated: Boolean = true,
@@ -236,6 +233,8 @@ fun ContentScope.ScrollingNotificationPanel(
             ScrollState(initial = 0)
         },
     onEmptySpaceClick: (() -> Unit)? = null,
+    scrollableContent: @Composable () -> Unit,
+    fixedContent: @Composable () -> Unit = {},
 ) {
     val scrollingContentOverscrollEffect = rememberOffsetOverscrollEffect()
     val shortContentOverscrollEffect = rememberOffsetOverscrollEffect()
@@ -258,7 +257,6 @@ fun ContentScope.ScrollingNotificationPanel(
         shadeSession = shadeSession,
         stackScrollView = stackScrollView,
         viewModel = viewModel,
-        notificationRulesParentViewModel = notificationRulesParentViewModel,
         jankMonitor = jankMonitor,
         modifier =
             modifier
@@ -276,18 +274,17 @@ fun ContentScope.ScrollingNotificationPanel(
                 ),
         stackTopPadding = stackTopPadding,
         stackBottomPadding = stackBottomPadding,
-        aboveNotifications = aboveNotifications,
         shouldContentFillMaxSize = shouldFillMaxHeight,
         shouldScrimBackgroundFillMaxHeight = false,
         shouldDrawScrimBackground = shouldDrawScrimBackground,
-        shouldIncludeHeadsUpSpace = shouldIncludeHeadsUpSpace,
         useVerticalOverscrollEffect = useVerticalOverscrollEffect,
         isActivated = isActivated,
         contentScrollState = contentScrollState,
         scrollingContentOverscrollEffect = scrollingContentOverscrollEffect,
         shortContentOverscrollEffect = shortContentOverscrollEffect,
         onEmptySpaceClick = onEmptySpaceClick,
-        onStackHeightChanged = { /* no-op without nested scroll */ },
+        scrollableContent = scrollableContent,
+        fixedContent = fixedContent,
     )
 }
 
@@ -298,7 +295,6 @@ fun ContentScope.NestedScrollingNotificationPanel(
     shadeSession: SaveableSession,
     stackScrollView: NotificationScrollView,
     viewModel: NotificationsPlaceholderViewModel,
-    notificationRulesParentViewModel: NotificationRulesParentViewModel?,
     jankMonitor: InteractionJankMonitor,
     stackTopPadding: Dp,
     stackBottomPadding: () -> Dp,
@@ -306,17 +302,16 @@ fun ContentScope.NestedScrollingNotificationPanel(
     scrollingContentOverscrollEffect: OffsetOverscrollEffect,
     shortContentOverscrollEffect: OffsetOverscrollEffect,
     modifier: Modifier = Modifier,
-    aboveNotifications: @Composable (modifier: Modifier) -> Unit = {},
     shouldContentFillMaxSize: Boolean,
     shouldScrimBackgroundFillMaxHeight: Boolean,
-    shouldIncludeHeadsUpSpace: Boolean = true,
     shouldDrawScrimBackground: Boolean = true,
     animatedScrimCornerRadius: (() -> Dp)? = null,
     useVerticalOverscrollEffect: Boolean = true,
     isActivated: Boolean = true,
     onEmptySpaceClick: (() -> Unit)? = null,
-    onStackHeightChanged: (Int) -> Unit = {},
     allowSwipeToExpandChildren: () -> Boolean = { contentScrollState.value == 0 },
+    scrollableContent: @Composable () -> Unit,
+    fixedContent: @Composable () -> Unit = {},
 ) {
     /**
      * Space available for the notification stack on the screen. These bounds don't scroll off the
@@ -568,18 +563,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 stackBoundsOnScreen.value = coordinates.boundsInWindow()
                             }
                 ) {
-                    // This is Media in disguise.
-                    aboveNotifications(Modifier.padding(bottom = 16.dp))
-                    StackPlaceholder(
-                        tag = "NestedScroll",
-                        viewModel = viewModel,
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .notificationStackHeight(view = stackScrollView)
-                                .onSizeChanged { size ->
-                                    onStackHeightChanged(size.height + stackVerticalPaddingPx())
-                                },
-                    )
+                    scrollableContent()
                     Spacer(
                         modifier =
                             Modifier.windowInsetsBottomHeight(WindowInsets.imeAnimationTarget)
@@ -588,38 +572,9 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 }
                     )
                 }
-                if (EmptyShadeInCompose.isEnabled) {
-                    val isEmptyShadeVisible by
-                        viewModel.isEmptyShadeVisible.collectAsStateWithLifecycle(
-                            initialValue = false
-                        )
-                    AnimatedVisibility(
-                        visible = isEmptyShadeVisible,
-                        modifier = Modifier.align(Alignment.Center),
-                    ) {
-                        viewModel.emptyShadeComposer.Content(
-                            viewModelFactory = viewModel.emptyShadeViewModelFactory,
-                            modifier =
-                                Modifier.element(Notifications.Elements.EmptyShadeContent)
-                                    .sysuiResTag("empty_shade_content"),
-                        )
-                    }
-                }
-                if (shouldIncludeHeadsUpSpace) {
-                    HeadsUpNotificationPlaceholder(
-                        tag = "$tag.Nested",
-                        stackScrollView = stackScrollView,
-                        viewModel = viewModel,
-                        modifier = Modifier.padding(top = stackTopPadding),
-                    )
-                }
-                if (NotificationRulesUi.isEnabled) {
-                    // Entry point for the notifications rules page (UX not final)
-                    NotificationRulesEntryPoint(
-                        notificationRulesParentViewModel = notificationRulesParentViewModel,
-                        modifier = Modifier.fillMaxWidth().align(alignment = Alignment.BottomStart),
-                    )
-                }
+
+                fixedContent()
+
                 if (viewModel.isVisualDebuggingEnabled) {
                     Text(
                         text = "$tag.Nested",
@@ -670,6 +625,50 @@ fun ContentScope.NestedScrollingNotificationPanel(
             )
         },
     )
+}
+
+/** Contents of the NotificationShade that are not scrollable. */
+@Composable
+internal fun ContentScope.NonScrollingNotificationShadeContent(
+    tag: String,
+    viewModel: NotificationsPlaceholderViewModel,
+    stackScrollView: NotificationScrollView,
+    notificationRulesParentViewModel: NotificationRulesParentViewModel?,
+    stackTopPadding: Dp,
+    modifier: Modifier = Modifier,
+    shouldIncludeHeadsUpSpace: Boolean = true,
+) {
+    Box(modifier) {
+        if (EmptyShadeInCompose.isEnabled) {
+            val isEmptyShadeVisible by
+                viewModel.isEmptyShadeVisible.collectAsStateWithLifecycle(initialValue = false)
+            AnimatedVisibility(
+                visible = isEmptyShadeVisible,
+                modifier = Modifier.align(Alignment.Center),
+            ) {
+                viewModel.emptyShadeComposer.Content(
+                    viewModelFactory = viewModel.emptyShadeViewModelFactory,
+                    modifier =
+                        Modifier.element(Notifications.Elements.EmptyShadeContent)
+                            .sysuiResTag("empty_shade_content"),
+                )
+            }
+        }
+        if (shouldIncludeHeadsUpSpace) {
+            HeadsUpNotificationPlaceholder(
+                tag = tag,
+                stackScrollView = stackScrollView,
+                viewModel = viewModel,
+                modifier = Modifier.padding(top = stackTopPadding),
+            )
+        }
+        if (NotificationRulesUi.isEnabled) {
+            NotificationRulesEntryPoint(
+                notificationRulesParentViewModel = notificationRulesParentViewModel,
+                modifier = Modifier.fillMaxWidth().align(alignment = Alignment.BottomStart),
+            )
+        }
+    }
 }
 
 /** Composable showing an entry point into the notification rules page. */

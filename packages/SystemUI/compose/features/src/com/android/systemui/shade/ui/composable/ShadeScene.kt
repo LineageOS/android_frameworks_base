@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
@@ -102,8 +103,11 @@ import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.composable.NestedScrollingNotificationPanel
+import com.android.systemui.notifications.ui.composable.NonScrollingNotificationShadeContent
 import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
+import com.android.systemui.notifications.ui.composable.StackPlaceholder
+import com.android.systemui.notifications.ui.composable.notificationStackHeight
 import com.android.systemui.notifications.ui.modifier.drawPunchHole
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
@@ -114,7 +118,6 @@ import com.android.systemui.qs.panels.ui.compose.EditMode
 import com.android.systemui.qs.panels.ui.compose.QuickQuickSettings
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.shared.ui.QuickSettings
-import com.android.systemui.qs.shared.ui.QuickSettings.Elements.QuickSettingsContent
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
 import com.android.systemui.qs.ui.composable.QuickSettingsContent
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
@@ -332,6 +335,10 @@ private fun ContentScope.SingleShade(
 
     val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
     val navBarHeight = { systemBarsPadding.calculateBottomPadding() }
+    val density = LocalDensity.current
+    val stackVerticalPaddingPx = {
+        with(density) { (notificationStackPadding + navBarHeight()).toPx() }.roundToInt()
+    }
 
     val shadeHorizontalPadding =
         dimensionResource(id = R.dimen.notification_panel_margin_horizontal)
@@ -390,7 +397,6 @@ private fun ContentScope.SingleShade(
                 val qqsLayoutPaddingBottom = 16.dp
                 val qsHorizontalMargin =
                     shadeHorizontalPadding + dimensionResource(id = R.dimen.qs_horizontal_margin)
-                val density = LocalDensity.current
                 MediaAndQqsLayout(
                     modifier =
                         Modifier.element(QuickSettings.Elements.QuickQuickSettingsAndMedia)
@@ -520,7 +526,6 @@ private fun ContentScope.SingleShade(
                     shadeSession = shadeSession,
                     stackScrollView = notificationStackScrollView,
                     viewModel = notificationsPlaceholderViewModel,
-                    notificationRulesParentViewModel = notificationRulesParentViewModel,
                     jankMonitor = jankMonitor,
                     shouldContentFillMaxSize = true,
                     shouldScrimBackgroundFillMaxHeight = true,
@@ -531,9 +536,32 @@ private fun ContentScope.SingleShade(
                     shortContentOverscrollEffect = shortContentOverscrollEffect,
                     onEmptySpaceClick = onEmptySpaceClick,
                     modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
-                    onStackHeightChanged = onContentHeightChanged,
                     allowSwipeToExpandChildren = isScrimAtRest,
                     animatedScrimCornerRadius = { animatedScrimCornerRadius },
+                    scrollableContent = {
+                        StackPlaceholder(
+                            tag = "$tag.Single",
+                            viewModel = notificationsPlaceholderViewModel,
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .notificationStackHeight(view = notificationStackScrollView)
+                                    .onSizeChanged { size ->
+                                        onContentHeightChanged(
+                                            size.height + stackVerticalPaddingPx()
+                                        )
+                                    },
+                        )
+                    },
+                    fixedContent = {
+                        NonScrollingNotificationShadeContent(
+                            modifier = Modifier.fillMaxSize(),
+                            tag = "$tag.Single",
+                            viewModel = notificationsPlaceholderViewModel,
+                            stackScrollView = notificationStackScrollView,
+                            notificationRulesParentViewModel = notificationRulesParentViewModel,
+                            stackTopPadding = notificationStackPadding,
+                        )
+                    },
                 )
             },
             cutoutInsetsProvider = {
@@ -781,7 +809,6 @@ private fun ContentScope.SplitShade(
                     shadeSession = shadeSession,
                     stackScrollView = notificationStackScrollView,
                     viewModel = notificationsPlaceholderViewModel,
-                    notificationRulesParentViewModel = notificationRulesParentViewModel,
                     jankMonitor = jankMonitor,
                     stackTopPadding = notificationStackPadding,
                     stackBottomPadding = { notificationStackPadding },
@@ -796,6 +823,25 @@ private fun ContentScope.SplitShade(
                                     dimensionResource(R.dimen.notification_panel_margin_horizontal),
                                 bottom = navBarBottomHeight,
                             ),
+                    scrollableContent = {
+                        StackPlaceholder(
+                            tag = "$tag.Split",
+                            viewModel = notificationsPlaceholderViewModel,
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .notificationStackHeight(view = notificationStackScrollView),
+                        )
+                    },
+                    fixedContent = {
+                        NonScrollingNotificationShadeContent(
+                            modifier = Modifier.fillMaxSize(),
+                            tag = "$tag.Split",
+                            viewModel = notificationsPlaceholderViewModel,
+                            stackScrollView = notificationStackScrollView,
+                            notificationRulesParentViewModel = notificationRulesParentViewModel,
+                            stackTopPadding = notificationStackPadding,
+                        )
+                    },
                 )
             }
         }

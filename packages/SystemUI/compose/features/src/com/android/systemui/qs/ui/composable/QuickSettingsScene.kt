@@ -80,10 +80,10 @@ import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
-import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
-import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.composable.HeadsUpNotificationPlaceholder
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
+import com.android.systemui.notifications.ui.composable.StackPlaceholder
+import com.android.systemui.notifications.ui.composable.notificationStackHeight
 import com.android.systemui.notifications.ui.modifier.drawPunchHole
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
@@ -119,7 +119,6 @@ constructor(
     private val notificationsPlaceholderViewModelFactory: NotificationsPlaceholderViewModel.Factory,
     private val actionsViewModelFactory: QuickSettingsUserActionsViewModel.Factory,
     private val contentViewModelFactory: QuickSettingsSceneContentViewModel.Factory,
-    private val notificationRulesParentViewModelFactory: NotificationRulesParentViewModel.Factory,
     private val jankMonitor: InteractionJankMonitor,
 ) : ExclusiveActivatable(), Scene {
     override val key = Scenes.QuickSettings
@@ -145,15 +144,6 @@ constructor(
             rememberViewModel("QuickSettingsScene-notifPlaceholderViewModel") {
                 notificationsPlaceholderViewModelFactory.create(Scenes.QuickSettings)
             }
-        val notificationRulesParentViewModel =
-            if (NotificationRulesUi.isEnabled) {
-                rememberViewModel("QuickSettingsScene-notifRulesParentViewModel") {
-                    notificationRulesParentViewModelFactory.create()
-                }
-            } else {
-                null
-            }
-
         val brightnessMirrorShowing =
             viewModel.qsContainerViewModel.brightnessSliderViewModel.showMirror
         val contentAlpha by
@@ -178,7 +168,6 @@ constructor(
             viewModel = viewModel,
             headerViewModel = viewModel.qsContainerViewModel.shadeHeaderViewModel,
             notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
-            notificationRulesParentViewModel = notificationRulesParentViewModel,
             modifier =
                 modifier
                     .graphicsLayer { alpha = contentAlpha }
@@ -212,7 +201,6 @@ private fun ContentScope.QuickSettingsScene(
     viewModel: QuickSettingsSceneContentViewModel,
     headerViewModel: ShadeHeaderViewModel,
     notificationsPlaceholderViewModel: NotificationsPlaceholderViewModel,
-    notificationRulesParentViewModel: NotificationRulesParentViewModel?,
     modifier: Modifier = Modifier,
     shadeSession: SaveableSession,
     jankMonitor: InteractionJankMonitor,
@@ -339,12 +327,10 @@ private fun ContentScope.QuickSettingsScene(
                 shadeSession = shadeSession,
                 stackScrollView = notificationStackScrollView,
                 viewModel = notificationsPlaceholderViewModel,
-                notificationRulesParentViewModel = notificationRulesParentViewModel,
                 jankMonitor = jankMonitor,
                 shouldFillMaxHeight = true,
                 stackTopPadding = dimensionResource(id = R.dimen.notification_side_paddings_single),
                 stackBottomPadding = { navigationBarPadding.calculateBottomPadding() },
-                shouldIncludeHeadsUpSpace = false,
                 isActivated = false,
                 modifier =
                     Modifier.semantics { hideFromAccessibility() }
@@ -354,6 +340,15 @@ private fun ContentScope.QuickSettingsScene(
                         .height(LocalWindowInfo.current.containerSize.height.dp)
                         .offset { IntOffset(x = 0, y = minNotificationStackTop) }
                         .padding(horizontal = shadeHorizontalPadding),
+                scrollableContent = {
+                    StackPlaceholder(
+                        tag = "QSScene",
+                        viewModel = notificationsPlaceholderViewModel,
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .notificationStackHeight(view = notificationStackScrollView),
+                    )
+                },
             )
         }
     }

@@ -231,16 +231,22 @@ constructor(
                     shadeSession = shadeSession,
                     stackScrollView = stackScrollView,
                     viewModel = placeholderViewModel,
-                    notificationRulesParentViewModel = notificationRulesParentViewModel,
                     jankMonitor = jankMonitor,
                     stackTopPadding = notificationStackPadding,
                     stackBottomPadding = { notificationStackPadding },
-                    aboveNotifications = { modifier ->
+                    shouldDrawScrimBackground = false,
+                    modifier =
+                        Modifier.fillMaxWidth().focusProperties {
+                            // The `ScrollingNotificationPanel` is a compose placeholder. Therefore,
+                            // focus on the view that actually shows notifications.
+                            onEnter = { stackScrollView.asView().requestFocus() }
+                        },
+                    scrollableContent = {
                         if (viewModel.showMedia) {
                             Element(
                                 key = Media.Elements.MediaCarousel,
                                 modifier =
-                                    modifier
+                                    Modifier.padding(bottom = 16.dp)
                                         .padding(horizontal = notificationStackPadding)
                                         .doNotClipByShadeIf(
                                             isLockscreenToNotificationShadeTransition,
@@ -256,14 +262,23 @@ constructor(
                                 )
                             }
                         }
+                        StackPlaceholder(
+                            tag = "NotifShadeOverlay",
+                            viewModel = placeholderViewModel,
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .notificationStackHeight(view = stackScrollView),
+                        )
                     },
-                    shouldDrawScrimBackground = false,
-                    modifier =
-                        Modifier.fillMaxWidth().focusProperties {
-                            // The `ScrollingNotificationPanel` is a compose placeholder. Therefore,
-                            // focus on the view that actually shows notifications.
-                            onEnter = { stackScrollView.asView().requestFocus() }
-                        },
+                    fixedContent = {
+                        NonScrollingNotificationShadeContent(
+                            tag = "NotifShadeOverlay",
+                            viewModel = placeholderViewModel,
+                            stackScrollView = stackScrollView,
+                            notificationRulesParentViewModel = notificationRulesParentViewModel,
+                            stackTopPadding = notificationStackPadding,
+                        )
+                    },
                 )
             }
         }
