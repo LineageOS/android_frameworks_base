@@ -185,19 +185,15 @@ constructor(
         enqueueOnActivatedScope { applyWindowBackgroundBlur(transitionState, transitionProgress) }
     }
 
-    /** Calculates the target blur radius and scale based on current state. */
+    /** Calculates the combined transition and AOD doze blur effect. */
     fun calculateBackgroundBlur(
         transitionState: TransitionState,
         transitionProgress: Float,
-        isBrightnessMirrorShowing: Boolean,
         aodBlurRadius: Float,
     ): BlurEffect? {
         DepthControllerCleanupFlag.isUnexpectedlyInLegacyMode()
 
         if (!isBlurCurrentlySupported) {
-            return BlurEffect(0f, 1f)
-        }
-        if (isBrightnessMirrorShowing) {
             return BlurEffect(0f, 1f)
         }
 
