@@ -33,6 +33,7 @@ java_library {
         "WindowManager-Shell-shared",
         "PlatformAnimationLib-aidl",
     ],
+    strict_deps: "error",
 }
 
 // This is the core animation library written in java and can be depended by java sdk libraries.
@@ -48,6 +49,7 @@ java_library {
         "WindowManager-Shell-shared",
         "PlatformAnimationLib-aidl",
     ],
+    strict_deps: "error",
 }
 
 filegroup {
