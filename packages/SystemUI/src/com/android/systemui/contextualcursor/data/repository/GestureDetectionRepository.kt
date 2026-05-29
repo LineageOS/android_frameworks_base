@@ -84,6 +84,24 @@ constructor(
                         SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_LOGGING_FOR_FEEDBACK,
                         default.loggingForFeedback,
                     ),
+                cooldownMs =
+                    deviceConfigProxy.getLong(
+                        DeviceConfig.NAMESPACE_SYSTEMUI,
+                        SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_COOLDOWN_MS,
+                        default.cooldownMs,
+                    ),
+                idleThresholdMs =
+                    deviceConfigProxy.getLong(
+                        DeviceConfig.NAMESPACE_SYSTEMUI,
+                        SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_IDLE_THRESHOLD_MS,
+                        default.idleThresholdMs,
+                    ),
+                postClickIgnoreMs =
+                    deviceConfigProxy.getLong(
+                        DeviceConfig.NAMESPACE_SYSTEMUI,
+                        SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_POST_CLICK_IGNORE_MS,
+                        default.postClickIgnoreMs,
+                    ),
                 useV3 =
                     deviceConfigProxy.getBoolean(
                         DeviceConfig.NAMESPACE_SYSTEMUI,
@@ -129,6 +147,13 @@ constructor(
                                             .CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MIN_PEAK_SPEED_DIPMS,
                                         default.v2.level0.minPeakSpeedDipms,
                                     ),
+                                minTurnSpeedDipms =
+                                    deviceConfigProxy.getFloat(
+                                        DeviceConfig.NAMESPACE_SYSTEMUI,
+                                        SystemUiDeviceConfigFlags
+                                            .CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MIN_TURN_SPEED_DIPMS,
+                                        default.v2.level0.minTurnSpeedDipms,
+                                    ),
                             ),
                         level1 =
                             V2LevelParameters(
@@ -166,6 +191,13 @@ constructor(
                                         SystemUiDeviceConfigFlags
                                             .CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PEAK_SPEED_DIPMS,
                                         default.v2.level1.minPeakSpeedDipms,
+                                    ),
+                                minTurnSpeedDipms =
+                                    deviceConfigProxy.getFloat(
+                                        DeviceConfig.NAMESPACE_SYSTEMUI,
+                                        SystemUiDeviceConfigFlags
+                                            .CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_TURN_SPEED_DIPMS,
+                                        default.v2.level1.minTurnSpeedDipms,
                                     ),
                             ),
                         level2 =
@@ -205,6 +237,13 @@ constructor(
                                             .CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PEAK_SPEED_DIPMS,
                                         default.v2.level2.minPeakSpeedDipms,
                                     ),
+                                minTurnSpeedDipms =
+                                    deviceConfigProxy.getFloat(
+                                        DeviceConfig.NAMESPACE_SYSTEMUI,
+                                        SystemUiDeviceConfigFlags
+                                            .CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_TURN_SPEED_DIPMS,
+                                        default.v2.level2.minTurnSpeedDipms,
+                                    ),
                             ),
                         level3 =
                             V2LevelParameters(
@@ -242,6 +281,13 @@ constructor(
                                         SystemUiDeviceConfigFlags
                                             .CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MIN_PEAK_SPEED_DIPMS,
                                         default.v2.level3.minPeakSpeedDipms,
+                                    ),
+                                minTurnSpeedDipms =
+                                    deviceConfigProxy.getFloat(
+                                        DeviceConfig.NAMESPACE_SYSTEMUI,
+                                        SystemUiDeviceConfigFlags
+                                            .CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MIN_TURN_SPEED_DIPMS,
+                                        default.v2.level3.minTurnSpeedDipms,
                                     ),
                             ),
                     ),
@@ -285,27 +331,34 @@ constructor(
             setOf(
                 // LINT.IfChange(allDeviceConfigFlags)
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_LOGGING_FOR_FEEDBACK,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_COOLDOWN_MS,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_IDLE_THRESHOLD_MS,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_POST_CLICK_IGNORE_MS,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_USE_V3,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_WINDOW_SIZE_MS,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MAX_TURN_COSINE,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MIN_TURN_COUNT,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MIN_PATH_LENGTH_DIP,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MIN_PEAK_SPEED_DIPMS,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_0_MIN_TURN_SPEED_DIPMS,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_WINDOW_SIZE_MS,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MAX_TURN_COSINE,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_TURN_COUNT,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PATH_LENGTH_DIP,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PEAK_SPEED_DIPMS,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_TURN_SPEED_DIPMS,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_WINDOW_SIZE_MS,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MAX_TURN_COSINE,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_TURN_COUNT,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PATH_LENGTH_DIP,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PEAK_SPEED_DIPMS,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_TURN_SPEED_DIPMS,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_WINDOW_SIZE_MS,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MAX_TURN_COSINE,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MIN_TURN_COUNT,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MIN_PATH_LENGTH_DIP,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MIN_PEAK_SPEED_DIPMS,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_3_MIN_TURN_SPEED_DIPMS,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V3_LEVEL_0_TRIGGER_THRESHOLD,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V3_LEVEL_1_TRIGGER_THRESHOLD,
                 SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V3_LEVEL_2_TRIGGER_THRESHOLD,

@@ -21,13 +21,25 @@ package com.android.systemui.contextualcursor.data.model
  * SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_* flags.
  */
 data class GestureDetectionParameters(
-    // TODO: b/514207821 - Add logging for feedback
+    // When this flag is set to true AND a gesture is detected, the detector will log the cursor
+    // positions in the current window to the system log for the feedback mechanism to collect.
     val loggingForFeedback: Boolean = false,
+
+    // Cooldown between the last trigger event and the next detection cycle.
+    val cooldownMs: Long = 1000,
+
+    // Idle threshold after which the first window is ignored.
+    val idleThresholdMs: Long = 60_000L,
+
+    // How long the ignore cursors after a click release.
+    val postClickIgnoreMs: Long = 300L,
 
     // TODO: b/511878622 - Implement V3 detection algorithm.
     val useV3: Boolean = false,
-    val v2: V2Parameters = V2Parameters(),
     val v3TriggerThresholds: V3TriggerThresholds = V3TriggerThresholds(),
+
+    // Parameters for V2 detector.
+    val v2: V2Parameters = V2Parameters(),
 ) {
     /** Default sensitivity level parameters for the V2 detection algorithm. */
     data class V2Parameters(
@@ -39,6 +51,7 @@ data class GestureDetectionParameters(
                 minTurnCount = 4,
                 minPathLengthDip = 140,
                 minPeakSpeedDipms = 0.4f,
+                minTurnSpeedDipms = 0.01f,
             ),
         // By default, level 1 requires a medium gesture with many sharp turns (>120 degrees).
         val level1: V2LevelParameters =
@@ -48,6 +61,7 @@ data class GestureDetectionParameters(
                 minTurnCount = 4,
                 minPathLengthDip = 100,
                 minPeakSpeedDipms = 0.3f,
+                minTurnSpeedDipms = 0.01f,
             ),
         // By default, level 2 requires a medium gesture with some sharp turns (>120 degrees).
         val level2: V2LevelParameters =
@@ -57,6 +71,7 @@ data class GestureDetectionParameters(
                 minTurnCount = 3,
                 minPathLengthDip = 60,
                 minPeakSpeedDipms = 0.2f,
+                minTurnSpeedDipms = 0.01f,
             ),
         // By default, level 3 requires a medium gesture with a few sharp turns (>120 degrees).
         val level3: V2LevelParameters =
@@ -66,16 +81,24 @@ data class GestureDetectionParameters(
                 minTurnCount = 2,
                 minPathLengthDip = 20,
                 minPeakSpeedDipms = 0.2f,
+                minTurnSpeedDipms = 0.01f,
             ),
     )
 
     /** V2 detection parameters at a particular sensitivity level. */
     data class V2LevelParameters(
+        // The window size in milliseconds.
         val windowSizeMs: Int,
+        // The angle between 2 velocity vectors that qualifies as a sharp turn , measured in cosine.
         val maxTurnCosine: Float,
+        // The number of sharp turns that must occur in the window.
         val minTurnCount: Int,
+        // The total path traced out by the cursor within the window, in device independent pixels.
         val minPathLengthDip: Int,
+        // The peak speed that the cursor must reach within the window, in DIPs per ms.
         val minPeakSpeedDipms: Float,
+        // The speed that the cursor must reach during a turn, in DIPs per ms.
+        val minTurnSpeedDipms: Float,
     )
 
     /** Different sensitivity level thresholds for the V3 detection algorithm. */
