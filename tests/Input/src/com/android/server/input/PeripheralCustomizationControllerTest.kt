@@ -29,6 +29,7 @@ import android.hardware.input.AidlCustomizationTrigger
 import android.hardware.input.AidlPeripheralCustomizationData
 import android.hardware.input.AidlSystemAction
 import android.hardware.input.AidlUriSystemAction
+import android.hardware.input.AppAction
 import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.CustomizationTrigger
 import android.hardware.input.InputDeviceIdentifier
@@ -494,6 +495,23 @@ class PeripheralCustomizationControllerTest {
         assertEquals(component, result?.action?.appAction?.component)
         assertEquals(TEST_PKG_NAME, result?.action?.appAction?.oemPackageName)
         assertEquals(TEST_CALLING_UID, result?.action?.appAction?.oemUid)
+
+        val expectedAction =
+            AppAction(
+                AidlAppAction().apply {
+                    this.component = component
+                    this.action = "android.intent.action.MAIN"
+                    this.oemPackageName = TEST_PKG_NAME
+                    this.oemUid = TEST_CALLING_UID
+                }
+            )
+        verify(mKeyGestureController)
+            .registerPeripheralCustomization(
+                eq(USER_ID),
+                eq(TEST_DEVICE_ID_1),
+                eq(trigger),
+                eq(expectedAction),
+            )
     }
 
     @Test
@@ -969,6 +987,78 @@ class PeripheralCustomizationControllerTest {
                 eq(identifier),
                 eq(KeyEvent.KEYCODE_F2),
                 eq(KeyEvent.KEYCODE_VOLUME_DOWN),
+            )
+    }
+
+    @Test
+    fun testOnInputDeviceAdded_loadsAndAppliesUriSystemActionCustomizations() {
+        val identifier = mInputDevice1.identifier
+        val testUri = Uri.parse("https://www.google.com")
+        val uriAction = UriSystemAction(UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL, testUri)
+        val loadedRecord =
+            PeripheralCustomizationRecord(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                TEST_PKG_NAME,
+                mapOf(KeyCustomizationTrigger(KeyEvent.KEYCODE_F1) to uriAction),
+            )
+
+        testDataStore.savePeripheralCustomizations(
+            USER_ID,
+            TEST_VENDOR_ID,
+            TEST_PRODUCT_ID,
+            listOf(loadedRecord),
+        )
+
+        mPeripheralCustomizationController.onInputDeviceAdded(TEST_DEVICE_ID_1)
+        TestUtils.flushLoopers(mainLooperManager)
+
+        verify(mKeyGestureController)
+            .registerPeripheralCustomization(
+                eq(USER_ID),
+                eq(TEST_DEVICE_ID_1),
+                eq(KeyCustomizationTrigger(KeyEvent.KEYCODE_F1)),
+                eq(uriAction),
+            )
+    }
+
+    @Test
+    fun testOnInputDeviceAdded_loadsAndAppliesAppActionCustomizations() {
+        val identifier = mInputDevice1.identifier
+        val component = ComponentName("com.example.app", "com.example.app.MainActivity")
+        val appAction =
+            AppAction(
+                AidlAppAction().apply {
+                    this.component = component
+                    this.action = "android.intent.action.MAIN"
+                    this.oemPackageName = TEST_PKG_NAME
+                    this.oemUid = TEST_CALLING_UID
+                }
+            )
+        val loadedRecord =
+            PeripheralCustomizationRecord(
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                TEST_PKG_NAME,
+                mapOf(KeyCustomizationTrigger(KeyEvent.KEYCODE_F1) to appAction),
+            )
+
+        testDataStore.savePeripheralCustomizations(
+            USER_ID,
+            TEST_VENDOR_ID,
+            TEST_PRODUCT_ID,
+            listOf(loadedRecord),
+        )
+
+        mPeripheralCustomizationController.onInputDeviceAdded(TEST_DEVICE_ID_1)
+        TestUtils.flushLoopers(mainLooperManager)
+
+        verify(mKeyGestureController)
+            .registerPeripheralCustomization(
+                eq(USER_ID),
+                eq(TEST_DEVICE_ID_1),
+                eq(KeyCustomizationTrigger(KeyEvent.KEYCODE_F1)),
+                eq(appAction),
             )
     }
 
