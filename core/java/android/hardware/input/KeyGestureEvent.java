@@ -158,6 +158,10 @@ public final class KeyGestureEvent {
      * customization application, not the Android device manufacturer.
      */
     public static final int KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM = 96;
+    /**
+     * Key gesture type indicating a launch URI action triggered on behalf of a POEM package.
+     */
+    public static final int KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM = 97;
 
     public static final int FLAG_CANCELLED = 1 << 0;
     public static final int FLAG_LONG_PRESS = 1 << 1;
@@ -267,8 +271,10 @@ public final class KeyGestureEvent {
             KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK,
             KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK,
             KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS,
-            KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM
+            KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM,
+            KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM
     })
+
     @Retention(RetentionPolicy.SOURCE)
     public @interface KeyGestureType {
     }
@@ -322,7 +328,7 @@ public final class KeyGestureEvent {
         @Nullable
         private AppLaunchData mAppLaunchData = null;
         @Nullable
-        private AppAction mAppAction = null;
+        private CustomizationAction mCustomizationAction = null;
 
         /**
          * @see KeyGestureEvent#getDeviceId()
@@ -389,14 +395,24 @@ public final class KeyGestureEvent {
         }
 
         /**
-         * @see KeyGestureEvent#getAppAction()
+         * Sets the CustomizationAction associated with the event.
+         *
+         * @param action The customization action.
+         * @throws IllegalStateException if customization is not enabled.
+         * @throws NullPointerException if the action is null.
+         * @throws IllegalArgumentException if the action type is not supported.
          */
         @NonNull
-        public Builder setAppAction(@NonNull AppAction appAction) {
+        public Builder setCustomizationAction(@NonNull CustomizationAction action) {
             if (!enablePoemInputCustomization()) {
-                throw new IllegalStateException("Setting AppActions is not supported.");
+                throw new IllegalStateException("Setting CustomizationActions is not supported.");
             }
-            mAppAction = java.util.Objects.requireNonNull(appAction, "AppAction cannot be null");
+            Objects.requireNonNull(action, "CustomizationAction cannot be null");
+            if (!(action instanceof AppAction) && !(action instanceof UriSystemAction)) {
+                throw new IllegalArgumentException("Unsupported CustomizationAction type: "
+                        + action.getClass().getName());
+            }
+            mCustomizationAction = action;
             return this;
         }
 
@@ -427,15 +443,30 @@ public final class KeyGestureEvent {
                     throw new IllegalArgumentException("AppLaunchData type is invalid!");
                 }
             }
-            if (enablePoemInputCustomization() && mAppAction != null) {
-                if (mKeyGestureType != KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM) {
-                    throw new IllegalStateException("AppAction payload can only be set on "
-                            + "KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM");
-                }
-                event.customizationAction = AidlCustomizationAction.appAction(
-                        mAppAction.getAidlAppAction());
+            if (enablePoemInputCustomization() && mCustomizationAction != null) {
+                event.customizationAction = switch (mCustomizationAction) {
+                    case AppAction appAction -> {
+                        if (mKeyGestureType != KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM) {
+                            throw new IllegalStateException("AppAction payload can only be set on "
+                                    + "KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM");
+                        }
+                        yield AidlCustomizationAction.appAction(appAction.getAidlAppAction());
+                    }
+                    case UriSystemAction uriAction -> {
+                        if (mKeyGestureType != KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM) {
+                            throw new IllegalStateException("UriSystemAction payload can only be "
+                                + "set on KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM");
+                        }
+                        yield AidlCustomizationAction.uriSystemAction(
+                            uriAction.getAidlUriSystemAction());
+                    }
+                    default -> throw new IllegalArgumentException(
+                        "Unsupported CustomizationAction type: "
+                            + mCustomizationAction.getClass().getName());
+                };
             }
             return new KeyGestureEvent(event);
+
         }
     }
 
@@ -497,21 +528,22 @@ public final class KeyGestureEvent {
     }
 
     /**
-     * @return AppAction associated with the event, only if key gesture type is
-     * {@code KEY_GESTURE_TYPE_PERIPHERAL_LAUNCH_APP}
+     * @return CustomizationAction associated with the event, only if key gesture type is
+     * {@code KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM} or
+     * {@code KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM}
      */
     @Nullable
-    public AppAction getAppAction() {
-        // TODO: b/516897760 - Add subclasses for KeyGestureEvent.
-        if (!enablePoemInputCustomization()
-                || mKeyGestureEvent.gestureType
-                    != KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM
-                || mKeyGestureEvent.customizationAction == null
-                || mKeyGestureEvent.customizationAction.getTag()
-                    != AidlCustomizationAction.appAction) {
+    public CustomizationAction getCustomizationAction() {
+        if (!enablePoemInputCustomization() || mKeyGestureEvent.customizationAction == null) {
             return null;
         }
-        return new AppAction(mKeyGestureEvent.customizationAction.getAppAction());
+        return switch (mKeyGestureEvent.customizationAction.getTag()) {
+            case AidlCustomizationAction.appAction ->
+                new AppAction(mKeyGestureEvent.customizationAction.getAppAction());
+            case AidlCustomizationAction.uriSystemAction ->
+                new UriSystemAction(mKeyGestureEvent.customizationAction.getUriSystemAction());
+            default -> null;
+        };
     }
 
     @Override
@@ -525,7 +557,7 @@ public final class KeyGestureEvent {
                 + "displayId = " + mKeyGestureEvent.displayId + ", "
                 + "flags = " + flagsToString(mKeyGestureEvent.flags) + ", "
                 + "appLaunchData = " + getAppLaunchData() + ", "
-                + "appAction = " + getAppAction()
+                + "customizationAction = " + getCustomizationAction()
                 + " }";
     }
 
@@ -949,6 +981,9 @@ public final class KeyGestureEvent {
                 return "KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS";
             case KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM:
                 return "KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM";
+            case KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM:
+                return "KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM";
+
             default:
                 return Integer.toHexString(value);
         }

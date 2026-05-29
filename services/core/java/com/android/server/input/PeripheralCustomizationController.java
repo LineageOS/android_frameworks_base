@@ -338,11 +338,16 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
         switch (trigger) {
             case KeyCustomizationTrigger keyTrigger -> {
-                if (data.action.getTag() == AidlCustomizationAction.systemAction) {
-                    var systemAction = new SystemAction(data.action.getSystemAction().actionType);
-                    applySystemActionRemapping(userId, devices, keyTrigger, systemAction);
-                } else if (data.action.getTag() == AidlCustomizationAction.uriSystemAction) {
-                    //TODO(b/503220746): Call KeyGestureController to register the gesture event.
+                switch (customizationAction) {
+                    case SystemAction systemAction ->
+                        applySystemActionRemapping(userId, devices, keyTrigger, systemAction);
+                    case AppAction appAction ->
+                        registerPeripheralCustomization(userId, devices, keyTrigger, appAction);
+                    case UriSystemAction uriAction ->
+                        registerPeripheralCustomization(userId, devices, keyTrigger, uriAction);
+                    default -> throw new IllegalArgumentException(
+                            "Unsupported customization action type: "
+                            + customizationAction.getClass().getSimpleName());
                 }
             }
             case ButtonCustomizationTrigger buttonTrigger -> {
@@ -379,6 +384,14 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                         mInputDeviceRemapper.remapPeripheralKey(
                                 userId, device.getIdentifier(), keyCode, toKey);
             }
+        }
+    }
+
+    private void registerPeripheralCustomization(@UserIdInt int userId, List<InputDevice> devices,
+            @NonNull CustomizationTrigger trigger, @NonNull CustomizationAction action) {
+        for (InputDevice device : devices) {
+            mKeyGestureController.registerPeripheralCustomization(
+                     userId, device.getId(), trigger, action);
         }
     }
 
@@ -771,8 +784,15 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                                         userId, identifier, fromKey, toKey);
                             }
                         }
-                        default -> Slog.e(TAG, "Unexpected action type loaded from disk: "
-                                + action.getClass().getSimpleName());
+                        case AppAction appAction ->
+                            mKeyGestureController.registerPeripheralCustomization(
+                                    userId, deviceId, keyTrigger, appAction);
+                        case UriSystemAction uriAction ->
+                            mKeyGestureController.registerPeripheralCustomization(
+                                    userId, deviceId, keyTrigger, uriAction);
+                        default ->
+                            Slog.e(TAG, "Unexpected action type loaded from disk: "
+                                    + action.getClass().getSimpleName());
                     }
                 }
                 case ButtonCustomizationTrigger buttonTrigger -> {
