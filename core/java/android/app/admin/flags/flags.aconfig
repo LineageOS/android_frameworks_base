@@ -538,6 +538,14 @@ flag {
 }
 
 flag {
+  name: "physical_sim_policy"
+  namespace: "enterprise"
+  description: "Adds a new policy identifier for the physical SIM policy"
+  bug: "461421887"
+  is_exported: true
+}
+
+flag {
   name: "increase_watch_strong_auth_timeout"
   namespace: "cross_device_access_service"
   description: "Increase the watch strong auth timeout to 14 days."

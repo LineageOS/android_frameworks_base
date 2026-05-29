@@ -204,6 +204,7 @@ package android {
     field public static final String MANAGE_DEVICE_POLICY_OVERRIDE_APN = "android.permission.MANAGE_DEVICE_POLICY_OVERRIDE_APN";
     field public static final String MANAGE_DEVICE_POLICY_PACKAGE_STATE = "android.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE";
     field public static final String MANAGE_DEVICE_POLICY_PHYSICAL_MEDIA = "android.permission.MANAGE_DEVICE_POLICY_PHYSICAL_MEDIA";
+    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final String MANAGE_DEVICE_POLICY_PHYSICAL_SIM = "android.permission.MANAGE_DEVICE_POLICY_PHYSICAL_SIM";
     field public static final String MANAGE_DEVICE_POLICY_PRINTING = "android.permission.MANAGE_DEVICE_POLICY_PRINTING";
     field public static final String MANAGE_DEVICE_POLICY_PRIVATE_DNS = "android.permission.MANAGE_DEVICE_POLICY_PRIVATE_DNS";
     field public static final String MANAGE_DEVICE_POLICY_PROFILES = "android.permission.MANAGE_DEVICE_POLICY_PROFILES";
@@ -9354,6 +9355,12 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") public static final int AUTO_TIME_ZONE_ENABLED = 4; // 0x4
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") public static final int AUTO_TIME_ZONE_ENABLED_UNENFORCED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") public static final int AUTO_TIME_ZONE_USER_CHOICE = 0; // 0x0
+  }
+
+  @FlaggedApi("android.app.admin.flags.physical_sim_policy") public class DeviceConnectivityManagement {
+    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> PHYSICAL_SIM;
+    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_DISALLOWED = 2; // 0x2
   }
 
 }

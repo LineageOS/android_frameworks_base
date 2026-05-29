@@ -505,7 +505,6 @@ policy_metadata {
   allowed_scopes: POLICY_SCOPE_DEVICE
   affected_resource: RESOURCE_DEVICE_WIDE
   required_permission: "android.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE"
-  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
   allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
   allowed_roles: ROLE_DEVICE_CONTROLLER
@@ -563,6 +562,57 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
   feature_flag: "android.app.admin.flags.managed_esim_outgoing_transfer_policy"
+}
+policy_metadata {
+  identifier {
+    field_name: "PHYSICAL_SIM"
+    class_name: "DeviceConnectivityManagement"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the usage of physical SIMs is allowed.\n\n<p>When enforced, this policy blocks all functionality of physical SIMs, effectively\npreventing them from being activated or used on the device. This policy does not affect any\nembedded SIMs (eSIMs).\n\n<p><b>Warning:</b> This policy applies immediately upon enablement. Callers should proceed\nwith caution to avoid unintended user disruption."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.PhysicalSimValue"
+      documentation: "@hide "
+      values {
+        field_name {
+          field_name: "PHYSICAL_SIM_ALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Specifies that the user is allowed to use physical SIMs on the device."
+      }
+      values {
+        field_name {
+          field_name: "PHYSICAL_SIM_DISALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Specifies that the user is NOT allowed to use physical SIMs on the device."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 1
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_PHYSICAL_SIM"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.physical_sim_policy"
 }
 policy_metadata {
   identifier {
