@@ -222,7 +222,7 @@ public final class LooperDoctor {
             deadline = msg.enqueueTime;
         }
         if (now - deadline > mLateMessageThresholdMs) {
-            if (android.os.Flags.perfettoSdkTracingV3()) {
+            if (isMqTracingEnabled()) {
                 PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_MESSAGE,
                         PERFETTO_TRIGGER_WAIT_MS);
             }
@@ -237,7 +237,7 @@ public final class LooperDoctor {
     public void checkMessageQueueLength(long count) {
         long maxQueueLength = (long) sMaxQueueLength.getOpaque(this);
         if (count > maxQueueLength) {
-            if (android.os.Flags.perfettoSdkTracingV3()) {
+            if (isMqTracingEnabled()) {
                 PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH,
                         PERFETTO_TRIGGER_WAIT_MS);
             }
@@ -361,14 +361,12 @@ public final class LooperDoctor {
                         continue;
                     }
                     if (alarmWhen <= now) {
-                        if (android.os.Flags.perfettoSdkTracingV3()) {
+                        if (isMqTracingEnabled()) {
                             PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_HANDLER,
                                     PERFETTO_TRIGGER_WAIT_MS);
-                            if (PerfettoCategories.MQ_CATEGORY.isEnabled()) {
-                                PerfettoTrace.expensiveDebugCallStack(PerfettoCategories.MQ_CATEGORY,
-                                        LOOPER_DOCTOR_EVENT_LATE_HANDLER,
-                                        alarm.mLooperThread.getStackTrace()).emit();
-                            }
+                            PerfettoTrace.expensiveDebugCallStack(PerfettoCategories.MQ_CATEGORY,
+                                    LOOPER_DOCTOR_EVENT_LATE_HANDLER,
+                                    alarm.mLooperThread.getStackTrace()).emit();
                         }
                         // cmpxchg in case we race with the looper
                         // If this fails we can expect a new alarm was set.
@@ -470,6 +468,11 @@ public final class LooperDoctor {
                 Thread.currentThread().interrupt();
             }
         }
+    }
+
+    private static boolean isMqTracingEnabled() {
+        return android.os.Flags.perfettoSdkTracingV3()
+                && PerfettoCategories.MQ_CATEGORY.isEnabled();
     }
 
     private static final VarHandle sThreadRef;
