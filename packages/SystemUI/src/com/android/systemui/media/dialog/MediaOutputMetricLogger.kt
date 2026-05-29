@@ -158,6 +158,15 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
         )
     }
 
+    /** Do the metric logging of clicking the Done button. */
+    fun logInteractionDismissWithButton() {
+        if (DEBUG) Log.d(TAG, "logInteraction - DismissWithButton")
+        logInteraction(
+            SysUiStatsLog
+                .MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__DISMISS_WITH_BUTTON
+        )
+    }
+
     /** Do the metric logging of stop sharing. */
     fun logInteractionStopSharing() {
         if (DEBUG) {

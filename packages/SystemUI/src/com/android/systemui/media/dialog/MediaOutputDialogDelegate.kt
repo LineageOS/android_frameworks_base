@@ -162,7 +162,10 @@ constructor(
         mDevicesRecyclerView.setAdapter(mAdapter)
         mDevicesRecyclerView.setHasFixedSize(false)
         // Init bottom buttons
-        mDoneButton.setOnClickListener { dialog.dismiss() }
+        mDoneButton.setOnClickListener {
+            mMediaSwitchingController.logInteractionDismissWithButton()
+            dialog.dismiss()
+        }
         mStopButton.setOnClickListener { onStopButtonClick() }
         if (mMediaSwitchingController.getAppLaunchIntent() != null) {
             // For a11y purposes only add listener if a section is clickable.
