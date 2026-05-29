@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.splitscreen
 
+import android.annotation.UiContext
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
@@ -42,7 +43,7 @@ import java.io.PrintWriter
 class SplitMode
 @JvmOverloads
 constructor(
-    private val appContext: Context,
+    @UiContext private val appContext: Context,
     private val hierarchy: ContainerHierarchy,
     private val hierarchyUpdater: HierarchyUpdateRequester,
     private val splitHierarchy: SplitHierarchyManager =
@@ -79,6 +80,7 @@ constructor(
         ProtoLog.d(WM_SHELL_MODES, "onDisplayRemoved: displayId=%d", displayId)
         splitHierarchy.removeSplitModeContainers(displayId)
         activeContainerCount.remove(displayId)
+        layoutManager.removeDividerController(displayId)
     }
 
     override fun containersChanged(
@@ -210,6 +212,8 @@ constructor(
 
         val task =
             request.tasks.firstOrNull() ?: throw IllegalStateException("tasks is empty in request")
+        // Dynamically select the first empty node root container from the hierarchy,
+        // defaulting to nodes[0].
         val targetNodeRoot = nodes.firstOrNull { it.children.isEmpty() } ?: nodes[0]
         wct.reparent(task.token, targetNodeRoot.token, true /* onTop */)
         wct.setBounds(task.token, Rect())
@@ -244,20 +248,17 @@ constructor(
             displayId,
             launchRequest.toString(),
         )
+
         val root =
             splitHierarchy.getRootForDisplay(displayId)
-                ?: run {
-                    throw IllegalStateException(
+                ?: throw IllegalStateException(
                         "populateEnterModeTransaction: split root is null for display $displayId"
                     )
-                }
         val nodes =
             splitHierarchy.getNodesForRoot(root)
-                ?: run {
-                    throw IllegalStateException(
+                ?: throw IllegalStateException(
                         "populateEnterModeTransaction: node roots are null for split root $root"
                     )
-                }
 
         if (nodes.isEmpty()) {
             throw IllegalStateException(
@@ -284,6 +285,9 @@ constructor(
             )
         }
 
+        val display = hierarchy.getDisplay(displayId)
+            ?: throw IllegalStateException("populateEnterModeTransaction: display container is null for displayId $displayId")
+        layoutManager.getDividerController(displayId).initializeForDisplay(display, root, wct)
         launchRequestExecutor.populateTransaction(launchRequest, nodes, root, wct)
     }
 

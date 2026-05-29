@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.dagger.hierarchy
 
+import android.annotation.UiContext
 import android.content.Context
 import com.android.wm.shell.dagger.DynamicOverride
 import com.android.wm.shell.dagger.WMShellConcurrencyModule
@@ -45,7 +46,7 @@ class HandheldContainersModule {
     @Provides
     @DynamicOverride
     fun provideOverrideFormFactorCapabilities(
-        context: Context,
+        @UiContext context: Context,
         hierarchy: ContainerHierarchy,
         hierarchyUpdateRequester: HierarchyUpdateRequester,
         hierarchyUpdater: HierarchyUpdater,
