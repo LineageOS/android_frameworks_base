@@ -51,8 +51,8 @@ fun ComposeTestRule.swipeUpFromCenter() {
  * Finds the root node with the largest screen area. This is useful when multiple nodes match
  * `isRoot()`, for example, there is a second root for status bar icon. See b/504008076.
  */
-fun ComposeTestRule.onLargestRoot(): SemanticsNodeInteraction {
-    val rootNodes = this.onAllNodes(isRoot(), useUnmergedTree = false).fetchSemanticsNodes()
+fun ComposeTestRule.onLargestRoot(useUnmergedTree: Boolean = false): SemanticsNodeInteraction {
+    val rootNodes = this.onAllNodes(isRoot(), useUnmergedTree).fetchSemanticsNodes()
 
     if (rootNodes.isEmpty()) {
         throw AssertionError("No root nodes found.")
@@ -60,7 +60,7 @@ fun ComposeTestRule.onLargestRoot(): SemanticsNodeInteraction {
 
     if (rootNodes.size == 1) {
         // If only one root, return it directly.
-        return this.onNode(isRoot(), useUnmergedTree = false)
+        return this.onNode(isRoot(), useUnmergedTree = useUnmergedTree)
     }
 
     // Find the node with the maximum area
@@ -71,6 +71,6 @@ fun ComposeTestRule.onLargestRoot(): SemanticsNodeInteraction {
         SemanticsMatcher("isNodeWithId(${largestNode.id})") { semanticsNode ->
             semanticsNode.id == largestNode.id
         },
-        useUnmergedTree = false,
+        useUnmergedTree = useUnmergedTree,
     )
 }
