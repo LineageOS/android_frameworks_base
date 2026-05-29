@@ -19,12 +19,14 @@ package com.android.systemui.window.dagger
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.window.data.repository.NoopWindowRootViewBlurRepository
 import com.android.systemui.window.data.repository.WindowRootViewBlurRepository
+import com.android.systemui.window.ui.BlurChoreographer
+import com.android.systemui.window.ui.NoopBlurChoreographer
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
+import javax.inject.Named
 
-/**
- * Module that can be installed in sysui variants where we don't support cross window blur.
- */
+/** Module that can be installed in sysui variants where we don't support cross window blur. */
 @Module
 interface WindowRootViewBlurNotSupportedModule {
     @Binds
@@ -32,4 +34,13 @@ interface WindowRootViewBlurNotSupportedModule {
     fun bindWindowRootViewBlurRepository(
         windowRootViewBlurRepositoryImpl: NoopWindowRootViewBlurRepository
     ): WindowRootViewBlurRepository
+
+    companion object {
+        @Provides
+        @SysUISingleton
+        @Named("ShadeWindowBlurChoreographer")
+        fun providesShadeWindowBlurChoreographer(): BlurChoreographer {
+            return NoopBlurChoreographer()
+        }
+    }
 }

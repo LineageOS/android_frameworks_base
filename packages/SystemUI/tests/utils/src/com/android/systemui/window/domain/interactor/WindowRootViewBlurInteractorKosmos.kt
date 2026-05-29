@@ -22,7 +22,9 @@ import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
+import com.android.systemui.scene.fakeBlurChoreographer
 import com.android.systemui.window.data.repository.windowRootViewBlurRepository
+import dagger.Lazy
 
 val Kosmos.windowRootViewBlurInteractor by
     Kosmos.Fixture {
@@ -33,5 +35,6 @@ val Kosmos.windowRootViewBlurInteractor by
             keyguardTransitionInteractor = keyguardTransitionInteractor,
             communalInteractor = communalInteractor,
             applicationScope = applicationCoroutineScope,
+            blurChoreographer = Lazy { fakeBlurChoreographer },
         )
     }

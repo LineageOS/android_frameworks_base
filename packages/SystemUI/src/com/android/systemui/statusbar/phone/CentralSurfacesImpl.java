@@ -146,6 +146,7 @@ import com.android.systemui.power.domain.interactor.PowerInteractor;
 import com.android.systemui.qs.composefragment.QSFragmentCompose;
 import com.android.systemui.res.R;
 import com.android.systemui.scene.domain.interactor.WindowRootViewVisibilityInteractor;
+import com.android.systemui.scene.shared.flag.DepthControllerCleanupFlag;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.scrim.ScrimView;
 import com.android.systemui.settings.UserTracker;
@@ -204,6 +205,7 @@ import com.android.systemui.util.kotlin.JavaAdapter;
 import com.android.systemui.utils.windowmanager.WindowManagerProvider;
 import com.android.systemui.volume.VolumeComponent;
 import com.android.systemui.wallet.controller.QuickAccessWalletController;
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor;
 import com.android.wm.shell.bubbles.Bubbles;
 import com.android.wm.shell.startingsurface.SplashscreenContentDrawer;
 import com.android.wm.shell.startingsurface.StartingSurface;
@@ -488,6 +490,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
     private final Lazy<NotificationPresenter> mPresenterLazy;
     private final Lazy<NotificationActivityStarter> mNotificationActivityStarterLazy;
     private final Lazy<NotificationShadeDepthController> mNotificationShadeDepthControllerLazy;
+    private final Lazy<WindowRootViewBlurInteractor> mWindowRootViewBlurInteractorLazy;
     private final Optional<Bubbles> mBubblesOptional;
     private final Lazy<NoteTaskController> mNoteTaskControllerLazy;
     private final Optional<StartingSurface> mStartingSurfaceOptional;
@@ -588,6 +591,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
             KeyguardIndicationController keyguardIndicationController,
             DemoModeController demoModeController,
             Lazy<NotificationShadeDepthController> notificationShadeDepthControllerLazy,
+            Lazy<WindowRootViewBlurInteractor> windowRootViewBlurInteractorLazy,
             ShadeTouchableRegionManager shadeTouchableRegionManager,
             ScreenOffAnimationController screenOffAnimationController,
             WallpaperController wallpaperController,
@@ -674,6 +678,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
         mDozeScrimController = dozeScrimController;
         mBiometricUnlockControllerLazy = biometricUnlockControllerLazy;
         mNotificationShadeDepthControllerLazy = notificationShadeDepthControllerLazy;
+        mWindowRootViewBlurInteractorLazy = windowRootViewBlurInteractorLazy;
         mVolumeComponent = volumeComponent;
         mCommandQueue = commandQueue;
         mCommandQueueCallbacksLazy = commandQueueCallbacksLazy;
@@ -2731,8 +2736,15 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
                 public void onTransitionAnimationEnd(
                         @Nullable SurfaceControl.Transaction transaction) {
                     if (Flags.notificationShadeBlur()) {
-                        mNotificationShadeDepthControllerLazy.get()
-                                .onTransitionAnimationEnd(transaction);
+                        if (DepthControllerCleanupFlag.isEnabled()) {
+                            if (transaction != null) {
+                                mWindowRootViewBlurInteractorLazy.get()
+                                        .onActivityTransitionAnimationEnd(transaction);
+                            }
+                        } else {
+                            mNotificationShadeDepthControllerLazy.get()
+                                    .onTransitionAnimationEnd(transaction);
+                        }
                     } else {
                         mKeyguardViewMediator.setBlursDisabledForAppLaunch(false);
                     }

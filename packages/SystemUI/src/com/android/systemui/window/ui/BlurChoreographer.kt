@@ -18,6 +18,7 @@ package com.android.systemui.window.ui
 
 import android.util.Log
 import android.view.Choreographer
+import android.view.SurfaceControl
 import android.view.View
 import androidx.annotation.MainThread
 import com.android.app.tracing.coroutines.TrackTracer
@@ -42,6 +43,9 @@ interface BlurChoreographer {
     /** Apply the specific blur effect */
     fun applyBlur(blurEffect: BlurEffect)
 
+    /** Apply the specific blur effect on a SurfaceControl Transaction */
+    fun applyBlur(transaction: SurfaceControl.Transaction, radius: Int)
+
     /**
      * Set/reset early wakeup flag on SurfaceFlinger, the system compositor. Setting true will
      * switch SurfaceFlinger to a longer work duration until it is reset here. This should be set to
@@ -64,6 +68,8 @@ interface BlurChoreographer {
 
 class NoopBlurChoreographer : BlurChoreographer {
     override fun applyBlur(blurEffect: BlurEffect) = Unit
+
+    override fun applyBlur(transaction: SurfaceControl.Transaction, radius: Int) = Unit
 
     override fun setPersistentEarlyWakeup(persistentEarlyWakeup: Boolean) = Unit
 
@@ -128,6 +134,13 @@ class DefaultBlurChoreographer(
         wasUpdateScheduledForThisFrame = true
         blurUtils.prepareBlur(newBlurRadius)
         choreographer.postFrameCallback(newFrameCallback)
+    }
+
+    override fun applyBlur(transaction: SurfaceControl.Transaction, radius: Int) {
+        val surface = rootView.viewRootImpl?.surfaceControl
+        if (surface?.isValid == true) {
+            transaction.setBackgroundBlurRadius(surface, radius)
+        }
     }
 
     override fun setPersistentEarlyWakeup(persistentEarlyWakeup: Boolean) {
