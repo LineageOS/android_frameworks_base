@@ -2199,10 +2199,8 @@
     <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"如要刪除私人空間，請在這部裝置上設定螢幕鎖定功能"</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"應用程式無法使用"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」目前無法使用。"</string>
-    <!-- no translation found for content_safety_dialog_message (8029972338303936392) -->
-    <skip />
-    <!-- no translation found for content_safety_dialog_message_generic (7010863965077427850) -->
-    <skip />
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」已根據政策封鎖這項內容"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"這項內容已根據政策遭到封鎖"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"無法存取「<xliff:g id="ACTIVITY">%1$s</xliff:g>」"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"權限要求遭拒"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"無法使用相機"</string>
@@ -2733,4 +2731,10 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"零打擾同步"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"零打擾"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"已從鄰近裝置同步處理"</string>
+    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
+    <skip />
 </resources>

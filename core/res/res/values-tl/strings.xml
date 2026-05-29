@@ -2199,10 +2199,8 @@
     <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"Para mag-delete ng pribadong space, magtakda ng screen lock sa device na ito"</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"Hindi available ang app"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"Hindi available sa ngayon ang <xliff:g id="APP_NAME">%1$s</xliff:g>."</string>
-    <!-- no translation found for content_safety_dialog_message (8029972338303936392) -->
-    <skip />
-    <!-- no translation found for content_safety_dialog_message_generic (7010863965077427850) -->
-    <skip />
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"Na-block ng <xliff:g id="APP_NAME">%1$s</xliff:g> ang content na ito batay sa patakaran"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"Na-block ang content na ito batay sa patakaran"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"Hindi available ang <xliff:g id="ACTIVITY">%1$s</xliff:g>"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"Na-suppress ang kahilingan sa pahintulot"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"Hindi available ang camera"</string>
@@ -2733,4 +2731,10 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sync ng Huwag istorbohin"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Huwag istorbohin"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Naka-sync mula sa iyong kalapit na device"</string>
+    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
+    <skip />
 </resources>

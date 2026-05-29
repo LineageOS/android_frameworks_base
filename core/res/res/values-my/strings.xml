@@ -2199,10 +2199,8 @@
     <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"သီးသန့်နေရာကို ဖျက်ရန်အတွက် ဤစက်တွင် ဖန်သားပြင်လော့ခ် သတ်မှတ်ပါ"</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"အက်ပ်ကို မရနိုင်ပါ"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"<xliff:g id="APP_NAME">%1$s</xliff:g> ကို ယခု မရနိုင်ပါ။"</string>
-    <!-- no translation found for content_safety_dialog_message (8029972338303936392) -->
-    <skip />
-    <!-- no translation found for content_safety_dialog_message_generic (7010863965077427850) -->
-    <skip />
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"<xliff:g id="APP_NAME">%1$s</xliff:g> သည် မူဝါဒအရ ဤအကြောင်းအရာကို ပိတ်ထားသည်"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"မူဝါဒအရ ဤအကြောင်းအရာကို ပိတ်ထားသည်"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"<xliff:g id="ACTIVITY">%1$s</xliff:g> မရနိုင်ပါ"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"ခွင့်ပြုချက်တောင်းဆိုမှု ပိတ်ထားသည်"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"ကင်မရာ မရနိုင်ပါ"</string>
@@ -2733,4 +2731,10 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"မနှောင့်ယှက်ရ စင့်ခ်လုပ်ခြင်း"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"မနှောင့်ယှက်ရ"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"အနီးတစ်ဝိုက်ရှိ စက်မှ စင့်ခ်လုပ်ထားသည်"</string>
+    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
+    <skip />
 </resources>

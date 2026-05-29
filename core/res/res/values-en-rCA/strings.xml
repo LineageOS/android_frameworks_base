@@ -2731,4 +2731,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Do not disturb sync"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Do not disturb"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synced from your nearby device"</string>
+    <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copied to your synced devices"</string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Pasted from <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> pasted from <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
 </resources>

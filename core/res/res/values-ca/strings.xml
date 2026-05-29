@@ -2200,10 +2200,8 @@
     <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"Per suprimir l\'espai privat, defineix un bloqueig de pantalla en aquest dispositiu."</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"L\'aplicació no està disponible"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"Ara mateix, <xliff:g id="APP_NAME">%1$s</xliff:g> no està disponible."</string>
-    <!-- no translation found for content_safety_dialog_message (8029972338303936392) -->
-    <skip />
-    <!-- no translation found for content_safety_dialog_message_generic (7010863965077427850) -->
-    <skip />
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"<xliff:g id="APP_NAME">%1$s</xliff:g> ha bloquejat aquest contingut d\'acord amb la política"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"Aquest contingut s\'ha bloquejat d\'acord amb la política"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"<xliff:g id="ACTIVITY">%1$s</xliff:g> no està disponible"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"S\'ha suprimit la sol·licitud de permís"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"La càmera no està disponible"</string>
@@ -2722,7 +2720,7 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Per ara, s\'ha suprimit <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> ja està disponible"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplicació en pausa"</string>
-    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Has arribat al límit de temps de connexió per a <xliff:g id="APP_NAME">%1$s</xliff:g>. Els límits d\'aplicacions gestionen aquest límit de temps i es tornarà a iniciar demà."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Has arribat al límit de temps de pantalla per a <xliff:g id="APP_NAME">%1$s</xliff:g>. Els límits d\'aplicacions gestionen aquest límit de temps i es tornarà a iniciar demà."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Mostra els límits d\'aplicacions"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Emet a altres"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"separador arrossegable"</string>
@@ -2734,4 +2732,10 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sincronització de No molestis"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"No molestis"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"S\'ha sincronitzat des del dispositiu proper"</string>
+    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
+    <skip />
 </resources>
