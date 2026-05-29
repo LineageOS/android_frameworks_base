@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -32,11 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
@@ -107,26 +104,19 @@ fun QuickActionLaunchChip(
                         tint = tint,
                         modifier = Modifier.align(Alignment.CenterVertically),
                     )
-                is LaunchChipContent.Text ->
-                    Text(text = chipContent.text, color = tint, style = chipTextStyle)
+                is LaunchChipContent.TextAsIcon ->
+                    Text(
+                        text = chipContent.text,
+                        color = tint,
+                        style =
+                            MaterialTheme.typography.labelSmallEmphasized.copy(
+                                fontWeight = FontWeight.W800
+                            ),
+                    )
             }
         }
     }
 }
-
-private val chipTextStyle
-    @Composable
-    get() =
-        LocalTextStyle.current.copy(
-            fontWeight = FontWeight.Medium,
-            fontSize = 13.sp,
-            platformStyle = PlatformTextStyle(includeFontPadding = false),
-            lineHeightStyle =
-                LineHeightStyle(
-                    alignment = LineHeightStyle.Alignment.Center,
-                    trim = LineHeightStyle.Trim.Both,
-                ),
-        )
 
 @Composable
 private fun Modifier.contentDescription(

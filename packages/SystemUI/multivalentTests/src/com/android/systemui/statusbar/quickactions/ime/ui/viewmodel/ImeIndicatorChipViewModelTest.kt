@@ -148,7 +148,7 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
             fakeInputMethodRepository.setSelectedInputMethodSubtypeId(subtype.subtypeId)
 
             val chip = assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
-            val content = assertIs<LaunchChipContent.Text>(chip.chipContent)
+            val content = assertIs<LaunchChipContent.TextAsIcon>(chip.chipContent)
 
             assertThat(content.text).isEqualTo("EN")
         }
