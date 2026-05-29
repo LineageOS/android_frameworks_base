@@ -20,6 +20,29 @@ filegroup {
     visibility: ["//frameworks/base/services"],
 }
 
+// Sources that undergo ProtoLog transformation (Optimized).
+filegroup {
+    name: "services.core-sources-wm",
+    srcs: [
+        "java/com/android/server/wm/**/*.java",
+    ],
+    path: "java",
+    visibility: ["//frameworks/base/services"],
+}
+
+// Conditional inputs based on the release flag
+filegroup {
+    name: "services.core.protolog-inputs",
+    srcs: select(release_flag("RELEASE_PROTOLOG_OPTIMIZE_INPUTS"), {
+        true: [":services.core-sources-wm"], // Optimized: only WM wildcard (No AM)
+        default: [":services.core-sources-am-wm"], // Legacy: WM + AM wildcards
+    }),
+    visibility: [
+        "//frameworks/base/services",
+        "//frameworks/base/core/java/com/android/internal/protolog",
+    ],
+}
+
 filegroup {
     name: "services.core-wm-activity-state-flags-sources",
     srcs: [
@@ -43,7 +66,7 @@ filegroup {
     name: "services.core-sources",
     srcs: ["java/**/*.java"],
     exclude_srcs: [
-        ":services.core-sources-am-wm",
+        ":services.core.protolog-inputs",
         ":services.core.psc-sources",
     ],
     path: "java",
@@ -79,7 +102,7 @@ java_genrule {
     srcs: [
         ":protolog-impl",
         ":protolog-groups",
-        ":services.core-sources-am-wm",
+        ":services.core.protolog-inputs",
     ],
     tools: [
         "protologtool",
@@ -90,7 +113,7 @@ java_genrule {
         "--loggroups-jar $(location :protolog-groups) " +
         "--viewer-config-file-path /etc/core.protolog.pb " +
         "--output-srcjar $(out) " +
-        "$(locations :services.core-sources-am-wm)",
+        "$(locations :services.core.protolog-inputs)",
     out: ["services.core.protolog.srcjar"],
 }
 
@@ -98,7 +121,7 @@ java_genrule {
     name: "gen-core.protolog.pb",
     srcs: [
         ":protolog-groups",
-        ":services.core-sources-am-wm",
+        ":services.core.protolog-inputs",
     ],
     tools: [
         "protologtool",
@@ -108,7 +131,7 @@ java_genrule {
         "--loggroups-class com.android.internal.protolog.WmProtoLogGroups " +
         "--loggroups-jar $(location :protolog-groups) " +
         "--viewer-config $(out) " +
-        "$(locations :services.core-sources-am-wm)",
+        "$(locations :services.core.protolog-inputs)",
     out: ["core.protolog.pb"],
 }
 
