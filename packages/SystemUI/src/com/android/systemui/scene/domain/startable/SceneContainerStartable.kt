@@ -380,7 +380,7 @@ constructor(
         }
     }
 
-    /** Restricted mode forces the bouncer overlay to show. One use case is a sim-locked device */
+    /** Restricted mode forces the bouncer overlay to show. One use case is a sim-locked device. */
     private fun handleRestrictedMode() {
         applicationScope.launch {
             restrictedModeInteractor.isActive.collect { isActive ->
@@ -506,10 +506,9 @@ constructor(
         applicationScope.launch {
             // Mainly used for tests that are frequently changing keyguard enabled state. There is a
             // race condition on wake up, where checks for keyguard enablement happen on background
-            // threads
-            // that lead to calls to wakeDirectlyToGoneInteractor.canWakeDirectlyToGone.value
-            // retrieving the value too early. See
-            // [KeyguardEnabledInteractor#isKeyguardEnabledForUser]
+            // threads that lead to calls to
+            // wakeDirectlyToGoneInteractor.canWakeDirectlyToGone.value retrieving the value too
+            // early. See [KeyguardEnabledInteractor#isKeyguardEnabledForUser].
             combine(
                     wakeDirectlyToGoneInteractor.shouldSuppressKeyguard,
                     wakeDirectlyToGoneInteractor.canWakeDirectlyToGone,
@@ -562,7 +561,7 @@ constructor(
     private fun handleDeviceEntryHapticsWhileDeviceNotGone() {
         applicationScope.launch {
             sceneInteractor.currentScene.collectLatest { currentScene ->
-                // Only check for haptics signals before device is entered
+                // Only check for haptics signals before device is entered.
                 if (currentScene != Scenes.Gone) {
                     coroutineScope {
                         launch {
@@ -601,7 +600,7 @@ constructor(
         }
     }
 
-    /** Keeps [SysUiState] up-to-date */
+    /** Keeps [SysUiState] up-to-date. */
     private fun hydrateSystemUiState() {
         applicationScope.launch {
             combine(
@@ -643,7 +642,7 @@ constructor(
             sceneInteractor.transitionStateFlow
                 .map {
                     !it.isIdle(Scenes.Gone) ||
-                        // We must be idle on Gone here, so we check if the overlays are empty
+                        // We must be idle on Gone here, so we check if the overlays are empty.
                         (it is ObservableTransitionState.Idle && it.currentOverlays.isNotEmpty())
                 }
                 .distinctUntilChanged()
@@ -886,9 +885,8 @@ constructor(
         showWhenLockedActivityInfo: ShowWhenLockedActivityInfoModel,
         occlusionState: OcclusionStateModel,
     ): SceneKey? {
-        // Use showWhenLocked activity info instead of OcclusionStateModel here to also
-        // handle the case where the dream is showing and the device is unlocked / keyguard
-        // is not showing.
+        // Use showWhenLocked activity info instead of OcclusionStateModel here to also handle the
+        // case where the dream is showing and the device is unlocked / keyguard is not showing.
         val isDream = showWhenLockedActivityInfo.isDream()
         val isAppOccluded = occlusionState == OcclusionStateModel.APP
 
@@ -1169,7 +1167,7 @@ constructor(
                             }
 
                         if (needsToSwitchToLockscreen) {
-                            // If keyguard was re-enabled, show instantly for security purposes
+                            // If keyguard was re-enabled, show instantly for security purposes.
                             switchToScene(
                                 Scenes.Lockscreen,
                                 "Not dreaming/occluded, and $reason",
@@ -1261,14 +1259,14 @@ constructor(
                     if (unlockStatus.isUnlocked) {
                         // If the device has just become unlocked and keyguard will be going away,
                         // wait for transition to complete before notifying Notifications to avoid
-                        // a flicker during the unlock animation: b/454362854
+                        // a flicker during the unlock animation: b/454362854.
                         if (unlockStatus.deviceUnlockSource?.dismissesLockscreen == true) {
                             snapshotFlow { !onOrLeavingKeyguard() || onNotifShadeOverlay() }
                                 .first { it }
                         }
                     }
                     // If the device has just become locked, notify Notifications so they can make
-                    // sure redaction is immediately applied: b/440335509
+                    // sure redaction is immediately applied: b/440335509.
                     lockscreenUserManager.updatePublicMode()
                 }
         }
@@ -1276,7 +1274,7 @@ constructor(
 
     /**
      * Returns `true` if currently on the keyguard (defined as the `Lockscreen` scene or `Bouncer`
-     * overlay), or if leaving the keyguard; `false` otherwise
+     * overlay), or if leaving the keyguard; `false` otherwise.
      */
     private fun onOrLeavingKeyguard(): Boolean {
         return with(sceneInteractor.transitionState) {
