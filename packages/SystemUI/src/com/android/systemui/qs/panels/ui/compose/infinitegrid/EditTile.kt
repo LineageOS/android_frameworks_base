@@ -1186,9 +1186,12 @@ private fun LazyGridItemScope.TileGridCell(
             .collect { anchorsData = it }
     }
 
+    val tileName = cell.tile.label.text
     val colors = EditModeTileDefaults.editTileColors()
-    val increaseSizeLabel = stringResource(R.string.accessibility_qs_edit_increase_tile_size_action)
-    val decreaseSizeLabel = stringResource(R.string.accessibility_qs_edit_decrease_tile_size_action)
+    val increaseSizeLabel =
+        stringResource(R.string.accessibility_qs_edit_increase_tile_size_action, tileName)
+    val decreaseSizeLabel =
+        stringResource(R.string.accessibility_qs_edit_decrease_tile_size_action, tileName)
     val enablePlacementModeLabel =
         stringResource(R.string.accessibility_qs_edit_enable_placement_mode)
     val disablePlacementModeLabel =
@@ -1254,11 +1257,23 @@ private fun LazyGridItemScope.TileGridCell(
         val unselectActionLabel = stringResource(R.string.accessibility_qs_edit_unselect)
         val placeTileLabel = stringResource(R.string.accessibility_qs_edit_place_tile_action)
         val containerAlpha by animateFloatAsState(if (tileState == TileState.GreyedOut) .4f else 1f)
+        val sizeDescription =
+            stringResource(
+                if (cell.isIcon) {
+                    R.string.accessibility_qs_edit_tile_size_small
+                } else {
+                    R.string.accessibility_qs_edit_tile_size_large
+                }
+            )
         Box(
             Modifier.fillMaxSize()
+                .keyboardShortcuts(cell.tile.tileSpec, selectionState, interactionSource) {
+                    onResize(FinalResizeOperation(cell.tile.tileSpec, !cell.isIcon))
+                }
                 .clearAndSetSemantics {
                     contentDescription = cell.tile.label.text
                     selected = tileState == TileState.Selected || tileState == TileState.Placeable
+                    stateDescription = sizeDescription
                     collectionItemInfo =
                         CollectionItemInfo(
                             rowIndex = 1,
@@ -1335,9 +1350,6 @@ private fun LazyGridItemScope.TileGridCell(
                     alpha = { containerAlpha },
                     color = { colors.background },
                 )
-                .keyboardShortcuts(cell.tile.tileSpec, selectionState, interactionSource) {
-                    onResize(FinalResizeOperation(cell.tile.tileSpec, !cell.isIcon))
-                }
                 .thenIf(isSelectable) { selectableModifier }
         ) {
             EditTile(tile = cell.tile, state = resizingState, progress = resizingState::progress)

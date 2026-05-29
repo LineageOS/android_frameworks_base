@@ -23,16 +23,21 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.text.AnnotatedString
@@ -126,11 +131,20 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         onResize: (EditAction.ResizeTile) -> Unit = {},
     ) {
         setContent { EditTileGridUnderTest(listState, tiles, largeTiles, onResize) }
+
+        // Wait for auto-selection to complete
+        composeRule.waitUntil(1000L) {
+            composeRule
+                .onAllNodes(hasContentDescription("tileA") and isSelected())
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
         waitForIdle()
     }
 
     @Test
-    fun toggleIconTileWithKeyboard_shouldBeLarge() {
+    fun toggleFocusedIconTileWithKeyboard_shouldBeLarge() {
         val listState =
             EditTileListState(
                 TestEditTiles,
@@ -142,19 +156,24 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
-        // Tab over to the first tile
-        composeRule.onRoot().performKeyInput { pressKey(Key.Tab) }
+        composeRule.onCurrentTile("tileA").requestFocus()
+        composeRule.waitForIdle()
+
+        // Starts as small
+        composeRule.assertTileHasStateDescription("tileA", "small")
 
         composeRule.onCurrentTile("tileA").performKeyInput { pressKey(Key.R) }
+        composeRule.waitForIdle()
 
         assertTileHasWidth(listState.tiles, "tileA", 2)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[0].tileSpec)
         assertThat(resizedAction!!.toIcon).isFalse()
         assertThat(kosmos.fakeMSDLPlayer.tokensPlayed).isEmpty()
+        composeRule.assertTileHasStateDescription("tileA", "large")
     }
 
     @Test
-    fun toggleLargeTileWithKeyboard_shouldBeIcon() {
+    fun toggleFocusedLargeTileWithKeyboard_shouldBeIcon() {
         val listState =
             EditTileListState(
                 TestEditTiles,
@@ -166,20 +185,20 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
-        // Tab over to the fourth tile
-        composeRule.onRoot().performKeyInput {
-            pressKey(Key.Tab)
-            pressKey(Key.Tab)
-            pressKey(Key.Tab)
-            pressKey(Key.Tab)
-        }
+        composeRule.onCurrentTile("tileD_large").requestFocus()
+        composeRule.waitForIdle()
+
+        // Starts as large
+        composeRule.assertTileHasStateDescription("tileD_large", "large")
 
         composeRule.onCurrentTile("tileD_large").performKeyInput { pressKey(Key.R) }
+        composeRule.waitForIdle()
 
         assertTileHasWidth(listState.tiles, "tileD_large", 1)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[3].tileSpec)
         assertThat(resizedAction!!.toIcon).isTrue()
         assertThat(kosmos.fakeMSDLPlayer.tokensPlayed).isEmpty()
+        composeRule.assertTileHasStateDescription("tileD_large", "small")
     }
 
     @Test
@@ -195,16 +214,21 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
+        // Starts as small
+        composeRule.assertTileHasStateDescription("tileA", "small")
+
         composeRule
             .onCurrentTile("tileA")
             .performCustomAccessibilityActionWithLabel(
-                context.getString(R.string.accessibility_qs_edit_increase_tile_size_action)
+                context.getString(R.string.accessibility_qs_edit_increase_tile_size_action, "tileA")
             )
+        composeRule.waitForIdle()
 
         assertTileHasWidth(listState.tiles, "tileA", 2)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[0].tileSpec)
         assertThat(resizedAction!!.toIcon).isFalse()
         assertThat(kosmos.fakeMSDLPlayer.tokensPlayed).isEmpty()
+        composeRule.assertTileHasStateDescription("tileA", "large")
     }
 
     @Test
@@ -220,16 +244,24 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
+        // Starts as large
+        composeRule.assertTileHasStateDescription("tileD_large", "large")
+
         composeRule
             .onCurrentTile("tileD_large")
             .performCustomAccessibilityActionWithLabel(
-                context.getString(R.string.accessibility_qs_edit_decrease_tile_size_action)
+                context.getString(
+                    R.string.accessibility_qs_edit_decrease_tile_size_action,
+                    "tileD_large",
+                )
             )
+        composeRule.waitForIdle()
 
         assertTileHasWidth(listState.tiles, "tileD_large", 1)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[3].tileSpec)
         assertThat(resizedAction!!.toIcon).isTrue()
         assertThat(kosmos.fakeMSDLPlayer.tokensPlayed).isEmpty()
+        composeRule.assertTileHasStateDescription("tileD_large", "small")
     }
 
     @Test
@@ -245,6 +277,9 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
+        // Starts as small
+        composeRule.assertTileHasStateDescription("tileA", "small")
+
         composeRule
             .onCurrentTile("tileA")
             .performClick() // Select
@@ -259,6 +294,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertThat(kosmos.fakeMSDLPlayer.tokensPlayed.size).isEqualTo(1)
         assertThat(kosmos.fakeMSDLPlayer.latestTokenPlayed)
             .isEqualTo(MSDLToken.SWIPE_THRESHOLD_INDICATOR)
+        composeRule.assertTileHasStateDescription("tileA", "large")
     }
 
     @Test
@@ -274,6 +310,9 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
+        // Starts as large
+        composeRule.assertTileHasStateDescription("tileD_large", "large")
+
         composeRule
             .onCurrentTile("tileD_large")
             .performClick() // Select
@@ -288,6 +327,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertThat(kosmos.fakeMSDLPlayer.tokensPlayed.size).isEqualTo(1)
         assertThat(kosmos.fakeMSDLPlayer.latestTokenPlayed)
             .isEqualTo(MSDLToken.SWIPE_THRESHOLD_INDICATOR)
+        composeRule.assertTileHasStateDescription("tileD_large", "small")
     }
 
     @Test
@@ -303,6 +343,9 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
+        // Starts as small
+        composeRule.assertTileHasStateDescription("tileA", "small")
+
         composeRule
             .onCurrentTile("tileA")
             .performClick() // Select
@@ -317,6 +360,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertThat(kosmos.fakeMSDLPlayer.tokensPlayed.size).isEqualTo(1)
         assertThat(kosmos.fakeMSDLPlayer.latestTokenPlayed)
             .isEqualTo(MSDLToken.SWIPE_THRESHOLD_INDICATOR)
+        composeRule.assertTileHasStateDescription("tileA", "large")
     }
 
     @Test
@@ -332,6 +376,9 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         var resizedAction: EditAction.ResizeTile? = null
         composeRule.setEditContent(listState) { resizedAction = it }
 
+        // Starts as large
+        composeRule.assertTileHasStateDescription("tileD_large", "large")
+
         composeRule
             .onCurrentTile("tileD_large")
             .performClick() // Select
@@ -346,6 +393,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertThat(kosmos.fakeMSDLPlayer.tokensPlayed.size).isEqualTo(1)
         assertThat(kosmos.fakeMSDLPlayer.latestTokenPlayed)
             .isEqualTo(MSDLToken.SWIPE_THRESHOLD_INDICATOR)
+        composeRule.assertTileHasStateDescription("tileD_large", "small")
     }
 
     @Test
@@ -369,6 +417,9 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         composeRule.setEditContent(listState, testTiles) { resizedAction = it }
 
+        // Starts as small
+        composeRule.assertTileHasStateDescription("tileD", "small")
+
         composeRule
             .onCurrentTile("tileD")
             .performClick() // Select
@@ -384,12 +435,27 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertThat(kosmos.fakeMSDLPlayer.tokensPlayed.size).isEqualTo(1)
         assertThat(kosmos.fakeMSDLPlayer.latestTokenPlayed)
             .isEqualTo(MSDLToken.SWIPE_THRESHOLD_INDICATOR)
+        composeRule.assertTileHasStateDescription("tileD", "large")
     }
 
     private fun assertTileHasWidth(tiles: List<GridCell>, spec: String, expectedWidth: Int) {
         val tile =
             tiles.find { it is TileGridCell && it.tile.tileSpec.spec == spec } as TileGridCell
         assertThat(tile.width).isEqualTo(expectedWidth)
+    }
+
+    private fun ComposeContentTestRule.assertTileHasStateDescription(
+        spec: String,
+        stateDescription: String,
+    ) {
+        onCurrentTile(spec).assert(hasStateDescription(stateDescription))
+    }
+
+    private fun hasStateDescription(stateDescription: String): SemanticsMatcher {
+        return SemanticsMatcher("has state description $stateDescription") { node ->
+            val key = SemanticsProperties.StateDescription
+            key in node.config && node.config[key] == stateDescription
+        }
     }
 
     companion object {
