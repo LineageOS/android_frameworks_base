@@ -30,6 +30,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 
+
 /**
  * Centralized definition for normalizing identifiers such as email addresses and phone numbers.
  */
@@ -93,6 +94,18 @@ public class Normalizer {
             Log.w(TAG, "Failed to normalize phone number", e);
             return null;
         }
+    }
+
+    /**
+     * Returns the normalized phone number if feasible, or the raw phone number otherwise.
+     */
+    @Nullable
+    public String normalizePhoneNumberOrUseRaw(@Nullable String phoneNumber) {
+        if (phoneNumber == null) {
+            return null;
+        }
+        String normalized = normalizePhoneNumber(phoneNumber);
+        return normalized != null ? normalized : phoneNumber;
     }
 
     /**

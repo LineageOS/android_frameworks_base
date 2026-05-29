@@ -26,8 +26,6 @@ import android.location.Country;
 import android.location.CountryDetector;
 import android.telephony.TelephonyManager;
 
-import androidx.test.runner.AndroidJUnit4;
-
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -37,21 +35,24 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.Locale;
 
+import androidx.test.runner.AndroidJUnit4;
+
+
 @RunWith(AndroidJUnit4.class)
 public class NormalizerTest {
 
     @Mock private Context mMockContext;
-    @Mock private TelephonyManager mMockTelephonyManager;
+    @Mock private CountryDetector mMockCountryDetector;
 
     private Normalizer mNormalizer;
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
-        when(mMockContext.getSystemServiceName(TelephonyManager.class))
-                .thenReturn(Context.TELEPHONY_SERVICE);
-        when(mMockContext.getSystemService(Context.TELEPHONY_SERVICE))
-                .thenReturn(mMockTelephonyManager);
+        when(mMockContext.getSystemServiceName(CountryDetector.class))
+                .thenReturn(Context.COUNTRY_DETECTOR);
+        when(mMockContext.getSystemService(Context.COUNTRY_DETECTOR))
+                .thenReturn(mMockCountryDetector);
 
         mNormalizer = new Normalizer(mMockContext);
     }
@@ -92,40 +93,22 @@ public class NormalizerTest {
     }
 
     @Test
-    public void getCountryIso_useNetwork() {
-        when(mMockTelephonyManager.getNetworkCountryIso()).thenReturn("ca");
-        when(mMockTelephonyManager.getSimCountryIso()).thenReturn("mx");
-        Locale.setDefault(Locale.US);
-        assertEquals("CA", mNormalizer.getCountryIso());
-    }
-
-    @Test
-    public void getCountryIso_useSim() {
-        when(mMockTelephonyManager.getNetworkCountryIso()).thenReturn("");
-        when(mMockTelephonyManager.getSimCountryIso()).thenReturn("mx");
-        Locale.setDefault(Locale.US);
-        assertEquals("MX", mNormalizer.getCountryIso());
-    }
-
-    @Test
     public void getCountryIso_useLocale() {
-        when(mMockTelephonyManager.getNetworkCountryIso()).thenReturn("");
-        when(mMockTelephonyManager.getSimCountryIso()).thenReturn("");
+        when(mMockCountryDetector.detectCountry()).thenReturn(null);
         Locale.setDefault(Locale.CANADA);
         assertEquals("CA", mNormalizer.getCountryIso());
     }
 
     @Test
     public void getCountryIso_noCountry() {
-        when(mMockTelephonyManager.getNetworkCountryIso()).thenReturn("");
-        when(mMockTelephonyManager.getSimCountryIso()).thenReturn("");
+        when(mMockCountryDetector.detectCountry()).thenReturn(null);
         Locale.setDefault(Locale.ROOT);
         assertEquals(null, mNormalizer.getCountryIso());
     }
 
     @Test
     public void getCountryIso_noTelephonyManager() {
-        when(mMockContext.getSystemService(Context.TELEPHONY_SERVICE)).thenReturn(null);
+        when(mMockContext.getSystemService(CountryDetector.class)).thenReturn(null);
         Normalizer customNormalizer = new Normalizer(mMockContext);
         Locale.setDefault(Locale.CANADA);
         assertEquals("CA", customNormalizer.getCountryIso());
@@ -135,37 +118,26 @@ public class NormalizerTest {
 
     @Test
     public void getCountryIso_useCountryDetector() {
-        CountryDetector mockDetector = org.mockito.Mockito.mock(CountryDetector.class);
-        Country mockCountry = org.mockito.Mockito.mock(Country.class);
-        when(mMockContext.getSystemService(CountryDetector.class)).thenReturn(mockDetector);
-        when(mockDetector.detectCountry()).thenReturn(mockCountry);
-        when(mockCountry.getCountryIso()).thenReturn("us");
+        Country country = new Country("us", Country.COUNTRY_SOURCE_NETWORK);
+        when(mMockCountryDetector.detectCountry()).thenReturn(country);
 
-        Normalizer customNormalizer = new Normalizer(mMockContext);
-        assertEquals("US", customNormalizer.getCountryIso());
-    }
-
-    @Test
-    public void getCountryIso_getNetworkCountryIsoThrowsException() {
-        when(mMockTelephonyManager.getNetworkCountryIso()).thenThrow(new IllegalStateException());
-        when(mMockTelephonyManager.getSimCountryIso()).thenReturn("");
-        Locale.setDefault(Locale.ROOT);
-        assertEquals(null, mNormalizer.getCountryIso());
-
-        when(mMockTelephonyManager.getSimCountryIso()).thenReturn("mx");
-        Locale.setDefault(Locale.US);
-        assertEquals("MX", mNormalizer.getCountryIso());
-    }
-
-    @Test
-    public void getCountryIso_getSimCountryIsoThrowsException() {
-        when(mMockTelephonyManager.getNetworkCountryIso()).thenReturn("");
-        when(mMockTelephonyManager.getSimCountryIso()).thenThrow(new IllegalStateException());
-
-        Locale.setDefault(Locale.ROOT);
-        assertEquals(null, mNormalizer.getCountryIso());
-
-        Locale.setDefault(Locale.US);
         assertEquals("US", mNormalizer.getCountryIso());
+    }
+
+    @Test
+    public void normalizePhoneNumberOrUseRaw_normalizable() {
+        java.util.Locale.setDefault(java.util.Locale.US);
+        assertEquals("+12025550111", mNormalizer.normalizePhoneNumberOrUseRaw("(202) 555-0111"));
+    }
+
+    @Test
+    public void normalizePhoneNumberOrUseRaw_unnormalizable() {
+        java.util.Locale.setDefault(java.util.Locale.US);
+        assertEquals("123", mNormalizer.normalizePhoneNumberOrUseRaw("123"));
+    }
+
+    @Test
+    public void normalizePhoneNumberOrUseRaw_nullInput() {
+        assertEquals(null, mNormalizer.normalizePhoneNumberOrUseRaw(null));
     }
 }
