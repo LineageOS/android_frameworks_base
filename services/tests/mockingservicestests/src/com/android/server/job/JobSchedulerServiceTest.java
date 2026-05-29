@@ -54,6 +54,7 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJob
 import static com.android.server.job.Flags.FLAG_BATCH_ACTIVE_BUCKET_JOBS;
 import static com.android.server.job.Flags.FLAG_BATCH_CONNECTIVITY_JOBS_PER_NETWORK;
 import static com.android.server.job.Flags.FLAG_ENFORCE_PROXIED_JOBS_LIMIT;
+import static com.android.server.job.Flags.FLAG_WEAR_CHARGING_BATCH_DELAY;
 import static com.android.server.job.JobSchedulerService.ACTIVE_INDEX;
 import static com.android.server.job.JobSchedulerService.RARE_INDEX;
 import static com.android.server.job.JobSchedulerService.sElapsedRealtimeClock;
@@ -127,6 +128,7 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.util.ArraySet;
 
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.AppStateTracker;
@@ -167,8 +169,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
+@SuppressWarnings("GuardedBy")
 public class JobSchedulerServiceTest {
     private static final String SOURCE_PACKAGE = "com.android.frameworks.mockingservicestests";
     private static final String TAG = JobSchedulerServiceTest.class.getSimpleName();
@@ -331,6 +335,9 @@ public class JobSchedulerServiceTest {
                         JobParameters.STOP_REASON_UNDEFINED,
                         JobParameters.INTERNAL_STOP_REASON_UNKNOWN,
                         "test cleanup");
+            }
+            if (mJobStore != null) {
+                mJobStore.waitForWriteToCompleteForTesting(10000);
             }
         } finally {
             try {
@@ -2130,99 +2137,104 @@ public class JobSchedulerServiceTest {
     }
 
     /** Tests that connectivity job batching works as expected. */
-    @Test
-    @EnableFlags(FLAG_BATCH_CONNECTIVITY_JOBS_PER_NETWORK)
-    public void testConnectivityJobBatching() {
-        spyOn(mService);
-        doReturn(false).when(mService).evaluateControllerStatesLocked(any());
-        doNothing().when(mService).noteJobsPending(any());
-        doReturn(true).when(mService).isReadyToBeExecutedLocked(any(), anyBoolean());
-        ConnectivityController connectivityController = mService.getConnectivityController();
+    private Network setupConnectivityTestEnvironment(JobSchedulerService service) {
+        spyOn(service);
+        doReturn(false).when(service).evaluateControllerStatesLocked(any());
+        doNothing().when(service).noteJobsPending(any());
+        doReturn(true).when(service).isReadyToBeExecutedLocked(any(), anyBoolean());
+        ConnectivityController connectivityController = service.getConnectivityController();
         spyOn(connectivityController);
         advanceElapsedClock(24 * HOUR_IN_MILLIS);
 
-        JobSchedulerService.MaybeReadyJobQueueFunctor maybeQueueFunctor =
-                mService.new MaybeReadyJobQueueFunctor();
-        mService.mConstants.CONN_TRANSPORT_BATCH_THRESHOLD.clear();
-        mService.mConstants.CONN_TRANSPORT_BATCH_THRESHOLD
+        service.mConstants.CONN_TRANSPORT_BATCH_THRESHOLD.clear();
+        service.mConstants.CONN_TRANSPORT_BATCH_THRESHOLD
                 .put(NetworkCapabilities.TRANSPORT_CELLULAR, 5);
-        mService.mConstants.CONN_TRANSPORT_BATCH_THRESHOLD
-                .put(NetworkCapabilities.TRANSPORT_WIFI, 2);
-        mService.mConstants.CONN_MAX_CONNECTIVITY_JOB_BATCH_DELAY_MS = HOUR_IN_MILLIS;
+        service.mConstants.CONN_MAX_CONNECTIVITY_JOB_BATCH_DELAY_MS = HOUR_IN_MILLIS;
 
         final Network network = mock(Network.class);
-
-        // Not enough connectivity jobs to run.
-        mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
         NetworkCapabilities capabilities = new NetworkCapabilities.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
                 .build();
         doReturn(capabilities).when(connectivityController).getNetworkCapabilities(network);
         doReturn(false).when(connectivityController).isNetworkInStateForJobRunLocked(any());
+        return network;
+    }
+
+    /** Tests that connectivity job batching works as expected. */
+    @Test
+    @EnableFlags(FLAG_BATCH_CONNECTIVITY_JOBS_PER_NETWORK)
+    public void testConnectivityJobBatching() {
+        final Network network = setupConnectivityTestEnvironment(mService);
+        mService.mConstants.CONN_TRANSPORT_BATCH_THRESHOLD
+                .put(NetworkCapabilities.TRANSPORT_WIFI, 2);
+
+        JobSchedulerService.MaybeReadyJobQueuePolicyApplier maybeQueueFunctor =
+                mService.new MaybeReadyJobQueuePolicyApplier();
+        ConnectivityController connectivityController = mService.getConnectivityController();
+
+        // Not enough connectivity jobs to run.
+        mService.getPendingJobQueue().clear();
+        NetworkCapabilities capabilities = new NetworkCapabilities.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
+                .build();
+        ArraySet<JobStatus> jobs = new ArraySet<>();
         for (int i = 0; i < 4; ++i) {
             JobStatus job = createJobStatus(
                     "testConnectivityJobBatching",
                     createJobInfo().setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY));
             job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
             job.network = network;
-
-            maybeQueueFunctor.accept(job);
-            assertNull(maybeQueueFunctor.mBatches.get(null));
-            assertEquals(i + 1, maybeQueueFunctor.mBatches.get(network).size());
-            assertEquals(i + 1, maybeQueueFunctor.runnableJobs.size());
+            jobs.add(job);
+        }
+        maybeQueueFunctor.applyPolicyTo(jobs);
+        for (JobStatus job : jobs) {
             assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
         }
-        maybeQueueFunctor.postProcessLocked();
         assertEquals(0, mService.getPendingJobQueue().size());
 
         // Not enough connectivity jobs to run, but the network is already active
         mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
         doReturn(capabilities).when(connectivityController).getNetworkCapabilities(network);
         doReturn(true).when(connectivityController).isNetworkInStateForJobRunLocked(any());
+        ArraySet<JobStatus> jobs2 = new ArraySet<>();
         for (int i = 0; i < 4; ++i) {
             JobStatus job = createJobStatus(
                     "testConnectivityJobBatching",
                     createJobInfo().setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY));
             job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
             job.network = network;
-
-            maybeQueueFunctor.accept(job);
-            assertNull(maybeQueueFunctor.mBatches.get(null));
-            assertEquals(i + 1, maybeQueueFunctor.mBatches.get(network).size());
-            assertEquals(i + 1, maybeQueueFunctor.runnableJobs.size());
+            jobs2.add(job);
+        }
+        maybeQueueFunctor.applyPolicyTo(jobs2);
+        for (JobStatus job : jobs2) {
             assertEquals(0, job.getFirstForceBatchedTimeElapsed());
         }
-        maybeQueueFunctor.postProcessLocked();
         assertEquals(4, mService.getPendingJobQueue().size());
 
         // Enough connectivity jobs to run.
         mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
         capabilities = new NetworkCapabilities.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 .build();
         doReturn(capabilities).when(connectivityController).getNetworkCapabilities(network);
         doReturn(false).when(connectivityController).isNetworkInStateForJobRunLocked(any());
+        ArraySet<JobStatus> jobs3 = new ArraySet<>();
         for (int i = 0; i < 3; ++i) {
             JobStatus job = createJobStatus(
                     "testConnectivityJobBatching",
                     createJobInfo().setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY));
             job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
             job.network = network;
-
-            maybeQueueFunctor.accept(job);
-            assertEquals(i + 1, maybeQueueFunctor.mBatches.get(network).size());
-            assertEquals(i + 1, maybeQueueFunctor.runnableJobs.size());
+            jobs3.add(job);
+        }
+        maybeQueueFunctor.applyPolicyTo(jobs3);
+        for (JobStatus job : jobs3) {
             assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
         }
-        maybeQueueFunctor.postProcessLocked();
         assertEquals(3, mService.getPendingJobQueue().size());
 
         // Not enough connectivity jobs to run, but a non-batched job saves the day.
         mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
         JobStatus runningJob = createJobStatus(
                 "testConnectivityJobBatching",
                 createJobInfo().setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY));
@@ -2232,51 +2244,43 @@ public class JobSchedulerServiceTest {
                 .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
                 .build();
         doReturn(capabilities).when(connectivityController).getNetworkCapabilities(network);
+        ArraySet<JobStatus> jobs4 = new ArraySet<>();
         for (int i = 0; i < 3; ++i) {
             JobStatus job = createJobStatus(
                     "testConnectivityJobBatching",
                     createJobInfo().setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY));
             job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
             job.network = network;
-
-            maybeQueueFunctor.accept(job);
-            assertEquals(i + 1, maybeQueueFunctor.mBatches.get(network).size());
-            assertEquals(i + 1, maybeQueueFunctor.runnableJobs.size());
-            assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
+            jobs4.add(job);
         }
-        maybeQueueFunctor.accept(runningJob);
-        maybeQueueFunctor.postProcessLocked();
+        jobs4.add(runningJob);
+        maybeQueueFunctor.applyPolicyTo(jobs4);
         assertEquals(3, mService.getPendingJobQueue().size());
 
         // Not enough connectivity jobs to run, but an old connectivity job saves the day.
         mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
         JobStatus oldConnJob = createJobStatus("testConnectivityJobBatching",
                 createJobInfo().setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY));
         oldConnJob.network = network;
         final long oldBatchTime = sElapsedRealtimeClock.millis()
                 - 2 * mService.mConstants.CONN_MAX_CONNECTIVITY_JOB_BATCH_DELAY_MS;
         oldConnJob.setFirstForceBatchedTimeElapsed(oldBatchTime);
+        ArraySet<JobStatus> jobs5 = new ArraySet<>();
         for (int i = 0; i < 2; ++i) {
             JobStatus job = createJobStatus(
                     "testConnectivityJobBatching",
                     createJobInfo().setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY));
             job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
             job.network = network;
-
-            maybeQueueFunctor.accept(job);
-            assertEquals(i + 1, maybeQueueFunctor.mBatches.get(network).size());
-            assertEquals(i + 1, maybeQueueFunctor.runnableJobs.size());
-            assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
+            jobs5.add(job);
         }
-        maybeQueueFunctor.accept(oldConnJob);
+        jobs5.add(oldConnJob);
+        maybeQueueFunctor.applyPolicyTo(jobs5);
         assertEquals(oldBatchTime, oldConnJob.getFirstForceBatchedTimeElapsed());
-        maybeQueueFunctor.postProcessLocked();
         assertEquals(3, mService.getPendingJobQueue().size());
 
         // Transport type doesn't have a set threshold. One job should be the default threshold.
         mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
         capabilities = new NetworkCapabilities.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
                 .build();
@@ -2286,12 +2290,81 @@ public class JobSchedulerServiceTest {
                 createJobInfo().setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY));
         job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
         job.network = network;
-        maybeQueueFunctor.accept(job);
-        assertEquals(1, maybeQueueFunctor.mBatches.get(network).size());
-        assertEquals(1, maybeQueueFunctor.runnableJobs.size());
+        maybeQueueFunctor.applyPolicyTo(new ArraySet<>(List.of(job)));
         assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
-        maybeQueueFunctor.postProcessLocked();
         assertEquals(1, mService.getPendingJobQueue().size());
+    }
+
+    private TestJobSchedulerService setUpWearService() throws Exception {
+        PackageManager packageManager = mock(PackageManager.class);
+        when(packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)).thenReturn(true);
+        when(mContext.getPackageManager()).thenReturn(packageManager);
+
+        TestJobSchedulerService wearService = new TestJobSchedulerService(mContext,
+                TEST_MAX_JOBS_PER_APP, mJobStore, mMockPerfettoTracer);
+        wearService.waitOnAsyncLoadingForTesting();
+        return wearService;
+    }
+
+    /**
+     * Tests that Wear charging batch delay scenario works for connectivity jobs on stable power.
+     */
+    @Test
+    @EnableFlags({FLAG_BATCH_CONNECTIVITY_JOBS_PER_NETWORK, FLAG_WEAR_CHARGING_BATCH_DELAY})
+    public void testWearChargingBatchDelay_connectivity_stablePower_delayExpired()
+            throws Exception {
+        TestJobSchedulerService wearService = setUpWearService();
+        final Network network = setupConnectivityTestEnvironment(wearService);
+        JobSchedulerService.WearMaybeReadyJobQueuePolicyApplier maybeQueueFunctor =
+                wearService.new WearMaybeReadyJobQueuePolicyApplier();
+
+        // Watch is charging and battery is not low (stable power).
+        // The delay threshold should be WEAR_CHARGING_JOB_BATCH_DELAY_MS (5 minutes).
+        doReturn(true).when(wearService).isBatteryCharging();
+        doReturn(true).when(wearService).isBatteryNotLow();
+        JobStatus job = createJobStatus(
+                "testWearChargingBatchDelay_connectivity_stablePower_delayExpired",
+                createJobInfo().setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY));
+        job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
+        job.network = network;
+
+        // Set the batch time to 6 minutes ago (expired under 5 mins Wear threshold).
+        final long batchTime = sElapsedRealtimeClock.millis() - (6 * MINUTE_IN_MILLIS);
+        job.setFirstForceBatchedTimeElapsed(batchTime);
+
+        maybeQueueFunctor.applyPolicyTo(new ArraySet<>(List.of(job)));
+        // Since the delay expired (6 mins > 5 mins threshold), it should have run.
+        assertEquals(1, wearService.getPendingJobQueue().size());
+    }
+
+    /**
+     * Tests that Wear charging batch delay does not apply for connectivity jobs if not charging.
+     */
+    @Test
+    @EnableFlags({FLAG_BATCH_CONNECTIVITY_JOBS_PER_NETWORK, FLAG_WEAR_CHARGING_BATCH_DELAY})
+    public void testWearChargingBatchDelay_connectivity_notCharging_delayNotExpired()
+            throws Exception {
+        TestJobSchedulerService wearService = setUpWearService();
+        final Network network = setupConnectivityTestEnvironment(wearService);
+        JobSchedulerService.WearMaybeReadyJobQueuePolicyApplier maybeQueueFunctor =
+                wearService.new WearMaybeReadyJobQueuePolicyApplier();
+
+        // Watch is NOT charging.
+        // The delay threshold should revert to CONN_MAX_CONNECTIVITY_JOB_BATCH_DELAY_MS (1 hour).
+        doReturn(false).when(wearService).isBatteryCharging();
+        JobStatus job = createJobStatus(
+                "testWearChargingBatchDelay_connectivity_notCharging_delayNotExpired",
+                createJobInfo().setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY));
+        job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
+        job.network = network;
+
+        // Set the batch time to 6 minutes ago (not expired under 1 hour threshold).
+        final long batchTime = sElapsedRealtimeClock.millis() - (6 * MINUTE_IN_MILLIS);
+        job.setFirstForceBatchedTimeElapsed(batchTime);
+
+        maybeQueueFunctor.applyPolicyTo(new ArraySet<>(List.of(job)));
+        // Since the delay did not expire (6 mins < 1 hour threshold), it should NOT run.
+        assertEquals(0, wearService.getPendingJobQueue().size());
     }
 
     /** Tests that active job batching works as expected. */
@@ -2304,94 +2377,170 @@ public class JobSchedulerServiceTest {
         doReturn(true).when(mService).isReadyToBeExecutedLocked(any(), anyBoolean());
         advanceElapsedClock(24 * HOUR_IN_MILLIS);
 
-        JobSchedulerService.MaybeReadyJobQueueFunctor maybeQueueFunctor =
-                mService.new MaybeReadyJobQueueFunctor();
+        JobSchedulerService.MaybeReadyJobQueuePolicyApplier maybeQueueFunctor =
+                mService.new MaybeReadyJobQueuePolicyApplier();
         mService.mConstants.MIN_READY_CPU_ONLY_JOBS_COUNT = 5;
         mService.mConstants.MAX_CPU_ONLY_JOB_BATCH_DELAY_MS = HOUR_IN_MILLIS;
 
         // Not enough ACTIVE jobs to run.
         mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
+        ArraySet<JobStatus> activeJobs1 = new ArraySet<>();
         for (int i = 0; i < mService.mConstants.MIN_READY_CPU_ONLY_JOBS_COUNT / 2; ++i) {
             JobStatus job = createJobStatus("testActiveJobBatching", createJobInfo());
             job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
-
-            maybeQueueFunctor.accept(job);
-            assertEquals(i + 1, maybeQueueFunctor.mBatches.get(null).size());
-            assertEquals(i + 1, maybeQueueFunctor.runnableJobs.size());
+            activeJobs1.add(job);
+        }
+        maybeQueueFunctor.applyPolicyTo(activeJobs1);
+        for (JobStatus job : activeJobs1) {
             assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
         }
-        maybeQueueFunctor.postProcessLocked();
         assertEquals(0, mService.getPendingJobQueue().size());
 
         // Enough ACTIVE jobs to run.
         mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
+        ArraySet<JobStatus> activeJobs2 = new ArraySet<>();
         for (int i = 0; i < mService.mConstants.MIN_READY_CPU_ONLY_JOBS_COUNT; ++i) {
             JobStatus job = createJobStatus("testActiveJobBatching", createJobInfo());
             job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
-
-            maybeQueueFunctor.accept(job);
-            assertEquals(i + 1, maybeQueueFunctor.mBatches.get(null).size());
-            assertEquals(i + 1, maybeQueueFunctor.runnableJobs.size());
+            activeJobs2.add(job);
+        }
+        maybeQueueFunctor.applyPolicyTo(activeJobs2);
+        for (JobStatus job : activeJobs2) {
             assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
         }
-        maybeQueueFunctor.postProcessLocked();
         assertEquals(5, mService.getPendingJobQueue().size());
 
         // Not enough ACTIVE jobs to run, but a non-batched job saves the day.
         mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
         JobStatus expeditedJob = createJobStatus("testActiveJobBatching",
                 createJobInfo().setExpedited(true));
         spyOn(expeditedJob);
         when(expeditedJob.shouldTreatAsExpeditedJob()).thenReturn(true);
         expeditedJob.setStandbyBucket(RARE_INDEX, REASON_MAIN_TIMEOUT);
+        ArraySet<JobStatus> activeJobs3 = new ArraySet<>();
         for (int i = 0; i < mService.mConstants.MIN_READY_CPU_ONLY_JOBS_COUNT / 2; ++i) {
             JobStatus job = createJobStatus("testActiveJobBatching", createJobInfo());
             job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
-
-            maybeQueueFunctor.accept(job);
-            assertEquals(i + 1, maybeQueueFunctor.mBatches.get(null).size());
-            assertEquals(i + 1, maybeQueueFunctor.runnableJobs.size());
-            assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
+            activeJobs3.add(job);
         }
-        maybeQueueFunctor.accept(expeditedJob);
-        maybeQueueFunctor.postProcessLocked();
+        activeJobs3.add(expeditedJob);
+        maybeQueueFunctor.applyPolicyTo(activeJobs3);
         assertEquals(3, mService.getPendingJobQueue().size());
 
         // Not enough ACTIVE jobs to run, but an old ACTIVE job saves the day.
         mService.getPendingJobQueue().clear();
-        maybeQueueFunctor.reset();
         JobStatus oldActiveJob = createJobStatus("testActiveJobBatching", createJobInfo());
         oldActiveJob.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
         final long oldBatchTime = sElapsedRealtimeClock.millis()
                 - 2 * mService.mConstants.MAX_CPU_ONLY_JOB_BATCH_DELAY_MS;
         oldActiveJob.setFirstForceBatchedTimeElapsed(oldBatchTime);
+        ArraySet<JobStatus> activeJobs4 = new ArraySet<>();
         for (int i = 0; i < mService.mConstants.MIN_READY_CPU_ONLY_JOBS_COUNT / 2; ++i) {
             JobStatus job = createJobStatus("testActiveJobBatching", createJobInfo());
             job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
-
-            maybeQueueFunctor.accept(job);
-            assertEquals(i + 1, maybeQueueFunctor.mBatches.get(null).size());
-            assertEquals(i + 1, maybeQueueFunctor.runnableJobs.size());
-            assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
+            activeJobs4.add(job);
         }
-        maybeQueueFunctor.accept(oldActiveJob);
+        activeJobs4.add(oldActiveJob);
+        maybeQueueFunctor.applyPolicyTo(activeJobs4);
         assertEquals(oldBatchTime, oldActiveJob.getFirstForceBatchedTimeElapsed());
-        maybeQueueFunctor.postProcessLocked();
         assertEquals(3, mService.getPendingJobQueue().size());
     }
 
-    private JobSchedulerService.MaybeReadyJobQueueFunctor setupRareJobBatchingTest() {
+    /** Tests that Wear charging batch delay scenario works for CPU-only jobs on stable power. */
+    @Test
+    @EnableFlags({FLAG_BATCH_ACTIVE_BUCKET_JOBS, FLAG_WEAR_CHARGING_BATCH_DELAY})
+    public void testWearChargingBatchDelay_cpu_stablePower_delayExpired() throws Exception {
+        TestJobSchedulerService wearService = setUpWearService();
+        spyOn(wearService);
+        doReturn(false).when(wearService).evaluateControllerStatesLocked(any());
+        doNothing().when(wearService).noteJobsPending(any());
+        doReturn(true).when(wearService).isReadyToBeExecutedLocked(any(), anyBoolean());
+        advanceElapsedClock(24 * HOUR_IN_MILLIS);
+
+        JobSchedulerService.WearMaybeReadyJobQueuePolicyApplier maybeQueueFunctor =
+                wearService.new WearMaybeReadyJobQueuePolicyApplier();
+        wearService.mConstants.MIN_READY_CPU_ONLY_JOBS_COUNT = 5;
+        wearService.mConstants.MAX_CPU_ONLY_JOB_BATCH_DELAY_MS = HOUR_IN_MILLIS;
+
+        // Watch is charging and battery is not low (stable power).
+        // The delay threshold should be WEAR_CHARGING_JOB_BATCH_DELAY_MS (5 minutes).
+        doReturn(true).when(wearService).isBatteryCharging();
+        doReturn(true).when(wearService).isBatteryNotLow();
+
+        JobStatus oldJob = createJobStatus(
+                "testWearChargingBatchDelay_cpu_stablePower_delayExpired", createJobInfo());
+        oldJob.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
+        // Set the batch time to 6 minutes ago (expired under 5 mins Wear threshold).
+        final long batchTime = sElapsedRealtimeClock.millis() - (6 * MINUTE_IN_MILLIS);
+        oldJob.setFirstForceBatchedTimeElapsed(batchTime);
+
+        ArraySet<JobStatus> jobs = new ArraySet<>();
+        // Create some other jobs (under threshold count of 5)
+        for (int i = 0; i < 2; ++i) {
+            JobStatus job = createJobStatus(
+                    "testWearChargingBatchDelay_cpu_stablePower_delayExpired", createJobInfo());
+            job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
+            jobs.add(job);
+        }
+        jobs.add(oldJob);
+
+        maybeQueueFunctor.applyPolicyTo(jobs);
+
+        // Since the delay expired on the old job, it should have run along with piggybacked jobs.
+        assertEquals(3, wearService.getPendingJobQueue().size());
+    }
+
+    /** Tests that Wear charging batch delay does not apply for CPU-only jobs if not charging. */
+    @Test
+    @EnableFlags({FLAG_BATCH_ACTIVE_BUCKET_JOBS, FLAG_WEAR_CHARGING_BATCH_DELAY})
+    public void testWearChargingBatchDelay_cpu_notCharging_delayNotExpired() throws Exception {
+        TestJobSchedulerService wearService = setUpWearService();
+        spyOn(wearService);
+        doReturn(false).when(wearService).evaluateControllerStatesLocked(any());
+        doNothing().when(wearService).noteJobsPending(any());
+        doReturn(true).when(wearService).isReadyToBeExecutedLocked(any(), anyBoolean());
+        advanceElapsedClock(24 * HOUR_IN_MILLIS);
+
+        JobSchedulerService.WearMaybeReadyJobQueuePolicyApplier maybeQueueFunctor =
+                wearService.new WearMaybeReadyJobQueuePolicyApplier();
+        wearService.mConstants.MIN_READY_CPU_ONLY_JOBS_COUNT = 5;
+        wearService.mConstants.MAX_CPU_ONLY_JOB_BATCH_DELAY_MS = HOUR_IN_MILLIS;
+
+        // Watch is NOT charging.
+        // The delay threshold should revert to MAX_CPU_ONLY_JOB_BATCH_DELAY_MS (1 hour).
+        doReturn(false).when(wearService).isBatteryCharging();
+
+        JobStatus oldJob = createJobStatus(
+                "testWearChargingBatchDelay_cpu_notCharging_delayNotExpired", createJobInfo());
+        oldJob.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
+        // Set the batch time to 6 minutes ago (not expired under 1 hour threshold).
+        final long batchTime = sElapsedRealtimeClock.millis() - (6 * MINUTE_IN_MILLIS);
+        oldJob.setFirstForceBatchedTimeElapsed(batchTime);
+
+        ArraySet<JobStatus> jobs = new ArraySet<>();
+        for (int i = 0; i < 2; ++i) {
+            JobStatus job = createJobStatus(
+                    "testWearChargingBatchDelay_cpu_notCharging_delayNotExpired", createJobInfo());
+            job.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
+            jobs.add(job);
+        }
+        jobs.add(oldJob);
+
+        maybeQueueFunctor.applyPolicyTo(jobs);
+
+        // Since the delay did not expire (6 mins < 1 hour), jobs should NOT run.
+        assertEquals(0, wearService.getPendingJobQueue().size());
+    }
+
+    private JobSchedulerService.MaybeReadyJobQueuePolicyApplier setupRareJobBatchingTest() {
         spyOn(mService);
         doReturn(false).when(mService).evaluateControllerStatesLocked(any());
         doNothing().when(mService).noteJobsPending(any());
         doReturn(true).when(mService).isReadyToBeExecutedLocked(any(), anyBoolean());
         advanceElapsedClock(24 * HOUR_IN_MILLIS);
 
-        JobSchedulerService.MaybeReadyJobQueueFunctor maybeQueueFunctor =
-                mService.new MaybeReadyJobQueueFunctor();
+        JobSchedulerService.MaybeReadyJobQueuePolicyApplier maybeQueueFunctor =
+                mService.new MaybeReadyJobQueuePolicyApplier();
         mService.mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT = 5;
         mService.mConstants.MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS = HOUR_IN_MILLIS;
 
@@ -2401,19 +2550,19 @@ public class JobSchedulerServiceTest {
     /** Tests that rare job batching holds jobs back when not enough are ready. */
     @Test
     public void testRareJobBatching_notEnoughJobs() {
-        JobSchedulerService.MaybeReadyJobQueueFunctor maybeQueueFunctor =
+        JobSchedulerService.MaybeReadyJobQueuePolicyApplier maybeQueueFunctor =
                 setupRareJobBatchingTest();
 
+        ArraySet<JobStatus> rareJobs = new ArraySet<>();
         for (int i = 0; i < mService.mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT / 2; ++i) {
             JobStatus job = createJobStatus("testRareJobBatching_notEnoughJobs", createJobInfo());
             job.setStandbyBucket(RARE_INDEX, REASON_MAIN_TIMEOUT);
-
-            maybeQueueFunctor.accept(job);
-            assertEquals(i + 1, maybeQueueFunctor.mBatches.get(null).size());
-            assertEquals(i + 1, maybeQueueFunctor.runnableJobs.size());
+            rareJobs.add(job);
+        }
+        maybeQueueFunctor.applyPolicyTo(rareJobs);
+        for (JobStatus job : rareJobs) {
             assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
         }
-        maybeQueueFunctor.postProcessLocked();
 
         assertEquals(0, mService.getPendingJobQueue().size());
     }
@@ -2421,19 +2570,19 @@ public class JobSchedulerServiceTest {
     /** Tests that rare job batching releases jobs when enough are ready. */
     @Test
     public void testRareJobBatching_enoughJobs() {
-        JobSchedulerService.MaybeReadyJobQueueFunctor maybeQueueFunctor =
+        JobSchedulerService.MaybeReadyJobQueuePolicyApplier maybeQueueFunctor =
                 setupRareJobBatchingTest();
 
+        ArraySet<JobStatus> rareJobs = new ArraySet<>();
         for (int i = 0; i < mService.mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT; ++i) {
             JobStatus job = createJobStatus("testRareJobBatching_enoughJobs", createJobInfo());
             job.setStandbyBucket(RARE_INDEX, REASON_MAIN_TIMEOUT);
-
-            maybeQueueFunctor.accept(job);
-            assertEquals(i + 1, maybeQueueFunctor.mBatches.get(null).size());
-            assertEquals(i + 1, maybeQueueFunctor.runnableJobs.size());
+            rareJobs.add(job);
+        }
+        maybeQueueFunctor.applyPolicyTo(rareJobs);
+        for (JobStatus job : rareJobs) {
             assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
         }
-        maybeQueueFunctor.postProcessLocked();
 
         assertEquals(5, mService.getPendingJobQueue().size());
     }
@@ -2444,7 +2593,7 @@ public class JobSchedulerServiceTest {
     @Test
     @DisableFlags(FLAG_BATCH_ACTIVE_BUCKET_JOBS)
     public void testRareJobBatching_activeJobSavesTheDay_activeBatchingDisabled() {
-        JobSchedulerService.MaybeReadyJobQueueFunctor maybeQueueFunctor =
+        JobSchedulerService.MaybeReadyJobQueuePolicyApplier maybeQueueFunctor =
                 setupRareJobBatchingTest();
 
         // Not enough RARE jobs to run, but a non-batched job saves the day.
@@ -2452,19 +2601,16 @@ public class JobSchedulerServiceTest {
                 "testRareJobBatching_activeJobSavesTheDay_activeBatchingDisabled",
                 createJobInfo());
         activeJob.setStandbyBucket(ACTIVE_INDEX, UsageStatsManager.REASON_MAIN_USAGE);
+        ArraySet<JobStatus> rareJobs = new ArraySet<>();
         for (int i = 0; i < mService.mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT / 2; ++i) {
             JobStatus job = createJobStatus(
                     "testRareJobBatching_activeJobSavesTheDay_activeBatchingDisabled",
                     createJobInfo());
             job.setStandbyBucket(RARE_INDEX, REASON_MAIN_TIMEOUT);
-
-            maybeQueueFunctor.accept(job);
-            assertEquals(i + 1, maybeQueueFunctor.mBatches.get(null).size());
-            assertEquals(i + 1, maybeQueueFunctor.runnableJobs.size());
-            assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
+            rareJobs.add(job);
         }
-        maybeQueueFunctor.accept(activeJob);
-        maybeQueueFunctor.postProcessLocked();
+        rareJobs.add(activeJob);
+        maybeQueueFunctor.applyPolicyTo(rareJobs);
         assertEquals(3, mService.getPendingJobQueue().size());
     }
 
@@ -2475,7 +2621,7 @@ public class JobSchedulerServiceTest {
     @Test
     @DisableFlags(FLAG_BATCH_ACTIVE_BUCKET_JOBS)
     public void testRareJobBatching_oldRareJobSavesTheDay_activeBatchingDisabled() {
-        JobSchedulerService.MaybeReadyJobQueueFunctor maybeQueueFunctor =
+        JobSchedulerService.MaybeReadyJobQueuePolicyApplier maybeQueueFunctor =
                 setupRareJobBatchingTest();
 
         // Not enough RARE jobs to run, but an old RARE job saves the day.
@@ -2486,20 +2632,17 @@ public class JobSchedulerServiceTest {
         final long oldBatchTime = sElapsedRealtimeClock.millis()
                 - 2 * mService.mConstants.MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS;
         oldRareJob.setFirstForceBatchedTimeElapsed(oldBatchTime);
+        ArraySet<JobStatus> rareJobs = new ArraySet<>();
         for (int i = 0; i < mService.mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT / 2; ++i) {
             JobStatus job = createJobStatus(
                     "testRareJobBatching_oldRareJobSavesTheDay_activeBatchingDisabled",
                     createJobInfo());
             job.setStandbyBucket(RARE_INDEX, REASON_MAIN_TIMEOUT);
-
-            maybeQueueFunctor.accept(job);
-            assertEquals(i + 1, maybeQueueFunctor.mBatches.get(null).size());
-            assertEquals(i + 1, maybeQueueFunctor.runnableJobs.size());
-            assertEquals(sElapsedRealtimeClock.millis(), job.getFirstForceBatchedTimeElapsed());
+            rareJobs.add(job);
         }
-        maybeQueueFunctor.accept(oldRareJob);
+        rareJobs.add(oldRareJob);
+        maybeQueueFunctor.applyPolicyTo(rareJobs);
         assertEquals(oldBatchTime, oldRareJob.getFirstForceBatchedTimeElapsed());
-        maybeQueueFunctor.postProcessLocked();
         assertEquals(3, mService.getPendingJobQueue().size());
     }
 

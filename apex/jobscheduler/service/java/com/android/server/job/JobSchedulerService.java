@@ -600,6 +600,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                         case Constants.KEY_MIN_READY_NON_ACTIVE_JOBS_COUNT:
                         case Constants.KEY_MAX_CPU_ONLY_JOB_BATCH_DELAY_MS:
                         case Constants.KEY_MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS:
+                        case Constants.KEY_WEAR_CHARGING_JOB_BATCH_DELAY_MS:
                             mConstants.updateBatchingConstantsLocked();
                             break;
                         case Constants.KEY_HEAVY_USE_FACTOR:
@@ -712,6 +713,8 @@ public class JobSchedulerService extends com.android.server.SystemService
                 "max_cpu_only_job_batch_delay_ms";
         private static final String KEY_MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS =
                 "max_non_active_job_batch_delay_ms";
+        private static final String KEY_WEAR_CHARGING_JOB_BATCH_DELAY_MS =
+                "wear_charging_job_batch_delay_ms";
         private static final String KEY_HEAVY_USE_FACTOR = "heavy_use_factor";
         private static final String KEY_MODERATE_USE_FACTOR = "moderate_use_factor";
 
@@ -790,6 +793,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                 Math.min(5, JobConcurrencyManager.DEFAULT_CONCURRENCY_LIMIT / 3);
         private static final long DEFAULT_MAX_CPU_ONLY_JOB_BATCH_DELAY_MS = 31 * MINUTE_IN_MILLIS;
         private static final long DEFAULT_MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS = 31 * MINUTE_IN_MILLIS;
+        private static final long DEFAULT_WEAR_CHARGING_JOB_BATCH_DELAY_MS = 5 * MINUTE_IN_MILLIS;
         private static final float DEFAULT_HEAVY_USE_FACTOR = .9f;
         private static final float DEFAULT_MODERATE_USE_FACTOR = .5f;
         private static final long DEFAULT_MIN_LINEAR_BACKOFF_TIME_MS = JobInfo.MIN_BACKOFF_MILLIS;
@@ -1086,7 +1090,20 @@ public class JobSchedulerService extends com.android.server.SystemService
         */
         public int MAX_NUM_PROXIED_JOBS_PER_APP = DEFAULT_MAX_NUM_PROXIED_JOBS_PER_APP;
 
+        /** The maximum delay for jobs on Wear OS devices while they are charging. */
+        public long WEAR_CHARGING_JOB_BATCH_DELAY_MS = DEFAULT_WEAR_CHARGING_JOB_BATCH_DELAY_MS;
+
+        private final boolean mIsWatch;
+
+        /** Constructor for testing. */
+        @VisibleForTesting
         public Constants() {
+            mIsWatch = false;
+            copyTransportBatchThresholdDefaults();
+        }
+
+        public Constants(Context context) {
+            mIsWatch = context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
             copyTransportBatchThresholdDefaults();
         }
 
@@ -1115,6 +1132,10 @@ public class JobSchedulerService extends com.android.server.SystemService
                     DeviceConfig.NAMESPACE_JOB_SCHEDULER,
                     KEY_MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS,
                     DEFAULT_MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS);
+            WEAR_CHARGING_JOB_BATCH_DELAY_MS = DeviceConfig.getLong(
+                    DeviceConfig.NAMESPACE_JOB_SCHEDULER,
+                    KEY_WEAR_CHARGING_JOB_BATCH_DELAY_MS,
+                    DEFAULT_WEAR_CHARGING_JOB_BATCH_DELAY_MS);
         }
 
         private void updateUseFactorConstantsLocked() {
@@ -1350,6 +1371,8 @@ public class JobSchedulerService extends com.android.server.SystemService
                     MAX_CPU_ONLY_JOB_BATCH_DELAY_MS).println();
             pw.print(KEY_MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS,
                     MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS).println();
+            pw.print(KEY_WEAR_CHARGING_JOB_BATCH_DELAY_MS,
+                    WEAR_CHARGING_JOB_BATCH_DELAY_MS).println();
             pw.print(KEY_HEAVY_USE_FACTOR, HEAVY_USE_FACTOR).println();
             pw.print(KEY_MODERATE_USE_FACTOR, MODERATE_USE_FACTOR).println();
 
@@ -2812,11 +2835,15 @@ public class JobSchedulerService extends com.android.server.SystemService
                 LocalServices.getService(ActivityManagerInternal.class));
 
         mHandler = new JobHandler(AppSchedulingModuleThread.get().getLooper());
-        mConstants = new Constants();
+        mConstants = new Constants(context);
         mConstantsObserver = new ConstantsObserver();
         mJobSchedulerStub = new JobSchedulerStub();
 
         mConcurrencyManager = new JobConcurrencyManager(this);
+
+        mMaybeReadyPolicyApplier = mConstants.mIsWatch
+                ? new WearMaybeReadyJobQueuePolicyApplier()
+                : new MaybeReadyJobQueuePolicyApplier();
 
         // Set up the app standby bucketing tracker
         mStandbyTracker = new StandbyTracker();
@@ -3884,16 +3911,15 @@ public class JobSchedulerService extends com.android.server.SystemService
      * The state of at least one job has changed. Here is where we could enforce various
      * policies on when we want to execute jobs.
      */
-    final class MaybeReadyJobQueueFunctor implements Consumer<JobStatus> {
+    @VisibleForTesting
+    class MaybeReadyJobQueuePolicyApplier {
         /**
          * Set of jobs that will be force batched, mapped by network. A {@code null} network is
          * reserved/intended for CPU-only (non-networked) jobs.
          * The set may include already running jobs.
          */
-        @VisibleForTesting
         final ArrayMap<Network, ArraySet<JobStatus>> mBatches = new ArrayMap<>();
         /** List of all jobs that could run if allowed. Already running jobs are excluded. */
-        @VisibleForTesting
         final List<JobStatus> runnableJobs = new ArrayList<>();
         /**
          * Convenience holder of all jobs ready to run that won't be force batched.
@@ -3907,12 +3933,45 @@ public class JobSchedulerService extends com.android.server.SystemService
          */
         final ArrayMap<Network, Integer> mUnbatchedJobCount = new ArrayMap<>();
 
-        public MaybeReadyJobQueueFunctor() {
+        MaybeReadyJobQueuePolicyApplier() {
             reset();
         }
 
-        @Override
-        public void accept(JobStatus job) {
+        // Functor is invoked synchronously under mLock by callers.
+        @SuppressWarnings("GuardedBy")
+        final void applyPolicyTo(JobStore jobs) {
+            preProcessLocked();
+            jobs.forEachJob(this::processJob);
+            postProcessLocked();
+        }
+
+        // Functor is invoked synchronously under mLock by callers.
+        @SuppressWarnings("GuardedBy")
+        final void applyPolicyTo(ArraySet<JobStatus> jobs) {
+            preProcessLocked();
+            for (int i = 0; i < jobs.size(); i++) {
+                this.processJob(jobs.valueAt(i));
+            }
+            postProcessLocked();
+        }
+
+        @GuardedBy("mLock")
+        protected void preProcessLocked() {
+        }
+
+        protected long getMaxBatchDelayMs(JobStatus job) {
+            if (Flags.batchConnectivityJobsPerNetwork() && job.hasConnectivityConstraint()) {
+                return mConstants.CONN_MAX_CONNECTIVITY_JOB_BATCH_DELAY_MS;
+            }
+            if (Flags.batchActiveBucketJobs()) {
+                return mConstants.MAX_CPU_ONLY_JOB_BATCH_DELAY_MS;
+            }
+            return mConstants.MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS;
+        }
+
+        // Functor is invoked synchronously under mLock by callers.
+        @SuppressWarnings("GuardedBy")
+        private void processJob(JobStatus job) {
             final boolean isRunning = isCurrentlyRunningLocked(job);
             if (isReadyToBeExecutedLocked(job, false)) {
                 if (mActivityManagerInternal.isAppStartModeDisabled(job.getUid(),
@@ -3955,6 +4014,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                     final long timeUntilDeadlineMs = job.hasDeadlineConstraint()
                             ? job.getLatestRunTimeElapsed() - nowElapsed
                             : Long.MAX_VALUE;
+                    final long maxDelayMs = getMaxBatchDelayMs(job);
                     // Differentiate behavior based on whether the job needs network or not.
                     if (Flags.batchConnectivityJobsPerNetwork()
                             && job.hasConnectivityConstraint()) {
@@ -3965,19 +4025,17 @@ public class JobSchedulerService extends com.android.server.SystemService
                         final boolean batchDelayExpired =
                                 job.getFirstForceBatchedTimeElapsed() > 0
                                         && nowElapsed - job.getFirstForceBatchedTimeElapsed()
-                                        >= mConstants.CONN_MAX_CONNECTIVITY_JOB_BATCH_DELAY_MS;
+                                        >= maxDelayMs;
                         shouldForceBatchJob = !batchDelayExpired
                                 && job.getEffectiveStandbyBucket() != EXEMPTED_INDEX
-                                && timeUntilDeadlineMs
-                                        > mConstants.CONN_MAX_CONNECTIVITY_JOB_BATCH_DELAY_MS / 2
+                                && timeUntilDeadlineMs > maxDelayMs / 2
                                 && !mConnectivityController.isNetworkInStateForJobRunLocked(job);
                     } else {
                         final boolean batchDelayExpired;
                         final boolean batchingEnabled;
                         if (Flags.batchActiveBucketJobs()) {
                             batchingEnabled = mConstants.MIN_READY_CPU_ONLY_JOBS_COUNT > 1
-                                    && timeUntilDeadlineMs
-                                            > mConstants.MAX_CPU_ONLY_JOB_BATCH_DELAY_MS / 2
+                                    && timeUntilDeadlineMs > maxDelayMs / 2
                                     // Active UIDs' jobs were by default treated as in the ACTIVE
                                     // bucket, so we must explicitly exclude them when batching
                                     // ACTIVE jobs.
@@ -3985,13 +4043,13 @@ public class JobSchedulerService extends com.android.server.SystemService
                                     && !job.getJob().isExemptedFromAppStandby();
                             batchDelayExpired = job.getFirstForceBatchedTimeElapsed() > 0
                                     && nowElapsed - job.getFirstForceBatchedTimeElapsed()
-                                            >= mConstants.MAX_CPU_ONLY_JOB_BATCH_DELAY_MS;
+                                            >= maxDelayMs;
                         } else {
                             batchingEnabled = mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT > 1
                                     && job.getEffectiveStandbyBucket() != ACTIVE_INDEX;
                             batchDelayExpired = job.getFirstForceBatchedTimeElapsed() > 0
                                     && nowElapsed - job.getFirstForceBatchedTimeElapsed()
-                                            >= mConstants.MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS;
+                                            >= maxDelayMs;
                         }
                         shouldForceBatchJob = batchingEnabled
                                 && job.getEffectiveStandbyBucket() != EXEMPTED_INDEX
@@ -4060,8 +4118,7 @@ public class JobSchedulerService extends com.android.server.SystemService
         }
 
         @GuardedBy("mLock")
-        @VisibleForTesting
-        void postProcessLocked() {
+        private void postProcessLocked() {
             final ArraySet<JobStatus> jobsToRun = mUnbatchedJobs;
 
             if (DEBUG) {
@@ -4197,8 +4254,7 @@ public class JobSchedulerService extends com.android.server.SystemService
             reset();
         }
 
-        @VisibleForTesting
-        void reset() {
+        private void reset() {
             runnableJobs.clear();
             mBatches.clear();
             mUnbatchedJobs.clear();
@@ -4206,7 +4262,29 @@ public class JobSchedulerService extends com.android.server.SystemService
         }
     }
 
-    private final MaybeReadyJobQueueFunctor mMaybeQueueFunctor = new MaybeReadyJobQueueFunctor();
+    @VisibleForTesting
+    class WearMaybeReadyJobQueuePolicyApplier extends MaybeReadyJobQueuePolicyApplier {
+        private boolean mIsWatchCharging;
+
+        @GuardedBy("mLock")
+        @Override
+        protected void preProcessLocked() {
+            mIsWatchCharging = Flags.wearChargingBatchDelay()
+                    && mConstants.mIsWatch
+                    && isBatteryCharging();
+        }
+
+        @Override
+        protected long getMaxBatchDelayMs(JobStatus job) {
+            if (mIsWatchCharging) {
+                return mConstants.WEAR_CHARGING_JOB_BATCH_DELAY_MS;
+            }
+            return super.getMaxBatchDelayMs(job);
+        }
+    }
+
+    @VisibleForTesting
+    final MaybeReadyJobQueuePolicyApplier mMaybeReadyPolicyApplier;
 
     @GuardedBy("mLock")
     private void maybeQueueReadyJobsForExecutionLocked() {
@@ -4219,8 +4297,7 @@ public class JobSchedulerService extends com.android.server.SystemService
 
         clearPendingJobQueue();
         stopNonReadyActiveJobsLocked();
-        mJobs.forEachJob(mMaybeQueueFunctor);
-        mMaybeQueueFunctor.postProcessLocked();
+        mMaybeReadyPolicyApplier.applyPolicyTo(mJobs);
     }
 
     @GuardedBy("mLock")
@@ -4233,8 +4310,7 @@ public class JobSchedulerService extends com.android.server.SystemService
             return;
         }
 
-        mChangedJobList.forEach(mMaybeQueueFunctor);
-        mMaybeQueueFunctor.postProcessLocked();
+        mMaybeReadyPolicyApplier.applyPolicyTo(mChangedJobList);
         mChangedJobList.clear();
     }
 
