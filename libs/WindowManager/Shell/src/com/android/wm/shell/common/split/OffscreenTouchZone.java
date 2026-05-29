@@ -18,12 +18,12 @@ package com.android.wm.shell.common.split;
 
 import android.app.TaskInfo;
 import android.content.Context;
-import android.view.DragEvent;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.SurfaceControl;
 import android.view.View;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.wm.shell.common.TouchInterceptLayer;
 
 /**
@@ -47,7 +47,8 @@ public class OffscreenTouchZone {
     /** The function that will be run when this zone is tapped. */
     private final Runnable mOnClickRunnable;
 
-    private TouchInterceptLayer mInterceptLayer;
+    @VisibleForTesting
+    TouchInterceptLayer mInterceptLayer;
     private GestureDetector mGestureDetector;
 
     private final GestureDetector.SimpleOnGestureListener mTapDetector =
@@ -58,16 +59,6 @@ public class OffscreenTouchZone {
                     return true;
                 }
             };
-
-    private final View.OnDragListener mDragListener = new View.OnDragListener() {
-        @Override
-        public boolean onDrag(View view, DragEvent dragEvent) {
-            if (dragEvent.getAction() == DragEvent.ACTION_DRAG_ENTERED) {
-                mOnClickRunnable.run();
-            }
-            return false;
-        }
-    };
 
     private final View.OnTouchListener mTouchListener = new View.OnTouchListener() {
         @Override
@@ -93,7 +84,6 @@ public class OffscreenTouchZone {
         mInterceptLayer.inflate(rootLeash, rootTaskInfo.displayId);
         mInterceptLayer.show(SplitLayout.RESTING_TOUCH_LAYER);
         mInterceptLayer.setTouchListener(mTouchListener);
-        mInterceptLayer.setDragListener(mDragListener);
     }
 
     /** Releases the touch zone when it's no longer needed. */
