@@ -21,14 +21,14 @@ import static com.android.internal.util.Preconditions.checkArgument;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.hardware.input.AidlAppAction;
-import android.hardware.input.AidlUriSystemAction;
+import android.hardware.input.AidlUriAction;
 import android.hardware.input.AppAction;
 import android.hardware.input.ButtonCustomizationTrigger;
 import android.hardware.input.CustomizationAction;
 import android.hardware.input.CustomizationTrigger;
 import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.SimpleCustomizationAction;
-import android.hardware.input.UriSystemAction;
+import android.hardware.input.UriCustomizationAction;
 import android.net.Uri;
 import android.util.ArrayMap;
 import android.util.Slog;
@@ -64,7 +64,7 @@ public final class PeripheralCustomizationPersistedData
     private static final String TAG_APP_ACTION = "app-action";
     private static final String TAG_BUTTON_TRIGGER = "button-trigger";
     private static final String TAG_SIMPLE_ACTION = "simple-action";
-    private static final String TAG_URI_SYSTEM_ACTION = "uri-system-action";
+    private static final String TAG_URI_ACTION = "uri-action";
 
     private static final String ATTR_VENDOR_ID = "vendorId";
     private static final String ATTR_PRODUCT_ID = "productId";
@@ -197,7 +197,7 @@ public final class PeripheralCustomizationPersistedData
 
                     action = new AppAction(aidlAppAction);
                 }
-                case TAG_URI_SYSTEM_ACTION -> {
+                case TAG_URI_ACTION -> {
                     if (action != null) {
                         throw new XmlPullParserException(
                                 "Found multiple actions in a single customization block.");
@@ -206,19 +206,20 @@ public final class PeripheralCustomizationPersistedData
                     String uriStr = parser.getAttributeValue(null, ATTR_URI);
                     if (uriStr == null) {
                         throw new XmlPullParserException(
-                                "UriSystemAction missing required '" + ATTR_URI + "' attribute");
+                                "UriCustomizationAction missing required '" + ATTR_URI
+                                + "' attribute");
                     }
                     Uri uri = Uri.parse(uriStr);
                     String oemPackage = parser.getAttributeValue(null, ATTR_OEM_PACKAGE);
                     int oemUid = parser.getAttributeInt(null, ATTR_OEM_UID, -1);
 
-                    AidlUriSystemAction aidlAction = new AidlUriSystemAction();
+                    AidlUriAction aidlAction = new AidlUriAction();
                     aidlAction.actionType = actionType;
                     aidlAction.uri = uri;
                     aidlAction.oemPackageName = oemPackage;
                     aidlAction.oemUid = oemUid;
 
-                    action = new UriSystemAction(aidlAction);
+                    action = new UriCustomizationAction(aidlAction);
                 }
             }
         }
@@ -313,12 +314,13 @@ public final class PeripheralCustomizationPersistedData
                             serializer.attributeInt(null, ATTR_OEM_UID, aidlAppAction.oemUid);
                             serializer.endTag(null, TAG_APP_ACTION);
                         }
-                        case UriSystemAction usa -> {
-                            AidlUriSystemAction aidlAction = usa.getAidlUriSystemAction();
+                        case UriCustomizationAction uca -> {
+                            AidlUriAction aidlAction = uca.getAidl();
                             checkArgument(aidlAction.uri != null,
-                                    "UriSystemAction must have a non-null URI to be persisted.");
+                                    "UriCustomizationAction must have a non-null URI "
+                                        + "to be persisted.");
 
-                            serializer.startTag(null, TAG_URI_SYSTEM_ACTION);
+                            serializer.startTag(null, TAG_URI_ACTION);
                             serializer.attributeInt(null, ATTR_TYPE, aidlAction.actionType);
                             serializer.attribute(null, ATTR_URI, aidlAction.uri.toString());
 
@@ -327,7 +329,7 @@ public final class PeripheralCustomizationPersistedData
                                         aidlAction.oemPackageName);
                             }
                             serializer.attributeInt(null, ATTR_OEM_UID, aidlAction.oemUid);
-                            serializer.endTag(null, TAG_URI_SYSTEM_ACTION);
+                            serializer.endTag(null, TAG_URI_ACTION);
                         }
                         default -> throw new IllegalArgumentException(
                                 "Unexpected action type: " + action.getClass().getSimpleName());

@@ -28,7 +28,7 @@ import android.hardware.input.AidlCustomizationAction
 import android.hardware.input.AidlCustomizationTrigger
 import android.hardware.input.AidlPeripheralCustomizationData
 import android.hardware.input.AidlSimpleAction
-import android.hardware.input.AidlUriSystemAction
+import android.hardware.input.AidlUriAction
 import android.hardware.input.AppAction
 import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.CustomizationTrigger
@@ -36,7 +36,7 @@ import android.hardware.input.InputDeviceIdentifier
 import android.hardware.input.InputManager
 import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.SimpleCustomizationAction
-import android.hardware.input.UriSystemAction
+import android.hardware.input.UriCustomizationAction
 import android.net.Uri
 import android.os.Binder
 import android.os.Handler
@@ -999,10 +999,10 @@ class PeripheralCustomizationControllerTest {
     }
 
     @Test
-    fun testOnInputDeviceAdded_loadsAndAppliesUriSystemActionCustomizations() {
+    fun testOnInputDeviceAdded_loadsAndAppliesUriCustomizationActionCustomizations() {
         val identifier = mInputDevice1.identifier
         val testUri = Uri.parse("https://www.google.com")
-        val uriAction = UriSystemAction(UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL, testUri)
+        val uriAction = UriCustomizationAction(UriCustomizationAction.TYPE_OPEN_URL, testUri)
         val loadedRecord =
             PeripheralCustomizationRecord(
                 TEST_VENDOR_ID,
@@ -1610,14 +1610,14 @@ class PeripheralCustomizationControllerTest {
     }
 
     @Test
-    fun testAddPeripheralCustomization_uriSystemAction() {
+    fun testAddPeripheralCustomization_uriCustomizationAction() {
         val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
 
         val testUri = Uri.parse("https://www.google.com")
         val uriAction =
-            AidlUriSystemAction().apply {
-                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL
+            AidlUriAction().apply {
+                actionType = UriCustomizationAction.TYPE_OPEN_URL
                 uri = testUri
             }
 
@@ -1627,7 +1627,7 @@ class PeripheralCustomizationControllerTest {
                 vendorId = TEST_VENDOR_ID
                 productId = TEST_PRODUCT_ID
                 this.trigger = trigger.getAidlTrigger()
-                action = AidlCustomizationAction.uriSystemAction(uriAction)
+                action = AidlCustomizationAction.uriAction(uriAction)
             },
             TEST_CALLING_UID,
         )
@@ -1642,21 +1642,21 @@ class PeripheralCustomizationControllerTest {
             )
 
         assertNotNull(result)
-        val resultAction = result?.action?.uriSystemAction
-        assertEquals(UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL, resultAction?.actionType)
+        val resultAction = result?.action?.uriAction
+        assertEquals(UriCustomizationAction.TYPE_OPEN_URL, resultAction?.actionType)
         assertEquals(testUri, resultAction?.uri)
         assertEquals(TEST_PKG_NAME, resultAction?.oemPackageName)
         assertEquals(TEST_CALLING_UID, resultAction?.oemUid)
     }
 
     @Test
-    fun testAddUriSystemAction_noUriPermission_throwsException() {
+    fun testAddUriCustomizationAction_noUriPermission_throwsException() {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
         val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
 
         val uriAction =
-            AidlUriSystemAction().apply {
-                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER
+            AidlUriAction().apply {
+                actionType = UriCustomizationAction.TYPE_OPEN_FOLDER
                 uri = Uri.parse("content://com.example.provider/Documents")
             }
 
@@ -1677,7 +1677,7 @@ class PeripheralCustomizationControllerTest {
                     vendorId = TEST_VENDOR_ID
                     productId = TEST_PRODUCT_ID
                     this.trigger = trigger.getAidlTrigger()
-                    action = AidlCustomizationAction.uriSystemAction(uriAction)
+                    action = AidlCustomizationAction.uriAction(uriAction)
                 },
                 TEST_CALLING_UID,
             )
@@ -1685,13 +1685,13 @@ class PeripheralCustomizationControllerTest {
     }
 
     @Test
-    fun testAddUriSystemAction_fileUri_throwsSecurityException() {
+    fun testAddUriCustomizationAction_fileUri_throwsSecurityException() {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
         val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
 
         val uriAction =
-            AidlUriSystemAction().apply {
-                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER
+            AidlUriAction().apply {
+                actionType = UriCustomizationAction.TYPE_OPEN_FOLDER
                 uri = Uri.parse("file:///sdcard/Documents")
             }
 
@@ -1702,7 +1702,7 @@ class PeripheralCustomizationControllerTest {
                     vendorId = TEST_VENDOR_ID
                     productId = TEST_PRODUCT_ID
                     this.trigger = trigger.getAidlTrigger()
-                    action = AidlCustomizationAction.uriSystemAction(uriAction)
+                    action = AidlCustomizationAction.uriAction(uriAction)
                 },
                 TEST_CALLING_UID,
             )
@@ -1710,13 +1710,13 @@ class PeripheralCustomizationControllerTest {
     }
 
     @Test
-    fun testAddUriSystemAction_httpUri_bypassesValidation() {
+    fun testAddUriCustomizationAction_httpUri_bypassesValidation() {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
         val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
         val testUri = Uri.parse("http://www.google.com")
         val uriAction =
-            AidlUriSystemAction().apply {
-                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL
+            AidlUriAction().apply {
+                actionType = UriCustomizationAction.TYPE_OPEN_URL
                 uri = testUri
             }
 
@@ -1726,7 +1726,7 @@ class PeripheralCustomizationControllerTest {
                 vendorId = TEST_VENDOR_ID
                 productId = TEST_PRODUCT_ID
                 this.trigger = trigger.getAidlTrigger()
-                action = AidlCustomizationAction.uriSystemAction(uriAction)
+                action = AidlCustomizationAction.uriAction(uriAction)
             },
             TEST_CALLING_UID,
         )
@@ -1745,13 +1745,13 @@ class PeripheralCustomizationControllerTest {
     }
 
     @Test
-    fun testAddUriSystemAction_httpsUri_bypassesValidation() {
+    fun testAddUriCustomizationAction_httpsUri_bypassesValidation() {
         `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
         val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
         val testUri = Uri.parse("https://www.google.com")
         val uriAction =
-            AidlUriSystemAction().apply {
-                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL
+            AidlUriAction().apply {
+                actionType = UriCustomizationAction.TYPE_OPEN_URL
                 uri = testUri
             }
 
@@ -1761,7 +1761,7 @@ class PeripheralCustomizationControllerTest {
                 vendorId = TEST_VENDOR_ID
                 productId = TEST_PRODUCT_ID
                 this.trigger = trigger.getAidlTrigger()
-                action = AidlCustomizationAction.uriSystemAction(uriAction)
+                action = AidlCustomizationAction.uriAction(uriAction)
             },
             TEST_CALLING_UID,
         )

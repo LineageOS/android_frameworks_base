@@ -1956,9 +1956,9 @@ public final class InputManager {
                         AidlCustomizationAction.simpleAction(simpleAction.getAidl());
                 case AppAction appAction ->
                         AidlCustomizationAction.appAction(appAction.getAidlAppAction());
-                case UriSystemAction uriSystemAction ->
-                        AidlCustomizationAction.uriSystemAction(
-                                uriSystemAction.getAidlUriSystemAction());
+                case UriCustomizationAction uriCustomizationAction ->
+                        AidlCustomizationAction.uriAction(
+                                uriCustomizationAction.getAidl());
                 default -> throw new IllegalArgumentException("Unexpected value: " + action);
             };
             mIm.addPeripheralCustomization(data);
@@ -2076,8 +2076,8 @@ public final class InputManager {
                         new SimpleCustomizationAction(data.action.getSimpleAction().actionType);
                 case AidlCustomizationAction.appAction ->
                         new AppAction(data.action.getAppAction());
-                case AidlCustomizationAction.uriSystemAction ->
-                        new UriSystemAction(data.action.getUriSystemAction());
+                case AidlCustomizationAction.uriAction ->
+                        new UriCustomizationAction(data.action.getUriAction());
                 default -> throw new IllegalStateException(
                         "Unknown CustomizationAction subclass");
             };
@@ -2129,8 +2129,8 @@ public final class InputManager {
                             new SimpleCustomizationAction(data.action.getSimpleAction().actionType);
                     case AidlCustomizationAction.appAction ->
                             new AppAction(data.action.getAppAction());
-                    case AidlCustomizationAction.uriSystemAction ->
-                            new UriSystemAction(data.action.getUriSystemAction());
+                    case AidlCustomizationAction.uriAction ->
+                            new UriCustomizationAction(data.action.getUriAction());
                     default -> throw new IllegalStateException(
                             "Unknown CustomizationAction subclass");
                 };

@@ -58,7 +58,7 @@ import android.hardware.input.AidlAppAction;
 import android.hardware.input.AidlCustomizationAction;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlKeyGestureEvent;
-import android.hardware.input.AidlUriSystemAction;
+import android.hardware.input.AidlUriAction;
 import android.hardware.input.AppAction;
 import android.hardware.input.AppLaunchData;
 import android.hardware.input.CustomizationAction;
@@ -70,7 +70,7 @@ import android.hardware.input.InputManager;
 import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.KeyGestureEvent;
 import android.hardware.input.SimpleCustomizationAction;
-import android.hardware.input.UriSystemAction;
+import android.hardware.input.UriCustomizationAction;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Handler;
@@ -1505,10 +1505,10 @@ final class KeyGestureController {
                     executeSimpleAction(simpleAction, displayId);
             case AppAction appAction ->
                     executeCustomAppAction(deviceId, appAction, displayId);
-            case UriSystemAction uriSystemAction -> {
+            case UriCustomizationAction uriAction -> {
                 // TODO(b/517731440): Support button codes instead of KEYCODE_UNKNOWN.
-                executeCustomUriSystemAction(deviceId, KeyEvent.KEYCODE_UNKNOWN,
-                        uriSystemAction, displayId);
+                executeUriAction(deviceId, KeyEvent.KEYCODE_UNKNOWN,
+                        uriAction, displayId);
             }
             case null ->
                     throw new IllegalStateException("Mapped action is null for button " + button
@@ -1528,7 +1528,7 @@ final class KeyGestureController {
                 /* flags = */0, /* appLaunchData= */null, appAction);
     }
 
-    private void executeCustomUriSystemAction(int deviceId, int keyCode, UriSystemAction uriAction,
+    private void executeUriAction(int deviceId, int keyCode, UriCustomizationAction uriAction,
             int displayId) {
         handleKeyGesture(deviceId, new int[]{keyCode},
                 /* modifierState= */0,
@@ -2103,8 +2103,8 @@ final class KeyGestureController {
             event.customizationAction = switch (customizationAction) {
                 case AppAction appAction ->
                     AidlCustomizationAction.appAction(appAction.getAidlAppAction());
-                case UriSystemAction uriAction ->
-                    AidlCustomizationAction.uriSystemAction(uriAction.getAidlUriSystemAction());
+                case UriCustomizationAction uriAction ->
+                    AidlCustomizationAction.uriAction(uriAction.getAidl());
                 default -> throw new IllegalArgumentException(
                         "Unsupported CustomizationAction type: "
                         + customizationAction.getClass().getName());
@@ -2279,9 +2279,9 @@ final class KeyGestureController {
         });
     }
 
-    private void executeUriSystemAction(@NonNull UriSystemAction action, int displayId) {
+    private void executeUriAction(@NonNull UriCustomizationAction action, int displayId) {
         int actionType = action.getType();
-        final AidlUriSystemAction aidlAction = action.getAidlUriSystemAction();
+        final AidlUriAction aidlAction = action.getAidl();
         final int currentUserId = getCurrentUserId();
         final int baseAppId = UserHandle.getAppId(aidlAction.oemUid);
         final int oemUid = UserHandle.getUid(currentUserId, baseAppId);
@@ -2292,13 +2292,13 @@ final class KeyGestureController {
         String reason = null;
 
         switch (actionType) {
-            case UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FILE -> {
-                reason = "executeUriSystemAction:OPEN_FILE";
+            case UriCustomizationAction.TYPE_OPEN_FILE -> {
+                reason = "executeUriAction:OPEN_FILE";
                 intent.setDataAndNormalize(uri);
             }
 
-            case UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER -> {
-                reason = "executeUriSystemAction:OPEN_FOLDER";
+            case UriCustomizationAction.TYPE_OPEN_FOLDER -> {
+                reason = "executeUriAction:OPEN_FOLDER";
                 // Explicitly set the mime type to directory to guarantee the right type is used
                 // and we get predictable behavior.
                 intent.setDataAndTypeAndNormalize(uri, DocumentsContract.Document.MIME_TYPE_DIR);
@@ -2308,9 +2308,9 @@ final class KeyGestureController {
                 intent.setSelector(selectorIntent);
             }
 
-            case UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL -> {
-                reason = "executeUriSystemAction:OPEN_URL";
-                // TODO(b/503220746): Move scheme validation to UriSystemAction constructor.
+            case UriCustomizationAction.TYPE_OPEN_URL -> {
+                reason = "executeUriAction:OPEN_URL";
+                // TODO(b/503220746): Move scheme validation to UriCustomizationAction constructor.
                 // For now, we rely on the system resolver to handle invalid URIs.
                 // Selector Intent: Forces resolution to target the browser category.
                 Intent selectorIntent = Intent.makeMainSelectorActivity(
@@ -2435,11 +2435,11 @@ final class KeyGestureController {
                 case KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM:
                     if (complete) {
                         switch (event.getCustomizationAction()) {
-                            case UriSystemAction uriAction ->
-                                executeUriSystemAction(uriAction, event.getDisplayId());
+                            case UriCustomizationAction uriAction ->
+                                executeUriAction(uriAction, event.getDisplayId());
                             case null, default ->
                                 throw new IllegalArgumentException(
-                                        "Expected UriSystemAction payload for gesture, got: "
+                                        "Expected UriCustomizationAction payload for gesture, got: "
                                         + event.getCustomizationAction());
                         }
                     }
@@ -2509,8 +2509,8 @@ final class KeyGestureController {
                     executeSimpleAction(simpleAction, displayId);
             case AppAction appAction ->
                 executeCustomAppAction(deviceId, appAction, displayId);
-            case UriSystemAction uriSystemAction ->
-                    executeCustomUriSystemAction(deviceId, keyCode, uriSystemAction, displayId);
+            case UriCustomizationAction uriAction ->
+                    executeUriAction(deviceId, keyCode, uriAction, displayId);
             case null ->
                 throw new IllegalStateException("Mapped action is null for keycode " + keyCode
                     + " on device " + deviceId);

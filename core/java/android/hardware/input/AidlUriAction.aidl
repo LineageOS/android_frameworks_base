@@ -22,12 +22,12 @@ import android.net.Uri;
  * @hide
  */
 @JavaDerive(equals=true, toString=true)
-parcelable AidlUriSystemAction {
+parcelable AidlUriAction {
     int actionType;
     Uri uri;
     // oemPackagename and oemUid are actually populated on the serverside. We should
     // only use the aidl for transport and security.
-    // TODO(b/516873984): REfactor oemPackageName and oemUid out of AidlUriSystemAction.
+    // TODO(b/516873984): REfactor oemPackageName and oemUid out of AidlUriAction.
     @nullable String oemPackageName;
     int oemUid;
 }

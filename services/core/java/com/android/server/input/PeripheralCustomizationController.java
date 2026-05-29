@@ -28,7 +28,7 @@ import android.hardware.input.AidlAppAction;
 import android.hardware.input.AidlCustomizationAction;
 import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlPeripheralCustomizationData;
-import android.hardware.input.AidlUriSystemAction;
+import android.hardware.input.AidlUriAction;
 import android.hardware.input.AppAction;
 import android.hardware.input.ButtonCustomizationTrigger;
 import android.hardware.input.CustomizationAction;
@@ -37,7 +37,7 @@ import android.hardware.input.InputDeviceIdentifier;
 import android.hardware.input.InputManager;
 import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.SimpleCustomizationAction;
-import android.hardware.input.UriSystemAction;
+import android.hardware.input.UriCustomizationAction;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Handler;
@@ -344,15 +344,15 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 aidlAppAction.oemUid = callingUid;
                 customizationAction = new AppAction(aidlAppAction);
             }
-            case AidlCustomizationAction.uriSystemAction -> {
-                AidlUriSystemAction aidlUriAction = data.action.getUriSystemAction();
+            case AidlCustomizationAction.uriAction -> {
+                AidlUriAction aidlUriAction = data.action.getUriAction();
                 if (callingPackageName.isEmpty()) {
                     throw new SecurityException("No packages associated with calling UID");
                 }
                 validateUriPermissions(aidlUriAction.uri, callingUid, userId);
                 aidlUriAction.oemPackageName = callingPackageName;
                 aidlUriAction.oemUid = callingUid;
-                customizationAction = new UriSystemAction(aidlUriAction);
+                customizationAction = new UriCustomizationAction(aidlUriAction);
             }
             default ->
                     throw new IllegalArgumentException("Unsupported action tag: "
@@ -370,7 +370,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                                 userId, devices, keyTrigger, simpleAction);
                     case AppAction appAction ->
                         registerPeripheralCustomization(userId, devices, keyTrigger, appAction);
-                    case UriSystemAction uriAction ->
+                    case UriCustomizationAction uriAction ->
                         registerPeripheralCustomization(userId, devices, keyTrigger, uriAction);
                     default -> throw new IllegalArgumentException(
                             "Unsupported customization action type: "
@@ -736,8 +736,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                     AidlCustomizationAction.simpleAction(simpleAction.getAidl());
             case AppAction appAction ->
                     AidlCustomizationAction.appAction(appAction.getAidlAppAction());
-            case UriSystemAction usa ->
-                    AidlCustomizationAction.uriSystemAction(usa.getAidlUriSystemAction());
+            case UriCustomizationAction uca ->
+                    AidlCustomizationAction.uriAction(uca.getAidl());
             default -> {
                 throw new IllegalArgumentException("Unknown CustomizationAction type: "
                         + action.getClass().getName());
@@ -835,7 +835,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                         case AppAction appAction ->
                             mKeyGestureController.registerPeripheralCustomization(
                                     userId, deviceId, keyTrigger, appAction);
-                        case UriSystemAction uriAction ->
+                        case UriCustomizationAction uriAction ->
                             mKeyGestureController.registerPeripheralCustomization(
                                     userId, deviceId, keyTrigger, uriAction);
                         default ->

@@ -16,13 +16,13 @@
 
 package com.android.server.input.data
 
-import android.hardware.input.AidlUriSystemAction
+import android.hardware.input.AidlUriAction
 import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.CustomizationAction
 import android.hardware.input.CustomizationTrigger
 import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.SimpleCustomizationAction
-import android.hardware.input.UriSystemAction
+import android.hardware.input.UriCustomizationAction
 import android.net.Uri
 import android.platform.test.annotations.Presubmit
 import android.util.Xml
@@ -66,8 +66,8 @@ class PeripheralCustomizationPersistedDataTest {
         val testOemPkg = "com.oem.peripheral"
         val testOemUid = 10123
         val aidlAction =
-            AidlUriSystemAction().apply {
-                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL
+            AidlUriAction().apply {
+                actionType = UriCustomizationAction.TYPE_OPEN_URL
                 uri = testUri
                 oemPackageName = testOemPkg
                 oemUid = testOemUid
@@ -85,7 +85,8 @@ class PeripheralCustomizationPersistedDataTest {
                     ButtonCustomizationTrigger(
                         ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_BACK
                     ) to SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK),
-                    KeyCustomizationTrigger(KeyEvent.KEYCODE_F3) to UriSystemAction(aidlAction),
+                    KeyCustomizationTrigger(KeyEvent.KEYCODE_F3) to
+                        UriCustomizationAction(aidlAction),
                 ),
             )
 
@@ -117,7 +118,7 @@ class PeripheralCustomizationPersistedDataTest {
                     </customization>
                     <customization>
                         <key-trigger keycode="${KeyEvent.KEYCODE_F3}" />
-                        <uri-system-action type="${UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL}"
+                        <uri-action type="${UriCustomizationAction.TYPE_OPEN_URL}"
                             uri="$testUri" oemPackage="$testOemPkg" oemUid="$testOemUid" />
                     </customization>
                 </peripheral>
@@ -134,8 +135,8 @@ class PeripheralCustomizationPersistedDataTest {
         val testOemPkg = "com.oem.peripheral"
         val testOemUid = 10123
         val aidlAction =
-            AidlUriSystemAction().apply {
-                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER
+            AidlUriAction().apply {
+                actionType = UriCustomizationAction.TYPE_OPEN_FOLDER
                 uri = Uri.parse(testUri)
                 oemPackageName = testOemPkg
                 oemUid = testOemUid
@@ -156,7 +157,7 @@ class PeripheralCustomizationPersistedDataTest {
                     </customization>
                     <customization>
                         <key-trigger keycode="${KeyEvent.KEYCODE_F4}" />
-                        <uri-system-action type="${UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER}"
+                        <uri-action type="${UriCustomizationAction.TYPE_OPEN_FOLDER}"
                             uri="$testUri" oemPackage="$testOemPkg" oemUid="$testOemUid" />
                     </customization>
                 </peripheral>
@@ -182,7 +183,7 @@ class PeripheralCustomizationPersistedDataTest {
                 ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD),
                 SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK),
                 KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F4),
-                UriSystemAction(aidlAction),
+                UriCustomizationAction(aidlAction),
             )
     }
 

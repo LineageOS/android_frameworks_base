@@ -22235,13 +22235,13 @@ package android.hardware.input {
     field public static final int TYPE_VOLUME_UP = 17; // 0x11
   }
 
-  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class UriSystemAction extends android.hardware.input.CustomizationAction {
-    ctor public UriSystemAction(int, @NonNull android.net.Uri);
+  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class UriCustomizationAction extends android.hardware.input.CustomizationAction {
+    ctor public UriCustomizationAction(int, @NonNull android.net.Uri);
     method public int getType();
     method @NonNull public android.net.Uri getUri();
-    field public static final int URI_SYSTEM_ACTION_TYPE_OPEN_FILE = 1; // 0x1
-    field public static final int URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER = 2; // 0x2
-    field public static final int URI_SYSTEM_ACTION_TYPE_OPEN_URL = 3; // 0x3
+    field public static final int TYPE_OPEN_FILE = 1; // 0x1
+    field public static final int TYPE_OPEN_FOLDER = 2; // 0x2
+    field public static final int TYPE_OPEN_URL = 3; // 0x3
   }
 
 }

@@ -120,9 +120,8 @@ class KeyGestureEventListenerTest {
         if (action is AppAction) {
             eventToSend.customizationAction =
                 AidlCustomizationAction.appAction(action.aidlAppAction)
-        } else if (action is UriSystemAction) {
-            eventToSend.customizationAction =
-                AidlCustomizationAction.uriSystemAction(action.aidlUriSystemAction)
+        } else if (action is UriCustomizationAction) {
+            eventToSend.customizationAction = AidlCustomizationAction.uriAction(action.aidl)
         }
         registeredListener!!.onKeyGestureEvent(eventToSend)
     }

@@ -36,7 +36,7 @@ import android.hardware.input.InputManager
 import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.KeyGestureEvent
 import android.hardware.input.SimpleCustomizationAction
-import android.hardware.input.UriSystemAction
+import android.hardware.input.UriCustomizationAction
 import android.net.Uri
 import android.os.Handler
 import android.os.IBinder
@@ -2039,13 +2039,13 @@ class KeyGestureControllerTests {
 
     @Test
     @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
-    fun testHandleButtonIntercepted_performsUriSystemAction() {
+    fun testHandleButtonIntercepted_performsUriCustomizationAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
         val button = MotionEvent.BUTTON_BACK
         val trigger = ButtonCustomizationTrigger(button)
         val testUri = Uri.parse("https://www.google.com")
-        val action = UriSystemAction(UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL, testUri)
+        val action = UriCustomizationAction(UriCustomizationAction.TYPE_OPEN_URL, testUri)
         keyGestureController.registerPeripheralCustomization(USER_ID, DEVICE_ID, trigger, action)
 
         val events = mutableListOf<KeyGestureEvent>()
@@ -2097,13 +2097,13 @@ class KeyGestureControllerTests {
 
     @Test
     @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
-    fun testInterceptPeripheralKeyCustomization_UriSystemAction() {
+    fun testInterceptPeripheralKeyCustomization_UriCustomizationAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
         val keyCode = KeyEvent.KEYCODE_F1
         val peripheralDeviceId = 20
         val testUri = Uri.parse("https://www.google.com")
-        val action = UriSystemAction(UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL, testUri)
+        val action = UriCustomizationAction(UriCustomizationAction.TYPE_OPEN_URL, testUri)
 
         // Setup mock device
         val peripheralDevice =
