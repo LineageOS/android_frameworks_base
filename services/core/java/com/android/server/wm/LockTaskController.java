@@ -269,12 +269,15 @@ public class LockTaskController {
         // should be finish together in the Task.
         if (activity != taskRoot || activity != taskTop) {
             final TaskFragment taskFragment = activity.getTaskFragment();
-            if (taskFragment.asTask() != null
-                    || !taskFragment.isDelayLastActivityRemoval()
-                    || !taskFragment.hasAdjacentTaskFragment()) {
-                // Don't block activity from finishing if the TaskFragment don't have any adjacent
-                // TaskFragment, or it won't finish together with its adjacent TaskFragment.
-                return false;
+            if (!com.android.window.flags.Flags.lockTaskBlockFinishEmbedded()) {
+                if (taskFragment.asTask() != null
+                        || !taskFragment.isDelayLastActivityRemoval()
+                        || !taskFragment.hasAdjacentTaskFragment()) {
+                    // Don't block activity from finishing if the TaskFragment don't have any
+                    // adjacent TaskFragment, or it won't finish together with its adjacent
+                    // TaskFragment.
+                    return false;
+                }
             }
 
             final boolean hasOtherActivityInTaskFragment =
@@ -285,14 +288,36 @@ public class LockTaskController {
                 return false;
             }
 
-            final boolean hasOtherActivityInTask = task.getActivity(a -> !a.finishing
-                    && a != activity && !taskFragment.isAdjacentTo(a.getTaskFragment())) != null;
-            if (hasOtherActivityInTask) {
-                // Do not block activity from finishing if there are another running activities
-                // after the current and adjacent TaskFragments are removed. Note that we don't
-                // check activities in adjacent TaskFragment because it will be finished together
-                // with TaskFragment regardless of numbers of activities.
-                return false;
+            if (com.android.window.flags.Flags.lockTaskBlockFinishEmbedded()) {
+                final TaskFragment bottomTaskFragment = taskRoot.getTaskFragment();
+                if (bottomTaskFragment == taskFragment.getCompanionTaskFragment()
+                        && bottomTaskFragment.shouldBeFinishedWithCompanionTaskFragment()) {
+                    // Fall through to block the activity from finishing if the bottom-most
+                    // TaskFragment should be finished with the companion TaskFragment.
+                } else {
+                    final boolean hasOtherActivityInTask = task.getActivity(
+                            a -> !a.finishing && a != activity
+                                    && !taskFragment.isAdjacentTo(a.getTaskFragment())) != null;
+                    if (hasOtherActivityInTask) {
+                        // Do not block activity from finishing if there are another running
+                        // activities after the current and adjacent TaskFragments are removed.
+                        // Note that we don't check activities in adjacent TaskFragment because
+                        // it will be finished together with TaskFragment regardless of numbers
+                        // of activities.
+                        return false;
+                    }
+                }
+            } else {
+                final boolean hasOtherActivityInTask = task.getActivity(
+                        a -> !a.finishing && a != activity
+                                && !taskFragment.isAdjacentTo(a.getTaskFragment())) != null;
+                if (hasOtherActivityInTask) {
+                    // Do not block activity from finishing if there are another running activities
+                    // after the current and adjacent TaskFragments are removed. Note that we don't
+                    // check activities in adjacent TaskFragment because it will be finished
+                    // together with TaskFragment regardless of numbers of activities.
+                    return false;
+                }
             }
         }
 

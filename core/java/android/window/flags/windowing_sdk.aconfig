@@ -218,3 +218,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "windowing_sdk"
+    name: "lock_task_block_finish_embedded"
+    description: "Prevent finishing embedded activity if it would empty the Task in LockTask mode."
+    bug: "517787215"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
