@@ -80,3 +80,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_restricting_function_callers"
+    namespace: "app_function"
+    description: "Enable restricting function callers."
+    bug: "517921814"
+}
