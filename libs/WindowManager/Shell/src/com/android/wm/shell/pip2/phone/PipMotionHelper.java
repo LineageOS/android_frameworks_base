@@ -71,7 +71,6 @@ public class PipMotionHelper implements PipAppOpsListener.Callback,
     private static final String TAG = "PipMotionHelper";
     private static final String FLING_BOUNDS_CHANGE = "fling_bounds_change";
     private static final String ANIMATING_BOUNDS_CHANGE = "animating_bounds_change";
-    private static final boolean DEBUG = false;
 
     private static final int SHRINK_STACK_FROM_MENU_DURATION = 250;
     private static final int EXPAND_STACK_TO_MENU_DURATION = 250;
@@ -363,11 +362,9 @@ public class PipMotionHelper implements PipAppOpsListener.Callback,
      * fullscreen depending on the display area's windowing mode.
      */
     private void expandLeavePip(boolean skipAnimation, boolean enterSplit) {
-        if (DEBUG) {
-            ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
-                    "%s: exitPip: skipAnimation=%b"
-                            + " callers=\n%s", TAG, skipAnimation, Debug.getCallers(5, "    "));
-        }
+        ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
+                "%s: exitPip: skipAnimation=%b"
+                        + " callers=\n%s", TAG, skipAnimation, Debug.getCallers(5, "    "));
         cancelPhysicsAnimation();
         mMenuController.hideMenu(ANIM_TYPE_NONE, false /* resize */);
 
@@ -393,10 +390,8 @@ public class PipMotionHelper implements PipAppOpsListener.Callback,
      * @param withFadeout should animate with fadeout for the removal
      */
     public void dismissPip(boolean withFadeout) {
-        if (DEBUG) {
-            ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
-                    "%s: removePip: callers=\n%s", TAG, Debug.getCallers(5, "    "));
-        }
+        ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
+                "%s: removePip: callers=\n%s", TAG, Debug.getCallers(5, "    "));
         cancelPhysicsAnimation();
         mMenuController.hideMenu(ANIM_TYPE_DISMISS, false /* resize */);
         mPipScheduler.scheduleRemovePip(withFadeout);
@@ -592,12 +587,10 @@ public class PipMotionHelper implements PipAppOpsListener.Callback,
      * Animates the PiP to offset it from the IME or shelf.
      */
     void animateToOffset(Rect originalBounds, int offset) {
-        if (DEBUG) {
-            ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
-                    "%s: animateToOffset: originalBounds=%s offset=%d"
-                            + " callers=\n%s", TAG, originalBounds, offset,
-                    Debug.getCallers(5, "    "));
-        }
+        ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
+                "%s: animateToOffset: originalBounds=%s offset=%d"
+                        + " callers=\n%s", TAG, originalBounds, offset,
+                Debug.getCallers(5, "    "));
         if (offset == 0) {
             return;
         }
@@ -730,11 +723,9 @@ public class PipMotionHelper implements PipAppOpsListener.Callback,
      * Directly resizes the PiP to the given {@code bounds}.
      */
     private void resizePipUnchecked(Rect toBounds) {
-        if (DEBUG) {
-            ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
-                    "%s: resizePipUnchecked: toBounds=%s"
-                            + " callers=\n%s", TAG, toBounds, Debug.getCallers(5, "    "));
-        }
+        ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
+                "%s: resizePipUnchecked: toBounds=%s"
+                        + " callers=\n%s", TAG, toBounds, Debug.getCallers(5, "    "));
         if (!toBounds.equals(getBounds())) {
             mPipScheduler.scheduleAnimateResizePip(toBounds);
         }
@@ -749,12 +740,10 @@ public class PipMotionHelper implements PipAppOpsListener.Callback,
             return;
         }
 
-        if (DEBUG) {
-            ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
-                    "%s: resizeAndAnimatePipUnchecked: toBounds=%s"
-                            + " duration=%d callers=\n%s", TAG, toBounds, duration,
-                    Debug.getCallers(5, "    "));
-        }
+        ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
+                "%s: resizeAndAnimatePipUnchecked: toBounds=%s"
+                        + " duration=%d callers=\n%s", TAG, toBounds, duration,
+                Debug.getCallers(5, "    "));
 
         // Intentionally resize here even if the current bounds match the destination bounds.
         // This is so all the proper callbacks are performed.
