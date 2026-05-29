@@ -17,6 +17,7 @@
 package com.android.compose.gesture.effect
 
 import androidx.compose.foundation.OverscrollEffect
+import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.foundation.gestures.Orientation
 
 /**
@@ -44,4 +45,56 @@ interface ContentOverscrollEffect : OverscrollEffect {
      * back to zero, with the underlying [rawDistance] updating in lockstep to remain synchronized.
      */
     val visualDistance: VisualDistance
+
+    /**
+     * Label to identify the overscroll effect during debugging. Provided via
+     * ContentOverscrollEffectOptions
+     */
+    val debugLabel: String?
+}
+
+/**
+ * Creates a [ContentOverscrollEffect] with the specified [options], iff [this] is a
+ * [ContentOverscrollFactory], otherwise delegates to the regular `createOverscrollEffect`.
+ */
+fun OverscrollFactory.createContentOverscrollEffect(
+    options: ContentOverscrollEffectOptions
+): OverscrollEffect {
+    return when (this) {
+        is ContentOverscrollFactory -> createContentOverscrollEffect(options)
+        else -> createOverscrollEffect()
+    }
+}
+
+/**
+ * Controls the behavior of [ContentOverscrollEffect].
+ *
+ * [alwaysConsumeFullFling] enables a non-standard fling behavior, which is used by overdrag effects
+ * created by STL: When there is an overdrag at the time of applyToFling, this invokes performFling
+ * with a velocity of zero while concurrently animating the overshoot to zero.
+ */
+data class ContentOverscrollEffectOptions(
+    val alwaysConsumeFullFling: Boolean = false,
+    val debugLabel: String? = null,
+) {
+    companion object {
+        val Defaults = ContentOverscrollEffectOptions()
+    }
+}
+
+/**
+ * [OverscrollFactory] interface implemented by factories that create [ContentOverscrollEffect].
+ *
+ * Use the [OverscrollFactory.createContentOverscrollEffect] to pass options. They will be honored
+ * iff the [OverscrollFactory] is an [ContentOverscrollFactory], and ignored otherwise.
+ */
+interface ContentOverscrollFactory : OverscrollFactory {
+
+    override fun createOverscrollEffect(): OverscrollEffect {
+        return createContentOverscrollEffect(options = ContentOverscrollEffectOptions.Defaults)
+    }
+
+    fun createContentOverscrollEffect(
+        options: ContentOverscrollEffectOptions
+    ): ContentOverscrollEffect
 }
