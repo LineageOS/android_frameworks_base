@@ -16,23 +16,21 @@
 
 package com.android.server.wm;
 
-import static android.Manifest.permission.START_TASKS_FROM_RECENTS;
-import static android.content.pm.PackageManager.PERMISSION_DENIED;
-import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
+
+import static com.android.server.wm.testing.Assert.assertThrows;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static com.android.server.wm.testing.Assert.assertThrows;
 
 import android.content.ClipData;
 import android.os.Binder;
 import android.os.IBinder;
 import android.view.SurfaceControl;
 import android.view.WindowInputChannelParams;
-import android.window.WindowContainerToken;
+import android.view.inputmethod.ImeTracker;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -130,5 +128,36 @@ public final class SessionTest extends WindowTestsBase {
         session.sanitizeInputChannelParams(params);
 
         assertNull(params.attachedToToken);
+    }
+
+    @Test
+    @SetupWindows(addWindows = W_INPUT_METHOD)
+    public void testNotifyImeWindowVisibilityChangedFromClient_ValidImeWindow() {
+        final Session session = mImeWindow.mSession;
+        mWm.mWindowMap.put(mImeWindow.mClient.asBinder(), mImeWindow);
+
+        final ImeTracker.Token token = ImeTracker.Token.empty();
+        session.notifyImeWindowVisibilityChangedFromClient(mImeWindow.mClient, /* visible= */ true,
+                token);
+
+        final ImeInsetsSourceProvider imeSourceProvider = mDisplayContent
+                .getInsetsStateController().getImeSourceProvider();
+        assertEquals(token, imeSourceProvider.getAndClearStatsToken());
+    }
+
+    @Test
+    public void testNotifyImeWindowVisibilityChangedFromClient_InvalidImeWindow() {
+        final WindowState win = newWindowBuilder("nonImeWindow", TYPE_APPLICATION)
+                .setClientWindow(new TestIWindow())
+                .build();
+        final Session session = win.mSession;
+        mWm.mWindowMap.put(win.mClient.asBinder(), win);
+
+        final ImeTracker.Token token = ImeTracker.Token.empty();
+        session.notifyImeWindowVisibilityChangedFromClient(win.mClient, /* visible= */ true, token);
+
+        final ImeInsetsSourceProvider imeSourceProvider = mDisplayContent
+                .getInsetsStateController().getImeSourceProvider();
+        assertNull(imeSourceProvider.getAndClearStatsToken());
     }
 }
