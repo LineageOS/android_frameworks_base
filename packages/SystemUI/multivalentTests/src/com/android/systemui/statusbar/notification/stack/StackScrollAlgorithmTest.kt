@@ -146,6 +146,12 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         Assume.assumeFalse(isTv())
         mDependency.injectTestDependency(FeatureFlags::class.java, featureFlags)
         whenever(notificationShelf.viewState).thenReturn(ExpandableViewState())
+
+        whenever(notificationRow.isPinned).thenReturn(false)
+        whenever(notificationRow.isHeadsUp).thenReturn(false)
+        ambientState.trackedHeadsUpRow = null
+        ambientState.shelf = null
+
         whenever(notificationRow.key).thenReturn("key")
         whenever(notificationRow.viewState).thenReturn(ExpandableViewState())
         whenever(notificationRow.entryAdapter).thenReturn(notificationEntryAdapter)
@@ -2146,6 +2152,22 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         resetViewStates_expansionChanging_notificationAlphaUpdated(
             expansionFraction = 0.25f,
             expectedAlpha = 1.0f, // hun should be fully opaque
+        )
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun resetViewStates_placeholderFading_pinnedHunRemainsFullAlpha() {
+        // Given: STL has set an alpha on the StackPlaceholder, while shade expansion is changing,
+        // and notificationRow is pinned (but NOT tracked)
+        ambientState.placeholderAlpha = 0.5f
+        whenever(notificationRow.isPinned).thenReturn(true)
+        ambientState.trackedHeadsUpRow = null
+
+        // When resetViewStates is called, pinned HUN alpha remains fully opaque
+        resetViewStates_expansionChanging_notificationAlphaUpdated(
+            expansionFraction = 0.25f,
+            expectedAlpha = 1.0f, // pinned hun should be fully opaque
         )
     }
 

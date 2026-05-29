@@ -24,7 +24,7 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntry
 /** Adapter interface to encapsulate [NotificationEntry] usage within HeadsUpManager. */
 interface AlertingAdapter : AlertModel {
     /** Unique identifier for the alert in HeadsUpManager. */
-    val key: String
+    override val key: String
     /** [key] but reformatted for logging */
     val logKey: String
     /** A key to identify this alert in the view hierarchy. */

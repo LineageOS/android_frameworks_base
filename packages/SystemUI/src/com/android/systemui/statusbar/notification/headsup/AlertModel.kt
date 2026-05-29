@@ -20,6 +20,8 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntry
 
 /** An alert managed internally by [HeadsUpManager]. */
 interface AlertModel {
+    /** Unique identifier for the alert in HeadsUpManager. */
+    val key: String
     /** The notification backing this alert, if any. */
     val entry: NotificationEntry?
 }

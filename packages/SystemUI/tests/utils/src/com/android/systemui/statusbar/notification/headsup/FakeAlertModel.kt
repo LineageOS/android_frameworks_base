@@ -18,4 +18,6 @@ package com.android.systemui.statusbar.notification.headsup
 
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 
-data class FakeAlertModel(override val entry: NotificationEntry?) : AlertModel
+data class FakeAlertModel(override val entry: NotificationEntry?) : AlertModel {
+    override val key: String = entry?.key ?: "FakeAlertModel.key"
+}
