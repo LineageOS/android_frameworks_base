@@ -64,6 +64,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -568,6 +569,70 @@ public final class ActiveServicesTest {
                         true,
                         false);
         assertThat(sharedIsolatedProcessName2).isNotEqualTo(sharedIsolatedProcessName1);
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.server.am.Flags.FLAG_PREPEND_CLIENT_PACKAGE_TO_EXTERNAL_SERVICE_PROCESS_NAME)
+    public void getProcessNameForService_externalService_prependClientPackage_enabled() {
+        // External service
+        final ServiceInfo externalService =
+                createServiceInfo(
+                        PROCESS_NAME_1,
+                        ServiceInfo.FLAG_EXTERNAL_SERVICE | ServiceInfo.FLAG_ISOLATED_PROCESS);
+        final ComponentName componentName = new ComponentName(PACKAGE_NAME_1, SERVICE_NAME);
+        String processName =
+                ActiveServices.getProcessNameForService(
+                        externalService,
+                        componentName,
+                        PACKAGE_NAME_2,
+                        null,
+                        false,
+                        false,
+                        false);
+        assertThat(processName).isEqualTo(
+                PACKAGE_NAME_2 + ":" + PROCESS_NAME_1 + ":" + SERVICE_NAME);
+    }
+
+    @Test
+    @DisableFlags(
+        com.android.server.am.Flags.FLAG_PREPEND_CLIENT_PACKAGE_TO_EXTERNAL_SERVICE_PROCESS_NAME)
+    public void getProcessNameForService_externalService_prependClientPackage_disabled() {
+        // External service
+        final ServiceInfo externalService =
+                createServiceInfo(
+                        PROCESS_NAME_1,
+                        ServiceInfo.FLAG_EXTERNAL_SERVICE | ServiceInfo.FLAG_ISOLATED_PROCESS);
+        final ComponentName componentName = new ComponentName(PACKAGE_NAME_1, SERVICE_NAME);
+        String processName =
+                ActiveServices.getProcessNameForService(
+                        externalService,
+                        componentName,
+                        PACKAGE_NAME_2,
+                        null,
+                        false,
+                        false,
+                        false);
+        assertThat(processName).isEqualTo(PROCESS_NAME_1 + ":" + SERVICE_NAME);
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.server.am.Flags.FLAG_PREPEND_CLIENT_PACKAGE_TO_EXTERNAL_SERVICE_PROCESS_NAME)
+    public void getProcessNameForService_regularService_prependClientPackage_enabled() {
+        // Regular service
+        final ServiceInfo regularService = createServiceInfo(PROCESS_NAME_1, 0);
+        final ComponentName componentName = new ComponentName(PACKAGE_NAME_1, SERVICE_NAME);
+        String processName =
+                ActiveServices.getProcessNameForService(
+                        regularService,
+                        componentName,
+                        PACKAGE_NAME_2,
+                        null,
+                        false,
+                        false,
+                        false);
+        assertThat(processName).isEqualTo(PROCESS_NAME_1);
     }
 
     @Test
