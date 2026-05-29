@@ -22,6 +22,7 @@ import android.content.Context
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
+import android.os.UserHandle
 import android.os.UserManager
 import androidx.core.graphics.drawable.toBitmap
 import com.android.internal.util.UserIcons
@@ -61,10 +62,19 @@ constructor(
                     Icon.scaleDownIfNecessary(bitmap, iconSize, iconSize)
                 }
                     ?: run {
+                        val effectiveUserId =
+                            if (userManager.isGuestUser(userId)) {
+                                // UserIcons.getDefaultUserIcon uses the userId to determine the
+                                // color of the default icon. For guest users, it expects
+                                // UserHandle.USER_NULL to generate the correct default icon color.
+                                UserHandle.USER_NULL
+                            } else {
+                                userId
+                            }
                         val defaultIcon =
                             UserIcons.getDefaultUserIcon(
                                 appContext.resources,
-                                userId,
+                                effectiveUserId,
                                 /* light= */ false,
                             )
                         defaultIcon.toBitmap(iconSize, iconSize)

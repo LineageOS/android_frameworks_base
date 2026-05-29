@@ -713,7 +713,7 @@ constructor(
             UserModel(
                 id = userId,
                 name = Text.Loaded(userInfo.name),
-                image = getUserImage(isGuest = true, userId = userId),
+                image = getUserImage(userId = userId),
                 isSelected = isSelected,
                 isSelectable = canSwitchUsers,
                 isGuest = true,
@@ -722,7 +722,7 @@ constructor(
             UserModel(
                 id = userId,
                 name = Text.Loaded(userInfo.name),
-                image = getUserImage(isGuest = false, userId = userId),
+                image = getUserImage(userId = userId),
                 isSelected = isSelected,
                 isSelectable = canSwitchUsers || isSelected,
                 isGuest = false,
@@ -749,13 +749,7 @@ constructor(
         }
     }
 
-    private suspend fun getUserImage(isGuest: Boolean, userId: Int): Drawable {
-        if (isGuest) {
-            return checkNotNull(
-                applicationContext.getDrawable(com.android.settingslib.R.drawable.ic_account_circle)
-            )
-        }
-
+    private suspend fun getUserImage(userId: Int): Drawable {
         val iconSize =
             applicationContext.resources.getDimensionPixelSize(
                 R.dimen.bouncer_user_switcher_icon_size
