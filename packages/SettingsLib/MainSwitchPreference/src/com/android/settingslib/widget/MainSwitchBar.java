@@ -34,6 +34,7 @@ import android.widget.TextView;
 import androidx.annotation.ColorInt;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
+import androidx.core.view.ViewCompat;
 
 import com.android.settingslib.widget.mainswitch.R;
 
@@ -100,6 +101,8 @@ public class MainSwitchBar extends LinearLayout implements OnCheckedChangeListen
 
         setFocusable(true);
         setClickable(true);
+        ViewCompat.setScreenReaderFocusable(this, true);
+        setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
 
         mFrameView = findViewById(R.id.frame);
         mTextView = findViewById(R.id.switch_text);
