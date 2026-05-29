@@ -22,8 +22,8 @@ import android.app.StatusBarManager.DISABLE_CLOCK
 import android.app.StatusBarManager.DISABLE_NONE
 import android.app.StatusBarManager.DISABLE_NOTIFICATION_ICONS
 import android.app.StatusBarManager.DISABLE_SYSTEM_INFO
-import android.content.testableContext
 import android.content.pm.UserInfo
+import android.content.testableContext
 import android.graphics.Rect
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -123,12 +123,17 @@ import com.android.systemui.statusbar.window.shared.model.StatusBarWindowState
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.wm.shell.scrolltotop.fakeScrollToTop
+import com.android.wm.shell.windowdecor.WindowDecorations
 import com.google.common.truth.Truth.assertThat
+import java.util.Optional
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 
@@ -1722,13 +1727,15 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun isGuestUser_returnsGuestUserStatus() =
         kosmos.runTest {
-            val guestUserInfo = UserInfo(10, "Guest", null, 0, android.os.UserManager.USER_TYPE_FULL_GUEST)
+            val guestUserInfo =
+                UserInfo(10, "Guest", null, 0, android.os.UserManager.USER_TYPE_FULL_GUEST)
             kosmos.fakeUserRepository.setUserInfos(listOf(guestUserInfo))
             kosmos.fakeUserRepository.setSelectedUserInfo(guestUserInfo)
 
             assertThat(underTest.isGuestUser).isTrue()
 
-            val secondaryUserInfo = UserInfo(11, "FullUser", null, 0, android.os.UserManager.USER_TYPE_FULL_SECONDARY)
+            val secondaryUserInfo =
+                UserInfo(11, "FullUser", null, 0, android.os.UserManager.USER_TYPE_FULL_SECONDARY)
             kosmos.fakeUserRepository.setUserInfos(listOf(secondaryUserInfo))
             kosmos.fakeUserRepository.setSelectedUserInfo(secondaryUserInfo)
 
@@ -1914,6 +1921,21 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
             // Default state is not expanded
             assertThat(underTest.isNotificationsChipHighlighted).isFalse()
+        }
+
+    @Test
+    fun onStatusBarHoverChanged_forwardsToWindowDecorations() =
+        kosmos.runTest {
+            val mockWindowDecorations = mock<WindowDecorations>()
+            kosmos.windowDecorations = Optional.of(mockWindowDecorations)
+
+            val x = 100f
+            val y = 200f
+
+            underTest.onStatusBarHoverChanged(true, x, y)
+
+            verify(mockWindowDecorations)
+                .onStatusBarHoverChanged(eq(DEFAULT_DISPLAY), eq(true), eq(x), eq(y))
         }
 
     private fun activeNotificationsStore(notifications: List<ActiveNotificationModel>) =

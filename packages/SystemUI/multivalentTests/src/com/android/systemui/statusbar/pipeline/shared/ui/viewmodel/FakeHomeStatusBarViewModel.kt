@@ -194,5 +194,5 @@ class FakeHomeStatusBarViewModel(
 
     override fun onSignOut() {}
 
-    override fun onStatusBarHoverChanged(isHovering: Boolean) {}
+    override fun onStatusBarHoverChanged(isHovering: Boolean, x: Float, y: Float) {}
 }

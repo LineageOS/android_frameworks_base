@@ -839,13 +839,14 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
      * @param hovered {@code true} if the status bar is currently being hovered;
      *                {@code false} otherwise
      */
-    public void onStatusBarHoverChanged(int displayId, boolean hovered) {
-        ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "onStatusBarHoverChanged displayId=%d hovered=%b",
-                displayId, hovered);
+    public void onStatusBarHoverChanged(int displayId, boolean hovered, float x, float y) {
+        ProtoLog.d(WM_SHELL_WINDOW_DECORATION,
+                "onStatusBarHoverChanged displayId=%d hovered=%b x=%f y=%f",
+                displayId, hovered, x, y);
         mStatusBarHoveredByDisplayId.put(displayId, hovered);
         forAllWindowDecorations((decoration) -> {
             if (decoration.getTaskInfo().displayId == displayId) {
-                decoration.onStatusBarHoverChanged();
+                decoration.onStatusBarHoverChanged(hovered, x, y);
             }
         });
     }

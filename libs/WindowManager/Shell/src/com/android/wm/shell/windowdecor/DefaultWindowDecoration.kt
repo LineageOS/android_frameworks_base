@@ -763,7 +763,7 @@ constructor(
             else -> false
         }
 
-    override fun onStatusBarHoverChanged() {
+    override fun onStatusBarHoverChanged(hovered: Boolean, x: Float, y: Float) {
         if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
             (captionController as? FullscreenHeaderController)?.onStatusBarHoverChanged()
         }

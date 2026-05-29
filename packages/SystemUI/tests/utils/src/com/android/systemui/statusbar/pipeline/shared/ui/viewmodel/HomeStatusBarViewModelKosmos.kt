@@ -56,6 +56,10 @@ import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.statusBar
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.systemStatusIconsViewModelFactory
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.user.domain.interactor.userLogoutInteractor
+import com.android.wm.shell.windowdecor.WindowDecorations
+import java.util.Optional
+
+var Kosmos.windowDecorations: Optional<WindowDecorations> by Kosmos.Fixture { Optional.empty() }
 
 var Kosmos.homeStatusBarViewBinder: HomeStatusBarViewBinder by
     Kosmos.Fixture { HomeStatusBarViewBinderImpl() }
@@ -115,7 +119,7 @@ var Kosmos.homeStatusBarViewModelFactory: (Int) -> HomeStatusBarViewModel by
                 userLogoutInteractor = userLogoutInteractor,
                 selectedUserInteractor = selectedUserInteractor,
                 scrollToTopInteractor = scrollToTopInteractor,
-                windowDecorations = java.util.Optional.empty(),
+                windowDecorations = windowDecorations,
             )
         }
     }

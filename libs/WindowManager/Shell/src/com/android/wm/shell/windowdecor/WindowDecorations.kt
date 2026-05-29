@@ -32,6 +32,8 @@ interface WindowDecorations {
      *
      * @param displayId the ID of the display where the hover event occurred
      * @param hovered true if the status bar is currently hovered, false otherwise
+     * @param x the absolute X coordinate of the hover event in window coordinates
+     * @param y the absolute Y coordinate of the hover event in window coordinates
      */
-    fun onStatusBarHoverChanged(displayId: Int, hovered: Boolean)
+    fun onStatusBarHoverChanged(displayId: Int, hovered: Boolean, x: Float, y: Float)
 }

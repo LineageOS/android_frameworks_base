@@ -276,7 +276,7 @@ interface HomeStatusBarViewModel : Activatable {
     fun onSignOut()
 
     /** Notifies that the hover state of the status bar has changed. */
-    fun onStatusBarHoverChanged(isHovering: Boolean)
+    fun onStatusBarHoverChanged(isHovering: Boolean, x: Float, y: Float)
 
     /** Interface for the assisted factory, to allow for providing a fake in tests */
     interface HomeStatusBarViewModelFactory {
@@ -696,9 +696,7 @@ constructor(
     override val isGuestUser: Boolean by
         selectedUserInteractor.selectedUserInfo
             .map { it.isGuest }
-            .hydratedStateOf(
-                initialValue = selectedUserInteractor.isGuestUser(),
-            )
+            .hydratedStateOf(initialValue = selectedUserInteractor.isGuestUser())
 
     override fun onSignOut() {
         logger.d { "onSignOut" }
@@ -727,8 +725,8 @@ constructor(
         }
     }
 
-    override fun onStatusBarHoverChanged(isHovering: Boolean) {
-        windowDecorations.ifPresent { it.onStatusBarHoverChanged(thisDisplayId, isHovering) }
+    override fun onStatusBarHoverChanged(isHovering: Boolean, x: Float, y: Float) {
+        windowDecorations.ifPresent { it.onStatusBarHoverChanged(thisDisplayId, isHovering, x, y) }
     }
 
     /** Inject this to create the display-dependent view model */
