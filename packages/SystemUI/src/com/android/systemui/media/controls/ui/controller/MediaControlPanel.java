@@ -101,8 +101,8 @@ import com.android.systemui.media.controls.ui.binder.SeekBarObserver;
 import com.android.systemui.media.controls.ui.view.GutsViewHolder;
 import com.android.systemui.media.controls.ui.view.MediaViewHolder;
 import com.android.systemui.media.controls.ui.viewmodel.SeekBarViewModel;
-import com.android.systemui.media.controls.util.MediaUiUtils;
 import com.android.systemui.media.controls.util.MediaUiEventLogger;
+import com.android.systemui.media.controls.util.MediaUiUtils;
 import com.android.systemui.media.dialog.MediaOutputDialogManager;
 import com.android.systemui.monet.ColorScheme;
 import com.android.systemui.plugins.ActivityStarter;
@@ -702,11 +702,14 @@ public class MediaControlPanel {
                 || connectionState == MediaDeviceState.STATE_CONNECTING_FAILED) {
 
             deviceSuggestionContainer.setClickable(true);
-            deviceSuggestionContainer
-                    .setOnClickListener(
-                            v -> {
-                                suggestionData.getConnect().invoke();
-                            });
+            deviceSuggestionContainer.setOnClickListener(
+                    v -> {
+                        if (mFalsingManager.isFalseTap(FalsingManager.MODERATE_PENALTY)) {
+                            return;
+                        }
+                        mLogger.logTapDeviceSuggestionChip(mUid, mPackageName, mInstanceId);
+                        suggestionData.getConnect().invoke();
+                    });
         } else {
             deviceSuggestionContainer.setOnClickListener(null);
             deviceSuggestionContainer.setClickable(false);
