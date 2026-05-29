@@ -6308,7 +6308,7 @@ public final class ActiveServices {
             if (r.inSharedIsolatedProcess) {
                 app = mAm.mProcessList.getSharedIsolatedProcess(procName, getServiceUid(r),
                         r.appInfo.packageName);
-                if (app != null && !app.isKilled()) {
+                if (app != null) {
                     final IApplicationThread thread = app.getThread();
                     final int pid = app.getPid();
                     final UidRecord uidRecord = app.getUidRecord();
