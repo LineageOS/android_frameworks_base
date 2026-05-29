@@ -553,6 +553,42 @@ public class MediaRouter2Test {
 
     @Test
     @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
+    public void unregisterRouteCallback_cleansUpSuggestionsFromOtherProviders()
+            throws RemoteException {
+        SuggestedDeviceInfo suggestedDevice =
+                new SuggestedDeviceInfo.Builder(
+                                SYSTEM_ROUTE_NAME, SYSTEM_ROUTE_ID, TYPE_BUILTIN_SPEAKER)
+                        .build();
+        mLocalMediaRouter2.registerRouteCallback(
+                mExecutorService,
+                mRouteCallback,
+                (new RouteDiscoveryPreference.Builder(
+                                List.of(FEATURE_LIVE_AUDIO), /* activeScan= */ false))
+                        .build());
+        ArgumentCaptor<android.media.IMediaRouter2> stubCaptor =
+                ArgumentCaptor.forClass(android.media.IMediaRouter2.class);
+        verify(mMockService).registerRouter2(stubCaptor.capture(), eq(mContext.getPackageName()));
+        android.media.IMediaRouter2 stub = stubCaptor.getValue();
+        mLocalMediaRouter2.setDeviceSuggestions(List.of(suggestedDevice));
+        String otherPackage = "com.other.package";
+        // This is equivalent to the router getting a callback when another router suggests routes.
+        stub.notifyDeviceSuggestionsUpdated(otherPackage, List.of(suggestedDevice));
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        Map<String, List<SuggestedDeviceInfo>> suggestions =
+                mLocalMediaRouter2.getDeviceSuggestions();
+        assertThat(suggestions.containsKey(mContext.getPackageName())).isTrue();
+        assertThat(suggestions.containsKey(otherPackage)).isTrue();
+
+        mLocalMediaRouter2.unregisterRouteCallback(mRouteCallback);
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        suggestions = mLocalMediaRouter2.getDeviceSuggestions();
+        assertThat(suggestions.containsKey(mContext.getPackageName())).isTrue();
+        assertThat(suggestions.containsKey(otherPackage)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_ROUTER_REGISTRATIONS_IN_LOCAL_MEDIA_ROUTER_2)
     public void
             clearDeviceSuggestions_localRouterRegisteredAndSuggestionsNotSet_doesNotCallService()
                     throws RemoteException {

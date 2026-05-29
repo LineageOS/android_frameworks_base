@@ -4912,6 +4912,17 @@ public final class MediaRouter2 {
                     && mNonSystemRoutingControllers.isEmpty()
                     && (mScanRequestsMap.size() == 0 || isScanningStopping)) {
                 mMediaRouterService.unregisterRouter2(mStub);
+                // Suggestions from other packages are no longer relevant when we unregister from
+                // service because (1) no routes are available for transfer and (2) new suggestions
+                // from other packages will not reach us. Suggestions from the same package are kept
+                // though as they are maintained locally.
+                if (Flags.disableRouterRegistrationsInLocalMediaRouter2()) {
+                    mSuggestedDeviceInfo
+                            .keySet()
+                            .removeIf(
+                                    suggestingPackage ->
+                                            !suggestingPackage.equals(mContext.getPackageName()));
+                }
                 mStub = null;
             }
         }
