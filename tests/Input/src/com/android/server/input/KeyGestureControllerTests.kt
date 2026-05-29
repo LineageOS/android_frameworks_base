@@ -36,6 +36,8 @@ import android.hardware.input.InputManager
 import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.KeyGestureEvent
 import android.hardware.input.SystemAction
+import android.hardware.input.UriSystemAction
+import android.net.Uri
 import android.os.Handler
 import android.os.IBinder
 import android.os.Process
@@ -2032,7 +2034,38 @@ class KeyGestureControllerTests {
             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM,
             events[0].keyGestureType,
         )
-        assertEquals(action, events[0].appAction)
+        assertEquals(action, events[0].customizationAction)
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    fun testHandleButtonIntercepted_performsUriSystemAction() {
+        setupKeyGestureController()
+        keyGestureController.setCurrentUserId(USER_ID)
+        val button = MotionEvent.BUTTON_BACK
+        val trigger = ButtonCustomizationTrigger(button)
+        val testUri = Uri.parse("https://www.google.com")
+        val action = UriSystemAction(UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL, testUri)
+        keyGestureController.registerPeripheralCustomization(USER_ID, DEVICE_ID, trigger, action)
+
+        val events = mutableListOf<KeyGestureEvent>()
+        val listener = KeyGestureEventListener { event -> events.add(KeyGestureEvent(event)) }
+        keyGestureController.registerKeyGestureEventListener(listener, 0)
+
+        keyGestureController.handleButtonIntercepted(
+            DEVICE_ID,
+            button,
+            MotionEvent.ACTION_BUTTON_PRESS,
+            DEFAULT_DISPLAY,
+        )
+        testLooper.dispatchAll()
+
+        assertEquals("Listener should get callbacks on button intercepted", 1, events.size)
+        assertEquals(
+            KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM,
+            events[0].keyGestureType,
+        )
+        assertEquals(action, events[0].customizationAction)
     }
 
     @Test
@@ -2060,6 +2093,100 @@ class KeyGestureControllerTests {
         // Verify that the handler received the BACK gesture event.
         assertEquals(1, events.size)
         assertEquals(KeyGestureEvent.KEY_GESTURE_TYPE_BACK, events[0].gestureType)
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    fun testInterceptPeripheralKeyCustomization_UriSystemAction() {
+        setupKeyGestureController()
+        keyGestureController.setCurrentUserId(USER_ID)
+        val keyCode = KeyEvent.KEYCODE_F1
+        val peripheralDeviceId = 20
+        val testUri = Uri.parse("https://www.google.com")
+        val action = UriSystemAction(UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL, testUri)
+
+        // Setup mock device
+        val peripheralDevice =
+            InputDevice.Builder()
+                .setId(peripheralDeviceId)
+                .setExternal(true)
+                .setSources(InputDevice.SOURCE_KEYBOARD)
+                .build()
+        Mockito.`when`(inputManager.getInputDevice(peripheralDeviceId)).thenReturn(peripheralDevice)
+
+        keyGestureController.registerPeripheralCustomization(
+            USER_ID,
+            peripheralDeviceId,
+            KeyCustomizationTrigger(keyCode),
+            action,
+        )
+
+        val events = mutableListOf<KeyGestureEvent>()
+        val listener = KeyGestureEventListener { event -> events.add(KeyGestureEvent(event)) }
+        keyGestureController.registerKeyGestureEventListener(listener, 0)
+
+        // Intercept the key.
+        val downEvent = createKeyEvent(KeyEvent.ACTION_DOWN, keyCode, 0, 0, peripheralDeviceId)
+        val result = keyGestureController.interceptKeyBeforeDispatching(null, downEvent, 0)
+        assertEquals(KeyGestureController.KEY_INTERCEPT_RESULT_CONSUMED, result)
+
+        // Dispatch posted execution.
+        testLooper.dispatchAll()
+
+        // Verify that the listener received the gesture event.
+        assertEquals(1, events.size)
+        assertEquals(
+            KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM,
+            events[0].keyGestureType,
+        )
+        assertEquals(action, events[0].customizationAction)
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    fun testInterceptPeripheralKeyCustomization_AppAction() {
+        setupKeyGestureController()
+        keyGestureController.setCurrentUserId(USER_ID)
+        val keyCode = KeyEvent.KEYCODE_F1
+        val peripheralDeviceId = 20
+        val component = ComponentName("com.example.app", "com.example.app.MainActivity")
+        val action = AppAction.Builder(component, Intent.ACTION_MAIN).build()
+
+        // Setup mock device
+        val peripheralDevice =
+            InputDevice.Builder()
+                .setId(peripheralDeviceId)
+                .setExternal(true)
+                .setSources(InputDevice.SOURCE_KEYBOARD)
+                .build()
+        Mockito.`when`(inputManager.getInputDevice(peripheralDeviceId)).thenReturn(peripheralDevice)
+
+        keyGestureController.registerPeripheralCustomization(
+            USER_ID,
+            peripheralDeviceId,
+            KeyCustomizationTrigger(keyCode),
+            action,
+        )
+
+        val events = mutableListOf<KeyGestureEvent>()
+        val listener = KeyGestureEventListener { event -> events.add(KeyGestureEvent(event)) }
+        keyGestureController.registerKeyGestureEventListener(listener, 0)
+
+        // Intercept the key.
+        val downEvent = createKeyEvent(KeyEvent.ACTION_DOWN, keyCode, 0, 0, peripheralDeviceId)
+        val result = keyGestureController.interceptKeyBeforeDispatching(null, downEvent, 0)
+        assertEquals(KeyGestureController.KEY_INTERCEPT_RESULT_CONSUMED, result)
+
+        // Dispatch posted execution.
+        testLooper.dispatchAll()
+
+        // Verify that the listener received the gesture event.
+        assertEquals(1, events.size)
+        assertEquals(
+            KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM,
+            events[0].keyGestureType,
+        )
+        assertEquals(action, events[0].customizationAction)
     }
 
     @Test

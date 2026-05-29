@@ -69,6 +69,7 @@ import android.hardware.input.InputManager;
 import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.KeyGestureEvent;
 import android.hardware.input.SystemAction;
+import android.hardware.input.UriSystemAction;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.IBinder;
@@ -577,6 +578,7 @@ final class KeyGestureController {
             gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_DOWN);
             gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_MUTE);
             gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM);
+            gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM);
         }
 
         im.registerKeyGestureEventHandler(gesturesToRegister, new LocalKeyGestureEventHandler());
@@ -1391,10 +1393,10 @@ final class KeyGestureController {
     void handleKeyGesture(int deviceId, int[] keycodes, int modifierState,
             @KeyGestureEvent.KeyGestureType int gestureType, int action, int displayId,
             @Nullable IBinder focusedToken, int flags, @Nullable AppLaunchData appLaunchData,
-            @Nullable AppAction appAction) {
+            @Nullable CustomizationAction customizationAction) {
         handleKeyGesture(
                 createKeyGestureEvent(deviceId, keycodes, modifierState, gestureType, action,
-                        displayId, flags, appLaunchData, appAction), focusedToken);
+                        displayId, flags, appLaunchData, customizationAction), focusedToken);
     }
 
     private void handleKeyGesture(AidlKeyGestureEvent event, @Nullable IBinder focusedToken) {
@@ -1500,6 +1502,11 @@ final class KeyGestureController {
                     executeCustomSystemAction(systemAction, displayId);
             case AppAction appAction ->
                     executeCustomAppAction(deviceId, appAction, displayId);
+            case UriSystemAction uriSystemAction -> {
+                // TODO(b/517731440): Support button codes instead of KEYCODE_UNKNOWN.
+                executeCustomUriSystemAction(deviceId, KeyEvent.KEYCODE_UNKNOWN,
+                        uriSystemAction, displayId);
+            }
             case null ->
                     throw new IllegalStateException("Mapped action is null for button " + button
                             + " on device " + deviceId);
@@ -1516,6 +1523,15 @@ final class KeyGestureController {
                 KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM,
                 KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId, /* focusedToken = */null,
                 /* flags = */0, /* appLaunchData= */null, appAction);
+    }
+
+    private void executeCustomUriSystemAction(int deviceId, int keyCode, UriSystemAction uriAction,
+            int displayId) {
+        handleKeyGesture(deviceId, new int[]{keyCode},
+                /* modifierState= */0,
+                KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM,
+                KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId, /* focusedToken = */null,
+                /* flags = */0, /* appLaunchData= */null, uriAction);
     }
 
     private void executeCustomSystemAction(SystemAction action, int displayId) {
@@ -2055,7 +2071,7 @@ final class KeyGestureController {
     private AidlKeyGestureEvent createKeyGestureEvent(int deviceId, int[] keycodes,
             int modifierState, @KeyGestureEvent.KeyGestureType int gestureType, int action,
             int displayId, int flags, @Nullable AppLaunchData appLaunchData,
-            @Nullable AppAction appAction) {
+            @Nullable CustomizationAction customizationAction) {
         AidlKeyGestureEvent event = new AidlKeyGestureEvent();
         event.deviceId = deviceId;
         event.keycodes = keycodes;
@@ -2078,9 +2094,16 @@ final class KeyGestureController {
                 throw new IllegalArgumentException("AppLaunchData type is invalid!");
             }
         }
-        if (appAction != null) {
-            event.customizationAction = AidlCustomizationAction.appAction(
-                    appAction.getAidlAppAction());
+        if (customizationAction != null) {
+            event.customizationAction = switch (customizationAction) {
+                case AppAction appAction ->
+                    AidlCustomizationAction.appAction(appAction.getAidlAppAction());
+                case UriSystemAction uriAction ->
+                    AidlCustomizationAction.uriSystemAction(uriAction.getAidlUriSystemAction());
+                default -> throw new IllegalArgumentException(
+                        "Unsupported CustomizationAction type: "
+                        + customizationAction.getClass().getName());
+            };
         }
         return event;
     }
@@ -2244,6 +2267,36 @@ final class KeyGestureController {
         });
     }
 
+    private void executeUriSystemAction(@NonNull UriSystemAction action, int displayId) {
+        int actionType = action.getType();
+        switch (actionType) {
+            case UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FILE -> {
+                // TODO(b/503220746): Implement OPEN_FILE execution.
+                if (DEBUG) {
+                    Slog.d(TAG, "executeUriSystemAction: OPEN_FILE for " + action.getUri()
+                            + " on displayID: " + displayId);
+                }
+            }
+            case UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER -> {
+                // TODO(b/503220746): Implement OPEN_FOLDER execution.
+                if (DEBUG) {
+                    Slog.d(TAG, "executeUriSystemAction: OPEN_FOLDER for " + action.getUri()
+                            + " on displayID: " + displayId);
+                }
+            }
+            case UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL -> {
+                // TODO(b/503220746): Implement OPEN_URL execution.
+                if (DEBUG) {
+                    Slog.d(TAG, "executeUriSystemAction: OPEN_URL for " + action.getUri()
+                            + " on displayID: " + displayId);
+                }
+            }
+            default ->
+                throw new IllegalArgumentException("Unknown action type: " + actionType);
+        }
+    }
+
+
     @VisibleForTesting
     static class Injector {
         Handler getBackgroundHandler() {
@@ -2342,8 +2395,27 @@ final class KeyGestureController {
                     break;
                 case KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM:
                     if (complete) {
-                        executeAppAction(event.getAppAction().getAidlAppAction(),
-                                event.getDisplayId());
+                        switch (event.getCustomizationAction()) {
+                            case AppAction appAction ->
+                                executeAppAction(appAction.getAidlAppAction(),
+                                        event.getDisplayId());
+                            case null, default ->
+                                throw new IllegalStateException(
+                                        "Expected AppAction payload for gesture, got: "
+                                        + event.getCustomizationAction());
+                        }
+                    }
+                    break;
+                case KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM:
+                    if (complete) {
+                        switch (event.getCustomizationAction()) {
+                            case UriSystemAction uriAction ->
+                                executeUriSystemAction(uriAction, event.getDisplayId());
+                            case null, default ->
+                                throw new IllegalArgumentException(
+                                        "Expected UriSystemAction payload for gesture, got: "
+                                        + event.getCustomizationAction());
+                        }
                     }
                     break;
                 default:
@@ -2410,6 +2482,8 @@ final class KeyGestureController {
             case SystemAction systemAction -> executeCustomSystemAction(systemAction, displayId);
             case AppAction appAction ->
                 executeCustomAppAction(deviceId, appAction, displayId);
+            case UriSystemAction uriSystemAction ->
+                    executeCustomUriSystemAction(deviceId, keyCode, uriSystemAction, displayId);
             case null ->
                 throw new IllegalStateException("Mapped action is null for keycode " + keyCode
                     + " on device " + deviceId);
