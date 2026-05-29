@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:Suppress("OverlyEagerCollectAsState")
+
 package com.android.systemui.keyguard.ui.composable
 
 import androidx.compose.animation.AnimatedVisibility
@@ -31,6 +33,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -46,6 +50,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.modifiers.height
 import com.android.compose.modifiers.width
+import com.android.systemui.Flags
 import com.android.systemui.deviceentry.shared.model.BiometricMessage
 import com.android.systemui.deviceentry.ui.binder.UdfpsAccessibilityOverlayBinder
 import com.android.systemui.deviceentry.ui.view.UdfpsAccessibilityOverlay
@@ -59,6 +64,7 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.log.TouchHandlingViewLogger
 import com.android.systemui.res.R
 import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.flow.Flow
 
 @Composable
 fun AlternateBouncer(
@@ -75,8 +81,8 @@ fun AlternateBouncer(
             alternateBouncerDependencies.viewModelFactory.create()
         }
     val isVisible by
-        alternateBouncerViewModel.isVisible.collectAsStateWithLifecycle(
-            initialValue = true,
+        alternateBouncerViewModel.isVisible.collectAsStateHelper(
+            initial = true,
             context = coroutineContext,
         )
     val visibleState = remember { MutableTransitionState(false) }
@@ -94,8 +100,8 @@ fun AlternateBouncer(
     }
 
     val udfpsIconLocation by
-        alternateBouncerDependencies.udfpsIconViewModel.iconLocation.collectAsStateWithLifecycle(
-            initialValue = null,
+        alternateBouncerDependencies.udfpsIconViewModel.iconLocation.collectAsStateHelper(
+            initial = null,
             context = coroutineContext,
         )
 
@@ -150,10 +156,7 @@ private fun StatusMessage(
     coroutineContext: CoroutineContext,
 ) {
     val message: BiometricMessage? by
-        viewModel.message.collectAsStateWithLifecycle(
-            initialValue = null,
-            context = coroutineContext,
-        )
+        viewModel.message.collectAsStateHelper(initial = null, context = coroutineContext)
 
     Crossfade(
         targetState = message,
@@ -228,4 +231,13 @@ private fun UdfpsA11yOverlay(
 private object Colors {
     val AlternateBouncerBackgroundColor: Color = Color.Black.copy(alpha = .66f)
     val AlternateBouncerTextColor: Color = Color.White
+}
+
+@Composable
+private fun <T> Flow<T>.collectAsStateHelper(initial: T, context: CoroutineContext): State<T> {
+    return if (Flags.alternateBouncerHandlerThread()) {
+        this.collectAsState(initial = initial, context = context)
+    } else {
+        this.collectAsStateWithLifecycle(initialValue = initial, context = context)
+    }
 }
