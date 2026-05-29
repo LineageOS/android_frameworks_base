@@ -1139,11 +1139,13 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public SQLiteDatabase openOrCreateDatabase(String name, int mode, CursorFactory factory) {
         return openOrCreateDatabase(name, mode, factory, null);
     }
 
     @Override
+    @RavenwoodKeep
     public SQLiteDatabase openOrCreateDatabase(String name, int mode, CursorFactory factory,
             DatabaseErrorHandler errorHandler) {
         checkMode(mode);
@@ -1171,6 +1173,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public boolean deleteDatabase(String name) {
         try {
             File f = getDatabasePath(name);
@@ -1181,6 +1184,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public File getDatabasePath(String name) {
         File dir;
         File f;
@@ -1209,6 +1213,7 @@ class ContextImpl extends Context {
         return FileUtils.listOrEmpty(getDatabasesDir());
     }
 
+    @RavenwoodKeep
     private File getDatabasesDir() {
         synchronized (mDatabasesDirLock) {
             if (mDatabasesDir == null) {

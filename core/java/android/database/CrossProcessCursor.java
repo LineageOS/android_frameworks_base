@@ -25,6 +25,7 @@ package android.database;
  * the cursor can provide a pre-filled window to use via {@link #getWindow} thereby
  * obviating the need to copy the data to yet another cursor window.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public interface CrossProcessCursor extends Cursor {
     /**
      * Returns a pre-filled window that contains the data within this cursor.

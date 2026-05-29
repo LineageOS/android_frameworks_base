@@ -16,6 +16,7 @@
 
 package android.database.sqlite;
 
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteBlobTooBigException extends SQLiteException {
     public SQLiteBlobTooBigException() {}
 

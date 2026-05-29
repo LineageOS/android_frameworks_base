@@ -17,11 +17,14 @@
 package android.os;
 
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 /**
  * An exception type that is thrown when an operation in progress is canceled.
  *
  * @see CancellationSignal
  */
+@RavenwoodKeepWholeClass
 public class OperationCanceledException extends RuntimeException {
     public OperationCanceledException() {
         this(null);

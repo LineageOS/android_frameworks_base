@@ -17,7 +17,6 @@
 package android.database.sqlite;
 
 import android.annotation.NonNull;
-
 import android.compat.annotation.UnsupportedAppUsage;
 import android.database.CursorWindow;
 import android.database.DatabaseUtils;
@@ -167,6 +166,7 @@ import java.util.ArrayDeque;
  *
  * @hide
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteSession {
     private final SQLiteConnectionPool mConnectionPool;
 

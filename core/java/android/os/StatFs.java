@@ -17,6 +17,7 @@
 package android.os;
 
 import android.compat.annotation.UnsupportedAppUsage;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.StructStatVfs;
@@ -25,6 +26,7 @@ import android.system.StructStatVfs;
  * Retrieve overall information about the space on a filesystem. This is a
  * wrapper for Unix statvfs().
  */
+@RavenwoodKeepWholeClass
 public class StatFs {
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     private StructStatVfs mStat;

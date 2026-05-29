@@ -30,6 +30,7 @@ import android.widget.Toast;
  * @hide
  */
 
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SqliteWrapper {
     private static final String TAG = "SqliteWrapper";
     private static final String SQLITE_EXCEPTION_DETAIL_MESSAGE

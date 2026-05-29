@@ -41,6 +41,7 @@ import java.util.List;
  * If null is specified for the DatabaseErrorHandler param in the above calls, this class is used
  * as the default {@link DatabaseErrorHandler}.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class DefaultDatabaseErrorHandler implements DatabaseErrorHandler {
 
     private static final String TAG = "DefaultDatabaseErrorHandler";

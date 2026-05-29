@@ -36,6 +36,7 @@ import android.os.Build;
  * (because it is owned by the cursor) and set to null.
  * </p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class AbstractWindowedCursor extends AbstractCursor {
     /**
      * The cursor window owned by this cursor.

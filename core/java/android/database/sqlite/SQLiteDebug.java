@@ -24,12 +24,14 @@ import android.os.Process;
 import android.os.SystemProperties;
 import android.util.Log;
 import android.util.Printer;
+
 import java.util.ArrayList;
 
 /**
  * Provides debugging info about all SQLite databases running in the current process.
  */
 @TestApi
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteDebug {
     private static native void nativeGetPagerStats(PagerStats stats);
 

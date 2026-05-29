@@ -276,7 +276,7 @@ android_ravenwood_test {
         "src/android/content/pm/PackageManagerTest.java",
         "src/android/content/res/*.java",
         "src/android/content/res/*.kt",
-        "src/android/database/CursorWindowTest.java",
+        "src/android/database/**/*.java",
         "src/android/graphics/**/*.java",
         "src/android/graphics/**/*.kt",
         "src/android/os/**/*.java",

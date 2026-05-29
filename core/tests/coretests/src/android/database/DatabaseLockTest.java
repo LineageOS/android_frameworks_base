@@ -17,6 +17,7 @@
 package android.database;
 
 import android.database.sqlite.SQLiteDatabase;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.test.AndroidTestCase;
 import android.util.Log;
 
@@ -32,6 +33,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * This should be turned into a performance tracking test.
  */
 @Suppress
+@DisabledOnRavenwood(reason = "Suppressed on device side, but @Suppress filter isn't set up for"
+        + " FrameworksCoreTestsRavenwood")
 public class DatabaseLockTest extends AndroidTestCase {
 
     private static final int NUM_ITERATIONS = 100;

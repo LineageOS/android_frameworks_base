@@ -24,6 +24,7 @@
 #include <fcntl.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 
@@ -50,6 +51,7 @@ static rc_t throwIfMinusOne(JNIEnv* env, const char* name, rc_t rc) {
 
 static jclass g_StructStat;
 static jclass g_StructTimespecClass;
+static jclass g_StructStatVfs;
 
 static jobject makeStructTimespec(JNIEnv* env, const struct timespec& ts) {
     static jmethodID ctor = env->GetMethodID(g_StructTimespecClass, "<init>",
@@ -88,6 +90,22 @@ static jobject makeStructStat(JNIEnv* env, const struct stat64& sb) {
             static_cast<jlong>(sb.st_rdev), static_cast<jlong>(sb.st_size),
             atim_timespec, mtim_timespec, ctim_timespec,
             static_cast<jlong>(sb.st_blksize), static_cast<jlong>(sb.st_blocks));
+}
+
+static jobject makeStructStatVfs(JNIEnv* env, const struct statvfs64& sb) {
+    static jmethodID ctor = env->GetMethodID(g_StructStatVfs, "<init>",
+            "(JJJJJJJJJJJ)V");
+    if (ctor == NULL) {
+        return NULL;
+    }
+
+    return env->NewObject(g_StructStatVfs, ctor,
+            static_cast<jlong>(sb.f_bsize), static_cast<jlong>(sb.f_frsize),
+            static_cast<jlong>(sb.f_blocks), static_cast<jlong>(sb.f_bfree),
+            static_cast<jlong>(sb.f_bavail), static_cast<jlong>(sb.f_files),
+            static_cast<jlong>(sb.f_ffree), static_cast<jlong>(sb.f_favail),
+            static_cast<jlong>(sb.f_fsid), static_cast<jlong>(sb.f_flag),
+            static_cast<jlong>(sb.f_namemax));
 }
 
 static jobject doStat(JNIEnv* env, jstring javaPath, bool isLstat) {
@@ -157,6 +175,20 @@ static jobject Linux_lstat(JNIEnv* env, jobject, jstring javaPath) {
 
 static jobject Linux_stat(JNIEnv* env, jobject, jstring javaPath) {
     return doStat(env, javaPath, false);
+}
+
+static jobject Linux_statvfs(JNIEnv* env, jobject, jstring javaPath) {
+    ScopedUtfChars path(env, javaPath);
+    if (path.c_str() == NULL) {
+        return NULL;
+    }
+    struct statvfs64 sb;
+    int rc = TEMP_FAILURE_RETRY(statvfs64(path.c_str(), &sb));
+    if (rc == -1) {
+        throwErrnoException(env, "statvfs");
+        return NULL;
+    }
+    return makeStructStatVfs(env, sb);
 }
 
 static jint Linux_open(JNIEnv* env, jobject, jstring javaPath, jint flags, jint mode) {
@@ -242,6 +274,7 @@ static const JNINativeMethod sNativeMethods[] =
     { "nFstat", "(I)Landroid/system/StructStat;", (void*)nFstat },
     { "lstat", "(Ljava/lang/String;)Landroid/system/StructStat;", (void*)Linux_lstat },
     { "stat", "(Ljava/lang/String;)Landroid/system/StructStat;", (void*)Linux_stat },
+    { "statvfs", "(Ljava/lang/String;)Landroid/system/StructStatVfs;", (void*)Linux_statvfs },
     { "nOpen", "(Ljava/lang/String;II)I", (void*)Linux_open },
     { "setenv", "(Ljava/lang/String;Ljava/lang/String;Z)V", (void*)Linux_setenv },
     { "getpid", "()I", (void*)Linux_getpid },
@@ -261,6 +294,7 @@ extern "C" jint JNI_OnLoad(JavaVM* vm, void* /* reserved */) {
     JNIEnv* env = GetJNIEnvOrDie(vm);
     g_StructStat = FindGlobalClassOrDie(env, "android/system/StructStat");
     g_StructTimespecClass = FindGlobalClassOrDie(env, "android/system/StructTimespec");
+    g_StructStatVfs = FindGlobalClassOrDie(env, "android/system/StructStatVfs");
 
     jint res = jniRegisterNativeMethods(env, kRuntimeNative,
                                         sNativeMethods,

@@ -22,6 +22,7 @@ import android.annotation.NonNull;
  * This exception is thrown when a CursorWindow couldn't be allocated,
  * most probably due to memory not being available.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class CursorWindowAllocationException extends RuntimeException {
     public CursorWindowAllocationException(@NonNull String description) {
         super(description);

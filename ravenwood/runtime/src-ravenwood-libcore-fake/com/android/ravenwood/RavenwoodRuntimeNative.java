@@ -17,6 +17,7 @@ package com.android.ravenwood;
 
 import android.system.ErrnoException;
 import android.system.StructStat;
+import android.system.StructStatVfs;
 
 import java.io.FileDescriptor;
 
@@ -42,6 +43,8 @@ public class RavenwoodRuntimeNative {
     public static native StructStat lstat(String path) throws ErrnoException;
 
     public static native StructStat stat(String path) throws ErrnoException;
+
+    public static native StructStatVfs statvfs(String path) throws ErrnoException;
 
     private static native int nOpen(String path, int flags, int mode) throws ErrnoException;
 

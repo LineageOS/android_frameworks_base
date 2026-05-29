@@ -21,6 +21,7 @@ package android.database.sqlite;
  * This can happen either through a call to ABORT in a trigger,
  * or as the result of using the ABORT conflict clause.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteAbortException extends SQLiteException {
     public SQLiteAbortException() {}
 
