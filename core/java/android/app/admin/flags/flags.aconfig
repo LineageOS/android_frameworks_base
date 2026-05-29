@@ -393,15 +393,6 @@ flag {
   }
 }
 
-flag {
-  name: "remove_device_admin_feature_checks"
-  namespace: "enterprise"
-  description: "Remove device_admin feature checks for coexistence enabled APIs."
-  bug: "420867009"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
 
 flag {
   name: "cross_profile_widget_provider_bulk_apis"
