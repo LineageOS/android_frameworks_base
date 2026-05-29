@@ -237,6 +237,7 @@ public class ModeRequestManager {
             mHandlerWrapper.cancelTimeout();
             mSurfaceFlingerCallbackCache.clear();
             mActiveApplyToken = null;
+            mSpecs.clear();
         }
         // apply the next pending batch if ready
         if (mNextRequestReady) {
@@ -499,18 +500,20 @@ public class ModeRequestManager {
      * state.
      * @param displayId The displayId of the request
      */
-    void onSpecsSet(int displayId, DisplayModeDirector.DesiredDisplayModeSpecs specs) {
+    boolean onSpecsSet(int displayId, DisplayModeDirector.DesiredDisplayModeSpecs specs) {
         if (isDisabled()) {
-            return;
+            return false;
         }
         if (specs.baseModeId <= 0) {
-            return;
+            return false;
         }
         synchronized (mLock) {
             if (getStatus(displayId) == RequestStatus.WAITING_FOR_MODE_SPECS) {
                 updateStatus(displayId, RequestStatus.MODE_SPECS_SET);
+                return true;
             }
         }
+        return false;
     }
 
     void waitingForDeviceInfo(int displayId) {
@@ -782,6 +785,7 @@ public class ModeRequestManager {
             for (int i = 0; i < mStates.size(); i++) {
                 updateStatus(mStates.keyAt(i), RequestStatus.WAITING_FOR_SF);
             }
+            mSpecs.clear();
         }
     }
 
@@ -806,8 +810,10 @@ public class ModeRequestManager {
             mModeSetter = modeSetter;
             mTimeoutRunner = () -> {
                 Slog.i(TAG, "DmsHandlerWrapper: Timeout triggered, executing onTimeoutAction.");
-                mModeSetter.setModes(getRollbackData());
+                ModeRequestManager.UserPreferredModeRequest[] rollbackData =
+                        getRollbackData().clone();
                 modeRequestManager.clearRequests();
+                mModeSetter.setModes(rollbackData);
             };
             mModeRequestManager = modeRequestManager;
             mInfoAdditionRunner = () -> {
@@ -832,7 +838,9 @@ public class ModeRequestManager {
 
         void rollbackNow() {
             Slog.i(TAG, "DmsHandlerWrapper: Manually running onTimeoutAction now.");
-            UserPreferredModeRequest[] rollbackData = getRollbackData();
+            mDmsHandler.removeCallbacks(mTimeoutRunner);
+            UserPreferredModeRequest[] rollbackData = getRollbackData().clone();
+            mModeRequestManager.clearRequests();
             if (rollbackData.length > 0) {
                 mModeSetter.setModes(rollbackData);
             }
