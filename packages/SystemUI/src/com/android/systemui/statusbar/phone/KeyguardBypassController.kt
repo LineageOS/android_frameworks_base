@@ -58,7 +58,7 @@ import kotlinx.coroutines.flow.map
 class KeyguardBypassController
 @Inject
 constructor(
-    @Main resources: Resources,
+    @Main private val resources: Resources,
     packageManager: PackageManager,
     @Application private val applicationScope: CoroutineScope,
     private val secureSettings: SecureSettings,
@@ -80,6 +80,12 @@ constructor(
     private val faceAuthEnabledChangedCallback =
         object : KeyguardStateController.Callback {
             override fun onFaceEnrolledChanged() = notifyListeners()
+        }
+    private val faceUnlockDismissesKeyguardObserver =
+        object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                updateBypassEnabled(lockscreenUserManager.currentUserId)
+            }
         }
 
     @IntDef(FACE_UNLOCK_BYPASS_NO_OVERRIDE, FACE_UNLOCK_BYPASS_ALWAYS, FACE_UNLOCK_BYPASS_NEVER)
@@ -151,32 +157,28 @@ constructor(
                     }
                 }
             )
-            val dismissByDefault =
-                resources.getBoolean(com.android.internal.R.bool.config_faceAuthDismissesKeyguard)
+            val initialUserId = lockscreenUserManager.currentUserId
             val uri = secureSettings.getUriFor(Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD)
-            bypassEnabled = DejankUtils.whitelistIpcs<Boolean> {
-                secureSettings.getBool(
-                    Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD,
-                    dismissByDefault
-                )
-            }
-            secureSettings.registerContentObserverAsync(
+            secureSettings.registerContentObserverForUserAsync(
                 uri,
-                object : ContentObserver(Handler(Looper.getMainLooper())) {
-                    override fun onChange(selfChange: Boolean) {
-                        bypassEnabled = DejankUtils.whitelistIpcs<Boolean> {
-                            secureSettings.getBool(
-                                Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD,
-                                dismissByDefault
-                            )
-                        }
-                    }
-                },
+                faceUnlockDismissesKeyguardObserver,
+                initialUserId,
             )
+            updateBypassEnabled(initialUserId)
+
             lockscreenUserManager.addUserChangedListener(
                 object : NotificationLockscreenUserManager.UserChangedListener {
                     override fun onUserChanged(userId: Int) {
                         pendingUnlock = null
+                        secureSettings.unregisterContentObserverAsync(
+                            faceUnlockDismissesKeyguardObserver
+                        )
+                        secureSettings.registerContentObserverForUserAsync(
+                            uri,
+                            faceUnlockDismissesKeyguardObserver,
+                            userId,
+                        )
+                        updateBypassEnabled(userId)
                     }
                 }
             )
@@ -269,6 +271,19 @@ constructor(
 
     fun onStartedGoingToSleep() {
         pendingUnlock = null
+    }
+
+    private fun updateBypassEnabled(userId: Int) {
+        val dismissByDefault =
+            resources.getBoolean(com.android.internal.R.bool.config_faceAuthDismissesKeyguard)
+        bypassEnabled =
+            DejankUtils.whitelistIpcs<Boolean> {
+                secureSettings.getBoolForUser(
+                    Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD,
+                    dismissByDefault,
+                    userId,
+                )
+            }
     }
 
     fun isPostureAllowedForFaceAuth(): Boolean {
