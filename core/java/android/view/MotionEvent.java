@@ -18,11 +18,9 @@ package android.view;
 
 import static android.view.Display.DEFAULT_DISPLAY;
 
-import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
-
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -1675,7 +1673,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      *
      * @see #getButtonState
      */
-    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @Hide
     public static final int BUTTON_EXTRA = 1 << 7;
 
     /**
@@ -1683,7 +1681,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      *
      * @see #getButtonState
      */
-    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @Hide
     public static final int BUTTON_SIDE = 1 << 8;
 
     /**
@@ -1691,7 +1689,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      *
      * @see #getButtonState
      */
-    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @Hide
     public static final int BUTTON_TASK = 1 << 9;
 
     // NOTE: If you add a new axis here you must also add it to:
