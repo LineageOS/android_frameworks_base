@@ -26,6 +26,7 @@ import android.content.pm.ActivityInfo.CONFIG_UI_MODE
 import android.content.res.Configuration
 import android.content.res.Resources.ID_NULL
 import android.graphics.Point
+import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.Region
 import android.os.Handler
@@ -108,6 +109,7 @@ import com.android.wm.shell.windowdecor.extension.getDimensionPixelSize
 import com.android.wm.shell.windowdecor.extension.isDragResizable
 import com.android.wm.shell.windowdecor.extension.isFullscreen
 import com.android.wm.shell.windowdecor.extension.isTransparentCaptionBarAppearance
+import java.util.Optional
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlinx.coroutines.launch
@@ -151,7 +153,7 @@ constructor(
     private val captionVisibilityHelper: CaptionVisibilityHelper,
     private val focusTransitionObserver: FocusTransitionObserver,
     private val recentsTransitionStateTracker: RecentsTransitionStateTracker,
-    private val statusBarHoverResolver: (displayId: Int) -> Boolean,
+    private val statusBarHoverPositionProvider: (displayId: Int) -> Optional<PointF>,
     private val surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
         SurfaceControl.Builder()
     },
@@ -787,7 +789,11 @@ constructor(
 
     override fun onStatusBarHoverChanged(hovered: Boolean, x: Float, y: Float) {
         if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
-            (captionController as? FullscreenHeaderController)?.onStatusBarHoverChanged()
+            (captionController as? FullscreenHeaderController)?.onStatusBarHoverChanged(
+                hovered,
+                x,
+                y,
+            )
         }
     }
 
@@ -804,6 +810,15 @@ constructor(
         if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
             (captionController as? FullscreenHeaderController)?.onSwipeFromTop()
         }
+    }
+
+    private fun isTaskAndStatusBarHovered(targetTaskInfo: RunningTaskInfo): Boolean {
+        return isTaskAndStatusBarHovered(
+            statusBarHoverPositionProvider(targetTaskInfo.displayId).orElse(null),
+            targetTaskInfo,
+            displayController,
+            taskOrganizer,
+        )
     }
 
     private fun shouldShowCaption(
@@ -1358,11 +1373,11 @@ constructor(
                     onCaptionGenericMotionListener = onGenericMotionListener,
                     appToWebRepository = appToWebRepository,
                     focusTransitionObserver = focusTransitionObserver,
-                    statusBarHoverResolver = statusBarHoverResolver,
+                    statusBarHoverPositionProvider = statusBarHoverPositionProvider,
                     onCaptionVisibilityChangedListener = {
                         relayout(taskInfo, hasGlobalFocus, exclusionRegion)
                     },
-                    initialShowCaption = statusBarHoverResolver(taskInfo.displayId),
+                    initialShowCaption = isTaskAndStatusBarHovered(taskInfo),
                     fullscreenHeaderViewHolderFactory = fullscreenHeaderViewHolderFactory,
                     decorThemeUtilFactory = decorThemeUtilFactory,
                     bubbleFeatureConfig = bubbleFeatureConfig,
@@ -1378,7 +1393,54 @@ constructor(
         return if (Flags.enableCustomHeaderInFullscreen()) {
             true
         } else {
-            statusBarHoverResolver(targetTaskInfo.displayId)
+            isTaskAndStatusBarHovered(targetTaskInfo)
+        }
+    }
+
+    companion object {
+        /**
+         * Checks if the status bar is hovered at a specific coordinate for a given task. Uses
+         * ShellTaskOrganizer cache to guarantee checking against the absolute freshest bounds
+         * during transitions.
+         */
+        @JvmStatic
+        fun isTaskAndStatusBarHovered(
+            position: PointF?,
+            taskInfo: RunningTaskInfo,
+            displayController: DisplayController,
+            taskOrganizer: ShellTaskOrganizer? = null,
+        ): Boolean {
+            if (!Flags.enablePositionAwareStatusBarHover()) {
+                return position != null
+            }
+            if (position == null) return false
+
+            // Query the latest live task info to prevent state synchronization delay during
+            // transitions
+            val latestTaskInfo =
+                if (taskOrganizer != null) {
+                    taskOrganizer.getRunningTaskInfo(taskInfo.taskId) ?: return false
+                } else {
+                    taskInfo
+                }
+            val taskBounds = latestTaskInfo.configuration.windowConfiguration.bounds
+
+            val inHorizontalBounds = taskBounds.left <= position.x && position.x <= taskBounds.right
+
+            // Calculate top padding (status bar height) to check if the task is adjacent to the top
+            val displayInsetsState = displayController.getInsetsState(taskInfo.displayId)
+            val systemBarInsets =
+                displayInsetsState?.calculateInsets(
+                    taskBounds,
+                    taskBounds,
+                    android.view.WindowInsets.Type.systemBars() and
+                        android.view.WindowInsets.Type.captionBar().inv(),
+                    false,
+                )
+            val topPadding = systemBarInsets?.top ?: 0
+            val isAtTop = taskBounds.top <= topPadding
+
+            return inHorizontalBounds && isAtTop
         }
     }
 }

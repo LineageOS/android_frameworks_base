@@ -22,6 +22,7 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.Region
 import android.hardware.input.InputManager
@@ -72,6 +73,7 @@ import com.android.wm.shell.windowdecor.common.viewhost.SurfaceControlViewHostAd
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
 import com.android.wm.shell.windowdecor.dragresize.MultiDisplayVeiledResizeTaskPositioner
+import java.util.Optional
 import kotlinx.coroutines.CoroutineScope
 import org.mockito.kotlin.mock
 
@@ -142,7 +144,7 @@ object WindowDecorationTestHelper {
         windowDecorationExclusionTracker: WindowDecorationGestureExclusionTracker = mock(),
         pinnedLayerController: PinnedLayerController = mock(),
         recentsTransitionStateTracker: RecentsTransitionStateTracker = mock(),
-        statusBarHoverResolver: (Int) -> Boolean = { false },
+        statusBarHoverPositionProvider: (Int) -> Optional<PointF> = { Optional.empty() },
         rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer = mock(),
     ): TestWindowDecoration {
         val viewHostSupplier = TestWindowDecorViewHostSupplier(scope)
@@ -184,7 +186,7 @@ object WindowDecorationTestHelper {
                 pinnedLayerController = pinnedLayerController,
                 focusTransitionObserver = mock<FocusTransitionObserver>(),
                 recentsTransitionStateTracker = recentsTransitionStateTracker,
-                statusBarHoverResolver = statusBarHoverResolver,
+                statusBarHoverPositionProvider = statusBarHoverPositionProvider,
                 desktopTasksController = mock(),
                 decorThemeUtilFactory = DecorThemeUtil.Factory(),
                 bubbleFeatureConfig = mock(),
