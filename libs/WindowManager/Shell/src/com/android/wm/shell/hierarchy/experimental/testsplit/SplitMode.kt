@@ -86,7 +86,7 @@ class SplitMode(
 
     val TAG = SplitMode::class.simpleName
 
-    //TODO: make this per-display instance e.g. Map<Int, SplitdividerController>.
+    // TODO: make this per-display instance e.g. Map<Int, SplitdividerController>.
     private lateinit var splitDividerController: SplitDividerController
 
     private var activeContainerCount = 0
@@ -149,7 +149,8 @@ class SplitMode(
 
                     override fun getSplitRoot(): Container? = this@SplitMode.splitRoot
 
-                    override fun getActiveContainerCount(): Int = this@SplitMode.activeContainerCount
+                    override fun getActiveContainerCount(): Int =
+                        this@SplitMode.activeContainerCount
 
                     override fun isLeftRightSplit(): Boolean = this@SplitMode.isLeftRightSplit
                 },
@@ -193,7 +194,11 @@ class SplitMode(
             )
     }
 
-    private fun setupOverlay(updateContext: Mode.UpdateContext, displayId: Int, windowContext: Context) {
+    private fun setupOverlay(
+        updateContext: Mode.UpdateContext,
+        displayId: Int,
+        windowContext: Context,
+    ) {
         // Create an overlay that can launch tasks into this root
         val overlay =
             ViewOverlayContainer(
@@ -288,8 +293,7 @@ class SplitMode(
 
         // Sort descending to remove safe
         val indices = indicesToDismiss.sortedDescending()
-        val displayId =
-            splitRoot?.let { it.taskProps().taskInfo.displayId } ?: -1
+        val displayId = splitRoot?.let { it.taskProps().taskInfo.displayId } ?: -1
         if (displayId == -1) return
         val tda = HierarchyUtils.getTaskDisplayArea(hierarchy.root, displayId)
         for (indexWrapper in indices) {
@@ -337,8 +341,7 @@ class SplitMode(
             )
 
             // Layout with remaining
-            val tokens =
-                nodeRootContainers.take(activeContainerCount).map { it.token }
+            val tokens = nodeRootContainers.take(activeContainerCount).map { it.token }
             layoutChildren(bounds, tokens, wct, true)
         }
         hierarchy.update.wm("divider dismiss", TRANSIT_CHANGE, wct)
@@ -572,10 +575,7 @@ class SplitMode(
         }
     }
 
-    private fun applySplitAnimation(
-        containers: List<Container>,
-        animationPlan: AnimationPlan,
-    ) {
+    private fun applySplitAnimation(containers: List<Container>, animationPlan: AnimationPlan) {
         val splitContainers =
             containers.filter {
                 val isSplitMode = HierarchyUtils.getMode(it) == this
@@ -811,9 +811,8 @@ class SplitMode(
         )
     }
 
-    private inner class SplitAnimation(
-        val splitContainers: List<Container>,
-    ) : ITransitionAnimation {
+    private inner class SplitAnimation(val splitContainers: List<Container>) :
+        ITransitionAnimation {
         override fun getDebugName() = "SplitAnimation"
 
         override fun detach(
@@ -832,8 +831,7 @@ class SplitMode(
             return DetachResult(states)
         }
 
-        override fun end() {
-        }
+        override fun end() {}
 
         override fun start(
             info: TransitionInfo,
@@ -940,13 +938,10 @@ class SplitMode(
         override fun planTransition(
             enteringContainers: List<Container>,
             changedContainers: List<Container>,
-            animationPlan: AnimationPlan
+            animationPlan: AnimationPlan,
         ) {
             if (mUseTransitions) {
-                applySplitAnimation(
-                    enteringContainers + changedContainers,
-                    animationPlan
-                )
+                applySplitAnimation(enteringContainers + changedContainers, animationPlan)
             }
         }
     }

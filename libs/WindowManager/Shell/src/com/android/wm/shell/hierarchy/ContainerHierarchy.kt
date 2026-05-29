@@ -33,44 +33,30 @@ class ContainerHierarchy {
     var root: Container =
         Container(WindowContainerToken.createProxy(":root"), RootContainerProperties())
 
-    /**
-     * The requester to request updates to this hierarchy.
-     */
+    /** The requester to request updates to this hierarchy. */
     var update: HierarchyUpdateRequester = NoOpUpdateRequester()
 
     //
     // Hierarchy convenience methods
     //
 
-    /**
-     * Returns a container with the given token.
-     */
+    /** Returns a container with the given token. */
     fun getContainer(token: WindowContainerToken): Container? =
         HierarchyUtils.getContainer(root, token)
 
-    /**
-     * Returns the display container with the given displayId.
-     */
+    /** Returns the display container with the given displayId. */
     fun getDisplay(displayId: Int): Container? = HierarchyUtils.getDisplay(root, displayId)
 
-    /**
-     * Returns the display area container with the given displayId.
-     */
+    /** Returns the display area container with the given displayId. */
     fun getTaskDisplayArea(displayId: Int): Container? =
         HierarchyUtils.getTaskDisplayArea(root, displayId)
 
-    /**
-     * Returns the task container with the given taskId.
-     */
+    /** Returns the task container with the given taskId. */
     fun getTask(taskId: Int): Container? = HierarchyUtils.getTask(root, taskId)
 
-    /**
-     * Returns a list of containers in top-down breadth-first traversal order.
-     */
+    /** Returns a list of containers in top-down breadth-first traversal order. */
     fun toContainerList(): List<Container> = HierarchyUtils.toContainersList(root)
 }
 
-/**
- * A no-op implementation of a requester.
- */
-private class NoOpUpdateRequester : HierarchyUpdateRequester {}
+/** A no-op implementation of a requester. */
+private class NoOpUpdateRequester : HierarchyUpdateRequester

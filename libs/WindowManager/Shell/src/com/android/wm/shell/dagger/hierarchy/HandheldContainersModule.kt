@@ -27,8 +27,8 @@ import com.android.wm.shell.hierarchy.experimental.MultiContainerMode
 import com.android.wm.shell.hierarchy.experimental.testsplit.PipMode
 import com.android.wm.shell.hierarchy.experimental.testsplit.SplitMode
 import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
-import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 import com.android.wm.shell.hierarchy.modes.handheld.HandheldCapabilities
+import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 import com.android.wm.shell.sysui.ShellInit
 import dagger.Lazy
 import dagger.Module
@@ -56,7 +56,7 @@ class HandheldContainersModule {
     fun provideAlwaysOnTopMode(
         context: Context,
         hierarchy: ContainerHierarchy,
-        modeRequester: HandheldModeRequester
+        modeRequester: HandheldModeRequester,
     ): AlwaysOnTopMode {
         return AlwaysOnTopMode(context, hierarchy, modeRequester)
     }
@@ -66,7 +66,7 @@ class HandheldContainersModule {
     fun provideMultiContainerMode(
         context: Context,
         hierarchy: ContainerHierarchy,
-        modeRequester: HandheldModeRequester
+        modeRequester: HandheldModeRequester,
     ): MultiContainerMode {
         return MultiContainerMode(context, hierarchy, modeRequester)
     }
@@ -76,7 +76,7 @@ class HandheldContainersModule {
     fun providePipMode(
         context: Context,
         hierarchy: ContainerHierarchy,
-        modeRequester: HandheldModeRequester
+        modeRequester: HandheldModeRequester,
     ): PipMode {
         return PipMode(context, hierarchy, modeRequester)
     }
@@ -86,7 +86,7 @@ class HandheldContainersModule {
     fun provideSplitMode(
         context: Context,
         hierarchy: ContainerHierarchy,
-        modeRequester: HandheldModeRequester
+        modeRequester: HandheldModeRequester,
     ): SplitMode {
         return SplitMode(context, hierarchy, modeRequester)
     }
@@ -97,13 +97,13 @@ class HandheldContainersModule {
         alwaysOnTopModeLazy: Lazy<AlwaysOnTopMode>,
         multiContainerModeLazy: Lazy<MultiContainerMode>,
         splitModeLazy: Lazy<SplitMode>,
-        pipModeLazy: Lazy<PipMode>
+        pipModeLazy: Lazy<PipMode>,
     ): HandheldModeRequester {
         return HandheldModeRequester(
             alwaysOnTopModeLazy,
             multiContainerModeLazy,
             splitModeLazy,
-            pipModeLazy
+            pipModeLazy,
         )
     }
 

@@ -104,8 +104,7 @@ class HierarchyUpdater(
     var lastUpdateSnapshot = HierarchySnapshot(hierarchy.toContainerList())
 
     // We only use this to calculate the folded state without duplicating DSM logic
-    @VisibleForTesting
-    lateinit var foldStateListener: DeviceStateManager.FoldStateListener
+    @VisibleForTesting lateinit var foldStateListener: DeviceStateManager.FoldStateListener
 
     init {
         if (Flags.enableShellModes()) {
@@ -130,9 +129,7 @@ class HierarchyUpdater(
         }
     }
 
-    /**
-     * Called when we are updating the hierarchy w/ modes and mixpatcher.
-     */
+    /** Called when we are updating the hierarchy w/ modes and mixpatcher. */
     private fun onInit() {
         if (!com.android.window.flags.Flags.transitMixpatcherBase()) {
             Log.e("ShellModes", "Expected mixpatcher base flag to be enabled")
@@ -152,9 +149,7 @@ class HierarchyUpdater(
         foldSettings.register()
     }
 
-    /**
-     * Common logic for notifying modes, and MUST be called after the hierarchy is updated.
-     */
+    /** Common logic for notifying modes, and MUST be called after the hierarchy is updated. */
     fun notifyModes(
         updateContext: Mode.UpdateContext,
         snapshot: HierarchySnapshot = lastUpdateSnapshot,
@@ -179,17 +174,19 @@ class HierarchyUpdater(
         // Detach affected containers from their rest states for the current transition
         val postUpdateContainers = hierarchy.toContainerList()
         val postUpdateContainersSet = postUpdateContainers.toSet()
-        val leavingContainersByState = snapshot.preUpdateContainers
-            // Ignore containers that aren't in a state
-            .filter { container ->
-                val oldState = snapshot.snapshots[container]!!.state
-                oldState != null && oldState != container.state
-            }
-            .groupBy { container -> snapshot.snapshots[container]!!.state!! }
-        val postUpdateContainersByState = postUpdateContainers
-            // Ignore containers that aren't in a state
-            .filter { container -> container.state != null }
-            .groupBy { container -> container.state!! }
+        val leavingContainersByState =
+            snapshot.preUpdateContainers
+                // Ignore containers that aren't in a state
+                .filter { container ->
+                    val oldState = snapshot.snapshots[container]!!.state
+                    oldState != null && oldState != container.state
+                }
+                .groupBy { container -> snapshot.snapshots[container]!!.state!! }
+        val postUpdateContainersByState =
+            postUpdateContainers
+                // Ignore containers that aren't in a state
+                .filter { container -> container.state != null }
+                .groupBy { container -> container.state!! }
         if (animationPlan != null) {
             val detachingContainersByState =
                 mergeStateContainersMap(leavingContainersByState, postUpdateContainersByState)
@@ -208,7 +205,7 @@ class HierarchyUpdater(
                             WM_SHELL_MODES,
                             "\tDetaching: %s (%s)",
                             container.name,
-                            state.getId()
+                            state.getId(),
                         )
                         animationPlan.detach(container.token, animState)
                     }
@@ -223,41 +220,38 @@ class HierarchyUpdater(
             if (removed.isNotEmpty()) {
                 ProtoLog.v(WM_SHELL_MODES, "\tRemoving: %s from %s", removed, oldState.getId())
             }
-            oldState.onContainersRemoved(
-                leaving,
-                removed,
-            )
+            oldState.onContainersRemoved(leaving, removed)
         }
 
         // Notify previous modes that their descendants have been removed
-        val leavingContainersByMode = snapshot.preUpdateContainers
-            // Ignore containers that aren't in a mode (should generally not happen unless there
-            // is no root)
-            .filter {
-                val oldMode = snapshot.snapshots[it]!!.mode
-                oldMode != null && oldMode != HierarchyUtils.getMode(it)
-            }
-            .groupBy { snapshot.snapshots[it]!!.mode!! }
+        val leavingContainersByMode =
+            snapshot.preUpdateContainers
+                // Ignore containers that aren't in a mode (should generally not happen unless there
+                // is no root)
+                .filter {
+                    val oldMode = snapshot.snapshots[it]!!.mode
+                    oldMode != null && oldMode != HierarchyUtils.getMode(it)
+                }
+                .groupBy { snapshot.snapshots[it]!!.mode!! }
         for ((oldMode, leaving) in leavingContainersByMode) {
             val removed = leaving.filter { it !in postUpdateContainersSet }
             ProtoLog.v(WM_SHELL_MODES, "\tLeaving: %s from %s", leaving, oldMode.getId())
             if (removed.isNotEmpty()) {
                 ProtoLog.v(WM_SHELL_MODES, "\tRemoving: %s from %s", removed, oldMode.getId())
             }
-            oldMode.containersRemoved(
-                updateContext,
-                leaving,
-                removed,
-                snapshot,
-            )
+            oldMode.containersRemoved(updateContext, leaving, removed, snapshot)
         }
 
         // After pre-existing containers' modes have been notified, notify the modes globally for
         // displays have been removed
-        val preUpdateDisplays = snapshot.preUpdateContainers
-            .filter { container -> container.props is DisplayContainerProperties }
-        val postUpdateDisplays = postUpdateContainers
-            .filter { container -> container.props is DisplayContainerProperties }
+        val preUpdateDisplays =
+            snapshot.preUpdateContainers.filter { container ->
+                container.props is DisplayContainerProperties
+            }
+        val postUpdateDisplays =
+            postUpdateContainers.filter { container ->
+                container.props is DisplayContainerProperties
+            }
         val removedDisplays = preUpdateDisplays - postUpdateDisplays
         for (display in removedDisplays) {
             val displayId = display.displayProps().displayId
@@ -286,25 +280,27 @@ class HierarchyUpdater(
 
         // Update each mode with containers that have changed either along its ancestor path or
         // in the set of containers it manages
-        val postUpdateContainersByMode = postUpdateContainers
-            // Ignore containers that aren't in a mode (should generally not happen unless there
-            // is no root)
-            .filter { HierarchyUtils.getMode(it) != null }
-            .groupBy { HierarchyUtils.getMode(it)!! }
+        val postUpdateContainersByMode =
+            postUpdateContainers
+                // Ignore containers that aren't in a mode (should generally not happen unless there
+                // is no root)
+                .filter { HierarchyUtils.getMode(it) != null }
+                .groupBy { HierarchyUtils.getMode(it)!! }
         for ((mode, containers) in postUpdateContainersByMode) {
             val modeContainers = containers.groupBy { HierarchyUtils.getModeContainer(it) }.keys
-            val globalStateChanged = modeContainers
-                .any {
+            val globalStateChanged =
+                modeContainers.any {
                     snapshot.snapshots.containsKey(it!!) &&
-                            snapshot.getChangedAncestors(it).isNotEmpty()
+                        snapshot.getChangedAncestors(it).isNotEmpty()
                 }
             if (globalStateChanged) {
                 ProtoLog.v(WM_SHELL_MODES, "\tGlobal state changed: %s", mode.getId())
             }
-            val entering = containers.filter {
-                val oldMode = snapshot.snapshots[it]?.mode
-                oldMode == null || oldMode != mode
-            }
+            val entering =
+                containers.filter {
+                    val oldMode = snapshot.snapshots[it]?.mode
+                    oldMode == null || oldMode != mode
+                }
             val changed = (containers - entering.toSet()).filter { snapshot.hasChanges(it) }
             if (!entering.isEmpty() || !changed.isEmpty() || globalStateChanged) {
                 if (!entering.isEmpty()) {
@@ -326,10 +322,11 @@ class HierarchyUpdater(
         // Update each state with containers that have changed (this differs from modes in that we
         // only care about directly set states)
         for ((state, containers) in postUpdateContainersByState) {
-            val entering = containers.filter {
-                val oldState = snapshot.snapshots[it]?.state
-                oldState == null || oldState != state
-            }
+            val entering =
+                containers.filter {
+                    val oldState = snapshot.snapshots[it]?.state
+                    oldState == null || oldState != state
+                }
             val changed = (containers - entering.toSet()).filter { snapshot.hasChanges(it) }
             if (!entering.isEmpty() || !changed.isEmpty()) {
                 if (!entering.isEmpty()) {
@@ -338,10 +335,7 @@ class HierarchyUpdater(
                 if (!changed.isEmpty()) {
                     ProtoLog.v(WM_SHELL_MODES, "\tChanged: %s in %s", changed, state.getId())
                 }
-                state.onContainersChanged(
-                    entering,
-                    changed,
-                )
+                state.onContainersChanged(entering, changed)
             }
         }
 
@@ -361,10 +355,7 @@ class HierarchyUpdater(
         }
     }
 
-    fun handleCreateRootTask(
-        appearedInfo: TaskAppearedInfo,
-        name: String
-    ): Container {
+    fun handleCreateRootTask(appearedInfo: TaskAppearedInfo, name: String): Container {
         val token = appearedInfo.taskInfo.token
         val existingContainer = hierarchy.getContainer(token)
         if (existingContainer != null) {
@@ -375,14 +366,15 @@ class HierarchyUpdater(
         ProtoLog.v(
             WM_SHELL_MODES,
             "Adding root task into hierarchy: %d",
-            appearedInfo.taskInfo.taskId
+            appearedInfo.taskInfo.taskId,
         )
 
         // Create the task in the hierarchy
         val parentTaskId = appearedInfo.taskInfo.parentTaskId
         val displayId = appearedInfo.taskInfo.displayId
-        val parentContainer = if (parentTaskId > 0) hierarchy.getTask(parentTaskId)
-        else hierarchy.getTaskDisplayArea(displayId)
+        val parentContainer =
+            if (parentTaskId > 0) hierarchy.getTask(parentTaskId)
+            else hierarchy.getTaskDisplayArea(displayId)
         val createdTask =
             Container(token, TaskContainerProperties(appearedInfo.taskInfo)).apply {
                 this.name += " ($name)"
@@ -417,7 +409,7 @@ class HierarchyUpdater(
             notifyModes(
                 Mode.UpdateContext(
                     reason = "${container.name} info change",
-                    dumpOnlyContainer = container
+                    dumpOnlyContainer = container,
                 )
             )
         }
@@ -440,7 +432,7 @@ class HierarchyUpdater(
         plan: AnimationPlan,
         fullInfo: TransitionInfo,
         plannableInfo: TransitionInfo,
-        startTransaction: SurfaceControl.Transaction
+        startTransaction: SurfaceControl.Transaction,
     ) {
         ProtoLog.v(WM_SHELL_MODES, "Updating hierarchy from transition: %d", fullInfo.debugId)
 
@@ -449,23 +441,23 @@ class HierarchyUpdater(
 
         // If a transition affects a container that is in a state, then exit the state entirely.
         // Create a mapping of displayId -> containers with changes
-        val changesPerDisplay = fullInfo.changes
-            .filter { change -> change.container != null }
-            .mapNotNull { change -> hierarchy.getContainer(change.container!!) }
-            // Only consider containers that aren't changing state or we could get into a loop where
-            // we create a transition to enter a state and then get kicked back to default state
-            .filter { container ->
-                prevUpdateSnapshot.snapshots[container]?.state == container.state
-            }
-            .groupBy { container ->
-                HierarchyUtils.getAncestorDisplay(container)!!.displayProps().displayId
-            }
+        val changesPerDisplay =
+            fullInfo.changes
+                .filter { change -> change.container != null }
+                .mapNotNull { change -> hierarchy.getContainer(change.container!!) }
+                // Only consider containers that aren't changing state or we could get into a loop
+                // where
+                // we create a transition to enter a state and then get kicked back to default state
+                .filter { container ->
+                    prevUpdateSnapshot.snapshots[container]?.state == container.state
+                }
+                .groupBy { container ->
+                    HierarchyUtils.getAncestorDisplay(container)!!.displayProps().displayId
+                }
         for ((displayId, containers) in changesPerDisplay) {
             // Filter distinct states from that list of containers (all states affect disjoint
             // set of containers so this is ok to call in any order)
-            val states = containers
-                .mapNotNull { container -> container.state }
-                .distinct()
+            val states = containers.mapNotNull { container -> container.state }.distinct()
             for (state in states) {
                 if (state !in formFactorCapabilities.getAvailableStatesForDisplay(displayId)) {
                     // We only care about states that can be requested
@@ -488,9 +480,9 @@ class HierarchyUpdater(
         notifyModes(
             Mode.UpdateContext(
                 reason = "Transition #${fullInfo.debugId}",
-                preTransitionTx = startTransaction
+                preTransitionTx = startTransaction,
             ),
-            animationPlan = plan
+            animationPlan = plan,
         )
     }
 
@@ -511,19 +503,19 @@ class HierarchyUpdater(
 
         // For each container in the transition, notify the current states to plan the animation if
         // desired
-        val changeContainersByState = plannableInfo.changes
-            .filter { change -> change.container != null }
-            .mapNotNull { change -> hierarchy.getContainer(change.container!!) }
-            .groupBy { container -> container.state }
-            .filterKeys { state -> state != null }
+        val changeContainersByState =
+            plannableInfo.changes
+                .filter { change -> change.container != null }
+                .mapNotNull { change -> hierarchy.getContainer(change.container!!) }
+                .groupBy { container -> container.state }
+                .filterKeys { state -> state != null }
         for ((state, containers) in changeContainersByState) {
-            val entering = containers.filter {
-                val oldState = prevUpdateSnapshot.snapshots[it]?.state
-                oldState == null || oldState != state
-            }
-            val changed = (containers - entering).filter {
-                prevUpdateSnapshot.hasChanges(it)
-            }
+            val entering =
+                containers.filter {
+                    val oldState = prevUpdateSnapshot.snapshots[it]?.state
+                    oldState == null || oldState != state
+                }
+            val changed = (containers - entering).filter { prevUpdateSnapshot.hasChanges(it) }
             ProtoLog.v(WM_SHELL_MODES, "\tNotifying %s to plan:", state!!.getId())
             if (entering.isNotEmpty()) {
                 ProtoLog.v(WM_SHELL_MODES, "\t\tEntering: %s", entering)
@@ -535,18 +527,21 @@ class HierarchyUpdater(
         }
 
         // Schedule temporarily added containers to be cleaned up after all transitions finish
-        val temporaryAnimatingContainers = hierarchy.toContainerList()
-            .filter { container -> container.isTemporaryAnimatingContainer }
+        val temporaryAnimatingContainers =
+            hierarchy.toContainerList().filter { container ->
+                container.isTemporaryAnimatingContainer
+            }
         if (temporaryAnimatingContainers.isNotEmpty()) {
             transitions.runOnIdle {
                 ProtoLog.v(
                     WM_SHELL_MODES,
                     "Cleaning up temporary animating containers from transition: %d",
-                    fullInfo.debugId
+                    fullInfo.debugId,
                 )
                 // Check the hierarchy state again as it may have since changed from intermediate
                 // transitions
-                hierarchy.toContainerList()
+                hierarchy
+                    .toContainerList()
                     .filter { container -> container.isTemporaryAnimatingContainer }
                     .forEach { container ->
                         container.parent = null
@@ -557,8 +552,10 @@ class HierarchyUpdater(
         }
 
         // Schedule removed container's surfaces to be released after all transitions finish
-        val removedContainers = prevUpdateSnapshot.preUpdateContainers
-            .filter { container -> hierarchy.getContainer(container.token) == null }
+        val removedContainers =
+            prevUpdateSnapshot.preUpdateContainers.filter { container ->
+                hierarchy.getContainer(container.token) == null
+            }
         if (removedContainers.isNotEmpty()) {
             transitions.runOnIdle {
                 ProtoLog.v(WM_SHELL_MODES, "Releasing surfaces for removed containers")
@@ -582,9 +579,7 @@ class HierarchyUpdater(
      * This is always called from top-down hierarchical order (ie. for a transition including
      * changes for both parents and children, the parents will be updated before the children).
      */
-    private fun updateHierarchyFromChange(
-        change: TransitionInfo.Change,
-    ) {
+    private fun updateHierarchyFromChange(change: TransitionInfo.Change) {
         // Validate the change
         val token = change.container
         if (token == null) {
@@ -624,59 +619,43 @@ class HierarchyUpdater(
                 "Error, unparented container: %s with props %s from change %s",
                 container,
                 container.props,
-                change)
+                change,
+            )
         }
     }
 
     /**
-     * Creates a container for the given change.
-     * Does NOT add the container to the hierarchy.
+     * Creates a container for the given change. Does NOT add the container to the hierarchy.
+     *
      * TODO(b/484362829): Directly map this to the container type once we have explicit types in the
-     * info
+     *   info
      */
-    private fun createContainerFromChange(
-        change: TransitionInfo.Change,
-    ): Container {
+    private fun createContainerFromChange(change: TransitionInfo.Change): Container {
         val displayId = change.endDisplayId
         if (change.hasFlags(TransitionInfo.FLAG_IS_DISPLAY)) {
-            return Container(
-                change.container!!,
-                DisplayContainerProperties(displayId)
-            )
+            return Container(change.container!!, DisplayContainerProperties(displayId))
         } else if (change.hasFlags(TransitionInfo.FLAG_IS_TASK_DISPLAY_AREA)) {
             return Container(
                 change.container!!,
-                DisplayAreaContainerProperties(
-                    DisplayAreaOrganizer.FEATURE_DEFAULT_TASK_CONTAINER
-                )
+                DisplayAreaContainerProperties(DisplayAreaOrganizer.FEATURE_DEFAULT_TASK_CONTAINER),
             )
         } else if (change.taskInfo != null) {
-            return Container(
-                change.container!!,
-                TaskContainerProperties(change.taskInfo!!)
-            )
+            return Container(change.container!!, TaskContainerProperties(change.taskInfo!!))
         } else if ((change.flags and TransitionInfo.FLAG_IS_WALLPAPER) != 0) {
             // TODO(b/484362829): Certain containers (like wallpaper) don't have valid tokens yet,
             //  we should either fix that or map those specific containers by flag
-            return Container(
-                change.container!!,
-                WallpaperContainerProperties()
-            )
+            return Container(change.container!!, WallpaperContainerProperties())
         }
 
         // Other container types are temporary in the hierarchy
         if (change.activityTransitionInfo != null) {
             return Container(
-                change.container!!,
-                ActivityContainerProperties(change.activityTransitionInfo!!.taskId)
-            ).apply {
-                isTemporaryAnimatingContainer = true
-            }
+                    change.container!!,
+                    ActivityContainerProperties(change.activityTransitionInfo!!.taskId),
+                )
+                .apply { isTemporaryAnimatingContainer = true }
         } else {
-            return Container(
-                change.container!!,
-                ContainerProperties()
-            ).apply {
+            return Container(change.container!!, ContainerProperties()).apply {
                 isTemporaryAnimatingContainer = true
             }
         }
@@ -692,17 +671,18 @@ class HierarchyUpdater(
     fun updateDisplay(
         displayId: Int,
         displayLayout: DisplayLayout,
-        outWct: WindowContainerTransaction
+        outWct: WindowContainerTransaction,
     ) {
         val display = hierarchy.getDisplay(displayId)!!
         ProtoLog.v(WM_SHELL_MODES, "Updating display: %s", display.name)
 
         // Apply the display changes to the hierarchy first
         val newDisplayProps = display.displayProps().copy()
-        val chg = TransitionInfo.Change(display.token, display.leash).apply {
-            setEndAbsBounds(Rect(0, 0, displayLayout.width(), displayLayout.height()))
-            setRotation(display.props.rotation, displayLayout.rotation())
-        }
+        val chg =
+            TransitionInfo.Change(display.token, display.leash).apply {
+                setEndAbsBounds(Rect(0, 0, displayLayout.width(), displayLayout.height()))
+                setRotation(display.props.rotation, displayLayout.rotation())
+            }
         newDisplayProps.updateFromWindowChange(chg)
 
         // Notify the modes associated with this display (ancestors & descendants) of the change
@@ -714,15 +694,13 @@ class HierarchyUpdater(
                     c,
                     display.displayProps(),
                     newDisplayProps,
-                    outWct
+                    outWct,
                 )
             }
         }
     }
 
-    /**
-     * Updates the hierarchy when the current user in the system changes.
-     */
+    /** Updates the hierarchy when the current user in the system changes. */
     fun handleUserChanged(newUserId: Int) {
         if (hierarchy.root.rootProps().userState.currentUserId == newUserId) {
             return
@@ -744,9 +722,7 @@ class HierarchyUpdater(
         notifyModes(Mode.UpdateContext(reason = "Update current user profiles"))
     }
 
-    /**
-     * Updates the hierarchy whenever the keyguard visibility changes.
-     */
+    /** Updates the hierarchy whenever the keyguard visibility changes. */
     fun handleKeyguardVisibilityChanged(keyguardState: DeviceState.KeyguardState) {
         if (hierarchy.root.rootProps().deviceState.keyguardState == keyguardState) {
             return
@@ -755,9 +731,7 @@ class HierarchyUpdater(
         notifyModes(Mode.UpdateContext(reason = "Update keyguard state: $keyguardState"))
     }
 
-    /**
-     * Updates the hierarchy whenever the folded state changes.
-     */
+    /** Updates the hierarchy whenever the folded state changes. */
     fun handleDeviceStateChanged(state: android.hardware.devicestate.DeviceState) {
         foldStateListener.onDeviceStateChanged(state)
         val isFolded = foldStateListener.folded ?: false
@@ -769,9 +743,7 @@ class HierarchyUpdater(
         notifyModes(Mode.UpdateContext(reason = "Update folded state: $isFolded"))
     }
 
-    /**
-     * Updates the on-fold global setting.
-     */
+    /** Updates the on-fold global setting. */
     fun handleOnFoldSettingsChanged(setting: DeviceState.OnFoldSetting) {
         // This setting is generally used on demand and doesn't result in any immediate user-visible
         // changes, so for now we can just update the state for when it is next used
@@ -790,7 +762,7 @@ class HierarchyUpdater(
             fullInfo: TransitionInfo,
             transition: IBinder,
             plannableInfo: TransitionInfo,
-            startTransaction: SurfaceControl.Transaction
+            startTransaction: SurfaceControl.Transaction,
         ) {
             // Note: the plannableInfo is necessary to add local transition changes
             observeTransition(plan, fullInfo, plannableInfo, startTransaction)
@@ -808,7 +780,7 @@ class HierarchyUpdater(
             fullInfo: TransitionInfo,
             transition: IBinder,
             plannableInfo: TransitionInfo,
-            startTransaction: SurfaceControl.Transaction
+            startTransaction: SurfaceControl.Transaction,
         ) {
             planTransition(plan, fullInfo, plannableInfo)
         }
@@ -824,15 +796,11 @@ class HierarchyUpdater(
             transition: IBinder,
             info: TransitionInfo,
             startTransaction: SurfaceControl.Transaction,
-            finishTransaction: SurfaceControl.Transaction
+            finishTransaction: SurfaceControl.Transaction,
         ) {
             updateHierarchyFromTransition(info)
 
-            notifyModes(
-                Mode.UpdateContext(
-                    reason = "Transition #${info.debugId}"
-                )
-            )
+            notifyModes(Mode.UpdateContext(reason = "Transition #${info.debugId}"))
 
             // Dump the full hierarchy
             HierarchyDebugUtils.dumpHierarchy(hierarchy, EMPTY_SNAPSHOT)
@@ -840,8 +808,8 @@ class HierarchyUpdater(
     }
 
     /** Hooks into ShellTaskOrganizer to listen for changes to root tasks. */
-    private inner class ContainerHierarchyRootTaskHook
-        : ShellTaskOrganizer.ContainerHierarchyRootTaskListener {
+    private inner class ContainerHierarchyRootTaskHook :
+        ShellTaskOrganizer.ContainerHierarchyRootTaskListener {
         override fun onRootTaskCreated(appearedInfo: TaskAppearedInfo, name: String) {
             handleCreateRootTask(appearedInfo, name)
         }
@@ -861,6 +829,7 @@ class HierarchyUpdater(
     /**
      * Hooks into ShellTaskOrganizer to listen for task vanished, this is only used when the shell
      * hierarchy is enabled *without* modes.
+     *
      * TODO(b/463244329): Remove once a CLOSE transition is created for invisible tasks
      */
     private inner class ContainerHierarchyTaskVanishedListener : TaskVanishedListener {
@@ -897,15 +866,16 @@ class HierarchyUpdater(
         override fun onKeyguardVisibilityChanged(
             visible: Boolean,
             occluded: Boolean,
-            animatingDismiss: Boolean
+            animatingDismiss: Boolean,
         ) {
-            val keyguardState = if (visible && occluded) {
-                DeviceState.KeyguardState.Occluded
-            } else if (visible) {
-                DeviceState.KeyguardState.Locked
-            } else {
-                DeviceState.KeyguardState.Unlocked
-            }
+            val keyguardState =
+                if (visible && occluded) {
+                    DeviceState.KeyguardState.Occluded
+                } else if (visible) {
+                    DeviceState.KeyguardState.Locked
+                } else {
+                    DeviceState.KeyguardState.Unlocked
+                }
             handleKeyguardVisibilityChanged(keyguardState)
         }
     }
@@ -918,43 +888,38 @@ class HierarchyUpdater(
     }
 
     /** Hooks into fold-settings changes. */
-    private inner class FoldSettingsUpdater(
-        appContext: Context,
-        mainHandler: Handler
-    ) : FoldLockSettingsObserver(mainHandler, appContext) {
+    private inner class FoldSettingsUpdater(appContext: Context, mainHandler: Handler) :
+        FoldLockSettingsObserver(mainHandler, appContext) {
         override fun onChange(selfChange: Boolean) {
             // The super implementation actually saves the last state
             super.onChange(selfChange)
 
-            val onFoldSetting = if (isStayAwakeOnFold) {
-                DeviceState.OnFoldSetting.StayAwake
-            } else if (isSelectiveStayAwake) {
-                DeviceState.OnFoldSetting.SelectiveStayAwake
-            } else {
-                DeviceState.OnFoldSetting.Sleep
-            }
+            val onFoldSetting =
+                if (isStayAwakeOnFold) {
+                    DeviceState.OnFoldSetting.StayAwake
+                } else if (isSelectiveStayAwake) {
+                    DeviceState.OnFoldSetting.SelectiveStayAwake
+                } else {
+                    DeviceState.OnFoldSetting.Sleep
+                }
             handleOnFoldSettingsChanged(onFoldSetting)
         }
     }
 
-    /**
-     * Notifies callers of changes to the container hierarchy.
-     */
+    /** Notifies callers of changes to the container hierarchy. */
     interface UpdaterHook {
         fun onHierarchyUpdated(reason: String) {}
     }
 
     companion object {
-        /**
-         * Merges multiple maps of state -> containers into a single mapping.
-         */
-        private fun mergeStateContainersMap(vararg maps: Map<PresentationState, List<Container>>):
-                Map<PresentationState, MutableList<Container>> {
+        /** Merges multiple maps of state -> containers into a single mapping. */
+        private fun mergeStateContainersMap(
+            vararg maps: Map<PresentationState, List<Container>>
+        ): Map<PresentationState, MutableList<Container>> {
             val containersByState = mutableMapOf<PresentationState, MutableList<Container>>()
             for (map in maps) {
                 map.forEach { (state, containers) ->
-                    containersByState.getOrElse(state) { mutableListOf() }
-                        .addAll(containers)
+                    containersByState.getOrElse(state) { mutableListOf() }.addAll(containers)
                 }
             }
             return containersByState

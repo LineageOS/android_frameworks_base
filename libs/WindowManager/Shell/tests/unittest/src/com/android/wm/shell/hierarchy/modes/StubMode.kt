@@ -20,12 +20,8 @@ import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot
 
-/**
- * A test Mode for a container in the ContainerHierarchy.
- */
-open class StubMode(
-    private val name: String=""
-) : Mode {
+/** A test Mode for a container in the ContainerHierarchy. */
+open class StubMode(private val name: String = "") : Mode {
     val enteringContainers = mutableListOf<Container>()
     val leavingContainers = mutableListOf<Container>()
     val removedContainers = mutableListOf<Container>()
@@ -76,7 +72,7 @@ open class StubMode(
         directlyAssignedContainer: Container,
         curProps: DisplayContainerProperties,
         newProps: DisplayContainerProperties,
-        wct: WindowContainerTransaction
+        wct: WindowContainerTransaction,
     ) {
         requestedDisplayChanges.add(newProps)
     }
