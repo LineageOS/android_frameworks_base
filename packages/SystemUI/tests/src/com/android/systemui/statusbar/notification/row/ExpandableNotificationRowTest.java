@@ -30,6 +30,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -46,6 +47,7 @@ import android.app.Notification;
 import kotlinx.coroutines.flow.StateFlow;
 import android.app.NotificationChannel;
 import android.content.Context;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.drawable.AnimatedVectorDrawable;
 import android.graphics.drawable.AnimationDrawable;
@@ -1510,9 +1512,32 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
                 .onDisappearAnimationFinished(cancelled);
     }
 
-    @After
-    public void tearDown() throws Exception {
-        Mockito.framework().clearInlineMocks();
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void applyRoundnessAndInvalidate_radiiNotPropagatedToBackground() throws Exception {
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAnimatedBackgroundEnabled(true);
+
+        row.applyRoundnessAndInvalidate();
+
+        verify(mAnimatedNotificationBackground.getWrappedMock(), never())
+                .setRadii(anyFloat(), anyFloat());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void updatePath_radiiPropagatedToBackground() throws Exception {
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAnimatedBackgroundEnabled(true);
+
+        row.setAppearRectToClipSide(ClipSide.BOTTOM, 100, 200, 50f /* animatingHeight */);
+        row.getClipPath(false);
+        waitForIdleSync();
+
+        // Just make sure radii are set
+        verify(mAnimatedNotificationBackground.getWrappedMock()).setRadii(anyFloat(), anyFloat());
     }
 
     @Test
@@ -1602,6 +1627,11 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         assertThat(row.getShowingLayout().getAlpha()).isEqualTo(1f);
         assertThat(row.getShowingLayout().getScaleX()).isEqualTo(1f);
         assertThat(row.getShowingLayout().getScaleY()).isEqualTo(1f);
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        Mockito.framework().clearInlineMocks();
     }
 
     private void setDrawableIconsInImageView(CachingIconView icon, Drawable iconDrawable,

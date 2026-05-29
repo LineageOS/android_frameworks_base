@@ -140,6 +140,7 @@ public abstract class ExpandableOutlineView extends ExpandableView {
         }
         float bottomRadius = mAlwaysRoundBothCorners ? getMaxRadius() : getBottomCornerRadius();
         getRoundedRectPath(left, top, right, bottom, topRadius, bottomRadius, mTmpPath);
+        onOutlineRadiiUpdated(topRadius, bottomRadius);
         return mTmpPath;
     }
 
@@ -166,6 +167,8 @@ public abstract class ExpandableOutlineView extends ExpandableView {
         mTmpCornerRadii[7] = bottomRoundness;
         outPath.addRoundRect(left, top, right, bottom, mTmpCornerRadii, Path.Direction.CW);
     }
+
+    protected void onOutlineRadiiUpdated(float topRoundness, float bottomRoundness) {}
 
     public ExpandableOutlineView(Context context, AttributeSet attrs) {
         super(context, attrs);
