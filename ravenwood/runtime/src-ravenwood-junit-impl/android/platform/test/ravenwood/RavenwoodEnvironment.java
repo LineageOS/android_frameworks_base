@@ -30,6 +30,7 @@ import android.os.Build;
 import com.android.internal.annotations.GuardedBy;
 import com.android.ravenwood.RavenwoodVmState;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
+import com.android.ravenwood.common.RavenwoodInternalUtils.IntCache;
 
 import java.io.File;
 import java.io.IOException;
@@ -397,6 +398,25 @@ public final class RavenwoodEnvironment {
     public boolean isDumpingTestsOnly() {
         return getBoolEnvVar("RAVENWOOD_DUMP_TESTS_ONLY");
     }
+
+    /**
+     * @return method trace log level, when --method-enter/exit-hook is enbled.
+     * 0: suppress.
+     * 1: log method enter only
+     * 2: (default) log method enter and exit.
+     * 3: log method enter, exit and stacktrace.
+     */
+    public int getMethodTraceLogLevel() {
+        return mMethodTraceLevel.get();
+    }
+
+    public static final int TRACE_LEVEL_NONE = 0;
+    public static final int TRACE_LEVEL_ENTER = 1;
+    public static final int TRACE_LEVEL_EXIT = 2;
+    public static final int TRACE_LEVEL_STACK = 3;
+
+    private final IntCache mMethodTraceLevel = IntCache.with(
+            () -> getIntEnvVar("RAVENWOOD_METHOD_TRACE_LOG", TRACE_LEVEL_EXIT));
 
     private static final int DEFAULT_SLOW_TIMEOUT_SECONDS = 10;
 

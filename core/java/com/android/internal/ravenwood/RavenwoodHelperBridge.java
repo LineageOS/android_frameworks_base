@@ -162,6 +162,14 @@ public final class RavenwoodHelperBridge {
      */
     @RavenwoodRedirect
     public static void exitMethod(long enterToken, Class<?> clazz, Object obj, String method,
+            String methodDesc, Object ret, Throwable th) {
+    }
+
+    /**
+     * A version of {@link #exitMethod} with no throwable.
+     */
+    public static void exitMethod(long enterToken, Class<?> clazz, Object obj, String method,
             String methodDesc, Object ret) {
+        exitMethod(enterToken, clazz, obj, method, methodDesc, ret, null);
     }
 }

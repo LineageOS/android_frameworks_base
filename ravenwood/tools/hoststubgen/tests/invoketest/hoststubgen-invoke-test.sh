@@ -254,6 +254,23 @@ run_hoststubgen_for_success "One specific class disallowed, but it doesn't use a
 OUTJAR="" run_hoststubgen_for_success "No output generation" "" "$DELETE_PARTIAL_ANNOTATION_CLASSESS"
 
 # ---------------------------------------------------------------------------------------------
+# Tests for method logging hooks validation.
+# ---------------------------------------------------------------------------------------------
+EXTRA_ARGS="--method-enter-hook MyClass.enter" \
+    run_hoststubgen_for_failure "Only --method-enter-hook is set" \
+    "Either both --method-enter-hook and --method-exit-hook must be set, or neither." \
+    "" "$DELETE_PARTIAL_ANNOTATION_CLASSESS"
+
+EXTRA_ARGS="--method-exit-hook MyClass.exit" \
+    run_hoststubgen_for_failure "Only --method-exit-hook is set" \
+    "Either both --method-enter-hook and --method-exit-hook must be set, or neither." \
+    "" "$DELETE_PARTIAL_ANNOTATION_CLASSESS"
+
+EXTRA_ARGS="--method-enter-hook MyClass.enter --method-exit-hook MyClass.exit" \
+    run_hoststubgen_for_success "Both --method-enter-hook and --method-exit-hook are set" \
+    "" "$DELETE_PARTIAL_ANNOTATION_CLASSESS"
+
+# ---------------------------------------------------------------------------------------------
 # Tests for "partially-allowlisted".
 # ---------------------------------------------------------------------------------------------
 

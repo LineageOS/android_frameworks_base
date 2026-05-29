@@ -66,3 +66,9 @@
 
 --throw-exception
     com.android.hoststubgen.test.tinyframework.TinyFrameworkUnsupportedApiException
+
+--method-enter-hook
+    com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger.enter
+
+--method-exit-hook
+    com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger.exit

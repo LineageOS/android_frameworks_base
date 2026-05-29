@@ -15,6 +15,11 @@
  */
 package com.android.internal.ravenwood;
 
+import static android.platform.test.ravenwood.RavenwoodEnvironment.TRACE_LEVEL_ENTER;
+import static android.platform.test.ravenwood.RavenwoodEnvironment.TRACE_LEVEL_EXIT;
+import static android.platform.test.ravenwood.RavenwoodEnvironment.TRACE_LEVEL_STACK;
+
+import android.platform.test.ravenwood.RavenwoodEnvironment;
 import android.platform.test.ravenwood.RavenwoodImplUtils;
 import android.util.Log;
 
@@ -58,19 +63,25 @@ public class RavenwoodHelperBridge_ravenwood {
     private static final String CALL_TAG = "Ravenwood-call";
 
     static long enterMethod(Class<?> clazz, Object obj, String method, String desc, Object[] args) {
-
         var token = sMethodLogToken.getAndIncrement();
-        var trace = RavenwoodImplUtils.getStackTrace(clazz.getSimpleName() + "."
-                + method + "() was called here", clazz, /*removeMatchingFrameToo=*/ false);
-
-        Log.v(CALL_TAG, clazz.getName() + "." + method + desc + ": enter["  + token + "]: args="
-                + Arrays.toString(args), trace);
+        var level = RavenwoodEnvironment.getInstance().getMethodTraceLogLevel();
+        if (level >= TRACE_LEVEL_ENTER) {
+            var trace = level < TRACE_LEVEL_STACK ? null
+                    : RavenwoodImplUtils.getStackTrace(clazz.getSimpleName() + "."
+                    + method + "() was called here", clazz, /*removeMatchingFrameToo=*/ false);
+            Log.v(CALL_TAG, clazz.getName() + "." + method + desc + ": enter[" + token + "]:"
+                    + " this=" + obj + ", args=" + Arrays.toString(args), trace);
+        }
         return token;
     }
 
     static void exitMethod(long token, Class<?> clazz, Object obj, String method, String desc,
-            Object ret) {
-        Log.v(CALL_TAG,
-                clazz.getName() + "." + method + desc + ": exit[" + token + "] : ret=" + ret);
+            Object ret, Throwable th) {
+        var level = RavenwoodEnvironment.getInstance().getMethodTraceLogLevel();
+        if (level >= TRACE_LEVEL_EXIT) {
+            Log.v(CALL_TAG,
+                    clazz.getName() + "." + method + desc + ": exit[" + token + "] : ret=" + ret
+                            + " th=" + th);
+        }
     }
 }

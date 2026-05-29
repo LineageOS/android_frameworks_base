@@ -114,4 +114,12 @@ abstract class OutputFilter {
     ): MethodReplaceTarget? {
         return null
     }
+
+    open fun shouldMethodCallEnterExitLog(
+        className: String,
+        methodName: String,
+        descriptor: String,
+    ): Boolean {
+        return false
+    }
 }

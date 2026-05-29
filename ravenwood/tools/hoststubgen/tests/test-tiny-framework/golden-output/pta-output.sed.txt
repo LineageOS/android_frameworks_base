@@ -125,6 +125,41 @@ __END_OF_SCRIPT__
 
 #==============================================================================
 
+apply "tiny-framework/src/com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.java" <<'__END_OF_SCRIPT__'
+
+# add class annotation to com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger
+20i\
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
+__END_OF_SCRIPT__
+
+#==============================================================================
+
+apply "tiny-framework/src/com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass.java" <<'__END_OF_SCRIPT__'
+
+# add class annotation to com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingClass
+18i\
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
+__END_OF_SCRIPT__
+
+#==============================================================================
+
+apply "tiny-framework/src/com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass.java" <<'__END_OF_SCRIPT__'
+
+# add class annotation to com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass
+18i\
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
+
+# add annotation to method com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass.loggedMethod*
+19i\
+    @android.ravenwood.annotation.RavenwoodKeep
+
+# add annotation to method com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass.unloggedMethod*
+20i\
+    @android.ravenwood.annotation.RavenwoodKeep
+__END_OF_SCRIPT__
+
+#==============================================================================
+
 apply "tiny-framework/src/com/android/hoststubgen/test/tinyframework/TinyFrameworkPartiallyAllowlisted.java" <<'__END_OF_SCRIPT__'
 
 # add class annotation to com.android.hoststubgen.test.tinyframework.TinyFrameworkPartiallyAllowlisted$PartialWithWholeClass_bad
@@ -297,6 +332,18 @@ com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1$Nest2
 # add to annotation allowlist
 $a\
 com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy
+
+# add to annotation allowlist
+$a\
+com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger
+
+# add to annotation allowlist
+$a\
+com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingClass
+
+# add to annotation allowlist
+$a\
+com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass
 
 # add to annotation allowlist
 $a\
@@ -491,6 +538,24 @@ apply "policy-override-tiny-framework.txt" <<'__END_OF_SCRIPT__'
 
 # remove class policy on com.android.hoststubgen.test.tinyframework.packagetest.KeepC3_WithClassPolicy_keepclass
 122s/^/#[PTA]: /
+
+# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger
+140s/^/#[PTA]: /
+
+# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingClass
+142s/^/#[PTA]: /
+
+# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass
+145s/^/#[PTA]: /
+
+# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass
+145s/^/#[PTA]: /
+
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass.loggedMethod*
+147s/^/#[PTA]: /
+
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass.unloggedMethod*
+149s/^/#[PTA]: /
 __END_OF_SCRIPT__
 
 echo "All files updated successfully!"

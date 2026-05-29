@@ -61,6 +61,8 @@ open class HostStubGenClassProcessorOptions(
     val defaultClassLoadHook: SetOnce<String?> = SetOnce(null),
     val defaultMethodCallHook: SetOnce<String?> = SetOnce(null),
     val experimentalMethodCallHook: SetOnce<String?> = SetOnce(null),
+    val methodEnterHook: SetOnce<String?> = SetOnce(null),
+    val methodExitHook: SetOnce<String?> = SetOnce(null),
 
     val policyOverrideFiles: MutableList<FileOrResource> = mutableListOf(),
 
@@ -164,6 +166,12 @@ open class HostStubGenClassProcessorOptions(
             "--experimental-method-call-hook" ->
                 experimentalMethodCallHook.set(nextArg())
 
+            "--method-enter-hook" ->
+                methodEnterHook.set(nextArg())
+
+            "--method-exit-hook" ->
+                methodExitHook.set(nextArg())
+
             "--delete-finals" -> deleteFinals.set(true)
 
             "--throw-exception" -> throwExceptionType.set(nextArg())
@@ -196,6 +204,9 @@ open class HostStubGenClassProcessorOptions(
         if (inJars.isEmpty()) {
             throw ArgumentsException("Required option missing: --in-jar")
         }
+        if ((methodEnterHook.get != null) != (methodExitHook.get != null)) {
+            throw ArgumentsException("Either both --method-enter-hook and --method-exit-hook must be set, or neither.")
+        }
     }
 
     override fun dumpFields(): String {
@@ -216,6 +227,8 @@ open class HostStubGenClassProcessorOptions(
             defaultClassLoadHook=$defaultClassLoadHook,
             defaultMethodCallHook=$defaultMethodCallHook,
             experimentalMethodCallHook=$experimentalMethodCallHook,
+            methodEnterHook=$methodEnterHook,
+            methodExitHook=$methodExitHook,
             policyOverrideFiles=${policyOverrideFiles.toTypedArray().contentToString()},
             defaultPolicy=$defaultPolicy,
             deleteFinals=$deleteFinals,

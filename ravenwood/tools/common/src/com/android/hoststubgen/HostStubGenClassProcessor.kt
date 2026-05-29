@@ -34,6 +34,7 @@ import com.android.hoststubgen.utils.ClassPredicate
 import com.android.hoststubgen.utils.ZipEntryData
 import com.android.hoststubgen.visitors.ImplGeneratingAdapter
 import com.android.hoststubgen.visitors.JdkPatchVisitor
+import com.android.hoststubgen.visitors.MethodLoggingWrapperClassVisitor
 import com.android.hoststubgen.visitors.PackageRedirectRemapper
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
@@ -105,6 +106,18 @@ open class HostStubGenClassProcessor(
                             " --package-redirect"
                 )
             }
+        }
+
+        if (options.methodEnterHook.get != null &&
+            options.methodExitHook.get != null
+        ) {
+            outVisitor = MethodLoggingWrapperClassVisitor(
+                outVisitor,
+                className,
+                options.methodEnterHook.get!!,
+                options.methodExitHook.get!!,
+                filter
+            )
         }
 
         outVisitor = ImplGeneratingAdapter(allClasses, outVisitor, filter, visitorOptions)

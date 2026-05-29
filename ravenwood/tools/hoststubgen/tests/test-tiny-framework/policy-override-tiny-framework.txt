@@ -135,3 +135,18 @@ class com.android.hoststubgen.test.tinyframework.ThrowClassTest throw
 
 class com.android.hoststubgen.test.tinyframework.IgnoreClassTest ignore
     method <init> keep # Ignore on a ctor doesn't work. b/448180616 # no-pta
+
+# Logging tests
+class com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger keepclass
+
+class com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingClass keepclass
+class com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingClass log
+
+class com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass keepclass
+class com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass
+    method loggedMethod keep
+    method loggedMethod log
+    method unloggedMethod keep
+
+package com.android.hoststubgen.test.tinyframework.logtest keepclass
+package com.android.hoststubgen.test.tinyframework.logtest log

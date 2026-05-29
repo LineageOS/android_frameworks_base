@@ -2696,13 +2696,13 @@ Constant pool:
       x: #x()
         android.hosttest.annotation.HostSideTestKeep
 
-  private static java.lang.Integer lambda$getSupplier_static$3();
+  private static java.lang.Integer lambda$getSupplier_static$0();
     descriptor: ()Ljava/lang/Integer;
     flags: (0x100a) ACC_PRIVATE, ACC_STATIC, ACC_SYNTHETIC
     Code:
       stack=3, locals=0, args_size=0
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested
-         x: ldc           #x                 // String lambda$getSupplier_static$3
+         x: ldc           #x                 // String lambda$getSupplier_static$0
          x: ldc           #x                 // String ()Ljava/lang/Integer;
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: bipush        8
@@ -2715,13 +2715,13 @@ Constant pool:
           reason="is-synthetic-method [inner-reason: annotation]"
         )
 
-  private static java.lang.Integer lambda$getSupplier$2();
+  private static java.lang.Integer lambda$getSupplier$0();
     descriptor: ()Ljava/lang/Integer;
     flags: (0x100a) ACC_PRIVATE, ACC_STATIC, ACC_SYNTHETIC
     Code:
       stack=3, locals=0, args_size=0
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested
-         x: ldc           #x                 // String lambda$getSupplier$2
+         x: ldc           #x                 // String lambda$getSupplier$0
          x: ldc           #x                 // String ()Ljava/lang/Integer;
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: bipush        7
@@ -2734,13 +2734,13 @@ Constant pool:
           reason="is-synthetic-method [inner-reason: annotation]"
         )
 
-  private static java.lang.Integer lambda$static$1();
+  private static java.lang.Integer lambda$static$0();
     descriptor: ()Ljava/lang/Integer;
     flags: (0x100a) ACC_PRIVATE, ACC_STATIC, ACC_SYNTHETIC
     Code:
       stack=3, locals=0, args_size=0
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested
-         x: ldc           #x                 // String lambda$static$1
+         x: ldc           #x                 // String lambda$static$0
          x: ldc           #x                 // String ()Ljava/lang/Integer;
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: bipush        6
@@ -2815,17 +2815,17 @@ BootstrapMethods:
   x: #x REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
     Method arguments:
       #x ()Ljava/lang/Object;
-      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested.lambda$getSupplier$2:()Ljava/lang/Integer;
+      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested.lambda$getSupplier$0:()Ljava/lang/Integer;
       #x ()Ljava/lang/Integer;
   x: #x REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
     Method arguments:
       #x ()Ljava/lang/Object;
-      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested.lambda$getSupplier_static$3:()Ljava/lang/Integer;
+      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested.lambda$getSupplier_static$0:()Ljava/lang/Integer;
       #x ()Ljava/lang/Integer;
   x: #x REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
     Method arguments:
       #x ()Ljava/lang/Object;
-      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested.lambda$static$1:()Ljava/lang/Integer;
+      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested.lambda$static$0:()Ljava/lang/Integer;
       #x ()Ljava/lang/Integer;
 NestHost: class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas
 ## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.class
@@ -2935,13 +2935,13 @@ Constant pool:
       x: #x()
         android.hosttest.annotation.HostSideTestKeep
 
-  private static java.lang.Integer lambda$getSupplier_static$3();
+  private static java.lang.Integer lambda$getSupplier_static$0();
     descriptor: ()Ljava/lang/Integer;
     flags: (0x100a) ACC_PRIVATE, ACC_STATIC, ACC_SYNTHETIC
     Code:
       stack=3, locals=0, args_size=0
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas
-         x: ldc           #x                 // String lambda$getSupplier_static$3
+         x: ldc           #x                 // String lambda$getSupplier_static$0
          x: ldc           #x                 // String ()Ljava/lang/Integer;
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: iconst_4
@@ -2954,13 +2954,13 @@ Constant pool:
           reason="is-synthetic-method [inner-reason: annotation]"
         )
 
-  private static java.lang.Integer lambda$getSupplier$2();
+  private static java.lang.Integer lambda$getSupplier$0();
     descriptor: ()Ljava/lang/Integer;
     flags: (0x100a) ACC_PRIVATE, ACC_STATIC, ACC_SYNTHETIC
     Code:
       stack=3, locals=0, args_size=0
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas
-         x: ldc           #x                 // String lambda$getSupplier$2
+         x: ldc           #x                 // String lambda$getSupplier$0
          x: ldc           #x                 // String ()Ljava/lang/Integer;
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: iconst_3
@@ -2973,13 +2973,13 @@ Constant pool:
           reason="is-synthetic-method [inner-reason: annotation]"
         )
 
-  private static java.lang.Integer lambda$static$1();
+  private static java.lang.Integer lambda$static$0();
     descriptor: ()Ljava/lang/Integer;
     flags: (0x100a) ACC_PRIVATE, ACC_STATIC, ACC_SYNTHETIC
     Code:
       stack=3, locals=0, args_size=0
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas
-         x: ldc           #x                 // String lambda$static$1
+         x: ldc           #x                 // String lambda$static$0
          x: ldc           #x                 // String ()Ljava/lang/Integer;
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: iconst_2
@@ -3054,20 +3054,831 @@ BootstrapMethods:
   x: #x REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
     Method arguments:
       #x ()Ljava/lang/Object;
-      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.lambda$getSupplier$2:()Ljava/lang/Integer;
+      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.lambda$getSupplier$0:()Ljava/lang/Integer;
       #x ()Ljava/lang/Integer;
   x: #x REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
     Method arguments:
       #x ()Ljava/lang/Object;
-      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.lambda$getSupplier_static$3:()Ljava/lang/Integer;
+      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.lambda$getSupplier_static$0:()Ljava/lang/Integer;
       #x ()Ljava/lang/Integer;
   x: #x REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;
     Method arguments:
       #x ()Ljava/lang/Object;
-      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.lambda$static$1:()Ljava/lang/Integer;
+      #x REF_invokeStatic com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas.lambda$static$0:()Ljava/lang/Integer;
       #x ()Ljava/lang/Integer;
 NestMembers:
   com/android/hoststubgen/test/tinyframework/TinyFrameworkLambdas$Nested
+## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent.class
+  Compiled from "TinyFrameworkLogger.java"
+public class com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger$LogEvent
+  minor version: 0
+  major version: 65
+  flags: (0x0021) ACC_PUBLIC, ACC_SUPER
+  this_class: #x                          // com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent
+  super_class: #x                         // java/lang/Object
+  interfaces: 0, fields: 8, methods: 3, attributes: 4
+Constant pool:
+{
+  public final java.lang.String type;
+    descriptor: Ljava/lang/String;
+    flags: (0x0011) ACC_PUBLIC, ACC_FINAL
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]]"
+        )
+
+  public final java.lang.Class<?> clazz;
+    descriptor: Ljava/lang/Class;
+    flags: (0x0011) ACC_PUBLIC, ACC_FINAL
+    Signature: #x                          // Ljava/lang/Class<*>;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]]"
+        )
+
+  public final java.lang.Object obj;
+    descriptor: Ljava/lang/Object;
+    flags: (0x0011) ACC_PUBLIC, ACC_FINAL
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]]"
+        )
+
+  public final java.lang.String method;
+    descriptor: Ljava/lang/String;
+    flags: (0x0011) ACC_PUBLIC, ACC_FINAL
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]]"
+        )
+
+  public final java.lang.String methodDesc;
+    descriptor: Ljava/lang/String;
+    flags: (0x0011) ACC_PUBLIC, ACC_FINAL
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]]"
+        )
+
+  public final java.lang.Object[] args;
+    descriptor: [Ljava/lang/Object;
+    flags: (0x0011) ACC_PUBLIC, ACC_FINAL
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]]"
+        )
+
+  public final java.lang.Object ret;
+    descriptor: Ljava/lang/Object;
+    flags: (0x0011) ACC_PUBLIC, ACC_FINAL
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]]"
+        )
+
+  public final java.lang.Throwable th;
+    descriptor: Ljava/lang/Throwable;
+    flags: (0x0011) ACC_PUBLIC, ACC_FINAL
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]]"
+        )
+
+  private static {};
+    descriptor: ()V
+    flags: (0x000a) ACC_PRIVATE, ACC_STATIC
+    Code:
+      stack=1, locals=0, args_size=0
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.defaultClassLoadHook:(Ljava/lang/Class;)V
+         x: return
+
+  public com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger$LogEvent(java.lang.String, java.lang.Class<?>, java.lang.Object, java.lang.String, java.lang.String, java.lang.Object[]);
+    descriptor: (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=7, args_size=7
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent
+         x: ldc           #x                 // String <init>
+         x: ldc           #x                 // String (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: aload_0
+        x: invokespecial #x                 // Method java/lang/Object."<init>":()V
+        x: aload_0
+        x: aload_1
+        x: putfield      #x                 // Field type:Ljava/lang/String;
+        x: aload_0
+        x: aload_2
+        x: putfield      #x                 // Field clazz:Ljava/lang/Class;
+        x: aload_0
+        x: aload_3
+        x: putfield      #x                 // Field obj:Ljava/lang/Object;
+        x: aload_0
+        x: aload         4
+        x: putfield      #x                 // Field method:Ljava/lang/String;
+        x: aload_0
+        x: aload         5
+        x: putfield      #x                 // Field methodDesc:Ljava/lang/String;
+        x: aload_0
+        x: aload         6
+        x: putfield      #x                 // Field args:[Ljava/lang/Object;
+        x: aload_0
+        x: aconst_null
+        x: putfield      #x                 // Field ret:Ljava/lang/Object;
+        x: aload_0
+        x: aconst_null
+        x: putfield      #x                 // Field th:Ljava/lang/Throwable;
+        x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9      48     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent;
+            9      48     1  type   Ljava/lang/String;
+            9      48     2 clazz   Ljava/lang/Class;
+            9      48     3   obj   Ljava/lang/Object;
+            9      48     4 method   Ljava/lang/String;
+            9      48     5 methodDesc   Ljava/lang/String;
+            9      48     6  args   [Ljava/lang/Object;
+      LocalVariableTypeTable:
+        Start  Length  Slot  Name   Signature
+            9      48     2 clazz   Ljava/lang/Class<*>;
+    Signature: #x                          // (Ljava/lang/String;Ljava/lang/Class<*>;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]]"
+        )
+
+  public com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger$LogEvent(java.lang.String, java.lang.Class<?>, java.lang.Object, java.lang.String, java.lang.String, java.lang.Object, java.lang.Throwable);
+    descriptor: (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Throwable;)V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=8, args_size=8
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent
+         x: ldc           #x                 // String <init>
+         x: ldc           #x                 // String (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Throwable;)V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: aload_0
+        x: invokespecial #x                 // Method java/lang/Object."<init>":()V
+        x: aload_0
+        x: aload_1
+        x: putfield      #x                 // Field type:Ljava/lang/String;
+        x: aload_0
+        x: aload_2
+        x: putfield      #x                 // Field clazz:Ljava/lang/Class;
+        x: aload_0
+        x: aload_3
+        x: putfield      #x                 // Field obj:Ljava/lang/Object;
+        x: aload_0
+        x: aload         4
+        x: putfield      #x                 // Field method:Ljava/lang/String;
+        x: aload_0
+        x: aload         5
+        x: putfield      #x                 // Field methodDesc:Ljava/lang/String;
+        x: aload_0
+        x: aconst_null
+        x: putfield      #x                 // Field args:[Ljava/lang/Object;
+        x: aload_0
+        x: aload         6
+        x: putfield      #x                 // Field ret:Ljava/lang/Object;
+        x: aload_0
+        x: aload         7
+        x: putfield      #x                 // Field th:Ljava/lang/Throwable;
+        x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9      49     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent;
+            9      49     1  type   Ljava/lang/String;
+            9      49     2 clazz   Ljava/lang/Class;
+            9      49     3   obj   Ljava/lang/Object;
+            9      49     4 method   Ljava/lang/String;
+            9      49     5 methodDesc   Ljava/lang/String;
+            9      49     6   ret   Ljava/lang/Object;
+            9      49     7    th   Ljava/lang/Throwable;
+      LocalVariableTypeTable:
+        Start  Length  Slot  Name   Signature
+            9      49     2 clazz   Ljava/lang/Class<*>;
+    Signature: #x                          // (Ljava/lang/String;Ljava/lang/Class<*>;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Throwable;)V
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent [inner-reason: class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]]"
+        )
+}
+InnerClasses:
+  public static #x= #x of #x;           // LogEvent=class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent of class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger
+SourceFile: "TinyFrameworkLogger.java"
+RuntimeVisibleAnnotations:
+  x: #x(#x=s#x)
+    com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+      reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]"
+    )
+NestHost: class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger
+## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.class
+  Compiled from "TinyFrameworkLogger.java"
+public class com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger
+  minor version: 0
+  major version: 65
+  flags: (0x0021) ACC_PUBLIC, ACC_SUPER
+  this_class: #x                          // com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger
+  super_class: #x                         // java/lang/Object
+  interfaces: 0, fields: 2, methods: 5, attributes: 4
+Constant pool:
+{
+  public static java.util.List<com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger$LogEvent> sEvents;
+    descriptor: Ljava/util/List;
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+    Signature: #x                          // Ljava/util/List<Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent;>;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]"
+        )
+
+  private static long sToken;
+    descriptor: J
+    flags: (0x000a) ACC_PRIVATE, ACC_STATIC
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]"
+        )
+
+  public com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=1, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger
+         x: ldc           #x                 // String <init>
+         x: ldc           #x                 // String ()V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: aload_0
+        x: invokespecial #x                 // Method java/lang/Object."<init>":()V
+        x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       5     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkLogger;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]"
+        )
+
+  public static long enter(java.lang.Class<?>, java.lang.Object, java.lang.String, java.lang.String, java.lang.Object[]);
+    descriptor: (Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)J
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+    Code:
+      stack=9, locals=5, args_size=5
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger
+         x: ldc           #x                 // String enter
+         x: ldc           #x                 // String (Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)J
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: getstatic     #x                 // Field sEvents:Ljava/util/List;
+        x: ifnull        39
+        x: getstatic     #x                 // Field sEvents:Ljava/util/List;
+        x: new           #x                 // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent
+        x: dup
+        x: ldc           #x                 // String enter
+        x: aload_0
+        x: aload_1
+        x: aload_2
+        x: aload_3
+        x: aload         4
+        x: invokespecial #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
+        x: invokeinterface #x,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+        x: pop
+        x: getstatic     #x                 // Field sToken:J
+        x: dup2
+        x: lconst_1
+        x: ladd
+        x: putstatic     #x                 // Field sToken:J
+        x: lreturn
+      StackMapTable: number_of_entries = 1
+        frame_type = 39 /* same */
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9      40     0 clazz   Ljava/lang/Class;
+            9      40     1   obj   Ljava/lang/Object;
+            9      40     2 method   Ljava/lang/String;
+            9      40     3 methodDesc   Ljava/lang/String;
+            9      40     4  args   [Ljava/lang/Object;
+      LocalVariableTypeTable:
+        Start  Length  Slot  Name   Signature
+            9      40     0 clazz   Ljava/lang/Class<*>;
+    Signature: #x                          // (Ljava/lang/Class<*>;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)J
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]"
+        )
+
+  public static void exit(long, java.lang.Class<?>, java.lang.Object, java.lang.String, java.lang.String, java.lang.Object);
+    descriptor: (JLjava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+    Code:
+      stack=10, locals=7, args_size=6
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger
+         x: ldc           #x                 // String exit
+         x: ldc           #x                 // String (JLjava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: getstatic     #x                 // Field sEvents:Ljava/util/List;
+        x: ifnull        42
+        x: getstatic     #x                 // Field sEvents:Ljava/util/List;
+        x: new           #x                 // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent
+        x: dup
+        x: ldc           #x                 // String exit
+        x: aload_2
+        x: aload_3
+        x: aload         4
+        x: aload         5
+        x: aload         6
+        x: aconst_null
+        x: invokespecial #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Throwable;)V
+        x: invokeinterface #x,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+        x: pop
+        x: return
+      StackMapTable: number_of_entries = 1
+        frame_type = 42 /* same */
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9      34     0 token   J
+            9      34     2 clazz   Ljava/lang/Class;
+            9      34     3   obj   Ljava/lang/Object;
+            9      34     4 method   Ljava/lang/String;
+            9      34     5 methodDesc   Ljava/lang/String;
+            9      34     6   ret   Ljava/lang/Object;
+      LocalVariableTypeTable:
+        Start  Length  Slot  Name   Signature
+            9      34     2 clazz   Ljava/lang/Class<*>;
+    Signature: #x                          // (JLjava/lang/Class<*>;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]"
+        )
+
+  public static void exit(long, java.lang.Class<?>, java.lang.Object, java.lang.String, java.lang.String, java.lang.Object, java.lang.Throwable);
+    descriptor: (JLjava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Throwable;)V
+    flags: (0x0009) ACC_PUBLIC, ACC_STATIC
+    Code:
+      stack=10, locals=8, args_size=7
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger
+         x: ldc           #x                 // String exit
+         x: ldc           #x                 // String (JLjava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Throwable;)V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: getstatic     #x                 // Field sEvents:Ljava/util/List;
+        x: ifnull        43
+        x: getstatic     #x                 // Field sEvents:Ljava/util/List;
+        x: new           #x                 // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent
+        x: dup
+        x: ldc           #x                 // String exit
+        x: aload_2
+        x: aload_3
+        x: aload         4
+        x: aload         5
+        x: aload         6
+        x: aload         7
+        x: invokespecial #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent."<init>":(Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Throwable;)V
+        x: invokeinterface #x,  2           // InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z
+        x: pop
+        x: return
+      StackMapTable: number_of_entries = 1
+        frame_type = 43 /* same */
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9      35     0 token   J
+            9      35     2 clazz   Ljava/lang/Class;
+            9      35     3   obj   Ljava/lang/Object;
+            9      35     4 method   Ljava/lang/String;
+            9      35     5 methodDesc   Ljava/lang/String;
+            9      35     6   ret   Ljava/lang/Object;
+            9      35     7    th   Ljava/lang/Throwable;
+      LocalVariableTypeTable:
+        Start  Length  Slot  Name   Signature
+            9      35     2 clazz   Ljava/lang/Class<*>;
+    Signature: #x                          // (JLjava/lang/Class<*>;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Throwable;)V
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]"
+        )
+
+  static {};
+    descriptor: ()V
+    flags: (0x0008) ACC_STATIC
+    Code:
+      stack=3, locals=0, args_size=0
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger
+         x: ldc           #x                 // String <clinit>
+         x: ldc           #x                 // String ()V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.defaultClassLoadHook:(Ljava/lang/Class;)V
+        x: aconst_null
+        x: putstatic     #x                 // Field sEvents:Ljava/util/List;
+        x: ldc2_w        #x                 // long 12345l
+        x: putstatic     #x                 // Field sToken:J
+        x: return
+      LineNumberTable:
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger [inner-reason: file-override [class - \'keepclass\']]"
+        )
+}
+InnerClasses:
+  public static #x= #x of #x;           // LogEvent=class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent of class com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger
+SourceFile: "TinyFrameworkLogger.java"
+RuntimeVisibleAnnotations:
+  x: #x(#x=s#x)
+    com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+      reason="file-override [class - \'keepclass\']"
+    )
+NestMembers:
+  com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger$LogEvent
+## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass.class
+  Compiled from "TinyFrameworkLoggingClass.java"
+public class com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingClass
+  minor version: 0
+  major version: 65
+  flags: (0x0021) ACC_PUBLIC, ACC_SUPER
+  this_class: #x                          // com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass
+  super_class: #x                         // java/lang/Object
+  interfaces: 0, fields: 0, methods: 9, attributes: 2
+Constant pool:
+{
+  private static {};
+    descriptor: ()V
+    flags: (0x000a) ACC_PRIVATE, ACC_STATIC
+    Code:
+      stack=1, locals=0, args_size=0
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.defaultClassLoadHook:(Ljava/lang/Class;)V
+         x: return
+
+  public com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingClass();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=1, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass
+         x: ldc           #x                 // String <init>
+         x: ldc           #x                 // String ()V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: aload_0
+        x: invokespecial #x                 // Method java/lang/Object."<init>":()V
+        x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       5     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass [inner-reason: file-override [class - \'keepclass\']]"
+        )
+
+  public void methodA$original();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=1, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass
+         x: ldc           #x                 // String methodA
+         x: ldc           #x                 // String ()V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       1     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass [inner-reason: file-override [class - \'keepclass\']]"
+        )
+
+  public void methodA();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=8, locals=4, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass
+         x: aload_0
+         x: ldc           #x                 // String methodA
+         x: ldc           #x                 // String ()V
+         x: bipush        0
+         x: anewarray     #x                  // class java/lang/Object
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.enter:(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)J
+        x: lstore_1
+        x: aload_0
+        x: invokevirtual #x                 // Method methodA$original:()V
+        x: lload_1
+        x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass
+        x: aload_0
+        x: ldc           #x                 // String methodA
+        x: ldc           #x                 // String ()V
+        x: aconst_null
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.exit:(JLjava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
+        x: return
+        x: astore_3
+        x: lload_1
+        x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass
+        x: aload_0
+        x: ldc           #x                 // String methodA
+        x: ldc           #x                 // String ()V
+        x: aconst_null
+        x: aload_3
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.exit:(JLjava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Throwable;)V
+        x: aload_3
+        x: athrow
+      Exception table:
+         from    to  target type
+            16    33    33   Class java/lang/Throwable
+      StackMapTable: number_of_entries = 1
+        frame_type = 255 /* full_frame */
+          offset_delta = 33
+          locals = [ class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass, long ]
+          stack = [ class java/lang/Throwable ]
+
+  public int methodB$original(int);
+    descriptor: (I)I
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=2, args_size=2
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass
+         x: ldc           #x                 // String methodB
+         x: ldc           #x                 // String (I)I
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: iload_1
+        x: ireturn
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       2     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass;
+            9       2     1     x   I
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass [inner-reason: file-override [class - \'keepclass\']]"
+        )
+
+  public int methodB(int);
+    descriptor: (I)I
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=8, locals=6, args_size=2
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass
+         x: aload_0
+         x: ldc           #x                 // String methodB
+         x: ldc           #x                 // String (I)I
+         x: bipush        1
+         x: anewarray     #x                  // class java/lang/Object
+        x: dup
+        x: bipush        0
+        x: iload_1
+        x: invokestatic  #x                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+        x: aastore
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.enter:(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)J
+        x: lstore_2
+        x: aload_0
+        x: iload_1
+        x: invokevirtual #x                 // Method methodB$original:(I)I
+        x: istore        4
+        x: lload_2
+        x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass
+        x: aload_0
+        x: ldc           #x                 // String methodB
+        x: ldc           #x                 // String (I)I
+        x: iload         4
+        x: invokestatic  #x                 // Method java/lang/Integer.valueOf:(I)Ljava/lang/Integer;
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.exit:(JLjava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
+        x: iload         4
+        x: ireturn
+        x: astore        5
+        x: lload_2
+        x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass
+        x: aload_0
+        x: ldc           #x                 // String methodB
+        x: ldc           #x                 // String (I)I
+        x: aconst_null
+        x: aload         5
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.exit:(JLjava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Throwable;)V
+        x: aload         5
+        x: athrow
+      Exception table:
+         from    to  target type
+            24    50    50   Class java/lang/Throwable
+      StackMapTable: number_of_entries = 1
+        frame_type = 255 /* full_frame */
+          offset_delta = 50
+          locals = [ class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass, int, long ]
+          stack = [ class java/lang/Throwable ]
+
+  public java.lang.String toString();
+    descriptor: ()Ljava/lang/String;
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=1, locals=1, args_size=1
+         x: ldc           #x                 // String TinyFrameworkLoggingClass
+         x: areturn
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       3     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass [inner-reason: file-override [class - \'keepclass\']]"
+        )
+
+  public boolean equals(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)Z
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=1, locals=2, args_size=2
+         x: aload_1
+         x: instanceof    #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass
+         x: ireturn
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       5     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass;
+            0       5     1   obj   Ljava/lang/Object;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass [inner-reason: file-override [class - \'keepclass\']]"
+        )
+
+  public int hashCode();
+    descriptor: ()I
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=1, locals=1, args_size=1
+         x: bipush        42
+         x: ireturn
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            0       3     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingClass [inner-reason: file-override [class - \'keepclass\']]"
+        )
+}
+SourceFile: "TinyFrameworkLoggingClass.java"
+RuntimeVisibleAnnotations:
+  x: #x(#x=s#x)
+    com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+      reason="file-override [class - \'keepclass\']"
+    )
+## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass.class
+  Compiled from "TinyFrameworkLoggingMethodClass.java"
+public class com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass
+  minor version: 0
+  major version: 65
+  flags: (0x0021) ACC_PUBLIC, ACC_SUPER
+  this_class: #x                          // com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass
+  super_class: #x                         // java/lang/Object
+  interfaces: 0, fields: 0, methods: 5, attributes: 2
+Constant pool:
+{
+  private static {};
+    descriptor: ()V
+    flags: (0x000a) ACC_PRIVATE, ACC_STATIC
+    Code:
+      stack=1, locals=0, args_size=0
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.defaultClassLoadHook:(Ljava/lang/Class;)V
+         x: return
+
+  public com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=1, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass
+         x: ldc           #x                 // String <init>
+         x: ldc           #x                 // String ()V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: aload_0
+        x: invokespecial #x                 // Method java/lang/Object."<init>":()V
+        x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       5     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass [inner-reason: file-override [class - \'keepclass\']]"
+        )
+
+  public void loggedMethod$original();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=1, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass
+         x: ldc           #x                 // String loggedMethod
+         x: ldc           #x                 // String ()V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       1     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="file-override [method - \'keep\']"
+        )
+
+  public void loggedMethod();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=8, locals=4, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass
+         x: aload_0
+         x: ldc           #x                 // String loggedMethod
+         x: ldc           #x                 // String ()V
+         x: bipush        0
+         x: anewarray     #x                  // class java/lang/Object
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.enter:(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)J
+        x: lstore_1
+        x: aload_0
+        x: invokevirtual #x                 // Method loggedMethod$original:()V
+        x: lload_1
+        x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass
+        x: aload_0
+        x: ldc           #x                 // String loggedMethod
+        x: ldc           #x                 // String ()V
+        x: aconst_null
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.exit:(JLjava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
+        x: return
+        x: astore_3
+        x: lload_1
+        x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass
+        x: aload_0
+        x: ldc           #x                 // String loggedMethod
+        x: ldc           #x                 // String ()V
+        x: aconst_null
+        x: aload_3
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.exit:(JLjava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Throwable;)V
+        x: aload_3
+        x: athrow
+      Exception table:
+         from    to  target type
+            16    33    33   Class java/lang/Throwable
+      StackMapTable: number_of_entries = 1
+        frame_type = 255 /* full_frame */
+          offset_delta = 33
+          locals = [ class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass, long ]
+          stack = [ class java/lang/Throwable ]
+
+  public void unloggedMethod();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=1, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass
+         x: ldc           #x                 // String unloggedMethod
+         x: ldc           #x                 // String ()V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       1     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkLoggingMethodClass;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="file-override [method - \'keep\']"
+        )
+}
+SourceFile: "TinyFrameworkLoggingMethodClass.java"
+RuntimeVisibleAnnotations:
+  x: #x(#x=s#x)
+    com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+      reason="file-override [class - \'keepclass\']"
+    )
 ## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkMethodCallReplace$ConstructorTester.class
   Compiled from "TinyFrameworkMethodCallReplace.java"
 public class com.android.hoststubgen.test.tinyframework.TinyFrameworkMethodCallReplace$ConstructorTester
@@ -6561,6 +7372,117 @@ RuntimeVisibleAnnotations:
   x: #x(#x=s#x)
     com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
       reason="file-override [package - \'experimental\'] (#test-experimental-package-policy)"
+    )
+## Class: com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass.class
+  Compiled from "TinyFrameworkLoggingPackageClass.java"
+public class com.android.hoststubgen.test.tinyframework.logtest.TinyFrameworkLoggingPackageClass
+  minor version: 0
+  major version: 65
+  flags: (0x0021) ACC_PUBLIC, ACC_SUPER
+  this_class: #x                          // com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass
+  super_class: #x                         // java/lang/Object
+  interfaces: 0, fields: 0, methods: 4, attributes: 2
+Constant pool:
+{
+  private static {};
+    descriptor: ()V
+    flags: (0x000a) ACC_PRIVATE, ACC_STATIC
+    Code:
+      stack=1, locals=0, args_size=0
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.defaultClassLoadHook:(Ljava/lang/Class;)V
+         x: return
+
+  public com.android.hoststubgen.test.tinyframework.logtest.TinyFrameworkLoggingPackageClass();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=1, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass
+         x: ldc           #x                 // String <init>
+         x: ldc           #x                 // String ()V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: aload_0
+        x: invokespecial #x                 // Method java/lang/Object."<init>":()V
+        x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       5     0  this   Lcom/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass [inner-reason: file-override [package - \'keepclass\']]"
+        )
+
+  public void packageMethod$original();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=3, locals=1, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass
+         x: ldc           #x                 // String packageMethod
+         x: ldc           #x                 // String ()V
+         x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
+         x: return
+      LineNumberTable:
+      LocalVariableTable:
+        Start  Length  Slot  Name   Signature
+            9       1     0  this   Lcom/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass;
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="class-wide in com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass [inner-reason: file-override [package - \'keepclass\']]"
+        )
+
+  public void packageMethod();
+    descriptor: ()V
+    flags: (0x0001) ACC_PUBLIC
+    Code:
+      stack=8, locals=4, args_size=1
+         x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass
+         x: aload_0
+         x: ldc           #x                 // String packageMethod
+         x: ldc           #x                 // String ()V
+         x: bipush        0
+         x: anewarray     #x                  // class java/lang/Object
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.enter:(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)J
+        x: lstore_1
+        x: aload_0
+        x: invokevirtual #x                 // Method packageMethod$original:()V
+        x: lload_1
+        x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass
+        x: aload_0
+        x: ldc           #x                 // String packageMethod
+        x: ldc           #x                 // String ()V
+        x: aconst_null
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.exit:(JLjava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V
+        x: return
+        x: astore_3
+        x: lload_1
+        x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass
+        x: aload_0
+        x: ldc           #x                 // String packageMethod
+        x: ldc           #x                 // String ()V
+        x: aconst_null
+        x: aload_3
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkLogger.exit:(JLjava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Throwable;)V
+        x: aload_3
+        x: athrow
+      Exception table:
+         from    to  target type
+            16    33    33   Class java/lang/Throwable
+      StackMapTable: number_of_entries = 1
+        frame_type = 255 /* full_frame */
+          offset_delta = 33
+          locals = [ class com/android/hoststubgen/test/tinyframework/logtest/TinyFrameworkLoggingPackageClass, long ]
+          stack = [ class java/lang/Throwable ]
+}
+SourceFile: "TinyFrameworkLoggingPackageClass.java"
+RuntimeVisibleAnnotations:
+  x: #x(#x=s#x)
+    com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+      reason="file-override [package - \'keepclass\']"
     )
 ## Class: com/android/hoststubgen/test/tinyframework/outer/BadAnnot03$StaticInner.class
   Compiled from "BadAnnot03.java"

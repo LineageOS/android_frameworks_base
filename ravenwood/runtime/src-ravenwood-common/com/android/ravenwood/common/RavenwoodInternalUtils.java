@@ -440,4 +440,58 @@ public class RavenwoodInternalUtils {
         public void close() throws IOException {
         }
     };
+
+    public interface BoolSupplier {
+        boolean get();
+    }
+
+    public interface IntSupplier {
+        int get();
+    }
+
+    /**
+     * Simple cache with a lambda to generate a value. The lambda must be idempotent.
+     */
+    public static class BoolCache {
+        private BoolCache(@NonNull BoolSupplier supplier) {
+            mSupplier = supplier;
+        }
+
+        private final BoolSupplier mSupplier;
+        private Boolean mValue = null;
+
+        public static BoolCache with(@NonNull BoolSupplier supplier) {
+            return new BoolCache(supplier);
+        }
+
+        public boolean get() {
+            if (mValue == null) {
+                mValue = mSupplier.get();
+            }
+            return mValue;
+        }
+    }
+
+    /**
+     * Simple cache with a lambda to generate a value. The lambda must be idempotent.
+     */
+    public static class IntCache {
+        private IntCache(@NonNull IntSupplier supplier) {
+            mSupplier = supplier;
+        }
+
+        private final IntSupplier mSupplier;
+        private Integer mValue = null;
+
+        public static IntCache with(@NonNull IntSupplier supplier) {
+            return new IntCache(supplier);
+        }
+
+        public int get() {
+            if (mValue == null) {
+                mValue = mSupplier.get();
+            }
+            return mValue;
+        }
+    }
 }
