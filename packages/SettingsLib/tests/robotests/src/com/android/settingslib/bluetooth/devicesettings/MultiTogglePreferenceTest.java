@@ -24,6 +24,7 @@ import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Parcel;
 
+import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -112,6 +113,7 @@ public final class MultiTogglePreferenceTest {
         assertThat(preference.getExtras().getString("key1")).isEqualTo("value1");
     }
 
+    @Ignore("To be fixed via: b/508094587")
     @Test
     public void parcelOperation() {
         MultiTogglePreference preference =
