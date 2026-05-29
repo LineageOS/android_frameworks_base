@@ -96,7 +96,6 @@ import static android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_M
 import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_APP_PROGRESS_GENERATION_ALLOWED;
 import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_EDGE_TO_EDGE_ENFORCED;
 import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_FIT_INSETS_CONTROLLED;
-import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_FORCE_DECOR_VIEW_VISIBILITY;
 import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_INSET_PARENT_FRAME_BY_IME;
 import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_LAYOUT_SIZE_EXTENDED_BY_CUTOUT;
 import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_OPTIMIZE_MEASURE;
@@ -628,11 +627,6 @@ public final class ViewRootImpl implements ViewParent,
 
     int mViewVisibility;
     boolean mAppVisible = true;
-    // For recents to freeform transition we need to keep drawing after the app receives information
-    // that it became invisible. This will ignore that information and depend on the decor view
-    // visibility to control drawing. The decor view visibility will get adjusted when the app get
-    // stopped and that's when the app will stop drawing further frames.
-    private boolean mForceDecorViewVisibility = false;
     // Used for tracking app visibility updates separately in case we get double change. This will
     // make sure that we always call relayout for the corresponding window.
     private boolean mAppVisibilityChanged;
@@ -1742,8 +1736,6 @@ public final class ViewRootImpl implements ViewParent,
                         & WindowManager.LayoutParams.INPUT_FEATURE_NO_INPUT_CHANNEL) == 0) {
                     inputChannel = new InputChannel();
                 }
-                mForceDecorViewVisibility = (mWindowAttributes.privateFlags
-                        & PRIVATE_FLAG_FORCE_DECOR_VIEW_VISIBILITY) != 0;
 
                 if (mView instanceof RootViewSurfaceTaker) {
                     PendingInsetsController pendingInsetsController =
@@ -3242,7 +3234,7 @@ public final class ViewRootImpl implements ViewParent,
 
     // keep in sync with getHostVisibilityReason
     int getHostVisibility() {
-        return mView != null && (mAppVisible || mForceDecorViewVisibility)
+        return mView != null && mAppVisible
                 ? mView.getVisibility() : View.GONE;
     }
 
@@ -3250,8 +3242,8 @@ public final class ViewRootImpl implements ViewParent,
         if (mView == null) {
             return "mView is null";
         }
-        if (!mAppVisible && !mForceDecorViewVisibility) {
-            return "!mAppVisible && !mForceDecorViewVisibility";
+        if (!mAppVisible) {
+            return "!mAppVisible";
         }
         switch (mView.getVisibility()) {
             case View.VISIBLE: return "View.VISIBLE";
