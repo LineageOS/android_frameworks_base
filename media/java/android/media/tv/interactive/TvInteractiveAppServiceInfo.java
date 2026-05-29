@@ -141,7 +141,8 @@ public final class TvInteractiveAppServiceInfo implements Parcelable {
         mId = id;
         toTypesFlag(types);
     }
-    private TvInteractiveAppServiceInfo(
+
+    TvInteractiveAppServiceInfo(
             ResolveInfo service, String id, int types, List<String> extraTypes) {
         mService = service;
         mId = id;
@@ -303,6 +304,7 @@ public final class TvInteractiveAppServiceInfo implements Parcelable {
                     break;
                 case "targeted_ad":
                     mTypes |= INTERACTIVE_APP_TYPE_TARGETED_AD;
+                    break;
                 default:
                     mTypes |= INTERACTIVE_APP_TYPE_OTHER;
                     mExtraTypes.add(type);

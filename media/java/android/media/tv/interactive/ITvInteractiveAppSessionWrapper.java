@@ -116,6 +116,10 @@ public class ITvInteractiveAppSessionWrapper
     private static final int DO_SEND_SET_PARENTAL_CONTROL_PIN_RESULT = 59;
     private static final int DO_STOP_INTERACTIVE_APP_WITH_HANDLE = 60;
     private static final int DO_SELECT_INTERACTIVE_APP_STREAMING_TRACK = 61;
+    private static final int DO_REQUEST_OPERATOR_APP_SUPPORTED_STATUS = 62;
+    private static final int DO_START_OPERATOR_APP = 63;
+    private static final int DO_STOP_OPERATOR_APP = 64;
+    private static final int DO_SWITCH_OPERATOR_APP_STATE = 65;
 
     private final HandlerCaller mCaller;
     private Session mSessionImpl;
@@ -439,8 +443,30 @@ public class ITvInteractiveAppSessionWrapper
             }
             case DO_SELECT_INTERACTIVE_APP_STREAMING_TRACK: {
                 SomeArgs args = (SomeArgs) msg.obj;
-                mSessionImpl.onSelectInteractiveAppStreamingTrack((Integer) args.arg1,
+                mSessionImpl.selectInteractiveAppStreamingTrack((Integer) args.arg1,
                         (String) args.arg2);
+                args.recycle();
+                break;
+            }
+            case DO_REQUEST_OPERATOR_APP_SUPPORTED_STATUS: {
+                mSessionImpl.requestOperatorAppSupportedStatus();
+                break;
+            }
+            case DO_START_OPERATOR_APP: {
+                SomeArgs args = (SomeArgs) msg.obj;
+                mSessionImpl.startOperatorApp((OperatorAppServiceInfo) args.arg1,
+                        (String) args.arg2, (String) args.arg3, (Bundle) args.arg4);
+                args.recycle();
+                break;
+            }
+            case DO_STOP_OPERATOR_APP: {
+                mSessionImpl.stopOperatorApp((OperatorAppServiceInfo) msg.obj);
+                break;
+            }
+            case DO_SWITCH_OPERATOR_APP_STATE: {
+                SomeArgs args = (SomeArgs) msg.obj;
+                mSessionImpl.switchOperatorAppState((OperatorAppServiceInfo) args.arg1,
+                                (Integer) args.arg2);
                 args.recycle();
                 break;
             }
@@ -807,6 +833,30 @@ public class ITvInteractiveAppSessionWrapper
     @Override
     public void removeWebServiceClient(int handle) {
         mCaller.executeOrSendMessage(mCaller.obtainMessageI(DO_REMOVE_WEB_SERVICE_CLIENT, handle));
+    }
+
+    @Override
+    public void requestOperatorAppSupportedStatus() {
+        mCaller.executeOrSendMessage(mCaller.obtainMessage(
+                DO_REQUEST_OPERATOR_APP_SUPPORTED_STATUS));
+    }
+
+    @Override
+    public void startOperatorApp(OperatorAppServiceInfo opAppInfo, String startupLocation,
+                    String launchLocation, Bundle extra) {
+        mCaller.executeOrSendMessage(mCaller.obtainMessageOOOO(DO_START_OPERATOR_APP, opAppInfo,
+                startupLocation, launchLocation, extra));
+    }
+
+    @Override
+    public void stopOperatorApp(OperatorAppServiceInfo opAppInfo) {
+        mCaller.executeOrSendMessage(mCaller.obtainMessageO(DO_STOP_OPERATOR_APP, opAppInfo));
+    }
+
+    @Override
+    public void switchOperatorAppState(OperatorAppServiceInfo opAppInfo, int state) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageOO(DO_SWITCH_OPERATOR_APP_STATE, opAppInfo, state));
     }
 
     private final class TvInteractiveAppEventReceiver extends InputEventReceiver {
