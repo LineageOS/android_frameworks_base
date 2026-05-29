@@ -18,6 +18,7 @@
 <!-- Based off preference_two_target.xml with Material ripple moved to parent for full ripple. -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    android:theme="?expressiveTwoTargetPreferenceTheme"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
