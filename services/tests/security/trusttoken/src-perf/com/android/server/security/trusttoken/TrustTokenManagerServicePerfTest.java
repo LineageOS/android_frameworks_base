@@ -18,9 +18,12 @@ package com.android.server.security.trusttoken;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.notNull;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.timeout;
 
 import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
@@ -71,9 +74,19 @@ public final class TrustTokenManagerServicePerfTest {
 
     @Test
     public void refill_1500_tokens() {
+        doAnswer(
+                invocation -> {
+                    OutcomeReceiver callback = invocation.getArgument(2);
+                    callback.onError(new RuntimeException("Test error"));
+                    return null;
+                })
+                .when(mProvider)
+                .requestVerifiedDeviceTokens(any(), any(), any());
+
         mInternal.refillTokens(mProvider, 1500, new CancellationSignal(), mCallback);
         verify(mProvider)
                 .requestVerifiedDeviceTokens(
                         argThat((keys) -> keys.size() == 1500), notNull(), notNull());
+        verify(mCallback, timeout(60000)).onError(any());
     }
 }

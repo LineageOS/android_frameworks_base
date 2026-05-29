@@ -127,6 +127,7 @@ data_sources {
       atrace_categories: "input"
       atrace_categories: "hal"
       atrace_categories: "binder_driver"
+      atrace_categories: "ss"
       atrace_categories: "sync"
       atrace_categories: "workq"
       atrace_categories: "res"

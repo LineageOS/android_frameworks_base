@@ -39,6 +39,7 @@ import android.os.OperationCanceledException;
 import android.os.OutcomeReceiver;
 import android.os.ParcelFileDescriptor;
 import android.os.PermissionEnforcer;
+import android.os.Trace;
 import android.security.trusttoken.ITrustTokenManager;
 import android.security.trusttoken.TrustAnchorUnavailableException;
 import android.security.trusttoken.TrustConfiguration;
@@ -271,48 +272,56 @@ public class TrustTokenManagerService extends SystemService {
                 })
         public TrustTokenWithChallenge acquireVerifiedDeviceToken(byte[] challenge) {
             acquireVerifiedDeviceToken_enforcePermission();
-            var logger =
-                    new MetricsLogger.AcquireTokenCalled()
-                            .setTokenType(MetricsLogger.AcquireTokenCalled.TYPE_DEVICE);
-            TrustTokenSetWithKey setWithKey;
+            Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "acquireVerifiedDeviceToken");
             try {
-                setWithKey = mDatabase.getTrustTokenSet(TrustTokenSet.TYPE_VERIFIED_DEVICE);
-            } catch (TrustTokenUnavailableException e) {
-                logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_TOKEN_EXHAUSTED).log();
-                if (mHasProvider) {
-                    mRefreshScheduler.scheduleUrgentRefresh();
-                }
-                throw e;
-            }
-            mTrustAnchorReadLock.lock();
-            try {
-                try (var token =
-                        new com.google.android.security.trusttoken.TrustToken(
-                                getTrustAnchor(), setWithKey.getTokenSet().getTokenSet())) {
-                    // No exception means the token is valid.
-                } catch (TrustAnchorUnavailableException e) {
-                    logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_ANCHOR_UNAVAILABLE)
+                var logger =
+                        new MetricsLogger.AcquireTokenCalled()
+                                .setTokenType(MetricsLogger.AcquireTokenCalled.TYPE_DEVICE);
+                TrustTokenSetWithKey setWithKey;
+                try {
+                    setWithKey = mDatabase.getTrustTokenSet(TrustTokenSet.TYPE_VERIFIED_DEVICE);
+                } catch (TrustTokenUnavailableException e) {
+                    logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_TOKEN_EXHAUSTED)
                             .log();
+                    if (mHasProvider) {
+                        mRefreshScheduler.scheduleUrgentRefresh();
+                    }
                     throw e;
-                } catch (IllegalArgumentException e) {
-                    Slog.e(TAG, "Fetched an invalid token: " + e.toString());
-                    logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_TOKEN_INVALID).log();
-                    // Since the tokens are fetched in a batch, we are likely to have a large
-                    // amount of invalid tokens. We return immediately to avoid keeping the
-                    // client waiting.
-                    //
-                    // Note that the database doesn't return expired tokens, so this only
-                    // happens when something goes wrong.
-                    throw new TrustTokenUnavailableException(
-                            "Cannot acquire valid tokens. Consider the service unavailable.");
                 }
+                mTrustAnchorReadLock.lock();
+                try {
+                    try (var token =
+                            new com.google.android.security.trusttoken.TrustToken(
+                                    getTrustAnchor(), setWithKey.getTokenSet().getTokenSet())) {
+                        // No exception means the token is valid.
+                    } catch (TrustAnchorUnavailableException e) {
+                        logger.setOutcome(
+                                        MetricsLogger.AcquireTokenCalled.OUTCOME_ANCHOR_UNAVAILABLE)
+                                .log();
+                        throw e;
+                    } catch (IllegalArgumentException e) {
+                        Slog.e(TAG, "Fetched an invalid token: " + e.toString());
+                        logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_TOKEN_INVALID)
+                                .log();
+                        // Since the tokens are fetched in a batch, we are likely to have a large
+                        // amount of invalid tokens. We return immediately to avoid keeping the
+                        // client waiting.
+                        //
+                        // Note that the database doesn't return expired tokens, so this only
+                        // happens when something goes wrong.
+                        throw new TrustTokenUnavailableException(
+                                "Cannot acquire valid tokens. Consider the service unavailable.");
+                    }
+                } finally {
+                    mTrustAnchorReadLock.unlock();
+                }
+                byte[] challengeResponse = mMasterKey.sign(setWithKey.getKey(), challenge);
+                logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_SUCCESS).log();
+                return new TrustTokenWithChallenge(
+                        setWithKey.getTokenSet().asVerifiedDeviceToken(), challengeResponse);
             } finally {
-                mTrustAnchorReadLock.unlock();
+                Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
             }
-            byte[] challengeResponse = mMasterKey.sign(setWithKey.getKey(), challenge);
-            logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_SUCCESS).log();
-            return new TrustTokenWithChallenge(
-                    setWithKey.getTokenSet().asVerifiedDeviceToken(), challengeResponse);
         }
 
         @RequiresNoPermission
@@ -330,52 +339,61 @@ public class TrustTokenManagerService extends SystemService {
                 TrustToken token, byte[] remoteResponse, byte[] expectedChallenge) {
             // TODO(b/418280383): Replace with correct permissions.
             verifyTrustTokenAndChallenge_enforcePermission();
-            var logger = new MetricsLogger.VerifyTokenCalled();
-            mTrustAnchorReadLock.lock();
+            Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "verifyTrustTokenAndChallenge");
             try {
-                try (var parsedToken =
-                        new com.google.android.security.trusttoken.TrustToken(
-                                getTrustAnchor(), token.encoded())) {
-                    var policy = parsedToken.getPolicy();
-                    logger.setPolicy(policy);
-                    if (policy != TrustTokenPolicy.VERIFIED_DEVICE
-                            && policy != TrustTokenPolicy.VERIFIED_DEVICE_STRONG) {
-                        // The method only takes a verified device token. Identity tokens should
-                        // be verified with |verifyIdentityTokens| after the device is
-                        // authenticated.
-                        logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_INVALID_POLICY)
+                var logger = new MetricsLogger.VerifyTokenCalled();
+                mTrustAnchorReadLock.lock();
+                try {
+                    try (var parsedToken =
+                            new com.google.android.security.trusttoken.TrustToken(
+                                    getTrustAnchor(), token.encoded())) {
+                        var policy = parsedToken.getPolicy();
+                        logger.setPolicy(policy);
+                        if (policy != TrustTokenPolicy.VERIFIED_DEVICE
+                                && policy != TrustTokenPolicy.VERIFIED_DEVICE_STRONG) {
+                            // The method only takes a verified device token. Identity tokens should
+                            // be verified with |verifyIdentityTokens| after the device is
+                            // authenticated.
+                            logger.setOutcome(
+                                            MetricsLogger.VerifyTokenCalled.OUTCOME_INVALID_POLICY)
+                                    .log();
+                            throw new IllegalArgumentException("not a verified device token");
+                        }
+                        if (parsedToken.verifyChallenge(expectedChallenge, remoteResponse)) {
+                            logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_SUCCESS)
+                                    .log();
+                            return VERIFICATION_SUCCESS;
+                        } else {
+                            logger.setOutcome(
+                                            MetricsLogger.VerifyTokenCalled
+                                                    .OUTCOME_CHALLENGE_INCORRECT)
+                                    .log();
+                            return VERIFICATION_FAILURE_CHALLENGE_INCORRECT;
+                        }
+                    } catch (TrustTokenInvalidSignatureException e) {
+                        logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_SIGNATURE_INVALID)
                                 .log();
-                        throw new IllegalArgumentException("not a verified device token");
-                    }
-                    if (parsedToken.verifyChallenge(expectedChallenge, remoteResponse)) {
-                        logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_SUCCESS).log();
-                        return VERIFICATION_SUCCESS;
-                    } else {
+                        Slog.e(TAG, "Trust token signature error: " + e.toString());
+                        return VERIFICATION_FAILURE_SIGNATURE_INVALID;
+                    } catch (IllegalArgumentException e) {
+                        logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_FAILURE_UNKNOWN)
+                                .log();
+                        Slog.e(TAG, "Failed to verify the trust token: " + e.toString());
+                        return VERIFICATION_FAILURE_UNKNOWN;
+                    } catch (TrustAnchorUnavailableException e) {
                         logger.setOutcome(
-                                        MetricsLogger.VerifyTokenCalled.OUTCOME_CHALLENGE_INCORRECT)
+                                        MetricsLogger.VerifyTokenCalled.OUTCOME_ANCHOR_UNAVAILABLE)
                                 .log();
-                        return VERIFICATION_FAILURE_CHALLENGE_INCORRECT;
+                        if (mHasProvider) {
+                            mRefreshScheduler.scheduleUrgentRefresh();
+                        }
+                        throw e;
                     }
-                } catch (TrustTokenInvalidSignatureException e) {
-                    logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_SIGNATURE_INVALID)
-                            .log();
-                    Slog.e(TAG, "Trust token signature error: " + e.toString());
-                    return VERIFICATION_FAILURE_SIGNATURE_INVALID;
-                } catch (IllegalArgumentException e) {
-                    logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_FAILURE_UNKNOWN)
-                            .log();
-                    Slog.e(TAG, "Failed to verify the trust token: " + e.toString());
-                    return VERIFICATION_FAILURE_UNKNOWN;
-                } catch (TrustAnchorUnavailableException e) {
-                    logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_ANCHOR_UNAVAILABLE)
-                            .log();
-                    if (mHasProvider) {
-                        mRefreshScheduler.scheduleUrgentRefresh();
-                    }
-                    throw e;
+                } finally {
+                    mTrustAnchorReadLock.unlock();
                 }
             } finally {
-                mTrustAnchorReadLock.unlock();
+                Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
             }
         }
 
@@ -444,12 +462,48 @@ public class TrustTokenManagerService extends SystemService {
                         int num,
                         CancellationSignal cancellation,
                         OutcomeReceiver<Void, Throwable> callback) {
+                    final int traceCookie = System.identityHashCode(cancellation);
+                    Trace.asyncTraceForTrackBegin(
+                            Trace.TRACE_TAG_SYSTEM_SERVER,
+                            "TrustToken",
+                            "refillTokens",
+                            traceCookie);
+                    OutcomeReceiver<Void, Throwable> wrappedCallback =
+                            new OutcomeReceiver<Void, Throwable>() {
+                                @Override
+                                public void onResult(Void result) {
+                                    Trace.asyncTraceForTrackEnd(
+                                            Trace.TRACE_TAG_SYSTEM_SERVER,
+                                            "TrustToken",
+                                            traceCookie);
+                                    callback.onResult(result);
+                                }
+
+                                @Override
+                                public void onError(Throwable error) {
+                                    Trace.asyncTraceForTrackEnd(
+                                            Trace.TRACE_TAG_SYSTEM_SERVER,
+                                            "TrustToken",
+                                            traceCookie);
+                                    callback.onError(error);
+                                }
+                            };
                     List<TrustTokenKey> keys;
                     TrustTokenBatchAttestation attestation;
                     try {
                         long startMs = mClock.elapsedRealtime();
-                        Pair<List<TrustTokenKey>, TrustTokenBatchAttestation> keysAndAttestation =
-                                mMasterKey.generatePerTokenKeys(num, cancellation);
+                        Trace.asyncTraceForTrackBegin(
+                                Trace.TRACE_TAG_SYSTEM_SERVER,
+                                "TrustToken",
+                                "generatePerTokenKeys",
+                                traceCookie);
+                        Pair<List<TrustTokenKey>, TrustTokenBatchAttestation> keysAndAttestation;
+                        try {
+                            keysAndAttestation = mMasterKey.generatePerTokenKeys(num, cancellation);
+                        } finally {
+                            Trace.asyncTraceForTrackEnd(
+                                    Trace.TRACE_TAG_SYSTEM_SERVER, "TrustToken", traceCookie);
+                        }
                         keys = keysAndAttestation.first;
                         attestation = keysAndAttestation.second;
                         Slog.i(
@@ -462,11 +516,11 @@ public class TrustTokenManagerService extends SystemService {
                         cancellation.throwIfCanceled();
                     } catch (OperationCanceledException e) {
                         Slog.i(TAG, "Refill cancelled");
-                        callback.onError(e);
+                        wrappedCallback.onError(e);
                         return;
                     } catch (ProviderException e) {
                         Slog.i(TAG, "Attestation is not available: " + e);
-                        callback.onError(e);
+                        wrappedCallback.onError(e);
                         return;
                     }
                     CancellationSignal remoteCancellation =
@@ -481,15 +535,15 @@ public class TrustTokenManagerService extends SystemService {
                                             try {
                                                 updateTrustConfiguration(result.first);
                                                 addTrustTokens(keys, result.second);
-                                                callback.onResult(null);
+                                                wrappedCallback.onResult(null);
                                             } catch (Exception e) {
-                                                callback.onError(e);
+                                                wrappedCallback.onError(e);
                                             }
                                         }
 
                                         @Override
                                         public void onError(Throwable throwable) {
-                                            callback.onError(throwable);
+                                            wrappedCallback.onError(throwable);
                                         }
                                     });
                     cancellation.setOnCancelListener(() -> remoteCancellation.cancel());
