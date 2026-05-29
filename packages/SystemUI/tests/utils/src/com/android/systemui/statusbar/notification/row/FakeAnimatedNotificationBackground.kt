@@ -60,8 +60,12 @@ constructor(context: Context, public val wrappedMock: AnimatedNotificationBackgr
         wrappedMock?.onAppearAnimationSkipped()
     }
 
-    open override fun onAppearAnimationFinished(wasAppearing: Boolean, cancelled: Boolean) {
-        wrappedMock?.onAppearAnimationFinished(wasAppearing, cancelled)
+    open override fun onAppearAnimationFinished(
+        wasAppearing: Boolean,
+        isCycling: Boolean,
+        cancelled: Boolean,
+    ) {
+        wrappedMock?.onAppearAnimationFinished(wasAppearing, isCycling, cancelled)
     }
 
     open override fun onDisappearAnimationStarted(clipSide: ExpandableView.ClipSide) {

@@ -80,8 +80,20 @@ constructor(
     /** Signal that the notification appear animation was skipped. */
     open fun onAppearAnimationSkipped() {}
 
-    /** Signal that the appear animation has finished. */
-    open fun onAppearAnimationFinished(wasAppearing: Boolean, cancelled: Boolean) {}
+    /**
+     * Signal that the appear animation has finished.
+     *
+     * @param[wasAppearing] Whether the normal, full appear animation was running.
+     * @param[isCycling] True if the animated notification is being replaced by another animated
+     *   background (is 'cycling' to a background of the same type). This parameter can help with
+     *   updating animation states/progress correctly.
+     * @param[cancelled]. Whether the appear animation was cancelled.
+     */
+    open fun onAppearAnimationFinished(
+        wasAppearing: Boolean,
+        isCycling: Boolean,
+        cancelled: Boolean,
+    ) {}
 
     /** Signal that the disappear animation has started. */
     open fun onDisappearAnimationStarted(clipSide: ExpandableView.ClipSide) {}
