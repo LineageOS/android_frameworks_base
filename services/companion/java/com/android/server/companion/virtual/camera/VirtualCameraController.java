@@ -28,7 +28,6 @@ import android.companion.virtual.camera.VirtualCameraConfig;
 import android.companion.virtual.camera.VirtualCameraStreamConfig;
 import android.companion.virtualcamera.IVirtualCameraService;
 import android.companion.virtualcamera.VirtualCameraConfiguration;
-import android.companion.virtualdevice.flags.Flags;
 import android.content.AttributionSource;
 import android.content.Context;
 import android.hardware.camera2.CameraMetadata;
@@ -303,22 +302,15 @@ public final class VirtualCameraController implements IBinder.DeathRecipient {
     }
 
     private void checkConfigByPolicy(VirtualCameraConfig config) {
-        // Don't allow any cameras on the default policy if the flag is disabled.
-        if (!Flags.externalCameraDefaultPolicy() && mCameraPolicy == DEVICE_POLICY_DEFAULT) {
+        if (mCameraPolicy == DEVICE_POLICY_DEFAULT) {
             throw new IllegalArgumentException(
                     "Cannot create virtual camera with DEVICE_POLICY_DEFAULT for "
                             + "POLICY_TYPE_CAMERA.");
         }
 
-        // Multiple external cameras are allowed on any policy
+        // Multiple external cameras are allowed on custom policy
         if (CameraMetadata.LENS_FACING_EXTERNAL == config.getLensFacing()) {
             return;
-        }
-
-        if (mCameraPolicy == DEVICE_POLICY_DEFAULT) {
-            throw new IllegalArgumentException(
-                    "Cannot create virtual camera with DEVICE_POLICY_DEFAULT for "
-                            + "POLICY_TYPE_CAMERA and lens facing " + config.getLensFacing());
         }
 
         if (isLensFacingAlreadyPresent(config.getLensFacing())) {
@@ -387,13 +379,8 @@ public final class VirtualCameraController implements IBinder.DeathRecipient {
             service = mVirtualCameraService;
         }
 
-        int ownerDeviceId = mDeviceId;
-        if (Flags.externalCameraDefaultPolicy() && mCameraPolicy == DEVICE_POLICY_DEFAULT) {
-            ownerDeviceId = Context.DEVICE_ID_DEFAULT;
-        }
-
         return service.registerCamera(config.getCallback().asBinder(),
-                serviceConfiguration, ownerDeviceId);
+                serviceConfiguration, mDeviceId);
     }
 
     private final class CameraDescriptor implements IBinder.DeathRecipient {
