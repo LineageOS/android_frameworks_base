@@ -180,7 +180,7 @@ public class HandlerThread extends Thread {
      * @hide
      */
     @NonNull
-    public Handler getThreadHandler() {
+    public final Handler getThreadHandler() {
         if (mHandler == null) {
             mHandler = new Handler(getLooper());
         }
@@ -192,7 +192,7 @@ public class HandlerThread extends Thread {
      * @hide
      */
     @NonNull
-    public Executor getThreadExecutor() {
+    public final Executor getThreadExecutor() {
         if (mExecutor == null) {
             mExecutor = new HandlerExecutor(getThreadHandler());
         }
