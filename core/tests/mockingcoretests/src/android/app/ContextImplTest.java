@@ -59,6 +59,7 @@ import android.os.Process;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.os.UserManager.ContextIssueType;
 import android.os.UserManager.UserLockLoggingStatus;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -120,6 +121,9 @@ public final class ContextImplTest {
         // base Context class.
         spyOn(mSpiedContext);
         assumeContextImpl("spied context", mSpiedContext);
+
+        // Most tests assume it's set, so it'll be explicitly mocked as null when needed
+        mockContextUserManager(mMockUserManager);
     }
 
     /**
@@ -133,27 +137,37 @@ public final class ContextImplTest {
     @FormatMethod
     private void assertGetSharedPreferencesPathLogsWarning(@FormatString String msgFmt,
             @Nullable Object... msgArgs) throws Exception {
+        mockGetDataDirFailure();
         String msg = String.format(msgFmt, msgArgs);
-        File dataDir = mockGetDataDir("whatever");
-        mockMkdirFailure(dataDir, mErrornoException);
 
         File prefsPath = mSpiedContext.getSharedPreferencesPath("whatsoever");
 
-        assertWithMessage("getSharedPreferencesPath(whatever)").that(prefsPath).isNotNull();
+        assertWithMessage("getSharedPreferencesPath(whatsoever)").that(prefsPath).isNotNull();
         verifyWarningLogged(mErrornoException, "Failed to ensure %s%s", prefsPath.getParentFile(),
                 msg);
     }
 
     private void assertGetSharedPreferencesPathLogsWarning(
-            @UserLockLoggingStatus int status) throws Exception {
-        assertGetSharedPreferencesPathLogsWarning(" (package:%s, uid:%d, contextUser:%d, "
-                + "lockState: %s)", mMyPackageName, myUid(), mMyUserId,
-                userLockLoggingStatusToString(status));
+            @UserLockLoggingStatus int userLockLoggingStatus) throws Exception {
+        mockGetDataDirFailure();
+        String msgSuffix = getLogWarningSuffix(userLockLoggingStatus);
+
+        File prefsPath = mSpiedContext.getSharedPreferencesPath("whatsoever");
+
+        assertWithMessage("getSharedPreferencesPath(whatsoever)").that(prefsPath).isNotNull();
+        verifyWarningLogged(mErrornoException, "Failed to ensure %s%s", prefsPath.getParentFile(),
+                msgSuffix);
     }
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void testGetSharedPreferencesPath_logsFailure_flagDisabled() throws Exception {
-        assertGetSharedPreferencesPathLogsWarning("");
+        mockGetDataDirFailure();
+
+        File prefsPath = mSpiedContext.getSharedPreferencesPath("whatsoever");
+
+        assertWithMessage("getSharedPreferencesPath(whatsoever)").that(prefsPath).isNotNull();
+        verifyWarningLogged(mErrornoException, "Failed to ensure %s%s", prefsPath.getParentFile(),
+                "");
     }
 
     @Test
@@ -161,9 +175,9 @@ public final class ContextImplTest {
     public void testGetSharedPreferencesPath_logsFailure_noUserManager() throws Exception {
         mockContextUserManager(null);
 
-        assertGetSharedPreferencesPathLogsWarning(" (package:%s, uid:%d, contextUser: %d - "
-                + "can't check if user is unlocked because UserManager is not set yet)",
-                mMyPackageName, myUid(), mMyUserId);
+        assertGetSharedPreferencesPathLogsWarning(" (package:%s, uid:%d, contextUser: %d - can't "
+                + "check if user is unlocked because UserManager is not set yet)", mMyPackageName,
+                myUid(), mMyUserId);
     }
 
     // NOTE: checking for one user-locking status is enough
@@ -184,25 +198,86 @@ public final class ContextImplTest {
     public void testGetSharedPreferencesPath_doesntLogStackTraceWhenSyspropIsSet()
             throws Exception {
         mockGetSystemProperty(SYSPROP_LOG_MESSAGE_ONLY_ISSUE, true);
-
-        Exception e = mockUserUnlockingOrUnlockedThrowsPermissionException();
-        String msg = String.format(" (package:%s, uid:%d, contextUser:%d, lockState: UNKNOWN)",
-                mMyPackageName, myUid(), mMyUserId);
-        File dataDir = mockGetDataDir("whatever");
-        mockMkdirFailure(dataDir, mErrornoException);
+        mockGetDataDirFailure();
+        String msgSuffix = getLogWarningSuffix(USER_LOCK_LOGGING_STATUS_UNKNOWN);
 
         File prefsPath = mSpiedContext.getSharedPreferencesPath("whatsoever");
 
-        assertWithMessage("getSharedPreferencesPath(whatever)").that(prefsPath).isNotNull();
+        assertWithMessage("getSharedPreferencesPath(whatsoever)").that(prefsPath).isNotNull();
         verifyWarningLogged("Failed to ensure %s%s: %s", prefsPath.getParentFile(),
-                msg, mErrornoException);
-        verifyExceptionNotLogged(e);
+                msgSuffix, mErrornoException);
+        verifyExceptionNotLogged(mErrornoException);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetFiles_logsFailure() throws Exception {
+        mockGetDataDirFailure();
+        String msgSuffix = getLogWarningSuffix(USER_LOCK_LOGGING_STATUS_UNKNOWN);
+
+        File filesDir = mSpiedContext.getFilesDir();
+
+        assertWithMessage("getFilesDir()").that(filesDir).isNotNull();
+        verifyWarningLogged(mErrornoException, "Failed to ensure %s/files%s",
+                filesDir.getParentFile(), msgSuffix);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCache_logsFailure() throws Exception {
+        mockGetDataDirFailure();
+        String msgSuffix = getLogWarningSuffix(USER_LOCK_LOGGING_STATUS_UNKNOWN);
+
+        File cacheDir = mSpiedContext.getCacheDir();
+
+        assertWithMessage("getCacheDir()").that(cacheDir).isNotNull();
+        verifyWarningLogged(mErrornoException, "Failed to ensure %s/cache%s",
+                cacheDir.getParentFile(), msgSuffix);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetDatabasePath_logsFailure() throws Exception {
+        mockGetDataDirFailure();
+        String msgSuffix = getLogWarningSuffix(USER_LOCK_LOGGING_STATUS_UNKNOWN);
+
+        File dbPath = mSpiedContext.getDatabasePath("my_db");
+
+        assertWithMessage("getDatabasePath(my_db)").that(dbPath).isNotNull();
+        verifyWarningLogged(mErrornoException, "Failed to ensure %s%s",
+                dbPath.getParentFile(), msgSuffix);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetNoBackupFiles_logsFailure() throws Exception {
+        mockGetDataDirFailure();
+        String msgSuffix = getLogWarningSuffix(USER_LOCK_LOGGING_STATUS_UNKNOWN);
+
+        File noBackupDir = mSpiedContext.getNoBackupFilesDir();
+
+        assertWithMessage("getNoBackupFilesDir()").that(noBackupDir).isNotNull();
+        verifyWarningLogged(mErrornoException, "Failed to ensure %s/no_backup%s",
+                noBackupDir.getParentFile(), msgSuffix);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCrate_logsFailure() throws Exception {
+        File dataDir = mockGetDataDirFailure();
+        String msgSuffix = getLogWarningSuffix(USER_LOCK_LOGGING_STATUS_UNKNOWN);
+
+        File crateDir = mSpiedContext.getCrateDir("my_crate");
+
+        assertWithMessage("getCrateDir()").that(crateDir).isNotNull();
+        verifyWarningLogged(mErrornoException, "Failed to ensure %s%s", crateDir, msgSuffix);
+        File parentDir = new File(dataDir, "crates");
+        verifyWarningLogged(mErrornoException, "Failed to ensure %s%s", parentDir, msgSuffix);
     }
 
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void testWarnIfCallingFromSystemProcess_includesContextOnStackTrace_flagDisabled() {
-        mockContextUserManager(mMockUserManager);
         var caller = new WarnsIfCallingFromSystemProcessCaller(getContextImpl());
         mockCalledFromSystemProcess();
 
@@ -215,7 +290,6 @@ public final class ContextImplTest {
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void testWarnIfCallingFromSystemProcess_includesContextImplOnStackTrace_flagDisabled() {
-        mockContextUserManager(mMockUserManager);
         var caller = new WarnsIfCallingFromSystemProcessCaller(getContextImpl());
         mockCalledFromSystemProcess();
 
@@ -229,7 +303,6 @@ public final class ContextImplTest {
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void
             testWarnIfCallingFromSystemProcess_includesContextWrapperOnStackTrace_flagDisabled() {
-        mockContextUserManager(mMockUserManager);
         var caller =
                 new WarnsIfCallingFromSystemProcessCaller(new ContextWrapper(getContextImpl()));
         mockCalledFromSystemProcess();
@@ -395,7 +468,6 @@ public final class ContextImplTest {
 
     private SecurityException mockUserUnlockingOrUnlockedThrowsPermissionException() {
         SecurityException e = new SecurityException("Thou shall not pass!");
-        mockContextUserManager(mMockUserManager);
         when(mMockUserManager.isUserUnlockingOrUnlocked(mMyUserId)).thenThrow(e);
         return e;
     }
@@ -409,6 +481,18 @@ public final class ContextImplTest {
 
     private void mockGetSystemProperty(String name, boolean value) {
         doReturn(value).when(() -> SystemProperties.getBoolean(eq(name), anyBoolean()));
+    }
+
+    private File mockGetDataDirFailure() throws ErrnoException {
+        File dataDir = mockGetDataDir("whatever");
+        mockMkdirFailure(dataDir, mErrornoException);
+        return dataDir;
+    }
+
+    private String getLogWarningSuffix(@UserLockLoggingStatus int userLockLoggingStatus) {
+        return String.format(" (package:%s, uid:%d, contextUser:%d, lockState: %s)",
+                mMyPackageName, myUid(), mMyUserId,
+                userLockLoggingStatusToString(userLockLoggingStatus));
     }
 
     @FormatMethod
@@ -445,8 +529,14 @@ public final class ContextImplTest {
     }
 
     private void verifyUmLogUserlessContextCallFromSystemProcess(String caller) {
-        verify(mMockUserManager).logContextIssue(CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM,
-                USER_LOCK_LOGGING_STATUS_UNKNOWN, mMyUserId, mMyPackageName, caller);
+        verifyUmLogContextIssue(CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM,
+                USER_LOCK_LOGGING_STATUS_UNKNOWN, caller);
+    }
+
+    private void verifyUmLogContextIssue(@ContextIssueType int issueType,
+            @UserLockLoggingStatus int userLockLoggingStatus, String caller) {
+        verify(mMockUserManager).logContextIssue(issueType, userLockLoggingStatus, mMyUserId,
+                mMyPackageName, caller);
     }
 
     private void verifyUmLogContextIssueNeverCalled() {
