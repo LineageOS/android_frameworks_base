@@ -3550,14 +3550,6 @@ public interface WindowManager extends ViewManager {
         public static final int PRIVATE_FLAG_LAYOUT_SIZE_EXTENDED_BY_CUTOUT = 1 << 12;
 
         /**
-         * Flag that will make window ignore app visibility and instead depend purely on the decor
-         * view visibility for determining window visibility. This is used by recents to keep
-         * drawing after it launches an app.
-         * @hide
-         */
-        public static final int PRIVATE_FLAG_FORCE_DECOR_VIEW_VISIBILITY = 1 << 13;
-
-        /**
          * Flag to indicate that this child window should always be laid-out in the parent
          * frame regardless of the current windowing mode configuration.
          * @hide
@@ -3718,7 +3710,6 @@ public interface WindowManager extends ViewManager {
                 PRIVATE_FLAG_DISABLE_WALLPAPER_TOUCH_EVENTS,
                 PRIVATE_FLAG_EDGE_TO_EDGE_ENFORCED,
                 PRIVATE_FLAG_LAYOUT_SIZE_EXTENDED_BY_CUTOUT,
-                PRIVATE_FLAG_FORCE_DECOR_VIEW_VISIBILITY,
                 PRIVATE_FLAG_LAYOUT_CHILD_WINDOW_IN_PARENT_FRAME,
                 PRIVATE_FLAG_IMMERSIVE_CONFIRMATION_WINDOW,
                 PRIVATE_FLAG_OVERRIDE_LAYOUT_IN_DISPLAY_CUTOUT_MODE,
@@ -3780,10 +3771,6 @@ public interface WindowManager extends ViewManager {
                         mask = PRIVATE_FLAG_LAYOUT_SIZE_EXTENDED_BY_CUTOUT,
                         equals = PRIVATE_FLAG_LAYOUT_SIZE_EXTENDED_BY_CUTOUT,
                         name = "LAYOUT_SIZE_EXTENDED_BY_CUTOUT"),
-                @ViewDebug.FlagToString(
-                        mask = PRIVATE_FLAG_FORCE_DECOR_VIEW_VISIBILITY,
-                        equals = PRIVATE_FLAG_FORCE_DECOR_VIEW_VISIBILITY,
-                        name = "FORCE_DECOR_VIEW_VISIBILITY"),
                 @ViewDebug.FlagToString(
                         mask = PRIVATE_FLAG_LAYOUT_CHILD_WINDOW_IN_PARENT_FRAME,
                         equals = PRIVATE_FLAG_LAYOUT_CHILD_WINDOW_IN_PARENT_FRAME,
