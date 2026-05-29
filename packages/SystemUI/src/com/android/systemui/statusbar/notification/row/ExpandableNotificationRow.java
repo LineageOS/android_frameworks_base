@@ -3973,6 +3973,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             } else {
                 mAnimatedNotificationBackground.onDisappearAnimationStarted(clipSide);
             }
+            updateBackgroundClippingBehavior();
         }
         super.onAppearAnimationStarted(isAppear, clipSide);
     }
@@ -3996,6 +3997,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (isAppear && usingAnimatedBackground()) {
             mForceUnclippedBackground = false;
             mAnimatedNotificationBackground.onAppearAnimationSkipped();
+            updateBackgroundClippingBehavior();
         }
     }
 
@@ -4036,6 +4038,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 resetAllContentAlphas();
                 scaleContentForAnimatedBackground(1.0f);
             }
+            updateBackgroundClippingBehavior();
         }
         if (wasAppearing) {
             // During the animation the visible view might have changed, so let's make sure all
@@ -4058,6 +4061,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         super.cancelAppearDrawing();
         if (usingAnimatedBackground()) {
             mForceUnclippedBackground = false;
+            updateBackgroundClippingBehavior();
         }
     }
 
@@ -4634,7 +4638,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         } else if (child instanceof NotificationGuts) {
             return hasRoundedCorner();
         } else if (child instanceof AnimatedNotificationBackground) {
-            return isClippingNeeded();
+            return isClippingNeeded() && !mForceUnclippedBackground;
         }
         return super.childNeedsClipping(child);
     }
