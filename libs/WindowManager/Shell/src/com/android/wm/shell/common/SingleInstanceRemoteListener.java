@@ -22,6 +22,7 @@ import android.os.RemoteException;
 import android.util.Slog;
 
 import androidx.annotation.BinderThread;
+import androidx.annotation.Nullable;
 
 import java.util.function.Consumer;
 
@@ -48,8 +49,9 @@ public class SingleInstanceRemoteListener<C extends RemoteCallable, L extends II
     private final C mCallableController;
     private final Consumer<C> mOnRegisterCallback;
     private final Consumer<C> mOnUnregisterCallback;
+    @Nullable private final Consumer<C> mBinderDiedCallback;
 
-    L mListener;
+    @Nullable L mListener;
 
     private final IBinder.DeathRecipient mListenerDeathRecipient =
             new IBinder.DeathRecipient() {
@@ -57,7 +59,11 @@ public class SingleInstanceRemoteListener<C extends RemoteCallable, L extends II
                 @BinderThread
                 public void binderDied() {
                     final C callableController = mCallableController;
+
                     mCallableController.getRemoteCallExecutor().execute(() -> {
+                        if (mBinderDiedCallback != null) {
+                            mBinderDiedCallback.accept(callableController);
+                        }
                         mListener = null;
                         mOnUnregisterCallback.accept(callableController);
                     });
@@ -72,9 +78,25 @@ public class SingleInstanceRemoteListener<C extends RemoteCallable, L extends II
     public SingleInstanceRemoteListener(C callableController,
             Consumer<C> onRegisterCallback,
             Consumer<C> onUnregisterCallback) {
+        this(callableController, onRegisterCallback, onUnregisterCallback, null);
+    }
+
+    /**
+     * @param onRegisterCallback Callback when register() is called (same thread)
+     * @param onUnregisterCallback Callback when unregister() is called (same thread as unregister()
+     *                             or the callableController.getRemoteCallbackExecutor() thread)
+     * @param binderDiedCallback Callback run before onUnregisterCallback when
+     *                           DeathRecipient.binderDied() is called (the
+     *                           callableController.getRemoteCallbackExecutor() thread)
+     */
+    public SingleInstanceRemoteListener(C callableController,
+            Consumer<C> onRegisterCallback,
+            Consumer<C> onUnregisterCallback,
+            @Nullable Consumer<C> binderDiedCallback) {
         mCallableController = callableController;
         mOnRegisterCallback = onRegisterCallback;
         mOnUnregisterCallback = onUnregisterCallback;
+        mBinderDiedCallback = binderDiedCallback;
     }
 
     /**

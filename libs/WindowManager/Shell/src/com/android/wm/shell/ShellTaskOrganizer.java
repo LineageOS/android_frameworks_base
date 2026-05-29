@@ -17,6 +17,7 @@
 package com.android.wm.shell;
 
 
+import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
@@ -37,7 +38,6 @@ import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager.RunningTaskInfo;
-import android.app.ActivityTaskManager;
 import android.app.TaskInfo;
 import android.app.WindowConfiguration;
 import android.content.LocusId;
@@ -366,7 +366,7 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     @Nullable
     private final RootTaskDisplayAreaOrganizer mRootTaskDisplayAreaOrganizer;
 
-    @Nullable
+    @NonNull
     private final Optional<RecentTasksController> mRecentTasks;
 
     @Nullable
@@ -390,7 +390,7 @@ public class ShellTaskOrganizer extends TaskOrganizer {
             @Nullable RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
             @Nullable CompatUIHandler compatUI,
             Optional<UnfoldAnimationController> unfoldAnimationController,
-            Optional<RecentTasksController> recentTasks,
+            @NonNull Optional<RecentTasksController> recentTasks,
             ShellExecutor mainExecutor) {
         this(shellInit, shellCommandHandler, rootTaskDisplayAreaOrganizer,
                 null /* taskOrganizerController */, compatUI,
@@ -404,7 +404,7 @@ public class ShellTaskOrganizer extends TaskOrganizer {
             ITaskOrganizerController taskOrganizerController,
             @Nullable CompatUIHandler compatUI,
             Optional<UnfoldAnimationController> unfoldAnimationController,
-            Optional<RecentTasksController> recentTasks,
+            @NonNull Optional<RecentTasksController> recentTasks,
             ShellExecutor mainExecutor) {
         super(taskOrganizerController, mainExecutor);
         mShellCommandHandler = shellCommandHandler;
@@ -417,7 +417,8 @@ public class ShellTaskOrganizer extends TaskOrganizer {
         }
     }
 
-    private void onInit() {
+    @VisibleForTesting
+    void onInit() {
         mShellCommandHandler.addDumpCallback(this::dump, this);
         if (mCompatUI != null) {
             mCompatUI.setCallback(compatUIEvent -> {
@@ -439,6 +440,13 @@ public class ShellTaskOrganizer extends TaskOrganizer {
             // wait to register until Transitions is initialized
             registerOrganizer();
         }
+        mRecentTasks.ifPresent(controller -> controller.setBinderDiedCallback(
+                () -> {
+                    ProtoLog.v(WM_SHELL_TASK_ORG, "RecentTasksController binder died");
+                    for (int i = mOverviewOverlayLeashes.size() - 1; i >= 0; i--) {
+                        removeOverviewOverlayLeash(mOverviewOverlayLeashes.keyAt(i));
+                    }
+                }));
     }
 
     @Override
@@ -821,7 +829,7 @@ public class ShellTaskOrganizer extends TaskOrganizer {
                 WM_SHELL_TRANSITIONS,
                 "onKeyguardOccludingTaskChanged displayId=%d taskId=%d",
                 displayId,
-                taskInfo != null ? taskInfo.taskId : ActivityTaskManager.INVALID_TASK_ID);
+                taskInfo != null ? taskInfo.taskId : INVALID_TASK_ID);
         for (KeyguardOccludingTaskListener listener : mKeyguardOccludingTaskListeners) {
             listener.onKeyguardOccludingTaskChanged(displayId, taskInfo);
         }
@@ -1157,31 +1165,8 @@ public class ShellTaskOrganizer extends TaskOrganizer {
             // The appeared info holds the state from the last appeared/infoChanged callback,
             // which had the correct display ID that was used to create an overview overlay leash.
             int displayId = appearedInfo.getTaskInfo().displayId;
-            if (isOverviewOverlayEnabled(displayId)
-                    && taskInfo.getActivityType() == ACTIVITY_TYPE_HOME
-                    && mOverviewOverlayLeashes.contains(displayId)) {
-                ProtoLog.v(WM_SHELL_TASK_ORG,
-                        "Removing overview overlay on displayId=%d", displayId);
-                SurfaceControl surfaceControl = mOverviewOverlayLeashes.removeReturnOld(displayId);
-                SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-                t.remove(surfaceControl);
-                t.apply();
-                IOverviewOverlayLeashInvalidationCallback invalidationCallback =
-                        mLeashInvalidationCallbacks.get(displayId);
-                if (invalidationCallback != null) {
-                    try {
-                        ProtoLog.v(WM_SHELL_TASK_ORG,
-                                "Running overview overlay leash invalidation callback on "
-                                        + "displayId=%d",
-                                displayId);
-                        invalidationCallback.onOverviewOverlayLeashInvalidated();
-                    } catch (RemoteException e) {
-                        ProtoLog.v(WM_SHELL_TASK_ORG,
-                                "Could not run overview overlay leash invalidation callback on "
-                                        + "displayId=%d",
-                                displayId);
-                    }
-                }
+            if (taskInfo.getActivityType() == ACTIVITY_TYPE_HOME) {
+                removeOverviewOverlayLeash(displayId);
             }
 
             if (isHomeTaskOnDefaultDisplay(taskInfo)) {
@@ -1193,6 +1178,38 @@ public class ShellTaskOrganizer extends TaskOrganizer {
             for (TaskVanishedListener l : mTaskVanishedListeners) {
                 l.onTaskVanished(taskInfo);
             }
+        }
+    }
+
+    @VisibleForTesting
+    void removeOverviewOverlayLeash(int displayId) {
+        if (!isOverviewOverlayEnabled(displayId)) {
+            return;
+        }
+        SurfaceControl surfaceControl = mOverviewOverlayLeashes.removeReturnOld(displayId);
+        if (surfaceControl == null) {
+            return;
+        }
+        ProtoLog.v(WM_SHELL_TASK_ORG,
+                "Removing overview overlay on displayId=%d", displayId);
+        SurfaceControl.Transaction t = new SurfaceControl.Transaction();
+        t.remove(surfaceControl);
+        t.apply();
+
+        IOverviewOverlayLeashInvalidationCallback invalidationCallback =
+                mLeashInvalidationCallbacks.removeReturnOld(displayId);
+        if (invalidationCallback == null) {
+            return;
+        }
+        try {
+            ProtoLog.v(WM_SHELL_TASK_ORG,
+                    "Running overview overlay leash invalidation callback on displayId=%d",
+                    displayId);
+            invalidationCallback.onOverviewOverlayLeashInvalidated();
+        } catch (RemoteException e) {
+            ProtoLog.v(WM_SHELL_TASK_ORG,
+                    "Could not run overview overlay leash invalidation callback on displayId=%d",
+                    displayId);
         }
     }
 

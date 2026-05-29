@@ -34,11 +34,13 @@ import static com.android.wm.shell.ShellTaskOrganizer.isHomeTaskOnDefaultDisplay
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -154,9 +156,13 @@ public class ShellTaskOrganizerTests extends ShellTestCase {
         } catch (RemoteException e) {
         }
         mShellInit = spy(new ShellInit(mTestExecutor));
-        mOrganizer = spy(new ShellTaskOrganizer(mShellInit, mShellCommandHandler,
+        // Pass in a null ShellInit so that we don't add init callbacks to the real object, then
+        // call ShellInit.addInitCallback on the spy instead so that we can properly spy the
+        // ShellTaskOrganizer properly.
+        mOrganizer = spy(new ShellTaskOrganizer(null, mShellCommandHandler,
                 mRootTaskDisplayAreaOrganizer, mTaskOrganizerController, mCompatUI,
                 Optional.empty(), Optional.of(mRecentTasksController), mTestExecutor));
+        mShellInit.addInitCallback(mOrganizer::onInit, mOrganizer);
         mShellInit.init();
     }
 
@@ -990,5 +996,27 @@ public class ShellTaskOrganizerTests extends ShellTestCase {
         mOrganizer.removeKeyguardOccludingTaskListener(listener);
         mOrganizer.onKeyguardOccludingTaskChanged(DEFAULT_DISPLAY, null);
         verify(listener, times(1)).onKeyguardOccludingTaskChanged(anyInt(), any());
+    }
+
+    @Test
+    public void testBinderDiedCallback_removesAllOverviewOverlayLeashes() {
+        ArgumentCaptor<Runnable> callbackCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mRecentTasksController, times(1))
+                .setBinderDiedCallback(callbackCaptor.capture());
+
+        Runnable callback = callbackCaptor.getValue();
+        assertNotNull("Binder died callback is missing", callback);
+
+        mOrganizer.getOverviewOverlayContainer(1);
+        mOrganizer.getOverviewOverlayContainer(2);
+        mOrganizer.getOverviewOverlayContainer(3);
+
+        verify(mOrganizer, never()).removeOverviewOverlayLeash(anyInt());
+
+        callback.run();
+
+        verify(mOrganizer, times(1)).removeOverviewOverlayLeash(eq(1));
+        verify(mOrganizer, times(1)).removeOverviewOverlayLeash(eq(2));
+        verify(mOrganizer, times(1)).removeOverviewOverlayLeash(eq(3));
     }
 }
