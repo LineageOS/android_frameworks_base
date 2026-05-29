@@ -128,7 +128,8 @@ public class UniversalClipboardController extends FeatureController {
                 mTaskContinuityMessenger.sendMessage(
                         connectedAssociationsWithUniversalClipboardEnabled, metadataMessage);
         if (sendMessageResult != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
-            Slog.e(getTag(), "Failed to send clip metadata due to " + sendMessageResult.name());
+            Slog.e(getTag(), "Failed to send clip metadata due to "
+                    + (sendMessageResult != null ? sendMessageResult.name() : "null result"));
             return;
         }
 

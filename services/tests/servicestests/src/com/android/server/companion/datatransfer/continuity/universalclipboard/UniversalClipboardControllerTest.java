@@ -93,8 +93,8 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         String text = "text content";
         ClipData clipData = ClipData.newPlainText("label", text);
 
-        mUniversalClipboardController.sendClip(clipData);
-        verify(mMockTaskContinuityMessenger, never()).sendMessage(any(), any());
+        verify(mMockTaskContinuityMessenger, never()).sendMessage(any(int[].class), any(TaskContinuityMessage.class));
+        verify(mMockTaskContinuityMessenger, never()).sendMessage(any(TaskContinuityMessage.class));
     }
 
     @Test
@@ -126,7 +126,8 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
         mUniversalClipboardController.sendClip(clipData);
 
-        verify(mMockTaskContinuityMessenger, never()).sendMessage(any(), any());
+        verify(mMockTaskContinuityMessenger, never()).sendMessage(any(int[].class), any(TaskContinuityMessage.class));
+        verify(mMockTaskContinuityMessenger, never()).sendMessage(any(TaskContinuityMessage.class));
     }
 
     @Test
@@ -140,7 +141,9 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .build();
         when(mMockTaskContinuityMessenger.getConnectedAssociations())
                 .thenReturn(List.of(associationInfo));
-        when(mMockTaskContinuityMessenger.sendMessage(any(), any()))
+        when(mMockTaskContinuityMessenger.sendMessage(any(int[].class), any(TaskContinuityMessage.class)))
+                .thenReturn(TaskContinuityMessenger.SendMessageResult.SUCCESS);
+        when(mMockTaskContinuityMessenger.sendMessage(any(TaskContinuityMessage.class)))
                 .thenReturn(TaskContinuityMessenger.SendMessageResult.SUCCESS);
         CharSequence expectedToastMessage = "Clip synced to nearby devices";
         when(mResources.getText(R.string.universal_clipboard_transferred_to_nearby_devices))
@@ -195,7 +198,9 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .build();
         when(mMockTaskContinuityMessenger.getConnectedAssociations())
                 .thenReturn(List.of(associationInfo));
-        when(mMockTaskContinuityMessenger.sendMessage(any(), any()))
+        when(mMockTaskContinuityMessenger.sendMessage(any(int[].class), any(TaskContinuityMessage.class)))
+                .thenReturn(TaskContinuityMessenger.SendMessageResult.FAILURE_INTERNAL_ERROR);
+        when(mMockTaskContinuityMessenger.sendMessage(any(TaskContinuityMessage.class)))
                 .thenReturn(TaskContinuityMessenger.SendMessageResult.FAILURE_INTERNAL_ERROR);
         when(mResources.getText(R.string.universal_clipboard_transferred_to_nearby_devices))
                 .thenReturn("Clip synced to nearby devices");
