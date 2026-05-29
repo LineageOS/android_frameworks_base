@@ -31,6 +31,7 @@ import static org.mockito.Mockito.when;
 
 import android.annotation.UserIdInt;
 import android.content.Context;
+import android.os.UserManager.UserLockLoggingStatus;
 import android.util.Log;
 
 import com.google.common.truth.Expect;
@@ -112,41 +113,52 @@ public final class UserManagerTest {
     public void testGetUserLockLoggingStatus_unlocked() {
         mockIsUserUnlocked(true);
 
-        expect.that(mSpyUserManager.getUserLockLoggingStatus())
-                .isEqualTo(USER_LOCK_LOGGING_STATUS_UNLOCKED);
+        expectUserLockLoggingStatus(USER_LOCK_LOGGING_STATUS_UNLOCKED,
+                mSpyUserManager.getUserLockLoggingStatus());
     }
 
     @Test
     public void testGetUserLockLoggingStatus_unlocking() {
-        mockIsUserUnlocked(false);
-        mockIsUserUnlockingOrUnlocked(mMyUserId, true);
+        mockIsUserUnlockingOrUnlocked(true);
 
-        expect.that(mSpyUserManager.getUserLockLoggingStatus())
-                .isEqualTo(USER_LOCK_LOGGING_STATUS_UNLOCKING);
+        expectUserLockLoggingStatus(USER_LOCK_LOGGING_STATUS_UNLOCKING,
+                mSpyUserManager.getUserLockLoggingStatus());
     }
 
     @Test
     public void testGetUserLockLoggingStatus_locked() {
-        mockIsUserUnlocked(false);
-        mockIsUserUnlockingOrUnlocked(mMyUserId, false);
-
-        expect.that(mSpyUserManager.getUserLockLoggingStatus())
-                .isEqualTo(USER_LOCK_LOGGING_STATUS_LOCKED);
+        expectUserLockLoggingStatus(USER_LOCK_LOGGING_STATUS_LOCKED,
+                mSpyUserManager.getUserLockLoggingStatus());
     }
 
     @Test
     public void testGetUserLockLoggingStatus_exception() {
-        when(mSpyUserManager.isUserUnlocked()).thenThrow(new RuntimeException("D'OH!"));
+        mockIsUserUnlockedThrows(new RuntimeException("D'OH!"));
 
-        expect.that(mSpyUserManager.getUserLockLoggingStatus())
-                .isEqualTo(USER_LOCK_LOGGING_STATUS_UNKNOWN);
+        expectUserLockLoggingStatus(USER_LOCK_LOGGING_STATUS_UNKNOWN,
+                mSpyUserManager.getUserLockLoggingStatus());
     }
 
     private void mockIsUserUnlocked(boolean value) {
         when(mSpyUserManager.isUserUnlocked()).thenReturn(value);
     }
 
+    private void mockIsUserUnlockedThrows(Exception e) {
+        when(mSpyUserManager.isUserUnlocked()).thenThrow(e);
+    }
+
     private void mockIsUserUnlockingOrUnlocked(@UserIdInt int userId, boolean value) {
         when(mSpyUserManager.isUserUnlockingOrUnlocked(userId)).thenReturn(value);
+    }
+
+    private void mockIsUserUnlockingOrUnlocked(boolean value) {
+        mockIsUserUnlockingOrUnlocked(mMyUserId, value);
+    }
+
+    private void expectUserLockLoggingStatus(@UserLockLoggingStatus int expected,
+            @UserLockLoggingStatus int actual) {
+        expect.withMessage("getUserLockLoggingStatus(), where %s=%s and %s=%s)",
+                expected, userLockLoggingStatusToString(expected),
+                actual, userLockLoggingStatusToString(actual)).that(actual).isEqualTo(expected);
     }
 }

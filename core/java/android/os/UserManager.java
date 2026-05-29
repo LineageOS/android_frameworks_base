@@ -7072,7 +7072,12 @@ public class UserManager {
     public static final int USER_LOCK_LOGGING_STATUS_UNLOCKED = 3;
 
     /**
-     * Status of the user locked state (used for logging purposes only)
+     * Status of the user locked state (used for logging purposes only).
+     *
+     * <p>Note: the status doesn't take in consideration if the user is running or not. If the user
+     * is not running the status would typically be {@code USER_LOCK_LOGGING_STATUS_LOCKED}, but
+     * it's possible (based on config) that an unlocked user remains unlocked after it stopped.
+     *
      * @hide
      */
     @IntDef(prefix = { "USER_LOCK_LOGGING_STATUS_" }, value = {
@@ -7083,7 +7088,11 @@ public class UserManager {
     public @interface UserLockLoggingStatus {}
 
     /**
-     * Gets the user's lock status (for logging purposes only).
+     * Gets the lock status of the user associated with this manager's context.
+     *
+     * <p>Used for logging purposes only.
+     *
+     * <p>Note: the return value in the case of a non-running user is currently undefined.
      *
      * @hide
      */
