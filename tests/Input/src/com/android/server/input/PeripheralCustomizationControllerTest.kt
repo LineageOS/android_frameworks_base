@@ -93,6 +93,7 @@ class PeripheralCustomizationControllerTest {
         private const val TEST_DEVICE_ID_1 = 1
         private const val TEST_DEVICE_ID_2 = 2
         private const val TEST_CALLING_UID = 12345
+        private const val TEST_CALLING_PID = 67890
         private const val UNKNOWN_VENDOR_ID = 0x9999
         private const val UNKNOWN_PRODUCT_ID = 0x9999
         private const val USER_ID = 10
@@ -256,6 +257,7 @@ class PeripheralCustomizationControllerTest {
                     )
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
 
         val identifier = mInputDevice1.identifier
@@ -300,6 +302,7 @@ class PeripheralCustomizationControllerTest {
                     )
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
 
         val identifier1 = mInputDevice1.identifier
@@ -339,6 +342,7 @@ class PeripheralCustomizationControllerTest {
                         )
                 },
                 TEST_CALLING_UID,
+                TEST_CALLING_PID,
             )
         }
     }
@@ -368,6 +372,7 @@ class PeripheralCustomizationControllerTest {
                 USER_ID,
                 customizationData,
                 TEST_CALLING_UID,
+                TEST_CALLING_PID,
             )
         }
     }
@@ -392,6 +397,7 @@ class PeripheralCustomizationControllerTest {
                         )
                 },
                 TEST_CALLING_UID,
+                TEST_CALLING_PID,
             )
         }
     }
@@ -492,6 +498,7 @@ class PeripheralCustomizationControllerTest {
                 action = AidlCustomizationAction.appAction(appAction)
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
 
         val result =
@@ -548,6 +555,7 @@ class PeripheralCustomizationControllerTest {
                 action = AidlCustomizationAction.appAction(appAction)
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
 
         // Verify added
@@ -603,6 +611,7 @@ class PeripheralCustomizationControllerTest {
                 action = AidlCustomizationAction.appAction(appAction)
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
 
         // Verify added
@@ -655,6 +664,7 @@ class PeripheralCustomizationControllerTest {
                     )
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
 
         verifyNoInteractions(mInputDeviceRemapper)
@@ -679,6 +689,7 @@ class PeripheralCustomizationControllerTest {
                     )
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
 
         val identifier = mInputDevice1.identifier
@@ -720,6 +731,7 @@ class PeripheralCustomizationControllerTest {
                     )
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
 
         val identifier = mInputDevice1.identifier
@@ -760,6 +772,7 @@ class PeripheralCustomizationControllerTest {
                     )
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
         val result =
             mPeripheralCustomizationController.getPeripheralCustomization(
@@ -826,11 +839,13 @@ class PeripheralCustomizationControllerTest {
             USER_ID,
             data1,
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
         mPeripheralCustomizationController.addPeripheralCustomization(
             USER_ID,
             data2,
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
         val results =
             mPeripheralCustomizationController.getAllPeripheralCustomizations(
@@ -872,6 +887,7 @@ class PeripheralCustomizationControllerTest {
                 action = AidlCustomizationAction.simpleAction(localAction.getAidl())
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
 
         verify(mInputDeviceRemapper)
@@ -916,6 +932,7 @@ class PeripheralCustomizationControllerTest {
                     )
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
         TestUtils.flushLoopers(mainLooperManager)
 
@@ -1104,6 +1121,7 @@ class PeripheralCustomizationControllerTest {
             USER_ID,
             data,
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
 
         assertThat(
@@ -1159,6 +1177,7 @@ class PeripheralCustomizationControllerTest {
                         )
                 },
                 TEST_CALLING_UID,
+                TEST_CALLING_PID,
             )
         }
     }
@@ -1279,6 +1298,7 @@ class PeripheralCustomizationControllerTest {
                     action = AidlCustomizationAction.appAction(appAction)
                 },
                 TEST_CALLING_UID,
+                TEST_CALLING_PID,
             )
         }
     }
@@ -1315,6 +1335,7 @@ class PeripheralCustomizationControllerTest {
                     action = AidlCustomizationAction.appAction(appAction)
                 },
                 TEST_CALLING_UID,
+                TEST_CALLING_PID,
             )
         }
     }
@@ -1340,6 +1361,7 @@ class PeripheralCustomizationControllerTest {
                     action = AidlCustomizationAction.appAction(appAction)
                 },
                 TEST_CALLING_UID,
+                TEST_CALLING_PID,
             )
         }
     }
@@ -1374,6 +1396,7 @@ class PeripheralCustomizationControllerTest {
                     action = AidlCustomizationAction.appAction(appAction)
                 },
                 TEST_CALLING_UID,
+                TEST_CALLING_PID,
             )
         }
     }
@@ -1396,6 +1419,7 @@ class PeripheralCustomizationControllerTest {
                 action = AidlCustomizationAction.simpleAction(aidlSimpleAction)
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
         val result =
             mPeripheralCustomizationController.getPeripheralCustomization(
@@ -1442,6 +1466,7 @@ class PeripheralCustomizationControllerTest {
                 action = AidlCustomizationAction.simpleAction(aidlSimpleAction)
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
         val result =
             mPeripheralCustomizationController.getPeripheralCustomization(
@@ -1482,6 +1507,7 @@ class PeripheralCustomizationControllerTest {
                 action = AidlCustomizationAction.simpleAction(aidlSimpleAction1)
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
         mPeripheralCustomizationController.addPeripheralCustomization(
             USER_ID,
@@ -1492,6 +1518,7 @@ class PeripheralCustomizationControllerTest {
                 action = AidlCustomizationAction.simpleAction(aidlSimpleAction2)
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
         val results =
             mPeripheralCustomizationController.getAllPeripheralCustomizations(
@@ -1528,6 +1555,7 @@ class PeripheralCustomizationControllerTest {
             USER_ID,
             data,
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
         mPeripheralCustomizationController.removePeripheralCustomization(
             USER_ID,
@@ -1581,6 +1609,7 @@ class PeripheralCustomizationControllerTest {
                 action = AidlCustomizationAction.simpleAction(aidlSimpleAction1)
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
         mPeripheralCustomizationController.addPeripheralCustomization(
             USER_ID,
@@ -1591,6 +1620,7 @@ class PeripheralCustomizationControllerTest {
                 action = AidlCustomizationAction.simpleAction(aidlSimpleAction2)
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
         mPeripheralCustomizationController.removeAllPeripheralCustomizations(
             USER_ID,
@@ -1635,6 +1665,7 @@ class PeripheralCustomizationControllerTest {
                 action = AidlCustomizationAction.uriAction(uriAction)
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
 
         val result =
@@ -1685,6 +1716,7 @@ class PeripheralCustomizationControllerTest {
                     action = AidlCustomizationAction.uriAction(uriAction)
                 },
                 TEST_CALLING_UID,
+                TEST_CALLING_PID,
             )
         }
     }
@@ -1710,6 +1742,7 @@ class PeripheralCustomizationControllerTest {
                     action = AidlCustomizationAction.uriAction(uriAction)
                 },
                 TEST_CALLING_UID,
+                TEST_CALLING_PID,
             )
         }
     }
@@ -1734,6 +1767,7 @@ class PeripheralCustomizationControllerTest {
                 action = AidlCustomizationAction.uriAction(uriAction)
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
 
         val result =
@@ -1769,6 +1803,7 @@ class PeripheralCustomizationControllerTest {
                 action = AidlCustomizationAction.uriAction(uriAction)
             },
             TEST_CALLING_UID,
+            TEST_CALLING_PID,
         )
 
         val result =
