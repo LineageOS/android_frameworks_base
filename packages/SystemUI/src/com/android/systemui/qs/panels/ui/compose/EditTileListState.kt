@@ -16,6 +16,7 @@
 
 package com.android.systemui.qs.panels.ui.compose
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -64,6 +65,8 @@ class EditTileListState(
 
     var largeTilesSpecs: Set<TileSpec> = initialLargeTiles
         private set
+
+    val tilesCount: Int by derivedStateOf { tiles.count { it is TileGridCell } }
 
     /** Update the grid with this new list of tiles and new set of large tileSpecs. */
     fun updateTiles(tiles: List<EditTileViewModel>, largeTiles: Set<TileSpec>) {
