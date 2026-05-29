@@ -50,7 +50,6 @@ import static com.android.systemui.Flags.glanceableHubV2;
 import static com.android.systemui.Flags.simPinBouncerReset;
 import static com.android.systemui.statusbar.policy.DevicePostureController.DEVICE_POSTURE_OPENED;
 
-import android.annotation.AnyThread;
 import android.annotation.MainThread;
 import android.annotation.SuppressLint;
 import android.app.ActivityTaskManager.RootTaskInfo;
@@ -215,6 +214,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
     private static final int MSG_DEVICE_PROVISIONED = 308;
     private static final int MSG_DPM_STATE_CHANGED = 309;
     private static final int MSG_USER_SWITCHING = 310;
+    private static final int MSG_BEFORE_USER_SWITCHING = 311;
     private static final int MSG_KEYGUARD_RESET = 312;
     private static final int MSG_USER_SWITCH_COMPLETE = 314;
     private static final int MSG_REPORT_EMERGENCY_CALL_ACTION = 318;
@@ -2361,6 +2361,9 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
                     case MSG_USER_SWITCHING:
                         handleUserSwitching(msg.arg1, (Runnable) msg.obj);
                         break;
+                    case MSG_BEFORE_USER_SWITCHING:
+                        handleBeforeUserSwitching(msg.arg1, (Runnable) msg.obj);
+                        break;
                     case MSG_USER_SWITCH_COMPLETE:
                         handleUserSwitchComplete(msg.arg1);
                         break;
@@ -2654,6 +2657,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
         // start() can be invoked in the middle of user switching, so check for this state and issue
         // the call manually as that important event was missed.
         if (mUserTracker.isUserSwitching()) {
+            handleBeforeUserSwitching(mUserTracker.getUserId(), () -> {});
             handleUserSwitching(mUserTracker.getUserId(), () -> {});
         }
 
@@ -2751,6 +2755,12 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
     }
 
     private final UserTracker.Callback mUserChangedCallback = new UserTracker.Callback() {
+
+        @Override
+        public void onBeforeUserSwitching(int newUser, @NonNull Runnable resultCallback) {
+            mHandler.sendMessage(mHandler.obtainMessage(MSG_BEFORE_USER_SWITCHING,
+                    newUser, 0, resultCallback));
+        }
 
         @Override
         public void onUserChanging(int newUser, @NonNull Context userContext,
@@ -3399,6 +3409,14 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
         }
     }
 
+    @VisibleForTesting
+    void handleBeforeUserSwitching(int userId, Runnable resultCallback) {
+        mSwitchingUser = true;
+        updateFingerprintListeningState(BIOMETRIC_ACTION_STOP);
+
+        resultCallback.run();
+    }
+
     /**
      * Handle {@link #MSG_USER_SWITCHING}
      */
@@ -3441,6 +3459,8 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
                     mFingerprintSensorProperties.get(0).sensorId, userId));
         }
 
+        mSwitchingUser = false;
+        updateFingerprintListeningState(BIOMETRIC_ACTION_START);
         mInteractionJankMonitor.end(InteractionJankMonitor.CUJ_USER_SWITCH);
         mLatencyTracker.onActionEnd(LatencyTracker.ACTION_USER_SWITCH);
     }
@@ -3867,20 +3887,6 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
 
     public boolean isSwitchingUser() {
         return mSwitchingUser;
-    }
-
-    @AnyThread
-    public void setSwitchingUser(boolean switching) {
-        if (switching) {
-            mLogger.logUserSwitching(
-                    mSelectedUserInteractor.getSelectedUserId(), "from setSwitchingUser");
-        } else {
-            mLogger.logUserSwitchComplete(
-                    mSelectedUserInteractor.getSelectedUserId(), "from setSwitchingUser");
-        }
-        mSwitchingUser = switching;
-        // Since this comes in on a binder thread, we need to post it first
-        mHandler.post(() -> updateFingerprintListeningState(BIOMETRIC_ACTION_UPDATE));
     }
 
     private void sendUpdates(KeyguardUpdateMonitorCallback callback) {
