@@ -521,10 +521,12 @@ private fun Card(
 
     Box(boxModifier) {
         if (carouselStyle != MediaPresentationStyle.Compact) {
+            val mediaState = rememberUpdatedState(viewModel.playPauseAction?.state)
+            val mediaStateProvider = remember { { mediaState.value } }
             CardBackground(
                 image = viewModel.background,
                 colorScheme = colorScheme,
-                mediaState = viewModel.playPauseAction?.state,
+                mediaState = mediaStateProvider,
                 modifier =
                     Modifier.matchParentSize()
                         .sysuiResTag(MediaRes.BACKGROUND)
@@ -1038,48 +1040,10 @@ private fun ContentScope.CompactCardForeground(
 private fun CardBackground(
     image: Icon?,
     colorScheme: AnimatedColorScheme,
-    mediaState: MediaSessionState?,
+    mediaState: () -> MediaSessionState?,
     modifier: Modifier = Modifier,
 ) {
-    var boxModifier = modifier
-
-    if (Flags.mediaComposeSurfaceEffects()) {
-        var isNoiseEnabled by remember { mutableStateOf(false) }
-        val onNoiseAnimationEnd = remember { { isNoiseEnabled = false } }
-        var previousState by remember { mutableStateOf(mediaState) }
-
-        LaunchedEffect(mediaState) {
-            isNoiseEnabled =
-                (previousState != MediaSessionState.Playing &&
-                    mediaState == MediaSessionState.Playing)
-            previousState = mediaState
-        }
-
-        val baseConfig = remember {
-            TurbulenceNoiseAnimationConfig(
-                gridCount = 2.14f,
-                luminosityMultiplier = 0.1f,
-                noiseMoveSpeedX = 0.42f,
-                screenColor = Color.Transparent.toArgb(),
-                maxDuration = 7500f,
-                fadeInDuration = 1350f,
-                fadeOutDuration = 1350f,
-                lumaMatteBlendFactor = 0.26f,
-                lumaMatteOverallBrightness = 0.09f,
-            )
-        }
-        val turbulenceConfig =
-            remember(colorScheme.primary) { baseConfig.copy(color = colorScheme.primary.toArgb()) }
-
-        boxModifier =
-            modifier.simpleSimplexNoiseEffect(
-                shaderConfig = turbulenceConfig,
-                isEnabled = isNoiseEnabled,
-                onAnimationFinished = onNoiseAnimationEnd,
-            )
-    }
-
-    Box(boxModifier) {
+    Box(modifier) {
         Crossfade(targetState = image, modifier = Modifier.fillMaxSize()) { imageOrNull ->
             val backgroundImage =
                 remember(imageOrNull) { imageOrNull?.let { (it as Icon.Loaded).asImageBitmap() } }
@@ -1116,6 +1080,52 @@ private fun CardBackground(
                 Box(Modifier.background(colorScheme.background).fillMaxSize())
             }
         }
+        TurbulenceEffect(mediaState, colorScheme)
+    }
+}
+
+@Composable
+private fun TurbulenceEffect(
+    mediaState: () -> MediaSessionState?,
+    colorScheme: AnimatedColorScheme,
+) {
+    if (Flags.mediaComposeSurfaceEffects()) {
+        var isNoiseEnabled by remember { mutableStateOf(false) }
+        val onNoiseAnimationEnd = remember { { isNoiseEnabled = false } }
+        var previousState = remember { Ref<MediaSessionState?>().apply { value = mediaState() } }
+
+        val currentMediaState = mediaState()
+        if (currentMediaState != previousState.value) {
+            isNoiseEnabled =
+                (previousState.value != MediaSessionState.Playing &&
+                    currentMediaState == MediaSessionState.Playing)
+            previousState.value = currentMediaState
+        }
+
+        val baseConfig = remember {
+            TurbulenceNoiseAnimationConfig(
+                gridCount = 2.14f,
+                luminosityMultiplier = 0.1f,
+                noiseMoveSpeedX = 0.42f,
+                screenColor = Color.Transparent.toArgb(),
+                maxDuration = 7500f,
+                fadeInDuration = 1350f,
+                fadeOutDuration = 1350f,
+                lumaMatteBlendFactor = 0.26f,
+                lumaMatteOverallBrightness = 0.09f,
+            )
+        }
+        val turbulenceConfig =
+            remember(colorScheme.primary) { baseConfig.copy(color = colorScheme.primary.toArgb()) }
+
+        Box(
+            Modifier.fillMaxSize()
+                .simpleSimplexNoiseEffect(
+                    shaderConfig = turbulenceConfig,
+                    isEnabled = isNoiseEnabled,
+                    onAnimationFinished = onNoiseAnimationEnd,
+                )
+        )
     }
 }
 
