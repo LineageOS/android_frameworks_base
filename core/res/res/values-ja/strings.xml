@@ -1584,7 +1584,7 @@
     <string name="ext_media_unmounting_notification_message" msgid="5717036261538754203">"取り外さないでください"</string>
     <string name="ext_media_init_action" msgid="2312974060585056709">"セットアップ"</string>
     <string name="ext_media_unmount_action" msgid="966992232088442745">"取り外し"</string>
-    <string name="ext_media_browse_action" msgid="344865351947079139">"外部メディア"</string>
+    <string name="ext_media_browse_action" msgid="344865351947079139">"開く"</string>
     <string name="ext_media_seamless_action" msgid="8837030226009268080">"出力を切り替えます"</string>
     <string name="ext_media_missing_title" msgid="3209472091220515046">"<xliff:g id="NAME">%s</xliff:g>が見つかりません"</string>
     <string name="ext_media_missing_message" msgid="4408988706227922909">"デバイスを挿入し直してください"</string>
@@ -2199,10 +2199,8 @@
     <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"プライベート スペースを削除するには、このデバイスに画面ロックを設定してください"</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"アプリの利用不可"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"現在 <xliff:g id="APP_NAME">%1$s</xliff:g> はご利用になれません。"</string>
-    <!-- no translation found for content_safety_dialog_message (8029972338303936392) -->
-    <skip />
-    <!-- no translation found for content_safety_dialog_message_generic (7010863965077427850) -->
-    <skip />
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"<xliff:g id="APP_NAME">%1$s</xliff:g> がポリシーに基づいてこのコンテンツをブロックしました"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"このコンテンツはポリシーに基づいてブロックされています"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"<xliff:g id="ACTIVITY">%1$s</xliff:g>は利用できません"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"権限のリクエストが抑制されています"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"カメラ: 使用不可"</string>
@@ -2733,4 +2731,10 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"サイレント モードの同期"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"サイレント モード"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"付近のデバイスから同期しました"</string>
+    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
+    <skip />
 </resources>

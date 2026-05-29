@@ -2199,10 +2199,8 @@
     <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"پرائیویٹ اسپیس حذف کرنے کیلئے، اس آلہ پر اسکرین لاک سیٹ کریں"</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"ایپ دستیاب نہیں ہے"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"<xliff:g id="APP_NAME">%1$s</xliff:g> ابھی دستیاب نہیں ہے۔"</string>
-    <!-- no translation found for content_safety_dialog_message (8029972338303936392) -->
-    <skip />
-    <!-- no translation found for content_safety_dialog_message_generic (7010863965077427850) -->
-    <skip />
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> نے پالیسی کی بنیاد پر اس مواد کو بلاک کر دیا"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"یہ مواد پالیسی کی بنیاد پر بلاک ہے"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"<xliff:g id="ACTIVITY">%1$s</xliff:g> دستیاب نہیں ہے"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"اجازت کی درخواست دبا دی گئی"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"کیمرا دستیاب نہیں ہے"</string>
@@ -2733,4 +2731,10 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"ڈسٹرب نہ کریں کی مطابقت پذیری"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"ڈسٹرب نہ کریں"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"آپ کے قریبی آلہ سے مطابقت پذیر"</string>
+    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
+    <skip />
 </resources>

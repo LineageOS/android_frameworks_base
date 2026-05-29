@@ -789,9 +789,9 @@
     <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"Телефонду жакындатыңыз"</string>
     <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"Түзмөктү жакындатыңыз"</string>
     <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"Телефонду өйдө жылдырыңыз"</string>
-    <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"Жүзүңүздү ылдый түшүрүңүз"</string>
+    <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"Жүзүңүздү ылдыйраак түшүрүңүз"</string>
     <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"Телефонду ылдый жылдырыңыз"</string>
-    <string name="face_acquired_too_low" product="desktop" msgid="1607383169899152946">"Жүзүңүздү өйдө көтөрүңүз"</string>
+    <string name="face_acquired_too_low" product="desktop" msgid="1607383169899152946">"Жүзүңүздү өйдөрөөк көтөрүңүз"</string>
     <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"Телефонду солго жылдырыңыз"</string>
     <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"Түзмөктү солго жылдырыңыз"</string>
     <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"Телефонду оңго жылдырыңыз"</string>
@@ -2199,10 +2199,8 @@
     <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"Жеке мейкиндикти өчүрүү үчүн бул түзмөктө экран кулпусун коюңуз"</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"Колдонмо учурда жеткиликсиз"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"<xliff:g id="APP_NAME">%1$s</xliff:g> учурда жеткиликсиз"</string>
-    <!-- no translation found for content_safety_dialog_message (8029972338303936392) -->
-    <skip />
-    <!-- no translation found for content_safety_dialog_message_generic (7010863965077427850) -->
-    <skip />
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"<xliff:g id="APP_NAME">%1$s</xliff:g> эрежелерге ылайык бул контентти бөгөттөдү"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"Бул контент эрежелерге ылайык бөгөттөлдү"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"<xliff:g id="ACTIVITY">%1$s</xliff:g> жеткиликсиз"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"Уруксат берүү сурамы четке кагылды"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"Камера жеткиликсиз"</string>
@@ -2733,4 +2731,10 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\"Тынчымды алба\" режими шайкештирүү"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Тынчымды алба"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Жакын жердеги түзмөгүңүздөн шайкештирилди"</string>
+    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
+    <skip />
 </resources>

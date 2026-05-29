@@ -2199,10 +2199,8 @@
     <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"Um das vertrauliche Profil zu löschen, richte auf dem Gerät eine Displaysperre ein"</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"App ist nicht verfügbar"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"<xliff:g id="APP_NAME">%1$s</xliff:g> ist derzeit nicht verfügbar."</string>
-    <!-- no translation found for content_safety_dialog_message (8029972338303936392) -->
-    <skip />
-    <!-- no translation found for content_safety_dialog_message_generic (7010863965077427850) -->
-    <skip />
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"<xliff:g id="APP_NAME">%1$s</xliff:g> hat diesen Inhalt aufgrund einer Richtlinie blockiert"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"Dieser Inhalt ist aufgrund einer Richtlinie blockiert"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"<xliff:g id="ACTIVITY">%1$s</xliff:g> nicht verfügbar"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"Berechtigungsanfrage unterdrückt"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"Kamera nicht verfügbar"</string>
@@ -2721,7 +2719,7 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> wurde vorerst entfernt"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> ist jetzt verfügbar"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"App pausiert"</string>
-    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Du hast dein Bildschirmzeitlimit für <xliff:g id="APP_NAME">%1$s</xliff:g> erreicht. Dieses wird über App-Limits verwaltet und morgen wieder zurückgesetzt."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Du hast dein Bildschirmzeitlimit für <xliff:g id="APP_NAME">%1$s</xliff:g> erreicht. Das Limit wird über „App-Limits“ verwaltet und morgen wieder zurückgesetzt."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"App-Limits ansehen"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Auf andere Geräte streamen"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ziehbarer Trennstrich"</string>
@@ -2733,4 +2731,10 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synchronisierung von „Bitte nicht stören“"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Bitte nicht stören"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Von deinem Gerät in der Nähe synchronisiert"</string>
+    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
+    <skip />
 </resources>
