@@ -556,7 +556,7 @@ public class BubbleData {
         return bubbleToReturn;
     }
 
-    Bubble getOrCreateBubble(TaskInfo taskInfo) {
+    Bubble getOrCreateBubble(@NonNull TaskInfo taskInfo) {
         UserHandle user = UserHandle.of(taskInfo.userId);
         String bubbleKey = Bubble.getAppBubbleKeyForTask(taskInfo);
         Bubble bubbleToReturn = findAndRemoveBubbleFromOverflow(bubbleKey);
