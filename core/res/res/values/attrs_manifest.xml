@@ -2999,6 +2999,10 @@
          display pixels on the device. -->
     <attr name="additionalBytesPerDisplayPixel" format="integer" />
 
+    <!-- Value of the additional memory (in MB) per density level, where ldpi=0.75, mdpi=1.0,
+         hdpi=1.5, etc. The budget is increased by this value multiplied by the density level. -->
+    <attr name="additionalMbPerDensity" format="integer" />
+
     <!-- Value of the memory budget feature. -->
     <attr name="feature" format="string" />
 
@@ -3009,6 +3013,7 @@
         <attr name="maxMb" />
         <attr name="state" />
         <attr name="additionalBytesPerDisplayPixel" />
+        <attr name="additionalMbPerDensity" />
         <attr name="feature" />
     </declare-styleable>
 

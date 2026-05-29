@@ -350,6 +350,18 @@ android_test_helper_app {
 }
 
 android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetInvalidAdditionalMbPerDensity",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetInvalidAdditionalMbPerDensity.xml",
+}
+
+android_test_helper_app {
     name: "PackageParserTestAppMemoryBudgetDuplicateState",
     srcs: ["**/*.java"],
     dex_preopt: {
@@ -407,6 +419,18 @@ android_test_helper_app {
         enabled: false,
     },
     manifest: "AndroidManifestMemoryBudgetPerProcessInvalidAdditionalBytes.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetPerProcessInvalidAdditionalMbPerDensity",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetPerProcessInvalidAdditionalMbPerDensity.xml",
 }
 
 android_test_helper_app {

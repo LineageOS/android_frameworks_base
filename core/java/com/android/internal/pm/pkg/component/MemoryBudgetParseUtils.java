@@ -84,12 +84,18 @@ public class MemoryBudgetParseUtils {
                 return input.error("Invalid memory budget state: " + state);
             }
 
-            // A temporary int to keep line lengths below 100.
-            int abpdp = R.styleable.AndroidManifestMemoryBudget_additionalBytesPerDisplayPixel;
-            int additionalBytes = sa.getInt(abpdp, 0);
-            if (additionalBytes < 0) {
+            int additionalBytesPerDisplayPixel = sa.getInt(
+                    R.styleable.AndroidManifestMemoryBudget_additionalBytesPerDisplayPixel, 0);
+            if (additionalBytesPerDisplayPixel < 0) {
                 return input.error("additionalBytesPerDisplayPixel must be a "
-                    + "non-negative integer, got: " + additionalBytes);
+                    + "non-negative integer, got: " + additionalBytesPerDisplayPixel);
+            }
+
+            int additionalMbPerDensity = sa.getInt(
+                    R.styleable.AndroidManifestMemoryBudget_additionalMbPerDensity, 0);
+            if (additionalMbPerDensity < 0) {
+                return input.error("additionalMbPerDensity must be a non-negative integer, got: "
+                        + additionalMbPerDensity);
             }
 
             String feature = sa.getString(R.styleable.AndroidManifestMemoryBudget_feature);
@@ -97,7 +103,8 @@ public class MemoryBudgetParseUtils {
                 feature = "";
             }
 
-            return input.success(new MemoryBudget(maxMb, state, additionalBytes, feature));
+            return input.success(new MemoryBudget(maxMb, state, additionalBytesPerDisplayPixel,
+                    additionalMbPerDensity, feature));
         } catch (IllegalArgumentException e) {
             // The parameters to the budget are illegal or the total number of budgets in the list
             // is too great.

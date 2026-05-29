@@ -6676,6 +6676,7 @@
   <java-symbol type="attr" name="maxMb" />
   <java-symbol type="attr" name="state" />
   <java-symbol type="attr" name="additionalBytesPerDisplayPixel" />
+  <java-symbol type="attr" name="additionalMbPerDensity" />
   <java-symbol type="attr" name="feature" />
 
   <java-symbol type="bool" name="config_supportsExtendedModesBehaviors" />

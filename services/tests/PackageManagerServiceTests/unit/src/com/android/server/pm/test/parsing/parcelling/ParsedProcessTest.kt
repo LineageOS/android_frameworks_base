@@ -52,13 +52,13 @@ class ParsedProcessTest : ParcelableComponentTest(ParsedProcess::class, ParsedPr
         getSetByValue(
             ParsedProcess::getMemoryBudgets,
             ParsedProcessImpl::addMemoryBudget,
-            MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10),
+            MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10, 4),
             transformGet = { it.singleOrNull() },
             compare = { first, second -> first == second }
         ),
         getter(
             ParsedProcess::getMemoryBudgets,
-            listOf(MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10))
+            listOf(MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10, 4))
         )
     )
 }
