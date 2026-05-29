@@ -33,6 +33,7 @@ static JavaVM* gVm = nullptr;
 static jclass gProtoLogNativeClass = nullptr;
 static jmethodID gOnTracingInstanceStartMethod = nullptr;
 static jmethodID gOnTracingInstanceStopMethod = nullptr;
+static bool gInitialized = false;
 
 static void OnTracingInstanceStart(int inst_id, const void* config, size_t config_size) {
     JNIEnv* env = nullptr;
@@ -109,6 +110,12 @@ static void OnTracingInstanceStop(int inst_id, const void* config, size_t config
 }
 
 static void com_android_internal_protolog_init(JNIEnv* env, jclass clazz) {
+    if (gInitialized) {
+        ALOGW("ProtoLog native library already initialized in this process.");
+        return;
+    }
+    gInitialized = true;
+
     Initialize();
 
     env->GetJavaVM(&gVm);
@@ -317,7 +324,7 @@ static void com_android_internal_protolog_log_hash(JNIEnv* env, jclass clazz, ji
 }
 
 static const JNINativeMethod gMethods[] = {
-        {"init", "()V", (void*)com_android_internal_protolog_init},
+        {"nativeInit", "()V", (void*)com_android_internal_protolog_init},
         {"log", "(ILjava/lang/String;Ljava/lang/String;JI[J[Ljava/lang/Object;)V",
          (void*)com_android_internal_protolog_log_string},
         {"log", "(ILjava/lang/String;JJI[J[Ljava/lang/Object;)V",
