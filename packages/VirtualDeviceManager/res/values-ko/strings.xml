@@ -18,7 +18,7 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"가상 기기 관리도구"</string>
-    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"&lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt;에서 &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; 앱을 통해 스마트 화면 비서를 사용하도록 허용하시겠습니까?"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"&lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt;에서 &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; 앱을 통해 화면 자동화를 사용하도록 허용하시겠습니까?"</string>
     <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>에서 사용자가 작업을 완료하도록 돕기 위해 앱이 백그라운드에 있는 경우에도 이 앱의 화면 콘텐츠를 보고 상호작용할 수 있습니다"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"이번만 허용"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"허용 안함"</string>
