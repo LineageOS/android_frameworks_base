@@ -17,6 +17,7 @@
 package com.android.server.usage;
 
 import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
+import static android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis;
 import static android.app.usage.UsageEvents.Event.CHOOSER_ACTION;
 import static android.app.usage.UsageEvents.Event.CONFIGURATION_CHANGE;
 import static android.app.usage.UsageEvents.Event.DEVICE_EVENT_PACKAGE_NAME;
@@ -68,6 +69,7 @@ import android.app.usage.UsageStatsManager;
 import android.app.usage.UsageStatsManager.StandbyBuckets;
 import android.app.usage.UsageStatsManager.UsageSource;
 import android.app.usage.UsageStatsManagerInternal;
+import android.app.usage.UsageStatsManagerInternal.AppUsageLimitListener;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -111,10 +113,12 @@ import android.util.SparseSetArray;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.PackageMonitor;
+import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.CollectionUtils;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.IndentingPrintWriter;
+import com.android.internal.util.Preconditions;
 import com.android.server.IoThread;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
@@ -249,6 +253,10 @@ public class UsageStatsService extends SystemService implements
 
     /** Manages app time limit observers */
     AppTimeLimitController mAppTimeLimit;
+
+    /** Listener for app usage limits. */
+    @GuardedBy("mLock")
+    private final Map<String, AppUsageLimitListener> mAppUsageLimitListeners = new ArrayMap<>();
 
     private final PackageMonitor mPackageMonitor = new MyPackageMonitor();
 
@@ -443,6 +451,14 @@ public class UsageStatsService extends SystemService implements
     @VisibleForTesting
     void publishBinderServices() {
         publishBinderService(Context.USAGE_STATS_SERVICE, new BinderService());
+    }
+
+    @VisibleForTesting
+    @Nullable
+    AppUsageLimitListener getAppUsageLimitListener(@NonNull String systemEntity) {
+        synchronized (mLock) {
+            return mAppUsageLimitListeners.get(systemEntity);
+        }
     }
 
     @Override
@@ -3380,7 +3396,7 @@ public class UsageStatsService extends SystemService implements
         @Override
         public ParceledListSlice<AppUsageDuration> queryAppUsageDuration(
                 AppUsageDurationQuery query, int userId) {
-            if (!android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis()) {
+            if (!enableSupervisionPackageUsageApis()) {
                 return ParceledListSlice.emptyList();
             }
 
@@ -3729,6 +3745,88 @@ public class UsageStatsService extends SystemService implements
         public void unregisterLaunchTimeChangedListener(
                 @NonNull EstimatedLaunchTimeChangedListener listener) {
             UsageStatsService.this.unregisterLaunchTimeChangedListener(listener);
+        }
+
+        @Override
+        public void registerAppUsageLimitListener(
+                @NonNull String systemEntity, @NonNull AppUsageLimitListener listener) {
+            if (!enableSupervisionPackageUsageApis()) {
+                return;
+            }
+
+            Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
+            Objects.requireNonNull(listener);
+            synchronized (mLock) {
+                mAppUsageLimitListeners.put(systemEntity, listener);
+            }
+        }
+
+        @Override
+        public void unregisterAppUsageLimitListener(@NonNull String systemEntity) {
+            if (!enableSupervisionPackageUsageApis()) {
+                return;
+            }
+
+            Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
+            synchronized (mLock) {
+                mAppUsageLimitListeners.remove(systemEntity);
+            }
+        }
+
+        @Override
+        public void addAppUsageLimit(
+                @UserIdInt int userId,
+                @NonNull String packageName,
+                long timeLimitMillis,
+                @NonNull String systemEntity,
+                @NonNull long[] remainingUsageThresholdMillis) {
+            if (!enableSupervisionPackageUsageApis()) {
+                return;
+            }
+
+            Preconditions.checkStringNotEmpty(packageName, "Package name must be non-empty");
+            Preconditions.checkArgumentNonnegative(
+                    timeLimitMillis, "Time limit must be positive or zero");
+            Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
+            Objects.requireNonNull(
+                    remainingUsageThresholdMillis,
+                    "Remaining usage threshold array must not be null");
+            Preconditions.checkArgument(
+                    remainingUsageThresholdMillis.length > 0,
+                    "Remaining usage threshold array must not be empty");
+            for (long threshold : remainingUsageThresholdMillis) {
+                Preconditions.checkArgumentNonnegative(
+                        threshold, "Remaining usage threshold must be positive or zero");
+            }
+            mAppTimeLimit.addAppUsageLimit(
+                    userId,
+                    packageName,
+                    timeLimitMillis,
+                    systemEntity,
+                    remainingUsageThresholdMillis);
+        }
+
+        @Override
+        public void removeAppUsageLimit(
+                int userId, @NonNull String packageName, @NonNull String systemEntity) {
+            if (!enableSupervisionPackageUsageApis()) {
+                return;
+            }
+
+            Preconditions.checkStringNotEmpty(packageName, "Package name must be non-empty");
+            Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
+            mAppTimeLimit.removeAppUsageLimit(userId, packageName, systemEntity);
+        }
+
+        @Override
+        public long getDailyUsageMillis(@UserIdInt int userId, @NonNull String packageName) {
+            if (!enableSupervisionPackageUsageApis()) {
+                return 0L;
+            }
+
+            Preconditions.checkStringNotEmpty(packageName, "Package name must be non-empty");
+            // TODO: b/487303957 - Implement usage stats query.
+            return 0L;
         }
 
         @Override

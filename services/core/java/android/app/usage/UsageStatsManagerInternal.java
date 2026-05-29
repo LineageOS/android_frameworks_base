@@ -400,6 +400,117 @@ public abstract class UsageStatsManagerInternal {
     /** Unregister a listener from being notified of every new usage event. */
     public abstract void unregisterListener(@NonNull UsageEventListener listener);
 
+    /** Listener interface for app usage limits. */
+    public interface AppUsageLimitListener {
+        /**
+         * Called when an app reaches a usage threshold.
+         *
+         * <p>A value of {@code 0L} for {@code usageRemainingMillis} indicates that the daily usage
+         * limit has been fully reached for the given app.
+         *
+         * @param userId the ID of the user
+         * @param packageName the name of the package
+         * @param usageConsumedMillis the duration the app was used for today in milliseconds
+         * @param usageRemainingMillis the remaining usage for today in milliseconds
+         */
+        void onUsageThresholdReached(
+                @UserIdInt int userId,
+                @NonNull String packageName,
+                long usageConsumedMillis,
+                long usageRemainingMillis);
+
+        /** Called when the daily usage limits are reset for all users. */
+        default void onDailyUsageReset() {}
+    }
+
+    /**
+     * Register a listener that will be notified of app usage limit events.
+     *
+     * <p>Only one listener per {@code systemEntity} is allowed. If a listener is already registered
+     * for the given {@code systemEntity}, it will be replaced by the new listener.
+     *
+     * @param systemEntity the identifier for the system entity that is setting the limit. A system
+     *     entity is an authority representing a system-level component or concept, ensuring
+     *     uniqueness when coexisting with other limit authorities. Must not be empty.
+     * @param listener the listener to be notified of app usage limit events.
+     */
+    public abstract void registerAppUsageLimitListener(
+            @NonNull String systemEntity, @NonNull AppUsageLimitListener listener);
+
+    /**
+     * Unregister a listener from being notified of app usage limit events.
+     *
+     * @param systemEntity the identifier for the system entity that is setting the limit. A system
+     *     entity is an authority representing a system-level component or concept, ensuring
+     *     uniqueness when coexisting with other limit authorities. Must not be empty.
+     */
+    public abstract void unregisterAppUsageLimitListener(@NonNull String systemEntity);
+
+    /**
+     * Sets a daily app usage limit.
+     *
+     * <p>This method replaces any previous limit set for the given package, user and system entity.
+     *
+     * <p>Note: App usage limits are transient and will not survive a device reboot. The caller must
+     * re-register the limits upon device boot.
+     *
+     * <p>When an app's remaining usage reaches a supplied threshold, the {@link
+     * AppUsageLimitListener#onUsageThresholdReached(int, String, long, long)} callback will be
+     * invoked with that threshold. The caller can supply multiple thresholds to be invoked at
+     * different remaining usage times. For example, if a caller sets a limit of 1 hour and supplies
+     * two thresholds, 5 minutes and 0 minutes, then the callback will be invoked twice: once when
+     * the app has 5 minutes remaining and again when the app has 0 minutes remaining.
+     *
+     * <p>The callback is triggered only once per threshold, and it will consider the newer
+     * thresholds that has not surpassed the remaining usage. Any threshold greater than the time
+     * limit will be ignored. Furthermore, if the app's usage has already surpassed a given
+     * threshold when the limit is set, the callback for that threshold will not be triggered. If no
+     * listener is registered for the given {@code systemEntity}, the callback will not be invoked.
+     *
+     * @param userId the ID of the user
+     * @param packageName the name of the package. Must not be empty. If the package is not
+     *     installed, the limit will be ignored.
+     * @param timeLimitMillis the daily app usage limit in milliseconds. Must be positive or zero.
+     * @param systemEntity the identifier for the system entity that is setting the limit. A system
+     *     entity is an authority representing a system-level component or concept, ensuring
+     *     uniqueness when coexisting with other limit authorities. Must not be empty.
+     * @param remainingUsageThresholdMillis the thresholds in milliseconds at which the callback
+     *     will be invoked. It can be provided in any order. Must not be empty and all elements must
+     *     be positive or zero.
+     * @throws IllegalArgumentException if the parameters do not meet the requirements.
+     */
+    public abstract void addAppUsageLimit(
+            @UserIdInt int userId,
+            @NonNull String packageName,
+            long timeLimitMillis,
+            @NonNull String systemEntity,
+            @NonNull long[] remainingUsageThresholdMillis);
+
+    /**
+     * Removes a daily app usage limit.
+     *
+     * <p>This method removes the limit set for the given package, user and system entity. If there
+     * is no limit set, this method does nothing.
+     *
+     * @param userId the ID of the user
+     * @param packageName the name of the package. Must not be empty.
+     * @param systemEntity the identifier for the system entity that is setting the limit. A system
+     *     entity is an authority representing a system-level component or concept, ensuring
+     *     uniqueness when coexisting with other limit authorities. Must not be empty.
+     * @throws IllegalArgumentException if the parameters do not meet the requirements.
+     */
+    public abstract void removeAppUsageLimit(
+            @UserIdInt int userId, @NonNull String packageName, @NonNull String systemEntity);
+
+    /**
+     * Returns the usage for the given package and user for the current day.
+     *
+     * @param userId the ID of the user
+     * @param packageName the name of the package
+     * @return the usage for the given package and user for the current day in milliseconds
+     */
+    public abstract long getDailyUsageMillis(@UserIdInt int userId, @NonNull String packageName);
+
     /**
      * Listener interface for estimated launch time changes.
      */
