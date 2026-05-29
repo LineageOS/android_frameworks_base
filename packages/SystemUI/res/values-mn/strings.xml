@@ -1203,6 +1203,10 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Засах"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Бүдүүвч"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"Медиа тоглуулагч"</string>
+    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
+    <skip />
+    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Хавтанг байрлуулахын тулд товших"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Бүрэлдэхүүн хэсэг байрлуулахын тулд товшино уу"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Хавтанг засах"</string>
@@ -1480,7 +1484,8 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"Энэ медиа хяналтыг <xliff:g id="APP_NAME">%1$s</xliff:g>-д нуух уу?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"Одоогийн медиа харилцан үйлдлийг нуух боломжгүй."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Нуух"</string>
-    <string name="controls_media_settings_button" msgid="5815790345117172504">"Тохиргоо"</string>
+    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="APP_LABEL">%3$s</xliff:g> дээр тоглуулж буй <xliff:g id="ARTIST_NAME">%2$s</xliff:g>-н <xliff:g id="SONG_NAME">%1$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g>-н <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> ажиллаж байна"</string>
@@ -1513,8 +1518,7 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"Бүлэг"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"Холбогдсон"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"Сэлгэх боломжгүй. Дахин оролдохын тулд товшино уу."</string>
-    <!-- no translation found for media_output_dialog_button_connect_device (3653730007129332485) -->
-    <skip />
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"Төхөөрөмж холбох"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"Үл мэдэгдэх апп"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Дамжуулахыг зогсоох"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Аудио гаралт хийх боломжтой төхөөрөмжүүд."</string>
@@ -1911,14 +1915,16 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"Хөрөг засвар"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"Камерын хүрээ"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"Студийн микрофон"</string>
-    <!-- no translation found for av_noise_cancellation (4893760405892140510) -->
-    <skip />
-    <!-- no translation found for av_studio_quality_mic (3498380026463145924) -->
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"Орчны шуугианыг хаах"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"Студийн чанартай микрофон"</string>
+    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
     <skip />
     <string name="av_studio_look" msgid="631085505786989852">"Студийн харагдах байдал"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d эффект"</string>
     <string name="av_blur" msgid="405131343487260171">"Бүдгэрүүлэх"</string>
     <string name="av_live_captions" msgid="802763867449401889">"Шууд тайлбар"</string>
+    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
+    <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Буцах"</string>
     <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Батарей %s"</string>
     <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"З батарей %1$s    Б батарей %2$s"</string>

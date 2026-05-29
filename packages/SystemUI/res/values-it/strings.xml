@@ -69,8 +69,8 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Prodotto sconosciuto (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Consenti"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Non consentire"</string>
-    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Consentire all\'app <xliff:g id="APP_NAME">%1$s</xliff:g> di accedere a un dispositivo HID (Human Interface Device)?"</string>
-    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> richiede l\'accesso diretto al seguente HID. Assicurati che l\'app sia attendibile. Tieni presente che l\'accesso al tuo HID è consentito a una sola app per volta."</string>
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Consentire a <xliff:g id="APP_NAME">%1$s</xliff:g> di accedere a un dispositivo HID (Human Interface Device)?"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> richiede l\'accesso diretto al seguente HID. Assicurati che l\'app sia attendibile. L\'accesso al tuo HID è consentito a una sola app per volta."</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Nega"</string>
     <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"Solo questa volta"</string>
     <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"Consenti sempre"</string>
@@ -284,7 +284,7 @@
     <string name="issuerecord_save_text" msgid="1205985304551521495">"Tocca per visualizzare"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"Impossibile salvare la registrazione del problema"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"Impossibile avviare la registrazione del problema"</string>
-    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"Registrazione Tracciamento del sistema…"</string>
+    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"Registrazione traccia del sistema…"</string>
     <string name="issuerecord_trace_only_text" msgid="7313083086564747669">"Registrazione del problema in corso…"</string>
     <string name="immersive_cling_title" msgid="8372056499315585941">"Visualizzazione a schermo intero"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"Per uscire, scorri verso il basso dalla parte superiore dello schermo"</string>
@@ -1203,6 +1203,10 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Modifica"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Layout"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"Lettore multimediale"</string>
+    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
+    <skip />
+    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Tocca per posizionare il riquadro"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Tocca per posizionare il componente"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Modifica riquadri"</string>
@@ -1480,7 +1484,8 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"Nascondere questo controllo multimediale per <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"Imposs. nascondere sessione multimediale corrente."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Nascondi"</string>
-    <string name="controls_media_settings_button" msgid="5815790345117172504">"Impostazioni"</string>
+    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> di <xliff:g id="ARTIST_NAME">%2$s</xliff:g> è in riproduzione da <xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> di <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> è in esecuzione"</string>
@@ -1513,8 +1518,7 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"Gruppo"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"Connesso"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"Non puoi cambiare. Tocca per riprovare."</string>
-    <!-- no translation found for media_output_dialog_button_connect_device (3653730007129332485) -->
-    <skip />
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"Collega dispositivo"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"App sconosciuta"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Interrompi trasmissione"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Dispositivi disponibili per l\'uscita audio."</string>
@@ -1896,10 +1900,10 @@
     <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"Fotocamera in uso"</string>
     <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"Microfono in uso"</string>
     <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"Fotocamera e microfono in uso"</string>
-    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"Condivisione dello schermo in corso…"</string>
-    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"Fotocamera in uso, condivisione schermo"</string>
-    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"Microfono in uso, condivisione schermo"</string>
-    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"Fotocamera e microfono in uso, condivisione schermo"</string>
+    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"Condivisione schermo in corso…"</string>
+    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"Fotocamera e condivisione schermo in uso"</string>
+    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"Microfono e condivisione schermo in uso"</string>
+    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"Fotocamera, microfono e condivisione schermo in uso"</string>
     <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"Ritocco dell\'aspetto"</string>
     <string name="av_mic_label" msgid="5427348054144789879">"Microfono"</string>
     <string name="av_camera_label" msgid="7719772172590702343">"Fotocamera"</string>
@@ -1911,14 +1915,16 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"Ritocco dell\'aspetto"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"Inquadratura della fotocamera"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"Microfono professionale"</string>
-    <!-- no translation found for av_noise_cancellation (4893760405892140510) -->
-    <skip />
-    <!-- no translation found for av_studio_quality_mic (3498380026463145924) -->
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"Cancellazione del rumore"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"Microfono di qualità professionale"</string>
+    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
     <skip />
     <string name="av_studio_look" msgid="631085505786989852">"Look professionale"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d effetti"</string>
     <string name="av_blur" msgid="405131343487260171">"Sfoca"</string>
     <string name="av_live_captions" msgid="802763867449401889">"Sottotitoli in tempo reale"</string>
+    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
+    <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Indietro"</string>
     <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Batteria %s"</string>
     <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"Batteria S %1$s    Batteria D %2$s"</string>

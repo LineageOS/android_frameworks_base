@@ -1203,6 +1203,10 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Түзөтүү"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Калып"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"Медиа ойноткуч"</string>
+    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
+    <skip />
+    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Картаны жайгаштыруу үчүн басыңыз"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Компонентти жайгаштыруу үчүн басыңыз"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Карталарды түзөтүү"</string>
@@ -1258,12 +1262,12 @@
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"сүрөтчөсү"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> – түстөрдү инверсиялоо функциясын иштете турган баскычтардын айкалышы. Түстү инверсиялоо экрандагы жарыкты караңгылатат. Ал караңгы экранды да жарык кылат."</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"Кайтаруу баскычтарынын ыкчам баскычын күйгүзөсүзбү?"</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"сүрөтчөсү"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> – баскычтарды кайтаруу баскычтарын иштете турган баскычтардын айкалышы. Бул түзмөгүңүзгө бир эле баскычтын удаа басылганын этибарга албоого мүмкүндүк берет."</string>
-    <string name="accessibility_key_gesture_mouse_keys_dialog_title" msgid="3734761081171883978">"Чычкандын баскычтарынын ыкчам баскычын күйгүзөсүзбү?"</string>
-    <string name="accessibility_key_gesture_mouse_keys_dialog_content" msgid="188026797657205192">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"сүрөтчөсү"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> – чычкандын баскычтарын иштете турган баскычтардын айкалышы. Бул курсорду баскычтоп менен башкарууга мүмкүндүк берет."</string>
+    <string name="accessibility_key_gesture_mouse_keys_dialog_title" msgid="3734761081171883978">"Курсорду башкаруучу баскычтардын айкалышын иштетесизби?"</string>
+    <string name="accessibility_key_gesture_mouse_keys_dialog_content" msgid="188026797657205192">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> баскычтоп менен курсорду башкаруучу функцияны иштетет."</string>
     <string name="accessibility_key_gesture_sticky_keys_dialog_title" msgid="1488513678205948291">"Жабышма баскычтардын ыкчам баскычын күйгүзөсүзбү?"</string>
-    <string name="accessibility_key_gesture_sticky_keys_dialog_content" msgid="7107944831326234201">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"сүрөтчөсү"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> – жабышма баскычтарды иштете турган баскычтардын айкалышы. Ыкчам баскычтарды чогуу басып турбастан, бирден басасыз."</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_content" msgid="7107944831326234201">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> жабышма баскычтарды иштетет. Бул функция ыкчам баскычтарды бир басып эмес, бирден басып иштетет."</string>
     <string name="accessibility_key_gesture_slow_keys_dialog_title" msgid="3725197302349066499">"Жай баскычтардын ыкчам баскычын күйгүзөсүзбү?"</string>
-    <string name="accessibility_key_gesture_slow_keys_dialog_content" msgid="5173667066960930243">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"сүрөтчөсү"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> – жай баскычтарды иштете турган баскычтардын айкалышы. Бул басуу аракети катталышы үчүн баскычты канча убакыт басып туруу керектигин көрсөтүүгө мүмкүндүк берет."</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_content" msgid="5173667066960930243">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> жай баскычтарды иштетет. Бул функция басуу аракети таанылышы үчүн баскычтар канчалык узак басылышы керектигин белгилейт."</string>
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"<xliff:g id="ID_1">%1$s</xliff:g> үчүн ыкчам баскычтар иштетилди"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"сүрөтчөсү"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> – <xliff:g id="ID_4">^4</xliff:g> аттуу атайын мүмкүнчүлүктөр функциясын иштете турган баскычтардын айкалышы. Ал аркылуу экрандагы контентти тез жакындата аласыз. Чоңойтуу күйгүзүлгөндө чоңойтуп/кичирейтүү үчүн <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"сүрөтчөсү"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> жана \"+\" же \"-\" баскычтарын басыңыз."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"Ыкчам баскычты өчүрүү"</string>
@@ -1480,7 +1484,8 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g> \'да ушул медиа башкарууну жашырасызбы?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"Учурдагы медиа сеансын жашыруу мүмкүн эмес."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Жашыруу"</string>
-    <string name="controls_media_settings_button" msgid="5815790345117172504">"Параметрлер"</string>
+    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> ыры (аткаруучу: <xliff:g id="ARTIST_NAME">%2$s</xliff:g>) <xliff:g id="APP_LABEL">%3$s</xliff:g> колдонмосунан ойнотулуп жатат"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g> ичинен <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> иштеп жатат"</string>
@@ -1513,8 +1518,7 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"Топ"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"Туташты"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"Которулбай жатат. Кайталоо үчүн басыңыз."</string>
-    <!-- no translation found for media_output_dialog_button_connect_device (3653730007129332485) -->
-    <skip />
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"Түзмөктү туташтыруу"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"Белгисиз колдонмо"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Тышкы экранга чыгарууну токтотуу"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Аудио чыгаруу үчүн жеткиликтүү түзмөктөр."</string>
@@ -1911,14 +1915,16 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"Жакшынакай кылып көрсөтүү"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"Камеранын алкагы"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"Cтудия микрофону"</string>
-    <!-- no translation found for av_noise_cancellation (4893760405892140510) -->
-    <skip />
-    <!-- no translation found for av_studio_quality_mic (3498380026463145924) -->
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"Чуу басар"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"Студия сапатындагы микрофон"</string>
+    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
     <skip />
     <string name="av_studio_look" msgid="631085505786989852">"Студияда тартылган"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d эффект"</string>
     <string name="av_blur" msgid="405131343487260171">"Бүдөмүктөтүү"</string>
     <string name="av_live_captions" msgid="802763867449401889">"Ыкчам коштомо жазуулар"</string>
+    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
+    <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Артка"</string>
     <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Батарея: %s"</string>
     <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"Сол кулакчындын батареясы: %1$s    Оң кулакчындын батареясы: %2$s"</string>

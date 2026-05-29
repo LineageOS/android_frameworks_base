@@ -1203,6 +1203,10 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"កែ"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"ប្លង់​"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"កម្មវិធីចាក់មេឌៀ"</string>
+    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
+    <skip />
+    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ចុចដើម្បីកំណត់ទីតាំងប្រអប់"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"ចុចដើម្បីកំណត់ទីតាំងសមាសធាតុ"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"កែប្រអប់"</string>
@@ -1480,7 +1484,8 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"លាក់ផ្ទាំង​គ្រប់គ្រង​មេឌៀនេះសម្រាប់ <xliff:g id="APP_NAME">%1$s</xliff:g> ឬ?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"មិនអាចលាក់វគ្គមេឌៀបច្ចុប្បន្នបានទេ។"</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"លាក់"</string>
-    <string name="controls_media_settings_button" msgid="5815790345117172504">"ការកំណត់"</string>
+    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> ច្រៀងដោយ <xliff:g id="ARTIST_NAME">%2$s</xliff:g> កំពុងចាក់ពី <xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> នៃ <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> កំពុង​ដំណើរការ"</string>
@@ -1912,10 +1917,14 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"សំឡេងស្ទូឌីយ៉ូ"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"ការកាត់បន្ថយសំឡេងរំខាន"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"មីក្រូហ្វូនដែលមានគុណភាពស្ទូឌីយ៉ូ"</string>
+    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
+    <skip />
     <string name="av_studio_look" msgid="631085505786989852">"វីដេអូស្ទូឌីយ៉ូ"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"បែបផែន %d"</string>
     <string name="av_blur" msgid="405131343487260171">"ព្រាល"</string>
     <string name="av_live_captions" msgid="802763867449401889">"អក្សររត់ក្នុងពេលជាក់ស្ដែង"</string>
+    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
+    <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"ថយក្រោយ"</string>
     <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"ថ្ម %s"</string>
     <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"ថ្មខាងឆ្វេង %1$s    ថ្មខាងស្ដាំ %2$s"</string>

@@ -1203,6 +1203,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Edit"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Layout"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"Media player"</string>
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"Tiles grid"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"Brightness slider"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Tap to position tile"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Tap to position component"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Edit tiles"</string>
@@ -1480,7 +1482,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"Hide this media control for <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"The current media session cannot be hidden."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Hide"</string>
-    <string name="controls_media_settings_button" msgid="5815790345117172504">"Settings"</string>
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"Media settings"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> by <xliff:g id="ARTIST_NAME">%2$s</xliff:g> is playing from <xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> of <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> is running"</string>
@@ -1912,10 +1914,12 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"Studio mic"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"Noise cancellation"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"Studio-quality mic"</string>
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"Directional audio isolation"</string>
     <string name="av_studio_look" msgid="631085505786989852">"Studio look"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d effects"</string>
     <string name="av_blur" msgid="405131343487260171">"Blur"</string>
     <string name="av_live_captions" msgid="802763867449401889">"Live captions"</string>
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"Some effects may not work with your mic."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Back"</string>
     <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Battery %s"</string>
     <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"L battery %1$s    R battery %2$s"</string>
