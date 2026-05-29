@@ -24,7 +24,7 @@
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Не дозволяти"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Завжди дозволяти"</string>
     <string name="automated_app_launch_warning_dialog_title" msgid="5210938311581044737">"Додаток <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> використовує <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>"</string>
-    <string name="automated_app_launch_warning_dialog_description" msgid="2938837096818590200">"Якщо припинити роботу <xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g> зараз, прогрес у додатку <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g> може бути втрачено.<xliff:g id="EMPTY_LINE">
+    <string name="automated_app_launch_warning_dialog_description" msgid="2938837096818590200">"Якщо зупинити агента <xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g> зараз, прогрес у додатку <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g> може бути втрачено.<xliff:g id="EMPTY_LINE">
 
 </xliff:g>Ви можете будь-коли почати виконувати завдання знову в додатку <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g>."</string>
     <string name="automated_app_launch_warning_dialog_view_progress" msgid="3911769642556859032">"Переглянути прогрес"</string>
