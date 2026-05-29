@@ -797,34 +797,38 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                     != VirtualDeviceParams.DEVICE_POLICY_CUSTOM) {
                 return;
             }
-            final RoleManager roleManager = getContext().getSystemService(RoleManager.class);
-            if (roleManager == null) {
-                Slog.w(TAG, "Failed to get RoleManager, "
-                        + "skipping SYSTEM_SPEECH_RECOGNIZER permission grant");
-                return;
-            }
-            final List<String> roleHolders = roleManager.getRoleHoldersAsUser(
-                    ROLE_SYSTEM_SPEECH_RECOGNIZER, userHandle);
-            if (roleHolders.isEmpty()) {
-                return;
-            }
-
-            final IPermissionManager permissionManager = IPermissionManager.Stub
-                    .asInterface(ServiceManager.getService("permissionmgr"));
-            if (permissionManager == null) {
-                Slog.w(TAG, "Failed to get PermissionManager, "
-                        + "skipping SYSTEM_SPEECH_RECOGNIZER permission grant");
-                return;
-            }
-
-            final int userId = userHandle.getIdentifier();
-            final Context userContext = getContext().createContextAsUser(userHandle, 0);
-            final PackageManager pm = userContext.getPackageManager();
             final long identity = Binder.clearCallingIdentity();
             try {
+                final RoleManager roleManager = getContext().getSystemService(RoleManager.class);
+                if (roleManager == null) {
+                    Slog.w(TAG, "Failed to get RoleManager, "
+                            + "skipping SYSTEM_SPEECH_RECOGNIZER permission grant");
+                    return;
+                }
+                final List<String> roleHolders = roleManager.getRoleHoldersAsUser(
+                        ROLE_SYSTEM_SPEECH_RECOGNIZER, userHandle);
+                if (roleHolders.isEmpty()) {
+                    return;
+                }
+                Slog.i(TAG, "System speech recognizer packages: " + roleHolders);
+
+                final IPermissionManager permissionManager = IPermissionManager.Stub
+                        .asInterface(ServiceManager.getService("permissionmgr"));
+                if (permissionManager == null) {
+                    Slog.w(TAG, "Failed to get PermissionManager, "
+                            + "skipping SYSTEM_SPEECH_RECOGNIZER permission grant");
+                    return;
+                }
+
+                final int userId = userHandle.getIdentifier();
+                final Context userContext = getContext().createContextAsUser(userHandle, 0);
+                final PackageManager pm = userContext.getPackageManager();
                 for (String roleHolder : roleHolders) {
                     if (pm.checkPermission(RECORD_AUDIO, roleHolder)
                             == PackageManager.PERMISSION_GRANTED) {
+                        Slog.i(TAG, "System speech recognizer package " + roleHolder
+                                + " has RECORD_AUDIO on default device; granting on virtual device "
+                                + deviceId);
                         try {
                             permissionManager.grantRuntimePermission(roleHolder,
                                     RECORD_AUDIO, persistentDeviceId, userId);
