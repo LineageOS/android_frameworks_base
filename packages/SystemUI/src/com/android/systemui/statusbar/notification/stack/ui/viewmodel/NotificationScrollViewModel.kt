@@ -127,6 +127,8 @@ constructor(
                 // Transitions following variable Shade expansion
                 isTransitioningBetween(Scenes.Gone, Scenes.Shade) ||
                     isTransitioningBetween(Scenes.Occluded, Scenes.Shade) ||
+                    isTransitioningBetween(Scenes.Communal, Scenes.Shade) ||
+                    isTransitioningBetween(Scenes.Dream, Scenes.Shade) ||
                     isTransitioning(from = Scenes.Shade, to = Scenes.Lockscreen) ->
                     shadeInteractor.shadeExpansionFlow
 
