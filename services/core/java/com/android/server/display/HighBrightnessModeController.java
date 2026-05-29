@@ -82,39 +82,19 @@ class HighBrightnessModeController {
     private final Context mContext;
     private final SettingsObserver mSettingsObserver;
     private final Injector mInjector;
+    private final HighBrightnessModeState mState;
 
     private HdrListener mHdrListener;
 
-    @Nullable
-    private HighBrightnessModeData mHbmData;
     private HdrBrightnessDeviceConfig mHdrBrightnessCfg;
     private IBinder mRegisteredDisplayToken;
 
-    private boolean mIsInAllowedAmbientRange = false;
-    private boolean mIsTimeAvailable = false;
-    private boolean mIsAutoBrightnessEnabled = false;
-    private boolean mIsAutoBrightnessOffByState = false;
-
-    // The following values are typically reported by DisplayPowerController.
-    // This value includes brightness throttling effects.
-    private float mBrightness;
-    // This value excludes brightness throttling effects.
-    private float mUnthrottledBrightness;
-    private @BrightnessInfo.BrightnessMaxReason int mThrottlingReason =
-            BrightnessInfo.BRIGHTNESS_MAX_REASON_NONE;
-
-    private int mHbmMode = BrightnessInfo.HIGH_BRIGHTNESS_MODE_OFF;
-    @VisibleForTesting
-    boolean mIsHdrLayerPresent = false;
     // mMaxDesiredHdrSdrRatio should only be applied when there is a valid backlight->nits mapping
     private float mMaxDesiredHdrSdrRatio = DEFAULT_MAX_DESIRED_HDR_SDR_RATIO;
     private boolean mForceHbmChangeCallback = false;
-    private boolean mIsBlockedByLowPowerMode = false;
     private int mWidth;
     private int mHeight;
     private float mAmbientLux;
-    private int mDisplayStatsId;
-    private int mHbmStatsState = FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__STATE__HBM_OFF;
     private final boolean mHbmControllerIsEnabled;
 
     /**
@@ -145,11 +125,12 @@ class HighBrightnessModeController {
             IBinder displayToken, String displayUniqueId, float brightnessMin, float brightnessMax,
             HighBrightnessModeData hbmData, HdrBrightnessDeviceConfig hdrBrightnessCfg,
             Runnable hbmChangeCallback, HighBrightnessModeMetadata hbmMetadata, Context context) {
+        mState = new HighBrightnessModeState(injector::reportHbmStateChange, displayUniqueId,
+                brightnessMin, hbmData);
         mInjector = injector;
         mContext = context;
         mClock = injector.getClock();
         mHandler = handler;
-        mBrightness = brightnessMin;
         mBrightnessMin = brightnessMin;
         mBrightnessMax = brightnessMax;
         mHbmChangeCallback = hbmChangeCallback;
@@ -170,16 +151,16 @@ class HighBrightnessModeController {
 
     void setAutoBrightnessEnabled(int state) {
         final boolean isEnabled = state == AutomaticBrightnessController.AUTO_BRIGHTNESS_ENABLED;
-        mIsAutoBrightnessOffByState =
-                state == AutomaticBrightnessController.AUTO_BRIGHTNESS_OFF_DUE_TO_DISPLAY_STATE;
-        if (!deviceSupportsHbm() || isEnabled == mIsAutoBrightnessEnabled) {
+        mState.setAutoBrightnessOffByState(
+                state == AutomaticBrightnessController.AUTO_BRIGHTNESS_OFF_DUE_TO_DISPLAY_STATE);
+        if (!deviceSupportsHbm() || isEnabled == mState.isAutoBrightnessEnabled()) {
             return;
         }
         if (DEBUG) {
             Slog.d(TAG, "setAutoBrightnessEnabled( " + isEnabled + " )");
         }
-        mIsAutoBrightnessEnabled = isEnabled;
-        mIsInAllowedAmbientRange = false; // reset when auto-brightness switches
+        mState.setAutoBrightnessEnabled(isEnabled);
+        mState.setInAllowedAmbientRange(false); // reset when auto-brightness switches
         if (!hbmControllerEnabled()) {
             updateHbmMode(); // Triggers mHbmChangeCallback
             return;
@@ -200,12 +181,12 @@ class HighBrightnessModeController {
         } else {
             // Hbm is not allowed, only allow up to the brightness where we
             // transition to high brightness mode.
-            return mHbmData.transitionPoint;
+            return mState.getHbmData().transitionPoint;
         }
     }
 
     float getNormalBrightnessMax() {
-        return hbmControllerEnabled() ? mHbmData.transitionPoint : mBrightnessMax;
+        return hbmControllerEnabled() ? mState.getHbmData().transitionPoint : mBrightnessMax;
     }
 
     float getHdrBrightnessValue() {
@@ -213,7 +194,7 @@ class HighBrightnessModeController {
             // ratioScaleFactor is implemented in HdrBrightnessModifier which replaces the HDR code
             // in this class
             float hdrBrightness = mHdrBrightnessCfg.getHdrBrightnessFromSdr(
-                    mBrightness, mMaxDesiredHdrSdrRatio, /* ratioScaleFactor= */ 1);
+                    mState.getBrightness(), mMaxDesiredHdrSdrRatio, /* ratioScaleFactor= */ 1);
             if (hdrBrightness != PowerManager.BRIGHTNESS_INVALID) {
                 return hdrBrightness;
             }
@@ -225,20 +206,21 @@ class HighBrightnessModeController {
         // point happens to be) in order to go full HDR. Likewise, HDR on manual brightness should
         // automatically scale the brightness without forcing the user to adjust to higher values.
         return MathUtils.map(getCurrentBrightnessMin(), getCurrentBrightnessMax(),
-                mBrightnessMin, mBrightnessMax, mBrightness);
+                mBrightnessMin, mBrightnessMax, mState.getBrightness());
     }
 
     void onAmbientLuxChange(float ambientLux) {
         mAmbientLux = ambientLux;
-        if (!deviceSupportsHbm() || !mIsAutoBrightnessEnabled) {
+        if (!deviceSupportsHbm() || !mState.isAutoBrightnessEnabled()) {
             return;
         }
 
-        final boolean isHighLux = (ambientLux >= mHbmData.minimumLux);
-        Slog.d(TAG, "onAmbientLuxChange: " + ambientLux + "/" + mHbmData.minimumLux
+        final float minimumLux = mState.getHbmData().minimumLux;
+        final boolean isHighLux = (ambientLux >= minimumLux);
+        Slog.d(TAG, "onAmbientLuxChange: " + ambientLux + "/" + minimumLux
                 + ", IsHighLux: " + isHighLux);
-        if (isHighLux != mIsInAllowedAmbientRange) {
-            mIsInAllowedAmbientRange = isHighLux;
+        if (isHighLux != mState.isInAllowedAmbientRange()) {
+            mState.setInAllowedAmbientRange(isHighLux);
             if (!hbmControllerEnabled()) {
                 updateHbmMode();
                 return;
@@ -252,9 +234,7 @@ class HighBrightnessModeController {
         if (!deviceSupportsHbm()) {
             return;
         }
-        mBrightness = brightness;
-        mUnthrottledBrightness = unthrottledBrightness;
-        mThrottlingReason = throttlingReason;
+        mState.setBrightness(brightness, unthrottledBrightness, throttlingReason);
 
         if (!hbmControllerEnabled()) {
             updateHbmMode();
@@ -265,8 +245,9 @@ class HighBrightnessModeController {
         // session in mRunningStartTimeMillis, or the old one in mEvents.
         final long runningStartTime = mHighBrightnessModeMetadata.getRunningStartTimeMillis();
         final boolean wasHbmDrainingAvailableTime = runningStartTime != -1;
-        final boolean shouldHbmDrainAvailableTime = mBrightness > mHbmData.transitionPoint
-                && !mIsHdrLayerPresent;
+        final boolean shouldHbmDrainAvailableTime =
+                mState.getBrightness() > mState.getHbmData().transitionPoint
+                && !mState.isHdrLayerPresent();
         if (wasHbmDrainingAvailableTime != shouldHbmDrainAvailableTime) {
             final long currentTime = mClock.uptimeMillis();
             if (shouldHbmDrainAvailableTime) {
@@ -287,12 +268,12 @@ class HighBrightnessModeController {
     }
 
     int getHighBrightnessMode() {
-        return mHbmMode;
+        return mState.getHbmMode();
     }
 
     float getTransitionPoint() {
         if (hbmControllerEnabled()) {
-            return mHbmData.transitionPoint;
+            return mState.getHbmData().transitionPoint;
         } else {
             return HBM_TRANSITION_POINT_INVALID;
         }
@@ -311,9 +292,9 @@ class HighBrightnessModeController {
             HighBrightnessModeData hbmData, HdrBrightnessDeviceConfig hdrBrightnessCfg) {
         mWidth = width;
         mHeight = height;
-        mHbmData = hbmData;
         mHdrBrightnessCfg = hdrBrightnessCfg;
-        mDisplayStatsId = displayUniqueId.hashCode();
+        mState.setHbmData(hbmData);
+        mState.setDisplayUniqueId(displayUniqueId);
 
         unregisterHdrListener();
         mSettingsObserver.stopObserving();
@@ -322,8 +303,8 @@ class HighBrightnessModeController {
             if (hbmControllerEnabled()) {
                 recalculateTimeAllowance();
             }
-            if (!mHbmData.allowInLowPowerMode) {
-                mIsBlockedByLowPowerMode = false;
+            if (!hbmData.allowInLowPowerMode) {
+                mState.setBlockedByLowPowerMode(false);
                 mSettingsObserver.startObserving();
             }
         }
@@ -341,27 +322,16 @@ class HighBrightnessModeController {
     private void dumpLocal(PrintWriter pw) {
         pw.println("HighBrightnessModeController:");
         pw.println("  mHbmControllerIsEnabled=" + mHbmControllerIsEnabled);
-        pw.println("  mBrightness=" + mBrightness);
-        pw.println("  mUnthrottledBrightness=" + mUnthrottledBrightness);
-        pw.println("  mThrottlingReason=" + BrightnessInfo.briMaxReasonToString(mThrottlingReason));
         pw.println("  mCurrentMin=" + getCurrentBrightnessMin());
         pw.println("  mCurrentMax=" + getCurrentBrightnessMax());
-        pw.println("  mHbmMode=" + BrightnessInfo.hbmToString(mHbmMode)
-                + (mHbmMode == BrightnessInfo.HIGH_BRIGHTNESS_MODE_HDR
+        pw.println("  mHbmMode=" + BrightnessInfo.hbmToString(mState.getHbmMode())
+                + (mState.getHbmMode() == BrightnessInfo.HIGH_BRIGHTNESS_MODE_HDR
                 ? "(" + getHdrBrightnessValue() + ")" : ""));
-        pw.println("  mHbmStatsState=" + hbmStatsStateToString(mHbmStatsState));
-        pw.println("  mHbmData=" + mHbmData);
         pw.println("  mAmbientLux=" + mAmbientLux
-                + (mIsAutoBrightnessEnabled ? "" : " (old/invalid)"));
-        pw.println("  mIsInAllowedAmbientRange=" + mIsInAllowedAmbientRange);
-        pw.println("  mIsAutoBrightnessEnabled=" + mIsAutoBrightnessEnabled);
-        pw.println("  mIsAutoBrightnessOffByState=" + mIsAutoBrightnessOffByState);
-        pw.println("  mIsHdrLayerPresent=" + mIsHdrLayerPresent);
+                + (mState.isAutoBrightnessEnabled() ? "" : " (old/invalid)"));
         pw.println("  mBrightnessMin=" + mBrightnessMin);
         pw.println("  mBrightnessMax=" + mBrightnessMax);
         pw.println("  remainingTime=" + calculateRemainingTime(mClock.uptimeMillis()));
-        pw.println("  mIsTimeAvailable= " + mIsTimeAvailable);
-        pw.println("  mIsBlockedByLowPowerMode=" + mIsBlockedByLowPowerMode);
         pw.println("  width*height=" + mWidth + "*" + mHeight);
         pw.println("  mHdrBoostDisabled=" + mHdrBoostDisabled);
 
@@ -386,6 +356,9 @@ class HighBrightnessModeController {
         } else {
             pw.println("  mHighBrightnessModeMetadata=null");
         }
+
+        pw.println();
+        mState.dump(pw);
     }
 
     private long dumpHbmEvent(PrintWriter pw, HbmEvent event) {
@@ -409,14 +382,18 @@ class HighBrightnessModeController {
             // If the controller is disabled (overridden), HBM is managed externally.
             // As an additional failsafe, we still check core requirements like auto-brightness,
             // ambient range, and low power mode.
-            return !mIsHdrLayerPresent && mHbmData != null && mIsAutoBrightnessEnabled
-                    && !mIsBlockedByLowPowerMode
-                    && mIsInAllowedAmbientRange;
+            return mState.getHbmData() != null
+                    && !mState.isHdrLayerPresent()
+                    && mState.isAutoBrightnessEnabled()
+                    && !mState.isBlockedByLowPowerMode()
+                    && mState.isInAllowedAmbientRange();
         }
 
-        return !mIsHdrLayerPresent
-                && (mIsAutoBrightnessEnabled && mIsTimeAvailable && mIsInAllowedAmbientRange
-                && !mIsBlockedByLowPowerMode);
+        return mState.isTimeAvailable()
+                && !mState.isHdrLayerPresent()
+                && mState.isAutoBrightnessEnabled()
+                && !mState.isBlockedByLowPowerMode()
+                && mState.isInAllowedAmbientRange();
     }
 
     /**
@@ -427,7 +404,7 @@ class HighBrightnessModeController {
     }
 
     boolean deviceSupportsHbm() {
-        return mHbmData != null && mHighBrightnessModeMetadata != null;
+        return mState.getHbmData() != null && mHighBrightnessModeMetadata != null;
     }
 
     void disableHdrBoost() {
@@ -443,7 +420,7 @@ class HighBrightnessModeController {
         // We need to update mIsHdrLayerPresent flag only if HDR boost is controlled  by other
         // component and disabled here
         if (mHdrBoostDisabled) {
-            mIsHdrLayerPresent = applied;
+            mState.setHdrLayerPresent(applied);
         }
     }
 
@@ -472,7 +449,7 @@ class HighBrightnessModeController {
         }
 
         // Next, lets iterate through the history of previous sessions and add those times.
-        final long windowstartTimeMillis = currentTime - mHbmData.timeWindowMillis;
+        final long windowstartTimeMillis = currentTime - mState.getHbmData().timeWindowMillis;
         Iterator<HbmEvent> it = mHighBrightnessModeMetadata.getHbmEventQueue().iterator();
         while (it.hasNext()) {
             final HbmEvent event = it.next();
@@ -492,7 +469,7 @@ class HighBrightnessModeController {
             Slog.d(TAG, "Time already used after all sessions: " + timeAlreadyUsed);
         }
 
-        return Math.max(0, mHbmData.timeMaxMillis - timeAlreadyUsed);
+        return Math.max(0, mState.getHbmData().timeMaxMillis - timeAlreadyUsed);
     }
 
     /**
@@ -501,30 +478,33 @@ class HighBrightnessModeController {
     private void recalculateTimeAllowance() {
         final long currentTime = mClock.uptimeMillis();
         final long remainingTime = calculateRemainingTime(currentTime);
+        final HighBrightnessModeData hbmData = mState.getHbmData();
+        final float brightness = mState.getBrightness();
 
         // We allow HBM if there is more than the minimum required time available
         // or if brightness is already in the high range, if there is any time left at all.
-        final boolean isAllowedWithoutRestrictions = remainingTime >= mHbmData.timeMinMillis;
+        final boolean isAllowedWithoutRestrictions = remainingTime >= hbmData.timeMinMillis;
         final boolean isOnlyAllowedToStayOn = !isAllowedWithoutRestrictions
-                && remainingTime > 0 && mBrightness > mHbmData.transitionPoint;
-        mIsTimeAvailable = isAllowedWithoutRestrictions || isOnlyAllowedToStayOn;
+                && remainingTime > 0 && brightness > hbmData.transitionPoint;
+        boolean isTimeAvailable = isAllowedWithoutRestrictions || isOnlyAllowedToStayOn;
+        mState.setTimeAvailable(isTimeAvailable);
 
-        // Calculate the time at which we want to recalculate mIsTimeAvailable in case a lux or
+        // Calculate the time at which we want to recalculate isTimeAvailable in case a lux or
         // brightness change doesn't happen before then.
         long nextTimeout = -1;
         final ArrayDeque<HbmEvent> hbmEvents = mHighBrightnessModeMetadata.getHbmEventQueue();
-        if (mBrightness > mHbmData.transitionPoint) {
+        if (brightness > hbmData.transitionPoint) {
             // if we're in high-lux now, timeout when we run out of allowed time.
             nextTimeout = currentTime + remainingTime;
-        } else if (!mIsTimeAvailable && hbmEvents.size() > 0) {
+        } else if (!isTimeAvailable && hbmEvents.size() > 0) {
             // If we are not allowed...timeout when the oldest event moved outside of the timing
             // window by at least minTime. Basically, we're calculating the soonest time we can
             // get {@code timeMinMillis} back to us.
-            final long windowstartTimeMillis = currentTime - mHbmData.timeWindowMillis;
+            final long windowstartTimeMillis = currentTime - hbmData.timeWindowMillis;
             final HbmEvent lastEvent = hbmEvents.peekLast();
             final long startTimePlusMinMillis =
                     Math.max(windowstartTimeMillis, lastEvent.getStartTimeMillis())
-                            + mHbmData.timeMinMillis;
+                            + hbmData.timeMinMillis;
             final long timeWhenMinIsGainedBack =
                     currentTime + (startTimePlusMinMillis - windowstartTimeMillis) - remainingTime;
             nextTimeout = timeWhenMinIsGainedBack;
@@ -535,18 +515,18 @@ class HighBrightnessModeController {
                     + isAllowedWithoutRestrictions
                     + ", isOnlyAllowedToStayOn: " + isOnlyAllowedToStayOn
                     + ", remainingAllowedTime: " + remainingTime
-                    + ", isLuxHigh: " + mIsInAllowedAmbientRange
+                    + ", isLuxHigh: " + mState.isInAllowedAmbientRange()
                     + ", isHBMCurrentlyAllowed: " + isHbmCurrentlyAllowed()
-                    + ", isHdrLayerPresent: " + mIsHdrLayerPresent
+                    + ", isHdrLayerPresent: " + mState.isHdrLayerPresent()
                     + ", mMaxDesiredHdrSdrRatio: " + mMaxDesiredHdrSdrRatio
-                    + ", isAutoBrightnessEnabled: " +  mIsAutoBrightnessEnabled
-                    + ", mIsTimeAvailable: " + mIsTimeAvailable
-                    + ", mIsInAllowedAmbientRange: " + mIsInAllowedAmbientRange
-                    + ", mIsBlockedByLowPowerMode: " + mIsBlockedByLowPowerMode
-                    + ", mBrightness: " + mBrightness
-                    + ", mUnthrottledBrightness: " + mUnthrottledBrightness
+                    + ", isAutoBrightnessEnabled: " +  mState.isAutoBrightnessEnabled()
+                    + ", mIsTimeAvailable: " + mState.isTimeAvailable()
+                    + ", mIsInAllowedAmbientRange: " + mState.isInAllowedAmbientRange()
+                    + ", mIsBlockedByLowPowerMode: " + mState.isBlockedByLowPowerMode()
+                    + ", mBrightness: " + mState.getBrightness()
+                    + ", mUnthrottledBrightness: " + mState.getUnthrottledBrightness()
                     + ", mThrottlingReason: "
-                    + BrightnessInfo.briMaxReasonToString(mThrottlingReason)
+                    + BrightnessInfo.briMaxReasonToString(mState.getThrottlingReason())
                     + ", RunningStartTimeMillis: "
                     + mHighBrightnessModeMetadata.getRunningStartTimeMillis()
                     + ", nextTimeout: " + (nextTimeout != -1 ? (nextTimeout - currentTime) : -1)
@@ -562,92 +542,30 @@ class HighBrightnessModeController {
     }
 
     private void updateHbmMode() {
+        int oldHbmMode = mState.getHbmMode();
         int newHbmMode = calculateHighBrightnessMode();
-        updateHbmStats(newHbmMode);
-        if (mHbmMode != newHbmMode || mForceHbmChangeCallback) {
+        mState.setHbmMode(newHbmMode);
+        mState.reportHbmStateChange(getHdrBrightnessValue());
+        if (oldHbmMode != newHbmMode || mForceHbmChangeCallback) {
             mForceHbmChangeCallback = false;
-            mHbmMode = newHbmMode;
             mHbmChangeCallback.run();
         }
     }
 
-    private void updateHbmStats(int newMode) {
-        int state = FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__STATE__HBM_OFF;
-        if (newMode == BrightnessInfo.HIGH_BRIGHTNESS_MODE_HDR
-                && getHdrBrightnessValue() > mHbmData.transitionPoint) {
-            state = FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_HDR;
-        } else if (newMode == BrightnessInfo.HIGH_BRIGHTNESS_MODE_SUNLIGHT
-                && mBrightness > mHbmData.transitionPoint) {
-            state = FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_SUNLIGHT;
-        }
-        if (state == mHbmStatsState) {
-            return;
-        }
-
-        int reason =
-                FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__REASON__HBM_TRANSITION_REASON_UNKNOWN;
-        final boolean oldHbmSv = (mHbmStatsState
-                == FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_SUNLIGHT);
-        final boolean newHbmSv =
-                (state == FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_SUNLIGHT);
-        if (oldHbmSv && !newHbmSv) {
-            // If more than one conditions are flipped and turn off HBM sunlight
-            // visibility, only one condition will be reported to make it simple.
-            if (!mIsAutoBrightnessEnabled && mIsAutoBrightnessOffByState) {
-                reason = FrameworkStatsLog
-                        .DISPLAY_HBM_STATE_CHANGED__REASON__HBM_SV_OFF_DISPLAY_OFF;
-            } else if (!mIsAutoBrightnessEnabled) {
-                reason = FrameworkStatsLog
-                        .DISPLAY_HBM_STATE_CHANGED__REASON__HBM_SV_OFF_AUTOBRIGHTNESS_OFF;
-            } else if (!mIsInAllowedAmbientRange) {
-                reason = FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__REASON__HBM_SV_OFF_LUX_DROP;
-            } else if (!mIsTimeAvailable) {
-                reason = FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__REASON__HBM_SV_OFF_TIME_LIMIT;
-            } else if (isThermalThrottlingActive()) {
-                reason = FrameworkStatsLog
-                        .DISPLAY_HBM_STATE_CHANGED__REASON__HBM_SV_OFF_THERMAL_LIMIT;
-            } else if (mIsHdrLayerPresent) {
-                reason = FrameworkStatsLog
-                        .DISPLAY_HBM_STATE_CHANGED__REASON__HBM_SV_OFF_HDR_PLAYING;
-            } else if (mIsBlockedByLowPowerMode) {
-                reason = FrameworkStatsLog
-                        .DISPLAY_HBM_STATE_CHANGED__REASON__HBM_SV_OFF_BATTERY_SAVE_ON;
-            } else if (mBrightness <= mHbmData.transitionPoint) {
-                // This must be after external thermal check.
-                reason = FrameworkStatsLog
-                        .DISPLAY_HBM_STATE_CHANGED__REASON__HBM_SV_OFF_LOW_REQUESTED_BRIGHTNESS;
-            }
-        }
-
-        mInjector.reportHbmStateChange(mDisplayStatsId, state, reason);
-        mHbmStatsState = state;
+    @VisibleForTesting
+    boolean isThermalThrottlingActive() {
+        return mState.isThermalThrottlingActive();
     }
 
     @VisibleForTesting
-    boolean isThermalThrottlingActive() {
-        // We would've liked HBM, but we got NBM (normal brightness mode) because of thermals.
-        return mUnthrottledBrightness > mHbmData.transitionPoint
-                && mBrightness <= mHbmData.transitionPoint
-                && mThrottlingReason == BrightnessInfo.BRIGHTNESS_MAX_REASON_THERMAL;
-    }
-
-    private String hbmStatsStateToString(int hbmStatsState) {
-        switch (hbmStatsState) {
-        case FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__STATE__HBM_OFF:
-            return "HBM_OFF";
-        case FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_HDR:
-            return "HBM_ON_HDR";
-        case FrameworkStatsLog.DISPLAY_HBM_STATE_CHANGED__STATE__HBM_ON_SUNLIGHT:
-            return "HBM_ON_SUNLIGHT";
-        default:
-            return String.valueOf(hbmStatsState);
-        }
+    boolean isHdrLayerPresent() {
+        return mState.isHdrLayerPresent();
     }
 
     private int calculateHighBrightnessMode() {
         if (!deviceSupportsHbm()) {
             return BrightnessInfo.HIGH_BRIGHTNESS_MODE_OFF;
-        } else if (mIsHdrLayerPresent) {
+        } else if (mState.isHdrLayerPresent()) {
             return BrightnessInfo.HIGH_BRIGHTNESS_MODE_HDR;
         } else if (isHbmCurrentlyAllowed()) {
             return BrightnessInfo.HIGH_BRIGHTNESS_MODE_SUNLIGHT;
@@ -674,7 +592,7 @@ class HighBrightnessModeController {
     private void unregisterHdrListener() {
         if (mRegisteredDisplayToken != null) {
             mHdrListener.unregister(mRegisteredDisplayToken);
-            mIsHdrLayerPresent = false;
+            mState.setHdrLayerPresent(false);
         }
     }
 
@@ -685,12 +603,13 @@ class HighBrightnessModeController {
                 int maxW, int maxH, int flags, float maxDesiredHdrSdrRatio) {
             mHandler.post(() -> {
                 Trace.traceBegin(Trace.TRACE_TAG_POWER, "HBMController#onHdrInfoChanged");
-                mIsHdrLayerPresent = numberOfHdrLayers > 0
+                boolean isHdrLayerPresent = numberOfHdrLayers > 0
                         && (float) (maxW * maxH) >= ((float) (mWidth * mHeight)
-                        * mHbmData.minimumHdrPercentOfScreen);
+                        * mState.getHbmData().minimumHdrPercentOfScreen);
+                mState.setHdrLayerPresent(isHdrLayerPresent);
 
                 float candidateDesiredHdrSdrRatio =
-                        mIsHdrLayerPresent && mHdrBrightnessCfg != null
+                        isHdrLayerPresent && mHdrBrightnessCfg != null
                                 ? maxDesiredHdrSdrRatio
                                 : DEFAULT_MAX_DESIRED_HDR_SDR_RATIO;
 
@@ -708,7 +627,8 @@ class HighBrightnessModeController {
 
                 // Calling the brightness update so that we can recalculate
                 // brightness with HDR in mind.
-                onBrightnessChanged(mBrightness, mUnthrottledBrightness, mThrottlingReason);
+                onBrightnessChanged(mState.getBrightness(), mState.getUnthrottledBrightness(),
+                        mState.getThrottlingReason());
                 Trace.traceEnd(Trace.TRACE_TAG_POWER);
             });
         }
@@ -738,7 +658,7 @@ class HighBrightnessModeController {
         }
 
         void stopObserving() {
-            mIsBlockedByLowPowerMode = false;
+            mState.setBlockedByLowPowerMode(false);
             if (mStarted) {
                 mContext.getContentResolver().unregisterContentObserver(this);
                 mStarted = false;
@@ -747,13 +667,13 @@ class HighBrightnessModeController {
 
         private void updateLowPower() {
             final boolean isLowPowerMode = isLowPowerMode();
-            if (isLowPowerMode == mIsBlockedByLowPowerMode) {
+            if (isLowPowerMode == mState.isBlockedByLowPowerMode()) {
                 return;
             }
             if (DEBUG) {
                 Slog.d(TAG, "Settings.Global.LOW_POWER_MODE enabled: " + isLowPowerMode);
             }
-            mIsBlockedByLowPowerMode = isLowPowerMode;
+            mState.setBlockedByLowPowerMode(isLowPowerMode);
             // this recalculates HbmMode and runs mHbmChangeCallback if the mode has changed
             updateHbmMode();
         }

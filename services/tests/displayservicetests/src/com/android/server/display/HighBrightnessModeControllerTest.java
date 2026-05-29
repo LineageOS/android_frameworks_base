@@ -724,20 +724,20 @@ public class HighBrightnessModeControllerTest {
     @Test
     public void testDoesNotAcceptExternalHdrLayerUpdates_hdrBoostEnabled() {
         final HighBrightnessModeController hbmc = createDefaultHbm();
-        assertFalse(hbmc.mIsHdrLayerPresent);
+        assertFalse(hbmc.isHdrLayerPresent());
 
         hbmc.onHdrBoostApplied(true);
-        assertFalse(hbmc.mIsHdrLayerPresent);
+        assertFalse(hbmc.isHdrLayerPresent());
     }
 
     @Test
     public void testAcceptsExternalHdrLayerUpdates_hdrBoostDisabled() {
         final HighBrightnessModeController hbmc = createDefaultHbm();
         hbmc.disableHdrBoost();
-        assertFalse(hbmc.mIsHdrLayerPresent);
+        assertFalse(hbmc.isHdrLayerPresent());
 
         hbmc.onHdrBoostApplied(true);
-        assertTrue(hbmc.mIsHdrLayerPresent);
+        assertTrue(hbmc.isHdrLayerPresent());
     }
 
     @Test
