@@ -53,6 +53,7 @@ import com.android.internal.jank.InteractionJankMonitor.Configuration;
 
 import com.google.common.truth.Expect;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -84,10 +85,15 @@ public class InteractionJankMonitorTest {
         mSurfaceControl.mNativeObject = 1;
         assertThat(mView.isAttachedToWindow()).isTrue();
 
-        mHandler = spy(new Handler(mActivity.getMainLooper()));
-        doReturn(true).when(mHandler).sendMessageAtTime(any(), anyLong());
-        mWorker = mock(HandlerThread.class);
-        doReturn(mHandler).when(mWorker).getThreadHandler();
+        mHandler = new Handler(mActivity.getMainLooper());
+        mWorker = new HandlerThread("TestWorker");
+    }
+
+    @After
+    public void tearDown() {
+        if (mWorker != null) {
+            mWorker.quitSafely();
+        }
     }
 
     @Test
