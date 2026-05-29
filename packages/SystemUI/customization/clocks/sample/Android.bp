@@ -21,16 +21,8 @@ android_library {
     srcs: ["src/**/*.kt"],
     resource_dirs: ["res"],
     use_resource_processor: true,
-    libs: [
-        "PluginAnnotationLib",
-        "PluginCoreLib",
-        "SystemUIPluginLib",
-    ],
-    static_libs: [
-        "SystemUIClocks-CommonLib",
-        "SystemUILogCoreLib",
-        "SystemUILogLib",
-    ],
+    libs: ["SystemUIPluginLib"],
+    static_libs: ["SystemUIClocks-CommonLib"],
     kotlincflags: ["-Xjvm-default=all"],
     min_sdk_version: "current",
     system_ext_specific: true,
@@ -43,7 +35,6 @@ android_library {
         shrink_resources: true,
         optimized_shrink_resources: true,
     },
-    strict_deps: "error",
 }
 
 android_app {
@@ -66,5 +57,4 @@ android_app {
         proguard_flags_files: ["proguard_sample.flags"],
         included_proguard_flags_files: [":sysui_proguard_kotlin"],
     },
-    strict_deps: "error",
 }
