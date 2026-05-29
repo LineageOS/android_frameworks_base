@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2023 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,6 +16,7 @@
 
 package com.android.server.inputmethod;
 
+import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertEquals;
@@ -25,11 +26,13 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.pm.ServiceInfo;
 import android.view.inputmethod.InputMethod;
 import android.view.inputmethod.InputMethodInfo;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -37,11 +40,27 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
-public class InputMethodManagerServiceRestrictImeAmountTest extends
-        InputMethodManagerServiceTestBase {
+public class InputMethodManagerServiceFilterImsTest extends InputMethodManagerServiceTestBase {
+
+    private static final String SYSTEM_IME_PACKAGE = "com.android.apps.inputmethod.systemime";
+    private static final String SYSTEM_IME_COMPONENT = "SystemIME";
+    private static final String THIRD_PARTY_IME_PACKAGE = "com.example.thirdpartyime";
+    private static final String THIRD_PARTY_IME_COMPONENT = "ThirdPartyIME";
+
+    private ResolveInfo mSystemIme;
+    private ResolveInfo mThirdPartyIme;
+
+    @Before
+    public void setup() {
+        mSystemIme = createFakeResolveInfo(SYSTEM_IME_PACKAGE, SYSTEM_IME_COMPONENT);
+        mSystemIme.serviceInfo.applicationInfo.flags |= ApplicationInfo.FLAG_SYSTEM;
+
+        mThirdPartyIme = createFakeResolveInfo(THIRD_PARTY_IME_PACKAGE, THIRD_PARTY_IME_COMPONENT);
+        mThirdPartyIme.serviceInfo.applicationInfo.flags &= ~ApplicationInfo.FLAG_SYSTEM;
+    }
 
     @Test
-    public void testFilterInputMethodServices_loadsAllImesBelowThreshold() {
+    public void loadsAllImesBelowThreshold() {
         List<ResolveInfo> resolveInfoList = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
             resolveInfoList.add(
@@ -54,7 +73,7 @@ public class InputMethodManagerServiceRestrictImeAmountTest extends
     }
 
     @Test
-    public void testFilterInputMethodServices_ignoresImesBeyondThreshold() {
+    public void ignoresImesBeyondThreshold() {
         List<ResolveInfo> resolveInfoList = new ArrayList<>();
         for (int i = 0; i < 2 * InputMethodInfo.MAX_IMES_PER_PACKAGE; i++) {
             resolveInfoList.add(
@@ -68,7 +87,7 @@ public class InputMethodManagerServiceRestrictImeAmountTest extends
     }
 
     @Test
-    public void testFilterInputMethodServices_loadsSystemImesBeyondThreshold() {
+    public void loadsSystemImesBeyondThreshold() {
         List<ResolveInfo> resolveInfoList = new ArrayList<>();
         for (int i = 0; i < 2 * InputMethodInfo.MAX_IMES_PER_PACKAGE; i++) {
             resolveInfoList.add(
@@ -83,7 +102,7 @@ public class InputMethodManagerServiceRestrictImeAmountTest extends
     }
 
     @Test
-    public void testFilterInputMethodServices_ignoresImesBeyondThresholdFromTwoPackages() {
+    public void ignoresImesBeyondThresholdFromTwoPackages() {
         List<ResolveInfo> resolveInfoList = new ArrayList<>();
         for (int i = 0; i < 2 * InputMethodInfo.MAX_IMES_PER_PACKAGE; i++) {
             resolveInfoList.add(
@@ -101,7 +120,7 @@ public class InputMethodManagerServiceRestrictImeAmountTest extends
     }
 
     @Test
-    public void testFilterInputMethodServices_stillLoadsEnabledImesBeyondThreshold() {
+    public void stillLoadsEnabledImesBeyondThreshold() {
         final ResolveInfo enabledIme = createFakeResolveInfo(
                 "com.android.apps.inputmethod.simpleime_enabled", "EnabledIME");
 
@@ -118,6 +137,53 @@ public class InputMethodManagerServiceRestrictImeAmountTest extends
 
         assertWithMessage("Filtered IMEs").that(methodList.size()).isEqualTo(
                 1 + InputMethodInfo.MAX_IMES_PER_PACKAGE);
+    }
+
+    @Test
+    public void oneSystemImeInSafeMode() {
+        List<ResolveInfo> resolveInfoList = List.of(mSystemIme);
+
+        final var methodMap = InputMethodManagerService.filterInputMethodServices(List.of(),
+                mContext, resolveInfoList, /* isSafeMode= */ true);
+        final List<InputMethodInfo> methodList = new ArrayList<>(methodMap.values());
+
+        assertThat(methodList).hasSize(1);
+        assertThat(methodList.get(0).getPackageName()).isEqualTo(SYSTEM_IME_PACKAGE);
+    }
+
+    @Test
+    public void oneNonSystemImeInSafeMode() {
+        List<ResolveInfo> resolveInfoList = List.of(mThirdPartyIme);
+
+        final var methodMap = InputMethodManagerService.filterInputMethodServices(List.of(),
+                mContext, resolveInfoList, /* isSafeMode= */ true);
+        final List<InputMethodInfo> methodList = new ArrayList<>(methodMap.values());
+
+        assertThat(methodList).isEmpty();
+    }
+
+    @Test
+    public void systemAndNonSystemImeInSafeMode() {
+        List<ResolveInfo> resolveInfoList = List.of(mSystemIme, mThirdPartyIme);
+
+        final var methodMap = InputMethodManagerService.filterInputMethodServices(List.of(),
+                mContext, resolveInfoList, /* isSafeMode= */ true);
+        final List<InputMethodInfo> methodList = new ArrayList<>(methodMap.values());
+
+        assertThat(methodList).hasSize(1);
+        assertThat(methodList.get(0).getPackageName()).isEqualTo(SYSTEM_IME_PACKAGE);
+    }
+
+    @Test
+    public void oneNonSystemImeInNonSafeMode() {
+        List<ResolveInfo> resolveInfoList = List.of(mThirdPartyIme);
+
+        final var methodMap = InputMethodManagerService.filterInputMethodServices(List.of(),
+                mContext, resolveInfoList, /* isSafeMode= */ false);
+        final List<InputMethodInfo> methodList = new ArrayList<>(methodMap.values());
+
+        assertThat(methodList).hasSize(1);
+        assertThat(methodList.get(0).getPackageName()).isEqualTo(THIRD_PARTY_IME_PACKAGE);
     }
 
     private List<InputMethodInfo> filterInputMethodServices(List<ResolveInfo> resolveInfoList,
