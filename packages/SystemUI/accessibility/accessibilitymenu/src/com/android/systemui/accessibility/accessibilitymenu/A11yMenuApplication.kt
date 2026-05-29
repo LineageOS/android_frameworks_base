@@ -17,6 +17,8 @@
 package com.android.systemui.accessibility.accessibilitymenu
 
 import android.app.Application
+import android.content.Context
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.datastore.SharedPreferencesStorage
 import com.android.settingslib.metadata.FixedArrayMap
 import com.android.settingslib.metadata.PreferenceScreenRegistry
@@ -34,9 +36,16 @@ class A11yMenuApplication : Application() {
                     context = this,
                     name = "a11y_menu_settings_backup",
                 )
+            PreferenceScreenRegistry.apiContextGenerator = { context ->
+                A11yMenuApiContext(context)
+            }
             PreferenceScreenRegistry.setKeyValueStoreProvider { context, preference -> storage }
             PreferenceScreenRegistry.preferenceScreenMetadataFactories =
                 FixedArrayMap(1) { it.put(TopLevelSettingsScreen.KEY) { TopLevelSettingsScreen() } }
         }
     }
+}
+
+private class A11yMenuApiContext(private val context: Context) : ApiContext {
+    override fun getString(resId: Int): String = context.getString(resId)
 }
