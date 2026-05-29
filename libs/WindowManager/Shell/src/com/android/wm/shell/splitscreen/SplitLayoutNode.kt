@@ -172,11 +172,13 @@ data class LayoutResult(
     val horizontalDividers: List<DividerState> = emptyList()
 ) {
     val shouldShowVerticalDivider: Boolean get() = verticalDividers.isNotEmpty()
+    val showVerticalDivider: Boolean get() = shouldShowVerticalDivider
     val verticalDividerBounds: Rect get() = verticalDividers.firstOrNull()?.bounds ?: Rect()
     val verticalDividerPosition: Float get() = verticalDividers.firstOrNull()?.position ?: 0f
     val verticalDividerCrop: Rect? get() = verticalDividers.firstOrNull()?.crop
 
     val shouldShowHorizontalDivider: Boolean get() = horizontalDividers.isNotEmpty()
+    val showHorizontalDivider: Boolean get() = shouldShowHorizontalDivider
     val horizontalDividerBounds: Rect get() = horizontalDividers.firstOrNull()?.bounds ?: Rect()
     val horizontalDividerPosition: Float get() = horizontalDividers.firstOrNull()?.position ?: 0f
     val horizontalDividerCrop: Rect? get() = horizontalDividers.firstOrNull()?.crop

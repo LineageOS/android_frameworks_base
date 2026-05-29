@@ -37,7 +37,10 @@ class SplitLayoutNodeTest {
     @Before
     fun setUp() {
         context = InstrumentationRegistry.getInstrumentation().targetContext
-        dividerController = SplitDividerController(context)
+        dividerController = SplitDividerController(
+            context,
+            mock(SplitDividerController.LayoutDelegate::class.java)
+        )
     }
 
     @Test

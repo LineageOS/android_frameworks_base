@@ -287,7 +287,9 @@ constructor(
 
         val display = hierarchy.getDisplay(displayId)
             ?: throw IllegalStateException("populateEnterModeTransaction: display container is null for displayId $displayId")
-        layoutManager.getDividerController(displayId).initializeForDisplay(display, root, wct)
+        layoutManager.getDividerController(displayId).initializeForDisplay(display, root) { transaction, reason ->
+            hierarchyUpdater.wm(reason, WindowManager.TRANSIT_CHANGE, transaction)
+        }
         launchRequestExecutor.populateTransaction(launchRequest, nodes, root, wct)
     }
 

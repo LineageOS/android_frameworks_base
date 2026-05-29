@@ -43,8 +43,11 @@ class SplitLayoutManager(
     private val splitHierarchy: SplitHierarchyManager,
     private val dividerWindowWidthDp: Int? = null,
     private val layoutTreeStrategy: SplitTreeGenerator = DefaultSplitTreeGenerator()
-) {
+) : SplitDividerController.LayoutDelegate {
     private val nodeWeights = mutableMapOf<Container, Float>()
+
+    override val minPositionOffset: Float
+        get() = MIN_POSITION_OFFSET
 
     private fun getDensity(displayId: Int): Float {
         val displayManager = context.getSystemService(DisplayManager::class.java)
@@ -54,7 +57,7 @@ class SplitLayoutManager(
         return displayContext.resources.displayMetrics.density
     }
 
-    fun getDividerWindowWidth(displayId: Int): Int {
+    override fun getDividerWindowWidth(displayId: Int): Int {
         if (dividerWindowWidthDp != null) {
             return (dividerWindowWidthDp * getDensity(displayId)).toInt()
         }
@@ -129,7 +132,7 @@ class SplitLayoutManager(
             val displayManager = context.getSystemService(DisplayManager::class.java)
             val display = displayManager?.getDisplay(displayId)
             val displayContext = if (display != null) context.createDisplayContext(display) else context
-            SplitDividerController(displayContext)
+            SplitDividerController(displayContext, this)
         }
     }
 
@@ -146,7 +149,7 @@ class SplitLayoutManager(
     val dividerController: SplitDividerController
         get() = getDividerController(android.view.Display.DEFAULT_DISPLAY)
 
-    fun layoutChildren(
+    override fun layoutChildren(
         root: Container,
         childRoots: List<Container>,
         wct: WindowContainerTransaction,
@@ -196,6 +199,14 @@ class SplitLayoutManager(
         val displayProps = display?.props<DisplayContainerProperties>()
         val displayBounds = displayProps?.bounds
         return SplitScreenUtils.isLeftRightSplit(context, displayId, displayBounds, rootBounds)
+    }
+
+    override fun calculateLayout(
+        rootBounds: Rect,
+        count: Int,
+        displayId: Int
+    ): LayoutResult {
+        return calculateLayout(rootBounds, count, displayId, null)
     }
 
     @VisibleForTesting
