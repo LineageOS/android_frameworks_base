@@ -221,16 +221,6 @@ flag {
 }
 
 flag {
-    name: "gnss_restart_location_request_on_resume"
-    namespace: "location"
-    description: "Restart GNSS provider on resume to synchronize stale intervals."
-    bug: "475877334"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "use_settings_main_switch_for_scanning"
     namespace: "location"
     description: "Use SettingsMainSwitchPreference for Wi-Fi/Bluetooth scanning to fix b/467021844."
