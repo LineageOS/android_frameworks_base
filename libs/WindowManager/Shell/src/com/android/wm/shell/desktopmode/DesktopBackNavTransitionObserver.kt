@@ -25,6 +25,7 @@ import android.view.WindowManager.transitTypeToString
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.back.BackAnimationController
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.isExitDesktopModeTransition
 import com.android.wm.shell.desktopmode.data.DesktopRepository
@@ -92,6 +93,7 @@ class DesktopBackNavTransitionObserver(
                 displayId = taskToMinimize.displayId,
                 deskId = taskToMinimize.deskId,
                 taskId = taskToMinimize.taskId,
+                isTaskRemoval = taskToMinimize.isClosing && Flags.backnavMinimizeOnClose(),
             )
         desktopMixedTransitionHandler.addPendingMixedTransition(
             DesktopMixedTransitionHandler.PendingMixedTransition.Minimize(
@@ -121,13 +123,22 @@ class DesktopBackNavTransitionObserver(
         val displayId: Int,
         val isLastTask: Boolean,
         val shouldReparentToDesk: Boolean,
+        val isClosing: Boolean, // CLOSE vs. TO_BACK
     ) {
         constructor(
             taskInfo: RunningTaskInfo,
             deskId: Int,
             isLastTask: Boolean,
             shouldReparentToDesk: Boolean,
-        ) : this(taskInfo.taskId, deskId, taskInfo.displayId, isLastTask, shouldReparentToDesk) {
+            isClosing: Boolean,
+        ) : this(
+            taskInfo.taskId,
+            deskId,
+            taskInfo.displayId,
+            isLastTask,
+            shouldReparentToDesk,
+            isClosing,
+        ) {
             this.taskInfo = taskInfo
         }
 
@@ -194,6 +205,7 @@ class DesktopBackNavTransitionObserver(
                 deskId = deskId,
                 isLastTask = hasWallpaperClosing,
                 shouldReparentToDesk = false,
+                isClosing = true, // CLOSE
             )
         }
         return null
@@ -225,6 +237,7 @@ class DesktopBackNavTransitionObserver(
             // original desk and into the TDA. Given we want this task to end up minimized in that
             // same desk, check here if this happened so that we can reparent as minimized.
             shouldReparentToDesk = !desksOrganizer.isMinimizedInDeskAtEnd(change),
+            isClosing = false, // TO_BACK
         )
     }
 

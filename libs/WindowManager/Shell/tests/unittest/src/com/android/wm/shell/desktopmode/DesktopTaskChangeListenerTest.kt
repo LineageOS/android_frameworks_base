@@ -21,6 +21,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.content.Intent
 import android.graphics.Rect
 import android.platform.test.annotations.DesktopTest
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
@@ -28,6 +29,7 @@ import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
+import com.android.window.flags.Flags.FLAG_BACKNAV_MINIMIZE_ON_CLOSE
 import com.android.window.flags.Flags.FLAG_ENABLE_DISCONNECT_RESIZE
 import com.android.window.flags.Flags.FLAG_ENABLE_SCRIM_UPDATE_ON_FULLSCREEN_TASK_LAUNCH
 import com.android.window.flags.Flags.FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2
@@ -607,6 +609,39 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
 
         verify(desktopUserRepositories.current, times(1)).removeClosingTask(task.taskId)
         verify(desktopUserRepositories.current, times(1)).removeTask(task.taskId)
+    }
+
+    @Test
+    @DisableFlags(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2, FLAG_BACKNAV_MINIMIZE_ON_CLOSE)
+    fun onNonTransitionTaskClosing_markedAsMinimizeRemoval_flagDisabled_removesTask() {
+        val task = createFreeformTask().apply { isVisible = false }
+        desktopTaskChangeListener.onTaskOpening(task)
+        whenever(desktopUserRepositories.current.isVisibleTask(task.taskId)).thenReturn(false)
+        whenever(desktopUserRepositories.current.isNonTransitionRemovalMinimizedTask(task.taskId))
+            .thenReturn(true)
+
+        desktopTaskChangeListener.onNonTransitionTaskClosing(task)
+
+        verify(desktopUserRepositories.current, times(1)).removeClosingTask(task.taskId)
+        verify(desktopUserRepositories.current, times(1)).removeTask(task.taskId)
+    }
+
+    @Test
+    @DisableFlags(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    @EnableFlags(FLAG_BACKNAV_MINIMIZE_ON_CLOSE)
+    fun onNonTransitionTaskClosing_markedAsMinimizeRemoval_flagEnabled_marksMinimizeRemovalDone() {
+        val task = createFreeformTask().apply { isVisible = false }
+        desktopTaskChangeListener.onTaskOpening(task)
+        whenever(desktopUserRepositories.current.isVisibleTask(task.taskId)).thenReturn(false)
+        whenever(desktopUserRepositories.current.isNonTransitionRemovalMinimizedTask(task.taskId))
+            .thenReturn(true)
+
+        desktopTaskChangeListener.onNonTransitionTaskClosing(task)
+
+        verify(desktopUserRepositories.current, times(1))
+            .markNonTransitionRemovalDoneForTask(task.taskId)
+        verify(desktopUserRepositories.current, never()).removeClosingTask(task.taskId)
+        verify(desktopUserRepositories.current, never()).removeTask(task.taskId)
     }
 
     @Test

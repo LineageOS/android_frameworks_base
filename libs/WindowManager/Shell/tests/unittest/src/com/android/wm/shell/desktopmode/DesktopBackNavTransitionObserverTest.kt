@@ -22,6 +22,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.ComponentName
 import android.content.Intent
 import android.os.IBinder
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowManager.TRANSIT_CLOSE
@@ -216,6 +217,41 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
 
         verify(desksOrganizer)
             .moveTaskToDesk(any(), eq(deskId), eq(task), minimized = eq(true), toTop = eq(true))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BACKNAV_MINIMIZE_ON_CLOSE)
+    fun backNavigation_withCloseTransition_minimizeOnCloseFlagEnabled_isTaskRemovalMarkedTrue() {
+        val task = createTaskInfo(1)
+        val deskId = 0
+        val transition = mock<IBinder>()
+        whenever(taskRepository.getActiveDeskId(task.displayId)).thenReturn(deskId)
+        whenever(taskRepository.getDeskIdForTask(task.taskId)).thenReturn(deskId)
+        whenever(taskRepository.isActiveTask(task.taskId)).thenReturn(true)
+        whenever(taskRepository.isOnlyVisibleTask(task.taskId, task.displayId)).thenReturn(false)
+        whenever(taskRepository.hasOnlyOneVisibleTask(task.displayId)).thenReturn(false)
+        whenever(taskRepository.isClosingTask(task.taskId)).thenReturn(false)
+        whenever(backAnimationController.latestTriggerBackTask).thenReturn(task.taskId)
+
+        transitionObserver.onTransitionReady(
+            transition = transition,
+            info = createBackNavigationTransition(task, TRANSIT_CLOSE),
+        )
+
+        verify(taskRepository)
+            .minimizeTaskInDesk(
+                displayId = task.displayId,
+                deskId = deskId,
+                taskId = task.taskId,
+                isTaskRemoval = true,
+            )
+        val pendingTransition =
+            DesktopMixedTransitionHandler.PendingMixedTransition.Minimize(
+                transition,
+                listOf(task.taskId),
+                isLastTask = false,
+            )
+        verify(mixedHandler).addPendingMixedTransition(pendingTransition)
     }
 
     private fun createBackNavigationTransition(
