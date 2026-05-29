@@ -420,6 +420,63 @@ class DevicePolicyAnnotationProcessorTest {
     }
 
     @Test
+    fun test_streamlinedPolicyAnnotation_unequalDpcTypes_failsToCompile() {
+        compiler.compileExpectError(
+            """
+                /**
+                * if either of deviceOwner and managedProfileOwnerOfOrganizationOwnedDevice is ALLOWED, then both of them should be allowed.
+                */
+                @IntegerPolicyDefinition(
+                        base = @PolicyDefinition(
+                                allowedScopes = { POLICY_SCOPE_USER },
+                                affectedResource = RESOURCE_DEVICE_WIDE,
+                                allowedDpcTypes = @AllowedDpcTypes(
+                                        deviceOwner = ALLOWED,
+                                        managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
+                                        managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                        fullUserProfileOwner = DISALLOWED
+                                ),
+                                allowedRoles = @AllowedRoles(deviceController = DISALLOWED)
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                )
+                public static final PolicyIdentifier<Integer> INVALID_DPC_TYPES =
+                    new PolicyIdentifier<>("INVALID_DPC_TYPES");
+            """,
+            expectedError =
+                "For streamlined policy annotation, if either of deviceOwner and managedProfileOwnerOfOrganizationOwnedDevice is ALLOWED",
+        )
+    }
+
+    @Test
+    fun test_streamlinedPolicyAnnotation_unequalDpcTypes_allowedWithFullPermission() {
+        compiler.compileExpectSuccess(
+            """
+                /**
+                * unequal DPC types are allowed if requiredCrossUserPermission is MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL.
+                */
+                @IntegerPolicyDefinition(
+                        base = @PolicyDefinition(
+                                allowedScopes = { POLICY_SCOPE_USER },
+                                affectedResource = RESOURCE_DEVICE_WIDE,
+                                allowedDpcTypes = @AllowedDpcTypes(
+                                        deviceOwner = ALLOWED,
+                                        managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
+                                        managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                        fullUserProfileOwner = DISALLOWED
+                                ),
+                                requiredCrossUserPermission = "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL",
+                                allowedRoles = @AllowedRoles(deviceController = DISALLOWED)
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                )
+                public static final PolicyIdentifier<Integer> VALID_UNEQUAL_DPC_TYPES =
+                    new PolicyIdentifier<>("VALID_UNEQUAL_DPC_TYPES");
+            """
+        )
+    }
+
+    @Test
     fun test_missingModifiers_failsToCompile() {
         compiler.compileExpectErrors(
             """
