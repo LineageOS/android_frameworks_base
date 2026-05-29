@@ -554,7 +554,7 @@
     <string name="disabled" msgid="8017887509554714950">"డిజేబుల్ చేయబడింది"</string>
     <string name="enabled" msgid="3997122818554810678">"ఎనేబుల్ అయింది"</string>
     <string name="external_source_trusted" msgid="1146522036773132905">"అనుమతించినవి"</string>
-    <string name="external_source_untrusted" msgid="5037891688911672227">"అనుమతించబడలేదు"</string>
+    <string name="external_source_untrusted" msgid="5037891688911672227">"అనుమతి లేదు"</string>
     <string name="install_other_apps" msgid="3232595082023199454">"తెలియని యాప్‌ల ఇన్‌స్టలేషన్"</string>
     <string name="home" msgid="973834627243661438">"సెట్టింగ్‌ల హోమ్"</string>
   <string-array name="battery_labels">
