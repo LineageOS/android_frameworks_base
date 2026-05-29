@@ -1498,4 +1498,56 @@ TEST_F(LinkTest, FeatureFlagWithNoValue_SdkAfterUDC) {
   ASSERT_THAT(maybe_removed, NotNull());
 }
 
+TEST_F(LinkTest, FeatureSplitAttributeCollisionWarning) {
+  StdErrDiagnostics diag;
+  test::TestDiagnosticsImpl test_diag;
+
+  // 1. Build the base APK containing `com.example.app:attr/colliding_attr`
+  const std::string base_values =
+      R"(<resources>
+           <attr name="colliding_attr" format="string" />
+           <public type="attr" name="colliding_attr" id="0x7f010000" />
+         </resources>)";
+  const std::string base_apk = GetTestPath("base.apk");
+  SourceXML base_source_xml{.res_file_path = "/res/values/values.xml",
+                            .file_contents = base_values};
+  auto base_manifest = ManifestBuilder(this).SetPackageName("com.example.app").Build();
+  auto base_link_args = LinkCommandBuilder(this).SetManifestFile(base_manifest);
+  BuildApk({base_source_xml}, base_apk, std::move(base_link_args), this, &diag);
+
+  // 2. Build the feature split APK containing the same attribute name:
+  // `com.example.app.feature:attr/colliding_attr`
+  const std::string feature_values =
+      R"(<resources>
+           <attr name="colliding_attr" format="string" />
+         </resources>)";
+  const std::string feature_apk = GetTestPath("feature.apk");
+  SourceXML feature_source_xml{.res_file_path = "/res/values/values.xml",
+                               .file_contents = feature_values};
+  auto feature_manifest = ManifestBuilder(this)
+                              .SetPackageName("com.example.app.feature")
+                              .AddContents(R"(<uses-sdk android:minSdkVersion="26" />)")
+                              .Build();
+  auto feature_link_args = LinkCommandBuilder(this)
+                               .SetManifestFile(feature_manifest)
+                               .AddParameter("-I", base_apk)
+                               .AddParameter("--package-id", "0x80");
+
+  // We link using `test_diag` to capture the warning
+  TemporaryDir res_dir;
+  TemporaryDir compiled_res_dir;
+  ASSERT_TRUE(CompileFile(res_dir.path + feature_source_xml.res_file_path,
+                          feature_source_xml.file_contents, compiled_res_dir.path, &test_diag));
+  ASSERT_TRUE(Link(
+      feature_link_args.AddCompiledResDir(compiled_res_dir.path, &test_diag).Build(feature_apk),
+      &test_diag));
+
+  // 3. Verify that the warning was emitted
+  std::string log = test_diag.GetLog();
+  EXPECT_THAT(log, HasSubstr("attribute 'colliding_attr' already defined in base package "
+                             "'com.example.app'"));
+  EXPECT_THAT(log, HasSubstr("Did you mean to reference 'com.example.app:colliding_attr' instead "
+                             "of declaring a new attribute?"));
+}
+
 }  // namespace aapt
