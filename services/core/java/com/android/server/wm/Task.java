@@ -1705,6 +1705,11 @@ class Task extends TaskFragment {
     }
 
     @Override
+    boolean shouldRemoveSelfOnLastChildRemoval() {
+        return !mReuseTask && super.shouldRemoveSelfOnLastChildRemoval();
+    }
+
+    @Override
     void removeChild(WindowContainer child) {
         removeChild(child, "removeChild");
     }
@@ -1754,7 +1759,7 @@ class Task extends TaskFragment {
                 mTaskSupervisor.removeTask(this, false /* killProcess */,
                         !REMOVE_FROM_RECENTS, reason);
             }
-        } else if (!mReuseTask && shouldRemoveSelfOnLastChildRemoval()) {
+        } else if (shouldRemoveSelfOnLastChildRemoval()) {
             reason += ", last child = " + r + " in " + this;
             removeIfPossible(reason);
         }

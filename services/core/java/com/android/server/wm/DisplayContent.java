@@ -3877,7 +3877,10 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
 
     @Override
     void removeImmediately() {
-        setRemovalRequested(false);
+        if (!com.android.window.flags.Flags.transitInvisibleExistenceChangeV2()) {
+            // skip removal request reset on actual removal
+            setRemovalRequested(false);
+        }
         try {
             if (DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()
                     && mWmService.mDisplayWindowSettings.shouldShowSystemDecorsLocked(this)) {

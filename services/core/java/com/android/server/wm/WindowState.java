@@ -5187,7 +5187,10 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     boolean handleCompleteDeferredRemoval() {
         if (isRemovalRequested()
                 && !isSelfAnimating(0 /* flags */, ANIMATION_TYPE_WINDOW_ANIMATION)) {
-            setRemovalRequested(false);
+            if (!com.android.window.flags.Flags.transitInvisibleExistenceChangeV2()) {
+                // skip removal request reset on actual removal
+                setRemovalRequested(false);
+            }
             removeImmediately();
         }
         return super.handleCompleteDeferredRemoval();

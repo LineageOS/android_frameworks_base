@@ -235,7 +235,10 @@ class WindowToken extends WindowContainer<WindowState> {
             setRemovalRequested(true);
             return;
         }
-        setRemovalRequested(false);
+        if (!com.android.window.flags.Flags.transitInvisibleExistenceChangeV2()) {
+            // skip removal request reset on actual removal
+            setRemovalRequested(false);
+        }
         removeAllWindowsIfPossible();
         removeImmediately();
     }

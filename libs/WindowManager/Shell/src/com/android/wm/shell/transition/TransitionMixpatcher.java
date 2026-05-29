@@ -831,7 +831,9 @@ public class TransitionMixpatcher {
                         || change.hasAllFlags(
                         FLAG_IS_BEHIND_STARTING_WINDOW | FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY))
                         // Change is occluded with no animation
-                        || change.hasAllFlags(TransitionInfo.FLAGS_IS_OCCLUDED_NO_ANIMATION)) {
+                        || change.hasAllFlags(TransitionInfo.FLAGS_IS_OCCLUDED_NO_ANIMATION)
+                        // Change is for invisible window that remains invisible
+                        || change.hasAllFlags(TransitionInfo.FLAG_INVISIBLE)) {
                     // Extract the change because it should be invisible in the animation.
                     if (nullAnim == null) {
                         nullAnim = new NoAnimation();

@@ -3060,6 +3060,26 @@ class TaskFragment extends WindowContainer<WindowContainer> {
     }
 
     @Override
+    void onChildRemovalRequestedChanged(@Nullable WindowContainer child) {
+        if (!com.android.window.flags.Flags.transitInvisibleExistenceChangeV2()) {
+            return;
+        }
+        boolean childRemovalRequested = child == null || child.isRemovalRequested();
+        if (childRemovalRequested
+                && !isRemovalRequested()
+                && shouldRemoveSelfOnLastChildRemoval()) {
+            boolean newRemovalRequested = true;
+            for (int i = mChildren.size() - 1; i >= 0; --i) {
+                if (!mChildren.get(i).isRemovalRequested()) {
+                    newRemovalRequested = false;
+                    break;
+                }
+            }
+            setRemovalRequested(newRemovalRequested);
+        }
+    }
+
+    @Override
     void removeChild(WindowContainer child) {
         removeChild(child, true /* removeSelfIfPossible */);
     }
@@ -3144,7 +3164,10 @@ class TaskFragment extends WindowContainer<WindowContainer> {
         if (asTask() == null) {
             EventLogTags.writeWmTfRemoved(System.identityHashCode(this), getTaskId());
         }
-        setRemovalRequested(false);
+        if (!com.android.window.flags.Flags.transitInvisibleExistenceChangeV2()) {
+            // skip removal request reset on actual removal
+            setRemovalRequested(false);
+        }
         removeFromAdjacentTaskFragments();
         cleanUpEmbeddedTaskFragment();
         final boolean shouldExecuteAppTransition =

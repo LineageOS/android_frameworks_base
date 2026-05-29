@@ -179,8 +179,11 @@ public final class TransitionInfo implements Parcelable {
     /** This change represents that the task has changed interactivity state. */
     public static final int FLAG_CHANGED_INTERACTIVE = 1 << 25;
 
+    /** The container is not visible throughout this transition. */
+    public static final int FLAG_INVISIBLE = 1 << 26;
+
     /** The first unused bit. This can be used by remotes to attach custom flags to this change. */
-    public static final int FLAG_FIRST_CUSTOM = 1 << 26;
+    public static final int FLAG_FIRST_CUSTOM = 1 << 27;
 
     /** The change belongs to a window that won't contain activities. */
     public static final int FLAGS_IS_NON_APP_WINDOW =
@@ -218,7 +221,8 @@ public final class TransitionInfo implements Parcelable {
             FLAG_IS_TASK_DISPLAY_AREA,
             FLAG_ALWAYS_ON_TOP,
             FLAG_CHANGED_INTERACTIVE,
-            FLAG_FIRST_CUSTOM
+            FLAG_INVISIBLE,
+            FLAG_FIRST_CUSTOM,
     })
     public @interface ChangeFlags {}
 
@@ -559,6 +563,9 @@ public final class TransitionInfo implements Parcelable {
         }
         if ((flags & FLAG_CHANGED_INTERACTIVE) != 0) {
             sb.append(sb.length() == 0 ? "" : "|").append("FLAG_CHANGED_INTERACTIVE");
+        }
+        if ((flags & FLAG_INVISIBLE) != 0) {
+            sb.append(sb.length() == 0 ? "" : "|").append("FLAG_INVISIBLE");
         }
         return sb.toString();
     }
