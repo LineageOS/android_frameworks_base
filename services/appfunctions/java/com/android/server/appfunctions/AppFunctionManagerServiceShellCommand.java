@@ -329,7 +329,7 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     packageName = getNextArgRequired();
                     break;
                 case "--user":
-                    userId = UserHandle.parseUserArg(getNextArgRequired());
+                    userId = parseUserId(getNextArgRequired());
                     break;
                 default:
                     errPw.println("Unknown option: " + opt);
@@ -386,12 +386,7 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
         while ((opt = getNextOption()) != null) {
             switch (opt) {
                 case "--user":
-                    String userArg = getNextArgRequired();
-                    try {
-                        userId = UserHandle.parseUserArg(userArg);
-                    } catch (NumberFormatException e) {
-                        pw.println("Invalid user ID: " + userArg + ". Using current user.");
-                    }
+                    userId = parseUserId(getNextArgRequired());
                     break;
                 case "--package":
                     packageName = getNextArgRequired();
@@ -445,12 +440,7 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     enabledState = determineEnabledState(getNextArgRequired());
                     break;
                 case "--user":
-                    String userArg = getNextArgRequired();
-                    try {
-                        userId = UserHandle.parseUserArg(userArg);
-                    } catch (NumberFormatException e) {
-                        pw.println("Invalid user ID: " + userArg + ". Using current user.");
-                    }
+                    userId = parseUserId(getNextArgRequired());
                     break;
                 default:
                     pw.println("Unknown option: " + opt);
@@ -534,12 +524,7 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     functionId = getNextArgRequired();
                     break;
                 case "--user":
-                    String userArg = getNextArgRequired();
-                    try {
-                        userId = UserHandle.parseUserArg(userArg);
-                    } catch (NumberFormatException e) {
-                        pw.println("Invalid user ID: " + userArg + ". Using current user.");
-                    }
+                    userId = parseUserId(getNextArgRequired());
                     break;
                 default:
                     pw.println("Unknown option: " + opt);
@@ -608,12 +593,7 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     parametersJson = getNextArgRequired();
                     break;
                 case "--user":
-                    String userArg = getNextArgRequired();
-                    try {
-                        userId = UserHandle.parseUserArg(userArg);
-                    } catch (NumberFormatException e) {
-                        pw.println("Invalid user ID: " + userArg + ". Using current user.");
-                    }
+                    userId = parseUserId(getNextArgRequired());
                     break;
                 case "--timeout-duration":
                     String timeoutArg = getNextArgRequired();
@@ -825,10 +805,10 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     targetPackage = getNextArgRequired();
                     break;
                 case "--agent-user":
-                    agentUserId = UserHandle.parseUserArg(getNextArgRequired());
+                    agentUserId = parseUserId(getNextArgRequired());
                     break;
                 case "--target-user":
-                    targetUserId = UserHandle.parseUserArg(getNextArgRequired());
+                    targetUserId = parseUserId(getNextArgRequired());
                     break;
                 default:
                     pw.println("Unknown option: " + opt);
@@ -878,10 +858,10 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     targetPackage = getNextArgRequired();
                     break;
                 case "--agent-user":
-                    agentUserId = UserHandle.parseUserArg(getNextArgRequired());
+                    agentUserId = parseUserId(getNextArgRequired());
                     break;
                 case "--target-user":
-                    targetUserId = UserHandle.parseUserArg(getNextArgRequired());
+                    targetUserId = parseUserId(getNextArgRequired());
                     break;
                 default:
                     pw.println("Unknown option: " + opt);
@@ -920,7 +900,7 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
 
         while ((opt = getNextOption()) != null) {
             if (opt.equals("--user")) {
-                userId = UserHandle.parseUserArg(getNextArgRequired());
+                userId = parseUserId(getNextArgRequired());
             } else {
                 pw.println("Unknown option: " + opt);
                 return -1;
@@ -939,7 +919,7 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
 
         while ((opt = getNextOption()) != null) {
             if (opt.equals("--user")) {
-                userId = UserHandle.parseUserArg(getNextArgRequired());
+                userId = parseUserId(getNextArgRequired());
             } else {
                 pw.println("Unknown option: " + opt);
                 return -1;
@@ -1065,12 +1045,7 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     functionId = getNextArgRequired();
                     break;
                 case "--user":
-                    String userArg = getNextArgRequired();
-                    try {
-                        userId = UserHandle.parseUserArg(userArg);
-                    } catch (NumberFormatException e) {
-                        pw.println("Invalid user ID: " + userArg + ". Using current user.");
-                    }
+                    userId = parseUserId(getNextArgRequired());
                     break;
                 default:
                     pw.println("Unknown option: " + opt);
@@ -1157,5 +1132,13 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
     private boolean accessCheckFlagsEnabled() {
         return android.permission.flags.Flags.appFunctionAccessApiEnabled()
                 && android.permission.flags.Flags.appFunctionAccessServiceEnabled();
+    }
+
+    private int parseUserId(String userArg) {
+        try {
+            return UserHandle.parseUserArg(userArg);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid user ID: " + userArg, e);
+        }
     }
 }
