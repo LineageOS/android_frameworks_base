@@ -3045,6 +3045,9 @@ public final class DisplayManagerService extends SystemService {
         if (changed && shouldSendDisplayChangeEvent) {
             sendDisplayEventsIfEnabledLocked(display,
                     DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED);
+            if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
+                deliverDisplaysChangedEventLocked(/* transaction= */ null);
+            }
         }
         return changed;
     }

@@ -4887,6 +4887,53 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY)
+    public void testMirrorBuiltInDisplayChanges_notifiesMultiDisplayListener_flagEnabled() {
+        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
+        Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 0);
+
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        mDisplayManager.systemReady(/* safeMode= */ false);
+
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+        DisplayManagerInternal.MultiDisplayListener mockListener = mock(
+                DisplayManagerInternal.MultiDisplayListener.class);
+        localService.registerMultiDisplayListener(mockListener,
+                new Handler(Looper.getMainLooper()));
+        flushHandlers();
+
+        // Create a default display device
+        createFakeDisplayDevice(mDisplayManager, new float[]{60f}, Display.TYPE_INTERNAL);
+        // Create a non-default display device
+        createFakeDisplayDevice(mDisplayManager, new float[]{60f}, Display.TYPE_EXTERNAL);
+
+        Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 1);
+        final ContentObserver observer = mDisplayManager.getSettingsObserver();
+        observer.onChange(false, Settings.Secure.getUriFor(MIRROR_BUILT_IN_DISPLAY));
+        flushHandlers();
+
+        verify(mockListener, atLeastOnce()).onDisplaysChanged(any(), isNull());
+    }
+
+    @Test
+    @DisableFlags(com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY)
+    public void testMirrorBuiltInDisplayChanges_doesNotNotifyMultiDisplayListener_flagDisabled() {
+        when(mMockFlags.isDisplayContentModeManagementEnabled()).thenReturn(true);
+        Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 0);
+
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        mDisplayManager.systemReady(/* safeMode= */ false);
+
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+        DisplayManagerInternal.MultiDisplayListener mockListener = mock(
+                DisplayManagerInternal.MultiDisplayListener.class);
+
+        assertThrows(IllegalStateException.class, () ->
+                localService.registerMultiDisplayListener(mockListener,
+                        new Handler(Looper.getMainLooper())));
+    }
+
+    @Test
     public void startWifiDisplayScan_withoutPermission_shouldThrowException() {
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         DisplayManagerService.BinderService displayManagerBinderService =
