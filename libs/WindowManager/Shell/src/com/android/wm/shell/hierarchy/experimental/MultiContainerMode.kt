@@ -59,45 +59,45 @@ class MultiContainerMode(
     override fun onDisplayAdded(updateContext: Mode.UpdateContext, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
         // Create a root task
-        val params = TaskCreationParams.Builder()
-            .setName("MultiContainerMode_$displayId")
-            .setDisplayId(displayId)
-            .setWindowingMode(WindowConfiguration.WINDOWING_MODE_FULLSCREEN)
-            .build()
+        val params =
+            TaskCreationParams.Builder()
+                .setName("MultiContainerMode_$displayId")
+                .setDisplayId(displayId)
+                .setWindowingMode(WindowConfiguration.WINDOWING_MODE_FULLSCREEN)
+                .build()
         val root = hierarchy.update.createTask(params, this)
 
         rootsPerDisplay[displayId] = root
         rootChildren[root] = mutableListOf()
 
         // Create an overlay that can launch tasks into this root
-        val overlay = ViewOverlayContainer(
-            WindowContainerToken.createProxy(":multi_container_mode_overlay"),
-            { context, _ ->
-                val rootView = FrameLayout(context)
+        val overlay =
+            ViewOverlayContainer(
+                WindowContainerToken.createProxy(":multi_container_mode_overlay"),
+                { context, _ ->
+                    val rootView = FrameLayout(context)
 
-                // Create two buttons in the root view that will add and remove sub containers
-                val button1 = FrameLayout(context)
-                button1.setLayoutParams(FrameLayout.LayoutParams(100, MATCH_PARENT))
-                button1.setBackgroundColor(Color.argb(128, 0, 255, 0))
-                button1.setOnClickListener {
-                    launchExampleAppIntoContainer(addContainer(displayId))
-                }
-                val button2 = FrameLayout(context)
-                button2.setBackgroundColor(Color.argb(128, 255, 0, 0))
-                button2.setLayoutParams(FrameLayout.LayoutParams(100, MATCH_PARENT).apply {
-                    leftMargin = 100
-                })
-                button2.setOnClickListener {
-                    removeLastContainer(displayId)
-                }
+                    // Create two buttons in the root view that will add and remove sub containers
+                    val button1 = FrameLayout(context)
+                    button1.setLayoutParams(FrameLayout.LayoutParams(100, MATCH_PARENT))
+                    button1.setBackgroundColor(Color.argb(128, 0, 255, 0))
+                    button1.setOnClickListener {
+                        launchExampleAppIntoContainer(addContainer(displayId))
+                    }
+                    val button2 = FrameLayout(context)
+                    button2.setBackgroundColor(Color.argb(128, 255, 0, 0))
+                    button2.setLayoutParams(
+                        FrameLayout.LayoutParams(100, MATCH_PARENT).apply { leftMargin = 100 }
+                    )
+                    button2.setOnClickListener { removeLastContainer(displayId) }
 
-                rootView.addView(button1)
-                rootView.addView(button2)
-                rootView
-            },
-            overrideWidth = 400,
-            overrideHeight = 200,
-        )
+                    rootView.addView(button1)
+                    rootView.addView(button2)
+                    rootView
+                },
+                overrideWidth = 400,
+                overrideHeight = 200,
+            )
         overlay.parent = root
         overlay.initialize(display.displayProps().createWindowContext(appContext))
 
@@ -105,10 +105,7 @@ class MultiContainerMode(
         newBounds.offset(100f, 100f)
 
         val tx = updateContext.preTransitionTx
-        overlay.surface
-            .setBounds(tx, newBounds)
-            .setLayer(tx, Integer.MAX_VALUE)
-            .show(tx)
+        overlay.surface.setBounds(tx, newBounds).setLayer(tx, Integer.MAX_VALUE).show(tx)
         overlays[root.token] = overlay
     }
 
@@ -116,11 +113,12 @@ class MultiContainerMode(
         val root = rootsPerDisplay.getValue(displayId)
 
         // Create a child root task
-        val params = TaskCreationParams.Builder()
-            .setName("MultiContainerMode_Child_$displayId")
-            .setDisplayId(displayId)
-            .setWindowingMode(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW)
-            .build()
+        val params =
+            TaskCreationParams.Builder()
+                .setName("MultiContainerMode_Child_$displayId")
+                .setDisplayId(displayId)
+                .setWindowingMode(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW)
+                .build()
         val childRoot = hierarchy.update.createTask(params)
         val childRoots = rootChildren.getValue(root)
         childRoots.add(childRoot)
@@ -134,9 +132,7 @@ class MultiContainerMode(
     }
 
     private fun launchExampleAppIntoContainer(token: WindowContainerToken) {
-        val opts = ActivityOptions.makeBasic().apply {
-            setLaunchRootTask(token)
-        }
+        val opts = ActivityOptions.makeBasic().apply { setLaunchRootTask(token) }
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)
         intent.setFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         appContext.startActivity(intent, opts.toBundle())
@@ -145,14 +141,12 @@ class MultiContainerMode(
     private fun layoutChildren(
         rootBounds: RectF,
         childRoots: List<Container>,
-        wct: WindowContainerTransaction
+        wct: WindowContainerTransaction,
     ) {
         println("$childRoots ${childRoots.size}")
         println("$rootBounds")
         // Layout all the children
-        val childBounds = Array(childRoots.size) {
-            Rect()
-        }
+        val childBounds = Array(childRoots.size) { Rect() }
         rootBounds.toRect().splitVertically(*childBounds)
         for ((i, container) in childRoots.withIndex()) {
             println("Child bounds: ${childBounds[i]}")
@@ -201,7 +195,7 @@ class MultiContainerMode(
         directlyAssignedContainer: Container,
         curDisplayProps: DisplayContainerProperties,
         newDisplayProps: DisplayContainerProperties,
-        wct: WindowContainerTransaction
+        wct: WindowContainerTransaction,
     ) {
         val root = rootsPerDisplay.getValue(curDisplayProps.displayId)
         val childRoots = rootChildren.getValue(root)
@@ -215,7 +209,7 @@ class MultiContainerMode(
     /** @see Mode.requestEnterMode */
     override fun requestEnterMode(
         request: Mode.EnterRequestContext,
-        wct: WindowContainerTransaction
+        wct: WindowContainerTransaction,
     ): Boolean {
         val task = request.tasks.first()
         val childRootToken = addContainer(request.displayId)
@@ -256,7 +250,7 @@ class MultiContainerMode(
                 hierarchy.update.wm(
                     "Moving focused task $taskId into ${getId()}",
                     TRANSIT_CHANGE,
-                    wct
+                    wct,
                 )
             }
 

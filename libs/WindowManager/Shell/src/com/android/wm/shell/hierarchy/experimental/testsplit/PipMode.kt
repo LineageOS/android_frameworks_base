@@ -52,8 +52,8 @@ import com.android.wm.shell.transition.ITransitionAnimation
 import java.io.PrintWriter
 
 /**
- * A Simple mode to simulate PIP.
- * Draws a small window in bottom right corner with overlay buttons to exit the mode.
+ * A Simple mode to simulate PIP. Draws a small window in bottom right corner with overlay buttons
+ * to exit the mode.
  */
 class PipMode(
     private val appContext: Context,
@@ -89,7 +89,11 @@ class PipMode(
         setupOverlay(updateContext, pipRoot, windowContext)
     }
 
-    private fun setupOverlay(updateContext: Mode.UpdateContext, root: Container, windowContext: Context) {
+    private fun setupOverlay(
+        updateContext: Mode.UpdateContext,
+        root: Container,
+        windowContext: Context,
+    ) {
         val density = root.props.config.densityDpi / 160f
         val overlay =
             ViewOverlayContainer(
@@ -112,36 +116,40 @@ class PipMode(
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            containerLayout.addView(
-                createOverlayButton(context, "CLEAR", Color.argb(200, 255, 0, 0)) {
-                    exitPipMode(root)
-                },
-                LinearLayout.LayoutParams(0, MATCH_PARENT).apply { weight = 1f },
-            )
+        containerLayout.addView(
+            createOverlayButton(context, "CLEAR", Color.argb(200, 255, 0, 0)) { exitPipMode(root) },
+            LinearLayout.LayoutParams(0, MATCH_PARENT).apply { weight = 1f },
+        )
 
-            containerLayout.addView(
-                createOverlayButton(context, "SplitMode", Color.argb(200, 0, 0, 255)) {
-                    val child = activeContainer
-                    if (child != null) {
-                        val display = HierarchyUtils.getAncestorDisplay(child)
-                        val wct = modeRequester.requestEnterSplitMode(
-                            Mode.EnterRequestContext(display!!.displayProps().displayId,
-                            listOf(child))
+        containerLayout.addView(
+            createOverlayButton(context, "SplitMode", Color.argb(200, 0, 0, 255)) {
+                val child = activeContainer
+                if (child != null) {
+                    val display = HierarchyUtils.getAncestorDisplay(child)
+                    val wct =
+                        modeRequester.requestEnterSplitMode(
+                            Mode.EnterRequestContext(
+                                display!!.displayProps().displayId,
+                                listOf(child),
+                            )
                         )
-                        wct?.let {
-                            hierarchy.update.wm("PIP back to split", TRANSIT_CHANGE, it)
-                        }
-                        activeContainer = null
-                    }
-                },
-                LinearLayout.LayoutParams(0, MATCH_PARENT).apply { weight = 1f },
-            )
+                    wct?.let { hierarchy.update.wm("PIP back to split", TRANSIT_CHANGE, it) }
+                    activeContainer = null
+                }
+            },
+            LinearLayout.LayoutParams(0, MATCH_PARENT).apply { weight = 1f },
+        )
 
-            parent.addView(containerLayout, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            return parent
+        parent.addView(containerLayout, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        return parent
     }
 
-    private fun createOverlayButton(context: Context, label: String, color: Int, onClick: () -> Unit): FrameLayout {
+    private fun createOverlayButton(
+        context: Context,
+        label: String,
+        color: Int,
+        onClick: () -> Unit,
+    ): FrameLayout {
         return FrameLayout(context).apply {
             setBackgroundColor(color)
             addView(
@@ -299,8 +307,7 @@ class PipMode(
             return DetachResult(emptyList())
         }
 
-        override fun end() {
-        }
+        override fun end() {}
 
         override fun start(
             info: TransitionInfo,
@@ -401,7 +408,7 @@ class PipMode(
         override fun planTransition(
             enteringContainers: List<Container>,
             changedContainers: List<Container>,
-            animationPlan: AnimationPlan
+            animationPlan: AnimationPlan,
         ) {
             val subject = (enteringContainers + changedContainers).firstOrNull() ?: return
             animationPlan.setAnimation(subject.token, PipEnterAnimation(subject))

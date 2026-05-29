@@ -53,7 +53,7 @@ class ContainerHierarchyController(
         fromRotation: Int,
         toRotation: Int,
         newDisplayAreaInfo: DisplayAreaInfo?,
-        outWct: WindowContainerTransaction?
+        outWct: WindowContainerTransaction?,
     ) {
         hierarchy.update.updateDisplay(displayId, outWct!!)
     }

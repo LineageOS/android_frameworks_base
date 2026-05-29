@@ -54,23 +54,18 @@ import java.util.Optional
  * This module requires certain form-factor dependencies to be declared (ie. FormFactorCapabilities)
  * in their form-factor specific modules.
  */
-@Module(
-    includes = [
-        WMShellConcurrencyModule::class,
-        WMShellCoroutinesModule::class
-    ]
-)
+@Module(includes = [WMShellConcurrencyModule::class, WMShellCoroutinesModule::class])
 abstract class ContainerHierarchyModule {
 
     @BindsOptionalOf
     @DynamicOverride
-    abstract fun optionalFormFactorCapabilities() : FormFactorCapabilities
+    abstract fun optionalFormFactorCapabilities(): FormFactorCapabilities
 
     companion object {
         @WMSingleton
         @Provides
         fun provideContainerHierarchy(): ContainerHierarchy {
-            return ContainerHierarchy();
+            return ContainerHierarchy()
         }
 
         @WMSingleton
@@ -85,7 +80,7 @@ abstract class ContainerHierarchyModule {
                 hierarchy,
                 formFactorCapabilities,
                 shellInit,
-                shellCommandHandler
+                shellCommandHandler,
             )
         }
 
@@ -167,7 +162,7 @@ abstract class ContainerHierarchyModule {
             hierarchy: ContainerHierarchy,
         ): Optional<ContainerHierarchyController> {
             if (!Flags.enableShellModes()) {
-                return Optional.empty();
+                return Optional.empty()
             }
             return Optional.of(
                 ContainerHierarchyController(
@@ -182,7 +177,7 @@ abstract class ContainerHierarchyModule {
         @WMSingleton
         @Provides
         fun provideContainerHierarchyDependency(
-            initialHierarchyPopulator: InitialHierarchyPopulator,
+            initialHierarchyPopulator: InitialHierarchyPopulator
         ): Optional<ContainerHierarchyDependency> {
             // Depending on InitialHierarchyPopulator (and indirectly HierarchyUpdater) ensures that
             // we add the root task hook and populate the hierarchy before any other shell component
@@ -193,11 +188,11 @@ abstract class ContainerHierarchyModule {
         @WMSingleton
         @Provides
         fun provideFormFactorModes(
-            @DynamicOverride formFactorCapabilities: Optional<FormFactorCapabilities>,
+            @DynamicOverride formFactorCapabilities: Optional<FormFactorCapabilities>
         ): FormFactorCapabilities {
-                if (formFactorCapabilities.isPresent) {
-                    return formFactorCapabilities.get()
-                }
+            if (formFactorCapabilities.isPresent) {
+                return formFactorCapabilities.get()
+            }
             return object : FormFactorCapabilities {}
         }
 
@@ -213,9 +208,9 @@ abstract class ContainerHierarchyModule {
             containerHierarchyUpdater: HierarchyUpdater,
             containerHierarchyUpdateRequester: HierarchyUpdateRequester,
             containerHierarchyCommandHandler: ContainerHierarchyCommandHandler,
-            containerHierarchyController: Optional<ContainerHierarchyController>
+            containerHierarchyController: Optional<ContainerHierarchyController>,
         ): Object {
-            return Object();
+            return Object()
         }
     }
 }

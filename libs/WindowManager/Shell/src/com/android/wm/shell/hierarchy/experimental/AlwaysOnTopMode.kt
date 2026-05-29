@@ -53,11 +53,12 @@ class AlwaysOnTopMode(
     override fun onDisplayAdded(updateContext: Mode.UpdateContext, display: Container) {
         // Create a new root task
         val displayId = display.props<DisplayContainerProperties>().displayId
-        val params = TaskCreationParams.Builder()
-            .setName("AlwaysOnTopMode_$displayId")
-            .setDisplayId(displayId)
-            .setWindowingMode(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW)
-            .build()
+        val params =
+            TaskCreationParams.Builder()
+                .setName("AlwaysOnTopMode_$displayId")
+                .setDisplayId(displayId)
+                .setWindowingMode(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW)
+                .build()
         val root = hierarchy.update.createTask(params, this)
 
         // Set the initial state of the root task
@@ -68,20 +69,17 @@ class AlwaysOnTopMode(
         rootsPerDisplay[displayId] = root
 
         // Create an overlay that can launch tasks into this root
-        val overlay = ViewOverlayContainer(
-            WindowContainerToken.createProxy(":always_on_top_mode_overlay"),
-            { context, _ ->
-                FrameLayout(context)
-            },
-            overrideWidth = 200,
-            overrideHeight = 200,
-        )
+        val overlay =
+            ViewOverlayContainer(
+                WindowContainerToken.createProxy(":always_on_top_mode_overlay"),
+                { context, _ -> FrameLayout(context) },
+                overrideWidth = 200,
+                overrideHeight = 200,
+            )
         overlay.parent = root
         overlay.initialize(display.displayProps().createWindowContext(appContext))
         val tx = updateContext.preTransitionTx
-        overlay.surface
-            .setLayer(tx, Integer.MAX_VALUE)
-            .show(tx)
+        overlay.surface.setLayer(tx, Integer.MAX_VALUE).show(tx)
         overlays[root.token] = overlay
     }
 
@@ -102,7 +100,7 @@ class AlwaysOnTopMode(
     /** @see Mode.requestEnterMode */
     override fun requestEnterMode(
         request: Mode.EnterRequestContext,
-        wct: WindowContainerTransaction
+        wct: WindowContainerTransaction,
     ): Boolean {
         val task = request.tasks.first()
         val root = rootsPerDisplay[request.displayId]!!
@@ -122,9 +120,10 @@ class AlwaysOnTopMode(
         when (action.lowercase()) {
             "launch_new_activity" -> {
                 // Launch an activity into the specified root
-                val opts = ActivityOptions.makeBasic().apply {
-                    setLaunchRootTask(rootsPerDisplay[displayId]!!.token)
-                }
+                val opts =
+                    ActivityOptions.makeBasic().apply {
+                        setLaunchRootTask(rootsPerDisplay[displayId]!!.token)
+                    }
 
                 val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)
                 intent.setFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -149,7 +148,7 @@ class AlwaysOnTopMode(
                 hierarchy.update.wm(
                     "Moving focused task $taskId into ${getId()}",
                     TRANSIT_CHANGE,
-                    wct
+                    wct,
                 )
             }
 
