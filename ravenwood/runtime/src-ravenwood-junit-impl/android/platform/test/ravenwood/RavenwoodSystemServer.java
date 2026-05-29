@@ -49,6 +49,8 @@ import android.view.IWindow;
 import android.view.IWindowManager;
 import android.view.IWindowSession;
 import android.view.InputChannel;
+import android.view.Surface;
+import android.view.Surface.Rotation;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl_ravenwood;
 import android.view.WindowManagerGlobal;
@@ -115,6 +117,24 @@ public class RavenwoodSystemServer {
 
     private static Set<Class<?>> sStartedServices;
     private static TimingsTraceAndSlog sTimings;
+
+    private static volatile int sRotation = Surface.ROTATION_0;
+
+    @Rotation
+    public static int getRotation() {
+        return sRotation;
+    }
+
+    /**
+     * Set screen rotation. Currently, setting it only changes the screen dimensions but it won't
+     * trigger activity recreation, etc.
+     * @param rotation
+     */
+    public static void setRotation(@Rotation int rotation) {
+        RavenwoodErrorHandler.onWarningDetected(
+                "setRotation() called but it's not fully supported!");
+        sRotation = rotation;
+    }
     private static SystemServiceManager sServiceManager;
 
     public static void init(Context systemServerContext) {
@@ -276,11 +296,24 @@ public class RavenwoodSystemServer {
                             di.logicalDensityDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
                             di.physicalXDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
                             di.physicalYDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
+
+                            int rotation = RavenwoodSystemServer.getRotation();
+                            di.rotation = rotation;
+
                             var driver = android.app.RavenwoodAppDriver.getInstance();
-                            di.logicalWidth = driver.getDisplayLogicalWidth();
-                            di.logicalHeight = driver.getDisplayLogicalHeight();
-                            di.appWidth = driver.getDisplayAppWidth();
-                            di.appHeight = driver.getDisplayAppHeight();
+                            int w = driver.getDisplayLogicalWidth();
+                            int h = driver.getDisplayLogicalHeight();
+
+                            boolean isLandscape = (rotation == Surface.ROTATION_90
+                                    || rotation == Surface.ROTATION_270);
+                            di.logicalWidth = isLandscape ? h : w;
+                            di.logicalHeight = isLandscape ? w : h;
+
+                            int aw = driver.getDisplayAppWidth();
+                            int ah = driver.getDisplayAppHeight();
+                            di.appWidth = isLandscape ? ah : aw;
+                            di.appHeight = isLandscape ? aw : ah;
+
                             yield di;
                         }
                         case "getDisplayIds" -> new int[]{Display.DEFAULT_DISPLAY};
