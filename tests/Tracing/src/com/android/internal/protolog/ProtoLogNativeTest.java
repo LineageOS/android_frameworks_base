@@ -134,6 +134,14 @@ public class ProtoLogNativeTest {
     }
 
     @Test
+    public void testInit_multipleCalls_doNotCrash() {
+        // init() is already called in @BeforeClass.
+        // Calling it again should be a no-op (guarded by sInitialized) and should not throw any exceptions.
+        ProtoLogNative.init();
+        ProtoLogNative.init();
+    }
+
+    @Test
     public void testLogString_simpleMessage_isLogged() throws IOException {
         final String simpleMessage = "Simple native message";
 
