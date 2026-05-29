@@ -951,7 +951,7 @@ public final class Choreographer {
                 }
             } else {
                 long lastFrame =
-                        (noMoreResync() ? mAnimationTime.getCurrentNanos() : mLastFrameTimeNanos);
+                        (noMoreResync() ? mAnimationTime.getLastVsyncNanos() : mLastFrameTimeNanos);
                 final long nextFrameTime = Math.max(
                         lastFrame / TimeUtils.NANOS_PER_MS + sFrameDelay, now);
                 if (DEBUG_FRAMES) {
@@ -1101,6 +1101,11 @@ public final class Choreographer {
 
     void doFrame(long frameTimeNanos, int frame,
             DisplayEventReceiver.VsyncEventData vsyncEventData) {
+        if (noMoreResync()) {
+            doFrameNoAnimationResync(frameTimeNanos, vsyncEventData);
+            return;
+        }
+
         final long startNanos;
         final long frameIntervalNanos = vsyncEventData.frameInterval;
         // Original intended vsync time that is not adjusted by jitter
@@ -1414,7 +1419,14 @@ public final class Choreographer {
     private void scheduleVsyncLocked() {
         try {
             Trace.traceBegin(Trace.TRACE_TAG_VIEW, "Choreographer#scheduleVsyncLocked");
-            mDisplayEventReceiver.scheduleVsync();
+            if (USE_VSYNC) {
+                mDisplayEventReceiver.scheduleVsync();
+            } else {
+                synchronized (mLock) {
+                    mFrameScheduled = false;
+                    scheduleFrameLocked(SystemClock.uptimeMillis());
+                }
+            }
             mAnimationTime.onVsyncScheduled();
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_VIEW);
@@ -1444,6 +1456,11 @@ public final class Choreographer {
         callback.token = null;
         callback.next = mCallbackPool;
         mCallbackPool = callback;
+    }
+
+    // Used in robolectric tests.
+    private static boolean isNoMoreResyncFlagEnabled() {
+        return noMoreResync();
     }
 
     /**
@@ -1799,11 +1816,7 @@ public final class Choreographer {
         @Override
         public void run() {
             mHavePendingVsync = false;
-            if (noMoreResync()) {
-                doFrameNoAnimationResync(mTimestampNanos, mLastVsyncEventData);
-            } else {
-                doFrame(mTimestampNanos, mFrame, mLastVsyncEventData);
-            }
+            doFrame(mTimestampNanos, mFrame, mLastVsyncEventData);
         }
     }
 
