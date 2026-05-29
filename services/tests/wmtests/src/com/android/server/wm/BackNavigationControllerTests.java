@@ -975,7 +975,8 @@ public class BackNavigationControllerTests extends WindowTestsBase {
     private IOnBackInvokedCallback createOnBackInvokedCallback() {
         return new IOnBackInvokedCallback.Stub() {
             @Override
-            public void onBackStarted(BackMotionEvent backMotionEvent) {
+            public void onBackStarted(BackMotionEvent backMotionEvent,
+                    boolean appGenerateProgressAllowed) {
             }
 
             @Override

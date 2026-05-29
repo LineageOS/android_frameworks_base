@@ -211,7 +211,10 @@ class CustomCrossActivityBackAnimationTest : ShellTestCase() {
         customCrossActivityBackAnimation
             .getRunner()
             .startAnimation(targets, null, null, finishCallback)
-        customCrossActivityBackAnimation.runner.callback.onBackStarted(backMotionEventFrom(0f, 0f))
+        customCrossActivityBackAnimation.runner.callback.onBackStarted(
+            backMotionEventFrom(0f, 0f),
+            false,
+        )
         if (targets.isNotEmpty()) {
             verify(mockCloseAnimation)
                 .initialize(eq(BOUND_SIZE), eq(BOUND_SIZE), eq(BOUND_SIZE), eq(BOUND_SIZE))

@@ -246,7 +246,8 @@ public class ImeBackCallbackSender implements OnBackInvokedDispatcher {
         }
 
         @Override
-        public void onBackStarted(BackMotionEvent backMotionEvent) {
+        public void onBackStarted(BackMotionEvent backMotionEvent,
+                boolean appGenerateProgressAllowed) {
             maybeRunOnAnimationCallback((animationCallback) -> animationCallback.onBackStarted(
                     BackEvent.fromBackMotionEvent(backMotionEvent)));
         }

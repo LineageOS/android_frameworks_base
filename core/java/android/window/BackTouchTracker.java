@@ -52,6 +52,8 @@ public class BackTouchTracker {
     private boolean mShouldUpdateStartLocation = false;
     private TouchTrackerState mState = TouchTrackerState.INITIAL;
     private boolean mIsInterceptedMotionEvent;
+    // To track if the Shell allow client to drive progress animations from motion event.
+    private boolean mGenerateProgressAllowed;
 
     /**
      * Updates the tracker with a new motion event.
@@ -131,6 +133,20 @@ public class BackTouchTracker {
         mIsInterceptedMotionEvent = true;
     }
 
+    /**
+     * Gets whether the app can generate progress from motion event.
+     */
+    public boolean isGenerateProgressAllowed() {
+        return mGenerateProgressAllowed;
+    }
+
+    /**
+     * Marks the app can generate progress from motion event.
+     */
+    public void setGenerateProgressAllowed(boolean generateProgressAllowed) {
+        mGenerateProgressAllowed = generateProgressAllowed;
+    }
+
     /** Sets the start location of the back gesture. */
     public void setGestureStartLocation(float touchX, float touchY, int swipeEdge) {
         mInitTouchX = touchX;
@@ -169,6 +185,7 @@ public class BackTouchTracker {
         mSwipeEdge = BackEvent.EDGE_LEFT;
         mShouldUpdateStartLocation = false;
         mIsInterceptedMotionEvent = false;
+        mGenerateProgressAllowed = false;
     }
 
     /** Creates a start {@link BackMotionEvent}. */

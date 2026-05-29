@@ -33,8 +33,9 @@ oneway interface IOnBackInvokedCallback {
     *
     * @param backMotionEvent The {@link BackMotionEvent} containing information about the touch
     *        or button press.
+    * @param appGenerateProgressAllowed Whether allow client to generate progress from motion event.
     */
-    void onBackStarted(in BackMotionEvent backMotionEvent);
+    void onBackStarted(in BackMotionEvent backMotionEvent, in boolean appGenerateProgressAllowed);
 
     /**
      * Called on back gesture progress.
