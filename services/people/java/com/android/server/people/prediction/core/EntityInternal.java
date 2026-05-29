@@ -25,6 +25,7 @@ import android.util.Log;
 import android.util.SparseArray;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -71,6 +72,23 @@ public final class EntityInternal {
     @Nullable
     public Feature getFeature(int key) {
         return mFeatures.get(key);
+    }
+
+    @Override
+    public boolean equals(@Nullable Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o != null && o instanceof EntityInternal other) {
+            return Objects.equals(mCore.getId(), other.mCore.getId())
+                    && mFeatures.contentEquals(other.mFeatures);
+        }
+        return false;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(mCore.getId(), mFeatures.contentHashCode());
     }
 
     /** Builds instances of {@link EntityInternal}. */
