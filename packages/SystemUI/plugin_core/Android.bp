@@ -41,6 +41,7 @@ java_library {
     // Enforce that the library is built against java 8 so that there are
     // no compatibility issues with launcher
     java_version: "1.8",
+    strict_deps: "error",
 }
 
 java_library {
@@ -65,6 +66,7 @@ java_library {
     // Enforce that the library is built against java 8 so that there are
     // no compatibility issues with launcher
     java_version: "1.8",
+    strict_deps: "error",
 }
 
 java_library {
@@ -85,6 +87,7 @@ java_library {
         "guava",
         "jsr330",
     ],
+    strict_deps: "error",
 }
 
 java_plugin {
