@@ -27,6 +27,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -89,15 +90,39 @@ constructor(
                         AccessibilityNodeInfoCompat.ACTION_CLICK,
                         resources.getString(R.string.accessibility_enter_hint),
                     )
+                private val accessibilityEnterPinHint =
+                    AccessibilityNodeInfo.AccessibilityAction(
+                        AccessibilityNodeInfoCompat.ACTION_CLICK,
+                        resources.getString(R.string.accessibility_keyguard_enter_pin),
+                    )
+                private val accessibilityEnterPasswordHint =
+                    AccessibilityNodeInfo.AccessibilityAction(
+                        AccessibilityNodeInfoCompat.ACTION_CLICK,
+                        resources.getString(R.string.accessibility_keyguard_enter_password),
+                    )
+                private val accessibilityEnterPatternHint =
+                    AccessibilityNodeInfo.AccessibilityAction(
+                        AccessibilityNodeInfoCompat.ACTION_CLICK,
+                        resources.getString(R.string.accessibility_keyguard_enter_pattern),
+                    )
 
                 override fun onInitializeAccessibilityNodeInfo(
                     v: View,
                     info: AccessibilityNodeInfo,
                 ) {
                     super.onInitializeAccessibilityNodeInfo(v, info)
+                    if (accessibilityHintType != AccessibilityHintType.NONE) {
+                        info.className = Button::class.java.name
+                    }
                     when (accessibilityHintType) {
-                        AccessibilityHintType.BOUNCER -> info.addAction(accessibilityBouncerHint)
+                        AccessibilityHintType.ENTER_SCREEN_LOCK ->
+                            info.addAction(accessibilityBouncerHint)
                         AccessibilityHintType.ENTER -> info.addAction(accessibilityEnterHint)
+                        AccessibilityHintType.ENTER_PIN -> info.addAction(accessibilityEnterPinHint)
+                        AccessibilityHintType.ENTER_PASSWORD ->
+                            info.addAction(accessibilityEnterPasswordHint)
+                        AccessibilityHintType.ENTER_PATTERN ->
+                            info.addAction(accessibilityEnterPatternHint)
                         AccessibilityHintType.NONE -> return
                     }
                 }
@@ -291,7 +316,10 @@ constructor(
 
     enum class AccessibilityHintType {
         NONE,
-        BOUNCER,
         ENTER,
+        ENTER_SCREEN_LOCK,
+        ENTER_PIN,
+        ENTER_PASSWORD,
+        ENTER_PATTERN,
     }
 }

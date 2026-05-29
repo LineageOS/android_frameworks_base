@@ -90,7 +90,7 @@ constructor(
         accessibilityInteractor.isEnabled.flatMapLatest { touchExplorationEnabled ->
             flowOf(
                 if (touchExplorationEnabled) {
-                    DeviceEntryIconView.AccessibilityHintType.BOUNCER
+                    DeviceEntryIconView.AccessibilityHintType.ENTER_SCREEN_LOCK
                 } else {
                     DeviceEntryIconView.AccessibilityHintType.NONE
                 }
