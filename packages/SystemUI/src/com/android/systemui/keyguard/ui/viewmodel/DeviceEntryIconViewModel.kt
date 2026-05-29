@@ -20,6 +20,8 @@ import android.animation.FloatEvaluator
 import android.animation.IntEvaluator
 import com.android.keyguard.KeyguardViewController
 import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
+import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
+import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
@@ -75,6 +77,7 @@ constructor(
     accessibilityInteractor: AccessibilityInteractor,
     @Application private val scope: CoroutineScope,
     private val sceneInteractor: Lazy<LegacySceneInteractor>,
+    private val authenticationInteractor: Lazy<AuthenticationInteractor>,
 ) {
     val isUdfpsSupported: StateFlow<Boolean> = deviceEntryUdfpsInteractor.isUdfpsSupported
     val udfpsLocation: StateFlow<SensorLocation?> =
@@ -300,19 +303,58 @@ constructor(
                 DeviceEntryIconView.IconType.NONE -> false
             }
         }
+    private val iconAccessibilityHint: Flow<DeviceEntryIconView.AccessibilityHintType> =
+        if (SceneContainerFlag.isEnabled) {
+            combine(iconType, authenticationInteractor.get().authenticationMethod) { icon, method ->
+                when (icon) {
+                    DeviceEntryIconView.IconType.FINGERPRINT,
+                    DeviceEntryIconView.IconType.LOCK -> getAccessibilityHintForMethod(method)
+                    DeviceEntryIconView.IconType.UNLOCK ->
+                        DeviceEntryIconView.AccessibilityHintType.ENTER
+                    DeviceEntryIconView.IconType.NONE ->
+                        DeviceEntryIconView.AccessibilityHintType.NONE
+                }
+            }
+        } else {
+            iconType.map { icon ->
+                when (icon) {
+                    DeviceEntryIconView.IconType.FINGERPRINT,
+                    DeviceEntryIconView.IconType.LOCK ->
+                        DeviceEntryIconView.AccessibilityHintType.ENTER_SCREEN_LOCK
+                    DeviceEntryIconView.IconType.UNLOCK ->
+                        DeviceEntryIconView.AccessibilityHintType.ENTER
+                    DeviceEntryIconView.IconType.NONE ->
+                        DeviceEntryIconView.AccessibilityHintType.NONE
+                }
+            }
+        }
+
+    private fun getAccessibilityHintForMethod(
+        method: AuthenticationMethodModel
+    ): DeviceEntryIconView.AccessibilityHintType {
+        return when (method) {
+            AuthenticationMethodModel.Pin -> DeviceEntryIconView.AccessibilityHintType.ENTER_PIN
+            AuthenticationMethodModel.Password ->
+                DeviceEntryIconView.AccessibilityHintType.ENTER_PASSWORD
+            AuthenticationMethodModel.Pattern ->
+                DeviceEntryIconView.AccessibilityHintType.ENTER_PATTERN
+            else -> DeviceEntryIconView.AccessibilityHintType.ENTER_SCREEN_LOCK
+        }
+    }
+
     val accessibilityDelegateHint: Flow<DeviceEntryIconView.AccessibilityHintType> =
         accessibilityInteractor.isEnabled.flatMapLatest { touchExplorationEnabled ->
             if (touchExplorationEnabled) {
                 if (SceneContainerFlag.isEnabled) {
                     isVisible.flatMapLatest { isVisible ->
                         if (isVisible) {
-                            iconType.map { it.toAccessibilityHintType() }
+                            iconAccessibilityHint
                         } else {
                             flowOf(DeviceEntryIconView.AccessibilityHintType.NONE)
                         }
                     }
                 } else {
-                    iconType.map { it.toAccessibilityHintType() }
+                    iconAccessibilityHint
                 }
             } else {
                 flowOf(DeviceEntryIconView.AccessibilityHintType.NONE)
@@ -359,13 +401,3 @@ data class BurnInOffsets(
     val y: Int, // current y burn in offset based on the aodTransitionAmount
     val progress: Float, // current progress based on the aodTransitionAmount
 )
-
-fun DeviceEntryIconView.IconType.toAccessibilityHintType():
-    DeviceEntryIconView.AccessibilityHintType {
-    return when (this) {
-        DeviceEntryIconView.IconType.FINGERPRINT,
-        DeviceEntryIconView.IconType.LOCK -> DeviceEntryIconView.AccessibilityHintType.BOUNCER
-        DeviceEntryIconView.IconType.UNLOCK -> DeviceEntryIconView.AccessibilityHintType.ENTER
-        DeviceEntryIconView.IconType.NONE -> DeviceEntryIconView.AccessibilityHintType.NONE
-    }
-}
