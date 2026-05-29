@@ -7029,14 +7029,33 @@ public class UserManager {
     }
 
     /**
-     * Called by {@code ContextImpl.warnIfCallingFromSystemProcess()}.
+     * Called by {@code ContextImpl.warnIfCallingFromSystemProcess()} when a call originated from
+     * the system was made by a {@code Context} object without explicitly passing a user.
      *
      * @hide
      */
-    public void logUserlessContextCallFromSystemProcess(String caller) {
+    public static final int CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM = 1;
+
+    /**
+     * Type of user-related issue reported by {@code ContextImpl}.
+     * @hide
+     */
+    @IntDef(prefix = { "CONTEXT_ISSUE" }, value = {
+            CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM})
+    public @interface ContextIssueType {}
+
+    /**
+     * Called by {@code ContextImpl} to report user-related issues.
+     *
+     * @hide
+     */
+    public void logContextIssue(@ContextIssueType int issueType,
+            @UserLockLoggingStatus int userLockLoggingStatus, @UserIdInt int userId,
+            String packageName, String caller) {
         BackgroundThread.getExecutor().execute(() -> {
             try {
-                mService.logUserlessContextCallFromSystemProcess(mContext.getPackageName(), caller);
+                mService.logContextIssue(issueType, userLockLoggingStatus, userId, packageName,
+                        caller);
             } catch (RemoteException re) {
                 throw re.rethrowFromSystemServer();
             }

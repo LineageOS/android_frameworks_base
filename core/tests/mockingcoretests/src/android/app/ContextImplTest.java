@@ -22,6 +22,8 @@ import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.C
 import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.START_ACTIVITY_WITH_INTENT;
 import static android.os.Process.SYSTEM_UID;
 import static android.os.Process.myUid;
+import static android.os.UserManager.CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM;
+import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNKNOWN;
 import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNLOCKED;
 import static android.os.UserManager.userLockLoggingStatusToString;
 import static android.app.ContextImpl.CALLED_FROM_SYSTEM_PROCESS_MESSAGE_PREFIX;
@@ -207,7 +209,7 @@ public final class ContextImplTest {
         caller.contextMethod();
 
         verifyLoggedMessageLegacyFormat(CONTEXT_METHOD);
-        verifyUmLogUserlessContextCallFromSystemProcessNeverCalled();
+        verifyUmLogContextIssueNeverCalled();
     }
 
     @Test
@@ -220,7 +222,7 @@ public final class ContextImplTest {
         caller.contextImplMethod();
 
         verifyLoggedMessageLegacyFormat(CONTEXT_IMPL_METHOD);
-        verifyUmLogUserlessContextCallFromSystemProcessNeverCalled();
+        verifyUmLogContextIssueNeverCalled();
     }
 
     @Test
@@ -235,7 +237,7 @@ public final class ContextImplTest {
         caller.contextImplMethod();
 
         verifyLoggedMessageLegacyFormat(CONTEXT_IMPL_METHOD);
-        verifyUmLogUserlessContextCallFromSystemProcessNeverCalled();
+        verifyUmLogContextIssueNeverCalled();
     }
 
     @Test
@@ -443,11 +445,13 @@ public final class ContextImplTest {
     }
 
     private void verifyUmLogUserlessContextCallFromSystemProcess(String caller) {
-        verify(mMockUserManager).logUserlessContextCallFromSystemProcess(caller);
+        verify(mMockUserManager).logContextIssue(CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM,
+                USER_LOCK_LOGGING_STATUS_UNKNOWN, mMyUserId, mMyPackageName, caller);
     }
 
-    private void verifyUmLogUserlessContextCallFromSystemProcessNeverCalled() {
-        verify(mMockUserManager, never()).logUserlessContextCallFromSystemProcess(any());
+    private void verifyUmLogContextIssueNeverCalled() {
+        verify(mMockUserManager, never()).logContextIssue(anyInt(), anyInt(), anyInt(), any(),
+                any());
     }
 
     private static Context getContextImpl() {

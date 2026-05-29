@@ -159,5 +159,5 @@ interface IUserManager {
     int[] getProfileIdsExcludingHidden(int userId, boolean enabledOnly);
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.MANAGE_HEADLESS_SYSTEM_USER_ALLOWLISTS})")
     void setTemporaryActivitiesAllowlist(String userType, in List<ComponentName> componentNames);
-    void logUserlessContextCallFromSystemProcess(in String packageName, in String caller);
+    void logContextIssue(int issueType, int userLockLoggingStatus, int userId, String packageName, String caller);
 }
