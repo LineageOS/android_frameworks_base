@@ -48,7 +48,6 @@ import android.os.Binder;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.provider.Settings;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.util.ArrayMap;

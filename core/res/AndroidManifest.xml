@@ -10964,10 +10964,6 @@
                   android:process=":ui"
                   android:showForAllUsers="true"
                   android:exported="true">
-            <intent-filter android:priority="100">
-                <action android:name="android.settings.SHOW_RESTRICTED_CONTENT" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
         </activity>
 
         <!-- BlockedAppStreamingActivity is launched as the system user. -->
