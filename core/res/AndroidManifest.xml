@@ -10554,6 +10554,14 @@
         android:protectionLevel="signature|privileged|recents"
         android:featureFlag="android.service.personalcontext.enable_personal_context_service" />
 
+    <!-- Allows an application to manage the personal context user interface.
+         <p>Protection level: signature|privileged
+         @hide
+    -->
+    <permission android:name="android.permission.MANAGE_PERSONAL_CONTEXT_USER_INTERFACE"
+        android:protectionLevel="signature|privileged"
+        android:featureFlag="android.service.personalcontext.allow_understander_registration" />
+
     <!-- Sets the allowlist for content protection.
         <p>Intended to be used by the holder of SYSTEM_APP_PROTECTION_SERVICE role only.
         <p>Protection level: signature|role

@@ -107,6 +107,11 @@ interface IPersonalContextManager {
     oneway void setOperatingMode(
             in PersonalContextManagerMetadata metadata,
             int mode);
+    @EnforcePermission("MANAGE_PERSONAL_CONTEXT_USER_INTERFACE")
+    void registerUserInterfaceService(
+            in PersonalContextManagerMetadata metadata,
+            in ComponentName serviceComponent);
+
     @EnforcePermission("PERSONAL_CONTEXT_WRITE_SETTINGS")
     void setUnderstanderEnabled(
             in PersonalContextManagerMetadata metadata,
