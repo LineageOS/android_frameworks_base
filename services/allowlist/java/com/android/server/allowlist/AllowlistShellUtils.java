@@ -30,6 +30,7 @@ import android.util.ArraySet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Shell command util methods for {@link AllowlistService}.
@@ -63,7 +64,7 @@ final class AllowlistShellUtils {
         } else {
             ArraySet<SignedPackage> filterPackageSet = new ArraySet<>(filterPackages);
             for (SignedPackage signedPackage : shellAllowlist) {
-                if (signedPackage.isWildcardPackageName()
+                if (Objects.equals(signedPackage.getPackageName(), "*")
                         || filterPackageSet.contains(signedPackage)) {
                     allowedPackages.add(signedPackage);
                 }
@@ -107,7 +108,7 @@ final class AllowlistShellUtils {
 
         for (Map.Entry<SignedPackage, List<SignedPackage>> entry :
                 allowedAgentsAndTargets.entrySet()) {
-            if (entry.getKey().isWildcardPackageName() || filterPackages.contains(
+            if (Objects.equals(entry.getKey().getPackageName(), "*") || filterPackages.contains(
                     entry.getKey())) {
                 ArrayList<SignedPackage> allowedTargets = new ArrayList<>();
                 // If REQUEST_KEY_FILTER_TARGETS is empty, return all allowed targets.
@@ -115,7 +116,7 @@ final class AllowlistShellUtils {
                     allowedTargets.addAll(entry.getValue());
                 } else {
                     for (SignedPackage signedPackage : entry.getValue()) {
-                        if (signedPackage.isWildcardPackageName()
+                        if (Objects.equals(signedPackage.getPackageName(), "*")
                                 || filterTargets.contains(signedPackage)) {
                             allowedTargets.add(signedPackage);
                         }
