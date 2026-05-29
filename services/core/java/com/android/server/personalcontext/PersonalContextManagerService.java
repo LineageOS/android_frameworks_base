@@ -77,6 +77,8 @@ import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
+import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
+import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstander;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.notifications.ContextActionResolver;
 import com.android.server.personalcontext.notifications.NotificationActionFactory;
@@ -183,6 +185,7 @@ public class PersonalContextManagerService extends SystemService {
             @NonNull NotificationActionRenderer notificationActionRenderer,
             @NonNull EmbeddedInsightRenderer embeddedInsightRenderer,
             @Nullable TextClassificationActionRenderer textClassificationActionRenderer,
+            @NonNull CatchAllRenderer catchAllRenderer,
             @NonNull SettingObserver observer,
             @NonNull AccessController accessController) {
         /** Unregisters the monitor and setting observer, cleaning up the user state. */
@@ -334,6 +337,8 @@ public class PersonalContextManagerService extends SystemService {
                             operatingModeProvider,
                             accessController,
                             Executors.newSingleThreadExecutor());
+            final CatchAllRenderer catchAllRenderer = new CatchAllRenderer(
+                    componentManager, mLogger, mExecutor);
 
             TextClassificationActionRenderer textClassificationActionRenderer;
             PersonalContextBridge tcPersonalContextBridge =
@@ -359,6 +364,7 @@ public class PersonalContextManagerService extends SystemService {
                             notificationActionRenderer,
                             embeddedInsightRenderer,
                             textClassificationActionRenderer,
+                            catchAllRenderer,
                             observer,
                             accessController));
         }
@@ -549,11 +555,19 @@ public class PersonalContextManagerService extends SystemService {
                         hint, originatingPackageName, renderTokens, signedAttributionHints));
             }
 
+            final Set<ContextSurface> allSurfaces = new HashSet<>(surfaces);
+            for (RenderToken renderToken : renderTokens) {
+                allSurfaces.add(new ContextSurface.RenderTokenContextSurface(renderToken));
+            }
+
+            if (allSurfaces.isEmpty()) {
+                allSurfaces.add(userState.catchAllRenderer().getSurface());
+            }
+
             HintProcessingWorkflow.start(
                     userState.componentManager,
                     signedHints,
-                    renderTokens,
-                    surfaces,
+                    allSurfaces,
                     HINT_SIGNING_KEY,
                     mLogger,
                     mExecutor,

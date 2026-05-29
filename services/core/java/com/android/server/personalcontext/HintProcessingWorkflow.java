@@ -20,7 +20,6 @@ import static java.util.Collections.emptySet;
 
 import android.annotation.NonNull;
 import android.content.ComponentName;
-import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
@@ -70,7 +69,6 @@ public final class HintProcessingWorkflow {
     public static HintProcessingWorkflow start(
             ComponentProvider provider,
             Set<PublishedContextHint> initialHints,
-            Set<RenderToken> renderTokens,
             Set<ContextSurface> surfaces,
             SecretKeySpec secretKey,
             EventListener eventListener,
@@ -79,7 +77,6 @@ public final class HintProcessingWorkflow {
         // Build a new workflow instance.
         final HintProcessingWorkflow workflow = new HintProcessingWorkflow(
                 provider,
-                renderTokens,
                 surfaces,
                 secretKey,
                 eventListener,
@@ -97,7 +94,6 @@ public final class HintProcessingWorkflow {
     private final Map<Component, Set<UUID>> mSeenHintIds = new HashMap<>();
     private final Set<ComponentCallback> mPendingComponentCallbacks = new HashSet<>();
     private final ComponentProvider mProvider;
-    private final Set<RenderToken> mRenderTokens;
     private final SecretKeySpec mSecretKey;
     private final EventListener mEventListener;
     private final ScheduledExecutorService mExecutor;
@@ -109,14 +105,12 @@ public final class HintProcessingWorkflow {
 
     private HintProcessingWorkflow(
             ComponentProvider provider,
-            Set<RenderToken> renderTokens,
             Set<ContextSurface> surfaces,
             SecretKeySpec secretKey,
             EventListener eventListener,
             ScheduledExecutorService executor,
             InsightConsumer insightConsumer) {
         mProvider = provider;
-        mRenderTokens = renderTokens;
         mSecretKey = secretKey;
         mEventListener = eventListener != null ? eventListener : new EventListener() {};
         mExecutor = executor;
@@ -127,13 +121,6 @@ public final class HintProcessingWorkflow {
 
         // Build a mapping of destinations to surfaces.
         for (ContextSurface surface : surfaces) {
-            mSurfaces.put(surface.getDestination(), surface);
-        }
-
-        // Include RenderTokens in the surface mappings.
-        for (RenderToken renderToken : renderTokens) {
-            final ContextSurface surface =
-                    new ContextSurface.RenderTokenContextSurface(renderToken);
             mSurfaces.put(surface.getDestination(), surface);
         }
 
@@ -262,7 +249,6 @@ public final class HintProcessingWorkflow {
                         componentName != null ? componentName.getPackageName() : null;
                 result.add(new PublishedContextHint.Builder(hint, mSecretKey)
                         .setOriginatingPackage(packageName)
-                        .addRenderTokens(mRenderTokens)
                         .addAttributionHints(attributionHints)
                         .build());
             }

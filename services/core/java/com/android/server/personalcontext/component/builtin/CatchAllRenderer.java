@@ -1,0 +1,72 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.personalcontext.component.builtin;
+
+import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
+
+import androidx.annotation.NonNull;
+
+import com.android.server.personalcontext.ContextComponentManager;
+import com.android.server.personalcontext.ContextLogger;
+import com.android.server.personalcontext.ContextSurface;
+import com.android.server.personalcontext.RendererWorkflow;
+import com.android.server.personalcontext.component.Renderer;
+
+import java.util.UUID;
+import java.util.concurrent.ScheduledExecutorService;
+
+/** Catch-all renderer, for when you don't have a better renderer. */
+public class CatchAllRenderer implements Renderer {
+    private final ContextComponentManager mComponentManager;
+    private final ContextLogger mLogger;
+    private final ScheduledExecutorService mExecutor;
+    private final UUID mComponentId = UUID.randomUUID();
+    private final ContextSurface mSurface =
+            new ContextSurface(mComponentId, LegacyRenderTokenDestinationSpec.class);
+
+    public CatchAllRenderer(
+            ContextComponentManager componentManager,
+            ContextLogger logger,
+            ScheduledExecutorService executor) {
+        super();
+        mComponentManager = componentManager;
+        mLogger = logger;
+        mExecutor = executor;
+    }
+
+    public ContextSurface getSurface() {
+        return mSurface;
+    }
+
+    @Override
+    public boolean isInterestedInInsight(ContextInsight insight) {
+        // Don't want to accidentally loop back on ourselves.
+        return false;
+    }
+
+    @Override
+    public UUID getComponentId() {
+        return mComponentId;
+    }
+
+    @Override
+    public void render(@NonNull ContextInsight insight, @NonNull ContextSurface contextSurface) {
+        // TODO(b/517960687): Move handling from RendererWorkflow to here.
+        RendererWorkflow.start(mComponentManager, insight, null, mLogger, mExecutor);
+    }
+}

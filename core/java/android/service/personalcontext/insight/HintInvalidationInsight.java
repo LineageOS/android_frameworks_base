@@ -109,7 +109,7 @@ public final class HintInvalidationInsight extends ContextInsight {
     /**
      * Builder for {@link HintInvalidationInsight}.
      *
-     * Only the built-in {@link com.android.server.personalcontext.HintInvalidationUnderstander} is
+     * Only the built-in {@code HintInvalidationUnderstander} is
      * allowed to create this.
      */
     @TestApi

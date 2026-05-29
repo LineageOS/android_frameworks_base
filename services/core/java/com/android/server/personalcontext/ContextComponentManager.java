@@ -54,7 +54,7 @@ import java.util.UUID;
  *
  * @hide
  */
-class ContextComponentManager
+public class ContextComponentManager
         implements HintProcessingWorkflow.ComponentProvider, RendererWorkflow.ComponentProvider {
     // TODO(b/450089078): Move these actions to Intent.
     public static final String ACTION_REFINER_SERVICE =

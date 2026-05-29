@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.personalcontext;
+package com.android.server.personalcontext.component.builtin;
 
 import android.os.Bundle;
 import android.service.personalcontext.hint.HintFilter;
