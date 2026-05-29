@@ -17,7 +17,9 @@
 package com.android.server.privatecompute;
 
 import android.util.Log;
+
 import com.android.internal.annotations.VisibleForTesting;
+
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.DataInputStream;
@@ -36,7 +38,7 @@ import java.util.List;
  * overwritten. {@link #writeEntries} is synchronous and meant to be executed in a background
  * thread. Prepends the version number to the file, to allow for format changes in the future.
  */
-@VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+@VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 class AuditLogFileWriter {
     private static final String TAG = "PccSandboxManagerServiceAuditMode.AuditLogFileWriter";
 

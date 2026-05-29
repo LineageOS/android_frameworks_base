@@ -17,9 +17,12 @@
 package com.android.server.privatecompute;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.privatecompute.flags.Flags;
+import android.content.Context;
 import android.os.PersistableBundle;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.sysprop.PccProperties;
 import android.util.Log;
@@ -27,6 +30,7 @@ import android.util.Log;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -42,7 +46,7 @@ import java.util.concurrent.TimeUnit;
  * Manages the state of audit mode; when on, collects logs and periodically writes them to disk.
  * This class is thread-safe.
  */
-@VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+@VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 class AuditModeContext {
     private static final String TAG = "PccSandboxManagerServiceAuditMode";
 
@@ -55,6 +59,10 @@ class AuditModeContext {
     // Max size in KB of a single audit log file. Overridden by the system property
     // `persist.pcc.audit_mode.log_file_max_size_kb` if set.
     private static final int MAX_SIZE_KILOBYTES = 10 * 1024; // 10 MB
+
+    // Max size in bytes of the SQLite audit log database. Overridden by the system property
+    // `persist.pcc.audit_mode.database_max_size_bytes` if set.
+    private static final long MAX_DATABASE_SIZE_BYTES = 100 * 1024 * 1024L; // 100 MB
 
     // We have two kind of background tasks: serializing to a byte array, then writing to disk.
     // They are isolated to avoid one kind of task starving the other.
@@ -71,8 +79,10 @@ class AuditModeContext {
 
     private final File mFolder;
     private final AuditLogFileManager mAuditLogFileManager;
+    private final SqliteAuditLogDatabase mSqliteDatabase;
     private final Object mLock = new Object();
     private final Injector mInjector;
+    private final boolean mUseSqlite;
 
     // Once stopped, this can't be restarted. A new AuditModeContext should be created instead.
     @GuardedBy("mLock")
@@ -85,6 +95,7 @@ class AuditModeContext {
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     AuditModeContext(
+            Context context,
             int userId,
             ExecutorService serializerExecutor,
             ExecutorService diskWriterExecutor,
@@ -95,10 +106,20 @@ class AuditModeContext {
         mDiskWriterExecutor = diskWriterExecutor;
         mFolder = folder;
         mInjector = injector;
-        mAuditLogFileManager = new AuditLogFileManager(mFolder, mInjector);
-        mAuditLogInMemoryBuffer =
-                new AuditLogInMemoryBuffer(
-                        mAuditLogFileManager.rotateAndReturnNewFile(), mInjector);
+        mUseSqlite = Flags.enablePccAuditabilityUpdates();
+        if (mUseSqlite) {
+            mSqliteDatabase =
+                    new SqliteAuditLogDatabase(
+                            context, mFolder, mInjector.auditModeDatabaseMaxSize());
+            mAuditLogFileManager = null;
+            mAuditLogInMemoryBuffer = null;
+        } else {
+            mSqliteDatabase = null;
+            mAuditLogFileManager = new AuditLogFileManager(mFolder, mInjector);
+            mAuditLogInMemoryBuffer =
+                    new AuditLogInMemoryBuffer(
+                            mAuditLogFileManager.rotateAndReturnNewFile(), mInjector);
+        }
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
@@ -108,6 +129,11 @@ class AuditModeContext {
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     static ExecutorService getDiskWriterExecutorService() {
+        if (Flags.enablePccAuditabilityUpdates()) {
+            // With SQLite, a single thread is enough, there is a write lock on
+            // the DB.
+            return Executors.newSingleThreadExecutor();
+        }
         return Executors.newFixedThreadPool(N_THREADS);
     }
 
@@ -115,8 +141,9 @@ class AuditModeContext {
      * Instantiates an AuditModeContext, including an output stream to the audit log file, or
      * returns null if an error occurred.
      */
-    public static @NonNull AuditModeContext create(int userId, File folder) {
+    public static @NonNull AuditModeContext create(Context context, int userId, File folder) {
         return new AuditModeContext(
+                context,
                 userId,
                 getBundleSerializerExecutorService(),
                 getDiskWriterExecutorService(),
@@ -158,6 +185,11 @@ class AuditModeContext {
             }
             return maxSizeKB;
         }
+
+        long auditModeDatabaseMaxSize() {
+            return SystemProperties.getLong(
+                    "persist.pcc.audit_mode.database_max_size_bytes", MAX_DATABASE_SIZE_BYTES);
+        }
     }
 
     /**
@@ -167,6 +199,14 @@ class AuditModeContext {
      */
     void writeToAuditLog(@NonNull PersistableBundle data, @NonNull String packageName,
                          int callingUid) {
+        writeToAuditLog(data, packageName, callingUid, null);
+    }
+
+    void writeToAuditLog(
+            @NonNull PersistableBundle data,
+            @NonNull String packageName,
+            int callingUid,
+            @Nullable String gatewayPackageName) {
         synchronized (mLock) {
             if (mIsStopping) {
                 return;
@@ -185,7 +225,7 @@ class AuditModeContext {
         mBundleSerializerExecutor.execute(
                 () -> {
                     try {
-                        serializeAndWrite(entry);
+                        serializeAndWrite(entry, gatewayPackageName);
                     } catch (IOException | SecurityException e) {
                         Log.e(TAG, "Failed to write to audit log file: " + e);
                     }
@@ -194,10 +234,39 @@ class AuditModeContext {
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     void serializeAndWrite(AuditLogEntry entry) throws IOException, SecurityException {
+        serializeAndWrite(entry, null);
+    }
+
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    void serializeAndWrite(AuditLogEntry entry, @Nullable String gatewayPackageName)
+            throws IOException, SecurityException {
         try {
             PccBundleSanitizationUtil.sanitizeBundle(entry.getBundle());
         } catch (IllegalArgumentException e) {
             throw new SecurityException("Failed to sanitize bundle: " + e.getMessage());
+        }
+
+        if (mUseSqlite) {
+            byte[] bundleBytes;
+            try (ByteArrayOutputStream stream = new ByteArrayOutputStream()) {
+                entry.getBundle().writeToStream(stream);
+                bundleBytes = stream.toByteArray();
+            }
+            try {
+                mDiskWriterExecutor.execute(
+                        () ->
+                                mSqliteDatabase.write(
+                                        entry.mRealTimeNanos,
+                                        entry.mCurrentTimeMillis,
+                                        entry.mCallingUid,
+                                        entry.mCallingPackage,
+                                        entry.getBundle(),
+                                        bundleBytes,
+                                        gatewayPackageName));
+            } catch (RejectedExecutionException e) {
+                Log.i(TAG, "Executor is shutting down, dropping data. " + e);
+            }
+            return;
         }
         byte[] data = entry.toByteArray();
         synchronized (mLock) {
@@ -238,6 +307,12 @@ class AuditModeContext {
             mIsStopping = true;
             buffer = mAuditLogInMemoryBuffer;
         }
+
+        if (mUseSqlite) {
+            stopSqliteAuditing();
+            return;
+        }
+
         mDiskWriterExecutor.execute(buffer::writeToFile);
         // Prevent the addition of new tasks.
         mBundleSerializerExecutor.shutdown();
@@ -257,9 +332,40 @@ class AuditModeContext {
         }
     }
 
+    private void stopSqliteAuditing() {
+        // 1. Shutdown and wait for the first stage (serialization)
+        mBundleSerializerExecutor.shutdown();
+        try {
+            if (!mBundleSerializerExecutor.awaitTermination(
+                    SHUTDOWN_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                mBundleSerializerExecutor.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            Log.e(TAG, "Failed to wait for serialization executor to terminate", e);
+            mBundleSerializerExecutor.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
+
+        // 2. Submit final database close and shutdown disk writer
+        mDiskWriterExecutor.execute(mSqliteDatabase::close);
+        mDiskWriterExecutor.shutdown();
+        try {
+            if (!mDiskWriterExecutor.awaitTermination(SHUTDOWN_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                mDiskWriterExecutor.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            Log.e(TAG, "Failed to wait for disk executor to terminate", e);
+            mDiskWriterExecutor.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
+    }
+
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     File getCurrentAuditLogFile() {
         synchronized (mLock) {
+            if (mUseSqlite) {
+                return new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME);
+            }
             return mAuditLogInMemoryBuffer.mAuditLogFile;
         }
     }
@@ -268,8 +374,8 @@ class AuditModeContext {
      * Returns all logs on disk for the given user. Logs are sorted by increasing timestamp. Skips
      * unreadable logs, if any.
      */
-    public static List<AuditLogEntry> readAuditLogs(File folder, int userId) {
-        List<AuditLogEntry> entries = readAuditLogs(folder);
+    public static List<AuditLogEntry> readAuditLogs(Context context, File folder, int userId) {
+        List<AuditLogEntry> entries = readAuditLogs(context, folder);
         List<AuditLogEntry> filteredEntries = new ArrayList<>();
         for (AuditLogEntry entry : entries) {
             if (UserHandle.getUserId(entry.mCallingUid) == userId) {
@@ -283,8 +389,19 @@ class AuditModeContext {
      * Reads all logs on disk for the given folder. Results are sorted by increasing timestamp.
      * Skips unreadable logs, if any.
      */
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
-    static List<AuditLogEntry> readAuditLogs(File folder) {
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    static List<AuditLogEntry> readAuditLogs(Context context, File folder) {
+        return readAuditLogs(context, folder, new Injector());
+    }
+
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    static List<AuditLogEntry> readAuditLogs(Context context, File folder, Injector injector) {
+        if (Flags.enablePccAuditabilityUpdates()) {
+            try (SqliteAuditLogDatabase db = new SqliteAuditLogDatabase(context, folder, 0)) {
+                // TODO(b/532418122): Use pagination and filters to only read a subset of the DB.
+                return db.read();
+            }
+        }
         String prefix = AuditLogFileManager.AUDIT_LOG_FILE_PREFIX;
         String suffix = AuditLogFileManager.AUDIT_LOG_FILE_SUFFIX;
         File[] files =
@@ -295,5 +412,17 @@ class AuditModeContext {
         List<AuditLogEntry> entries = AuditLogFileWriter.readEntriesForFiles(Arrays.asList(files));
         entries.sort(Comparator.comparingLong(entry -> entry.mRealTimeNanos));
         return entries;
+    }
+
+    /** Clears all entries from the database. */
+    public void clearLogStorage() {
+        if (mUseSqlite) {
+            // Can only use this if we actually have a database connection.
+            // Do not delete physical SQLite DB files while connection is open.
+            mDiskWriterExecutor.execute(mSqliteDatabase::clear);
+            mDiskWriterExecutor.execute(() -> deleteAuditLogFiles(mFolder));
+            return;
+        }
+        mDiskWriterExecutor.execute(() -> deleteAuditLogFiles(mFolder));
     }
 }
