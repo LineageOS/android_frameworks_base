@@ -21,6 +21,7 @@ package {
 
 java_library {
     name: "kairos",
+    strict_deps: "error",
     srcs: ["src/**/*.kt"],
     static_libs: [
         "kotlin-stdlib",
@@ -32,6 +33,7 @@ java_library {
 
 java_test {
     name: "kairos-test",
+    strict_deps: "error",
     optimize: {
         enabled: false,
     },
