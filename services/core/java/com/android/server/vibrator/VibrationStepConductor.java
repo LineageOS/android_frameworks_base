@@ -77,6 +77,7 @@ final class VibrationStepConductor {
     public final boolean isInSession;
     public final VibrationClock clock;
     public final boolean isTimelineAnchored;
+    private final boolean mIsContextAwareVibrationFlagEnabled;
 
     private final DeviceAdapter mDeviceAdapter;
     private final VibrationScaler mVibrationScaler;
@@ -144,6 +145,7 @@ final class VibrationStepConductor {
                 new SparseIntArray(mDeviceAdapter.getAvailableVibratorIds().length);
         this.isTimelineAnchored =
                 Flags.compositionApi() && vib.getEffectToPlay().isTimelineAnchored();
+        this.mIsContextAwareVibrationFlagEnabled = Flags.contextAwareVibration();
     }
 
     /**
@@ -346,14 +348,12 @@ final class VibrationStepConductor {
 
         // Check if the context-aware vibration feature is gated by the feature flag and supported
         // by the physical hardware/HAL manager capabilities.
-        boolean isContextAwareVibrationFlagEnabled =
-                android.os.vibrator.Flags.contextAwareVibration();
         boolean isContextAwareVibrationCapabilitySupported =
                 vibratorManagerHooks.hasManagerCapability(
                         android.hardware.vibrator.IVibratorManager.CAP_CONTEXT_AWARE_VIBRATION);
 
         Step startStep = new StartCombinedVibrationStep(this, mVibration.getEffectToPlay());
-        if (isContextAwareVibrationFlagEnabled && isContextAwareVibrationCapabilitySupported) {
+        if (mIsContextAwareVibrationFlagEnabled && isContextAwareVibrationCapabilitySupported) {
             // Queue the metadata setup step to run BEFORE playing the haptic effect.
             // This synchronous blocking step sets context metadata on the HAL, allowing the haptic
             // engine to apply context-aware tuning to the upcoming playback.
