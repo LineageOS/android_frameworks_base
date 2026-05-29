@@ -22,9 +22,8 @@ import static org.junit.Assert.assertThrows;
 import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.flags.Flags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -41,12 +40,11 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @SmallTest
-@RequiresFlagsEnabled(Flags.FLAG_ENABLE_PWM_SERVICE)
+@EnableFlags(Flags.FLAG_ENABLE_PWM_SERVICE)
 @RunWith(AndroidJUnit4.class)
 public class EntityStoreTest {
 
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Test
     public void testBuilder_empty() {
