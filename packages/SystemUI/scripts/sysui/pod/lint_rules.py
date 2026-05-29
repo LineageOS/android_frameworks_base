@@ -16,26 +16,38 @@ import abc
 import copy
 
 import bp
-from .lint_collector import LintResult
+from .lint_collector import AndroidBpLintResult, ModuleLintResult
 
-class ModuleRule(abc.ABC):
-    """Base class for a stateless lint rule that validates a module."""
-    def check(self, module, parsed, lint_collector, pod_base_dir, android_bp_path):
-        self._check_inner(
-            module,
-            parsed,
-            lint_collector,
-            LintResult.build_factory(pod_base_dir, android_bp_path, module, self))
-
-    @abc.abstractmethod
-    def _check_inner(self, module, parsed, lint_collector, result_factory):
-        pass
-
+class LintRule(abc.ABC):
     def has_fix(self):
         return False
 
     def fix(self, module):
         raise NotImplementedError
+
+class AndroidBpRule(LintRule):
+    def checkFile(self, parsed, lint_collector, pod_base_dir, android_bp_path):
+        self._check_inner(
+            parsed,
+            lint_collector,
+            AndroidBpLintResult.build_factory(pod_base_dir, android_bp_path, self))
+
+    @abc.abstractmethod
+    def _check_inner(self, parsed, lint_collector, result_factory):
+        pass
+
+class ModuleRule(LintRule):
+    """Base class for a stateless lint rule that validates a module."""
+    def checkModule(self, module, parsed, lint_collector, pod_base_dir, android_bp_path):
+        self._check_inner(
+            module,
+            parsed,
+            lint_collector,
+            ModuleLintResult.build_factory(pod_base_dir, android_bp_path, module, self))
+
+    @abc.abstractmethod
+    def _check_inner(self, module, parsed, lint_collector, result_factory):
+        pass
 
 class ModuleTypeRule(ModuleRule):
     """Ensures that modules are either java_library or android_library based on the properties that
@@ -229,7 +241,6 @@ class DaggerNameRule(ModuleNameRule):
     def __init__(self, expected_dagger_name):
         super().__init__(expected_dagger_name, "Dagger")
 
-
 class AllowedPropertiesRule(ModuleRule):
     """Ensures that only properties with the given names are present in the module."""
     def __init__(self, allowed_properties=None, additional_properties=None):
@@ -263,3 +274,100 @@ class AllowedPropertiesRule(ModuleRule):
                         f"Property '{prop_name}' is not allowed"
                     ))
 
+class BpOrderRule(AndroidBpRule):
+    ORDER = [
+        "api",
+        "apiRes",
+        "main",
+        "res",
+        "dagger",
+        "preview",
+        "previewRes",
+        "test",
+        "testRes",
+    ]
+
+    def _check_inner(self, parsed, lint_collector, result_factory):
+        first_module_checked = False
+
+        order_iter = iter(BpOrderRule.ORDER)
+
+        for module in parsed:
+            if not isinstance(module, bp.parser.Module):
+                continue
+
+            if not first_module_checked:
+                first_module_checked = True
+                if module.module_type != "package":
+                    lint_collector.add_error(result_factory(f"First declaration must be `package`"))
+                else:
+                    continue
+
+            name_prop = module.get("name")
+            if not name_prop:
+                continue
+
+            name = name_prop.value.value
+
+            for suffix in order_iter:
+                #print(f"checking {suffix} against {name}")
+                if name.endswith(f"_{suffix}"):
+                    # We found the name in order.
+                    break
+            else:
+                # If we fail to break, that means we encountered a name out of order
+                # Or the name does not match one of our known suffixes.
+                if not any((name.endswith(f"_{s}") for s in BpOrderRule.ORDER)):
+                    # This rule does not validate module names. As long as they're at the end,
+                    # we let it pass. The outer loop will continue if there are more modules,
+                    # possibly resulting in a failure later.
+                    pass
+                else:
+                    lint_collector.add_error(result_factory(
+                        f"Pod module {name} does not appear in order. "
+                        f"The order should be {', '.join(BpOrderRule.ORDER)}"))
+                    break
+
+    def has_fix(self):
+        return True
+
+    def fix(self, parsed):
+        # A chunk represents a module and any content preceding it, like comments.
+        # The last item in a chunk will always be a module
+        # TODO: Comments trailing a module with no whitespace might belong with the module
+        # above them rather than following them?
+        chunks = []
+        current_chunk = []
+        for item in parsed:
+            if isinstance(item, bp.parser.Module):
+                current_chunk.append(item)
+                chunks.append(current_chunk)
+                current_chunk = []
+            else:
+                current_chunk.append(item)
+
+        # trailing represents footnote comments or other non-module content.
+        trailing = current_chunk
+
+        def get_sort_index(chunk):
+            module = chunk[-1]
+            if module.module_type == "package":
+                return -1
+
+            name_prop = module.get("name")
+            if name_prop:
+                name = name_prop.value.value
+                for idx, s in enumerate(BpOrderRule.ORDER):
+                    if name.endswith(f"_{s}"):
+                        return idx
+
+            return len(BpOrderRule.ORDER)
+
+        chunks.sort(key=get_sort_index)
+
+        reordered = []
+        for chunk in chunks:
+            reordered.extend(chunk)
+        reordered.extend(trailing)
+
+        return reordered

@@ -3,12 +3,12 @@ import pathlib
 import unittest
 
 from ..lint_rules import (
-    AlphabetizeListRule, ApiNameRule, ModuleTypeRule, ApiManifestNameRule,
-    ApiNoMainDependenciesRule, MainNameRule,
+    AlphabetizeListRule, ApiNameRule, BpOrderRule, ModuleTypeRule,
+    ApiManifestNameRule, ApiNoMainDependenciesRule, MainNameRule,
     MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
     DaggerNameRule, AllowedPropertiesRule
 )
-from bp.parser import EndComment, Module, Property, String, List
+from bp.parser import BlankLine, EndComment, Module, Property, String, List
 
 class FakeLintCollector:
     def __init__(self):
@@ -342,6 +342,112 @@ class TestLintRules(unittest.TestCase):
         self.assertFalse(rule.has_fix())
         with self.assertRaises(NotImplementedError):
             rule.fix(None)
+
+    def test_BpOrderRule_passesAll(self):
+        rule = BpOrderRule()
+        bp = [
+            Module("package", []),
+            Module("java_library", [Property("name", String("foo_api"))]),
+            Module("java_library", [Property("name", String("foo_apiRes"))]),
+            Module("java_library", [Property("name", String("foo_main"))]),
+            Module("java_library", [Property("name", String("foo_res"))]),
+            Module("java_library", [Property("name", String("foo_dagger"))]),
+            Module("java_library", [Property("name", String("foo_preview"))]),
+            Module("java_library", [Property("name", String("foo_previewRes"))]),
+            Module("java_library", [Property("name", String("foo_test"))]),
+            Module("java_library", [Property("name", String("foo_testRes"))]),
+        ]
+        rule._check_inner(bp, self.collector, self.result_factory)
+        self.assertNoErrors()
+
+    def test_BpOrderRule_passesOne(self):
+        rule = BpOrderRule()
+        bp = [
+            Module("package", []),
+            Module("java_library", [Property("name", String("foo_main"))]),
+        ]
+        rule._check_inner(bp, self.collector, self.result_factory)
+        self.assertNoErrors()
+
+    def test_BpOrderRule_failsPackageNotFirst(self):
+        rule = BpOrderRule()
+        bp = [
+            Module("java_library", [Property("name", String("foo_api"))]),
+            Module("package", []),
+        ]
+        rule._check_inner(bp, self.collector, self.result_factory)
+        self.assertEqual(len(self.collector.errors), 1)
+
+    def test_BpOrderRule_failsApiMainSwap(self):
+        rule = BpOrderRule()
+        bp = [
+            Module("package", []),
+            Module("java_library", [Property("name", String("foo_main"))]),
+            Module("java_library", [Property("name", String("foo_api"))]),
+        ]
+        rule._check_inner(bp, self.collector, self.result_factory)
+        self.assertEqual(len(self.collector.errors), 1)
+
+    def test_BpOrderRule_passesUnknown(self):
+        rule = BpOrderRule()
+        bp = [
+            Module("package", []),
+            Module("java_library", [Property("name", String("foo_main"))]),
+            Module("java_library", [Property("name", String("foo_bar"))]),
+        ]
+        rule._check_inner(bp, self.collector, self.result_factory)
+        self.assertNoErrors()
+
+    def test_BpOrderRule_failsUnknownNotLast(self):
+        rule = BpOrderRule()
+        bp = [
+            Module("package", []),
+            Module("java_library", [Property("name", String("foo_bar"))]),
+            Module("java_library", [Property("name", String("foo_api"))]),
+        ]
+        rule._check_inner(bp, self.collector, self.result_factory)
+        self.assertEqual(len(self.collector.errors), 1)
+
+
+    def test_BpOrderRule_fix(self):
+        rule = BpOrderRule()
+        blank_line = BlankLine()
+        comment2 = EndComment("main comment")
+        main_module = Module("java_library", [Property("name", String("foo_main"))])
+        comment3 = EndComment("api comment")
+        api_module = Module("java_library", [Property("name", String("foo_api"))])
+        unknown_module = Module("java_library", [Property("name", String("foo_unknown"))])
+        package_comment = EndComment("package comment")
+        package_module = Module("package", [])
+
+        bp = [
+            blank_line,
+            comment2,
+            main_module,
+            blank_line,
+            comment3,
+            api_module,
+            blank_line,
+            unknown_module,
+            package_comment,
+            package_module,
+        ]
+
+        self.assertTrue(rule.has_fix())
+        fixed = rule.fix(bp)
+        expected = [
+            package_comment,
+            package_module,
+            blank_line,
+            comment3,
+            api_module,
+            blank_line,
+            comment2,
+            main_module,
+            blank_line,
+            unknown_module
+        ]
+        self.assertEqual(fixed, expected)
 
 if __name__ == "__main__":
     unittest.main()
