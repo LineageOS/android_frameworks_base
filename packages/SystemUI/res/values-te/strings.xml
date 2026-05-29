@@ -793,7 +793,7 @@
     <string name="accessibility_notification_section_header_gentle_clear_all" msgid="6490207897764933919">"అన్ని నిశ్శబ్ద నోటిఫికేషన్‌లను క్లియర్ చేస్తుంది"</string>
     <string name="accessibility_notification_section_header_open_settings" msgid="6235202417954844004">"నోటిఫికేషన్‌ల సెట్టింగ్‌లను తెరవండి"</string>
     <string name="modes_suppressing_shade_text" msgid="6037581130837903239">"{count,plural,offset:1 =0{నోటిఫికేషన్‌లు ఏవీ లేవు}=1{{mode} ద్వారా నోటిఫికేషన్‌లు పాజ్ చేయబడ్డాయి}=2{నోటిఫికేషన్‌లు, {mode}, మరో ఒక మోడ్ ద్వారా పాజ్ చేయబడ్డాయి}other{నోటిఫికేషన్‌లు, {mode}, మరో # మోడ్‌ల ద్వారా పాజ్ చేయబడ్డాయి}}"</string>
-    <string name="caught_up_shade_text" msgid="8166221989384139659">"మీరు అన్నీ చూశారు"</string>
+    <string name="caught_up_shade_text" msgid="8166221989384139659">"కొత్త నోటిఫికేషన్‌లు ఏవీ లేవు"</string>
     <string name="media_projection_action_text" msgid="3634906766918186440">"ఇప్పుడే ప్రారంభించండి"</string>
     <string name="empty_shade_text" msgid="8935967157319717412">"నోటిఫికేషన్‌లు లేవు"</string>
     <string name="no_unseen_notif_text" msgid="395512586119868682">"కొత్త నోటిఫికేషన్‌లు ఏవీ లేవు"</string>
@@ -1203,6 +1203,10 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"ఎడిట్ చేయండి"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"లేఅవుట్"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"మీడియా ప్లేయర్"</string>
+    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
+    <skip />
+    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"పొజిషన్ టైల్‌ను ట్యాప్ చేయండి"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"కాంపోనెంట్‌ను పొజిషన్ చేయడానికి ట్యాప్ చేయండి"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"టైల్స్‌ను ఎడిట్ చేయండి"</string>
@@ -1480,7 +1484,8 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g> కోసం ఈ మీడియా కంట్రోల్‌ను దాచి ఉంచాలా?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"ప్రస్తుత మీడియా సెషన్‌ను దాచడం సాధ్యం కాదు."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"దాచండి"</string>
-    <string name="controls_media_settings_button" msgid="5815790345117172504">"సెట్టింగ్‌లు"</string>
+    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="ARTIST_NAME">%2$s</xliff:g> పాడిన <xliff:g id="SONG_NAME">%1$s</xliff:g> <xliff:g id="APP_LABEL">%3$s</xliff:g> నుండి ప్లే అవుతోంది"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g>లో <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> రన్ అవుతోంది"</string>
@@ -1659,7 +1664,7 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• కనీసం ఒక డివైజ్ లేదా డివైజ్ ప్యానెల్ అందుబాటులో ఉండాలి"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"నోట్‌టేకింగ్ షార్ట్‌కట్‌ను ఉపయోగించడానికి ఆటోమేటిక్ సెట్టింగ్ నోట్స్ యాప్‌ను ఎంచుకోండి"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"యాప్‌ను ఎంచుకోండి"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ఇన్‌స్టాల్ చేసిన నోట్స్ యాప్‌లు, లాక్ స్క్రీన్‌పైనే మీ పాత నోట్స్‌ను చూసేందుకు అనుమతించవచ్చు"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ప్రస్తుతం ఉన్న మీ నోట్స్‌ను లాక్ స్క్రీన్‌పై యాక్సెస్ చేయడానికి, ఇన్‌స్టాల్ అయిన నోట్స్ యాప్‌లు అనుమతించే అవకాశం ఉంది"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"సరే"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"లాక్ స్క్రీన్‌పై నోట్స్"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"షార్ట్‌కట్‌ను నొక్కి, పట్టుకోండి"</string>
@@ -1912,10 +1917,14 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"స్టూడియో మైక్"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"నాయిస్ క్యాన్సిలేషన్"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"స్టూడియో-క్వాలిటీ మైక్"</string>
+    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
+    <skip />
     <string name="av_studio_look" msgid="631085505786989852">"స్టూడియో లుక్"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d ఎఫెక్ట్‌లు"</string>
     <string name="av_blur" msgid="405131343487260171">"బ్లర్"</string>
     <string name="av_live_captions" msgid="802763867449401889">"లైవ్ క్యాప్షన్‌లు"</string>
+    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
+    <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"వెనుకకు"</string>
     <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"బ్యాటరీ %s"</string>
     <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"ఎడమ వైపు బ్యాటరీ %1$s    కుడి వైపు బ్యాటరీ %2$s"</string>

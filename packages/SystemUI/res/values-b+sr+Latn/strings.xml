@@ -1203,6 +1203,10 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Izmeni"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Raspored"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"Medija plejer"</string>
+    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
+    <skip />
+    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Dodirnite da biste postavili pločicu"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Dodirnite da biste postavili komponentu"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Izmenite pločice"</string>
@@ -1480,7 +1484,8 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"Želite da sakrijete ovu kontrolu za medije za: <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"Aktuelna sesija medija ne može da bude sakrivena."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Sakrij"</string>
-    <string name="controls_media_settings_button" msgid="5815790345117172504">"Podešavanja"</string>
+    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> izvođača <xliff:g id="ARTIST_NAME">%2$s</xliff:g> se pušta iz aplikacije <xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> od <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je pokrenuta"</string>
@@ -1912,10 +1917,14 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"Studijski mikrofon"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"Poništavanje buke"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"Mikrofon studijskog kvaliteta"</string>
+    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
+    <skip />
     <string name="av_studio_look" msgid="631085505786989852">"Studijski izgled"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"Efekata: %d"</string>
     <string name="av_blur" msgid="405131343487260171">"Zamagli"</string>
     <string name="av_live_captions" msgid="802763867449401889">"Titl uživo"</string>
+    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
+    <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Nazad"</string>
     <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Baterija: %s"</string>
     <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"Leva baterija: %1$s    Desna baterija: %2$s"</string>

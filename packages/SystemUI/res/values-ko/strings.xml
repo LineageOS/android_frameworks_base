@@ -1203,6 +1203,10 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"수정"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"레이아웃"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"미디어 플레이어"</string>
+    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
+    <skip />
+    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"탭하여 타일 위치 지정"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"탭하여 구성요소 위치 지정"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"타일 수정"</string>
@@ -1480,7 +1484,8 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g>의 미디어 컨트롤을 숨길까요?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"현재 미디어 세션은 숨길 수 없습니다."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"숨기기"</string>
-    <string name="controls_media_settings_button" msgid="5815790345117172504">"설정"</string>
+    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="APP_LABEL">%3$s</xliff:g>에서 <xliff:g id="ARTIST_NAME">%2$s</xliff:g>의 <xliff:g id="SONG_NAME">%1$s</xliff:g> 재생 중"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g>/<xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> 실행 중"</string>
@@ -1513,8 +1518,7 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"그룹"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"연결됨"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"전환할 수 없습니다. 다시 시도하려면 탭하세요."</string>
-    <!-- no translation found for media_output_dialog_button_connect_device (3653730007129332485) -->
-    <skip />
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"기기 연결"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"알 수 없는 앱"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"전송 중지"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"오디오 출력에 사용 가능한 기기입니다."</string>
@@ -1660,7 +1664,7 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• 1대 이상의 기기 또는 기기 패널을 사용할 수 있습니다"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"메모 바로가기를 사용하려면 기본 메모 앱을 선택합니다."</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"앱 선택"</string>
-    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"설치된 메모 앱이 잠금 화면에서 기존 메모에 액세스하도록 허용할 수 있습니다"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"설치된 메모 앱이 잠금 화면에서 기존 메모에 대한 액세스를 허용할 수 있습니다"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"확인"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"잠금 화면의 메모"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"바로가기를 길게 터치하세요."</string>
@@ -1911,14 +1915,16 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"인물 보정"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"카메라 프레임 조정"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"스튜디오 마이크"</string>
-    <!-- no translation found for av_noise_cancellation (4893760405892140510) -->
-    <skip />
-    <!-- no translation found for av_studio_quality_mic (3498380026463145924) -->
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"주변 소음 제거"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"스튜디오급 마이크"</string>
+    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
     <skip />
     <string name="av_studio_look" msgid="631085505786989852">"스튜디오 화질"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"효과 %d개"</string>
     <string name="av_blur" msgid="405131343487260171">"흐리게 처리"</string>
     <string name="av_live_captions" msgid="802763867449401889">"실시간 자막"</string>
+    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
+    <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"뒤로"</string>
     <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"배터리 %s"</string>
     <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"왼쪽 배터리 %1$s    오른쪽 배터리 %2$s"</string>

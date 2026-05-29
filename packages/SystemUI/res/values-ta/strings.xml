@@ -1203,6 +1203,10 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"திருத்து"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"தளவமைப்பு"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"மீடியா பிளேயர்"</string>
+    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
+    <skip />
+    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"விரும்பிய இடத்தில் கட்டத்தை வைக்க தட்டவும்"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"காம்பனென்ட்டை நிலைப்படுத்த தட்டுங்கள்"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"கட்டங்களைத் திருத்துதல்"</string>
@@ -1480,7 +1484,8 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்கான இந்த மீடியா கட்டுப்பாடுகளை மறைக்கவா?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"தற்போதைய மீடியா அமர்வை மறைக்க முடியாது."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"மறை"</string>
-    <string name="controls_media_settings_button" msgid="5815790345117172504">"அமைப்புகள்"</string>
+    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="ARTIST_NAME">%2$s</xliff:g> இன் <xliff:g id="SONG_NAME">%1$s</xliff:g> பாடல் <xliff:g id="APP_LABEL">%3$s</xliff:g> ஆப்ஸில் பிளேயாகிறது"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> / <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> இயங்கிக் கொண்டிருக்கிறது"</string>
@@ -1513,8 +1518,7 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"குழு"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"இணைக்கப்பட்டது"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"இணைக்க முடியவில்லை. மீண்டும் முயல தட்டவும்."</string>
-    <!-- no translation found for media_output_dialog_button_connect_device (3653730007129332485) -->
-    <skip />
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"சாதனத்தை இணை"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"அறியப்படாத ஆப்ஸ்"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"அலைபரப்புவதை நிறுத்து"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"ஆடியோ அவுட்புட்டுக்குக் கிடைக்கும் சாதனங்கள்."</string>
@@ -1911,14 +1915,16 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"போர்ட்ரெயிட் டச்-அப்"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"கேமரா ஃபிரேமிங்"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"ஸ்டுடியோ மைக்"</string>
-    <!-- no translation found for av_noise_cancellation (4893760405892140510) -->
-    <skip />
-    <!-- no translation found for av_studio_quality_mic (3498380026463145924) -->
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"இரைச்சல் தடுப்பு"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"ஸ்டுடியோ தரத்திலான மைக்"</string>
+    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
     <skip />
     <string name="av_studio_look" msgid="631085505786989852">"ஸ்டுடியோ லுக்"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d எஃபெக்ட்டுகள்"</string>
     <string name="av_blur" msgid="405131343487260171">"மங்கலாக்கு"</string>
     <string name="av_live_captions" msgid="802763867449401889">"உடனடி சப்டைட்டில்கள்"</string>
+    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
+    <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"பின்செல்லும்"</string>
     <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"பேட்டரி %s"</string>
     <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"இடதுபுற பேட்டரி %1$s    வலதுபுற பேட்டரி %2$s"</string>

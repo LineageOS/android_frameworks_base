@@ -1203,6 +1203,10 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Edit"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Tata letak"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"Pemutar media"</string>
+    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
+    <skip />
+    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Ketuk untuk memposisikan kartu"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Ketuk untuk memosisikan komponen"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Edit kartu"</string>
@@ -1259,11 +1263,11 @@
     <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"Aktifkan pintasan keyboard tombol pantul?"</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> adalah pintasan keyboard untuk menggunakan tombol pantul. Fitur ini memungkinkan perangkat Anda mengabaikan penekanan tombol yang sama secara berulang dan cepat."</string>
     <string name="accessibility_key_gesture_mouse_keys_dialog_title" msgid="3734761081171883978">"Aktifkan pintasan keyboard tombol mouse?"</string>
-    <string name="accessibility_key_gesture_mouse_keys_dialog_content" msgid="188026797657205192">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> adalah pintasan keyboard untuk menggunakan tombol mouse. Hal ini memungkinkan Anda menggunakan keyboard untuk mengontrol kursor."</string>
+    <string name="accessibility_key_gesture_mouse_keys_dialog_content" msgid="188026797657205192">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> adalah pintasan keyboard untuk menggunakan tombol mouse. Dengan pintasan ini, Anda dapat menggunakan keyboard untuk mengontrol kursor."</string>
     <string name="accessibility_key_gesture_sticky_keys_dialog_title" msgid="1488513678205948291">"Aktifkan pintasan keyboard tombol lekat?"</string>
-    <string name="accessibility_key_gesture_sticky_keys_dialog_content" msgid="7107944831326234201">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> adalah pintasan keyboard untuk menggunakan tombol lekat. Hal ini memungkinkan Anda menekan tombol satu per satu untuk menggunakan pintasan, bukan menekan beberapa tombol secara bersamaan."</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_content" msgid="7107944831326234201">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> adalah pintasan keyboard untuk menggunakan tombol lekat. Dengan pintasan ini, Anda dapat menekan tombol satu per satu untuk menggunakan pintasan, alih-alih menekan beberapa tombol secara bersamaan."</string>
     <string name="accessibility_key_gesture_slow_keys_dialog_title" msgid="3725197302349066499">"Aktifkan pintasan keyboard tombol lambat?"</string>
-    <string name="accessibility_key_gesture_slow_keys_dialog_content" msgid="5173667066960930243">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> adalah pintasan keyboard untuk menggunakan tombol lambat. Hal ini memungkinkan Anda mengubah durasi tombol harus ditekan sebelum sistem mengenalinya."</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_content" msgid="5173667066960930243">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> adalah pintasan keyboard untuk menggunakan tombol lambat. Dengan pintasan ini, Anda dapat mengubah seberapa lama tombol harus ditekan sebelum sistem mengenalinya."</string>
     <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"Pintasan keyboard <xliff:g id="ID_1">%1$s</xliff:g> diaktifkan"</string>
     <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645"><annotation id="action_key_icon">"Ikon"</annotation>" <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> adalah pintasan keyboard untuk menggunakan fitur aksesibilitas <xliff:g id="ID_4">^4</xliff:g>. Tindakan ini memungkinkan Anda memperbesar layar dengan cepat untuk membuat konten terlihat lebih besar. Setelah pembesaran aktif, tekan "<annotation id="action_key_icon">"ikon"</annotation>" <xliff:g id="ID_5">^1</xliff:g> + <xliff:g id="ID_6">^2</xliff:g> dan \"+\" atau \"-\" untuk menyesuaikan zoom."</string>
     <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"Nonaktifkan pintasan"</string>
@@ -1480,7 +1484,8 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"Sembunyikan kontrol media untuk <xliff:g id="APP_NAME">%1$s</xliff:g> ini?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"Sesi media aktif tidak dapat disembunyikan."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Sembunyikan"</string>
-    <string name="controls_media_settings_button" msgid="5815790345117172504">"Setelan"</string>
+    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> oleh <xliff:g id="ARTIST_NAME">%2$s</xliff:g> sedang diputar dari <xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> dari <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> sedang berjalan"</string>
@@ -1513,8 +1518,7 @@
     <string name="media_output_dialog_group" msgid="5571251347877452212">"Grup"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"Terhubung"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"Tidak dapat beralih. Ketuk untuk mencoba lagi."</string>
-    <!-- no translation found for media_output_dialog_button_connect_device (3653730007129332485) -->
-    <skip />
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"Hubungkan perangkat"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"Aplikasi tidak dikenal"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Hentikan transmisi"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Perangkat yang tersedia untuk output audio."</string>
@@ -1911,14 +1915,16 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"Sempurnakan penampilan"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"Penyesuaian frame kamera"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"Mikrofon Studio"</string>
-    <!-- no translation found for av_noise_cancellation (4893760405892140510) -->
-    <skip />
-    <!-- no translation found for av_studio_quality_mic (3498380026463145924) -->
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"Peredam bising"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"Mikrofon berkualitas studio"</string>
+    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
     <skip />
     <string name="av_studio_look" msgid="631085505786989852">"Tampilan studio"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d efek"</string>
     <string name="av_blur" msgid="405131343487260171">"Blur"</string>
     <string name="av_live_captions" msgid="802763867449401889">"Teks otomatis"</string>
+    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
+    <skip />
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Kembali"</string>
     <string name="accessibility_hearing_device_battery_level" msgid="1032601787487328432">"Baterai %s"</string>
     <string name="accessibility_hearing_device_left_right_battery_level" msgid="5327672450604052979">"Baterai L %1$s    Baterai R %2$s"</string>
