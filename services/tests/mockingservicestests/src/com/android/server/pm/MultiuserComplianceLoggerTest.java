@@ -197,6 +197,20 @@ public final class MultiuserComplianceLoggerTest {
     }
 
     @Test
+    public void testLogUserlessContextCall_duplicateCallerIgnored() {
+        mLogger.logUserlessContextCallFromSystemProcess("pkg", "caller1");
+        mLogger.logUserlessContextCallFromSystemProcess("pkg", "caller1"); // Duplicate
+
+        expect.withMessage("dump after duplicate call")
+                .that(dump(mLogger))
+                .contains("""
+                           1 apps made Context calls on system process without explicit user:
+                             pkg (1 callers):
+                               caller1
+                           """);
+    }
+
+    @Test
     public void testLogBlockedAndPostedHsuNotifications_nullTitleAndTag() {
         Notification notification = new Notification.Builder(mTargetContext, "TEST")
                 .setCategory(Notification.CATEGORY_SYSTEM)
