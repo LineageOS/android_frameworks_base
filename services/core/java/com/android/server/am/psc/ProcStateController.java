@@ -244,6 +244,7 @@ final class ProcStateController {
         result = Math.min(result, evaluateHomeProcessPolicy(edge, globalArgs));
         result = Math.min(result, evaluateProviderRetainTimePolicy(edge, globalArgs));
         result = Math.min(result, evaluatePreviousProcessPolicy(edge, globalArgs));
+        result = Math.min(result, evaluateTreatLikeActivityPolicy(edge));
         result = Math.min(result, evaluateHasClientActivitiesPolicy(edge));
         result = Math.min(result, evaluateHasRecentTasksPolicy(edge));
 
@@ -634,6 +635,25 @@ final class ProcStateController {
                 : MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isPreviousProcess)
+
+    /**
+     * Evaluates the "treat like activity" policy for the given process edge.
+     *
+     * <p>This policy allows a process to be treated as if it has an activity, which results
+     * in it being assigned the {@link ActivityManager#PROCESS_STATE_CACHED_ACTIVITY} state.
+     *
+     * @param edge The process edge whose target node is being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_CACHED_ACTIVITY} if the target is marked to be
+     *         treated like an activity, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateTreatLikeActivityPolicy)
+    static @ProcessState int evaluateTreatLikeActivityPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().isTreatLikeActivity()
+                ? PROCESS_STATE_CACHED_ACTIVITY
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isTreatLikeActivity)
 
     /**
      * Evaluates the client activities policy for the given process edge.

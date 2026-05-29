@@ -1920,10 +1920,15 @@ public class OomAdjusterImpl extends OomAdjuster {
                 //     ProcStateController.java:ProcessEdge_evaluateHasClientActivitiesPolicy)
 
                 app.setAdjType("cch-client-act");
+
+                // LINT.IfChange(computeOomAdjLSP_isTreatLikeActivity)
             } else if (psr.isTreatLikeActivity()) {
                 // This is a cached process, but somebody wants us to treat it like it has
                 // an activity, okay!
                 procState = PROCESS_STATE_CACHED_ACTIVITY;
+                // LINT.ThenChange(
+                //     ProcStateController.java:ProcessEdge_evaluateTreatLikeActivityPolicy)
+
                 app.setAdjType("cch-as-act");
             }
         }

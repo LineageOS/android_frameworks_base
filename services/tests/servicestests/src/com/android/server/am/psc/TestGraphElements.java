@@ -65,6 +65,7 @@ final class TestGraphElements {
         private final boolean mHasForegroundServices;
         private final boolean mHasNonShortForegroundServices;
         private final boolean mAreAllShortForegroundServicesProcstateTimedOut;
+        private final boolean mIsTreatLikeActivity;
         private final boolean mCachedCompatChangeCameraMicrophoneCapability;
         private final boolean mCachedCompatChangeProcessCapability;
         private final boolean mIsCurAllowListed;
@@ -101,6 +102,7 @@ final class TestGraphElements {
             mHasNonShortForegroundServices = builder.mHasNonShortForegroundServices;
             mAreAllShortForegroundServicesProcstateTimedOut =
                     builder.mAreAllShortForegroundServicesProcstateTimedOut;
+            mIsTreatLikeActivity = builder.mIsTreatLikeActivity;
             mCachedCompatChangeCameraMicrophoneCapability =
                     builder.mCachedCompatChangeCameraMicrophoneCapability;
             mCachedCompatChangeProcessCapability = builder.mCachedCompatChangeProcessCapability;
@@ -199,6 +201,11 @@ final class TestGraphElements {
         @Override
         boolean areAllShortForegroundServicesProcstateTimedOut(long nowMs) {
             return mAreAllShortForegroundServicesProcstateTimedOut;
+        }
+
+        @Override
+        boolean isTreatLikeActivity() {
+            return mIsTreatLikeActivity;
         }
 
         @Override
@@ -324,6 +331,7 @@ final class TestGraphElements {
             private boolean mHasForegroundServices = false;
             private boolean mHasNonShortForegroundServices = false;
             private boolean mAreAllShortForegroundServicesProcstateTimedOut = false;
+            private boolean mIsTreatLikeActivity = false;
             private boolean mCachedCompatChangeCameraMicrophoneCapability = false;
             private boolean mCachedCompatChangeProcessCapability = false;
             private boolean mIsCurAllowListed = false;
@@ -393,6 +401,11 @@ final class TestGraphElements {
 
             Builder withAreAllShortForegroundServicesProcstateTimedOut(boolean timedOut) {
                 mAreAllShortForegroundServicesProcstateTimedOut = timedOut;
+                return this;
+            }
+
+            Builder withIsTreatLikeActivity(boolean isTreatLikeActivity) {
+                mIsTreatLikeActivity = isTreatLikeActivity;
                 return this;
             }
 

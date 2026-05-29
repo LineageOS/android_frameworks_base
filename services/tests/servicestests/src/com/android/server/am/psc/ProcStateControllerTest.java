@@ -1050,6 +1050,42 @@ public class ProcStateControllerTest {
     }
 
     @Test
+    public void evaluateTreatLikeActivityPolicy_IsTreatLikeActivity() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsTreatLikeActivity(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateTreatLikeActivityPolicy(edge))
+                .isEqualTo(PROCESS_STATE_CACHED_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_CACHED_ACTIVITY);
+    }
+
+    @Test
+    public void evaluateTreatLikeActivityPolicy_BypassByProcessNotRunning() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withProcessRunning(false)
+                .withIsTreatLikeActivity(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertBypassByProcessNotRunning(edge, PROCESS_STATE_CACHED_ACTIVITY,
+                ProcStateController.evaluateTreatLikeActivityPolicy(edge));
+    }
+
+    @Test
+    public void evaluateTreatLikeActivityPolicy_IsNotTreatLikeActivity() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsTreatLikeActivity(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(ProcStateController.evaluateTreatLikeActivityPolicy(edge))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
     public void evaluateHasClientActivitiesPolicy_HasClientActivities() {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasClientActivities(true)
