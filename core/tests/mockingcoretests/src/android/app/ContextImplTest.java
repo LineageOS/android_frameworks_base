@@ -22,6 +22,8 @@ import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.C
 import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.START_ACTIVITY_WITH_INTENT;
 import static android.os.Process.SYSTEM_UID;
 import static android.os.Process.myUid;
+import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNLOCKED;
+import static android.os.UserManager.userLockLoggingStatusToString;
 import static android.app.ContextImpl.CALLED_FROM_SYSTEM_PROCESS_MESSAGE_PREFIX;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
@@ -53,7 +55,9 @@ import android.content.ContextParams;
 import android.content.ContextWrapper;
 import android.os.Process;
 import android.os.SystemProperties;
+import android.os.UserHandle;
 import android.os.UserManager;
+import android.os.UserManager.UserLockLoggingStatus;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -138,6 +142,12 @@ public final class ContextImplTest {
                 msg);
     }
 
+    private void assertGetSharedPreferencesPathLogsWarning(
+            @UserLockLoggingStatus int status) throws Exception {
+        assertGetSharedPreferencesPathLogsWarning(" (package:%s, uid:%d, contextUser:%d, "
+                + "lockState: %s)", mMyPackageName, myUid(), mMyUserId,
+                userLockLoggingStatusToString(status));
+    }
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void testGetSharedPreferencesPath_logsFailure_flagDisabled() throws Exception {
@@ -154,33 +164,14 @@ public final class ContextImplTest {
                 mMyPackageName, myUid(), mMyUserId);
     }
 
+    // NOTE: checking for one user-locking status is enough
     @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void testGetSharedPreferencesPath_logsFailure_userUnlocked() throws Exception {
-        mockUserUnlockingOrUnlocked(true);
+        mockContextUser(mMyUserId);
+        mockUmGetUserLockLoggingStatus(USER_LOCK_LOGGING_STATUS_UNLOCKED);
 
-        assertGetSharedPreferencesPathLogsWarning(" (package:%s, uid:%d, contextUser:%d, "
-                + "unlock[ing|ed]:true)", mMyPackageName, myUid(), mMyUserId);
-    }
-
-    @Test
-    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetSharedPreferencesPath_logsFailure_userLocked() throws Exception {
-        mockUserUnlockingOrUnlocked(false);
-
-        assertGetSharedPreferencesPathLogsWarning(" (package:%s, uid:%d, contextUser:%d, "
-                + "unlock[ing|ed]:false)", mMyPackageName, myUid(), mMyUserId);
-    }
-
-    @Test
-    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetSharedPreferencesPath_logsFailure_noPermissionToCheckIfUserIsUnlocked()
-            throws Exception {
-        Exception e = mockUserUnlockingOrUnlockedThrowsPermissionException();
-
-        assertGetSharedPreferencesPathLogsWarning(" (package:%s, uid:%d, contextUser:%d, "
-                + "unlock[ing|ed]:N/A)", mMyPackageName, myUid(), mMyUserId);
-        verifyExceptionNotLogged(e);
+        assertGetSharedPreferencesPathLogsWarning(USER_LOCK_LOGGING_STATUS_UNLOCKED);
     }
 
     // We don't need a test method for every scenario above, one is enough (NOTE: we could try
@@ -193,7 +184,7 @@ public final class ContextImplTest {
         mockGetSystemProperty(SYSPROP_LOG_MESSAGE_ONLY_ISSUE, true);
 
         Exception e = mockUserUnlockingOrUnlockedThrowsPermissionException();
-        String msg = String.format(" (package:%s, uid:%d, contextUser:%d, unlock[ing|ed]:N/A)",
+        String msg = String.format(" (package:%s, uid:%d, contextUser:%d, lockState: UNKNOWN)",
                 mMyPackageName, myUid(), mMyUserId);
         File dataDir = mockGetDataDir("whatever");
         mockMkdirFailure(dataDir, mErrornoException);
@@ -391,9 +382,13 @@ public final class ContextImplTest {
         doReturn(mgr).when(mSpiedContext).getSystemService(Context.USER_SERVICE);
     }
 
-    private void mockUserUnlockingOrUnlocked(boolean value) {
-        mockContextUserManager(mMockUserManager);
-        when(mMockUserManager.isUserUnlockingOrUnlocked(mMyUserId)).thenReturn(value);
+    private void mockUmGetUserLockLoggingStatus(@UserLockLoggingStatus int value) {
+        when(mMockUserManager.getUserLockLoggingStatus()).thenReturn(value);
+    }
+
+    private void mockContextUser(@UserIdInt int userId) {
+        doReturn(userId).when(mSpiedContext).getUserId();
+        doReturn(UserHandle.of(userId)).when(mSpiedContext).getUser();
     }
 
     private SecurityException mockUserUnlockingOrUnlockedThrowsPermissionException() {

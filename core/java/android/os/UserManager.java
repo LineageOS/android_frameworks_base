@@ -68,6 +68,7 @@ import android.nfc.Flags;
 import android.provider.Settings;
 import android.util.AndroidException;
 import android.util.ArraySet;
+import android.util.DebugUtils;
 import android.util.Log;
 import android.util.Pair;
 import android.view.WindowManager.LayoutParams;
@@ -7040,6 +7041,57 @@ public class UserManager {
                 throw re.rethrowFromSystemServer();
             }
         });
+    }
+
+    /** @hide */
+    public static final int USER_LOCK_LOGGING_STATUS_UNKNOWN = 0;
+    /** @hide */
+    public static final int USER_LOCK_LOGGING_STATUS_LOCKED = 1;
+    /** @hide */
+    public static final int USER_LOCK_LOGGING_STATUS_UNLOCKING = 2;
+    /** @hide */
+    public static final int USER_LOCK_LOGGING_STATUS_UNLOCKED = 3;
+
+    /**
+     * Status of the user locked state (used for logging purposes only)
+     * @hide
+     */
+    @IntDef(prefix = { "USER_LOCK_LOGGING_STATUS_" }, value = {
+            USER_LOCK_LOGGING_STATUS_UNKNOWN,
+            USER_LOCK_LOGGING_STATUS_LOCKED,
+            USER_LOCK_LOGGING_STATUS_UNLOCKING,
+            USER_LOCK_LOGGING_STATUS_UNLOCKED})
+    public @interface UserLockLoggingStatus {}
+
+    /**
+     * Gets the user's lock status (for logging purposes only).
+     *
+     * @hide
+     */
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
+    public @UserLockLoggingStatus int getUserLockLoggingStatus() {
+        try {
+            if (isUserUnlocked()) {
+                return USER_LOCK_LOGGING_STATUS_UNLOCKED;
+            }
+            if (isUserUnlockingOrUnlocked(mUserId)) {
+                return USER_LOCK_LOGGING_STATUS_UNLOCKING;
+            }
+            return USER_LOCK_LOGGING_STATUS_LOCKED;
+        } catch (Exception ignored) {
+            // NOTE: isUserUnlockingOrUnlocked() requires permissions (MANAGE_USERS or
+            // INTERACT_ACROSS_USERS)because it takes a userId, but it's only checked when the
+            // userId is different than the calling user. Since we're
+            // making this call for logging purposes it, we can ignore it and return the unknown
+            // status; ideally, we could avoid it if there was a isUserUnlockingOrUnlocked() method
+            // (i.e., without the userId .
+            return USER_LOCK_LOGGING_STATUS_UNKNOWN;
+        }
+    }
+
+    /** @hide */
+    public static String userLockLoggingStatusToString(@UserLockLoggingStatus int status) {
+        return DebugUtils.constantToString(UserManager.class, "USER_LOCK_LOGGING_STATUS_", status);
     }
 
     /* Cache key for anything that assumes that userIds cannot be re-used without rebooting. */
