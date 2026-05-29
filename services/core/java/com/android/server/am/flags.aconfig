@@ -418,3 +418,10 @@ flag {
     description: "Randomize the restart delay for AM services"
     bug: "395119063"
 }
+
+flag {
+    name: "prepend_client_package_to_external_service_process_name"
+    namespace: "backstage_power"
+    description: "Add the client package name to the process name for external services."
+    bug: "467661746"
+}

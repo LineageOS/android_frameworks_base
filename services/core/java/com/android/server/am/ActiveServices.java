@@ -260,6 +260,7 @@ import com.android.server.AppStateTracker;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.am.ActivityManagerService.ItemMatcher;
+import com.android.server.am.Flags;
 import com.android.server.am.LowMemDetector.MemFactor;
 import com.android.server.am.ServiceRecord.NeededReason;
 import com.android.server.am.ServiceRecord.ShortFgsInfo;
@@ -948,18 +949,27 @@ public final class ActiveServices {
             // For SDK sandbox, the process name is passed in as the instanceName
             return instanceName;
         }
+
+        String processName = sInfo.processName;
+        if ((sInfo.flags & ServiceInfo.FLAG_EXTERNAL_SERVICE) != 0
+                && Flags.prependClientPackageToExternalServiceProcessName()) {
+            // For external services, prepend the client package name
+            processName = callingPackage + ":" + processName;
+        }
+
         if ((sInfo.flags & ServiceInfo.FLAG_ISOLATED_PROCESS) == 0
                 || (inPrivateSharedIsolatedProcess && !isDefaultProcessService(sInfo))) {
             // For regular processes, or private package-shared isolated processes, just the name
             // in sInfo
-            return sInfo.processName;
+            return processName;
         }
+
         // Isolated processes remain.
         if (inSharedIsolatedProcess) {
             // Shared isolated processes are scoped to the calling package
             return callingPackage + ":ishared:" + instanceName;
         } else {
-            return sInfo.processName + ":" + name.getClassName();
+            return processName + ":" + name.getClassName();
         }
     }
 
@@ -5292,7 +5302,7 @@ public final class ActiveServices {
                         }
                         // Calling package check would have happened before if service check flag
                         // is on
-                        if (!com.android.server.am.Flags.serviceCheckCallingPkg()
+                        if (!Flags.serviceCheckCallingPkg()
                                 && !mAm.getPackageManagerInternal().isSameApp(
                                         callingPackage, callingUid, userId)) {
                             throw new SecurityException("BIND_EXTERNAL_SERVICE failed, "
@@ -9307,8 +9317,7 @@ public final class ActiveServices {
         if (ret == REASON_DENIED) {
             // If service check flag is on, the calling package check has already been made by
             // this point
-            if (com.android.server.am.Flags.serviceCheckCallingPkg()
-                    || verifyPackage(callingPackage, callingUid)) {
+            if (Flags.serviceCheckCallingPkg() || verifyPackage(callingPackage, callingUid)) {
                 // Allow FGS while-in-use if the caller is in the while-in-use allowlist. Right now
                 // AttentionService and SystemCaptionsService packageName are in this allowlist.
                 if (mAllowListWhileInUsePermissionInFgs.contains(callingPackage)) {
