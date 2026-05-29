@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.content.BroadcastReceiver;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -403,8 +404,24 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         if (uri == null) {
             return;
         }
+
+        String scheme = uri.getScheme();
+        // Allowlist known-safe public web schemes (http/https) to bypass validation safely.
+        if (IntentFilter.SCHEME_HTTP.equalsIgnoreCase(scheme)
+                || IntentFilter.SCHEME_HTTPS.equalsIgnoreCase(scheme)) {
+            return;
+        }
+
+        // Only content:// URIs can be validated by UriGrantsManagerInternal.
+        // Block all other schemes (including file://) and throw a SecurityException.
+        if (scheme == null || !ContentResolver.SCHEME_CONTENT.equalsIgnoreCase(scheme)) {
+            throw new SecurityException("URI scheme is missing or unsupported: " + scheme);
+        }
         GrantUri grantUri = GrantUri.resolve(
                 userId, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (grantUri == null) {
+            throw new IllegalArgumentException("Failed to resolve GrantUri for URI: " + uri);
+        }
 
         boolean granted = mUriGrantsManagerInternal.checkUriPermission(
                 grantUri,
