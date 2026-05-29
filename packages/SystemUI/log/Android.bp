@@ -36,6 +36,7 @@ java_library {
 
     // Enforce compat with PluginCoreLib
     java_version: "1.8",
+    strict_deps: "error",
 }
 
 java_library {
@@ -47,6 +48,9 @@ java_library {
     static_libs: [
         "SystemUICommon",
         "SystemUILogCoreLib",
+        "androidx.annotation_annotation",
+        "error_prone_annotations",
     ],
     kotlincflags: ["-Xjvm-default=all"],
+    strict_deps: "error",
 }
