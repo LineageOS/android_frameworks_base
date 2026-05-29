@@ -3152,7 +3152,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     public void setClipToActualHeight(boolean clipToActualHeight) {
-        if ((usingAnimatedBackground() && !isDisappearing()) || mForceUnclippedBackground) {
+        if ((usingAnimatedBackground() && isDrawingAppearAnimation() && !isDisappearing())
+                || mForceUnclippedBackground) {
             clipToActualHeight = false;
         }
         super.setClipToActualHeight(clipToActualHeight || isUserSwipingToExpandRow());
@@ -3979,8 +3980,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     }
 
     private void updateBackgroundClippingBehavior() {
-        boolean clipBackground = !((usingAnimatedBackground() && !isDisappearing())
-                || mForceUnclippedBackground);
+        boolean clipBackground =
+                !((usingAnimatedBackground() && isDrawingAppearAnimation() && !isDisappearing())
+                        || mForceUnclippedBackground);
 
         setClipToActualHeight(clipBackground);
         setClipToPadding(clipBackground);
