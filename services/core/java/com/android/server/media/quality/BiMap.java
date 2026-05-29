@@ -18,6 +18,7 @@ package com.android.server.media.quality;
 
 import android.util.ArrayMap;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
 
@@ -28,8 +29,8 @@ import java.util.Map;
  * @param <V> data type of Value
  */
 public class BiMap<K, V> {
-    private Map<K, V> mPrimaryMap = new ArrayMap<>();
-    private Map<V, K> mSecondaryMap = new ArrayMap<>();
+    private final Map<K, V> mPrimaryMap = new ArrayMap<>();
+    private final Map<V, K> mSecondaryMap = new ArrayMap<>();
 
     /**
      * Add key and associated value to the map
@@ -38,7 +39,7 @@ public class BiMap<K, V> {
      * @param value value to add
      * @return true if successfully added, false otherwise
      */
-    public boolean put(K key, V value) {
+    public synchronized boolean put(K key, V value) {
         if (key == null || value == null || mPrimaryMap.containsKey(key)
                 || mSecondaryMap.containsKey(value)) {
             return false;
@@ -55,7 +56,7 @@ public class BiMap<K, V> {
      * @param key key to remove
      * @return true if removed, false otherwise
      */
-    public boolean remove(K key) {
+    public synchronized boolean remove(K key) {
         if (key == null) {
             return false;
         }
@@ -74,7 +75,7 @@ public class BiMap<K, V> {
      * @param value value to remove
      * @return true if removed, false otherwise
      */
-    public boolean removeValue(V value) {
+    public synchronized boolean removeValue(V value) {
         if (value == null) {
             return false;
         }
@@ -87,7 +88,7 @@ public class BiMap<K, V> {
      * @param key key for which to get value
      * @return V
      */
-    public V getValue(K key) {
+    public synchronized V getValue(K key) {
         return mPrimaryMap.get(key);
     }
 
@@ -97,7 +98,7 @@ public class BiMap<K, V> {
      * @param value value for which to get key
      * @return K
      */
-    public K getKey(V value) {
+    public synchronized K getKey(V value) {
         return mSecondaryMap.get(value);
     }
 
@@ -105,14 +106,14 @@ public class BiMap<K, V> {
      * Get the values of the map.
      * @return Collection
      */
-    public Collection<V> getValues() {
-        return mPrimaryMap.values();
+    public synchronized Collection<V> getValues() {
+        return new ArrayList<>(mPrimaryMap.values());
     }
 
     /**
      * Clear the map
      */
-    public void clear() {
+    public synchronized void clear() {
         mPrimaryMap.clear();
         mSecondaryMap.clear();
     }
