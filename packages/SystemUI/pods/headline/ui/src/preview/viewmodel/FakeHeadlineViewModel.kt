@@ -35,11 +35,16 @@ class FakeHeadlineViewModel(
     override val chips: List<HeadlineChipItemViewModel> = fakeHeadlineItems(),
     override val briefs: List<HeadlineBriefItemViewModel> = emptyList(),
     private val onItemClicked: (HeadlineItemViewModel) -> Unit = {},
+    private val onItemLongClicked: (HeadlineItemViewModel) -> Unit = {},
     private val iconViewStore: (key: String) -> ImageView? = { null },
 ) : HeadlineViewModel {
 
     override fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable) {
         onItemClicked.invoke(item)
+    }
+
+    override fun onItemLongClicked(item: HeadlineItemViewModel) {
+        onItemLongClicked.invoke(item)
     }
 
     override fun iconView(key: String): ImageView? = iconViewStore.invoke(key)

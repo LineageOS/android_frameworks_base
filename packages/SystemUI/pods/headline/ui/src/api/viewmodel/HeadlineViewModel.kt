@@ -41,6 +41,9 @@ public interface HeadlineViewModel {
     /** Called when an active item is clicked, i.e. it was shown as the current item/scene/pill. */
     public fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable)
 
+    /** Called when an active item is long clicked. */
+    public fun onItemLongClicked(item: HeadlineItemViewModel)
+
     /**
      * Returns the [ImageView] associated with the [key] of a [HeadlineItemContent.ImageViewItem],
      * or null if none exists.

@@ -40,6 +40,7 @@ import com.android.systemui.kairos.switchEvents
 import com.android.systemui.kairos.toColdConflatedFlow
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.statusbar.chips.media.domain.interactor.HeadlineMediaChipsInteractor
 import com.android.systemui.statusbar.chips.media.domain.interactor.HeadlineMediaChipsInteractor.MediaChipInteractor
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Active as ActiveChipModel
@@ -47,6 +48,7 @@ import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Ch
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ClickBehavior
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Content
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel
+import com.android.systemui.statusbar.notification.collection.notifcollection.CommonNotifCollection
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
@@ -65,6 +67,8 @@ constructor(
     private val mediaChipsInteractor: HeadlineMediaChipsInteractor,
     headsUpNotificationInteractor: HeadsUpNotificationInteractor,
     kairosNetwork: KairosNetwork,
+    private val notifCollection: CommonNotifCollection,
+    private val activityStarter: ActivityStarter,
 ) : HeadlineItemsAdapter {
 
     private val ongoingChips: Flow<Sequence<HeadlineChipItemViewModel>> =
@@ -75,7 +79,7 @@ constructor(
             activeChips
                 .asSequence()
                 .filterNot { it.isHidden || it.key in visibleHuns }
-                .map(::ongoingActivityChip)
+                .map { ongoingActivityChip(it, notifCollection, activityStarter) }
         }
 
     private val mediaChips: Flow<List<HeadlineChipItemViewModel>> =
@@ -97,13 +101,18 @@ constructor(
         }
 }
 
-private fun ongoingActivityChip(chip: ActiveChipModel): HeadlineChipItemViewModel =
+private fun ongoingActivityChip(
+    chip: ActiveChipModel,
+    notifCollection: CommonNotifCollection,
+    activityStarter: ActivityStarter,
+): HeadlineChipItemViewModel =
     HeadlineChipItemViewModel(
         key = HeadlineItemKey.HeadlineChipItemKey(chip.key),
         startContents = chip.startContents(),
         endContents = chip.endContents(),
         expandable = chip.expandable ?: Expandable.empty(),
         clickBehavior = chip.clickBehavior,
+        longClickBehavior = chip.longClickBehavior(notifCollection, activityStarter),
     )
 
 private fun BuildScope.mediaChip(
@@ -158,6 +167,23 @@ private fun mediaChip(
         expandable = expandable,
         clickBehavior = clickBehavior,
     )
+
+private fun ActiveChipModel.longClickBehavior(
+    notifCollection: CommonNotifCollection,
+    activityStarter: ActivityStarter,
+): ClickBehavior {
+    return notificationKey?.let { notifKey ->
+        val entry = notifCollection.getEntry(notifKey)
+        val pendingIntent = entry?.sbn?.notification?.contentIntent
+        if (pendingIntent != null) {
+            ClickBehavior.ExpandAction {
+                activityStarter.postStartActivityDismissingKeyguard(pendingIntent)
+            }
+        } else {
+            ClickBehavior.None
+        }
+    } ?: ClickBehavior.None
+}
 
 private fun ActiveChipModel.startContents(): List<HeadlineItemContent> =
     icon?.toHeadlineIcon()?.let { listOf(it) } ?: emptyList()

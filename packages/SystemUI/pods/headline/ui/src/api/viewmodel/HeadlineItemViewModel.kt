@@ -57,12 +57,16 @@ sealed interface HeadlineItemViewModel {
     /** The [ClickBehavior] to use for this item. */
     val clickBehavior: ClickBehavior
 
+    /** The [ClickBehavior] to use for this item on long press. */
+    val longClickBehavior: ClickBehavior
+
     data class HeadlineBriefItemViewModel(
         override val key: HeadlineItemKey.HeadlineBriefItemKey,
         override val startContents: List<HeadlineItemContent>,
         override val endContents: List<HeadlineItemContent>,
         override val expandable: Expandable,
         override val clickBehavior: ClickBehavior = ClickBehavior.None,
+        override val longClickBehavior: ClickBehavior = ClickBehavior.None,
     ) : HeadlineItemViewModel
 
     data class HeadlineChipItemViewModel(
@@ -71,5 +75,6 @@ sealed interface HeadlineItemViewModel {
         override val endContents: List<HeadlineItemContent>,
         override val expandable: Expandable,
         override val clickBehavior: ClickBehavior = ClickBehavior.None,
+        override val longClickBehavior: ClickBehavior = ClickBehavior.None,
     ) : HeadlineItemViewModel
 }
