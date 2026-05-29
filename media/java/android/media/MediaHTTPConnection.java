@@ -49,6 +49,9 @@ public class MediaHTTPConnection extends IMediaHTTPConnection.Stub {
     // connection timeout - 30 sec
     private static final int CONNECT_TIMEOUT_MS = 30 * 1000;
 
+    // read timeout - 6 sec
+    private static final int READ_TIMEOUT_MS = 6 * 1000;
+
     @GuardedBy("this")
     @UnsupportedAppUsage
     private long mCurrentOffset = -1;
@@ -266,6 +269,7 @@ public class MediaHTTPConnection extends IMediaHTTPConnection.Stub {
                 // instance will cause our read from/write to that connection instance below
                 // to encounter an instanceof IOException.
                 mConnection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                mConnection.setReadTimeout(READ_TIMEOUT_MS);
 
                 // handle redirects ourselves if we do not allow cross-domain redirect
                 mConnection.setInstanceFollowRedirects(mAllowCrossDomainRedirect);
