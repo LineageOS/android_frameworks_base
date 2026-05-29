@@ -66,7 +66,9 @@ public class TestAllowlistProviderService extends AllowlistProviderService {
             if (allowedAgents != null && allowedTargets != null) {
                 List<SignedPackage> allowedTargetsNoCert = new ArrayList<>();
                 for (SignedPackage target : allowedTargets) {
-                    allowedTargetsNoCert.add(new SignedPackage(target.getPackageName(), null));
+                    String packageName = target.isWildcardPackageName()
+                            ? "*" : target.getPackageName();
+                    allowedTargetsNoCert.add(new SignedPackage(packageName, null));
                 }
 
                 for (SignedPackage agent : allowedAgents) {

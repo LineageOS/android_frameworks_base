@@ -120,6 +120,7 @@ public final class SignedPackage implements Parcelable {
         return mCertificateDigest != null;
     }
 
+    // TODO(b/519283854): Make System API in 26Q4.
     /** @hide */
     public boolean isWildcardPackageName() {
         return mWildcardPackageName;
