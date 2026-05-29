@@ -1906,7 +1906,8 @@ public final class SystemServer implements Dumpable {
             String immsClassName = context.getResources().getString(
                     R.string.config_deviceSpecificInputMethodManagerService);
             if (immsClassName.isEmpty()) {
-                mSystemServiceManager.startService(InputMethodManagerService.Lifecycle.class);
+                mSystemServiceManager.startService(
+                        new InputMethodManagerService.Lifecycle(context, safeMode));
             } else {
                 try {
                     Slog.i(TAG, "Starting custom IMMS: " + immsClassName);

@@ -732,7 +732,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 {
                     final var userData = getUserData(userId);
                     final var additionalSubtypeMap = AdditionalSubtypeMapRepository.get(userId);
-                    final var rawMethodMap = queryRawInputMethodServiceMap(mContext, userId);
+                    final var rawMethodMap = queryRawInputMethodServiceMap(mContext, userId,
+                            mIsSafeMode);
                     userData.mRawInputMethodMap.set(rawMethodMap);
                     final var methodMap = rawMethodMap.toInputMethodMap(additionalSubtypeMap,
                             DirectBootAwareness.AUTO,
@@ -815,7 +816,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             final int userId = getChangingUserId();
             final var userData = getUserData(userId);
 
-            userData.mRawInputMethodMap.set(queryRawInputMethodServiceMap(mContext, userId));
+            userData.mRawInputMethodMap.set(
+                    queryRawInputMethodServiceMap(mContext, userId, mIsSafeMode));
 
             final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
 
@@ -976,6 +978,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     private UserSwitchHandlerTask mUserSwitchHandlerTask;
 
     /**
+     * Whether the device was booted into safe mode. This is set once during system
+     * initialization and remains constant for the uptime of the device.
+     */
+    private final boolean mIsSafeMode;
+
+    /**
      * {@link SystemService} used to publish and manage the lifecycle of
      * {@link InputMethodManagerService}.
      */
@@ -983,8 +991,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             implements UserManagerInternal.UserLifecycleListener {
         private final InputMethodManagerService mService;
 
-        public Lifecycle(Context context) {
-            this(context, createServiceForProduction(context));
+        public Lifecycle(Context context, boolean isSafeMode) {
+            this(context, createServiceForProduction(context, isSafeMode));
 
             // For production code, hook up user lifecycle
             mService.mUserManagerInternal.addUserLifecycleListener(this);
@@ -1016,7 +1024,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
          */
         @NonNull
         private static InputMethodManagerService createServiceForProduction(
-                @NonNull Context context) {
+                @NonNull Context context, boolean isSafeMode) {
             final ServiceThread thread = new ServiceThread(HANDLER_THREAD_NAME,
                     Process.THREAD_PRIORITY_FOREGROUND, false /* allowIo */);
             thread.start();
@@ -1027,7 +1035,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
             SecureSettingsWrapper.setContentResolver(context.getContentResolver());
 
-            return new InputMethodManagerService(context,
+            return new InputMethodManagerService(context, isSafeMode,
                     shouldEnableConcurrentMultiUserMode(context), thread.getLooper(),
                     Handler.createAsync(ioThread.getLooper()),
                     null /* bindingControllerForTesting */);
@@ -1164,7 +1172,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
                     AdditionalSubtypeMapRepository.initializeIfNecessary(userId);
                     final var additionalSubtypeMap = AdditionalSubtypeMapRepository.get(userId);
-                    final var rawMethodMap = queryRawInputMethodServiceMap(context, userId);
+                    final var rawMethodMap = queryRawInputMethodServiceMap(context, userId,
+                            mService.mIsSafeMode);
                     userData.mRawInputMethodMap.set(rawMethodMap);
 
                     final boolean unlocked = userManagerInternal.isUserUnlockingOrUnlocked(userId);
@@ -1259,11 +1268,13 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @VisibleForTesting
     InputMethodManagerService(
             Context context,
+            boolean isSafeMode,
             boolean concurrentMultiUserModeEnabled,
             @NonNull Looper uiLooper,
             @NonNull Handler ioHandler,
             @Nullable IntFunction<InputMethodBindingController> bindingControllerForTesting) {
         synchronized (ImfLock.class) {
+            mIsSafeMode = isSafeMode;
             mConcurrentMultiUserModeEnabled = concurrentMultiUserModeEnabled;
             mContext = context;
             mRes = context.getResources();
@@ -5414,7 +5425,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     }
 
     @NonNull
-    static RawInputMethodMap queryRawInputMethodServiceMap(Context context, @UserIdInt int userId) {
+    static RawInputMethodMap queryRawInputMethodServiceMap(Context context, @UserIdInt int userId,
+            boolean isSafeMode) {
         final Context userAwareContext = context.getUserId() == userId
                 ? context
                 : context.createContextAsUser(UserHandle.of(userId), 0 /* flags */);
@@ -5438,20 +5450,25 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         final List<String> enabledInputMethodList =
                 InputMethodUtils.getEnabledInputMethodIdsForFiltering(context, userId);
 
-        return filterInputMethodServices(enabledInputMethodList, userAwareContext, services);
+        return filterInputMethodServices(enabledInputMethodList, userAwareContext, services,
+                isSafeMode);
     }
 
     @NonNull
     static RawInputMethodMap filterInputMethodServices(
             List<String> enabledInputMethodList, Context userAwareContext,
-            List<ResolveInfo> services) {
+            List<ResolveInfo> services, boolean isSafeMode) {
         final ArrayMap<String, Integer> imiPackageCount = new ArrayMap<>();
         final ArrayMap<String, InputMethodInfo> methodMap = new ArrayMap<>(services.size());
+
+        ProtoLog.v(IMMS_DEBUG, "Filtering input methods for userId %d",
+                userAwareContext.getUserId());
 
         for (int i = 0; i < services.size(); ++i) {
             ResolveInfo ri = services.get(i);
             ServiceInfo si = ri.serviceInfo;
             final String imeId = InputMethodInfo.computeId(ri);
+
             if (!android.Manifest.permission.BIND_INPUT_METHOD.equals(si.permission)) {
                 Slog.w(TAG, "Skipping an input method " + imeId
                         + ": it does not require the permission "
@@ -5459,7 +5476,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 continue;
             }
 
-            ProtoLog.v(IMMS_DEBUG, "Checking %s", imeId);
+            // When in safe mode, non system IMEs will be disabled.
+            if (isSafeMode && !si.applicationInfo.isSystemApp()) {
+                Slog.w(TAG, "Skipping an input method " + imeId
+                        + ": it is not a system app and the system is in safe mode.");
+                continue;
+            }
 
             // The number of service is at most MAX_IMES_PER_PACKAGE for each package unless
             // it's a system app or it's explicitly enabled.
@@ -5476,7 +5498,9 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 final InputMethodInfo imi = new InputMethodInfo(userAwareContext, ri,
                         Collections.emptyList());
                 if (imi.isVrOnly()) {
-                    continue;  // Skip VR-only IME, which isn't supported for now.
+                    // Skip VR-only IME, which isn't supported for now.
+                    Slog.w(TAG, "Skipping an input method " + imeId + ": it is VR-only.");
+                    continue;
                 }
                 methodMap.put(imi.getId(), imi);
                 imiPackageCount.put(packageName, imiCountInPkg + 1);
