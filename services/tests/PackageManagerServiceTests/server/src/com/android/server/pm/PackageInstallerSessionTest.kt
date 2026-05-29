@@ -384,6 +384,25 @@ class PackageInstallerSessionTest {
             any(), anyInt(), any())
     }
 
+    @Test
+    fun testUserActionRequiredOnRestoredStagedSession() {
+        val session = createSession(staged = true, restoredOnReboot = true)
+        assertThat(session.userActionRequired).isFalse()
+    }
+
+    @Test
+    fun testUserActionRequiredOnRestoredNonStagedSession() {
+        val session = createSession(staged = false, restoredOnReboot = true)
+        assertThat(session.userActionRequired).isFalse()
+    }
+
+    @Test
+    fun testUserActionRequiredOnNewSession() {
+        val session = createSession(restoredOnReboot = false)
+        assertThat(session.userActionRequired).isFalse()
+    }
+
+
     private fun createSession(
         staged: Boolean = false,
         sessionId: Int = 123,

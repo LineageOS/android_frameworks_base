@@ -1358,6 +1358,14 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 sessionErrorMessage != null ? sessionErrorMessage : "";
         mStagedSession = params.isStaged ? new StagedSession() : null;
         mPreVerifiedDomains = preVerifiedDomains;
+        // For staged sessions restored on reboot, any required user action
+        // was already completed prior to the commit and reboot. Thus, set mUserActionRequired
+        // to false by default to avoid unexpected null dereference or WTFs during
+        // boot verification. For non-staged sessions restored on reboot, mUserActionRequired
+        // will be resolved when the session is committed later.
+        if (restoredOnReboot && params.isStaged) {
+            mUserActionRequired = false;
+        }
 
         if (isDataLoaderInstallation()) {
             if (isApexSession()) {
