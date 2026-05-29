@@ -30,7 +30,5 @@ java_library {
     ],
     static_libs: [
         "SystemUICustomizationLib",
-        "kotlinx_coroutines",
     ],
-    strict_deps: "error",
 }
