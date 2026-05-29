@@ -521,6 +521,17 @@ flag {
 }
 
 flag {
+    name: "navbar_recents_handle_fade"
+    namespace: "windowing_frontend"
+    description: "Fade out navigation bar from app window and fade in at original position during recents transition"
+    bug: "503892069"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+
+flag {
     name: "predictive_back_transition_fast_gesture_fix"
     namespace: "windowing_frontend"
     description: "Fix BackTransitionHandler does not handle close transition if animation didn't start before gesture finish."

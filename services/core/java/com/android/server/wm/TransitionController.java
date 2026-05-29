@@ -263,9 +263,9 @@ class TransitionController {
     boolean mBuildingFinishLayers = false;
 
     /**
-     * Whether the surface of navigation bar token is reparented to an app.
+     * The window container that the navigation bar is reparented to.
      */
-    boolean mNavigationBarAttachedToApp = false;
+    WindowContainer<?> mNavigationBarAttachedToAppTarget = null;
 
     private boolean mAnimatingState = false;
 
@@ -1655,8 +1655,9 @@ class TransitionController {
 
     void legacyDetachNavigationBarFromApp(@NonNull IBinder token) {
         final Transition transition = Transition.fromBinder(token);
-        if (transition == null || !mPlayingTransitions.contains(transition)) {
-            Slog.e(TAG, "Transition isn't playing: " + token);
+        if (transition == null || !(mPlayingTransitions.contains(transition)
+                || transition == mCollectingTransition)) {
+            Slog.e(TAG, "Transition isn't playing or collecting: " + token);
             return;
         }
         transition.legacyRestoreNavigationBarFromApp();

@@ -73,6 +73,7 @@ import static android.window.TransitionInfo.FLAG_WILL_IME_SHOWN;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_PENDING_INTENT;
 
 import static com.android.graphics.surfaceflinger.flags.Flags.setClientDrawnCornerRadii;
+import static com.android.launcher3.Flags.gesturePapercutsPart1;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_WALLPAPER;
 import static com.android.server.wm.ActivityClientController.reportMultiwindowFullscreenRequestFallbackResult;
 import static com.android.server.wm.ActivityRecord.State.RESUMED;
@@ -2945,7 +2946,8 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
 
     // TODO(b/188595497): Remove after migrating to shell.
     /** @see RecentsAnimationController#attachNavigationBarToApp */
-    private void handleLegacyRecentsStartBehavior(DisplayContent dc, TransitionInfo info) {
+    @VisibleForTesting
+    void handleLegacyRecentsStartBehavior(DisplayContent dc, TransitionInfo info) {
         if ((mFlags & TRANSIT_FLAG_IS_RECENTS) == 0) {
             return;
         }
@@ -3015,7 +3017,9 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
         if (navWindow == null || navWindow.mToken == null) {
             return;
         }
-        mController.mNavigationBarAttachedToApp = true;
+        // Store the container that the nav bar is attached to, so we can use it as the
+        // fade-out parent when restoring the nav bar
+        mController.mNavigationBarAttachedToAppTarget = topWC;
         navWindow.mToken.cancelAnimation();
         final SurfaceControl.Transaction t = navWindow.mToken.getPendingTransaction();
         final SurfaceControl navSurfaceControl = navWindow.mToken.getSurfaceControl();
@@ -3034,10 +3038,11 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
 
     /** @see RecentsAnimationController#restoreNavigationBarFromApp */
     void legacyRestoreNavigationBarFromApp() {
-        if (!mController.mNavigationBarAttachedToApp) {
+        if (mController.mNavigationBarAttachedToAppTarget == null) {
             return;
         }
-        mController.mNavigationBarAttachedToApp = false;
+        final WindowContainer<?> target = mController.mNavigationBarAttachedToAppTarget;
+        mController.mNavigationBarAttachedToAppTarget = null;
 
         int recentsDisplayId = mRecentsDisplayId;
         if (recentsDisplayId == INVALID_DISPLAY) {
@@ -3047,35 +3052,60 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
 
         final DisplayContent dc =
                 mController.mAtm.mRootWindowContainer.getDisplayContent(recentsDisplayId);
-        sendLumaSamplingEnabledToStatusBarInternal(dc, true);
         final WindowState navWindow = dc.getDisplayPolicy().getNavigationBar();
         if (navWindow == null) return;
-        navWindow.setSurfaceTranslationY(0);
+        if (!gesturePapercutsPart1() || !Flags.navbarRecentsHandleFade()) {
+            navWindow.setSurfaceTranslationY(0);
+        }
 
         final WindowToken navToken = navWindow.mToken;
         if (navToken == null) return;
-        final SurfaceControl.Transaction t = dc.getPendingTransaction();
+
+        // Use a fresh transaction for everything to ensure it starts NOW.
+        final SurfaceControl.Transaction t =
+                gesturePapercutsPart1() && Flags.navbarRecentsHandleFade()
+                        ? mWmService.mTransactionFactory.get()
+                        : dc.getPendingTransaction();
+
         final WindowContainer parent = navToken.getParent();
         t.setLayer(navToken.getSurfaceControl(), navToken.getLastLayer());
 
         boolean animate = false;
         // Search for the home task. If it is supposed to be visible, then the navbar is not at
         // the bottom of the screen, so we need to animate it.
-        for (int i = 0; i < mTargets.size(); ++i) {
-            final Task task = mTargets.get(i).mContainer.asTask();
+        for (int i = 0; i < mChanges.size(); ++i) {
+            final Task task = mChanges.keyAt(i).asTask();
             if (task == null || !task.isActivityTypeHomeOrRecents()) continue;
             animate = task.isVisibleRequested();
             break;
         }
 
+        final boolean useSequentialFade =
+                gesturePapercutsPart1() && Flags.navbarRecentsHandleFade() && animate
+                        && target != null && target.getSurfaceControl() != null
+                        && parent.getSurfaceControl() != null;
+
+        if (!useSequentialFade) {
+            sendLumaSamplingEnabledToStatusBarInternal(dc, true);
+        }
+
         if (animate) {
             final NavBarFadeAnimationController controller =
                     new NavBarFadeAnimationController(dc);
-            controller.fadeWindowToken(true);
+            if (useSequentialFade) {
+                // The nav bar is attached to an app window. To avoid a sudden "pop-up" from the
+                // app window, we fade it out from the app window first, then reparent it back to
+                // the bottom and fade it in.
+                controller.fadeOutAndInSequentially(t, 0 /* totalDuration */,
+                        target.getSurfaceControl(), parent.getSurfaceControl());
+            } else {
+                controller.fadeWindowToken(true, t);
+            }
         } else {
             // Reparent the SurfaceControl of nav bar token back.
             t.reparent(navToken.getSurfaceControl(), parent.getSurfaceControl());
         }
+        t.apply();
 
         // To apply transactions.
         dc.mWmService.scheduleAnimationLocked();
