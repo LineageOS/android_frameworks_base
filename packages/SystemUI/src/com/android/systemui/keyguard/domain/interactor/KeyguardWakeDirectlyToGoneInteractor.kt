@@ -20,7 +20,6 @@ import android.util.Log
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.SceneKey
-import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
@@ -149,34 +148,6 @@ constructor(
                         isDreamingAndDeviceEntered)
             }
             .stateIn(scope, SharingStarted.Eagerly, false)
-    }
-
-    /** Synchronous version of [canWakeDirectlyToGone] to avoid coroutine propagation delays. */
-    fun canWakeDirectlyToGone(): Boolean {
-        if (!Flags.synchronousCanWakeDirectlyToGone()) {
-            return canWakeDirectlyToGone.value
-        }
-        val keyguardEnabled = repository.isKeyguardEnabledPerKeyguardService.value
-        val shouldSuppressKeyguard = shouldSuppressKeyguard.value
-        val biometricUnlockState = repository.biometricUnlockState.value
-        val canIgnoreAuthAndReturnToGone = repository.canIgnoreAuthAndReturnToGone.value
-        val deviceUnlockStatus = deviceUnlockedInteractor.get().deviceUnlockStatus.value
-        val currentScene = sceneInteractor.get().currentScene.value
-        val isDeviceProvisioned = deviceProvisioningInteractor.isDeviceProvisioned()
-        val isDeviceEntered = deviceEntryInteractor.isDeviceEntered.value
-
-        val isWakeAndDismiss = BiometricUnlockMode.isWakeAndDismiss(biometricUnlockState.mode)
-        val isDreamingAndDeviceEntered = currentScene == Scenes.Dream && isDeviceEntered
-
-        // make sure device is always unlocked. Even when keyguard is not enabled, SIM can
-        // be locked and force keyguard/bouncer to be shown.
-        return deviceUnlockStatus.isUnlocked &&
-            (!isDeviceProvisioned ||
-                !keyguardEnabled ||
-                shouldSuppressKeyguard ||
-                isWakeAndDismiss ||
-                canIgnoreAuthAndReturnToGone ||
-                isDreamingAndDeviceEntered)
     }
 
     var isAwake = false
