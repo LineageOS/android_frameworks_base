@@ -138,6 +138,7 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
             .addDisplayWindowListener(onDisplaysChangedListenerCaptor.capture())
         val mockDisplay = mock<Display>()
         whenever(mockDisplay.uniqueId).thenReturn(UNIQUE_DISPLAY_ID)
+        whenever(mockDisplay.canHostTasks()).thenReturn(true)
         whenever(displayController.getDisplay(externalDisplayId)).thenReturn(mockDisplay)
     }
 
@@ -492,6 +493,7 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
             verify(mockShellController).addUserChangeListener(userChangeListenerCaptor.capture())
             desktopState.overrideDesktopModeSupportPerDisplay[externalDisplayId] = true
             val mockDisplay = mock<Display>()
+            whenever(mockDisplay.canHostTasks()).thenReturn(true)
             val mockPreservedDisplay = mock<DesktopDisplay>()
             val mockRepository = mock<DesktopRepository>()
             whenever(displayController.getDisplay(SECOND_DISPLAY)).thenReturn(mockDisplay)
@@ -937,6 +939,35 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         verify(mockDesktopTasksController, never())
             .onDisplayLayoutChanging(eq(displayId), any(), any())
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION)
+    fun testDisplayReconnected_cannotHostTasks_skipsReconnect() =
+        testScope.runTest {
+            desktopState.overrideDesktopModeSupportPerDisplay[externalDisplayId] = true
+            val mockDisplay = displayController.getDisplay(externalDisplayId)
+            whenever(mockDisplay.canHostTasks()).thenReturn(false)
+
+            val mockPreservedDisplay = mock<DesktopDisplay>()
+            whenever(mockDesktopRepository.removePreservedDisplay(UNIQUE_DISPLAY_ID))
+                .thenReturn(mockPreservedDisplay)
+            val preservedFocusedTaskIds = listOf(1)
+            whenever(mockDesktopRepository.getPreservedTasks(mockPreservedDisplay))
+                .thenReturn(preservedFocusedTaskIds)
+            whenever(mockDesktopTasksController.getExcludedFromProjectedRestoreTasks(any(), any()))
+                .thenReturn(emptyList())
+
+            handler.onDesktopModeEligibleChanged(externalDisplayId)
+            runCurrent()
+
+            verify(mockDesktopTasksController, never())
+                .restoreDisplay(
+                    eq(externalDisplayId),
+                    eq(mockPreservedDisplay),
+                    eq(PRIMARY_USER_ID),
+                )
+            verify(mockDesktopRepository, never()).removePreservedDisplay(any())
+        }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION)

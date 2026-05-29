@@ -376,15 +376,27 @@ class DesktopDisplayEventHandler(
             return false.also { logV("handlePotentialReconnect: Keyguard locked; aborting.") }
         if (displayId == DEFAULT_DISPLAY)
             return false.also { logV("handlePotentialReconnect: default display; aborting.") }
+        val display =
+            displayController.getDisplay(displayId)
+                ?: return false.also {
+                    logV("handlePotentialReconnect: display(%d) not found; aborting.", displayId)
+                }
         val uniqueDisplayId =
-            displayController.getDisplay(displayId)?.uniqueId
+            display.uniqueId
                 ?: return false.also {
                     logV(
-                        "handlePotentialReconnect: display(%d) uniqueId not found; aborting.",
+                        "handlePotentialReconnect: display(%d) uniqueId is null; aborting.",
                         displayId,
                     )
                 }
         uniqueIdByDisplayId[displayId] = uniqueDisplayId
+        if (!display.canHostTasks())
+            return false.also {
+                logV(
+                    "handlePotentialReconnect: display(%d) can not host tasks; aborting.",
+                    displayId,
+                )
+            }
         val userRepository =
             if (userId != null) {
                 desktopUserRepositories.getProfile(userId)
