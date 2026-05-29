@@ -182,6 +182,14 @@ final class ExternalVibrationSession extends Vibration
         stats.reportAdaptiveScale(mScale.adaptiveHapticsScale);
     }
 
+    boolean mute() {
+        return mExternalVibration.mute();
+    }
+
+    boolean unmute() {
+        return mExternalVibration.unmute();
+    }
+
     @Override
     public String toString() {
         return "ExternalVibrationSession{"

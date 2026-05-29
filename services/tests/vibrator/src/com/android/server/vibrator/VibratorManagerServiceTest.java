@@ -116,6 +116,7 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorInfo;
+import android.os.RemoteException;
 import android.os.test.FakeVibrator;
 import android.os.test.TestLooper;
 import android.os.vibrator.Flags;
@@ -2481,6 +2482,522 @@ public class VibratorManagerServiceTest {
 
         verify(secondToken).linkToDeath(any(), eq(0));
         verify(secondToken).unlinkToDeath(any(), eq(0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void vibrate_withOngoingExternalVibration_ducksExternalVibration()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // Since this is initiated by a normal binder client (not AudioFlinger), calling mute()
+        // on firstExternalVibrationController is perfectly safe from lock inversion deadlocks.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Wait for normal vibration to complete on the VibrationThread.
+        // This triggers maybeStartNextSessionLocked(), which restores and unmutes the ducked
+        // external vibration.
+        vibration.waitForEnd();
+        verify(firstExternalVibrationController, timeout(TEST_TIMEOUT_MILLIS)).unmute();
+        mExternalVibratorService.onExternalVibrationStop(externalVibration);
+        assertEquals(Arrays.asList(false, true, false, true, false),
+                mHalHelper.getVibratorHelper(1).getExternalControlStates());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void vibrate_withOngoingExternalVibrationAndDeadBinder_doesNotUnmute()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration with a token that will be marked dead.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(false);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Wait for normal vibration to complete on the VibrationThread.
+        // Since firstToken.isBinderAlive() returns false, maybeStartNextSessionLocked() correctly
+        // identifies the dead client, skips unmuting, and leaves mDuckingSession for binderDied().
+        vibration.waitForEnd();
+        verify(firstExternalVibrationController, never()).unmute();
+        assertEquals(Arrays.asList(false, true, false),
+                mHalHelper.getVibratorHelper(1).getExternalControlStates());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void vibrate_withOngoingExternalVibrationAndMuteFails_cancelsExternalVibration()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        when(firstExternalVibrationController.mute()).thenThrow(new RemoteException());
+
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // Since mute() throws RemoteException, the external vibration fails to mute and gets
+        // cancelled.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        // The first mute() call throws RemoteException, the second is from requestEnd().
+        verify(firstExternalVibrationController, times(2)).mute();
+
+        // Step 3: Wait for normal vibration to complete on the VibrationThread.
+        // Since the external vibration was cancelled, it should not be unmuted.
+        vibration.waitForEnd();
+        verify(firstExternalVibrationController, never()).unmute();
+        assertEquals(Arrays.asList(false, true, false),
+                mHalHelper.getVibratorHelper(1).getExternalControlStates());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void vibrate_withOngoingExternalVibration_multipleVibrationsKeepExternalVibrationDucked()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger first normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect1 = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration1 = vibrate(service, effect1, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Trigger second normal vibration while first normal vibration is playing and
+        // external vibration is ducked. This cancels the first normal vibration, but keeps
+        // the external vibration ducked in mDuckingSession.
+        VibrationEffect effect2 = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration2 = vibrate(service, effect2, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        vibration1.waitForEnd();
+        // While vibration2 is playing, external vibration is still ducked (unmute not called yet).
+        verify(firstExternalVibrationController, never()).unmute();
+
+        // Step 4: Wait for vibration2 to complete. This triggers maybeStartNextSessionLocked(),
+        // which finally restores and unmutes the ducked external vibration.
+        vibration2.waitForEnd();
+        verify(firstExternalVibrationController, timeout(TEST_TIMEOUT_MILLIS)).unmute();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void vibrate_withOngoingExternalVib_interruptedByExternalVib_unmutesDuckedVib()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration A.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibrationA = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scaleA =
+                mExternalVibratorService.onExternalVibrationStart(externalVibrationA);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scaleA.scaleLevel);
+
+        // Step 2: Trigger normal vibration B (vibrate()) while external vibration A is playing.
+        // This ducks external vibration A into mDuckingSession.
+        VibrationEffect effectB = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibrationB = vibrate(service, effectB, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Trigger higher priority external vibration C while normal vibration B is playing
+        // and external vibration A is ducked. This cancels normal vibration B, lets C play,
+        // and keeps external vibration A ducked in mDuckingSession.
+        IBinder secondToken = mock(IBinder.class);
+        when(secondToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController secondExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        AudioAttributes ringtoneAudioAttrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .build();
+        ExternalVibration externalVibrationC = new ExternalVibration(UID, PACKAGE_NAME,
+                ringtoneAudioAttrs, secondExternalVibrationController, secondToken);
+        ExternalVibrationScale scaleC =
+                mExternalVibratorService.onExternalVibrationStart(externalVibrationC);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scaleC.scaleLevel);
+
+        vibrationB.waitForEnd();
+        // While external vibration C is playing, external vibration A is still ducked
+        // (unmute not called).
+        verify(firstExternalVibrationController, never()).unmute();
+
+        // Step 4: Stop external vibration C. This triggers maybeStartNextSessionLocked(),
+        // which finally restores and unmutes the ducked external vibration A.
+        mExternalVibratorService.onExternalVibrationStop(externalVibrationC);
+        verify(firstExternalVibrationController, timeout(TEST_TIMEOUT_MILLIS)).unmute();
+
+        mExternalVibratorService.onExternalVibrationStop(externalVibrationA);
+        assertEquals(Arrays.asList(false, true, false, true, false, true, false),
+                mHalHelper.getVibratorHelper(1).getExternalControlStates());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void cancelVibrate_withDuckedExternalVibration_cancelsDuckedVibration()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Trigger external vibration.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Call cancelVibrate. This cancels both the current vibration and mDuckingSession.
+        service.cancelVibrate(VibrationAttributes.USAGE_FILTER_MATCH_ALL, mock(IBinder.class));
+
+        vibration.waitForEnd();
+        verify(firstExternalVibrationController, never()).unmute();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void onExternalVibration_ducked_thenScreenTurnsOff_cancelsDuckedVibration()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        // External vibration is ducked.
+        verify(firstExternalVibrationController).mute();
+
+        // External vibration is now ducked in mDuckingSession. Screen turns off.
+        service.mIntentReceiver.onReceive(mContextSpy, new Intent(Intent.ACTION_SCREEN_OFF));
+
+        verify(firstExternalVibrationController, times(2)).mute();
+
+        vibration.waitForEnd();
+        verify(firstExternalVibrationController, never()).unmute();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void vibrate_withOngoingExternalVibrationAndDuckedExternalVibration_cancelsDuckedVib()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration A.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibrationA = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_HAPTIC_FEEDBACK_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scaleA =
+                mExternalVibratorService.onExternalVibrationStart(externalVibrationA);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scaleA.scaleLevel);
+
+        // Step 2: Trigger normal vibration B (vibrate()) while external vibration A is playing.
+        // This ducks external vibration A into mDuckingSession.
+        VibrationEffect effectB = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibrationB = vibrate(service, effectB, NOTIFICATION_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Trigger higher priority external vibration C while normal vibration B is playing
+        // and external vibration A is ducked. This cancels normal vibration B, lets C play,
+        // and keeps external vibration A ducked in mDuckingSession.
+        IBinder secondToken = mock(IBinder.class);
+        when(secondToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController secondExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibrationC = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, secondExternalVibrationController, secondToken);
+        ExternalVibrationScale scaleC =
+                mExternalVibratorService.onExternalVibrationStart(externalVibrationC);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scaleC.scaleLevel);
+
+        vibrationB.waitForEnd();
+        verify(firstExternalVibrationController, never()).unmute();
+
+        // Step 4: Trigger normal vibration D while external vibration C is playing and A is ducked.
+        // This cancels ducked vibration A, ducks C into mDuckingSession, and plays D.
+        VibrationEffect effectD = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibrationD = vibrate(service, effectD, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(secondExternalVibrationController).mute();
+        verify(firstExternalVibrationController, never()).unmute();
+
+        vibrationD.waitForEnd(); // clean up
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void cancelVibrate_withDuckedExternalVibrationAndUnmatchedUsage_doesNotCancelDuckedVib()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Trigger external vibration with ALARM usage.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Call cancelVibrate with RINGTONE usage filter. This cancels the current vibration
+        // (RINGTONE) but does NOT cancel mDuckingSession (ALARM).
+        service.cancelVibrate(VibrationAttributes.USAGE_RINGTONE, mock(IBinder.class));
+
+        vibration.waitForEnd();
+        // Since ducking session was not cancelled, it should be unmuted when vibration ends.
+        verify(firstExternalVibrationController, timeout(TEST_TIMEOUT_MILLIS)).unmute();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void cancelVibrate_withDuckedExternalVibrationAndUnmuteFailed_endsDuckedVibration()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Trigger external vibration with ALARM usage.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Make external vibration unmute fail.
+        doThrow(new RemoteException()).when(firstExternalVibrationController).unmute();
+
+        // Step 4: Call cancelVibrate with RINGTONE usage filter. This cancels the current vibration
+        // (RINGTONE) but does NOT cancel mDuckingSession (ALARM).
+        service.cancelVibrate(VibrationAttributes.USAGE_RINGTONE, mock(IBinder.class));
+
+        vibration.waitForEnd();
+        // Unmute is attempted and fails, which ends the ducking session.
+        verify(firstExternalVibrationController, timeout(TEST_TIMEOUT_MILLIS)).unmute();
+        assertFalse(service.isVibrating(1));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void onExternalVibrationStop_withDuckedExternalVibration_finishesDuckedVibration()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Stop external vibration while it is ducked in mDuckingSession.
+        mExternalVibratorService.onExternalVibrationStop(externalVibration);
+
+        // Step 4: Wait for normal vibration to complete on the VibrationThread.
+        // Since the ducked external vibration was stopped, it should not be unmuted.
+        vibration.waitForEnd();
+        verify(firstExternalVibrationController, never()).unmute();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void dump_withDuckedExternalVibration_containsDuckedVibration()
+            throws Exception {
+        grantPermission(android.Manifest.permission.DUMP);
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Dump service and verify ducking session is dumped.
+        java.io.StringWriter stringWriter = new java.io.StringWriter();
+        service.dump(new java.io.FileDescriptor(), new java.io.PrintWriter(stringWriter),
+                new String[0]);
+        assertTrue(stringWriter.toString().contains("DuckingVibration:"));
+        assertTrue(stringWriter.toString().contains(PACKAGE_NAME));
+
+        vibration.waitForEnd(); // clean up
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void dump_withoutDuckedExternalVibration_containsNullDuckingVibration()
+            throws Exception {
+        grantPermission(android.Manifest.permission.DUMP);
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        java.io.StringWriter stringWriter = new java.io.StringWriter();
+        service.dump(new java.io.FileDescriptor(), new java.io.PrintWriter(stringWriter),
+                new String[0]);
+        assertTrue(stringWriter.toString().contains("DuckingVibration:\n    null"));
     }
 
     @Test
