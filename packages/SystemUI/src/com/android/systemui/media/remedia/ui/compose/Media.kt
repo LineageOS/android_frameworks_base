@@ -226,6 +226,7 @@ fun Media(
     location: Media.Location,
     expansion: () -> Float = { 0F },
     canShowMediaSettings: () -> Boolean = { true },
+    cornerShape: RoundedCornerShape = RoundedCornerShape(26.dp),
 ) {
     val context = LocalContext.current
     val viewModel: MediaViewModel =
@@ -254,6 +255,7 @@ fun Media(
         modifier = modifier,
         mediaSquishiness = mediaSquishiness,
         expansion = expansion,
+        cornerShape = cornerShape,
     )
 }
 
@@ -274,6 +276,7 @@ private fun CardCarousel(
     modifier: Modifier = Modifier,
     mediaSquishiness: () -> Float,
     expansion: () -> Float,
+    cornerShape: RoundedCornerShape,
 ) {
     AnimatedVisibility(
         visible = viewModel.isCarouselVisible,
@@ -288,6 +291,7 @@ private fun CardCarousel(
             onDismissed = onDismissed,
             mediaSquishiness = mediaSquishiness,
             expansion = expansion,
+            cornerShape = cornerShape,
         )
     }
 }
@@ -301,6 +305,7 @@ private fun CardCarouselContent(
     modifier: Modifier = Modifier,
     mediaSquishiness: () -> Float,
     expansion: () -> Float,
+    cornerShape: RoundedCornerShape,
 ) {
     val carouselState =
         rememberCarouselState(initialItem = viewModel.currentIndex) {
@@ -339,8 +344,6 @@ private fun CardCarouselContent(
         remember(behavior.isCarouselScrollFalseTouch) { mutableStateOf(false) }
     val isSwipingEnabled = behavior.isCarouselScrollingEnabled && !isFalseTouchDetected
 
-    val roundedCornerShape = remember { RoundedCornerShape(26.dp) }
-
     Box(
         modifier =
             modifier
@@ -353,7 +356,7 @@ private fun CardCarouselContent(
                     }
                 }
                 .graphicsLayer {
-                    shape = roundedCornerShape
+                    shape = cornerShape
                     clip = true
                 }
     ) {
@@ -393,9 +396,10 @@ private fun CardCarouselContent(
                             mediaSquishiness = mediaSquishiness,
                             expansion = expansion,
                             modifier =
-                                Modifier.maskClip(roundedCornerShape)
+                                Modifier.maskClip(cornerShape)
                                     .fillMaxWidth()
                                     .sysuiResTag(MediaRes.MEDIA_CONTROLS),
+                            cornerShape = cornerShape,
                         )
                     }
                 }
@@ -449,6 +453,7 @@ private fun Card(
     modifier: Modifier = Modifier,
     mediaSquishiness: () -> Float,
     expansion: () -> Float,
+    cornerShape: RoundedCornerShape,
 ) {
     val viewModel = mediaViewModel.cards[cardIndex]
     val initialScene = remember {
@@ -528,9 +533,7 @@ private fun Card(
                 colorScheme = colorScheme,
                 mediaState = mediaStateProvider,
                 modifier =
-                    Modifier.matchParentSize()
-                        .sysuiResTag(MediaRes.BACKGROUND)
-                        .clip(RoundedCornerShape(32.dp)),
+                    Modifier.matchParentSize().sysuiResTag(MediaRes.BACKGROUND).clip(cornerShape),
             )
         }
 

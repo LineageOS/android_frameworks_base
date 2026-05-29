@@ -461,8 +461,7 @@ fun CommunalHub(
                             widgetSection = widgetSection,
                             contentScope = contentScope,
                             updateDragPositionForCancel = { widgetShadowOffset ->
-                                val cancelButtonInWindow =
-                                    cancelButtonCoordinates?.boundsInWindow()
+                                val cancelButtonInWindow = cancelButtonCoordinates?.boundsInWindow()
                                 if (addingWidgetDragAction && cancelButtonInWindow != null) {
                                     // The newly added widget is only a widget shadow
                                     // we know the center point of this widget shadow
@@ -1322,8 +1321,7 @@ private fun Toolbar(
         }
 
         AnimatedVisibility(
-            modifier =
-                Modifier.align(Alignment.CenterStart),
+            modifier = Modifier.align(Alignment.CenterStart),
             visible = removeEnabled,
             enter = fadeIn(),
             exit = fadeOut(),
@@ -1345,10 +1343,7 @@ private fun Toolbar(
             ) {
                 Row(
                     horizontalArrangement =
-                        Arrangement.spacedBy(
-                            ButtonDefaults.IconSpacing,
-                            Alignment.Start,
-                        ),
+                        Arrangement.spacedBy(ButtonDefaults.IconSpacing, Alignment.Start),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Default.Close, contentDescription = null)
@@ -1979,17 +1974,16 @@ private fun Umo(
             }
     ) {
         if (MediaControlsInComposeFlag.isEnabled) {
+            val cornerShape =
+                RoundedCornerShape(dimensionResource(R.dimen.notification_corner_radius))
             Media(
                 viewModelFactory = viewModel.mediaViewModelFactory,
                 presentationStyle = MediaPresentationStyle.Large,
                 behavior = viewModel.mediaUiBehavior,
-                modifier =
-                    modifier.background(
-                        MaterialTheme.colorScheme.primary,
-                        RoundedCornerShape(dimensionResource(R.dimen.notification_corner_radius)),
-                    ),
+                modifier = modifier.background(MaterialTheme.colorScheme.primary, cornerShape),
                 onDismissed = { viewModel.mediaCarouselInteractorLazy.get().onSwipeToDismiss() },
                 location = Media.Location.COMMUNAL_HUB,
+                cornerShape = cornerShape,
             )
         } else {
             UmoLegacy(viewModel, modifier)
@@ -2091,14 +2085,14 @@ private fun BoxScope.CommunalFloatingBottomToolbar(
     gridState: LazyGridState,
 ) {
     val selectedKey by viewModel.selectedKey.collectAsStateWithLifecycle()
-    val selectedIndex = selectedKey?.let { key ->
-        contentListState.list.indexOfFirst { it.key == key }
-    }
+    val selectedIndex =
+        selectedKey?.let { key -> contentListState.list.indexOfFirst { it.key == key } }
 
-    val selectedModel = selectedKey?.let { key ->
-        contentListState.list.firstOrNull { it.key == key }
-            as? CommunalContentModel.WidgetContent.Widget
-    }
+    val selectedModel =
+        selectedKey?.let { key ->
+            contentListState.list.firstOrNull { it.key == key }
+                as? CommunalContentModel.WidgetContent.Widget
+        }
 
     val scope = rememberCoroutineScope()
 
