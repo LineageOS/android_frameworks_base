@@ -1448,7 +1448,7 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
     }
 
     /** @hide */
-    public AppOpsManager getAppOpsManager() {
+    public final AppOpsManager getAppOpsManager() {
         return mTransport.mAppOpsManager;
     }
 
