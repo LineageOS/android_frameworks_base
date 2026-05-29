@@ -1509,6 +1509,42 @@ class DesksTransitionObserverTest : ShellTestCase() {
         }
 
     @Test
+    fun independentDeskTransition_taskMovingToDifferentDisplay_activatesDestinationDesk() =
+        testScope.runTest {
+            val deskId = 8
+            val srcDisplayId = DEFAULT_DISPLAY
+            val dstDisplayId = SECOND_DISPLAY_ID
+            val repository = desktopUserRepositories.getProfile(USER_ID_1)
+            repository.addDesk(dstDisplayId, deskId)
+
+            observer.onTransitionReady(
+                transition = Binder(),
+                info =
+                    buildTransitionInfo()
+                        .addTaskMovingToDisplayChange(
+                            deskId = deskId,
+                            srcDisplayId = srcDisplayId,
+                            dstDisplayId = dstDisplayId,
+                            userId = USER_ID_1,
+                        ),
+            )
+            runCurrent()
+
+            val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+            verify(mockDesksOrganizer)
+                .activateDesk(
+                    wct = wctCaptor.capture(),
+                    deskId = eq(deskId),
+                    skipReorder = eq(false),
+                )
+            assertThat(repository.getActiveDeskId(dstDisplayId)).isEqualTo(deskId)
+            verify(mockTransitions)
+                .startTransition(TRANSIT_CHANGE, wctCaptor.firstValue, /* handler= */ null)
+            verify(mockDesktopModeEventLogger)
+                .logSessionEnter(eq(deskId), eq(EnterReason.UNKNOWN_ENTER))
+        }
+
+    @Test
     fun findDeskToDeskTransition_noRunningTransition_returnsNull() {
         val transition = Binder()
         val result = observer.findDeskToDeskTransition(transition)
@@ -1946,6 +1982,24 @@ class DesksTransitionObserverTest : ShellTestCase() {
                         }
                     setDisplayId(displayId, displayId)
                     setEndAbsBounds(DISPLAY_BOUNDS)
+                }
+                .also { c -> whenever(mockDesksOrganizer.getDeskAtEnd(c)).thenReturn(deskId) }
+        )
+        return this
+    }
+
+    private fun TransitionInfo.addTaskMovingToDisplayChange(
+        deskId: Int,
+        srcDisplayId: Int = DEFAULT_DISPLAY,
+        dstDisplayId: Int = SECOND_DISPLAY_ID,
+        userId: Int = USER_ID_1,
+    ): TransitionInfo {
+        addChange(
+            Change(mock(), mock())
+                .apply {
+                    this.mode = TRANSIT_CHANGE
+                    this.taskInfo = createFreeformTask(dstDisplayId).apply { this.userId = userId }
+                    setDisplayId(srcDisplayId, dstDisplayId)
                 }
                 .also { c -> whenever(mockDesksOrganizer.getDeskAtEnd(c)).thenReturn(deskId) }
         )
