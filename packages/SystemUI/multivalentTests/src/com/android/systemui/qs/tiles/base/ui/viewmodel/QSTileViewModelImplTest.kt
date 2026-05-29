@@ -26,7 +26,9 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.classifier.FalsingManagerFake
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.plugins.activityStarter
 import com.android.systemui.qs.FakeTileDetailsViewModel
+import com.android.systemui.qs.tileimpl.domain.interactor.tileLockedInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.FakeDisabledByPolicyInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.FakeQSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.FakeQSTileUserActionInteractor
@@ -37,6 +39,7 @@ import com.android.systemui.qs.tiles.base.shared.model.QSTilePolicy
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.analytics.QSTileAnalytics
 import com.android.systemui.qs.tiles.base.ui.model.QSTileDataToStateMapper
+import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.FakeUserRepository
 import com.android.systemui.user.data.repository.UserIconProvider
 import com.android.systemui.util.time.FakeSystemClock
@@ -67,6 +70,8 @@ class QSTileViewModelImplTest : SysuiTestCase() {
     @Mock private lateinit var qsTileLogger: QSTileLogger
     @Mock private lateinit var qsTileAnalytics: QSTileAnalytics
     @Mock private lateinit var userManager: UserManager
+
+    private val kosmos = testKosmos()
 
     private val tileDataInteractor = FakeQSTileDataInteractor<Any>()
     private val tileUserActionInteractor = FakeQSTileUserActionInteractor<Any>()
@@ -189,6 +194,8 @@ class QSTileViewModelImplTest : SysuiTestCase() {
                     }
                 },
                 disabledByPolicyInteractor,
+                kosmos.tileLockedInteractor,
+                kosmos.activityStarter,
                 userRepository,
                 falsingManager,
                 qsTileAnalytics,

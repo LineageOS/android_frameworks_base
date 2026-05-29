@@ -39,6 +39,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -156,6 +157,104 @@ public class QSTileImplTest extends SysuiTestCase {
         mTile.destroy();
         mTestableLooper.processAllMessages();
     }
+
+    // TODO (b/512803495) add UiEvent check here
+    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testClick_checksIfTileIsDisallowed() {
+        mTile.click(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mHost).isTileClickDisallowed(anyInt(), any());
+    }
+
+    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testClick_tileDisallowed_usesActivityStarter() {
+        when(mHost.isTileClickDisallowed(anyInt(), any())).thenReturn(true);
+
+        mTile.click(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mActivityStarter).postQSRunnableDismissingKeyguard(any());
+    }
+
+    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testClick_tileAllowed_doesNotCallActivityStarter() {
+        when(mHost.isTileClickDisallowed(anyInt(), any())).thenReturn(false);
+
+        mTile.click(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mActivityStarter, never()).postQSRunnableDismissingKeyguard(any());
+    }
+
+    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testClick_tileDisallowed_butFlagIsOff_doesNotCallActivityStarter() {
+        when(mHost.isTileClickDisallowed(anyInt(), any())).thenReturn(true);
+
+        mTile.click(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mActivityStarter, never()).postQSRunnableDismissingKeyguard(any());
+    }
+
+    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testClick_whenFlagDisable_doesNotCheckIfTileIsDisallowed() {
+        mTile.click(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mHost, never()).isTileClickDisallowed(anyInt(), any());
+    }
+
+    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testSecondaryClick_withLockFlag_checksIfTileIsDisallowed() {
+        mTile.secondaryClick(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mHost).isTileClickDisallowed(anyInt(), any());
+    }
+
+    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testLongClick_withLockFlag_checksIfTileIsDisallowed() {
+        mTile.longClick(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mHost).isTileClickDisallowed(anyInt(), any());
+    }
+
+    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testSecondaryClick_withoutLockFlag_doesNotCheckIfTileIsDisallowed() {
+        mTile.secondaryClick(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mHost, never()).isTileClickDisallowed(anyInt(), any());
+    }
+
+    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testLongClick_withoutLockFlag_doesNotCheckIfTileIsDisallowed() {
+        mTile.longClick(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mHost, never()).isTileClickDisallowed(anyInt(), any());
+    }
+
 
     @Test
     public void testClick_Metrics() {

@@ -22,11 +22,13 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.qs.external.tileServiceRequestControllerBuilder
 import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
+import com.android.systemui.qs.tileimpl.domain.interactor.tileLockedInteractor
 
 val Kosmos.qsHostAdapter by
     Kosmos.Fixture {
         QSHostAdapter(
             currentTilesInteractor,
+            tileLockedInteractor,
             applicationContext,
             tileServiceRequestControllerBuilder,
             applicationCoroutineScope,

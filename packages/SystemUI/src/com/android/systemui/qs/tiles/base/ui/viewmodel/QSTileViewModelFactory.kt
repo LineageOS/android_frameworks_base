@@ -18,9 +18,11 @@ package com.android.systemui.qs.tiles.base.ui.viewmodel
 
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.UiBackground
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.qs.TileDetailsViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
+import com.android.systemui.qs.tileimpl.domain.interactor.TileLockedInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.DisabledByPolicyInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileUserActionInteractor
@@ -56,6 +58,8 @@ sealed interface QSTileViewModelFactory<T> {
     constructor(
         private val disabledByPolicyInteractor: DisabledByPolicyInteractor,
         private val userRepository: UserRepository,
+        private val tileLockedInteractor: TileLockedInteractor,
+        private val activityStarter: ActivityStarter,
         private val falsingManager: FalsingManager,
         private val qsTileAnalytics: QSTileAnalytics,
         private val qsTileLogger: QSTileLogger,
@@ -80,6 +84,8 @@ sealed interface QSTileViewModelFactory<T> {
                 component::dataInteractor,
                 component::dataToStateMapper,
                 disabledByPolicyInteractor,
+                tileLockedInteractor,
+                activityStarter,
                 userRepository,
                 falsingManager,
                 qsTileAnalytics,
@@ -101,6 +107,8 @@ sealed interface QSTileViewModelFactory<T> {
     @Inject
     constructor(
         private val disabledByPolicyInteractor: DisabledByPolicyInteractor,
+        private val tileLockedInteractor: TileLockedInteractor,
+        private val activityStarter: ActivityStarter,
         private val userRepository: UserRepository,
         private val falsingManager: FalsingManager,
         private val qsTileAnalytics: QSTileAnalytics,
@@ -134,6 +142,8 @@ sealed interface QSTileViewModelFactory<T> {
                 { tileDataInteractor },
                 { mapper },
                 disabledByPolicyInteractor,
+                tileLockedInteractor,
+                activityStarter,
                 userRepository,
                 falsingManager,
                 qsTileAnalytics,

@@ -18,11 +18,13 @@ package com.android.systemui.qs.tiles.base.ui.viewmodel
 
 import android.annotation.SuppressLint
 import android.os.UserHandle
-import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Dumpable
 import com.android.systemui.Flags.hsuQsChanges
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.qs.TileDetailsViewModel
+import com.android.systemui.qs.flags.QSGlobalLock
+import com.android.systemui.qs.tileimpl.domain.interactor.TileLockedInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.DisabledByPolicyInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileUserActionInteractor
@@ -62,6 +64,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
 
 /**
  * Provides a hassle-free way to implement new tiles according to current System UI architecture
@@ -76,6 +79,8 @@ class QSTileViewModelImpl<DATA_TYPE>(
     private val tileDataInteractor: () -> QSTileDataInteractor<DATA_TYPE>,
     private val mapper: () -> QSTileDataToStateMapper<DATA_TYPE>,
     private val disabledByPolicyInteractor: DisabledByPolicyInteractor,
+    private val tileLockedInteractor: TileLockedInteractor,
+    private val activityStarter: ActivityStarter,
     userRepository: UserRepository,
     private val falsingManager: FalsingManager,
     private val qsTileAnalytics: QSTileAnalytics,
@@ -213,7 +218,20 @@ class QSTileViewModelImpl<DATA_TYPE>(
 
                 DataUpdateTrigger.UserInput(QSTileInput(user, action, data))
             }
-            .onEach { userActionInteractor().handleInput(it.input) }
+            .onEach {
+                if (
+                    QSGlobalLock.isEnabled &&
+                        tileLockedInteractor.isTileClickDisallowed(user.identifier, config.tileSpec)
+                ) {
+                    activityStarter.postQSRunnableDismissingKeyguard {
+                        tileScope.launch(backgroundDispatcher) {
+                            userActionInteractor().handleInput(it.input)
+                        }
+                    }
+                } else {
+                    userActionInteractor().handleInput(it.input)
+                }
+            }
             .flowOn(backgroundDispatcher)
 
     /**

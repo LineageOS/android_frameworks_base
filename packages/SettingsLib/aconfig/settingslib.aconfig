@@ -222,6 +222,13 @@ flag {
 }
 
 flag {
+    name: "qs_global_lock"
+    namespace: "systemui"
+    description: "Provide a global lock for clicking quick settings when device is locked"
+    bug: "488411963"
+}
+
+flag {
     name: "enable_bluetooth_diagnosis"
     namespace: "cross_device_experiences"
     description: "Enable Bluetooth problem detection and diagnosis"

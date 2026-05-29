@@ -23,6 +23,7 @@ import androidx.annotation.NonNull;
 
 import com.android.systemui.plugins.qs.QSTile;
 import com.android.systemui.qs.flags.QsSplitInternetTile;
+import com.android.systemui.qs.pipeline.shared.TileSpec;
 import com.android.systemui.res.R;
 
 import java.util.ArrayList;
@@ -106,6 +107,14 @@ public interface QSHost {
     void changeTilesByUser(List<String> previousTiles, List<String> newTiles);
 
     int indexOf(String tileSpec);
+
+    /**
+     * Check if tile is locked
+     * @param user current user
+     * @param tile spec
+     * @return is the tile locked for the user
+     */
+    boolean isTileClickDisallowed(int user, TileSpec tile);
 
     interface Callback {
         void onTilesChanged();

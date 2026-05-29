@@ -23,8 +23,10 @@ import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.plugins.activityStarter
 import com.android.systemui.qrcodescanner.qrCodeScannerController
 import com.android.systemui.qs.qsEventLogger
+import com.android.systemui.qs.tileimpl.domain.interactor.tileLockedInteractor
 import com.android.systemui.qs.tiles.base.domain.actions.qsTileIntentUserInputHandler
 import com.android.systemui.qs.tiles.base.domain.interactor.fakeDisabledByPolicyInteractor
 import com.android.systemui.qs.tiles.base.ui.analytics.qsTileAnalytics
@@ -63,6 +65,8 @@ val Kosmos.qsQRCodeScannerViewModel by
             { qrCodeScannerTileDataInteractor },
             { qrCodeScannerTileMapper },
             fakeDisabledByPolicyInteractor,
+            tileLockedInteractor,
+            activityStarter,
             fakeUserRepository,
             fakeFalsingManager,
             qsTileAnalytics,
