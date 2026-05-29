@@ -126,7 +126,8 @@
     <string name="desktop_text" msgid="9058641752519570266">"Windowing na pracovnej ploche"</string>
     <string name="split_screen_text" msgid="1396336058129570886">"Rozdelená obrazovka"</string>
     <string name="more_button_text" msgid="3655388105592893530">"Viac"</string>
-    <string name="float_button_text" msgid="9221657008391364581">"Plávajúce"</string>
+    <!-- no translation found for float_button_text (5621391742015609792) -->
+    <skip />
     <string name="select_text" msgid="5139083974039906583">"Vybrať"</string>
     <string name="screenshot_text" msgid="1477704010087786671">"Snímka obrazovky"</string>
     <string name="open_in_browser_text" msgid="9181692926376072904">"Otvoriť v prehliadači"</string>
@@ -160,7 +161,7 @@
     <string name="desktop_mode_a11y_action_snap_right" msgid="4577032451624261787">"Zmeniť veľkosť okna aplikácie vpravo"</string>
     <string name="desktop_mode_a11y_action_maximize_restore" msgid="8026037983417986686">"Maximalizovať alebo obnoviť veľkosť okna"</string>
     <string name="desktop_mode_a11y_action_exit_fullscreen" msgid="1854054435132984004">"Ukončiť režim celej obrazovky"</string>
-    <string name="desktop_mode_a11y_action_fullscreen" msgid="1318438318416995994">"Prejsť do režimu celej obrazovky"</string>
+    <string name="desktop_mode_a11y_action_fullscreen" msgid="1318438318416995994">"Prejsť na celú obrazovku"</string>
     <string name="desktop_mode_a11y_action_split_screen" msgid="1306212451867307795">"Prejsť na rozdelenú obrazovku"</string>
     <string name="app_handle_chip_accessibility_announce" msgid="499881698947450536">"Otvoriť ponuku"</string>
     <string name="app_handle_menu_accessibility_announce" msgid="7928858564852785398">"Zadať <xliff:g id="WINDOWING_MODE">%1$s</xliff:g>"</string>
