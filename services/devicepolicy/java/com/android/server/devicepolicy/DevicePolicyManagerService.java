@@ -14179,7 +14179,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         // So in both cases, we could just get the main user and
         // search for the profile user under it.
         UserHandle mainUser = mUserManager.getMainUser();
-        if (mainUser == null) return UserHandle.USER_NULL;
+        if (mainUser == null) {
+            Log.e(LOG_TAG, "getManagedUserId(): no main user");
+            return UserHandle.USER_NULL;
+        }
         return getManagedUserId(mainUser.getIdentifier());
     }
 
@@ -18834,8 +18837,14 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             if (mDeviceAdmins.hasDeviceOwner()) {
                 return mDeviceAdmins.getDeviceOwnerUserId();
             } else {
-                return mInjector.binderWithCleanCallingIdentity(
-                        () -> getManagedUserId());
+                return mInjector.binderWithCleanCallingIdentity(() -> {
+                    for (int userId : mDeviceAdmins.getProfileOwnerKeys()) {
+                        if (mUserManager.isManagedProfile(userId)) {
+                            return userId;
+                        }
+                    }
+                    return UserHandle.USER_NULL;
+                });
             }
         }
     }

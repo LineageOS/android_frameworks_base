@@ -222,6 +222,11 @@ final class NetworkLoggingHandler extends Handler {
         Slog.d(TAG, "Discarded all network logs");
     }
 
+    void stop() {
+        mAlarmManager.cancel(mBatchTimeoutAlarmListener);
+        Slog.d(TAG, "Stopped network logging handler and canceled alarm");
+    }
+
     @GuardedBy("this")
     /** @return extras if a message should be sent to the device owner or profile owner */
     private Bundle finalizeBatchAndBuildAdminMessageLocked() {
