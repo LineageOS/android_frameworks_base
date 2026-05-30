@@ -100,6 +100,15 @@ flag {
 
 flag {
     namespace: "personal_context"
+    name: "allow_understander_registration"
+    is_exported: true
+    description: "Enables personal context user interface service registration and protection"
+    bug: "517940565"
+}
+
+
+flag {
+    namespace: "personal_context"
     name: "service_client_cleanup"
     description: "Enables new cleanup logic for personal context service connection"
     bug: "500877107"
