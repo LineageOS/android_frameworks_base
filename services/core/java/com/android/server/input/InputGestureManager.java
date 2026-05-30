@@ -93,7 +93,7 @@ final class InputGestureManager {
       *       type (e.g., {@code TRIGGER_TYPE_BUTTON} or {@code TRIGGER_TYPE_KEY}) in the high 32
       *       bits, and the trigger code (e.g., button state code or keycode) in the low 32 bits.
       *   - Value: The {@link CustomizationAction} (such as {@code SimpleCustomizationAction}
-      *       or {@code AppAction}) to execute when the trigger is activated.
+      *       or {@code AppCustomizationAction}) to execute when the trigger is activated.
       *
       */
     // TODO(b/516220176): Unify with non-peripheral handling.

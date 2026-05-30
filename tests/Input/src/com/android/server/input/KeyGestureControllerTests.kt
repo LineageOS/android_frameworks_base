@@ -25,7 +25,7 @@ import android.content.PermissionChecker
 import android.content.pm.PackageManager
 import android.content.res.XmlResourceParser
 import android.hardware.input.AidlKeyGestureEvent
-import android.hardware.input.AppAction
+import android.hardware.input.AppCustomizationAction
 import android.hardware.input.AppLaunchData
 import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.CustomizationAction
@@ -2008,13 +2008,13 @@ class KeyGestureControllerTests {
 
     @Test
     @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
-    fun testHandleButtonIntercepted_performsAppAction() {
+    fun testHandleButtonIntercepted_performsAppCustomizationAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
         val button = MotionEvent.BUTTON_BACK
         val trigger = ButtonCustomizationTrigger(button)
         val component = ComponentName("com.test", "com.test.Activity")
-        val action = AppAction.Builder(component, Intent.ACTION_MAIN).build()
+        val action = AppCustomizationAction.Builder(component, Intent.ACTION_MAIN).build()
         keyGestureController.registerPeripheralCustomization(USER_ID, DEVICE_ID, trigger, action)
 
         val events = mutableListOf<KeyGestureEvent>()
@@ -2144,13 +2144,13 @@ class KeyGestureControllerTests {
 
     @Test
     @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
-    fun testInterceptPeripheralKeyCustomization_AppAction() {
+    fun testInterceptPeripheralKeyCustomization_AppCustomizationAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
         val keyCode = KeyEvent.KEYCODE_F1
         val peripheralDeviceId = 20
         val component = ComponentName("com.example.app", "com.example.app.MainActivity")
-        val action = AppAction.Builder(component, Intent.ACTION_MAIN).build()
+        val action = AppCustomizationAction.Builder(component, Intent.ACTION_MAIN).build()
 
         // Setup mock device
         val peripheralDevice =

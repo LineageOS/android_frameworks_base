@@ -25,7 +25,8 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
  * Represents an action that can be associated with a peripheral customization trigger.
  * <p>
  * This is an abstract class that serves as the base for all customization actions,
- * such as {@link SimpleCustomizationAction}, {@link AppAction} and {@link UriCustomizationAction}.
+ * such as {@link SimpleCustomizationAction}, {@link AppCustomizationAction} and
+ * {@link UriCustomizationAction}.
  */
 @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
 @RavenwoodKeepWholeClass

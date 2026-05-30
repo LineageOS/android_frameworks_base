@@ -22083,16 +22083,16 @@ package android.hardware.hid {
 
 package android.hardware.input {
 
-  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class AppAction extends android.hardware.input.CustomizationAction {
+  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class AppCustomizationAction extends android.hardware.input.CustomizationAction {
     method @NonNull public android.content.ComponentName getComponent();
     method @Nullable public android.net.Uri getData();
     method @NonNull public String getIntentAction();
   }
 
-  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public static final class AppAction.Builder {
-    ctor public AppAction.Builder(@NonNull android.content.ComponentName, @NonNull String);
-    method @NonNull public android.hardware.input.AppAction build();
-    method @NonNull public android.hardware.input.AppAction.Builder setData(@Nullable android.net.Uri);
+  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public static final class AppCustomizationAction.Builder {
+    ctor public AppCustomizationAction.Builder(@NonNull android.content.ComponentName, @NonNull String);
+    method @NonNull public android.hardware.input.AppCustomizationAction build();
+    method @NonNull public android.hardware.input.AppCustomizationAction.Builder setData(@Nullable android.net.Uri);
   }
 
   @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class ButtonCustomizationTrigger extends android.hardware.input.CustomizationTrigger {

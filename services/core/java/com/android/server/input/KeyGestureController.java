@@ -59,7 +59,7 @@ import android.hardware.input.AidlCustomizationAction;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlKeyGestureEvent;
 import android.hardware.input.AidlUriAction;
-import android.hardware.input.AppAction;
+import android.hardware.input.AppCustomizationAction;
 import android.hardware.input.AppLaunchData;
 import android.hardware.input.CustomizationAction;
 import android.hardware.input.CustomizationTrigger;
@@ -1503,8 +1503,8 @@ final class KeyGestureController {
         switch (mappedAction) {
             case SimpleCustomizationAction simpleAction ->
                     executeSimpleAction(simpleAction, displayId);
-            case AppAction appAction ->
-                    executeCustomAppAction(deviceId, appAction, displayId);
+            case AppCustomizationAction appAction ->
+                    executeAppAction(deviceId, appAction, displayId);
             case UriCustomizationAction uriAction -> {
                 // TODO(b/517731440): Support button codes instead of KEYCODE_UNKNOWN.
                 executeUriAction(deviceId, KeyEvent.KEYCODE_UNKNOWN,
@@ -1519,7 +1519,7 @@ final class KeyGestureController {
         }
     }
 
-    private void executeCustomAppAction(int deviceId, AppAction appAction,
+    private void executeAppAction(int deviceId, AppCustomizationAction appAction,
             int displayId) {
         handleKeyGesture(deviceId, /* keycodes= */new int[0],
                 /* modifierState= */0,
@@ -2101,8 +2101,8 @@ final class KeyGestureController {
         }
         if (customizationAction != null) {
             event.customizationAction = switch (customizationAction) {
-                case AppAction appAction ->
-                    AidlCustomizationAction.appAction(appAction.getAidlAppAction());
+                case AppCustomizationAction appAction ->
+                    AidlCustomizationAction.appAction(appAction.getAidl());
                 case UriCustomizationAction uriAction ->
                     AidlCustomizationAction.uriAction(uriAction.getAidl());
                 default -> throw new IllegalArgumentException(
@@ -2422,12 +2422,12 @@ final class KeyGestureController {
                 case KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM:
                     if (complete) {
                         switch (event.getCustomizationAction()) {
-                            case AppAction appAction ->
-                                executeAppAction(appAction.getAidlAppAction(),
+                            case AppCustomizationAction appAction ->
+                                executeAppAction(appAction.getAidl(),
                                         event.getDisplayId());
                             case null, default ->
                                 throw new IllegalStateException(
-                                        "Expected AppAction payload for gesture, got: "
+                                        "Expected AppCustomizationAction payload for gesture, got: "
                                         + event.getCustomizationAction());
                         }
                     }
@@ -2507,8 +2507,8 @@ final class KeyGestureController {
         switch (mappedAction) {
             case SimpleCustomizationAction simpleAction ->
                     executeSimpleAction(simpleAction, displayId);
-            case AppAction appAction ->
-                executeCustomAppAction(deviceId, appAction, displayId);
+            case AppCustomizationAction appAction ->
+                    executeAppAction(deviceId, appAction, displayId);
             case UriCustomizationAction uriAction ->
                     executeUriAction(deviceId, keyCode, uriAction, displayId);
             case null ->

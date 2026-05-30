@@ -20,7 +20,7 @@ import android.app.AppOpsManager
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
-import android.hardware.input.AppAction
+import android.hardware.input.AppCustomizationAction
 import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.CustomizationAction
 import android.hardware.input.InputManager
@@ -363,7 +363,7 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                                 } else {
                                     android.content.Intent.ACTION_MAIN
                                 }
-                            AppAction.Builder(component, action)
+                            AppCustomizationAction.Builder(component, action)
                                 .setData(config.intentData?.let { Uri.parse(it) })
                                 .build()
                         }

@@ -29,7 +29,7 @@ import android.hardware.input.AidlCustomizationAction;
 import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlPeripheralCustomizationData;
 import android.hardware.input.AidlUriAction;
-import android.hardware.input.AppAction;
+import android.hardware.input.AppCustomizationAction;
 import android.hardware.input.ButtonCustomizationTrigger;
 import android.hardware.input.CustomizationAction;
 import android.hardware.input.CustomizationTrigger;
@@ -342,7 +342,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 validateAppActionPermissions(userId, aidlAppAction, callingUid);
                 aidlAppAction.oemPackageName = callingPackageName;
                 aidlAppAction.oemUid = callingUid;
-                customizationAction = new AppAction(aidlAppAction);
+                customizationAction = new AppCustomizationAction(aidlAppAction);
             }
             case AidlCustomizationAction.uriAction -> {
                 AidlUriAction aidlUriAction = data.action.getUriAction();
@@ -368,7 +368,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                     case SimpleCustomizationAction simpleAction ->
                         applySimpleCustomizationActionRemapping(
                                 userId, devices, keyTrigger, simpleAction);
-                    case AppAction appAction ->
+                    case AppCustomizationAction appAction ->
                         registerPeripheralCustomization(userId, devices, keyTrigger, appAction);
                     case UriCustomizationAction uriAction ->
                         registerPeripheralCustomization(userId, devices, keyTrigger, uriAction);
@@ -734,8 +734,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         return switch (action) {
             case SimpleCustomizationAction simpleAction ->
                     AidlCustomizationAction.simpleAction(simpleAction.getAidl());
-            case AppAction appAction ->
-                    AidlCustomizationAction.appAction(appAction.getAidlAppAction());
+            case AppCustomizationAction appAction ->
+                    AidlCustomizationAction.appAction(appAction.getAidl());
             case UriCustomizationAction uca ->
                     AidlCustomizationAction.uriAction(uca.getAidl());
             default -> {
@@ -832,7 +832,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                                         userId, identifier, fromKey, toKey);
                             }
                         }
-                        case AppAction appAction ->
+                        case AppCustomizationAction appAction ->
                             mKeyGestureController.registerPeripheralCustomization(
                                     userId, deviceId, keyTrigger, appAction);
                         case UriCustomizationAction uriAction ->

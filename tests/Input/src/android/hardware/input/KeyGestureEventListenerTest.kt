@@ -117,9 +117,8 @@ class KeyGestureEventListenerTest {
         eventToSend.displayId = event.displayId
         eventToSend.flags = event.flags
         val action = event.customizationAction
-        if (action is AppAction) {
-            eventToSend.customizationAction =
-                AidlCustomizationAction.appAction(action.aidlAppAction)
+        if (action is AppCustomizationAction) {
+            eventToSend.customizationAction = AidlCustomizationAction.appAction(action.aidl)
         } else if (action is UriCustomizationAction) {
             eventToSend.customizationAction = AidlCustomizationAction.uriAction(action.aidl)
         }

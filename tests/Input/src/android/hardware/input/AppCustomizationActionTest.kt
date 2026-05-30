@@ -25,15 +25,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class AppActionTest {
+class AppCustomizationActionTest {
 
     @Test
-    fun testBuilder_validInputs_createsAppAction() {
+    fun testBuilder_validInputs_createsAppCustomizationAction() {
         val component = ComponentName("com.example.app", "com.example.app.MainActivity")
         val action = "android.intent.action.VIEW"
         val data = Uri.parse("https://www.google.com")
 
-        val appAction = AppAction.Builder(component, action).setData(data).build()
+        val appAction = AppCustomizationAction.Builder(component, action).setData(data).build()
 
         assertEquals(component, appAction.component)
         assertEquals(action, appAction.intentAction)
@@ -41,11 +41,11 @@ class AppActionTest {
     }
 
     @Test
-    fun testBuilder_optionalInputs_createsAppAction() {
+    fun testBuilder_optionalInputs_createsAppCustomizationAction() {
         val component = ComponentName("com.example.app", "com.example.app.MainActivity")
         val action = "android.intent.action.MAIN"
 
-        val appAction = AppAction.Builder(component, action).build()
+        val appAction = AppCustomizationAction.Builder(component, action).build()
 
         assertEquals(component, appAction.component)
         assertEquals(action, appAction.intentAction)
@@ -55,7 +55,7 @@ class AppActionTest {
     @Test(expected = IllegalArgumentException::class)
     fun testBuilder_invalidAction_throwsException() {
         val component = ComponentName("com.example.app", "com.example.app.MainActivity")
-        AppAction.Builder(component, "android.intent.action.SEND").build()
+        AppCustomizationAction.Builder(component, "android.intent.action.SEND").build()
     }
 
     @Test
@@ -67,12 +67,12 @@ class AppActionTest {
                 this.action = "android.intent.action.VIEW"
             }
 
-        val appAction = AppAction(aidlAction)
+        val appAction = AppCustomizationAction(aidlAction)
 
         // Mutate the original AIDL object
         aidlAction.action = "android.intent.action.SEND"
 
-        // Verify that the constructed AppAction is unaffected (TOCTOU protection)
+        // Verify that the constructed AppCustomizationAction is unaffected (TOCTOU protection)
         assertEquals("android.intent.action.VIEW", appAction.intentAction)
     }
 
@@ -85,7 +85,7 @@ class AppActionTest {
                 this.action = "android.intent.action.SEND" // Unsupported action
             }
 
-        AppAction(aidlAction) // Should throw IllegalArgumentException
+        AppCustomizationAction(aidlAction) // Should throw IllegalArgumentException
     }
 
     @Test(expected = NullPointerException::class)
@@ -97,23 +97,23 @@ class AppActionTest {
                 this.action = null
             }
 
-        AppAction(aidlAction) // Should throw NullPointerException
+        AppCustomizationAction(aidlAction) // Should throw NullPointerException
     }
 
     @Test
     @android.platform.test.annotations.EnableFlags(
         com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION
     )
-    fun testAppActionAidlConversion() {
+    fun testAppCustomizationActionAidlConversion() {
         val component = ComponentName("com.test", "com.test.Activity")
         val originalAction =
-            AppAction.Builder(component, android.content.Intent.ACTION_MAIN).build()
+            AppCustomizationAction.Builder(component, android.content.Intent.ACTION_MAIN).build()
 
         // Marshall to AIDL
-        val aidlAction = originalAction.aidlAppAction
+        val aidlAction = originalAction.aidl
 
         // Unmarshall back from AIDL
-        val rebuiltAction = AppAction(aidlAction)
+        val rebuiltAction = AppCustomizationAction(aidlAction)
 
         assertEquals(originalAction.component, rebuiltAction.component)
         assertEquals(originalAction.intentAction, rebuiltAction.intentAction)

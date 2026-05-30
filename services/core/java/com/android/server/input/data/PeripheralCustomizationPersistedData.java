@@ -22,7 +22,7 @@ import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.hardware.input.AidlAppAction;
 import android.hardware.input.AidlUriAction;
-import android.hardware.input.AppAction;
+import android.hardware.input.AppCustomizationAction;
 import android.hardware.input.ButtonCustomizationTrigger;
 import android.hardware.input.CustomizationAction;
 import android.hardware.input.CustomizationTrigger;
@@ -195,7 +195,7 @@ public final class PeripheralCustomizationPersistedData
                     aidlAppAction.oemPackageName = oemPackage;
                     aidlAppAction.oemUid = oemUid;
 
-                    action = new AppAction(aidlAppAction);
+                    action = new AppCustomizationAction(aidlAppAction);
                 }
                 case TAG_URI_ACTION -> {
                     if (action != null) {
@@ -295,9 +295,9 @@ public final class PeripheralCustomizationPersistedData
                                     sca.getType());
                             serializer.endTag(null, TAG_SIMPLE_ACTION);
                         }
-                        case AppAction aa -> {
+                        case AppCustomizationAction aca -> {
                             serializer.startTag(null, TAG_APP_ACTION);
-                            AidlAppAction aidlAppAction = aa.getAidlAppAction();
+                            AidlAppAction aidlAppAction = aca.getAidl();
                             serializer.attribute(null, ATTR_COMPONENT,
                                     aidlAppAction.component.flattenToString());
                             if (aidlAppAction.action != null) {

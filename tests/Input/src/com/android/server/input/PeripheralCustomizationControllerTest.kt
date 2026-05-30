@@ -29,7 +29,7 @@ import android.hardware.input.AidlCustomizationTrigger
 import android.hardware.input.AidlPeripheralCustomizationData
 import android.hardware.input.AidlSimpleAction
 import android.hardware.input.AidlUriAction
-import android.hardware.input.AppAction
+import android.hardware.input.AppCustomizationAction
 import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.CustomizationTrigger
 import android.hardware.input.InputDeviceIdentifier
@@ -505,7 +505,7 @@ class PeripheralCustomizationControllerTest {
         assertEquals(TEST_CALLING_UID, result?.action?.appAction?.oemUid)
 
         val expectedAction =
-            AppAction(
+            AppCustomizationAction(
                 AidlAppAction().apply {
                     this.component = component
                     this.action = "android.intent.action.MAIN"
@@ -1035,7 +1035,7 @@ class PeripheralCustomizationControllerTest {
         val identifier = mInputDevice1.identifier
         val component = ComponentName("com.example.app", "com.example.app.MainActivity")
         val appAction =
-            AppAction(
+            AppCustomizationAction(
                 AidlAppAction().apply {
                     this.component = component
                     this.action = "android.intent.action.MAIN"

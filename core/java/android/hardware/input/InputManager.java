@@ -1954,8 +1954,8 @@ public final class InputManager {
             data.action = switch (action) {
                 case SimpleCustomizationAction simpleAction ->
                         AidlCustomizationAction.simpleAction(simpleAction.getAidl());
-                case AppAction appAction ->
-                        AidlCustomizationAction.appAction(appAction.getAidlAppAction());
+                case AppCustomizationAction appAction ->
+                        AidlCustomizationAction.appAction(appAction.getAidl());
                 case UriCustomizationAction uriCustomizationAction ->
                         AidlCustomizationAction.uriAction(
                                 uriCustomizationAction.getAidl());
@@ -2075,7 +2075,7 @@ public final class InputManager {
                 case AidlCustomizationAction.simpleAction ->
                         new SimpleCustomizationAction(data.action.getSimpleAction().actionType);
                 case AidlCustomizationAction.appAction ->
-                        new AppAction(data.action.getAppAction());
+                        new AppCustomizationAction(data.action.getAppAction());
                 case AidlCustomizationAction.uriAction ->
                         new UriCustomizationAction(data.action.getUriAction());
                 default -> throw new IllegalStateException(
@@ -2128,7 +2128,7 @@ public final class InputManager {
                     case AidlCustomizationAction.simpleAction ->
                             new SimpleCustomizationAction(data.action.getSimpleAction().actionType);
                     case AidlCustomizationAction.appAction ->
-                            new AppAction(data.action.getAppAction());
+                            new AppCustomizationAction(data.action.getAppAction());
                     case AidlCustomizationAction.uriAction ->
                             new UriCustomizationAction(data.action.getUriAction());
                     default -> throw new IllegalStateException(

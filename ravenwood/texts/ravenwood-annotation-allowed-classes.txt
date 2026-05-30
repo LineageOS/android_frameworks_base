@@ -255,7 +255,7 @@ android.graphics.text.PositionedGlyphs
 android.graphics.text.TextRunShaper
 android.hardware.Sensor
 android.hardware.SensorEvent
-android.hardware.input.AppAction
+android.hardware.input.AppCustomizationAction
 android.hardware.input.AppLaunchData
 android.hardware.input.CustomizationAction
 android.hardware.input.CustomizationTrigger
