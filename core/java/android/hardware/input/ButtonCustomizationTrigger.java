@@ -53,7 +53,10 @@ public final class ButtonCustomizationTrigger extends CustomizationTrigger {
     @IntDef(prefix = {"CUSTOMIZABLE_BUTTON_"}, value = {
             CUSTOMIZABLE_BUTTON_TERTIARY,
             CUSTOMIZABLE_BUTTON_BACK,
-            CUSTOMIZABLE_BUTTON_FORWARD
+            CUSTOMIZABLE_BUTTON_FORWARD,
+            CUSTOMIZABLE_BUTTON_EXTRA,
+            CUSTOMIZABLE_BUTTON_SIDE,
+            CUSTOMIZABLE_BUTTON_TASK
     })
     public @interface CustomizableButton {
     }
@@ -109,7 +112,10 @@ public final class ButtonCustomizationTrigger extends CustomizationTrigger {
         return switch (buttonCode) {
             case CUSTOMIZABLE_BUTTON_TERTIARY,
                  CUSTOMIZABLE_BUTTON_BACK,
-                 CUSTOMIZABLE_BUTTON_FORWARD -> true;
+                 CUSTOMIZABLE_BUTTON_FORWARD,
+                 CUSTOMIZABLE_BUTTON_EXTRA,
+                 CUSTOMIZABLE_BUTTON_SIDE,
+                 CUSTOMIZABLE_BUTTON_TASK -> true;
             default -> false;
         };
     }
