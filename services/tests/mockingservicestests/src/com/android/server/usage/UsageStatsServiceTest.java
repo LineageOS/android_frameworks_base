@@ -17,6 +17,7 @@
 package com.android.server.usage;
 
 import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
+import static android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS;
 import static android.app.usage.Flags.FLAG_ENFORCE_CALLER_CHECK_ON_USAGE_REPORTING;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
@@ -53,6 +54,7 @@ import android.app.usage.UsageEvents;
 import android.app.usage.UsageEventsQuery;
 import android.app.usage.UsageStatsManager;
 import android.app.usage.UsageStatsManagerInternal;
+import android.app.usage.UsageStatsManagerInternal.AppUsageLimitListener;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
@@ -103,6 +105,7 @@ public class UsageStatsServiceTest {
     private static final String QUERY_EVENTS_FOR_PACKAGE = "queryEventsForPackage";
     private static final String GET_APP_STANDBY_BUCKETS = "getAppStandbyBuckets";
     private static final String QUERY_APP_USAGE_DURATION = "queryAppUsageDuration";
+    private static final String SYSTEM_ENTITY = "system_entity";
 
 
     @Rule
@@ -1109,5 +1112,187 @@ public class UsageStatsServiceTest {
                 anyLong(),
                 eq(FrameworkStatsLog.APP_USAGE_QUERY_EVENT_STATS__INTERVAL_TYPE__OVERLAP),
                 eq(50L))); // Overlap duration: min(350, 300) - max(250, 200) = 50
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAppUsageLimitListener_RegisterAndUnregister() throws Exception {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        UsageStatsManagerInternal.AppUsageLimitListener listener =
+                mock(UsageStatsManagerInternal.AppUsageLimitListener.class);
+        usmi.registerAppUsageLimitListener(SYSTEM_ENTITY, listener);
+
+        assertEquals(listener, mService.getAppUsageLimitListener(SYSTEM_ENTITY));
+
+        usmi.unregisterAppUsageLimitListener(SYSTEM_ENTITY);
+        assertNull(mService.getAppUsageLimitListener(SYSTEM_ENTITY));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAppUsageLimitListener_Register_FlagDisabled() throws Exception {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        UsageStatsManagerInternal.AppUsageLimitListener listener =
+                mock(UsageStatsManagerInternal.AppUsageLimitListener.class);
+        usmi.registerAppUsageLimitListener(SYSTEM_ENTITY, listener);
+
+        assertNull(mService.getAppUsageLimitListener(SYSTEM_ENTITY));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAppUsageLimitListener_UnregisterMissingListener() throws Exception {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        usmi.unregisterAppUsageLimitListener(SYSTEM_ENTITY);
+
+        assertNull(mService.getAppUsageLimitListener(SYSTEM_ENTITY));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testGetDailyUsageMillis_FlagEnabled() throws Exception {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        long dailyUsage = usmi.getDailyUsageMillis(TEST_USER_ID, TEST_PKG);
+        // TODO: b/487303957 - update test once implementation is complete.
+        assertEquals(0L, dailyUsage);
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testGetDailyUsageMillis_FlagDisabled() throws Exception {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        long dailyUsage = usmi.getDailyUsageMillis(TEST_USER_ID, TEST_PKG);
+        assertEquals(0L, dailyUsage);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAddAppUsageLimit_ValidParameters_Success() throws Exception {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        spyOn(mService.mAppTimeLimit);
+
+        // Valid parameters should not throw any exceptions
+        long[] thresholds = new long[] {500L, 0L};
+        usmi.addAppUsageLimit(TEST_USER_ID, TEST_PKG, 1000L, SYSTEM_ENTITY, thresholds);
+
+        // TODO: b/487304923 - Update test once implementation is complete.
+        verify(mService.mAppTimeLimit)
+                .addAppUsageLimit(TEST_USER_ID, TEST_PKG, 1000L, SYSTEM_ENTITY, thresholds);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAddAppUsageLimit_InvalidPackageName_Throws() {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        usmi.addAppUsageLimit(
+                                TEST_USER_ID, "", 1000L, SYSTEM_ENTITY, new long[] {500L}));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAddAppUsageLimit_NegativeTimeLimit_Throws() {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        usmi.addAppUsageLimit(
+                                TEST_USER_ID, TEST_PKG, -1000L, SYSTEM_ENTITY, new long[] {500L}));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAddAppUsageLimit_InvalidSystemEntity_Throws() {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> usmi.addAppUsageLimit(TEST_USER_ID, TEST_PKG, 1000L, "", new long[] {500L}));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAddAppUsageLimit_NullThresholds_Throws() {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        assertThrows(
+                NullPointerException.class,
+                () -> usmi.addAppUsageLimit(TEST_USER_ID, TEST_PKG, 1000L, SYSTEM_ENTITY, null));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAddAppUsageLimit_EmptyThresholds_Throws() {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        usmi.addAppUsageLimit(
+                                TEST_USER_ID, TEST_PKG, 1000L, SYSTEM_ENTITY, new long[] {}));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAddAppUsageLimit_NegativeThresholds_Throws() {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        usmi.addAppUsageLimit(
+                                TEST_USER_ID, TEST_PKG, 1000L, SYSTEM_ENTITY, new long[] {-10L}));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testAddAppUsageLimit_FlagDisabled_ReturnsEarly() {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        spyOn(mService.mAppTimeLimit);
+
+        // Invalid parameters should not throw because the method returns early
+        usmi.addAppUsageLimit(TEST_USER_ID, "", -1L, "", null);
+
+        verify(mService.mAppTimeLimit, never())
+                .addAppUsageLimit(anyInt(), anyString(), anyLong(), anyString(), any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testRemoveAppUsageLimit_ValidParameters_Success() {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        spyOn(mService.mAppTimeLimit);
+
+        // Valid parameters should not throw any exceptions
+        usmi.removeAppUsageLimit(TEST_USER_ID, TEST_PKG, SYSTEM_ENTITY);
+        verify(mService.mAppTimeLimit).removeAppUsageLimit(TEST_USER_ID, TEST_PKG, SYSTEM_ENTITY);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testRemoveAppUsageLimit_InvalidPackageName_Throws() {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> usmi.removeAppUsageLimit(TEST_USER_ID, "", SYSTEM_ENTITY));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testRemoveAppUsageLimit_InvalidSystemEntity_Throws() {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> usmi.removeAppUsageLimit(TEST_USER_ID, TEST_PKG, ""));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void testRemoveAppUsageLimit_FlagDisabled_ReturnsEarly() {
+        UsageStatsManagerInternal usmi = LocalServices.getService(UsageStatsManagerInternal.class);
+        spyOn(mService.mAppTimeLimit);
+
+        // Invalid parameters should not throw because the method returns early
+        usmi.removeAppUsageLimit(TEST_USER_ID, "", "");
+        verify(mService.mAppTimeLimit, never())
+                .removeAppUsageLimit(anyInt(), anyString(), anyString());
     }
 }
