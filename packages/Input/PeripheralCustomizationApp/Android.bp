@@ -23,5 +23,6 @@ android_test {
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui",
         "androidx.compose.material_material-icons-extended",
+        "androidx.lifecycle_lifecycle-viewmodel-compose",
     ],
 }
