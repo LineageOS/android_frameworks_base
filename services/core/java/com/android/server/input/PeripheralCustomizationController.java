@@ -205,7 +205,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     }
 
     @NonNull
-    private List<InputDevice> validateAndGetDevices(int vendorId, int productId) {
+    private List<InputDevice> getDevices(int vendorId, int productId) {
         List<InputDevice> devices = new ArrayList<>();
         for (int deviceId : mInputManager.getInputDeviceIds()) {
             final InputDevice device = mInputManager.getInputDevice(deviceId);
@@ -214,6 +214,12 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 devices.add(device);
             }
         }
+        return devices;
+    }
+
+    @NonNull
+    private List<InputDevice> validateAndGetDevices(int vendorId, int productId) {
+        List<InputDevice> devices = getDevices(vendorId, productId);
         if (devices.isEmpty()) {
             throw new IllegalStateException(String.format(
                     "Device '%04x:%04x' is not connected",
@@ -488,7 +494,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     public void removePeripheralCustomization(@UserIdInt int userId, int vendorId, int productId,
             @NonNull AidlCustomizationTrigger trigger, int callingUid) {
         enforceApprovedApp(vendorId, callingUid);
-        List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
+        List<InputDevice> devices = getDevices(vendorId, productId);
+
         CustomizationTrigger customizationTrigger = createCustomizationTrigger(
                 vendorId, productId, trigger);
 
@@ -579,7 +586,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     public void removeAllPeripheralCustomizations(@UserIdInt int userId, int vendorId,
             int productId, int callingUid) {
         enforceApprovedApp(vendorId, callingUid);
-        List<InputDevice> devices = validateAndGetDevices(vendorId, productId);
+        List<InputDevice> devices = getDevices(vendorId, productId);
         removeAllPeripheralCustomizationsInternal(userId, vendorId, productId, devices, callingUid);
     }
 
@@ -882,18 +889,10 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
             }
 
             for (Pair<Integer, Integer> modelKey : modelKeysToRemove) {
-                List<InputDevice> devices = new ArrayList<>();
                 int vendorId = modelKey.first;
                 int productId = modelKey.second;
 
-                try {
-                    devices = validateAndGetDevices(vendorId, productId);
-                } catch (IllegalStateException e) {
-                    // Clear any persisted customizations even if device is not currently connected.
-                    Slog.w(TAG, "No devices found for vendorId: " + vendorId
-                            + " productId: " + productId
-                            + " when trying to remove all customizations. " + e.getMessage());
-                }
+                List<InputDevice> devices = getDevices(vendorId, productId);
 
                 removeAllPeripheralCustomizationsInternal(userId, vendorId, productId, devices,
                         Binder.getCallingUid());

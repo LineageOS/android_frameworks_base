@@ -1977,8 +1977,6 @@ public final class InputManager {
      * @param vendorId  the vendor ID of the device
      * @param productId the product ID of the device
      * @param trigger   the trigger of the customization to remove
-     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
-     *                               connected.
      */
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
@@ -2000,8 +1998,6 @@ public final class InputManager {
      *
      * @param vendorId  the vendor ID of the device
      * @param productId the product ID of the device
-     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
-     *                               connected
      */
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
@@ -2061,8 +2057,8 @@ public final class InputManager {
      * @param vendorId  the vendor ID of the device
      * @param productId the product ID of the device
      * @return action or null if none exists.
-     * @throws IllegalArgumentException if no device with {@code vendorId} and {@code productId} is
-     *                                  connected.
+     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
+     *                               connected.
      */
     @Nullable
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
@@ -2096,8 +2092,8 @@ public final class InputManager {
      * @param vendorId  the vendor ID of the device
      * @param productId the product ID of the device
      * @return A map of triggers to actions, or an empty map if none exists.
-     * @throws IllegalArgumentException if no device with {@code vendorId} and {@code productId} is
-     *                                  connected.
+     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
+     *                               connected.
      */
     @NonNull
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
