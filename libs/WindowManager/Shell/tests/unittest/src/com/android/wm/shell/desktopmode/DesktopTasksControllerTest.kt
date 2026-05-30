@@ -2662,6 +2662,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PRESERVE_DESKTOP_Z_ORDER_ON_EXIT)
     fun moveToFullscreen_fromDesk_touchFirst_multipleTasksInDesk_deactivatesDesk() {
         val task1 = setUpFreeformTask()
         val task2 = setUpFreeformTask()
@@ -2670,7 +2671,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         controller.moveToFullscreen(task2.taskId, transitionSource = UNKNOWN)
 
         val wct = getLatestExitDesktopWct()
-        verify(desksOrganizer).deactivateDesk(wct, deskId = 0)
+        verify(desksOrganizer).deactivateDesk(wct, deskId = 0, skipReorder = true)
     }
 
     @Test
@@ -2685,6 +2686,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PRESERVE_DESKTOP_Z_ORDER_ON_EXIT)
     fun moveToFullscreen_fromDesk_desktopFirst_deactivatesDesk() {
         val task = setUpFreeformTask()
         rootTaskDisplayAreaOrganizer.setDesktopFirst(DEFAULT_DISPLAY)
@@ -2692,7 +2694,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         controller.moveToFullscreen(task.taskId, transitionSource = UNKNOWN)
 
         val wct = getLatestExitDesktopWct()
-        verify(desksOrganizer).deactivateDesk(wct, deskId = 0)
+        verify(desksOrganizer).deactivateDesk(wct, deskId = 0, skipReorder = true)
     }
 
     @Test
@@ -10465,6 +10467,37 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         val wct = getLatestWct(TRANSIT_TO_BACK)
         verify(desksOrganizer).deactivateDesk(wct, deskId)
+        verify(desksTransitionsObserver)
+            .addPendingTransition(
+                argThat { t ->
+                    t is DeskTransition.DeactivateDesk &&
+                        t.userId == taskRepository.userId &&
+                        t.deskId == deskId &&
+                        t.displayId == DEFAULT_DISPLAY &&
+                        t.exitReason == ExitReason.RETURN_HOME_OR_OVERVIEW
+                }
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PRESERVE_DESKTOP_Z_ORDER_ON_EXIT)
+    fun onRecentsInDesktopAnimationFinishing_enteringSplit_deactivatesDeskWithSkipReorder() {
+        val deskId = 0
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId)
+        whenever(displayController.getDisplay(DEFAULT_DISPLAY))
+            .thenReturn(mock(Display::class.java))
+
+        val transition = Binder()
+        val finishWct = WindowContainerTransaction()
+        controller.onRecentsInDesktopAnimationFinishing(
+            transition = transition,
+            finishWct = finishWct,
+            returnToApp = false,
+            activeDeskIdOnRecentsStart = deskId,
+            skipReorder = true,
+        )
+
+        verify(desksOrganizer).deactivateDesk(finishWct, deskId, skipReorder = true)
         verify(desksTransitionsObserver)
             .addPendingTransition(
                 argThat { t ->

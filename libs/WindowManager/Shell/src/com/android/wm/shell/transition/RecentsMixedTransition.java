@@ -20,6 +20,7 @@ import static android.view.WindowManager.TRANSIT_FLAG_KEYGUARD_UNOCCLUDING;
 
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_UNDEFINED;
 import static com.android.wm.shell.transition.DefaultMixedHandler.handoverTransitionLeashes;
+import static com.android.window.flags.Flags.enablePreserveDesktopZOrderOnExit;
 import static com.android.window.flags.Flags.enableRecentsDuringBubblesMixedTransition;
 import static com.android.wm.shell.transition.MixedTransitionHelper.animateEnterPipFromSplit;
 import static com.android.wm.shell.transition.MixedTransitionHelper.animateKeyguard;
@@ -232,8 +233,11 @@ class RecentsMixedTransition extends DefaultMixedHandler.MixedTransition {
      */
     void onAnimateRecentsDuringDesktopFinishing(boolean returnToApp,
             @NonNull WindowContainerTransaction finishWct) {
+        // Keep desk behind split-screen tasks to maintain Back target.
+        boolean skipReorder = enablePreserveDesktopZOrderOnExit() && !returnToApp
+                && mSplitHandler.isPendingEnter(mTransition);
         mDesktopTasksController.onRecentsInDesktopAnimationFinishing(mTransition, finishWct,
-                returnToApp, mActiveDeskIdOnStart);
+                returnToApp, mActiveDeskIdOnStart, skipReorder);
     }
 
     @Override
