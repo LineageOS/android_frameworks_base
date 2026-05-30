@@ -457,4 +457,95 @@ public final class MessageStackTest {
         assertEquals(2, stack.sizeForTest());
         assertEquals(1, stack.freelistSizeForTest());
     }
+
+    /**
+     * Regression test for b/516240441.
+     * Verify that peek() correctly skips over removed messages and triggers a shrink
+     * of the underlying heap if elements were removed, preventing capacity leaks.
+     */
+    @Test
+    public void testPeekSkipsRemovedMessagesLeaksCapacity() {
+        MessageStack stack = new MessageStack();
+        Handler h = new Handler(Looper.getMainLooper());
+        int removeWhat = 1;
+        int keepWhat = 2;
+
+        // We need enough messages to trigger growth.
+        // Initial capacity is 16. 16 * 1.5 = 24.
+        // Let's push 20 messages to remove, so it grows to 24.
+        final int numToRemove = 20;
+        for (int i = 0; i < numToRemove; i++) {
+            Message m = Message.obtain(h, removeWhat);
+            m.when = 90L + i;
+            stack.pushMessage(m);
+        }
+        // Push 1 message to keep, later than others.
+        Message mKeep = Message.obtain(h, keepWhat);
+        mKeep.when = 200L;
+        stack.pushMessage(mKeep);
+
+        stack.heapSweep();
+
+        final int grownCapacity = stack.combinedHeapCapacitiesForTest();
+        assertTrue(grownCapacity > 16);
+
+        // Mark removeWhat as removed.
+        stack.moveMatchingToFreelist(new MatchHandlerWhatAndObject(), h, removeWhat, null, null, 0);
+
+        // Peek. It should skip removed messages, removing them from heap without shrink.
+        Message m = stack.peek(false);
+        assertNotNull(m);
+        assertEquals(keepWhat, m.what);
+
+        // Heap size should be 1 (only keep message).
+        assertEquals(1, stack.combinedHeapSizesForTest());
+
+        // Now drain freelist. It should NOT shrink because messages are already removed from heap.
+        stack.drainFreelist();
+
+        // If it leaks, capacity is still grown.
+        // We assert that it DID shrink to show that it SHOULD shrink
+        // (so test will fail if it leaks).
+        assertTrue("Heap capacity did not shrink after peek and drain. Grown: " + grownCapacity
+                + ", Current: " + stack.combinedHeapCapacitiesForTest(),
+                stack.combinedHeapCapacitiesForTest() < grownCapacity);
+    }
+
+    /**
+     * Verify that shrinking doesn't occur immediately when elements drop to a power of 2,
+     * avoiding thrashing (immediate growth on next push).
+     */
+    @Test
+    public void testShrinkDoesNotThrash() {
+        MessageStack stack = new MessageStack();
+        // Initial capacity: sync heap 16, async heap 16. Combined = 32.
+        assertEquals(32, stack.combinedHeapCapacitiesForTest());
+
+        // Push 16 messages. Sync heap should be full but not grown.
+        Message[] msgs = new Message[16];
+        for (int i = 0; i < 16; i++) {
+            msgs[i] = new Message();
+            stack.pushMessage(msgs[i]);
+        }
+        stack.heapSweep();
+        assertEquals(32, stack.combinedHeapCapacitiesForTest());
+
+        // Push 17th message. Sync heap should grow to 24. Combined = 40.
+        Message m17 = new Message();
+        stack.pushMessage(m17);
+        stack.heapSweep();
+        assertEquals(40, stack.combinedHeapCapacitiesForTest());
+
+        // Remove 17th message. Sync heap elements drops to 16.
+        // It should NOT shrink to 16 (combined 32) to avoid thrashing.
+        stack.remove(m17);
+        assertEquals(40, stack.combinedHeapCapacitiesForTest());
+
+        // Remove one more. Elements drops to 15.
+        // Now it should shrink to 16 (combined 32).
+        Message m16 = stack.peek(false);
+        assertNotNull(m16);
+        stack.remove(m16);
+        assertEquals(32, stack.combinedHeapCapacitiesForTest());
+    }
 }

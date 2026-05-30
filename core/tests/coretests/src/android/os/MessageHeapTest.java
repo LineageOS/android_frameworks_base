@@ -228,6 +228,86 @@ public final class MessageHeapTest {
     }
 
     /**
+     * Verifies that the heap reduces its capacity when the number of elements
+     * is significantly smaller than the current large capacity.
+     */
+    @Test
+    public void maybeShrink_shrinksWhenCapacityIsLarge() {
+        MessageHeap heap = new MessageHeap();
+        final int initialCapacity = heap.capacity();
+
+        // Grow the heap significantly
+        final int numItemsToTriggerLargeGrowth = initialCapacity * 4;
+        for (int i = 0; i < numItemsToTriggerLargeGrowth; i++) {
+            insertMessage(heap, i);
+        }
+        final int largeCapacity = heap.capacity();
+        assertTrue("Heap should have grown", largeCapacity > initialCapacity);
+
+        // Remove most elements so that size is well below half of the large capacity
+        final int targetSize = initialCapacity;
+        while (heap.size() > targetSize) {
+            heap.remove(0);
+        }
+
+        // maybeShrink should reduce the capacity
+        assertTrue("Heap should shrink when capacity is much larger than size", heap.maybeShrink());
+        assertTrue("Capacity should be reduced", heap.capacity() < largeCapacity);
+    }
+
+    /**
+     * Verifies that the heap does not shrink if the current capacity is already
+     * close to the minimum required capacity, avoiding unnecessary reallocations.
+     */
+    @Test
+    public void maybeShrink_doesNotShrinkWhenCapacityIsCloseToSize() {
+        MessageHeap heap = new MessageHeap();
+        final int initialCapacity = heap.capacity();
+
+        // Grow the heap by 1 step
+        final int numItemsToTriggerGrowth = initialCapacity + 1;
+        for (int i = 0; i < numItemsToTriggerGrowth; i++) {
+            insertMessage(heap, i);
+        }
+        final int grownCapacity = heap.capacity();
+        assertTrue("Heap should have grown", grownCapacity > initialCapacity);
+
+        // Remove just one element
+        heap.remove(0);
+
+        // maybeShrink should not shrink because the capacity is still close to the size
+        assertFalse("Heap should not shrink when capacity is close to size", heap.maybeShrink());
+        assertEquals("Capacity should remain unchanged", grownCapacity, heap.capacity());
+    }
+
+    /**
+     * Verifies that the heap shrinks when all elements are removed
+     * after it had grown to a large capacity.
+     */
+    @Test
+    public void maybeShrink_shrinksWhenEmpty() {
+        MessageHeap heap = new MessageHeap();
+        final int initialCapacity = heap.capacity();
+
+        // Grow the heap significantly
+        final int numItemsToTriggerLargeGrowth = initialCapacity * 4;
+        for (int i = 0; i < numItemsToTriggerLargeGrowth; i++) {
+            insertMessage(heap, i);
+        }
+        final int largeCapacity = heap.capacity();
+        assertTrue("Heap should have grown", largeCapacity > initialCapacity);
+
+        // Remove all elements using remove(), which doesn't auto-shrink
+        while (!heap.isEmpty()) {
+            heap.remove(0);
+        }
+
+        // maybeShrink should reduce the capacity
+        assertTrue("Heap should shrink when empty after large growth", heap.maybeShrink());
+        assertTrue("Capacity should be reduced", heap.capacity() < largeCapacity);
+    }
+
+    /**
      * Verifies that {@code maybeShrink} does not perform a reallocation if the calculated
      * new size is the same as the current capacity. This tests the fix that prevents
      * unnecessary array copying.
@@ -244,9 +324,9 @@ public final class MessageHeapTest {
         }
 
         assertEquals(numItemsToAdd, heap.size());
-        // In this state, maybeShrink calculates a newSize of 24, which is the current capacity.
-        // The code under test ensures we don't reallocate if newSize is not less than current
-        // capacity.
+        // In this state, maybeShrink calculates a new target size which is equal to the current
+        // capacity. The code under test ensures we don't reallocate if the new size is not
+        // strictly less than the current capacity.
         int capacityBeforeShrink = heap.capacity();
         assertFalse(heap.maybeShrink());
         assertEquals("Capacity should not change when not shrinking", capacityBeforeShrink,
