@@ -18,8 +18,6 @@ package com.android.server.personalcontext.embedded;
 
 import static android.service.personalcontext.embedded.InsightSurfaceSessionException.ERROR_FAILED_TO_CREATE_SESSION;
 
-import static com.android.server.personalcontext.util.InsightUtils.fakePublishInsight;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -35,7 +33,7 @@ import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.IInsightSurfaceClient;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.insight.BundleInsight;
-import android.service.personalcontext.insight.PublishedContextInsight;
+import android.service.personalcontext.insight.ContextInsight;
 import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -129,8 +127,7 @@ public class EmbeddedInsightRendererTest {
         when(mClientRegistry.getClientForRenderToken(eq(renderToken))).thenReturn(client);
         when(mVisualizerRegistry.isEmpty()).thenReturn(false);
 
-        final PublishedContextInsight insight =
-                fakePublishInsight(new BundleInsight.Builder().build());
+        final ContextInsight insight = new BundleInsight.Builder().build();
         mEmbeddedInsightRenderer.render(
                 insight, new ContextSurface.RenderTokenContextSurface(renderToken));
 

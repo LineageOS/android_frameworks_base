@@ -18,8 +18,6 @@ package com.android.server.personalcontext.embedded;
 
 import static android.service.personalcontext.embedded.InsightSurfaceSessionException.ERROR_FAILED_TO_CREATE_SESSION;
 
-import static com.android.server.personalcontext.util.InsightUtils.fakePublishInsight;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -191,7 +189,7 @@ public class VisualizerConnectionTest {
 
         // Trigger the service binding.
         connection.createVisualizationForClient(
-                fakePublishInsight(insight), createClient(), renderToken, (success) -> {});
+                insight, createClient(), renderToken, (success) -> {});
 
         // Capture the arguments passed to context.bindService to verify the flags.
         final ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
@@ -272,7 +270,7 @@ public class VisualizerConnectionTest {
                 .when(mVisualizer).createVisualizationForClient(any(), any(), any(), any(), any());
 
         mVisualizerConnection.createVisualizationForClient(
-                fakePublishInsight(insight), client, renderToken, (success) -> {});
+                insight, client, renderToken, (success) -> {});
 
         // Verify that onVisualizationError was called on the client.
         verify(client).onVisualizationError(ERROR_FAILED_TO_CREATE_SESSION);
@@ -293,10 +291,9 @@ public class VisualizerConnectionTest {
                 ArgumentCaptor.forClass(IVisualizationResult.class);
 
         mVisualizerConnection.createVisualizationForClient(
-                fakePublishInsight(insight), client, renderToken, (success) -> {});
+                insight, client, renderToken, (success) -> {});
         verify(mVisualizer).createVisualizationForClient(
-                argThat(wrapper ->
-                        wrapper.getPublishedContextInsight().getInsight() == insight),
+                argThat(wrapper -> wrapper.getContextInsight() == insight),
                 any(),
                 eq(renderToken),
                 resultCaptor.capture(),

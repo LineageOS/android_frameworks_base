@@ -18,6 +18,8 @@ package android.service.personalcontext.understander;
 
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.insight.destination.ContextDestination;
+import android.service.personalcontext.understander.UnderstandCallbackResponse;
 
 /**
  * Callback for IUnderstander#understand.
@@ -25,5 +27,5 @@ import android.service.personalcontext.insight.ContextInsightWrapper;
  * @hide
  */
 interface IUnderstandCallback {
-    oneway void onUnderstood(in List<ContextInsightWrapper> insights);
+    oneway void onUnderstood(in UnderstandCallbackResponse response);
 }

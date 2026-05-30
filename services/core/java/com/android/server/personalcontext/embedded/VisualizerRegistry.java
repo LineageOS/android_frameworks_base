@@ -28,7 +28,7 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.embedded.InsightSurfaceVisualizerService;
-import android.service.personalcontext.insight.PublishedContextInsight;
+import android.service.personalcontext.insight.ContextInsight;
 import android.util.Slog;
 
 import androidx.annotation.NonNull;
@@ -262,12 +262,12 @@ public class VisualizerRegistry {
      * a visualizer that can accept the given insights.
      */
     public void createVisualizationForClient(
-            PublishedContextInsight publishedContextInsight,
+            ContextInsight insight,
             InsightSurfaceClientInfo client,
             RenderToken renderToken) {
         mInjector.queueAction(() ->
                 createVisualizationForClient(
-                        publishedContextInsight, client, renderToken,
+                        insight, client, renderToken,
                         mVisualizers.values().iterator()));
     }
 
@@ -321,7 +321,7 @@ public class VisualizerRegistry {
     }
 
     private void createVisualizationForClient(
-            PublishedContextInsight publishedInsight,
+            ContextInsight insight,
             InsightSurfaceClientInfo client,
             RenderToken renderToken,
             Iterator<VisualizerConnection> visualizers) {
@@ -333,12 +333,12 @@ public class VisualizerRegistry {
 
         final VisualizerConnection nextVisualizer = visualizers.next();
         nextVisualizer.createVisualizationForClient(
-                publishedInsight,
+                insight,
                 client,
                 renderToken,
                 (success) -> {
                     if (!success) {
-                        createVisualizationForClient(publishedInsight, client, renderToken,
+                        createVisualizationForClient(insight, client, renderToken,
                                 visualizers);
                     }
                 });

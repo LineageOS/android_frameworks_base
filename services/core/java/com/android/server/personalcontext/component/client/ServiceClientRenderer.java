@@ -26,9 +26,9 @@ import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.personalcontext.RenderToken;
+import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.InsightFilter;
-import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.renderer.IGetFilterCallback;
 import android.service.personalcontext.renderer.IInsightRenderer;
 import android.util.Slog;
@@ -121,13 +121,13 @@ public class ServiceClientRenderer
     }
 
     @Override
-    public boolean isInterestedInInsight(PublishedContextInsight insight) {
-        return mFilter.isInterestedInInsight(insight.getInsight());
+    public boolean isInterestedInInsight(ContextInsight insight) {
+        return mFilter.isInterestedInInsight(insight);
     }
 
     @Override
     public void render(
-            @NonNull PublishedContextInsight publishedContextInsight,
+            @NonNull ContextInsight insight,
             @NonNull ContextSurface contextSurface) {
         if (!isAllowed(
                 AccessController.ACCESS_PCC_OR_AUTO_COMPANION_ROLE
@@ -148,7 +148,7 @@ public class ServiceClientRenderer
         runWithScopedBinder((binder, opCallback) -> {
             try {
                 binder.render(getParcelComponentId(),
-                        new PublishedContextInsightWrapper(publishedContextInsight),
+                        new ContextInsightWrapper(insight),
                         renderToken,
                         opCallback);
             } catch (RemoteException e) {

@@ -31,7 +31,6 @@ import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.DisplayInsight;
 import android.service.personalcontext.insight.InsightTraverser;
 import android.service.personalcontext.insight.InsightVisitor;
-import android.service.personalcontext.insight.PublishedContextInsight;
 import android.util.Log;
 import android.util.Slog;
 
@@ -98,14 +97,12 @@ public class NotificationActionRenderer implements Renderer {
 
     @Override
     public void render(
-            @NonNull PublishedContextInsight publishedContextInsight,
+            @NonNull ContextInsight insight,
             @NonNull ContextSurface contextSurface) {
         if (mNotificationManagerInternal == null) {
             Slog.e(TAG, "NotificationManagerInternal not found.");
             return;
         }
-
-        final ContextInsight insight = publishedContextInsight.getInsight();
 
         final Map<String, AdjustmentInfo> adjustmentsInfo = new LinkedHashMap<>();
         final InsightCollector collector =
@@ -207,7 +204,7 @@ public class NotificationActionRenderer implements Renderer {
     }
 
     @Override
-    public boolean isInterestedInInsight(PublishedContextInsight insight) {
+    public boolean isInterestedInInsight(ContextInsight insight) {
         // Notifications should be rendered due to a RenderToken, which bypasses this filter.
         // We don't want any other random insights.
         return false;

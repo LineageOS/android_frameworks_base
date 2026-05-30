@@ -58,7 +58,6 @@ import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.hint.TextClassificationHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
-import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.AttributionDetails;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.text.TextUtils;
@@ -591,19 +590,13 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        final HashSet<PublishedContextInsight> publishedInsights = new HashSet<>();
-        for (ContextInsight insight : insights) {
-            publishedInsights.add(new PublishedContextInsight(insight, componentId));
-        }
-
         final ContextComponentManager componentManager = getComponentManagerForUser(userId);
         if (componentManager == null) {
             Slog.w(TAG, "Cannot start renderer workflow, no component manager for user " + userId);
             return;
         }
 
-        RendererWorkflow.start(
-                componentManager, publishedInsights, HINT_SIGNING_KEY, mLogger, mExecutor);
+        RendererWorkflow.start(componentManager, insights, mLogger, mExecutor);
     }
 
     /** Returns the component manager for the given user, for testing purposes. */

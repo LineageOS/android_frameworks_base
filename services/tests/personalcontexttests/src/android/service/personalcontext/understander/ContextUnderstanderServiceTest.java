@@ -25,14 +25,15 @@ import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.hint.BundleHint;
-import android.service.personalcontext.hint.ContextHintTestUtils;
+import android.service.personalcontext.hint.ContextHint;
+import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.ContextInsightWrapper;
-import android.service.personalcontext.testutil.FakeExecutor;
+import android.service.personalcontext.insight.destination.ContextDestination;
+import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
+import android.service.personalcontext.insight.destination.UnknownDestinationSpec;
 
 import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -45,16 +46,15 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.security.GeneralSecurityException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ContextUnderstanderServiceTest {
-    private final FakeExecutor mFakeExecutor = new FakeExecutor();
     @Mock
     private IUnderstandCallback mIUnderstandCallback;
 
@@ -64,23 +64,16 @@ public class ContextUnderstanderServiceTest {
     }
 
     @Test
-    public void testOnUnderstandList() throws RemoteException, GeneralSecurityException {
-        final PublishedContextHint hint1 =
-                new PublishedContextHint.Builder(
-                        new BundleHint.Builder().build(),
-                        ContextHintTestUtils.generateSignedHintKey())
-                        .build();
-        final PublishedContextHint hint2 =
-                new PublishedContextHint.Builder(
-                        new BundleHint.Builder().build(),
-                        ContextHintTestUtils.generateSignedHintKey())
-                        .build();
+    public void testOnUnderstandList() throws RemoteException {
+        final ContextHint hint1 = new BundleHint.Builder().build();
+        final ContextHint hint2 = new BundleHint.Builder().build();
 
-        final List<PublishedContextHint> hints = Arrays.asList(hint1, hint2);
+        final ContextDestination destination = new ContextDestination(
+                LegacyRenderTokenDestinationSpec.class);
 
         final BundleInsight generatedInsight = new BundleInsight.Builder().build();
 
-        final ArrayList<PublishedContextHint> capturedHints = new ArrayList<>();
+        final ArrayList<ContextHint> capturedHints = new ArrayList<>();
         final UUID componentId = UUID.randomUUID();
         final ContextUnderstanderService service =
                 new ContextUnderstanderService() {
@@ -93,31 +86,91 @@ public class ContextUnderstanderServiceTest {
                     @Override
                     public List<ContextInsight> onUnderstand(
                             @NonNull List<PublishedContextHint> hints) {
-                        capturedHints.addAll(hints);
+                        capturedHints.addAll(hints.stream().map(h -> h.getContextHint()).toList());
                         return List.of(generatedInsight);
                     }
                 };
-        service.setExecutor(mFakeExecutor);
+        service.setExecutor(Runnable::run);
 
         final IUnderstander understander = (IUnderstander) service.onBind(null);
         final IOpCallback opCallback = mock(IOpCallback.Stub.class);
 
         understander.understand(
                 new ParcelUuid(componentId),
-                PublishedContextHintWrapper.wrapList(hints),
+                ContextHintWrapper.wrapList(List.of(hint1, hint2)),
+                List.of(destination),
                 mIUnderstandCallback,
                 opCallback);
 
-        mFakeExecutor.runAll();
         verify(opCallback).signalCompletion();
-        assertThat(capturedHints).containsExactlyElementsIn(hints);
+        assertThat(capturedHints).containsExactly(hint1, hint2);
 
-        ArgumentCaptor<List<ContextInsightWrapper>> insightCaptor =
-                ArgumentCaptor.forClass(List.class);
+        ArgumentCaptor<UnderstandCallbackResponse> insightCaptor =
+                ArgumentCaptor.forClass(UnderstandCallbackResponse.class);
         verify(mIUnderstandCallback).onUnderstood(insightCaptor.capture());
 
-        assertThat(insightCaptor.getValue()).hasSize(1);
-        assertThat(insightCaptor.getValue().getFirst().getContextInsight())
-                .isEqualTo(generatedInsight);
+        final List<ContextInsight> insights =
+                new ArrayList<>(insightCaptor.getValue().getInsights().values());
+        assertThat(insights).containsExactly(generatedInsight);
+    }
+
+    @Test
+    public void testOnUnderstandSet() throws RemoteException {
+        final ContextHint hint1 = new BundleHint.Builder().build();
+        final ContextHint hint2 = new BundleHint.Builder().build();
+
+        final ContextDestination dest1 = new ContextDestination(UnknownDestinationSpec.class);
+        final ContextDestination dest2 = new ContextDestination(UnknownDestinationSpec.class);
+
+        final BundleInsight generatedInsight = new BundleInsight.Builder().build();
+
+        final ArrayList<ContextHint> capturedHints = new ArrayList<>();
+        final UUID componentId = UUID.randomUUID();
+        final ContextUnderstanderService service =
+                new ContextUnderstanderService() {
+                    @NonNull
+                    @Override
+                    public HintFilter onInitializeFilter() {
+                        return new HintFilter.Builder().build();
+                    }
+
+                    @NonNull
+                    @Override
+                    public List<ContextInsight> onUnderstand(
+                            @NonNull List<PublishedContextHint> hints) {
+                        throw new RuntimeException("Not implemented");
+                    }
+
+                    @Override
+                    public Map<ContextDestination, ContextInsight> onUnderstand(
+                            @NonNull Set<ContextHint> hints,
+                            @NonNull Set<ContextDestination> destinations) {
+                        capturedHints.addAll(hints);
+                        return Map.of(
+                                new ArrayList<>(destinations).getFirst(), generatedInsight);
+                    }
+                };
+        service.setExecutor(Runnable::run);
+
+        final IUnderstander understander = (IUnderstander) service.onBind(null);
+        final IOpCallback opCallback = mock(IOpCallback.Stub.class);
+
+        understander.understand(
+                new ParcelUuid(componentId),
+                ContextHintWrapper.wrapList(List.of(hint1, hint2)),
+                List.of(dest1, dest2),
+                mIUnderstandCallback,
+                opCallback);
+
+        verify(opCallback).signalCompletion();
+        assertThat(capturedHints).containsExactly(hint1, hint2);
+
+        ArgumentCaptor<UnderstandCallbackResponse> insightCaptor =
+                ArgumentCaptor.forClass(UnderstandCallbackResponse.class);
+        verify(mIUnderstandCallback).onUnderstood(insightCaptor.capture());
+
+        final List<ContextInsight> insights =
+                new ArrayList<>(insightCaptor.getValue().getInsights().values());
+        assertThat(insights).containsExactly(generatedInsight);
     }
 }

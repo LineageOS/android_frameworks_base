@@ -22,7 +22,7 @@ import android.content.Context;
 import android.os.RemoteException;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
-import android.service.personalcontext.insight.PublishedContextInsight;
+import android.service.personalcontext.insight.ContextInsight;
 import android.util.Log;
 import android.util.Slog;
 
@@ -185,7 +185,7 @@ public class EmbeddedInsightRenderer implements Renderer {
     }
 
     @Override
-    public boolean isInterestedInInsight(PublishedContextInsight insight) {
+    public boolean isInterestedInInsight(ContextInsight insight) {
         // Embedded insights should be rendered due to a RenderToken, which bypasses this filter.
         // We don't want any other random insights.
         return false;
@@ -193,7 +193,7 @@ public class EmbeddedInsightRenderer implements Renderer {
 
     @Override
     public void render(
-            @NonNull PublishedContextInsight publishedContextInsight,
+            @NonNull ContextInsight insight,
             @NonNull ContextSurface contextSurface) {
         mExecutor.execute(() -> {
             if (mClientRegistry.isEmpty()) {
@@ -217,13 +217,12 @@ public class EmbeddedInsightRenderer implements Renderer {
 
             final InsightSurfaceClientInfo client = clientFromRenderToken(renderToken);
             if (client == null) {
-                logDebug("no client found for insight ["
-                        + publishedContextInsight.getInsight() + "]");
+                logDebug("no client found for insight [" + insight + "]");
                 return;
             }
 
             logDebug("creating visualization for client");
-            mVisualizerRegistry.createVisualizationForClient(publishedContextInsight, client,
+            mVisualizerRegistry.createVisualizationForClient(insight, client,
                     renderToken);
         });
     }

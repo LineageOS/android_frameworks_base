@@ -20,7 +20,6 @@ import android.os.UserHandle;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.PublishedContextInsight;
 import android.text.TextUtils;
 
 import com.android.server.personalcontext.component.Component;
@@ -146,7 +145,7 @@ public class ContextLogger implements
 
     /** Called when a workflow is started. */
     @Override
-    public void onRendererWorkflowStarted(long flowId, PublishedContextInsight insight) {
+    public void onRendererWorkflowStarted(long flowId, ContextInsight insight) {
         mExecutor.execute(() -> {
             final Timeline flowTimeline = new Timeline();
 
@@ -160,7 +159,7 @@ public class ContextLogger implements
     /** Called when an insight is sent to a renderer. */
     @Override
     public void onInsightSentToRenderer(
-            long flowId, PublishedContextInsight insight, Renderer renderer) {
+            long flowId, ContextInsight insight, Renderer renderer) {
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
             if (flowTimeline == null) return;
@@ -302,11 +301,9 @@ public class ContextLogger implements
             addStringDetail("  Exception: %s", t.getMessage());
         }
 
-        public void addInsightDetail(PublishedContextInsight publishedInsight) {
-            ContextInsight insight = publishedInsight.getInsight();
-            addStringDetail(
-                    "  Insight: %s (from %s)",
-                    insight, publishedInsight.getPublisherComponentId());
+        public void addInsightDetail(ContextInsight insight) {
+            // TODO(b/517603485): Include publisher
+            addStringDetail("  Insight: %s", insight);
 
             addHintListDetail(insight.getOriginHints());
             addRenderTokenListDetail(insight.getOriginHints());

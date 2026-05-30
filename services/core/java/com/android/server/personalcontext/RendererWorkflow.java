@@ -19,23 +19,17 @@ package com.android.server.personalcontext;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.PublishedContextInsight;
-import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
 
 import com.android.server.personalcontext.component.Renderer;
 
-import java.security.GeneralSecurityException;
 import java.util.Collection;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicLong;
-
-import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Workflow for taking hints that have been passed in to the system and distributing them to all
@@ -50,42 +44,54 @@ public final class RendererWorkflow {
     /** Starts a new pass of the renderer workflow with an insight. */
     public static void start(
             ComponentProvider provider,
-            Collection<PublishedContextInsight> publishedContextInsights,
-            SecretKeySpec secretKey,
+            Collection<ContextInsight> insights,
             EventListener eventListener,
             ScheduledExecutorService executor) {
-        for (PublishedContextInsight publishedInsight : publishedContextInsights) {
-            start(provider, publishedInsight, secretKey, eventListener, executor);
+        for (ContextInsight insight : insights) {
+            final Set<RenderToken> renderTokens = insight.getRenderTokens();
+            if (renderTokens == null || renderTokens.isEmpty()) {
+                start(provider, insight, null, eventListener, executor);
+            } else {
+                for (RenderToken renderToken : renderTokens) {
+                    start(
+                            provider,
+                            insight,
+                            new ContextSurface.RenderTokenContextSurface(renderToken),
+                            eventListener,
+                            executor);
+                }
+            }
         }
     }
 
     /** Starts a new pass of the renderer workflow with an insight. */
     public static void start(
             ComponentProvider provider,
-            PublishedContextInsight publishedInight,
-            SecretKeySpec secretKey,
+            ContextInsight insight,
+            ContextSurface surface,
             EventListener eventListener,
             ScheduledExecutorService executor) {
         // Build a new workflow instance and start it.
-        new RendererWorkflow(provider, publishedInight, secretKey, eventListener, executor).start();
+        new RendererWorkflow(provider, insight, surface, eventListener, executor)
+                .start();
     }
 
     private final long mFlowId = FLOW_COUNTER.incrementAndGet();
     private final ComponentProvider mProvider;
-    private final PublishedContextInsight mPublishedContextInsight;
-    private final SecretKeySpec mSecretKey;
+    private final ContextInsight mInsight;
+    private final ContextSurface mSurface;
     private final EventListener mEventListener;
     private final ScheduledExecutorService mExecutor;
 
     private RendererWorkflow(
             ComponentProvider provider,
-            PublishedContextInsight publishedContextInsight,
-            SecretKeySpec secretKey,
+            ContextInsight insight,
+            ContextSurface surface,
             EventListener eventListener,
             ScheduledExecutorService executor) {
         mProvider = provider;
-        mPublishedContextInsight = publishedContextInsight;
-        mSecretKey = secretKey;
+        mInsight = insight;
+        mSurface = surface;
         mEventListener = eventListener != null ? eventListener : new EventListener() {};
         mExecutor = executor;
 
@@ -94,74 +100,33 @@ public final class RendererWorkflow {
         }
     }
 
-    private static boolean isInsightValid(PublishedContextInsight publishedContextInsight,
-            SecretKeySpec secretKey)
-            throws GeneralSecurityException {
-        final ContextInsight insight = publishedContextInsight.getInsight();
-        if (Log.isLoggable(TAG, Log.DEBUG)) {
-            Slog.d(TAG, "Validating insight " + insight);
-        }
-
-        for (PublishedContextHint hint : insight.getOriginHints()) {
-            if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Slog.d(TAG, "  Validating hint " + hint);
-            }
-
-            if (!hint.isSignatureValid(secretKey)) {
-                Slog.d(TAG, "  Hint signature not valid: " + hint);
-                return false;
-            }
-        }
-
-        if (Log.isLoggable(TAG, Log.DEBUG)) {
-            Slog.d(TAG, "Insight valid");
-        }
-        return true;
-    }
-
     private void start() {
         mExecutor.execute(() -> {
             try {
-                mEventListener.onRendererWorkflowStarted(mFlowId, mPublishedContextInsight);
+                mEventListener.onRendererWorkflowStarted(mFlowId, mInsight);
 
-                // Validate the insight.
-                if (!isInsightValid(mPublishedContextInsight, mSecretKey)) {
-                    throw new IllegalStateException(
-                            TextUtils.formatSimple("Insight %s has invalid hint(s)",
-                                    mPublishedContextInsight));
-                }
-
-                // Extract the RenderToken from the insight if there is one.
-                final Set<RenderToken> renderTokens =
-                        mPublishedContextInsight.getInsight().getRenderTokens();
-
-                if (!renderTokens.isEmpty()) {
-                    // If we have RenderTokens, then only send the insight to those renderers.
-                    for (RenderToken renderToken : renderTokens) {
-                        final Renderer renderer =
-                                mProvider.getRendererById(renderToken.getRendererComponentId());
-                        if (renderer == null) {
-                            Log.e(TAG, String.format("Renderer for %s not found", renderToken));
-                            mEventListener.onRendererWorkflowError(
-                                    mFlowId, new IllegalStateException("Renderer not found"));
-                            continue;
-                        }
-
-                        mEventListener.onInsightSentToRenderer(mFlowId, mPublishedContextInsight,
-                                renderer);
-                        renderer.render(mPublishedContextInsight,
-                                new ContextSurface.RenderTokenContextSurface(renderToken));
+                if (mSurface != null) {
+                    // If we have a surface, then only send the insight to that surface.
+                    final Renderer renderer = mProvider.getRendererById(mSurface.getComponentId());
+                    if (renderer == null) {
+                        Log.e(TAG, String.format("Surface for %s not found", mSurface));
+                        mEventListener.onRendererWorkflowError(
+                                mFlowId, new IllegalStateException("Renderer not found"));
+                    } else {
+                        mEventListener.onInsightSentToRenderer(mFlowId, mInsight, renderer);
+                        renderer.render(mInsight, mSurface);
                     }
+
                 } else {
                     // If we don't have a RenderToken, then send the insight to all renderers...
                     // TODO: Figure out what to do when we have multiple catch-all renderers.
                     for (Renderer renderer : mProvider.getRenderers()) {
                         // ... but only if the renderer actually wants it.
-                        if (renderer.isInterestedInInsight(mPublishedContextInsight)) {
+                        if (renderer.isInterestedInInsight(mInsight)) {
                             mEventListener.onInsightSentToRenderer(mFlowId,
-                                    mPublishedContextInsight, renderer);
+                                    mInsight, renderer);
                             renderer.render(
-                                    mPublishedContextInsight,
+                                    mInsight,
                                     new ContextSurface.RenderTokenContextSurface(
                                             renderer.mintRenderToken()));
                         }
@@ -196,12 +161,11 @@ public final class RendererWorkflow {
      */
     public interface EventListener {
         /** Called when a workflow is started. */
-        default void onRendererWorkflowStarted(long flowId,
-                PublishedContextInsight publishedContextInsight) { }
+        default void onRendererWorkflowStarted(long flowId, ContextInsight contextInsight) { }
 
         /** Called when an insight is sent to a renderer. */
         default void onInsightSentToRenderer(
-                long flowId, PublishedContextInsight publishedContextInsight, Renderer renderer) { }
+                long flowId, ContextInsight insight, Renderer renderer) { }
 
         /** Called when a workflow stops. */
         default void onRendererWorkflowFinished(long flowId) { }
