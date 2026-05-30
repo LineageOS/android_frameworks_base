@@ -99,9 +99,6 @@ class DesktopDisplayEventHandler(
     private val stableBoundsChangedByDisplayId = mutableSetOf<Int>()
     private val displayConfigById = mutableMapOf<Int, Configuration>()
 
-    // A map of incoming display configurations mapped to the display they are to be applied to.
-    private val pendingLayoutChanges = mutableMapOf<Int, Configuration?>()
-
     init {
         shellInit.addInitCallback({ onInit() }, this)
     }
@@ -234,54 +231,33 @@ class DesktopDisplayEventHandler(
         boundsChangeReady: Boolean = false,
         oldDisplayLayout: DisplayLayout? = null,
     ) {
-        val hasPendingLayoutChange = pendingLayoutChanges.contains(displayId)
-        // Ensure only one resize is scheduled if multiple layout changes come in before
-        // transitions is idle. This is to ensure we don't incorrectly change to the final
-        // state multiple times.
-        pendingLayoutChanges.put(displayId, config)
-        // If we have a pending layout change, just update the config; don't schedule another
-        // update.
-        if (hasPendingLayoutChange) return
-        transitions.runOnIdle {
-            val newConfig = pendingLayoutChanges.remove(displayId)
-            when {
-                // Case where DisplayLayout changed but no actual display resolution/size change.
-                // No new configuration is expected.
-                noNewDisplayConfigurationAndInsetsReadyForDisplay(displayId, newConfig) -> {
-                    desktopTasksController.onDisplayLayoutChanging(
-                        displayId,
-                        null,
-                        oldDisplayLayout,
-                    )
-                    stableBoundsChangedByDisplayId.remove(displayId)
-                }
-
-                dpiChangedAndInsetsReadyForDisplay(displayId, newConfig) -> {
-                    desktopTasksController.onDisplayLayoutChanging(
-                        displayId,
-                        newConfig,
-                        oldDpiLayoutByDisplayId[displayId],
-                    )
-                    displayConfigById.remove(displayId)
-                    oldDpiLayoutByDisplayId.remove(displayId)
-                    stableBoundsChangedByDisplayId.remove(displayId)
-                }
-
-                resolutionChangedAndInsetsReadyForDisplay(
+        when {
+            // Case where DisplayLayout changed but no actual display resolution/size change.
+            // No new configuration is expected.
+            noNewDisplayConfigurationAndInsetsReadyForDisplay(displayId, config) -> {
+                desktopTasksController.onDisplayLayoutChanging(displayId, null, oldDisplayLayout)
+                stableBoundsChangedByDisplayId.remove(displayId)
+            }
+            dpiChangedAndInsetsReadyForDisplay(displayId, config) -> {
+                desktopTasksController.onDisplayLayoutChanging(
                     displayId,
-                    boundsChangeReady,
-                    newConfig,
-                ) -> {
-                    desktopTasksController.onDisplayLayoutChanging(
-                        displayId,
-                        newConfig,
-                        oldDpiLayoutByDisplayId[displayId],
-                    )
-                    transitions.unregisterObserver(this)
-                    displayConfigById.remove(displayId)
-                    oldDpiLayoutByDisplayId.remove(displayId)
-                    boundsChangedByDisplayId.remove(displayId)
-                }
+                    config,
+                    oldDpiLayoutByDisplayId[displayId],
+                )
+                displayConfigById.remove(displayId)
+                oldDpiLayoutByDisplayId.remove(displayId)
+                stableBoundsChangedByDisplayId.remove(displayId)
+            }
+            resolutionChangedAndInsetsReadyForDisplay(displayId, boundsChangeReady, config) -> {
+                desktopTasksController.onDisplayLayoutChanging(
+                    displayId,
+                    config,
+                    oldDpiLayoutByDisplayId[displayId],
+                )
+                transitions.unregisterObserver(this)
+                displayConfigById.remove(displayId)
+                oldDpiLayoutByDisplayId.remove(displayId)
+                boundsChangedByDisplayId.remove(displayId)
             }
         }
     }

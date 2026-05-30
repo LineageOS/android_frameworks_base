@@ -54,7 +54,6 @@ import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.sysui.UserChangeListener
 import com.android.wm.shell.transition.Transitions
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -629,9 +628,6 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         whenever(displayController.getDisplayLayout(displayId)).thenReturn(newLayout)
 
         handler.onStableInsetsChanging(displayId, oldLayout)
-        val onIdleArgumentCaptor = argumentCaptor<Runnable>()
-        verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
-        onIdleArgumentCaptor.lastValue.run()
 
         verify(mockDesktopTasksController)
             .onDisplayLayoutChanging(eq(displayId), eq(null), eq(oldLayout))
@@ -657,9 +653,6 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         whenever(displayController.getDisplayLayout(displayId)).thenReturn(newLayout)
 
         handler.onStableInsetsChanging(displayId, oldLayout)
-        val onIdleArgumentCaptor = argumentCaptor<Runnable>()
-        verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
-        onIdleArgumentCaptor.lastValue.run()
 
         // It should NOT call onDisplayLayoutChanging yet, because resolution change needs
         // config and transitionReady.
@@ -691,10 +684,6 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
 
         // 2. Stable insets changing
         handler.onStableInsetsChanging(displayId, oldLayout)
-        val onIdleArgumentCaptor = argumentCaptor<Runnable>()
-        verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
-        onIdleArgumentCaptor.lastValue.run()
-        clearInvocations(transitions)
 
         verify(mockDesktopTasksController, never())
             .onDisplayLayoutChanging(any(), anyOrNull(), anyOrNull())
@@ -707,8 +696,6 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         info.addChange(change)
 
         handler.onTransitionReady(transition, info, mock(), mock())
-        verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
-        onIdleArgumentCaptor.lastValue.run()
 
         verify(mockDesktopTasksController)
             .onDisplayLayoutChanging(eq(displayId), eq(config), eq(oldLayout))
@@ -743,9 +730,6 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
             (it.arguments[0] as Rect).set(0, 0, 1000, 900)
         }
         handler.onStableInsetsChanging(displayId, oldLayout)
-        val onIdleArgumentCaptor = argumentCaptor<Runnable>()
-        verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
-        onIdleArgumentCaptor.lastValue.run()
 
         verify(mockDesktopTasksController)
             .onDisplayLayoutChanging(eq(displayId), eq(config), eq(oldLayout))
@@ -875,48 +859,6 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
     }
 
     @Test
-    fun onTransitionReady_multipleTransitions_onlyChangesLayoutOnce() {
-        val displayId = DEFAULT_DISPLAY
-        val oldLayout = mock<DisplayLayout>()
-        val newLayout = mock<DisplayLayout>()
-        val config = Configuration()
-
-        whenever(oldLayout.getStableBounds(any())).then {
-            (it.arguments[0] as Rect).set(0, 0, 1000, 1000)
-        }
-        whenever(newLayout.getStableBounds(any())).then {
-            (it.arguments[0] as Rect).set(0, 0, 1200, 1200)
-        }
-        whenever(oldLayout.width()).thenReturn(1000)
-        whenever(oldLayout.height()).thenReturn(1000)
-        whenever(newLayout.width()).thenReturn(1200)
-        whenever(newLayout.height()).thenReturn(1200)
-        whenever(displayController.getDisplayLayout(displayId)).thenReturn(newLayout)
-
-        handler.onDisplayConfigurationChanged(displayId, config, oldLayout)
-        val onIdleArgumentCaptor = argumentCaptor<Runnable>()
-        verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
-        onIdleArgumentCaptor.lastValue.run()
-        clearInvocations(mockDesktopTasksController)
-        clearInvocations(transitions)
-
-        val transition = mock<IBinder>()
-        val info = TransitionInfo(TRANSIT_CHANGE, 0)
-        val change = TransitionInfo.Change(null, mock<SurfaceControl>())
-        change.setDisplayId(displayId, displayId)
-        info.addChange(change)
-
-        handler.onTransitionReady(transition, info, mock(), mock())
-        handler.onTransitionReady(transition, info, mock(), mock())
-        verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
-        onIdleArgumentCaptor.lastValue.run()
-
-        // Verify only two calls of onDisplayLayoutChanging; once for the config change above
-        // and once for the transition ready.
-        verify(mockDesktopTasksController).onDisplayLayoutChanging(eq(displayId), eq(config), any())
-    }
-
-    @Test
     fun onDisplayConfigurationChanged_noRelevantChange_doesNotStoreConfig() {
         val displayId = DEFAULT_DISPLAY
         val oldLayout = mock<DisplayLayout>()
@@ -942,9 +884,6 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
             (it.arguments[0] as Rect).set(0, 0, 1000, 900)
         }
         handler.onStableInsetsChanging(displayId, oldLayout)
-        val onIdleArgumentCaptor = argumentCaptor<Runnable>()
-        verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
-        onIdleArgumentCaptor.lastValue.run()
 
         // Should be called with null config because it wasn't stored
         verify(mockDesktopTasksController).onDisplayLayoutChanging(eq(displayId), eq(null), any())
@@ -973,10 +912,6 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         }
 
         handler.onDisplayConfigurationChanged(displayId, config, oldLayout)
-        val onIdleArgumentCaptor = argumentCaptor<Runnable>()
-        verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
-        onIdleArgumentCaptor.lastValue.run()
-        clearInvocations(transitions)
 
         // 2. Resolution change to require transition
         whenever(newLayout.width()).thenReturn(1200)
@@ -984,9 +919,6 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
             (it.arguments[0] as Rect).set(0, 0, 1200, 1000)
         }
         handler.onStableInsetsChanging(displayId, oldLayout)
-        verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
-        onIdleArgumentCaptor.lastValue.run()
-        clearInvocations(transitions)
 
         // 3. Transition ready - should use and CLEAR config
         val transition = mock<IBinder>()
@@ -996,16 +928,12 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         info.addChange(change)
 
         handler.onTransitionReady(transition, info, mock(), mock())
-        verify(transitions).runOnIdle(onIdleArgumentCaptor.capture())
-        onIdleArgumentCaptor.lastValue.run()
 
         verify(mockDesktopTasksController).onDisplayLayoutChanging(eq(displayId), eq(config), any())
         clearInvocations(mockDesktopTasksController)
-        clearInvocations(transitions)
 
         // 4. Another transition ready - should NOT use config again as it should be cleared
         handler.onTransitionReady(transition, info, mock(), mock())
-        verify(transitions, never()).runOnIdle(any())
         verify(mockDesktopTasksController, never())
             .onDisplayLayoutChanging(eq(displayId), any(), any())
     }
