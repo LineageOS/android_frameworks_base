@@ -75,4 +75,11 @@
     <string name="activity_name_placeholder">Activity Class Name</string>
     <string name="intent_action_placeholder">Intent Action (Optional)</string>
     <string name="intent_data_placeholder">Intent Data URI (Optional)</string>
+    <string name="unknown_action">Unknown Action</string>
+    <string name="mouse_back">Mouse Back</string>
+    <string name="mouse_forward">Mouse Forward</string>
+    <string name="mouse_tertiary">Middle Click (Tertiary)</string>
+    <string name="mouse_extra">Mouse Extra Button</string>
+    <string name="mouse_side">Mouse Side Button</string>
+    <string name="mouse_task">Mouse Task Button</string>
 </resources>
