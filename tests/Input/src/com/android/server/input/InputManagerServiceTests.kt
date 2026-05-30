@@ -51,6 +51,7 @@ import com.android.dx.mockito.inline.extended.ExtendedMockito
 import com.android.internal.util.test.FakeSettingsProvider
 import com.android.modules.utils.testing.ExtendedMockitoRule
 import com.android.server.LocalServices
+import com.android.server.uri.UriGrantsManagerInternal
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -126,6 +127,8 @@ class InputManagerServiceTests {
     @Mock private lateinit var kcm: KeyCharacterMap
     @Mock private lateinit var inputManager: InputManager
 
+    @Mock private lateinit var mUgmInternal: UriGrantsManagerInternal
+
     private lateinit var service: InputManagerService
     private lateinit var localService: InputManagerInternal
     private lateinit var testLooper: TestLooper
@@ -172,6 +175,9 @@ class InputManagerServiceTests {
 
         ExtendedMockito.doReturn(packageManagerInternal).`when` {
             LocalServices.getService(eq(PackageManagerInternal::class.java))
+        }
+        ExtendedMockito.doReturn(mUgmInternal).`when` {
+            LocalServices.getService(eq(UriGrantsManagerInternal::class.java))
         }
         ExtendedMockito.doReturn(kcm).`when` { KeyCharacterMap.load(anyInt()) }
 
