@@ -1049,19 +1049,32 @@ public final class BatteryUsageStats implements Parcelable, Closeable {
 
         /**
          * Accumulates the battery discharge amount as percentage of the full charge. Can exceed 100
+         * Negative values are ignored.
          */
         @NonNull
         public Builder addDischargePercentage(int dischargePercentage) {
+            if (dischargePercentage < 0) {
+                Slog.wtfStack(TAG,
+                        "Negative dischargePercentage: " + dischargePercentage + " skipped");
+                return this;
+            }
             mDischargePercentage += dischargePercentage;
             return this;
         }
 
         /**
          * Accumulates the estimated battery discharge range.
+         * Negative values are ignored.
          */
         @NonNull
         public Builder addDischargedPowerRange(double dischargedPowerLowerBoundMah,
                 double dischargedPowerUpperBoundMah) {
+            if (dischargedPowerLowerBoundMah < 0 || dischargedPowerUpperBoundMah < 0) {
+                Slog.wtfStack(TAG, "Negative value in discharged power range: ["
+                        + dischargedPowerLowerBoundMah + ", " + dischargedPowerUpperBoundMah
+                        + "] skipped");
+                return this;
+            }
             mDischargedPowerLowerBoundMah += dischargedPowerLowerBoundMah;
             mDischargedPowerUpperBoundMah += dischargedPowerUpperBoundMah;
             return this;
@@ -1069,9 +1082,14 @@ public final class BatteryUsageStats implements Parcelable, Closeable {
 
         /**
          * Sets the total battery discharge time, in milliseconds.
+         * Negative values are ignored.
          */
         @NonNull
         public Builder addDischargeDurationMs(long durationMs) {
+            if (durationMs < 0) {
+                Slog.wtfStack(TAG, "Negative durationMs: " + durationMs + " skipped");
+                return this;
+            }
             mDischargeDurationMs += durationMs;
             return this;
         }

@@ -27,6 +27,7 @@ import static android.os.BatteryConsumer.convertMahToDeciCoulombs;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.modules.utils.TypedXmlPullParser;
@@ -46,6 +47,8 @@ import java.io.PrintWriter;
  */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 class PowerComponents {
+    private static final String TAG = "PowerComponents";
+
     private final BatteryConsumer.BatteryConsumerData mData;
 
     PowerComponents(@NonNull Builder builder) {
@@ -444,36 +447,66 @@ class PowerComponents {
         }
 
         /**
+         * Sets the consumed power for the specified key.
+         * Negative values are ignored.
          * @deprecated use {@link #addConsumedPower(BatteryConsumer.Key, double)}
          */
         @Deprecated
         @NonNull
         public Builder setConsumedPower(BatteryConsumer.Key key, double componentPower) {
+            if (componentPower < 0) {
+                Slog.wtfStack(TAG, "Negative componentPower: " + componentPower + " skipped");
+                return this;
+            }
             mData.putDouble(key.mPowerColumnIndex, componentPower);
             return this;
         }
 
+        /**
+         * Adds consumed power for the specified key.
+         * Negative values are ignored.
+         */
         @NonNull
         public Builder addConsumedPower(BatteryConsumer.Key key, double componentPower) {
+            if (componentPower < 0) {
+                Slog.wtfStack(TAG, "Negative componentPower: " + componentPower + " skipped");
+                return this;
+            }
             mData.putDouble(key.mPowerColumnIndex,
                     mData.getDouble(key.mPowerColumnIndex) + componentPower);
             return this;
         }
 
         /**
+         * Sets the usage duration for the specified key.
+         * Negative values are ignored.
          * @deprecated use {@link #addUsageDurationMillis(BatteryConsumer.Key, long)}
          */
         @Deprecated
         @NonNull
         public Builder setUsageDurationMillis(BatteryConsumer.Key key,
                 long componentUsageDurationMillis) {
+            if (componentUsageDurationMillis < 0) {
+                Slog.wtfStack(TAG, "Negative componentUsageDurationMillis: "
+                        + componentUsageDurationMillis + " skipped");
+                return this;
+            }
             mData.putLong(key.mDurationColumnIndex, componentUsageDurationMillis);
             return this;
         }
 
+        /**
+         * Adds usage duration for the specified key.
+         * Negative values are ignored.
+         */
         @NonNull
         public Builder addUsageDurationMillis(BatteryConsumer.Key key,
                 long componentUsageDurationMillis) {
+            if (componentUsageDurationMillis < 0) {
+                Slog.wtfStack(TAG, "Negative componentUsageDurationMillis: "
+                        + componentUsageDurationMillis + " skipped");
+                return this;
+            }
             mData.putLong(key.mDurationColumnIndex,
                     mData.getLong(key.mDurationColumnIndex) + componentUsageDurationMillis);
             return this;
@@ -504,15 +537,25 @@ class PowerComponents {
                 }
                 if (mData.hasValue(key.mPowerColumnIndex)
                         || otherData.hasValue(otherKey.mPowerColumnIndex)) {
+                    double otherPower = otherData.getDouble(otherKey.mPowerColumnIndex);
+                    if (otherPower < 0) {
+                        Slog.wtfStack(TAG, "Negative power in other data: " + otherPower
+                                + ", treating as 0");
+                        otherPower = 0;
+                    }
                     mData.putDouble(key.mPowerColumnIndex,
-                            mData.getDouble(key.mPowerColumnIndex)
-                                    + otherData.getDouble(otherKey.mPowerColumnIndex));
+                            mData.getDouble(key.mPowerColumnIndex) + otherPower);
                 }
                 if (mData.hasValue(key.mDurationColumnIndex)
                         || otherData.hasValue(otherKey.mDurationColumnIndex)) {
+                    long otherDuration = otherData.getLong(otherKey.mDurationColumnIndex);
+                    if (otherDuration < 0) {
+                        Slog.wtfStack(TAG, "Negative duration in other data: " + otherDuration
+                                + ", treating as 0");
+                        otherDuration = 0;
+                    }
                     mData.putLong(key.mDurationColumnIndex,
-                            mData.getLong(key.mDurationColumnIndex)
-                                    + otherData.getLong(otherKey.mDurationColumnIndex));
+                            mData.getLong(key.mDurationColumnIndex) + otherDuration);
                 }
             }
         }
