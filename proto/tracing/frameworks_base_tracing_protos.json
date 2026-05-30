@@ -11,6 +11,30 @@
           "proto": "frameworks/base/proto/tracing/frameworks_base_track_event.proto"
         }
       ]
+    },
+    {
+      "scope": "perfetto.protos.TracePacket",
+      "ranges": [[116, 116]],
+      "allocations": [
+        {
+          "name": "frameworks_base",
+          "comment": ["fw/base TracePacket extensions (app_wakelock)"],
+          "ranges": [[116, 116]],
+          "proto": "frameworks/base/proto/tracing/frameworks_base_trace_packet.proto"
+        }
+      ]
+    },
+    {
+      "scope": "perfetto.protos.InternedData",
+      "ranges": [[42, 42]],
+      "allocations": [
+        {
+          "name": "frameworks_base",
+          "comment": ["fw/base InternedData extensions (app_wakelock)"],
+          "ranges": [[42, 42]],
+          "proto": "frameworks/base/proto/tracing/frameworks_base_interned_data.proto"
+        }
+      ]
     }
   ]
 }

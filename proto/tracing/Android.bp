@@ -30,8 +30,10 @@ package {
 filegroup {
     name: "frameworks-base-tracing-protos",
     srcs: [
-        "frameworks_base_tracing_protos.json",
+        "frameworks_base_interned_data.proto",
         "frameworks_base_track_event.proto",
+        "frameworks_base_trace_packet.proto",
+        "frameworks_base_tracing_protos.json",
     ],
 }
 
@@ -40,7 +42,9 @@ filegroup {
 genrule {
     name: "frameworks-base-tracing-javastream-protos-gen",
     srcs: [
+        "frameworks_base_interned_data.proto",
         "frameworks_base_track_event.proto",
+        "frameworks_base_trace_packet.proto",
         ":perfetto_javastream_filegroup_proto",
     ],
     tools: [
@@ -57,6 +61,8 @@ genrule {
         "-Iexternal/perfetto " +
         "-I . " +
         "$(location frameworks_base_track_event.proto) " +
+        "$(location frameworks_base_trace_packet.proto) " +
+        "$(location frameworks_base_interned_data.proto) " +
         "&& $(location soong_zip) -jar -o $(out) -C $(genDir)/out -D $(genDir)/out",
 }
 
@@ -76,7 +82,11 @@ java_library_static {
         type: "lite",
         include_dirs: ["external/perfetto"],
     },
-    srcs: ["frameworks_base_track_event.proto"],
+    srcs: [
+        "frameworks_base_interned_data.proto",
+        "frameworks_base_trace_packet.proto",
+        "frameworks_base_track_event.proto",
+    ],
     libs: ["perfetto_trace_java_protos"],
     jarjar_rules: "lite_for_tests_jarjar_rules.txt",
     sdk_version: "current",
