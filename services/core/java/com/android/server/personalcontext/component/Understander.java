@@ -20,14 +20,16 @@ import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.os.Bundle;
 import android.service.personalcontext.hint.PublishedContextHint;
+import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsight;
+import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 
 import androidx.annotation.NonNull;
 
-import com.android.server.personalcontext.HintProcessingWorkflow;
-
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Interface to abstract away in-process / service-based refiners.
@@ -49,11 +51,18 @@ public interface Understander extends Component {
     /** Refines hints into more hints. */
     void understand(
             @NonNull Set<PublishedContextHint> inputHints,
-            @NonNull HintProcessingWorkflow.InsightConsumer insightCallback);
+            @NonNull Set<ContextDestination> destinations,
+            @NonNull UnderstandCallback callback);
 
     /** Reports an event for logging. */
     void handleEvent(@NonNull String packageName, @NonNull InsightEvent event);
 
     /** Reports user feedback. */
     void handleFeedback(@NonNull PublishedContextInsight insight, @Nullable Bundle feedback);
+
+    /** Callback for {@link #understand}. */
+    interface UnderstandCallback {
+        /** Called when an understander has insights to report. */
+        void accept(UUID componentId, Map<ContextDestination, ContextInsight> insights);
+    }
 }

@@ -94,6 +94,7 @@ public class HintProcessingWorkflowTest {
                         new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
                                 .build()),
                 /* renderToken= */ emptySet(),
+                /* surfaces= */ emptySet(),
                 key,
                 listener,
                 INLINE_EXECUTOR,
@@ -128,6 +129,7 @@ public class HintProcessingWorkflowTest {
                         new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
                                 .build()),
                 /* renderToken= */ emptySet(),
+                /* surfaces= */ emptySet(),
                 key,
                 listener,
                 INLINE_EXECUTOR,
@@ -181,6 +183,7 @@ public class HintProcessingWorkflowTest {
                 provider,
                 Set.of(new PublishedContextHint.Builder(hint1, key).build()),
                 /* renderToken= */ emptySet(),
+                /* surfaces= */ emptySet(),
                 ContextHintTestUtils.generateSignedHintKey(),
                 listener,
                 INLINE_EXECUTOR,
@@ -215,6 +218,7 @@ public class HintProcessingWorkflowTest {
                         new PublishedContextHint.Builder(new BundleHint.Builder().build(), key)
                                 .build()),
                 /* renderToken= */ emptySet(),
+                /* surfaces= */ emptySet(),
                 key,
                 listener,
                 INLINE_EXECUTOR,

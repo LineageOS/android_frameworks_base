@@ -92,6 +92,7 @@ import java.security.SecureRandom;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -504,6 +505,7 @@ public class PersonalContextManagerService extends SystemService {
             String originatingPackageName,
             Set<ContextHint> hints,
             Set<RenderToken> renderTokens,
+            Set<ContextSurface> surfaces,
             Set<ContextHint> attributionHints) {
         if (!isEnabledForUser(userId)) {
             Slog.w(TAG, "Can't start refiner workflow because personal context is not enabled.");
@@ -551,6 +553,7 @@ public class PersonalContextManagerService extends SystemService {
                     userState.componentManager,
                     signedHints,
                     renderTokens,
+                    surfaces,
                     HINT_SIGNING_KEY,
                     mLogger,
                     mExecutor,
@@ -581,6 +584,29 @@ public class PersonalContextManagerService extends SystemService {
                         | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
 
         startPublishedInsightWorkflow(userId, componentId, insights);
+    }
+
+    void startPublishedInsightWorkflow(
+            @UserIdInt int userId, UUID componentId, Map<ContextSurface, ContextInsight> insights) {
+        if (!isEnabledForUser(userId)) {
+            Slog.w(TAG, "Can't start insight workflow because personal context is not enabled.");
+            return;
+        }
+
+        final ContextComponentManager componentManager = getComponentManagerForUser(userId);
+        if (componentManager == null) {
+            Slog.w(TAG, "Cannot start renderer workflow, no component manager for user " + userId);
+            return;
+        }
+
+        for (Map.Entry<ContextSurface, ContextInsight> insight : insights.entrySet()) {
+            RendererWorkflow.start(
+                    componentManager,
+                    insight.getValue(),
+                    insight.getKey(),
+                    mLogger,
+                    mExecutor);
+        }
     }
 
     void startPublishedInsightWorkflow(@UserIdInt int userId, UUID componentId,
@@ -676,9 +702,17 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
+        // TODO(b/517960687): Handle the catch-all renderer case.
+
         // Permissions/allowlists to publish hints are checked when starting the workflow.
         startHintProcessingWorkflow(
-                userId, callingUid, originatingPackageName, hints, Set.of(renderToken), emptySet());
+                userId,
+                callingUid,
+                originatingPackageName,
+                hints,
+                Set.of(renderToken),
+                emptySet(),
+                emptySet());
     }
 
     private boolean isPersonalContextModeEnabled(
@@ -1039,6 +1073,7 @@ public class PersonalContextManagerService extends SystemService {
                             ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
                             new HashSet<>(
                                     renderTokens == null ? List.of() : renderTokens),
+                            Collections.emptySet(),
                             ContextHintWrapper.unwrapInto(attributionHints,
                                     new HashSet<>())));
         }
@@ -1366,6 +1401,7 @@ public class PersonalContextManagerService extends SystemService {
                     SYSTEM_PACKAGE,
                     Set.of(new NotificationHint.Builder(event).build()),
                     rendererTokens,
+                    Collections.emptySet(),
                     Collections.emptySet());
         }
 
@@ -1394,6 +1430,7 @@ public class PersonalContextManagerService extends SystemService {
                     SYSTEM_PACKAGE,
                     Set.of(new TextClassificationHint.Builder(request, sessionId).build()),
                     Set.of(userState.textClassificationActionRenderer().mintRenderToken()),
+                    Collections.emptySet(),
                     Collections.emptySet());
         }
 
@@ -1406,6 +1443,7 @@ public class PersonalContextManagerService extends SystemService {
                     SYSTEM_PACKAGE,
                     hints,
                     renderTokens,
+                    Collections.emptySet(),
                     Collections.emptySet());
         }
     }
