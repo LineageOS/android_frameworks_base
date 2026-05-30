@@ -1025,6 +1025,29 @@ public class ComputerControlSessionTest {
         verify(callback).onError(withCode(ScreenshotException.ERROR_PROHIBITED));
     }
 
+    @Test
+    public void requestUiSnapshot_withCancellationSignal_succeeds() throws RemoteException {
+        var callback = Mockito.mock(UiSnapshotCallback.class);
+        mLifecycle.onActive();
+        var canceller = new CancellationSignal();
+
+        mSession.requestUiSnapshot(mExecutor, callback, canceller);
+
+        verify(callback).onResult(notNull());
+    }
+
+    @Test
+    public void requestUiSnapshot_cancelled_fails() throws RemoteException {
+        var callback = Mockito.mock(UiSnapshotCallback.class);
+        mLifecycle.onActive();
+        var canceller = new CancellationSignal();
+        canceller.cancel();
+
+        mSession.requestUiSnapshot(mExecutor, callback, canceller);
+
+        verify(callback).onError(withCode(ScreenshotException.ERROR_CANCELED));
+    }
+
     private static void drawFrame(Surface surface) {
         Canvas canvas;
         try {
