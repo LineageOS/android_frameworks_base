@@ -173,7 +173,6 @@ import com.android.server.input.InputManagerInternal.LidSwitchCallback;
 import com.android.server.input.data.InputDataStore;
 import com.android.server.input.debug.FocusEventDebugView;
 import com.android.server.input.debug.TouchpadDebugViewController;
-import com.android.server.policy.WindowManagerPolicy;
 import com.android.server.utils.AnrTimer;
 
 import libcore.io.IoUtils;
@@ -1094,7 +1093,7 @@ public class InputManagerService extends IInputManager.Stub
         try {
             result = mNative.injectInputEvent(event, injectIntoUid,
                     targetUid, mode, INJECTION_TIMEOUT_MILLIS,
-                    WindowManagerPolicy.FLAG_DISABLE_KEY_REPEAT);
+                    WindowManagerPolicyConstants.FLAG_DISABLE_KEY_REPEAT);
         } finally {
             Binder.restoreCallingIdentity(ident);
         }
@@ -4055,7 +4054,7 @@ public class InputManagerService extends IInputManager.Stub
                     @InputEventInjectionResult int result = mNative.injectInputEvent(
                             event, false /* injectIntoUid */, -1 /* uid */,
                             InputManager.INJECT_INPUT_EVENT_MODE_ASYNC, 0 /* timeout */,
-                            policyFlags | WindowManagerPolicy.FLAG_FILTERED);
+                            policyFlags | WindowManagerPolicyConstants.FLAG_FILTERED);
                     if (result != InputEventInjectionResult.SUCCEEDED) {
                         throw new RemoteException(
                                 "Injection did not succeed, result= " + result + ".");

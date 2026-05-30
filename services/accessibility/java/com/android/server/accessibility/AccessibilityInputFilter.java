@@ -43,6 +43,7 @@ import android.view.InputEvent;
 import android.view.InputFilter;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.WindowManagerPolicyConstants;
 import android.view.accessibility.AccessibilityEvent;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -58,7 +59,6 @@ import com.android.server.accessibility.magnification.MagnificationKeyHandler;
 import com.android.server.accessibility.magnification.WindowMagnificationGestureHandler;
 import com.android.server.accessibility.magnification.WindowMagnificationPromptController;
 import com.android.server.input.InputManagerInternal;
-import com.android.server.policy.WindowManagerPolicy;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -415,7 +415,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
         }
 
         final int eventSource = event.getSource();
-        if ((policyFlags & WindowManagerPolicy.FLAG_PASS_TO_USER) == 0) {
+        if ((policyFlags & WindowManagerPolicyConstants.FLAG_PASS_TO_USER) == 0) {
             if (DEBUG) {
                 Slog.d(TAG, "Not processing event " + event);
             }
@@ -1192,7 +1192,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
                         InputDevice.SOURCE_TOUCHSCREEN)) {
             final MotionEvent cancelEvent = cancelMotion(mLastActiveDeviceMotionEvent);
             Slog.i(TAG, "sendTouchCancelEventIfNeeded: injecting cancel event=" + cancelEvent);
-            super.onInputEvent(cancelEvent, WindowManagerPolicy.FLAG_PASS_TO_USER);
+            super.onInputEvent(cancelEvent, WindowManagerPolicyConstants.FLAG_PASS_TO_USER);
             cancelEvent.recycle();
             mLastActiveDeviceMotionEvent.recycle();
             mLastActiveDeviceMotionEvent = null;

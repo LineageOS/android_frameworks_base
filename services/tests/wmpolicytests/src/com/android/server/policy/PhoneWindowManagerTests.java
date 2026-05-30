@@ -91,6 +91,7 @@ import android.testing.TestableContext;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.KeyEvent;
+import android.view.WindowManagerPolicyConstants;
 
 import androidx.test.filters.SmallTest;
 
@@ -533,7 +534,8 @@ public class PhoneWindowManagerTests {
         mPhoneWindowManager.setCurrentUserLw(userId);
         when(mUserManagerInternal.getUserAssignedToDisplay(displayId)).thenReturn(userId);
 
-        mPhoneWindowManager.interceptKeyBeforeQueueing(event, WindowManagerPolicy.FLAG_WAKE);
+        mPhoneWindowManager.interceptKeyBeforeQueueing(
+                        event, WindowManagerPolicyConstants.FLAG_WAKE);
 
         verify(mWindowWakeUpPolicy)
                 .wakeUpFromKey(
@@ -584,7 +586,8 @@ public class PhoneWindowManagerTests {
                 /* deviceId= */ 0, /* scanCode= */ 0, /* flags= */ 0, /* source= */ 0,
                 /* displayId= */ -1, /* hmac= */ null);
 
-        mPhoneWindowManager.interceptKeyBeforeQueueing(event, WindowManagerPolicy.FLAG_WAKE);
+        mPhoneWindowManager.interceptKeyBeforeQueueing(
+                        event, WindowManagerPolicyConstants.FLAG_WAKE);
 
         verify(mWindowWakeUpPolicy)
                 .wakeUpFromKey(
@@ -618,7 +621,8 @@ public class PhoneWindowManagerTests {
                     /* deviceId= */ 0, /* scanCode= */ 0, /* flags= */ 0, /* source= */ 0,
                     /* displayId= */ -1, /* hmac= */ null);
 
-            mPhoneWindowManager.interceptKeyBeforeQueueing(event, WindowManagerPolicy.FLAG_WAKE);
+            mPhoneWindowManager.interceptKeyBeforeQueueing(
+                        event, WindowManagerPolicyConstants.FLAG_WAKE);
 
             verify(mWindowWakeUpPolicy)
                     .wakeUpFromKey(

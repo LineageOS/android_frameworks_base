@@ -62,6 +62,12 @@ import static android.view.WindowManager.LayoutParams.TYPE_VOICE_INTERACTION_STA
 import static android.view.WindowManager.LayoutParams.TYPE_VOLUME_OVERLAY;
 import static android.view.WindowManager.LayoutParams.TYPE_WALLPAPER;
 import static android.view.WindowManager.LayoutParams.isSystemAlertWindowType;
+import static android.view.WindowManagerPolicyConstants.APPLICATION_ABOVE_SUB_PANEL_SUBLAYER;
+import static android.view.WindowManagerPolicyConstants.APPLICATION_LAYER;
+import static android.view.WindowManagerPolicyConstants.APPLICATION_MEDIA_OVERLAY_SUBLAYER;
+import static android.view.WindowManagerPolicyConstants.APPLICATION_MEDIA_SUBLAYER;
+import static android.view.WindowManagerPolicyConstants.APPLICATION_PANEL_SUBLAYER;
+import static android.view.WindowManagerPolicyConstants.APPLICATION_SUB_PANEL_SUBLAYER;
 
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -84,7 +90,7 @@ import android.view.KeyEvent;
 import android.view.KeyboardShortcutGroup;
 import android.view.WindowManager;
 import android.view.WindowManagerGlobal;
-import android.view.WindowManagerPolicyConstants;
+import android.view.WindowManagerPolicyConstants.PointerEventListener;
 import android.view.WindowManagerPolicyConstants.PolicyFlag;
 
 import com.android.internal.policy.IKeyguardDismissCallback;
@@ -137,7 +143,7 @@ import java.util.function.Consumer;
  * even more restrictive than <var>Lw</var>.
  * </dl>
  */
-public interface WindowManagerPolicy extends WindowManagerPolicyConstants {
+public interface WindowManagerPolicy {
 
     /**
      * Pass this event to the user / app.  To be returned from

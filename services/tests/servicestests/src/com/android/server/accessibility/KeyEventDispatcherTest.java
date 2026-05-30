@@ -41,13 +41,13 @@ import android.os.PowerManager;
 import android.os.RemoteException;
 import android.view.Display;
 import android.view.KeyEvent;
+import android.view.WindowManagerPolicyConstants;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.accessibility.KeyEventDispatcher.KeyEventFilter;
 import com.android.server.accessibility.test.MessageCapturingHandler;
-import com.android.server.policy.WindowManagerPolicy;
 
 import org.hamcrest.Description;
 import org.hamcrest.TypeSafeMatcher;
@@ -553,7 +553,7 @@ public class KeyEventDispatcherTest {
 
         Message m = getTimedMessage(mInputEventsHandler, 0);
         assertEquals(SEND_FRAMEWORK_KEY_EVENT, m.what);
-        assertEquals(WindowManagerPolicy.FLAG_PASS_TO_USER, m.arg1);
+        assertEquals(WindowManagerPolicyConstants.FLAG_PASS_TO_USER, m.arg1);
         assertTrue(new KeyEventMatcher(event).matches(m.obj));
     }
 
@@ -562,12 +562,12 @@ public class KeyEventDispatcherTest {
 
         Message m0 = getTimedMessage(mInputEventsHandler, 0);
         assertEquals(SEND_FRAMEWORK_KEY_EVENT, m0.what);
-        assertEquals(WindowManagerPolicy.FLAG_PASS_TO_USER, m0.arg1);
+        assertEquals(WindowManagerPolicyConstants.FLAG_PASS_TO_USER, m0.arg1);
         assertTrue(new KeyEventMatcher(first).matches(m0.obj));
 
         Message m1 = getTimedMessage(mInputEventsHandler, 1);
         assertEquals(SEND_FRAMEWORK_KEY_EVENT, m1.what);
-        assertEquals(WindowManagerPolicy.FLAG_PASS_TO_USER, m1.arg1);
+        assertEquals(WindowManagerPolicyConstants.FLAG_PASS_TO_USER, m1.arg1);
         assertTrue(new KeyEventMatcher(second).matches(m1.obj));
     }
 

@@ -27,8 +27,7 @@ import android.util.Pools.Pool;
 import android.util.Slog;
 import android.view.InputEventConsistencyVerifier;
 import android.view.KeyEvent;
-
-import com.android.server.policy.WindowManagerPolicy;
+import android.view.WindowManagerPolicyConstants;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -278,7 +277,8 @@ public class KeyEventDispatcher implements Handler.Callback {
             if (mSentEventsVerifier != null) {
                 mSentEventsVerifier.onKeyEvent(pendingEvent.event, 0);
             }
-            int policyFlags = pendingEvent.policyFlags | WindowManagerPolicy.FLAG_PASS_TO_USER;
+            int policyFlags =
+                    pendingEvent.policyFlags | WindowManagerPolicyConstants.FLAG_PASS_TO_USER;
             mHandlerToSendKeyEventsToInputFilter
                     .obtainMessage(mMessageTypeForSendKeyEvent, policyFlags, 0, pendingEvent.event)
                     .sendToTarget();

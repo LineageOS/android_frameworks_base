@@ -42,6 +42,8 @@ import static android.provider.Settings.Secure.ACCESSIBILITY_DISPLAY_MAGNIFICATI
 import static android.security.advancedprotection.AdvancedProtectionManager.ADVANCED_PROTECTION_SYSTEM_ENTITY;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES;
 import static android.view.Display.INVALID_DISPLAY;
+import static android.view.WindowManagerPolicyConstants.FLAG_INJECTED;
+import static android.view.WindowManagerPolicyConstants.FLAG_PASS_TO_USER;
 import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL;
 import static android.view.accessibility.AccessibilityManager.FlashNotificationReason;
 import static android.view.accessibility.Flags.allowA11yButtonOnLargeScreen;
@@ -223,7 +225,6 @@ import com.android.server.accessibility.magnification.MagnificationProcessor;
 import com.android.server.accessibility.magnification.MagnificationScaleProvider;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.pm.UserManagerInternal;
-import com.android.server.policy.WindowManagerPolicy;
 import com.android.server.statusbar.StatusBarManagerInternal;
 import com.android.server.utils.Slogf;
 import com.android.server.wm.ActivityTaskManagerInternal;
@@ -7098,8 +7099,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         injectInputEventToInputFilter_enforcePermission();
 
         if (waitForInputFilterInstalled()) {
-            mInputFilter.onInputEvent(event,
-                    WindowManagerPolicy.FLAG_PASS_TO_USER | WindowManagerPolicy.FLAG_INJECTED);
+            mInputFilter.onInputEvent(event, FLAG_PASS_TO_USER | FLAG_INJECTED);
         } else {
             Slog.w(LOG_TAG, "Cannot injectInputEventToInputFilter because the "
                     + "AccessibilityInputFilter is not installed.");

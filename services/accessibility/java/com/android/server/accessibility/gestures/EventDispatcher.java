@@ -26,6 +26,7 @@ import android.util.Slog;
 import android.view.MotionEvent;
 import android.view.MotionEvent.PointerCoords;
 import android.view.MotionEvent.PointerProperties;
+import android.view.WindowManagerPolicyConstants;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 
@@ -33,7 +34,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.accessibility.AccessibilityManagerService;
 import com.android.server.accessibility.AccessibilityMotionEventBuilder;
 import com.android.server.accessibility.EventStreamTransformation;
-import com.android.server.policy.WindowManagerPolicy;
 
 /**
  * This class dispatches motion events and accessibility events relating to touch exploration and
@@ -160,7 +160,7 @@ public class EventDispatcher {
         }
 
         // Make sure that the user will see the event.
-        policyFlags |= WindowManagerPolicy.FLAG_PASS_TO_USER;
+        policyFlags |= WindowManagerPolicyConstants.FLAG_PASS_TO_USER;
         if (mReceiver != null) {
             mReceiver.onMotionEvent(event, rawEvent, policyFlags);
         } else {
