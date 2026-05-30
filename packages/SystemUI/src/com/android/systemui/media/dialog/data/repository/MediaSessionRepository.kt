@@ -26,6 +26,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.media.controls.util.MediaControllerFactory
 import com.android.systemui.media.dialog.data.model.MediaMetadata
+import com.android.systemui.media.dialog.data.model.MediaSessionState
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.awaitClose
@@ -46,25 +47,25 @@ constructor(
 ) {
 
     /**
-     * Gets a [Flow] of [MediaMetadata] for a given media session.
+     * Gets a [Flow] of [MediaSessionState] for a given media session.
      *
      * @param packageName The package name of the media session.
      * @param token The [MediaSession.Token] of the media session. If provided, it will be used to
      *   create the [MediaController].
      * @param userHandle The [UserHandle] of the user associated with the media session.
-     * @return A [Flow] emitting [MediaMetadata] updates.
+     * @return A [Flow] emitting [MediaSessionState] updates.
      */
     fun getMediaSessionState(
         packageName: String?,
         token: MediaSession.Token?,
         userHandle: UserHandle,
-    ): Flow<MediaMetadata?> =
+    ): Flow<MediaSessionState> =
         callbackFlow {
                 val controller = getMediaController(packageName, token, userHandle)
                 if (controller == null) {
                     if (DEBUG)
                         Log.d(TAG, "Could not find an active controller. Emitting empty state.")
-                    trySend(null)
+                    trySend(MediaSessionState(metadata = null, isStopped = false))
                     close()
                     return@callbackFlow
                 }
@@ -72,24 +73,24 @@ constructor(
                 var cachedMetadata = controller.metadata
                 var cachedPlaybackState = controller.playbackState
 
-                fun sendCombinedState() {
-                    val description = cachedMetadata?.description
-                    val title = description?.title
-                    val subtitle = description?.subtitle
-                    val albumArt = description?.iconBitmap
-                    val isPlaying = cachedPlaybackState?.state == PlaybackState.STATE_PLAYING
+                fun sendCombinedState(isStopped: Boolean = false) {
+                    val currentMetadata = cachedMetadata
+                    val metadata =
+                        if (currentMetadata == null) {
+                            null
+                        } else {
+                            val description = currentMetadata.description
+                            MediaMetadata(
+                                title = description.title,
+                                subtitle = description.subtitle,
+                                albumArt = description.iconBitmap,
+                            )
+                        }
 
-                    trySend(
-                        MediaMetadata(
-                            title = title,
-                            subtitle = subtitle,
-                            albumArt = albumArt,
-                            isPlaying = isPlaying,
-                        )
-                    )
+                    trySend(MediaSessionState(metadata = metadata, isStopped = isStopped))
                 }
 
-                sendCombinedState()
+                sendCombinedState(isStopped = false)
 
                 val callback =
                     object : MediaController.Callback() {
@@ -99,11 +100,31 @@ constructor(
                             sendCombinedState()
                         }
 
+                        // TODO(b/517695629): Decouple UI/dialog dismissal requirements from the
+                        // domain repository layer.
+                        // Shift toward exposing raw domain facts (e.g. playbackState:
+                        // PlaybackState,
+                        // isDestroyed: Boolean) and offload the dismissal transition decision to
+                        // the ViewModel.
                         override fun onPlaybackStateChanged(state: PlaybackState?) {
-                            if (cachedPlaybackState?.state == state?.state) return
-                            if (DEBUG) Log.d(TAG, "onPlaybackStateChanged: ${state?.state}")
+                            val oldState = cachedPlaybackState?.state ?: PlaybackState.STATE_NONE
+                            val newState = state?.state ?: PlaybackState.STATE_STOPPED
+
+                            if (oldState == newState) return
+                            if (DEBUG) Log.d(TAG, "onPlaybackStateChanged: $newState")
                             cachedPlaybackState = state
-                            sendCombinedState()
+
+                            val transitionedToStopped =
+                                (oldState != PlaybackState.STATE_STOPPED) &&
+                                    (newState == PlaybackState.STATE_STOPPED)
+                            sendCombinedState(isStopped = transitionedToStopped)
+                        }
+
+                        override fun onSessionDestroyed() {
+                            if (DEBUG) Log.d(TAG, "onSessionDestroyed")
+                            cachedMetadata = null
+                            cachedPlaybackState = null
+                            sendCombinedState(isStopped = true)
                         }
                     }
 

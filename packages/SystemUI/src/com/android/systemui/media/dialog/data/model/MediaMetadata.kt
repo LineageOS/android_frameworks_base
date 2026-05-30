@@ -24,8 +24,9 @@ data class MediaMetadata(
     val title: CharSequence?,
     /** Secondary text used as a header subtitle, usually artist or album name. */
     val subtitle: CharSequence?,
-    /** Optional thumbnail of the album to be displayed. */
+    /**
+     * Optional artwork or thumbnail of the playing media (such as album art for music or video
+     * thumbnail for video streams).
+     */
     val albumArt: Bitmap?,
-    /** Media playing state. True if the media is currently playing */
-    val isPlaying: Boolean,
 )
