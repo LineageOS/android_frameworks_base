@@ -48,15 +48,15 @@
     {
       // Permission indicators
       "name": "CtsVoiceRecognitionTestCases"
-    },
-    {
-      "name": "InputTests"
     }
   ],
 
   "presubmit-large": [
     {
       "name": "CtsInputTestCases"
+    },
+    {
+      "name": "InputTests"
     }
   ],
 
