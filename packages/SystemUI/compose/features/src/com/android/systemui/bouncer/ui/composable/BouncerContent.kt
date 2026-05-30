@@ -325,9 +325,7 @@ private fun ContentScope.SplitLayout(
                     OutputArea(
                         viewModel = viewModel,
                         modifier =
-                            Modifier.align(Alignment.Center)
-                                // The tag is relevant for tests and some a11y tools.
-                                .sysuiResTag("pinEntry"),
+                            Modifier.align(Alignment.Center).sysuiResTag("bouncer_text_entry"),
                     )
 
                     ActionArea(
@@ -384,9 +382,7 @@ private fun ContentScope.SplitLayout(
                             OutputArea(
                                 viewModel = viewModel,
                                 modifier =
-                                    Modifier.padding(top = 24.dp)
-                                        // The tag is relevant for tests and some a11y tools.
-                                        .sysuiResTag("passwordEntry"),
+                                    Modifier.padding(top = 24.dp).sysuiResTag("bouncer_text_entry"),
                             )
                         }
                     }
@@ -529,10 +525,7 @@ private fun ContentScope.BesideUserSwitcherLayout(
                     StatusMessage(viewModel = viewModel.message)
                     OutputArea(
                         viewModel = viewModel,
-                        modifier =
-                            Modifier.padding(top = 24.dp)
-                                // The tag is relevant for tests and some a11y tools.
-                                .sysuiResTag("pinEntry"),
+                        modifier = Modifier.padding(top = 24.dp).sysuiResTag("bouncer_text_entry"),
                     )
                 }
             },
@@ -790,14 +783,12 @@ private fun ContentScope.OutputArea(
         is PinBouncerViewModel ->
             PinInputDisplay(
                 viewModel = nonNullViewModel,
-                // The tag is relevant for tests and some a11y tools.
-                modifier = modifier.sysuiResTag("pinEntry"),
+                modifier = modifier.sysuiResTag("bouncer_text_entry"),
             )
         is PasswordBouncerViewModel ->
             PasswordBouncer(
                 viewModel = nonNullViewModel,
-                // The tag is relevant for tests and some a11y tools.
-                modifier = modifier.sysuiResTag("passwordEntry"),
+                modifier = modifier.sysuiResTag("bouncer_text_entry"),
             )
         else -> Unit
     }

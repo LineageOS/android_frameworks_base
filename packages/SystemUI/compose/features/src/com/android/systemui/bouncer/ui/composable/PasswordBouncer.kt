@@ -143,8 +143,7 @@ internal fun ContentScope.PasswordBouncer(
                     modifier =
                         modifier
                             .width(dimensionResource(id = R.dimen.keyguard_password_field_width))
-                            // The tag is relevant for tests and some a11y tools.
-                            .sysuiResTag("passwordEntry")
+                            .sysuiResTag("bouncer_text_entry")
                             .focusRequester(focusRequester)
                             .thenIf(!focusAnythingOnBouncer()) {
                                 Modifier.onFocusChanged {
