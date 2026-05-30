@@ -75,7 +75,6 @@ fun CredentialPinPad(
                                     isAnimationEnabled = true,
                                     backgroundColor =
                                         MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    modifier = Modifier,
                                 )
                             }
                         }
@@ -99,7 +98,6 @@ fun CredentialPinPad(
                             elementId = "delete_button",
                             onPointerDown = {},
                             backgroundColor = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier,
                         )
 
                         DigitButton(
@@ -110,7 +108,6 @@ fun CredentialPinPad(
                             scaling = { 1f },
                             isAnimationEnabled = true,
                             backgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            modifier = Modifier,
                         )
 
                         ActionButton(
@@ -129,7 +126,6 @@ fun CredentialPinPad(
                             elementId = "key_enter",
                             onPointerDown = {},
                             backgroundColor = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier,
                         )
                     }
                 }

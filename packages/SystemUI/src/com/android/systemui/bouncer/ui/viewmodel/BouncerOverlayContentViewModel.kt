@@ -534,10 +534,6 @@ constructor(
             ?: false
     }
 
-    fun onBouncerContentFocusChanged(hasFocus: Boolean) {
-        authMethodViewModel?.onBouncerContentFocusChanged(hasFocus)
-    }
-
     fun onActionButtonClicked(actionButtonModel: BouncerActionButtonModel) {
         onIntentionalUserInput()
         when (actionButtonModel) {

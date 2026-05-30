@@ -81,12 +81,10 @@ import com.android.compose.animation.Easings
 import com.android.compose.grid.VerticalGrid
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags.composeFocusRingsOnLockScreen
-import com.android.systemui.Flags.focusAnythingOnBouncer
 import com.android.systemui.bouncer.shared.constants.PinBouncerConstants
 import com.android.systemui.bouncer.ui.BouncerColors.pinActionBg
 import com.android.systemui.bouncer.ui.BouncerColors.pinDigitBg
 import com.android.systemui.bouncer.ui.viewmodel.ActionButtonAppearance
-import com.android.systemui.bouncer.ui.viewmodel.PinBouncerButton
 import com.android.systemui.bouncer.ui.viewmodel.PinBouncerViewModel
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
@@ -116,12 +114,10 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
         }
     }
 
-    val legacyFocusRequester = remember { FocusRequester() }
-    if (!focusAnythingOnBouncer()) {
-        // Set the focus, so adb can send the key events for testing and the user can type the pin
-        // using a phyiscal keyboard.
-        LegacyRequestFocus(focusRequester = legacyFocusRequester, viewModel = viewModel)
-    }
+    // Set the focus, so adb can send the key events for testing and the user can type the pin using
+    // a phyiscal keyboard.
+    val focusRequester = remember { FocusRequester() }
+    RequestFocus(focusRequester = focusRequester, viewModel = viewModel)
 
     val view = LocalView.current
     val context = LocalContext.current
@@ -134,10 +130,8 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
         placeRelative = false,
         modifier =
             modifier
-                .thenIf(!focusAnythingOnBouncer()) {
-                    Modifier.onFocusChanged { viewModel.onLegacyFocusChanged(it.isFocused) }
-                        .focusRequester(legacyFocusRequester)
-                }
+                .onFocusChanged { viewModel.onFocusChanged(it.isFocused) }
+                .focusRequester(focusRequester)
                 .sysuiResTag("pin_pad_grid")
                 .semantics { isTraversalGroup = true },
     ) {
@@ -161,15 +155,6 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
                 isAnimationEnabled = isDigitButtonAnimationEnabled,
                 onPointerDown = viewModel::onDigitButtonDown,
                 backgroundColor = Color(context.pinDigitBg()),
-                modifier =
-                    if (focusAnythingOnBouncer())
-                        Modifier.onFocusChanged {
-                            viewModel.onButtonFocusChanged(
-                                PinBouncerButton.Digit(index + 1),
-                                it.isFocused,
-                            )
-                        }
-                    else Modifier,
             )
         }
 
@@ -220,12 +205,6 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
             scaling = buttonScaleAnimatables[9]::value,
             elementId = "delete_button",
             backgroundColor = Color(context.pinActionBg()),
-            modifier =
-                if (focusAnythingOnBouncer())
-                    Modifier.onFocusChanged {
-                        viewModel.onButtonFocusChanged(PinBouncerButton.Backspace(), it.isFocused)
-                    }
-                else Modifier,
         )
 
         DigitButton(
@@ -244,12 +223,6 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
             isAnimationEnabled = isDigitButtonAnimationEnabled,
             onPointerDown = viewModel::onDigitButtonDown,
             backgroundColor = Color(context.pinDigitBg()),
-            modifier =
-                if (focusAnythingOnBouncer())
-                    Modifier.onFocusChanged {
-                        viewModel.onButtonFocusChanged(PinBouncerButton.Digit(0), it.isFocused)
-                    }
-                else Modifier,
         )
 
         ActionButton(
@@ -266,12 +239,6 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
             scaling = buttonScaleAnimatables[11]::value,
             elementId = "key_enter",
             backgroundColor = Color(context.pinActionBg()),
-            modifier =
-                if (focusAnythingOnBouncer())
-                    Modifier.onFocusChanged {
-                        viewModel.onButtonFocusChanged(PinBouncerButton.Confirm(), it.isFocused)
-                    }
-                else Modifier,
         )
     }
 }
@@ -286,7 +253,6 @@ fun DigitButton(
     scaling: () -> Float,
     isAnimationEnabled: Boolean,
     backgroundColor: Color,
-    modifier: Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -308,7 +274,7 @@ fun DigitButton(
         isAnimationEnabled = isAnimationEnabled,
         onPointerDown = onPointerDown,
         modifier =
-            modifier.graphicsLayer {
+            Modifier.graphicsLayer {
                 val scale = if (isAnimationEnabled) scaling() else 1f
                 scaleX = scale
                 scaleY = scale
@@ -336,7 +302,6 @@ fun ActionButton(
     appearance: ActionButtonAppearance,
     scaling: () -> Float,
     backgroundColor: Color,
-    modifier: Modifier,
 ) {
     val isHidden = appearance == ActionButtonAppearance.Hidden
     val hiddenAlpha by animateFloatAsState(if (isHidden) 0f else 1f, label = "Action button alpha")
@@ -361,7 +326,7 @@ fun ActionButton(
         onPointerDown = onPointerDown,
         onLongClickLabel = onLongClickLabel,
         modifier =
-            modifier.graphicsLayer {
+            Modifier.graphicsLayer {
                 alpha = hiddenAlpha
                 val scale = scaling()
                 scaleX = scale
@@ -446,11 +411,7 @@ private fun PinPadButton(
         modifier =
             modifier
                 .thenIf(!lockscreenTimeoutDeactivatePinPad() || isEnabled) {
-                    if (focusAnythingOnBouncer()) {
-                        Modifier.focusable(interactionSource = interactionSource)
-                    } else {
-                        Modifier.focusRequester(FocusRequester.Default).focusable()
-                    }
+                    Modifier.focusRequester(FocusRequester.Default).focusable()
                 }
                 .sizeIn(maxWidth = pinButtonMaxSize, maxHeight = pinButtonMaxSize)
                 .aspectRatio(1f)
@@ -627,12 +588,10 @@ private fun Modifier.pinPadButtonInput(
 /**
  * (Re)requests focus as needed. Done as a separate `@Composable` function to make sure that the
  * caller doesn't need to recompose every time the state in the view-model is changed.
- *
- * This is unused if com.android.systemui.Flags.focusAnythingOnBouncer is enabled.
  */
 @Composable
-private fun LegacyRequestFocus(focusRequester: FocusRequester, viewModel: PinBouncerViewModel) {
-    val isFocusRequested = viewModel.isLegacyFocusRequested
+private fun RequestFocus(focusRequester: FocusRequester, viewModel: PinBouncerViewModel) {
+    val isFocusRequested = viewModel.isFocusRequested
     LaunchedEffect(isFocusRequested) {
         if (isFocusRequested) {
             focusRequester.requestFocus()

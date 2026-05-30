@@ -64,9 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.content.state.TransitionState
-import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
-import com.android.systemui.Flags.focusAnythingOnBouncer
 import com.android.systemui.bouncer.ui.viewmodel.PasswordBouncerViewModel
 import com.android.systemui.common.ui.compose.SelectedUserAwareLocalContext
 import com.android.systemui.compose.modifiers.sysuiResTag
@@ -106,9 +104,7 @@ internal fun ContentScope.PasswordBouncer(
     val isPasswordRevealed by viewModel.isPasswordRevealed.collectAsStateWithLifecycle()
     val selectedUserId: Int = viewModel.selectedUserId
 
-    if (!focusAnythingOnBouncer()) {
-        DisposableEffect(Unit) { onDispose { viewModel.resetTextFieldFocus() } }
-    }
+    DisposableEffect(Unit) { onDispose { viewModel.resetTextFieldFocus() } }
 
     LaunchedEffect(viewModel.animateFailure) {
         if (viewModel.animateFailure) {
@@ -145,11 +141,7 @@ internal fun ContentScope.PasswordBouncer(
                             .width(dimensionResource(id = R.dimen.keyguard_password_field_width))
                             .sysuiResTag("bouncer_text_entry")
                             .focusRequester(focusRequester)
-                            .thenIf(!focusAnythingOnBouncer()) {
-                                Modifier.onFocusChanged {
-                                    viewModel.onTextFieldFocusChanged(it.isFocused)
-                                }
-                            }
+                            .onFocusChanged { viewModel.onTextFieldFocusChanged(it.isFocused) }
                             .onInterceptKeyBeforeSoftKeyboard { keyEvent ->
                                 if (keyEvent.key == Key.Back) {
                                     viewModel.onImeDismissed()
