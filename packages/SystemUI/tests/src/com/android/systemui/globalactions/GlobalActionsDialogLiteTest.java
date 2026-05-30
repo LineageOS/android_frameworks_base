@@ -897,6 +897,54 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
 
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_GLOBAL_ACTIONS_FEEDBACK_ACTION)
+    public void testCreateActionItems_feedbackAction_keyguardShowing_hidesAction()
+            throws InterruptedException {
+        doReturn(new String[]{GlobalActionsDialogLite.GLOBAL_ACTION_KEY_FEEDBACK})
+                .when(mResources).getStringArray(R.array.config_globalActionsList);
+        setMaxShownPowerItems(1);
+        mRepository.setPossibleGlobalActions(List.of(GlobalActionType.FEEDBACK));
+        mockUserId(0);
+
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.activityInfo = new android.content.pm.ActivityInfo();
+        resolveInfo.activityInfo.packageName = "com.example";
+        resolveInfo.activityInfo.name = "FeedbackReceiver";
+        when(mPackageManager.queryBroadcastReceiversAsUser(
+                any(Intent.class),
+                anyInt(),
+                anyInt()))
+                .thenReturn(List.of(resolveInfo));
+
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        final var latch = new CountDownLatch(1);
+        globalActionsDialogLite.setDismissLatchForTesting(latch);
+
+        // Enter the power menu from the lock screen
+        globalActionsDialogLite.showOrHideDialog(true, true, null, Display.DEFAULT_DISPLAY);
+        // Clear the dismiss override so we don't have behavior after dismissing the dialog
+        assertThat(globalActionsDialogLite.mDelegate).isNotNull();
+        assertThat(globalActionsDialogLite.mDelegate.mCurrentDialog).isNotNull();
+        globalActionsDialogLite.mDelegate.mCurrentDialog.setDismissOverride(null);
+        mBackgroundExecutor.runAllReady();
+        mTestableLooper.processAllMessages();
+
+        // Then feedback action is not shown in the lock screen
+        assertNoItemsOfType(globalActionsDialogLite.mItems,
+                GlobalActionsDialogLite.SendFeedbackAction.class);
+
+        // Hide dialog
+        globalActionsDialogLite.showOrHideDialog(true, true, null, Display.DEFAULT_DISPLAY);
+
+        mTestableLooper.processAllMessages();
+        final boolean completed = latch.await(TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
+        if (!completed) {
+            fail("Timed out waiting for delegate to be dismissed");
+        }
+        assertThat(globalActionsDialogLite.mDelegate).isNull();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_GLOBAL_ACTIONS_FEEDBACK_ACTION)
     public void testCreateActionItems_feedbackAction_noReceiver_hidesAction()
             throws InterruptedException {
         doReturn(new String[]{GlobalActionsDialogLite.GLOBAL_ACTION_KEY_FEEDBACK})
