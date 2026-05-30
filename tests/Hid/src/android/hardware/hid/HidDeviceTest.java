@@ -143,20 +143,21 @@ public class HidDeviceTest {
     }
 
     @Test
-    public void testClose_NoPermission_StaysOpen() throws InterruptedException, RemoteException {
+    public void testClose_SecurityException_TransitionsToClosed()
+            throws InterruptedException, RemoteException {
         Exception error = performOpen();
         assertNull("Open should not have returned an error", error);
         assertTrue("Device state should be OPENED", mDevice.isOpen());
 
-        // Mock service to throw SecurityException (permission denied to close).
+        // Mock service to throw SecurityException (permission denied to close or revoked).
         doThrow(new SecurityException("Permission denied"))
                 .when(mService).close(any(HidDeviceInfo.class));
 
         // SecurityException should propagate to the caller.
         assertThrows(SecurityException.class, () -> mDevice.close());
 
-        // Verify state remains OPENED because the server-side resource was not released.
-        assertTrue("Device must stay OPEN if close was unauthorized", mDevice.isOpen());
+        // Verify local state correctly updates to CLOSED upon dynamic revocation.
+        assertFalse("Device state should be CLOSED on SecurityException", mDevice.isOpen());
     }
 
     @Test
@@ -309,6 +310,7 @@ public class HidDeviceTest {
         assertNotNull("Error should not be null", error);
         // Verify the SecurityException is propagated as-is via the callback
         assertTrue("Error should be SecurityException", error instanceof SecurityException);
+        assertFalse("Device state should be CLOSED on SecurityException", mDevice.isOpen());
     }
 
     @Test
@@ -452,7 +454,7 @@ public class HidDeviceTest {
         Exception error = errorRef.get();
         assertNotNull("Error should not be null", error);
         assertTrue("Error should be SecurityException", error instanceof SecurityException);
-        assertEquals("Permission denied", error.getMessage());
+        assertFalse("Device state should be CLOSED on SecurityException", mDevice.isOpen());
     }
 
     @Test
@@ -554,7 +556,7 @@ public class HidDeviceTest {
         Exception error = performSendOutputReport(report, false);
         assertNotNull("Error should not be null", error);
         assertTrue("Error should be SecurityException", error instanceof SecurityException);
-        assertEquals("Permission denied", error.getMessage());
+        assertFalse("Device state should be CLOSED on SecurityException", mDevice.isOpen());
     }
 
     @Test
