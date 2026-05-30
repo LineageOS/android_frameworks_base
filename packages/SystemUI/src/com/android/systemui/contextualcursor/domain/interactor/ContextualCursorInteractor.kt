@@ -33,6 +33,7 @@ interface ContextualCursorInteractor {
     enum class EntryPointType {
         NONE,
         CURSOR_SHAKE,
+        HID_EVENT,
         KEYBOARD_SHORTCUT,
         STATUS_BAR_ICON,
     }

@@ -28,8 +28,10 @@ import android.hardware.input.KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_PARTIAL_SCRE
 import android.hardware.input.KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_NOTIFICATION_PANEL
 import android.hardware.input.KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_QUICK_SETTINGS_PANEL
 import android.util.Slog
+import android.view.KeyEvent
 import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
 import com.android.hardware.input.Flags.enableContextualSearchDesktopEntrypoints
+import com.android.hardware.input.Flags.enableNew26q3Keycodes
 import com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut
 import com.android.hardware.input.Flags.enableQuickSettingsPanelShortcut
 import com.android.systemui.CoreStartable
@@ -123,8 +125,17 @@ constructor(
                     )
                 }
                 KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR -> {
-                    optionalContextualCursorInteractor.ifPresent {
-                        it.onUserTrigger(EntryPointType.KEYBOARD_SHORTCUT, event.displayId)
+                    optionalContextualCursorInteractor.ifPresent { interactor ->
+                        val entryPoint =
+                            if (
+                                enableNew26q3Keycodes() &&
+                                    event.keycodes.contains(KeyEvent.KEYCODE_CONTEXTUAL_QUERY)
+                            ) {
+                                EntryPointType.HID_EVENT
+                            } else {
+                                EntryPointType.KEYBOARD_SHORTCUT
+                            }
+                        interactor.onUserTrigger(entryPoint, event.displayId)
                     }
                 }
                 else ->
