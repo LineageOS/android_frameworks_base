@@ -51,9 +51,11 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.server.LocalServices
 import com.android.server.input.data.PeripheralCustomizationRecord
 import com.android.server.input.data.TestDataStore
 import com.android.server.testutils.TestUtils
+import com.android.server.uri.UriGrantsManagerInternal
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -97,7 +99,6 @@ class PeripheralCustomizationControllerTest {
 
     private var mCapturedReceiver: BroadcastReceiver? = null
     private var mHasActivityPermission = true
-    private var mHasUriPermission = true
 
     @get:Rule
     val mContext =
@@ -128,14 +129,6 @@ class PeripheralCustomizationControllerTest {
                     PackageManager.PERMISSION_DENIED
                 }
             }
-
-            override fun checkUriPermission(uri: Uri, pid: Int, uid: Int, modeFlags: Int): Int {
-                return if (mHasUriPermission) {
-                    PackageManager.PERMISSION_GRANTED
-                } else {
-                    PackageManager.PERMISSION_DENIED
-                }
-            }
         }
 
     @Mock private lateinit var mInputDeviceRemapper: InputDeviceRemapper
@@ -147,6 +140,7 @@ class PeripheralCustomizationControllerTest {
     @Mock private lateinit var mAllowedAppsManager: AllowedPeripheralAppsManager
     @Mock private lateinit var mNative: NativeInputManagerService
     @Mock private lateinit var mKeyGestureController: KeyGestureController
+    @Mock private lateinit var mUgmInternal: UriGrantsManagerInternal
 
     private lateinit var testDataStore: TestDataStore
     private lateinit var mainLooperManager: TestLooperManager
@@ -155,6 +149,9 @@ class PeripheralCustomizationControllerTest {
     @Before
     @Throws(Exception::class)
     fun setUp() {
+        LocalServices.removeServiceForTest(UriGrantsManagerInternal::class.java)
+        LocalServices.addService(UriGrantsManagerInternal::class.java, mUgmInternal)
+
         mContext.addMockSystemService(Context.INPUT_SERVICE, mInputManager)
         testDataStore = TestDataStore()
         mContext.addMockSystemService(Context.USER_SERVICE, mUserManager)
@@ -199,6 +196,17 @@ class PeripheralCustomizationControllerTest {
 
         `when`(mInputManager.inputDeviceIds).thenReturn(intArrayOf(TEST_DEVICE_ID_1))
         `when`(mInputManager.getInputDevice(TEST_DEVICE_ID_1)).thenReturn(mInputDevice1)
+
+        // Configure default mock return rules for positive validation paths
+        `when`(
+                mUgmInternal.checkUriPermission(
+                    any(),
+                    eq(TEST_CALLING_UID),
+                    eq(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                    eq(true),
+                )
+            )
+            .thenReturn(true)
     }
 
     @After
@@ -214,7 +222,7 @@ class PeripheralCustomizationControllerTest {
                 )
             }
             mHasActivityPermission = true
-            mHasUriPermission = true
+            LocalServices.removeServiceForTest(UriGrantsManagerInternal::class.java)
             reset(mInputManager, mInputDeviceRemapper)
             testDataStore.clear()
         } finally {
@@ -1282,7 +1290,15 @@ class PeripheralCustomizationControllerTest {
                 this.data = Uri.parse("content://com.example.provider/private_data")
             }
 
-        mHasUriPermission = false
+        `when`(
+                mUgmInternal.checkUriPermission(
+                    any(),
+                    eq(TEST_CALLING_UID),
+                    eq(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                    eq(true),
+                )
+            )
+            .thenReturn(false)
 
         assertThrows(SecurityException::class.java) {
             mPeripheralCustomizationController.addPeripheralCustomization(
@@ -1641,10 +1657,18 @@ class PeripheralCustomizationControllerTest {
         val uriAction =
             AidlUriSystemAction().apply {
                 actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER
-                uri = Uri.parse("file:///sdcard/Documents")
+                uri = Uri.parse("content://com.example.provider/Documents")
             }
 
-        mHasUriPermission = false
+        `when`(
+                mUgmInternal.checkUriPermission(
+                    any(),
+                    eq(TEST_CALLING_UID),
+                    eq(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                    eq(true),
+                )
+            )
+            .thenReturn(false)
 
         assertThrows(SecurityException::class.java) {
             mPeripheralCustomizationController.addPeripheralCustomization(
@@ -1658,5 +1682,100 @@ class PeripheralCustomizationControllerTest {
                 TEST_CALLING_UID,
             )
         }
+    }
+
+    @Test
+    fun testAddUriSystemAction_fileUri_throwsSecurityException() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+
+        val uriAction =
+            AidlUriSystemAction().apply {
+                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER
+                uri = Uri.parse("file:///sdcard/Documents")
+            }
+
+        assertThrows(SecurityException::class.java) {
+            mPeripheralCustomizationController.addPeripheralCustomization(
+                USER_ID,
+                AidlPeripheralCustomizationData().apply {
+                    vendorId = TEST_VENDOR_ID
+                    productId = TEST_PRODUCT_ID
+                    this.trigger = trigger.getAidlTrigger()
+                    action = AidlCustomizationAction.uriSystemAction(uriAction)
+                },
+                TEST_CALLING_UID,
+            )
+        }
+    }
+
+    @Test
+    fun testAddUriSystemAction_httpUri_bypassesValidation() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+        val testUri = Uri.parse("http://www.google.com")
+        val uriAction =
+            AidlUriSystemAction().apply {
+                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL
+                uri = testUri
+            }
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                action = AidlCustomizationAction.uriSystemAction(uriAction)
+            },
+            TEST_CALLING_UID,
+        )
+
+        val result =
+            mPeripheralCustomizationController.getPeripheralCustomization(
+                USER_ID,
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                trigger.getAidlTrigger(),
+                TEST_CALLING_UID,
+            )
+
+        assertNotNull(result)
+        verifyNoInteractions(mUgmInternal)
+    }
+
+    @Test
+    fun testAddUriSystemAction_httpsUri_bypassesValidation() {
+        `when`(mInputDevice1.hasKeys(eq(KeyEvent.KEYCODE_F1))).thenReturn(booleanArrayOf(true))
+        val trigger = KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)
+        val testUri = Uri.parse("https://www.google.com")
+        val uriAction =
+            AidlUriSystemAction().apply {
+                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL
+                uri = testUri
+            }
+
+        mPeripheralCustomizationController.addPeripheralCustomization(
+            USER_ID,
+            AidlPeripheralCustomizationData().apply {
+                vendorId = TEST_VENDOR_ID
+                productId = TEST_PRODUCT_ID
+                this.trigger = trigger.getAidlTrigger()
+                action = AidlCustomizationAction.uriSystemAction(uriAction)
+            },
+            TEST_CALLING_UID,
+        )
+
+        val result =
+            mPeripheralCustomizationController.getPeripheralCustomization(
+                USER_ID,
+                TEST_VENDOR_ID,
+                TEST_PRODUCT_ID,
+                trigger.getAidlTrigger(),
+                TEST_CALLING_UID,
+            )
+
+        assertNotNull(result)
+        verifyNoInteractions(mUgmInternal)
     }
 }

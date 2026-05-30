@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.content.BroadcastReceiver;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -56,9 +57,12 @@ import android.view.MotionEvent;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.os.BackgroundThread;
+import com.android.server.LocalServices;
 import com.android.server.input.data.InputDataStore;
 import com.android.server.input.data.PeripheralCustomizationPersistedData;
 import com.android.server.input.data.PeripheralCustomizationRecord;
+import com.android.server.uri.GrantUri;
+import com.android.server.uri.UriGrantsManagerInternal;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -110,6 +114,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
     private InputManager mInputManager;
     private UserManager mUserManager;
+    private UriGrantsManagerInternal mUriGrantsManagerInternal;
 
     PeripheralCustomizationController(@NonNull Context context,
             @NonNull InputDeviceRemapper inputDeviceRemapper, @NonNull Looper ioLooper,
@@ -129,6 +134,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     public void systemRunning() {
         mInputManager = Objects.requireNonNull(mContext.getSystemService(InputManager.class));
         mUserManager = Objects.requireNonNull(mContext.getSystemService(UserManager.class));
+        mUriGrantsManagerInternal = Objects.requireNonNull(
+                LocalServices.getService(UriGrantsManagerInternal.class));
         mInputManager.registerInputDeviceListener(this, mIoHandler);
         registerPackageUninstallBroadcastReceiver();
     }
@@ -329,7 +336,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 if (callingPackageName.isEmpty()) {
                     throw new SecurityException("No packages associated with calling UID");
                 }
-                validateUriPermissions(aidlUriAction.uri, callingUid, Binder.getCallingPid());
+                validateUriPermissions(aidlUriAction.uri, callingUid, userId);
                 aidlUriAction.oemPackageName = callingPackageName;
                 aidlUriAction.oemUid = callingUid;
                 customizationAction = new UriSystemAction(aidlUriAction);
@@ -412,19 +419,37 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
         }
     }
 
-    private void validateUriPermissions(@Nullable Uri uri, int callingUid, int callingPid) {
+    private void validateUriPermissions(@Nullable Uri uri, int callingUid, int userId) {
         if (uri == null) {
             return;
         }
 
-        int uriPermission = mContext.checkUriPermission(
-                uri,
-                callingPid,
+        String scheme = uri.getScheme();
+        // Allowlist known-safe public web schemes (http/https) to bypass validation safely.
+        if (IntentFilter.SCHEME_HTTP.equalsIgnoreCase(scheme)
+                || IntentFilter.SCHEME_HTTPS.equalsIgnoreCase(scheme)) {
+            return;
+        }
+
+        // Only content:// URIs can be validated by UriGrantsManagerInternal.
+        // Block all other schemes (including file://) and throw a SecurityException.
+        if (scheme == null || !ContentResolver.SCHEME_CONTENT.equalsIgnoreCase(scheme)) {
+            throw new SecurityException("URI scheme is missing or unsupported: " + scheme);
+        }
+        GrantUri grantUri = GrantUri.resolve(
+                userId, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (grantUri == null) {
+            throw new IllegalArgumentException("Failed to resolve GrantUri for URI: " + uri);
+        }
+
+        boolean granted = mUriGrantsManagerInternal.checkUriPermission(
+                grantUri,
                 callingUid,
-                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                /* isFullAccessForContentUri */ true
         );
 
-        if (uriPermission != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+        if (!granted) {
             throw new SecurityException("Caller does not have permission to access URI: " + uri);
         }
     }
@@ -467,7 +492,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                     + aidlAppAction.component);
         }
 
-        validateUriPermissions(aidlAppAction.data, callingUid, Binder.getCallingPid());
+        validateUriPermissions(aidlAppAction.data, callingUid, userId);
     }
 
     @GuardedBy("mUserLock")
