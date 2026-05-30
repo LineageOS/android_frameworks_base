@@ -716,6 +716,13 @@ public abstract class PackageManagerInternal {
     public abstract Map<Integer, List<Integer>> getIsolatedUids();
 
     /**
+     * Returns the owner UID of the specified isolated UID. Returns {@link Process#INVALID_UID}
+     * if no owner is found.
+     */
+    @Keep
+    public abstract int getIsolatedUidOwner(int isolatedUid);
+
+    /**
      * Listener to be notified when an isolated uid is added or removed.
      */
     @Keep
