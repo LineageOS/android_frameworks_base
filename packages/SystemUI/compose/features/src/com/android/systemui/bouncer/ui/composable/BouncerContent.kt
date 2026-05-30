@@ -76,6 +76,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -117,6 +118,7 @@ import com.android.compose.animation.scene.transitions
 import com.android.compose.modifiers.thenIf
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.systemui.Flags
+import com.android.systemui.Flags.focusAnythingOnBouncer
 import com.android.systemui.bouncer.ui.viewmodel.BouncerMessageViewModel
 import com.android.systemui.bouncer.ui.viewmodel.BouncerOverlayContentViewModel
 import com.android.systemui.bouncer.ui.viewmodel.MessageViewModel
@@ -158,12 +160,19 @@ fun ContentScope.BouncerContentLayout(
     dialogFactory: SystemUIDialog.Factory,
     modifier: Modifier,
 ) {
+    if (focusAnythingOnBouncer()) {
+        DisposableEffect(Unit) { onDispose { viewModel.onBouncerContentFocusChanged(false) } }
+    }
+
     Box(
         modifier =
             modifier
                 .onKeyEvent(viewModel::onKeyEvent)
                 .semantics { customActions = viewModel.accessibilityActions }
                 .pointerInput(Unit) { detectTapGestures { viewModel.backgroundTap() } }
+                .thenIf(focusAnythingOnBouncer()) {
+                    Modifier.onFocusChanged { viewModel.onBouncerContentFocusChanged(it.hasFocus) }
+                }
     ) {
         when (layout) {
             BouncerOverlayLayout.STANDARD_BOUNCER -> StandardLayout(viewModel = viewModel)
@@ -316,7 +325,9 @@ private fun ContentScope.SplitLayout(
                     OutputArea(
                         viewModel = viewModel,
                         modifier =
-                            Modifier.align(Alignment.Center).sysuiResTag("bouncer_text_entry"),
+                            Modifier.align(Alignment.Center)
+                                // The tag is relevant for tests and some a11y tools.
+                                .sysuiResTag("pinEntry"),
                     )
 
                     ActionArea(
@@ -373,7 +384,9 @@ private fun ContentScope.SplitLayout(
                             OutputArea(
                                 viewModel = viewModel,
                                 modifier =
-                                    Modifier.padding(top = 24.dp).sysuiResTag("bouncer_text_entry"),
+                                    Modifier.padding(top = 24.dp)
+                                        // The tag is relevant for tests and some a11y tools.
+                                        .sysuiResTag("passwordEntry"),
                             )
                         }
                     }
@@ -516,7 +529,10 @@ private fun ContentScope.BesideUserSwitcherLayout(
                     StatusMessage(viewModel = viewModel.message)
                     OutputArea(
                         viewModel = viewModel,
-                        modifier = Modifier.padding(top = 24.dp).sysuiResTag("bouncer_text_entry"),
+                        modifier =
+                            Modifier.padding(top = 24.dp)
+                                // The tag is relevant for tests and some a11y tools.
+                                .sysuiResTag("pinEntry"),
                     )
                 }
             },
@@ -774,12 +790,14 @@ private fun ContentScope.OutputArea(
         is PinBouncerViewModel ->
             PinInputDisplay(
                 viewModel = nonNullViewModel,
-                modifier = modifier.sysuiResTag("bouncer_text_entry"),
+                // The tag is relevant for tests and some a11y tools.
+                modifier = modifier.sysuiResTag("pinEntry"),
             )
         is PasswordBouncerViewModel ->
             PasswordBouncer(
                 viewModel = nonNullViewModel,
-                modifier = modifier.sysuiResTag("bouncer_text_entry"),
+                // The tag is relevant for tests and some a11y tools.
+                modifier = modifier.sysuiResTag("passwordEntry"),
             )
         else -> Unit
     }
