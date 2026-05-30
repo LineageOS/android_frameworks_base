@@ -4886,6 +4886,58 @@ public class NotificationStackScrollLayout
         }
     }
 
+    @Override
+    public View focusSearch(View focused, int direction) {
+        if (!SceneContainerFlag.isEnabled()) {
+            return super.focusSearch(focused, direction);
+        }
+        View next = android.view.FocusFinder.getInstance().findNextFocus(this, focused, direction);
+        if (next == null) {
+            if (direction == View.FOCUS_FORWARD) {
+                return findFirstFocusableChild(this);
+            } else if (direction == View.FOCUS_BACKWARD) {
+                return findLastFocusableChild(this);
+            }
+        }
+        return next;
+    }
+
+    private View findFirstFocusableChild(View view) {
+        if (view.getVisibility() != VISIBLE) {
+            return null;
+        }
+        if (view.isFocusable() && view != this) {
+            return view;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View focusable = findFirstFocusableChild(group.getChildAt(i));
+                if (focusable != null) {
+                    return focusable;
+                }
+            }
+        }
+        return null;
+    }
+
+    private View findLastFocusableChild(View view) {
+        if (view.getVisibility() != VISIBLE) {
+            return null;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                View focusable = findLastFocusableChild(group.getChildAt(i));
+                if (focusable != null) {
+                    return focusable;
+                }
+            }
+        }
+        if (view.isFocusable() && view != this) {
+            return view;
+        }
+        return null;
+    }
+
     boolean isScrolledToBottom() {
         SceneContainerFlag.assertInLegacyMode();
         return mScrollAdapter.isScrolledToBottom();
