@@ -36,6 +36,7 @@ android_library {
         "SystemUIClocks-CommonLib",
         "SystemUIPluginLib",
         "SystemUIUnfoldLib",
+        "androidx.compose.runtime_runtime",
         "dagger2",
         "jsr330",
         "kotlinx_coroutines",

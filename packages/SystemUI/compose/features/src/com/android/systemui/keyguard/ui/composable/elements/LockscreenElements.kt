@@ -82,6 +82,14 @@ constructor(
             builder.create(
                 buildMap {
                     for (element in elements) {
+                        // While this property is declared not nullable, R8 may force this property
+                        // to return null when it is declared in a plugin apk since it is unable to
+                        // see any usages when compiling those apks.
+                        if (element.key == null) {
+                            logger.e({ "$str1 has null key" }) { str1 = "$element" }
+                            continue
+                        }
+
                         val prevElement = this[element.key]
                         if (
                             prevElement != null &&
