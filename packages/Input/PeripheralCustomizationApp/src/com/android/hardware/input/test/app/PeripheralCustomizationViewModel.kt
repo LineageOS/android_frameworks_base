@@ -21,6 +21,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Context
 import android.hardware.input.AppAction
+import android.hardware.input.CustomizationAction
 import android.hardware.input.InputManager
 import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.SystemAction
@@ -94,7 +95,10 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                 updateAvailableDevices()
                 // Reload triggers if the selected device changed
                 if (selectedDevice?.id == id) {
-                    selectedDevice?.let { loadSupportedTriggers(it) }
+                    selectedDevice?.let {
+                        loadSupportedTriggers(it)
+                        refreshMappingsFromSystem()
+                    }
                 }
             }
         }
@@ -139,6 +143,7 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
         if (hasPermission()) {
             currentScreen = Screen.Details
             loadSupportedTriggers(device)
+            refreshMappingsFromSystem()
         } else {
             showPermissionDialog = true
         }
@@ -178,12 +183,42 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
     fun checkPermissionAndNavigate() {
         if (hasPermission() && currentScreen == Screen.Devices && selectedDevice != null) {
             currentScreen = Screen.Details
-            selectedDevice?.let { loadSupportedTriggers(it) }
+            selectedDevice?.let {
+                loadSupportedTriggers(it)
+                refreshMappingsFromSystem()
+            }
         }
     }
 
     fun selectTrigger(trigger: TriggerOption) {
         selectedTrigger = trigger
+        checkExistingMapping(trigger)
+    }
+
+    private fun checkExistingMapping(triggerOption: TriggerOption) {
+        val device = selectedDevice ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val trigger = KeyCustomizationTrigger(triggerOption.keyCode)
+                val existingAction =
+                    inputManager.getPeripheralCustomization(
+                        device.vendorId,
+                        device.productId,
+                        trigger,
+                    )
+                if (existingAction != null) {
+                    val actionName = getReadableAction(existingAction)
+                    withContext(Dispatchers.Main) {
+                        showToast(
+                            "Note: ${triggerOption.label} is already mapped to $actionName",
+                            Toast.LENGTH_SHORT,
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to check existing mapping", e)
+            }
+        }
     }
 
     fun navigateTo(screen: Screen) {
@@ -198,6 +233,9 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                 Screen.Action -> Screen.Trigger
                 else -> Screen.Devices
             }
+        if (currentScreen == Screen.Details) {
+            refreshMappingsFromSystem()
+        }
     }
 
     fun onAddClicked() {
@@ -220,6 +258,43 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
         val newToast = Toast.makeText(context, text, duration)
         newToast.show()
         currentToast = newToast
+    }
+
+    fun refreshMappingsFromSystem() {
+        val device = selectedDevice ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val systemMappings =
+                    inputManager.getAllPeripheralCustomizations(device.vendorId, device.productId)
+                val mapped =
+                    systemMappings.map { (trigger, action) ->
+                        val triggerLabel =
+                            when (trigger) {
+                                is KeyCustomizationTrigger ->
+                                    CustomizableTriggers.getKeyCodeName(context, trigger.keyCode)
+                                else -> context.getString(R.string.unknown_trigger)
+                            }
+                        Mapping(
+                            device = device,
+                            triggerLabel = triggerLabel,
+                            actionLabel = getReadableAction(action),
+                        )
+                    }
+                withContext(Dispatchers.Main) { mappings = mapped }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to refresh mappings from system", e)
+            }
+        }
+    }
+
+    private fun getReadableAction(action: CustomizationAction): String {
+        if (action is SystemAction) {
+            return availableActions
+                .filterIsInstance<ActionOption.System>()
+                .find { it.actionType == action.getSystemActionType() }
+                ?.label ?: context.getString(R.string.unknown_action)
+        }
+        return context.getString(R.string.unknown_action)
     }
 
     fun registerPeripheralCustomization(actionOption: ActionOption, config: AppActionConfig?) {
