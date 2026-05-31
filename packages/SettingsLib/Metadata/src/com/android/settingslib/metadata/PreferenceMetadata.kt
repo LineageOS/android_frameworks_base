@@ -84,6 +84,10 @@ interface PreferenceMetadata {
     /** Preference key. */
     val key: String
 
+    /** Key of the preference this preference delegates to, if any. */
+    val delegateKey: String?
+        get() = null
+
     /**
      * The purpose of the preference. This string should be understandable in English without
      * additional context beyond the rest of the preference definition. It should not just repeat
@@ -203,7 +207,7 @@ interface PreferenceMetadata {
      *
      * It does not need to be set if [isEnabled] always returns `true`.
      */
-    fun getEnabledStability() : PreconditionStability? = PreconditionStability.STABLE_UNTIL_APK_UPDATE
+    fun getEnabledStability(): PreconditionStability? = PreconditionStability.STABLE_UNTIL_APK_UPDATE
 
     /**
      * Returns the keys of depended preferences.
@@ -231,8 +235,8 @@ interface PreferenceMetadata {
 /**
  * If this metadata can be exposed to the user
  */
-fun PreferenceMetadata.isExposable(context: Context) : Boolean {
-    val showUiOnlyPreferences=
+fun PreferenceMetadata.isExposable(context: Context): Boolean {
+    val showUiOnlyPreferences =
         AppUtils.isDebuggable() && (Settings.Global.getInt(
             context.contentResolver,
             "com.android.settings.EXCLUDE_UI_ONLY_PREFERENCES",
@@ -251,7 +255,7 @@ fun PreferenceMetadata.isExposable(context: Context) : Boolean {
 /**
  * If this metadata object has a sensitivity which allows exposure
  */
-fun PreferenceMetadata.isExposureAllowed() : Boolean = listOf(
+fun PreferenceMetadata.isExposureAllowed(): Boolean = listOf(
     SensitivityLevel.NO_SENSITIVITY,
     SensitivityLevel.MUST_PROVIDE_UNDO,
     SensitivityLevel.REQUIRES_CONFIRMATION,
@@ -261,7 +265,7 @@ fun PreferenceMetadata.isExposureAllowed() : Boolean = listOf(
 /**
  * If this metadata is allowed to have a get value
  */
-fun PreferenceMetadata.isGetAllowed() : Boolean = listOf(
+fun PreferenceMetadata.isGetAllowed(): Boolean = listOf(
     SensitivityLevel.NO_SENSITIVITY,
     SensitivityLevel.MUST_PROVIDE_UNDO,
     SensitivityLevel.REQUIRES_CONFIRMATION,
@@ -271,7 +275,7 @@ fun PreferenceMetadata.isGetAllowed() : Boolean = listOf(
 /**
  * If this metadata is allowed to have a set value
  */
-fun PreferenceMetadata.isSetAllowed() : Boolean = listOf(
+fun PreferenceMetadata.isSetAllowed(): Boolean = listOf(
     SensitivityLevel.NO_SENSITIVITY,
     SensitivityLevel.MUST_PROVIDE_UNDO
 ).contains(sensitivityLevel)
@@ -303,7 +307,7 @@ const val UI_ONLY_PREFERENCE = "ui_only_preference"
  * Marking a preference with this tag will prevent it from being bound to a UI object, thus allowing
  * for adding pure metadata objects in a fully migrated to the UI screen.
  */
-const val METADATA_IN_UI="metadata_in_ui"
+const val METADATA_IN_UI = "metadata_in_ui"
 
 /** Tag representing a preference that is considered `hero` and must be gettable*/
 const val HERO = "hero"
@@ -388,9 +392,9 @@ suspend fun PreferenceMetadata.resolvedAccessAndGetPreconditionsAsString(context
             }
         } else if (this is PreferenceAvailabilityProvider) {
             if (isAvailable(context)) {
-                "Passing get preconditions: ${availabilityDescription}"
+                "Passing get preconditions: $availabilityDescription"
             } else {
-                "Failing get preconditions: ${availabilityDescription}"
+                "Failing get preconditions: $availabilityDescription"
             }
         } else {
             null
@@ -436,7 +440,7 @@ suspend fun PreferenceMetadata.stableAccessPreconditionFailuresAsString(context:
         } else if (this is PreferenceScreenMetadata && getEnabledDescription() != null && !isEnabled(context) && getEnabledStability() == PreconditionStability.STABLE_UNTIL_APK_UPDATE) {
             "Failed precondition: ${getEnabledDescription()}"
         } else if (this is PreferenceAvailabilityProvider && getAvailabilityStability() == PreconditionStability.STABLE_UNTIL_APK_UPDATE && !isAvailable(context)) {
-                "Failed precondition: ${availabilityDescription}"
+                "Failed precondition: $availabilityDescription"
         } else {
             ""
         }
