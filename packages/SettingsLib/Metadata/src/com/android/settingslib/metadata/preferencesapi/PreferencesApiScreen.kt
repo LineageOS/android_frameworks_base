@@ -337,9 +337,11 @@ private constructor(
     private var prepareScreenExtras: (suspend ApiOperationContext.(Bundle) -> Unit)? = null
     private var prepareSpaRoute: ((ValidatedKeyParameters) -> String)? = null
     private var intentProvider: ((Context) -> Intent)? = null
-    private var allPossibleParameters: suspend ((Context, ApiContext) -> Collection<ValidatedKeyParameters>) = {
-        _, _ -> emptyList()
-    }
+    private var allPossibleParameters:
+        suspend ((Context, ApiContext) -> Collection<ValidatedKeyParameters>) =
+        { _, _ ->
+            emptyList()
+        }
 
     val preferencesPermissions = mutableListOf<String>()
 
@@ -412,7 +414,8 @@ private constructor(
         purpose: Int,
         type: ApiType<InternalType, ExternalType>,
         appliesTo: PreferenceTarget = USER(canManage = OWN_USER),
-        lambda: ApiPreferenceConfigBuilder<InternalType, ExternalType>.() -> Unit,
+        delegateKey: String? = null,
+        lambda: ApiPreferenceConfigBuilder<InternalType, ExternalType>.() -> Unit = {},
     ) {
         val builder =
             ApiPreferenceConfigBuilder(
@@ -424,6 +427,8 @@ private constructor(
                 screenPreconditions,
                 { keyParametersSchema },
                 { keyParameters },
+                delegateKey,
+                { preferences }
             )
         try {
             builder.lambda()
@@ -433,6 +438,35 @@ private constructor(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to build preference: $key for screen: $key", e)
         }
+    }
+
+    /**
+     * A factory function to create an instance of [ApiPreference] for a preference that refers to
+     * another preference.
+     *
+     * ```
+     * preference(
+     *     key = "NEW_PREFERENCE_KEY",
+     *     delegateKey = "OLD_PREFERENCE_KEY",
+     *     type = AnyBoolean
+     * )
+     * ```
+     */
+    protected fun <InternalType : Any, ExternalType : Any> preference(
+        key: String,
+        purpose: Int = 0,
+        type: ApiType<InternalType, ExternalType>,
+        appliesTo: PreferenceTarget = USER(canManage = OWN_USER),
+        delegateKey: String,
+    ) {
+        preference(
+            key = key,
+            purpose = purpose,
+            type = type,
+            appliesTo = appliesTo,
+            delegateKey = delegateKey,
+            lambda = {}
+        )
     }
 
     /** Initializes the [ValidatedKeyParameters] if this preference screen is parameterized. */
