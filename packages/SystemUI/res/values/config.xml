@@ -935,6 +935,9 @@
     <!-- Flag to enable privacy chip animation, it shall be true for normal case -->
     <bool name="config_enablePrivacyChipAnimation">true</bool>
 
+    <!-- Flag to enable battery chip, true by default -->
+    <bool name="config_isStatusBarBatteryChipEnabled">true</bool>
+
     <!-- Flag to enable connected display chip, true by default -->
     <bool name="config_isStatusBarConnectedDisplayChipEnabled">true</bool>
 

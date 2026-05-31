@@ -132,6 +132,19 @@ class SystemEventCoordinatorTest(flags: FlagsParameterization) : SysuiTestCase()
         }
 
     @Test
+    @EnableFlags("com.android.systemui.status_bar_is_battery_chip_controlled_by_config")
+    fun startObserving_batteryChipDisabled_doesNotPropagateEvent() =
+        testScope.runTest {
+            overrideResource(R.bool.config_isStatusBarBatteryChipEnabled, false)
+
+            systemEventCoordinator.startObserving()
+
+            batteryController._isPluggedIn = true
+
+            verify(scheduler, never()).onStatusEvent(any())
+        }
+
+    @Test
     fun startObserving_propagatesConnectedDisplayStatusEvents() =
         testScope.runTest {
             systemEventCoordinator.startObserving()

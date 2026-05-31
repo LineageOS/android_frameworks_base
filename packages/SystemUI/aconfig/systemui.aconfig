@@ -1750,6 +1750,13 @@ flag {
 }
 
 flag {
+    name: "status_bar_is_battery_chip_controlled_by_config"
+    namespace: "systemui"
+    description: "Guard the battery chip in status bar with a resource config"
+    bug: "500266338"
+}
+
+flag {
     name: "status_bar_is_connected_display_chip_controlled_by_config"
     namespace: "systemui"
     description: "Enable config to control the connected display chip"

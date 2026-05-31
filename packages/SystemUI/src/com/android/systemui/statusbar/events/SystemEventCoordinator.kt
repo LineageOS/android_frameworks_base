@@ -71,7 +71,12 @@ constructor(
     private lateinit var scheduler: SystemStatusAnimationScheduler
 
     fun startObserving() {
-        batteryController.addCallback(batteryStateListener)
+        if (
+            !Flags.statusBarIsBatteryChipControlledByConfig() ||
+                context.resources.getBoolean(R.bool.config_isStatusBarBatteryChipEnabled)
+        ) {
+            batteryController.addCallback(batteryStateListener)
+        }
         privacyController.addCallback(privacyStateListener)
         if (
             !Flags.statusBarIsConnectedDisplayChipControlledByConfig() ||
