@@ -1061,6 +1061,14 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
     private var setConfig: SetConfig<ExternalType>? = null
     private val valueType: Class<ExternalType> = type.getType()
 
+    /** Expose delegate preference for custom execute blocks lexical reference closures. */
+    val delegatePreference: ApiPreference<*, *>? by lazy {
+        delegateKey?.let {
+            getPreferences().firstOrNull { it.key == delegateKey }
+                ?: throw ApiDslValidationException("Delegate preference '$delegateKey' not found for '$key'")
+        }
+    }
+
     /**
      * Build the [FlagConfig] from the given block.
      */
@@ -1230,30 +1238,81 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
     }
 
     /** Create an instance of [ApiPreference] from its configuration. */
-    fun build() = object : ApiPreference<InternalType, ExternalType>(flagConfig, appliesTo) {
+    fun build() = object : ApiPreference<InternalType, ExternalType>(
+        flagConfig,
+        appliesTo,
+        delegateKey
+    ) {
+        // 1. Delegate preference lookup block (reusing builder lookup)
+        @Suppress("UNCHECKED_CAST")
+        private val delegate: ApiPreference<InternalType, ExternalType>? by lazy {
+            this@ApiPreferenceConfigBuilder.delegatePreference?.let { pref ->
+                if (getConfig == null || setConfig == null) {
+                    if (pref.valueType != valueType) {
+                        throw ApiDslValidationException(
+                            "Type mismatch for delegation. Delegate preference '$delegateKey' has type ${pref.valueType.name}, " +
+                            "but '$key' has type ${valueType.name}. Custom get/set blocks are required for type conversion."
+                        )
+                    }
+                }
+                pref as ApiPreference<InternalType, ExternalType>
+            }
+        }
+        // 2. Static properties MUST be initialized first to avoid nullability issues in lazy original evaluation
+        override val key: String = this@ApiPreferenceConfigBuilder.key
+        override val type: ApiType<InternalType, ExternalType> = this@ApiPreferenceConfigBuilder.type
+        override val valueType: Class<ExternalType> = this@ApiPreferenceConfigBuilder.valueType
+
+        // 3. Delegated properties falling back to delegate preference (running after static initialization)
+        override val purpose: Int =
+            this@ApiPreferenceConfigBuilder.purpose.takeIf { it != 0 }
+                ?: delegate?.purpose
+                ?: this@ApiPreferenceConfigBuilder.purpose
+
         override val sensitivityLevel: Int =
-            this@ApiPreferenceConfigBuilder.sensitivityLevelValue ?: super.sensitivityLevel
-        override val screenPermissions = this@ApiPreferenceConfigBuilder.screenPermissions
-        override val screenPreconditions = this@ApiPreferenceConfigBuilder.screenPreconditions
-        override val permissions: Permissions? = permissionsConfig
-        override val preconditions = preconditionsList
+            this@ApiPreferenceConfigBuilder.sensitivityLevelValue
+                ?: delegate?.sensitivityLevel
+                ?: super.sensitivityLevel
+
+        override val screenPermissions =
+            this@ApiPreferenceConfigBuilder.screenPermissions
+                ?: delegate?.screenPermissions
+
+        override val screenPreconditions =
+            this@ApiPreferenceConfigBuilder.screenPreconditions.takeIf { it.isNotEmpty() }
+                ?: delegate?.screenPreconditions
+                ?: emptyList()
+
+        override val permissions: Permissions? =
+            permissionsConfig ?: delegate?.permissions
+
+        override val preconditions =
+            preconditionsList.takeIf { it.isNotEmpty() }
+                ?: delegate?.preconditions
+                ?: emptyList()
+
         override fun tags(context: Context): Array<String> =
-            (tagsList?.toTypedArray() ?: emptyArray()) + "api-first"
+            tagsList?.let { it.toTypedArray() + "api-first" }
+                ?: delegate?.tags(context)
+                ?: arrayOf("api-first")
 
         override val get: GetConfig<ExternalType> =
-            getConfig ?: throw ApiDslValidationException("'get' block is required")
-        override val set: SetConfig<ExternalType>? = setConfig
-        override val supportsWrite: Boolean = setConfig != null
-        override val type: ApiType<InternalType, ExternalType> =
-            this@ApiPreferenceConfigBuilder.type
-        override val valueType: Class<ExternalType> = this@ApiPreferenceConfigBuilder.valueType
-        override val key: String = this@ApiPreferenceConfigBuilder.key
-        override val purpose: Int = this@ApiPreferenceConfigBuilder.purpose
+            getConfig
+                ?: delegate?.get
+                ?: throw ApiDslValidationException("'get' block is required")
+
+        override val set: SetConfig<ExternalType>? =
+            setConfig ?: delegate?.set
+
+        override val supportsWrite: Boolean = set != null
+
         override val getScreenParameters: () -> ValidatedKeyParameters? =
-            this@ApiPreferenceConfigBuilder.getScreenParameters
+            delegate?.getScreenParameters ?: this@ApiPreferenceConfigBuilder.getScreenParameters
+
         override val getParametersSchema: () -> KeyParametersSchema? =
-            this@ApiPreferenceConfigBuilder.getScreenParameterSchema
+            delegate?.getParametersSchema ?: this@ApiPreferenceConfigBuilder.getScreenParameterSchema
+
         override val getParameters: () -> ValidatedKeyParameters? =
-            this@ApiPreferenceConfigBuilder.getScreenParameters
+            delegate?.getParameters ?: this@ApiPreferenceConfigBuilder.getScreenParameters
     }
 }
