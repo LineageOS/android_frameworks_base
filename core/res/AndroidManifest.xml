@@ -4246,6 +4246,17 @@
                 android:protectionLevel="internal"
                 android:featureFlag="android.app.admin.flags.policy_streamlining_cellular_data_usage" />
 
+    <!-- Allows an application to set policy related to tethering.
+        <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS} is
+        required to call APIs protected by this permission on users different to the calling user.
+        <p>Protection level: internal|role
+        <p>Intended for use by the DEVICE_POLICY_MANAGEMENT role only.
+        @FlaggedApi(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_TETHERING_SETTINGS) -->
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_TETHERING"
+                android:protectionLevel="internal|role"
+                android:featureFlag="android.app.admin.flags.policy_streamlining_tethering_settings" />
+
+
     <!-- Allows an application to set policy related to screen capture.
         <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS} is
         required to call APIs protected by this permission on users different to the calling user.
