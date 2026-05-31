@@ -2374,12 +2374,215 @@ class PreferencesApiScreenTest {
                 }
             }
 
-        val preference = preferenceScreen.preferences[0] as ApiPreference<List<String>, List<String>>
+        val preference =
+            preferenceScreen.preferences[0] as ApiPreference<List<String>, List<String>>
         preference.storage(context, apiContext).setValue(listKey, List::class.java, newList)
         @Suppress("UNCHECKED_CAST")
-        val retrievedList = preference.storage(context, apiContext).getValue(listKey, List::class.java) as List<String>
+        val retrievedList = preference.storage(context, apiContext)
+            .getValue(listKey, List::class.java) as List<String>
 
         assertThat(retrievedList).containsExactlyElementsIn(newList).inOrder()
+    }
+
+    @Test
+    fun createPreferencesApiScreen_withDelegation_fallsBackToDelegatePreferenceTypeAndPurpose() {
+        val screen = object : PreferencesApiScreen(
+            key = SCREEN_KEY,
+            topLevelSettingsCategory = Category.SYSTEM,
+            purpose = R.string.preference_screen_purpose,
+        ) {
+            init {
+                preference(
+                    key = "original_pref",
+                    purpose = R.string.preference_purpose1,
+                    type = AnyInt
+                ) {
+                    get { execute { 42 } }
+                }
+
+                preference(
+                    key = "delegating_pref",
+                    delegateKey = "original_pref",
+                    type = AnyInt
+                )
+            }
+        }
+
+        assertThat(screen.preferences).hasSize(2)
+
+        val original = screen.preferences[0]
+        val delegating = screen.preferences[1]
+
+        // Assert that the delegating preference correctly seeked and populated metadata from delegate preference
+        assertThat(delegating.key).isEqualTo("delegating_pref")
+        assertThat(delegating.delegateKey).isEqualTo("original_pref")
+        assertThat(delegating.purpose).isEqualTo(original.purpose)
+        assertThat(delegating.type).isEqualTo(original.type)
+        assertThat(delegating.valueType).isEqualTo(original.valueType)
+    }
+
+    @Test
+    fun createPreferencesApiScreen_withDelegation_fallsBackToDelegatePreferenceGetAndSet() = runBlocking {
+        var backingValue = 100
+        val screen = object : PreferencesApiScreen(
+            key = SCREEN_KEY,
+            topLevelSettingsCategory = Category.SYSTEM,
+            purpose = R.string.preference_screen_purpose,
+        ) {
+            init {
+                preference(
+                    key = "original_pref",
+                    purpose = R.string.preference_purpose1,
+                    type = AnyInt
+                ) {
+                    get { execute { backingValue } }
+                    set { execute { value -> backingValue = value } }
+                }
+
+                preference(
+                    key = "delegating_pref",
+                    delegateKey = "original_pref",
+                    type = AnyInt
+                )
+            }
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        val delegating = screen.preferences[1] as ApiPreference<Int, Int>
+
+        val operationContext = ApiOperationContext(
+            context = context,
+            apiContext = apiContext,
+            parameters = ValidatedKeyParameters.EMPTY
+        )
+
+        // Assert value retrieval redirects transparently to delegate preference get execute block
+        val retrievedValue = delegating.get.execute(operationContext)
+        assertThat(retrievedValue).isEqualTo(100)
+
+        // Assert mutation commits transparently to original set execute block
+        delegating.set!!.execute(operationContext, 200)
+        assertThat(backingValue).isEqualTo(200)
+
+        val valueAfterMutation = delegating.get.execute(operationContext)
+        assertThat(valueAfterMutation).isEqualTo(200)
+    }
+
+    @Test
+    fun createPreferencesApiScreen_delegationWithDifferentTypesAndNoCustomBlocks_failsCreatePreference() {
+        assertThrows(ApiDslValidationException::class.java) {
+            object : PreferencesApiScreen(
+                key = SCREEN_KEY,
+                topLevelSettingsCategory = Category.SYSTEM,
+                purpose = R.string.preference_screen_purpose,
+            ) {
+                init {
+                    preference(
+                        key = "original_pref",
+                        purpose = R.string.preference_purpose1,
+                        type = AnyInt
+                    ) {
+                        get { execute { 42 } }
+                    }
+
+                    // Mismatch. Original type is AnyInt, but delegating type is AnyBoolean, and no custom blocks
+                    preference(
+                        key = "delegating_pref",
+                        delegateKey = "original_pref",
+                        type = AnyBoolean
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun createPreferencesApiScreen_delegationWithDifferentTypesAndHaveCustomBlocks_succeedsCreatePreference() = runBlocking {
+        var backingValue = 42
+        val screen = object : PreferencesApiScreen(
+            key = SCREEN_KEY,
+            topLevelSettingsCategory = Category.SYSTEM,
+            purpose = R.string.preference_screen_purpose,
+        ) {
+            init {
+                preference(
+                    key = "original_pref",
+                    purpose = R.string.preference_purpose1,
+                    type = AnyInt
+                ) {
+                    get { execute { backingValue } }
+                    set { execute { value -> backingValue = value } }
+                }
+
+                // Permitted. Types mismatch (AnyInt vs AnyBoolean), but custom blocks perform conversion
+                preference(
+                    key = "delegating_pref",
+                    delegateKey = "original_pref",
+                    type = AnyBoolean
+                ) configBuilder@ {
+                    get {
+                        execute {
+                            val orig = this@configBuilder.delegatePreference
+                            @Suppress("UNCHECKED_CAST")
+                            val targetGetBlock = orig?.get?.execute as? suspend ApiOperationContext.() -> Int
+                            if (targetGetBlock != null) {
+                                targetGetBlock(this) == 42
+                            } else {
+                                false
+                            }
+                        }
+                    }
+                    set {
+                        execute { value ->
+                            val orig = this@configBuilder.delegatePreference
+                            @Suppress("UNCHECKED_CAST")
+                            val targetSetBlock = orig?.set?.execute as? suspend ApiOperationContext.(Int) -> Unit
+                            if (targetSetBlock != null) {
+                                targetSetBlock(this, if (value) 42 else 0)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        assertThat(screen.preferences).hasSize(2)
+        @Suppress("UNCHECKED_CAST")
+        val delegating = screen.preferences[1] as ApiPreference<*, Boolean>
+
+        val operationContext = ApiOperationContext(
+            context = context,
+            apiContext = apiContext,
+            parameters = ValidatedKeyParameters.EMPTY
+        )
+
+        // Assert retrieve converted type
+        val booleanValue = delegating.get.execute(operationContext)
+        assertThat(booleanValue).isTrue()
+
+        // Assert mutate converted value
+        delegating.set!!.execute(operationContext, false)
+        assertThat(backingValue).isEqualTo(0)
+    }
+
+    @Test
+    fun createPreferencesApiScreen_withDelegationButDelegateKeyNotFound_failsCreatePreference() {
+        assertThrows(ApiDslValidationException::class.java) {
+            object : PreferencesApiScreen(
+                key = SCREEN_KEY,
+                topLevelSettingsCategory = Category.SYSTEM,
+                purpose = R.string.preference_screen_purpose,
+            ) {
+                init {
+                    // Fails fast. delegateKey target 'missing_original_key' does not exist on screen
+                    preference(
+                        key = "delegating_pref",
+                        delegateKey = "missing_original_key",
+                        type = AnyInt
+                    )
+                }
+            }
+        }
     }
 
     companion object {
