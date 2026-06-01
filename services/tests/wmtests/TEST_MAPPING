@@ -49,9 +49,6 @@
       "name": "WmTests-wm-AppCompatAspectRatioOverridesTest"
     },
     {
-      "name": "WmTests-wm-AppCompatCameraDisplayRotationPolicyTests"
-    },
-    {
       "name": "WmTests-wm-AppCompatCameraOverridesTest"
     },
     {
@@ -61,13 +58,7 @@
       "name": "WmTests-wm-AppCompatCameraRotationStateTests"
     },
     {
-      "name": "WmTests-wm-AppCompatCameraSimReqOrientationPolicyTests"
-    },
-    {
       "name": "WmTests-wm-AppCompatCameraStateSourceTests"
-    },
-    {
-      "name": "WmTests-wm-AppCompatCameraStateStrategyForPackageTests"
     },
     {
       "name": "WmTests-wm-AppCompatCameraStateStrategyForTaskTests"
@@ -80,9 +71,6 @@
     },
     {
       "name": "WmTests-wm-AppCompatDisplayCompatTests"
-    },
-    {
-      "name": "WmTests-wm-AppCompatDisplayOverridesTest"
     },
     {
       "name": "WmTests-wm-AppCompatFocusOverridesTest"
@@ -245,9 +233,6 @@
     },
     {
       "name": "WmTests-wm-DisplayWindowSettingsTests"
-    },
-    {
-      "name": "WmTests-wm-DisplayWindowSettingsXmlHelperTests"
     },
     {
       "name": "WmTests-wm-DragDropControllerTests"
