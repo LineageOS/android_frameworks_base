@@ -12323,6 +12323,33 @@ class DesktopTasksControllerTest : ShellTestCase() {
         assertThat(needCleanup).isTrue()
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_SOURCE_AWARE_LAUNCH_ROOT_BUGFIX)
+    fun onSplitSelectionActive_activeDeskExists_deactivatesDesk() {
+        val activeDeskId = 5
+        val displayId = DEFAULT_DISPLAY
+        userRepositories.getProfile(DEFAULT_USER_ID).apply {
+            addDesk(displayId = displayId, deskId = activeDeskId)
+            setActiveDesk(displayId = displayId, deskId = activeDeskId)
+        }
+
+        controller.onSplitSelectionActive(displayId)
+
+        verify(desksOrganizer).deactivateDesk(any(), eq(activeDeskId), any())
+        verify(transitions).startTransition(eq(TRANSIT_TO_BACK), any(), anyOrNull())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_SOURCE_AWARE_LAUNCH_ROOT_BUGFIX)
+    fun onSplitSelectionActive_noActiveDesk_doesNothing() {
+        val displayId = SECOND_DISPLAY
+
+        controller.onSplitSelectionActive(displayId)
+
+        verify(desksOrganizer, never()).deactivateDesk(any(), any(), any())
+        verify(transitions, never()).startTransition(anyInt(), any(), anyOrNull())
+    }
+
     private companion object {
         const val SECOND_DISPLAY = 2
         const val SECOND_DISPLAY_ON_RECONNECT = 3

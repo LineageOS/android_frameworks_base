@@ -795,6 +795,7 @@ class DesktopModeEventLogger {
                 FrameworkStatsLog
                     .DESKTOP_MODE_UICHANGED__EXIT_REASON__CLIENT_REQUEST_ENTER_FULLSCREEN
             ),
+            ENTER_SPLIT(FrameworkStatsLog.DESKTOP_MODE_UICHANGED__EXIT_REASON__ENTER_SPLIT),
         }
 
         /**
