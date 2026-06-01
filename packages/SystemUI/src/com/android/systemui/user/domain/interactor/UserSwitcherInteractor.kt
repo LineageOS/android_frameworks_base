@@ -23,6 +23,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.UserInfo
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.RemoteException
 import android.os.UserHandle
@@ -51,6 +52,7 @@ import com.android.systemui.res.R
 import com.android.systemui.telephony.domain.interactor.TelephonyInteractor
 import com.android.systemui.user.CreateUserActivity
 import com.android.systemui.user.data.model.UserSwitcherSettingsModel
+import com.android.systemui.user.data.repository.UserIconProvider
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.user.data.source.UserRecord
 import com.android.systemui.user.domain.model.ShowDialogRequestModel
@@ -104,6 +106,7 @@ constructor(
     private val uiEventLogger: UiEventLogger,
     private val userRestrictionChecker: UserRestrictionChecker,
     private val processWrapper: ProcessWrapper,
+    private val userIconProvider: UserIconProvider,
 ) {
     /**
      * Defines interface for classes that can be notified when the state of users on the device is
@@ -557,13 +560,24 @@ constructor(
     }
 
     private suspend fun toRecord(userInfo: UserInfo, selectedUserId: Int): UserRecord {
-        return LegacyUserDataHelper.createRecord(
-            context = applicationContext,
-            manager = manager,
-            userInfo = userInfo,
-            picture = null,
-            isCurrent = userInfo.id == selectedUserId,
-            canSwitchUsers = canSwitchUsers(selectedUserId),
+        val isGuest = userInfo.isGuest
+        val picture =
+            if (isGuest) {
+                null
+            } else {
+                val avatarSize =
+                    applicationContext.resources.getDimensionPixelSize(R.dimen.max_avatar_size)
+                val drawable = userIconProvider.getUserImage(userInfo.id, avatarSize)
+                (drawable as BitmapDrawable).bitmap
+            }
+        val isCurrent = userInfo.id == selectedUserId
+        val canSwitch = canSwitchUsers(selectedUserId)
+        return UserRecord(
+            info = userInfo,
+            picture = picture,
+            isGuest = isGuest,
+            isCurrent = isCurrent,
+            isSwitchToEnabled = canSwitch || (isCurrent && !isGuest),
         )
     }
 

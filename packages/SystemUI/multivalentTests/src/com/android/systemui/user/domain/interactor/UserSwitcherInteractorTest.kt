@@ -56,6 +56,7 @@ import com.android.systemui.telephony.domain.interactor.telephonyInteractor
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.model.UserSwitcherSettingsModel
 import com.android.systemui.user.data.repository.fakeUserRepository
+import com.android.systemui.user.data.repository.userIconProvider
 import com.android.systemui.user.data.source.UserRecord
 import com.android.systemui.user.domain.model.ShowDialogRequestModel
 import com.android.systemui.user.shared.model.UserActionModel
@@ -1386,6 +1387,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
                 featureFlags = kosmos.fakeFeatureFlagsClassic,
                 userRestrictionChecker = mock(),
                 processWrapper = kosmos.processWrapper,
+                userIconProvider = kosmos.userIconProvider,
             )
     }
 

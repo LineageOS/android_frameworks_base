@@ -83,6 +83,7 @@ class StatusBarUserChipViewModelTest : SysuiTestCase() {
     private lateinit var underTest: StatusBarUserChipViewModel
 
     private lateinit var userRepository: FakeUserRepository
+    private lateinit var userIconProvider: UserIconProvider
     private lateinit var guestUserInteractor: GuestUserInteractor
     private lateinit var refreshUsersScheduler: RefreshUsersScheduler
 
@@ -104,8 +105,8 @@ class StatusBarUserChipViewModelTest : SysuiTestCase() {
             }
             .`when`(manager)
             .getUserIcon(anyInt())
-        userRepository =
-            FakeUserRepository(context, UserIconProvider(context, manager, testDispatcher))
+        userIconProvider = UserIconProvider(context, manager, testDispatcher)
+        userRepository = FakeUserRepository(context, userIconProvider)
         userRepository.isStatusBarUserChipEnabled = true
 
         refreshUsersScheduler =
@@ -264,6 +265,7 @@ class StatusBarUserChipViewModelTest : SysuiTestCase() {
                     uiEventLogger = uiEventLogger,
                     userRestrictionChecker = mock(),
                     processWrapper = ProcessWrapperFake(activityManager),
+                    userIconProvider = userIconProvider,
                 )
         )
     }
