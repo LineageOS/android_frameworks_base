@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.notification.data.model
 
-import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.notification.data.repository.summarizationAnimationRepository
 import com.android.systemui.statusbar.notification.domain.interactor.summarizationInteractor
@@ -26,6 +25,5 @@ val Kosmos.summarizationIconViewModel by
         SummarizationIconViewModel(
             repository = summarizationAnimationRepository,
             interactor = summarizationInteractor,
-            mainExecutor = fakeExecutor,
         )
     }
