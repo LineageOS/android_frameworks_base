@@ -655,6 +655,54 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun shadeExpansion_communalToQs_suppressesNotifications() =
+        kosmos.runTest {
+            enableSingleShade()
+            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
+            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
+
+            unlockDevice()
+
+            driveSceneTransition(
+                currentScene = Scenes.Communal,
+                targetScene = Scenes.QuickSettings,
+                verifyIdleOnCurrentScene = {
+                    assertThat(expandFraction).isEqualTo(0f)
+                    assertThat(isScrollable).isFalse()
+                },
+                verifyTransitionStep = { progress -> assertThat(expandFraction).isEqualTo(0f) },
+                verifyIdleOnTargetScene = {
+                    assertThat(expandFraction).isEqualTo(0f)
+                    assertThat(isScrollable).isFalse()
+                },
+            )
+        }
+
+    @Test
+    fun shadeExpansion_dreamToQs_suppressesNotifications() =
+        kosmos.runTest {
+            enableSingleShade()
+            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
+            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
+
+            unlockDevice()
+
+            driveSceneTransition(
+                currentScene = Scenes.Dream,
+                targetScene = Scenes.QuickSettings,
+                verifyIdleOnCurrentScene = {
+                    assertThat(expandFraction).isEqualTo(0f)
+                    assertThat(isScrollable).isFalse()
+                },
+                verifyTransitionStep = { progress -> assertThat(expandFraction).isEqualTo(0f) },
+                verifyIdleOnTargetScene = {
+                    assertThat(expandFraction).isEqualTo(0f)
+                    assertThat(isScrollable).isFalse()
+                },
+            )
+        }
+
+    @Test
     fun shadeExpansion_goneToQs() =
         kosmos.runTest {
             enableSingleShade()
