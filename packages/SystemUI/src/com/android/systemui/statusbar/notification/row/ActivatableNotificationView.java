@@ -100,6 +100,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     private float mAnimationTranslationY;
     private boolean mDrawingAppearAnimation;
     private ValueAnimator mAppearAnimator;
+    private Choreographer.FrameCallback mAppearFrameCallback;
     private ValueAnimator mBackgroundColorAnimator;
     private float mAppearAnimationFraction = -1.0f;
     private long mAppearAnimationTimeMs = 0L;
@@ -548,14 +549,16 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
         // Even when delay=0, starting the animation on the next frame is necessary to avoid jank.
         // Not doing so will increase the chances our Animator will be forced to skip a value of
         // the animation's progression, causing stutter.
-        Choreographer.getInstance().postFrameCallbackDelayed(
+        mAppearFrameCallback =
                 frameTimeNanos -> {
+                    mAppearFrameCallback = null;
                     if (mAppearAnimator == cachedAnimator) {
                         mAppearAnimator.start();
                     } else {
                         onAppearAnimationSkipped(isAppearing);
                     }
-                }, delay);
+                };
+        Choreographer.getInstance().postFrameCallbackDelayed(mAppearFrameCallback, delay);
     }
 
     protected Interpolator createAppearAnimationInterpolator(boolean isAppearing) {
@@ -592,6 +595,10 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     }
 
     private void cancelAppearAnimation() {
+        if (mAppearFrameCallback != null) {
+            Choreographer.getInstance().removeFrameCallback(mAppearFrameCallback);
+            mAppearFrameCallback = null;
+        }
         if (mAppearAnimator != null) {
             mAppearAnimator.cancel();
             mAppearAnimator = null;

@@ -86,6 +86,7 @@ import com.android.systemui.statusbar.notification.row.ExpandableView.OnHeightCh
 import com.android.systemui.statusbar.notification.row.wrapper.NotificationViewWrapper;
 import com.android.systemui.statusbar.notification.stack.NotificationChildrenContainer;
 import com.android.systemui.statusbar.phone.KeyguardBypassController;
+import com.android.systemui.util.OverrideAnimationScaleRule;
 import com.android.systemui.util.animation.data.repository.FakeAnimationStatusRepository;
 
 import org.junit.After;
@@ -109,6 +110,9 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
     private KosmosJavaAdapter mKosmos;
     @Rule public MockitoRule mockito = MockitoJUnit.rule();
+    @Rule
+    public OverrideAnimationScaleRule overrideAnimationScaleRule =
+            new OverrideAnimationScaleRule(0f);
 
     private FakeAnimatedNotificationBackground mAnimatedNotificationBackground;
     private AnimatedNotificationBackgroundProvider mAnimatedNotificationBackgroundProvider =
@@ -1638,9 +1642,9 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
         // During the appear animation, we should not clip to actual height (bounds are null)
         assertThat(row.getClipBounds()).isNull();
-        // But padding and outline clipping remain true (configured statically)
-        assertThat(row.getClipToOutline()).isTrue();
-        assertThat(row.getClipToPadding()).isTrue();
+        // But padding and outline clipping are disabled to allow drawing out of bounds
+        assertThat(row.getClipToOutline()).isFalse();
+        assertThat(row.getClipToPadding()).isFalse();
     }
 
     @Test
@@ -1685,6 +1689,7 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
     @After
     public void tearDown() throws Exception {
+        TestableLooper.get(this).processAllMessages();
         Mockito.framework().clearInlineMocks();
     }
 
