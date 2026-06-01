@@ -1728,24 +1728,44 @@ public final class DisplayManagerService extends SystemService {
                 record.updateEventFlagsMaskLocked(internalEventFlagsMask);
                 return;
             }
+        }
 
-            record = new CallbackRecord(callingPid, callingUid, callback, internalEventFlagsMask);
-            try {
-                IBinder binder = callback.asBinder();
-                binder.linkToDeath(record, 0);
-            } catch (RemoteException ex) {
-                // give up
-                throw new RuntimeException(ex);
-            }
+        // Create CallbackRecord outside mSyncRoot to prevent lock inversion with ActivityManager
+        // during cross-service initialization in the constructor.
+        CallbackRecord newRecord =
+                new CallbackRecord(callingPid, callingUid, callback, internalEventFlagsMask);
 
-            mCallbacks.put(callingPid, record);
-            SparseArray<CallbackRecord> uidPeers = mCallbackRecordByPidByUid.get(record.mUid);
-            if (uidPeers == null) {
-                uidPeers = new SparseArray<CallbackRecord>();
-                mCallbackRecordByPidByUid.put(record.mUid, uidPeers);
+        boolean registerFrozenCallback = false;
+        synchronized (mSyncRoot) {
+            // Re-check in case another thread from the same PID registered concurrently
+            // while unlocked
+            CallbackRecord record = mCallbacks.get(callingPid);
+            if (record != null) {
+                record.updateEventFlagsMaskLocked(internalEventFlagsMask);
+            } else {
+                try {
+                    callback.asBinder().linkToDeath(newRecord, 0);
+                } catch (RemoteException ex) {
+                    // Client died before registration completed
+                    throw new RuntimeException(ex);
+                }
+
+                mCallbacks.put(callingPid, newRecord);
+                SparseArray<CallbackRecord> uidPeers =
+                        mCallbackRecordByPidByUid.get(newRecord.mUid);
+                if (uidPeers == null) {
+                    uidPeers = new SparseArray<>();
+                    mCallbackRecordByPidByUid.put(newRecord.mUid, uidPeers);
+                }
+                uidPeers.put(newRecord.mPid, newRecord);
+                newRecord.sendSnapshotEventIfNeededLocked(
+                        /* oldFlagsMask= */ 0L, internalEventFlagsMask);
+                registerFrozenCallback = true;
             }
-            uidPeers.put(record.mPid, record);
-            record.sendSnapshotEventIfNeededLocked(/*oldFlagsMask=*/ 0L, internalEventFlagsMask);
+        }
+
+        if (registerFrozenCallback) {
+            newRecord.registerFrozenStateChangeCallback();
         }
     }
 
@@ -4992,8 +5012,13 @@ public final class DisplayManagerService extends SystemService {
             mFrozen = false;
             mAlive = true;
 
+            String[] packageNames = mContext.getPackageManager().getPackagesForUid(uid);
+            mPackageName = packageNames == null ? null : packageNames[0];
+        }
+
+        private void registerFrozenStateChangeCallback() {
             try {
-                callback.asBinder().addFrozenStateChangeCallback(this);
+                mCallback.asBinder().addFrozenStateChangeCallback(this);
             } catch (UnsupportedOperationException e) {
                 // Ignore the exception.  The callback is not supported on this platform or on
                 // this binder.  The callback is never supported for local binders.  There is
@@ -5004,9 +5029,6 @@ public final class DisplayManagerService extends SystemService {
                 // This is unexpected.  Just give up.
                 throw new RuntimeException(e);
             }
-
-            String[] packageNames = mContext.getPackageManager().getPackagesForUid(uid);
-            mPackageName = packageNames == null ? null : packageNames[0];
         }
 
         public boolean shouldReceiveRefreshRateWithChangeUpdate(int eventMask) {
