@@ -266,13 +266,13 @@ public abstract class SharedConnectivityService extends Service {
 
     private void onRegisterCallback(ISharedConnectivityCallback callback) {
         mRemoteCallbackList.register(callback);
+        if (mCountDownLatch != null) {
+            mCountDownLatch.countDown();
+        }
         try {
             callback.onServiceConnected();
         } catch (RemoteException e) {
             if (DEBUG) Log.w(TAG, "Exception in onRegisterCallback", e);
-        }
-        if (mCountDownLatch != null) {
-            mCountDownLatch.countDown();
         }
     }
 
