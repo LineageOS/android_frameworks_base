@@ -797,7 +797,7 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         assertThat(actual.getAction().getPrimaryAction()).isEqualTo(PRIMARY_ACTION_HIGHLIGHT);
         assertThat(actual.canBeDisabled()).isTrue();
         assertThat(actual.isEnabled()).isTrue();
-        assertThat(actual.getEditIntentAction()).isNull();
+        assertThat(actual.getEditIntentAction()).contains("HIGHLIGHT");
 
         Parcel parcel = Parcel.obtain();
 
