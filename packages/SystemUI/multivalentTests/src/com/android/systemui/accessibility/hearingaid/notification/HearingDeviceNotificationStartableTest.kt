@@ -119,6 +119,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
         }
     private val presetController = mock<PresetController>()
     private val ambientVolumeController = mock<AmbientVolumeController>()
+    private val mockPendingIntent = mock<PendingIntent>()
 
     @Before
     fun setUp() {
@@ -140,7 +141,6 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
                 this@HearingDeviceNotificationStartableTest.cachedBluetoothDeviceManager
         }
 
-        val mockPendingIntent = mock<PendingIntent>()
         doReturn(mockPendingIntent)
             .whenever(underTest)
             .getDeviceDetailsPendingIntent(leftCachedDevice)
@@ -391,6 +391,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             assertThat(notification.visibility).isEqualTo(Notification.VISIBILITY_PRIVATE)
             assertThat(notification.extras.getString(Notification.EXTRA_SUBSTITUTE_APP_NAME))
                 .isEqualTo(context.getString(com.android.internal.R.string.android_system_label))
+            assertThat(notification.contentIntent).isEqualTo(mockPendingIntent)
         }
 
     @Test

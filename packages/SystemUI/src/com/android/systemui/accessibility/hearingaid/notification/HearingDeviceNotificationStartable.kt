@@ -27,9 +27,11 @@ import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.os.UserHandle
+import android.provider.Settings
 import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.VisibleForTesting
@@ -313,6 +315,7 @@ constructor(
                 .setShowWhen(true)
                 .setOngoing(true)
                 .setAutoCancel(false)
+                .setContentIntent(getDeviceDetailsPendingIntent(device))
                 .setDeleteIntent(getPendingBroadcastIntent(device, ACTION_DISMISS_NOTIFICATION))
                 .addExtras(
                     Bundle().apply {
@@ -581,6 +584,7 @@ constructor(
     fun getDeviceDetailsPendingIntent(device: CachedBluetoothDevice): PendingIntent? {
         val intent =
             Intent(ACTION_BLUETOOTH_DEVICE_DETAILS).apply {
+                setPackage(context.getSettingsPackageName())
                 putExtra(
                     EXTRA_SHOW_FRAGMENT_ARGUMENTS,
                     Bundle().apply { putString(KEY_BLUETOOTH_ADDRESS, device.address) },
@@ -787,5 +791,15 @@ constructor(
 
         private const val FEEDBACK_TEXT_DURATION_MS = 2000L
         private const val REFRESH_DELAY_MS = 500L
+    }
+
+    private fun Context.getSettingsPackageName(): String {
+        val intent = Intent(Settings.ACTION_SETTINGS)
+        val resolveInfo =
+            packageManager.resolveActivity(
+                intent,
+                PackageManager.MATCH_SYSTEM_ONLY or PackageManager.MATCH_DEFAULT_ONLY,
+            )
+        return resolveInfo?.activityInfo?.packageName ?: "com.android.settings"
     }
 }
