@@ -31,6 +31,7 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.pip.PipDesktopState
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 
 /** Controller to perform extra handling to PiP transitions while in Desktop mode. */
@@ -40,6 +41,7 @@ class DesktopPipTransitionController(
     private val desktopUserRepositories: DesktopUserRepositories,
     private val pipDesktopState: PipDesktopState,
     private val displayController: DisplayController,
+    private val deskExitPolicy: DeskExitPolicy,
 ) {
     /**
      * This is called by [PipScheduler#scheduleExitPipViaExpand] before starting an expand PiP
@@ -169,10 +171,19 @@ class DesktopPipTransitionController(
             parentTask.taskId,
             parentTask.displayId,
         )
+        val exitAction =
+            deskExitPolicy.getDeskExitAction(
+                triggerTaskId = parentTask.taskId,
+                deskId = desktopRepository.getDeskIdForTask(parentTask.taskId),
+                displayId = parentTask.displayId,
+                userId = parentTask.userId,
+                triggerSite = "DesktopPipTransitionController#maybeAddMoveToFullscreenChanges",
+                forceExitDesktop = true,
+            )
         return desktopTasksController.addMoveToFullscreenChanges(
             wct = wct,
             taskInfo = parentTask,
-            willExitDesktop = true,
+            exitAction = exitAction,
         )
     }
 
