@@ -1343,14 +1343,9 @@ public class CachedAppOptimizer {
     }
 
     /**
-     * Updates the earliest timestamp after which the app can be frozen.
-     * Ensures the app stays awake for at least {@code delayMillis} from now.
-     * If the requested delay is shorter than an already existing freeze restriction,
-     * the later timestamp is retained.
-     *
-     * @param app         The app to update
+     * Returns the earliest time (relative) from now that the app can be frozen.
+     * @param app The app to update
      * @param delayMillis How much to delay freezing by
-     * @return The relative duration from now until the process can be frozen.
      */
     @GuardedBy("mProcLock")
     private long updateEarliestFreezableTime(ProcessRecord app, long delayMillis) {
@@ -1397,8 +1392,14 @@ public class CachedAppOptimizer {
     }
 
     @GuardedBy({"mAm", "mProcLock"})
+    void freezeAppAsyncAtEarliestLSP(ProcessRecord app) {
+        freezeAppAsyncLSP(app, updateEarliestFreezableTime(app, 0));
+    }
+
+    // TODO: Update freezeAppAsyncAtEarliestLSP to actually freeze the app at the earliest
+    // and remove this method.
+    @GuardedBy({"mAm", "mProcLock"})
     void freezeAppAsyncImmediateLSP(ProcessRecord app) {
-        app.mOptRecord.setEarliestFreezableTime(SystemClock.uptimeMillis());
         freezeAppAsyncInternalLSP(app, 0 /* delayMillis */, false /* force */);
     }
 
