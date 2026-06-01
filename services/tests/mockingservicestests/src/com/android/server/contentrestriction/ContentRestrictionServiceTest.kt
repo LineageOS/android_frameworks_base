@@ -17,6 +17,7 @@
 package com.android.server.contentrestriction
 
 import android.app.contentsafety.ClassifiableContent
+import android.app.contentsafety.ContentClassificationResult
 import android.app.contentsafety.IContentSafetyAppService
 import android.app.contentsafety.IContentSafetyCallback
 import android.app.role.OnRoleHoldersChangedListener
@@ -180,7 +181,9 @@ class ContentRestrictionServiceTest {
 
         service.requestClassification(userId, content, callback)
 
-        verify(callback).onResult(true)
+        val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
+        verify(callback).onResult(captor.capture())
+        assertTrue(captor.value.isAllowed)
         verify(mockAppBindingService, never()).dispatchAppServiceEvent(any(), anyInt(), any())
     }
 
@@ -199,7 +202,9 @@ class ContentRestrictionServiceTest {
             object : IContentSafetyAppService.Stub() {
                 override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
                     receivedContent.set(c)
-                    cb.onResult(true)
+                    cb.onResult(
+                        ContentClassificationResult(c.id, ContentClassificationResult.TYPE_ALLOWED)
+                    )
                 }
 
                 override fun onContentSafetyEnabled(enabled: Boolean) {}
@@ -257,7 +262,9 @@ class ContentRestrictionServiceTest {
 
         consumerCaptor.value.accept(connection)
 
-        verify(callback).onResult(false)
+        val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
+        verify(callback).onResult(captor.capture())
+        assertFalse(captor.value.isAllowed)
     }
 
     @Test
@@ -283,7 +290,9 @@ class ContentRestrictionServiceTest {
 
         consumerCaptor.value.accept(connection)
 
-        verify(callback).onResult(false)
+        val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
+        verify(callback).onResult(captor.capture())
+        assertFalse(captor.value.isAllowed)
     }
 
     @Test
@@ -315,7 +324,9 @@ class ContentRestrictionServiceTest {
         val appService1 =
             object : IContentSafetyAppService.Stub() {
                 override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    cb.onResult(true)
+                    cb.onResult(
+                        ContentClassificationResult(c.id, ContentClassificationResult.TYPE_ALLOWED)
+                    )
                 }
 
                 override fun onContentSafetyEnabled(enabled: Boolean) {}
@@ -323,7 +334,9 @@ class ContentRestrictionServiceTest {
         val appService2 =
             object : IContentSafetyAppService.Stub() {
                 override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    cb.onResult(true)
+                    cb.onResult(
+                        ContentClassificationResult(c.id, ContentClassificationResult.TYPE_ALLOWED)
+                    )
                 }
 
                 override fun onContentSafetyEnabled(enabled: Boolean) {}
@@ -344,7 +357,9 @@ class ContentRestrictionServiceTest {
         consumerCaptor.value.accept(conn1)
         consumerCaptor.value.accept(conn2)
 
-        verify(callback).onResult(true)
+        val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
+        verify(callback).onResult(captor.capture())
+        assertTrue(captor.value.isAllowed)
     }
 
     @Test
@@ -368,7 +383,9 @@ class ContentRestrictionServiceTest {
         val appService1 =
             object : IContentSafetyAppService.Stub() {
                 override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    cb.onResult(true)
+                    cb.onResult(
+                        ContentClassificationResult(c.id, ContentClassificationResult.TYPE_ALLOWED)
+                    )
                 }
 
                 override fun onContentSafetyEnabled(enabled: Boolean) {}
@@ -376,7 +393,9 @@ class ContentRestrictionServiceTest {
         val appService2 =
             object : IContentSafetyAppService.Stub() {
                 override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    cb.onResult(false)
+                    cb.onResult(
+                        ContentClassificationResult(c.id, ContentClassificationResult.TYPE_BLOCKED)
+                    )
                 }
 
                 override fun onContentSafetyEnabled(enabled: Boolean) {}
@@ -397,7 +416,9 @@ class ContentRestrictionServiceTest {
         consumerCaptor.value.accept(conn1)
         consumerCaptor.value.accept(conn2)
 
-        verify(callback).onResult(false)
+        val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
+        verify(callback).onResult(captor.capture())
+        assertFalse(captor.value.isAllowed)
     }
 
     @Test
@@ -510,7 +531,9 @@ class ContentRestrictionServiceTest {
         val appServiceStub =
             object : IContentSafetyAppService.Stub() {
                 override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    cb.onResult(true)
+                    cb.onResult(
+                        ContentClassificationResult(c.id, ContentClassificationResult.TYPE_ALLOWED)
+                    )
                 }
 
                 override fun onContentSafetyEnabled(enabled: Boolean) {}
@@ -559,7 +582,13 @@ class ContentRestrictionServiceTest {
         val appServiceStub =
             object : IContentSafetyAppService.Stub() {
                 override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    cb.onResult(allowed)
+                    cb.onResult(
+                        ContentClassificationResult(
+                            c.id,
+                            if (allowed) ContentClassificationResult.TYPE_ALLOWED
+                            else ContentClassificationResult.TYPE_BLOCKED,
+                        )
+                    )
                 }
 
                 override fun onContentSafetyEnabled(enabled: Boolean) {}
@@ -764,7 +793,9 @@ class ContentRestrictionServiceTest {
             .dispatchAppServiceEvent(any(), eq(userId), consumerCaptor.capture(), anyLong())
         consumerCaptor.value.accept(connection)
 
-        verify(callback).onResult(true)
+        val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
+        verify(callback).onResult(captor.capture())
+        assertTrue(captor.value.isAllowed)
     }
 
     @Test

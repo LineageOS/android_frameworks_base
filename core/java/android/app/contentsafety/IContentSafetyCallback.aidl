@@ -16,12 +16,14 @@
 
 package android.app.contentsafety;
 
+import android.app.contentsafety.ContentClassificationResult;
+
 /**
  * Callback interface for content safety requests.
  *
  * @hide
  */
 oneway interface IContentSafetyCallback {
-    void onResult(boolean isContentAllowed);
+    void onResult(in ContentClassificationResult result);
     void onError(int error, String message);
 }

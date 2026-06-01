@@ -70,14 +70,16 @@ public class ContentSafetyAppService extends Service {
                 ContentClassificationResult result =
                         ContentSafetyAppService.this.onClassifyContent(content);
                 if (result == null) {
-                    callback.onResult(false);
+                    callback.onResult(new ContentClassificationResult(
+                            content.getId(), ContentClassificationResult.TYPE_UNCLASSIFIED));
                 } else {
-                    callback.onResult(result.isAllowed());
+                    callback.onResult(result);
                 }
             } catch (Exception e) {
                 Slog.e(TAG, "Implementation of onClassifyContent crashed.", e);
                 try {
-                    callback.onResult(false);
+                    callback.onResult(new ContentClassificationResult(
+                            content.getId(), ContentClassificationResult.TYPE_UNCLASSIFIED));
                 } catch (RemoteException re) {
                     Slog.e(TAG, "System service died", re);
                 }

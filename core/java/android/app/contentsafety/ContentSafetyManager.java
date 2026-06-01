@@ -637,6 +637,37 @@ public final class ContentSafetyManager {
             @NonNull ClassifiableContent content,
             @NonNull @CallbackExecutor Executor executor,
             @NonNull OutcomeReceiver<Boolean, Exception> callback) {
+        requestContentClassification(
+                content,
+                executor,
+                new OutcomeReceiver<ContentClassificationResult, Exception>() {
+                    @Override
+                    public void onResult(ContentClassificationResult result) {
+                        callback.onResult(result != null && result.isAllowed());
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        callback.onError(error);
+                    }
+                });
+    }
+
+    /**
+     * Requests classification of the specified content.
+     *
+     * <p>When content safety is enabled, this method determines if the specified content is
+     * appropriate based on the user's settings.
+     *
+     * @param content the content to be classified
+     * @param executor the executor on which to run the callback
+     * @param callback the callback to receive the classification result
+     */
+    @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
+    public void requestContentClassification(
+            @NonNull ClassifiableContent content,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<ContentClassificationResult, Exception> callback) {
 
         if (mRestrictionService == null) {
             executor.execute(
@@ -648,7 +679,12 @@ public final class ContentSafetyManager {
         }
 
         if (!isContentSafetyEnabled()) {
-            executor.execute(() -> callback.onResult(true));
+            executor.execute(
+                    () ->
+                            callback.onResult(
+                                    new ContentClassificationResult(
+                                            content.getId(),
+                                            ContentClassificationResult.TYPE_ALLOWED)));
             return;
         }
 
@@ -658,10 +694,10 @@ public final class ContentSafetyManager {
                     content,
                     new IContentSafetyCallback.Stub() {
                         @Override
-                        public void onResult(boolean isContentAllowed) {
+                        public void onResult(ContentClassificationResult result) {
                             final long token = Binder.clearCallingIdentity();
                             try {
-                                executor.execute(() -> callback.onResult(isContentAllowed));
+                                executor.execute(() -> callback.onResult(result));
                             } finally {
                                 Binder.restoreCallingIdentity(token);
                             }
