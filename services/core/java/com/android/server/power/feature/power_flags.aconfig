@@ -151,7 +151,7 @@ flag {
 }
 
 flag {
-    name: "face_down_detector_wakelock_optimization"
+    name: "face_down_detector_wakelock_bugfix"
     namespace: "power"
     description: "Disable FaceDownDetector sensor registration when screen is kept awake by wake locks or stay-on settings."
     bug: "514385392"

@@ -6035,7 +6035,7 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_OPTIMIZATION)
+    @DisableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_BUGFIX)
     public void testFaceDownDetectorWakeLockOptimization_FlagDisabled() throws Exception {
         createService();
         startSystem();
@@ -6054,7 +6054,7 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_OPTIMIZATION)
+    @EnableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_BUGFIX)
     public void testFaceDownDetectorWakeLockOptimization() throws Exception {
         createService();
         startSystem();
@@ -6072,7 +6072,7 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_OPTIMIZATION)
+    @EnableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_BUGFIX)
     public void testFaceDownDetectorWakeLockOptimization_wakeLockReleased() throws Exception {
         createService();
         startSystem();
@@ -6096,7 +6096,7 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_OPTIMIZATION)
+    @EnableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_BUGFIX)
     public void testFaceDownDetectorWakeLockOptimization_stayOn() throws Exception {
         Settings.Global.putInt(mContextSpy.getContentResolver(),
                 Settings.Global.STAY_ON_WHILE_PLUGGED_IN, BatteryManager.BATTERY_PLUGGED_AC);
