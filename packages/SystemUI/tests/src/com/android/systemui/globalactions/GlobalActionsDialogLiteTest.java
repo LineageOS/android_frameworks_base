@@ -53,6 +53,7 @@ import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.provider.Settings;
 import android.testing.TestableLooper;
+import android.util.Log;
 import android.view.Display;
 import android.view.IWindowManager;
 import android.view.MotionEvent;
@@ -133,6 +134,7 @@ import java.util.concurrent.TimeUnit;
 public class GlobalActionsDialogLiteTest extends SysuiTestCase {
 
     private static final long TIMEOUT_IN_SECONDS = 5L;
+    private static final String TAG = "GlobalActionsDialogLiteTest";
 
     @Mock private GlobalActions.GlobalActionsManager mWindowManagerFuncs;
     @Mock private AudioManager mAudioManager;
@@ -175,6 +177,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
     private FakeDeviceEntryRepository mFakeDeviceEntryRepository;
     private TestScope mTestScope;
     private GlobalActionsDialogLite.ActionsDialogLiteDelegate.Factory mDelegateFactory;
+    private final List<GlobalActionsDialogLite> mActiveDialogs = new ArrayList<>();
 
     @Before
     public void setUp() throws Exception {
@@ -217,10 +220,24 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
 
     @After
     public void tearDown() throws Exception {
-        // Wipe any residual messages from the looper queue.
-        if (mTestableLooper != null) {
-            new Handler(mTestableLooper.getLooper()).removeCallbacksAndMessages(null);
+        for (GlobalActionsDialogLite dialog : mActiveDialogs) {
+            try {
+                if (dialog.mDelegate != null && dialog.mDelegate.isShowing()) {
+                    CountDownLatch latch = new CountDownLatch(1);
+                    dialog.setDismissLatchForTesting(latch);
+                    dialog.dismissDialog();
+                    mTestableLooper.processAllMessages();
+                    final boolean completed = latch.await(TIMEOUT_IN_SECONDS, TimeUnit.SECONDS);
+                    if (!completed) {
+                        Log.w(TAG, "Timed out waiting for delegate to be dismissed");
+                    }
+                }
+                dialog.destroy();
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to destroy GlobalActionsDialogLite", e);
+            }
         }
+        mActiveDialogs.clear();
     }
 
     @Test
@@ -1983,6 +2000,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
                 mScreenshotHelper,
                 mDelegateFactory);
         globalActionsDialogLite.setZeroDialogPressDelayForTesting();
+        mActiveDialogs.add(globalActionsDialogLite);
         return globalActionsDialogLite;
     }
 }
