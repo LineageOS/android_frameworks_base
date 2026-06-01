@@ -893,3 +893,15 @@ test_module_config {
     ],
     include_filters: ["android.companion.virtual."],
 }
+
+test_module_config {
+    name: "FrameworksCoreTests_contexthub",
+    base: "FrameworksCoreTests",
+    team: "trendy_team_context_hub",
+    test_suites: [
+        "automotive-tests",
+        "device-platinum-tests",
+        "device-tests",
+    ],
+    include_filters: ["android.hardware.contexthub"],
+}
