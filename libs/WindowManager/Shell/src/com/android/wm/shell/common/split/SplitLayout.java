@@ -25,6 +25,7 @@ import static android.view.WindowManager.DOCKED_TOP;
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_SPLIT_SCREEN_DOUBLE_TAP_DIVIDER;
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_SPLIT_SCREEN_RESIZE;
 import static com.android.window.flags.Flags.enableNonDefaultDisplaySplitBugfix;
+import static com.android.window.flags.Flags.fixSplitVeilGlitch;
 import static com.android.wm.shell.common.split.DividerSnapAlgorithm.SNAP_FLEXIBLE_HYBRID;
 import static com.android.wm.shell.common.split.SplitScreenUtils.isFoldable;
 import static com.android.wm.shell.shared.animation.Interpolators.EMPHASIZED;
@@ -561,8 +562,13 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
         mStatusBarHider.onLeftRightSplitUpdated(mIsLeftRightSplit);
         mStatusBarHider.onFoldStateChanged(isFoldable(mContext.getResources()) &&
                 !mIsLargeScreen);
-        updateLayouts();
-        updateDividerConfig(mContext);
+        if (fixSplitVeilGlitch()) {
+            updateDividerConfig(mContext);
+            updateLayouts();
+        } else {
+            updateLayouts();
+            updateDividerConfig(mContext);
+        }
         initDividerPosition(mTempRect, wasLeftRightSplit);
         updateInvisibleRect();
         return true;
