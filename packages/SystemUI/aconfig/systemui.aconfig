@@ -967,6 +967,16 @@ flag {
 }
 
 flag {
+    name: "launch_default_notes_app_in_freeform"
+    namespace: "systemui"
+    description: "Launches the default notes app in a freeform window in the desktop environment."
+    bug: "517050830"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "lockscreen_blur_for_notifications"
     namespace: "systemui"
     description: "Enable lockscreen blur for notifications"
