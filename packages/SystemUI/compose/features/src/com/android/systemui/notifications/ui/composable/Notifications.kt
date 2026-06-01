@@ -20,6 +20,8 @@ package com.android.systemui.notifications.ui.composable
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -645,6 +647,8 @@ internal fun ContentScope.NonScrollingNotificationShadeContent(
             AnimatedVisibility(
                 visible = isEmptyShadeVisible,
                 modifier = Modifier.align(Alignment.Center),
+                enter = fadeIn(),
+                exit = fadeOut(),
             ) {
                 viewModel.emptyShadeComposer.Content(
                     viewModelFactory = viewModel.emptyShadeViewModelFactory,
