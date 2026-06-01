@@ -87,6 +87,7 @@ constructor(
     private var displayState: DisplayState = DisplayState.STATUS
     private var feedbackText: String? = null
     private var resetToStatusJob: Job? = null
+    private var refreshJob: Job? = null
     private var ambientTargetDevice: TargetDevice = TargetDevice.LEFT
 
     enum class DisplayState {
@@ -238,7 +239,12 @@ constructor(
     }
 
     private fun refreshNotification() {
-        targetDevice?.let { updateNotification(it) }
+        refreshJob?.cancel()
+        refreshJob =
+            applicationScope.launch {
+                delay(REFRESH_DELAY_MS)
+                targetDevice?.let { updateNotification(it) }
+            }
     }
 
     private fun isValidForNotification(device: CachedBluetoothDevice): Boolean {
@@ -780,5 +786,6 @@ constructor(
             "com.android.systemui.accessibility.hearingaid.notification.AMBIENT_UP"
 
         private const val FEEDBACK_TEXT_DURATION_MS = 2000L
+        private const val REFRESH_DELAY_MS = 500L
     }
 }

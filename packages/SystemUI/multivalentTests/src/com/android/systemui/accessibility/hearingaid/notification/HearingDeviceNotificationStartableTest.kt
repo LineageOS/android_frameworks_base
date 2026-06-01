@@ -41,6 +41,7 @@ import com.android.systemui.bluetooth.localBluetoothProfileManager
 import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.res.R
@@ -600,7 +601,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             presetController.stub { on { getActivePreset(leftDevice) } doReturn 2 }
 
             underTest.onPresetChangedFromRemote(leftDevice, 2)
-            runAllReady()
+            advanceToRefresh()
 
             notification = verifyAndCaptureNotification(2)
             val expectedFeedback =
@@ -626,7 +627,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             stubPreset(leftDevice, listOf(presetInfoRenamed))
 
             underTest.onPresetInfoChangedFromRemote(leftDevice, listOf(presetInfoRenamed))
-            runAllReady()
+            advanceToRefresh()
 
             notification = verifyAndCaptureNotification(2)
 
@@ -634,7 +635,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             // The new name won't show if we only get the info changed from remote because the
             // active preset is not changed.
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getPresetNextIntent())
-            runAllReady()
+            advanceToRefresh()
 
             notification = verifyAndCaptureNotification(3)
             val expectedFeedback =
@@ -791,7 +792,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             underTest.start()
             runAllReady()
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getAmbientDownIntent())
-            runAllReady()
+            advanceToRefresh()
 
             val notification = verifyAndCaptureNotification(2)
             verifyNotificationText(notification, "Surrounding volume: 45%")
@@ -824,7 +825,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             // Send first toggle intent -> Target cycles to RIGHT ("Right ear")
             val intent = getAmbientToggleIntent()
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, intent)
-            runAllReady()
+            advanceToRefresh()
 
             notification = verifyAndCaptureNotification(2)
             verifyAmbientToggle(notification, isLeftSide = false)
@@ -837,7 +838,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
             // Send second toggle intent -> Target cycles back to LEFT ("Left ear")
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, intent)
-            runAllReady()
+            advanceToRefresh()
 
             notification = verifyAndCaptureNotification(3)
             verifyAmbientToggle(notification, isLeftSide = true)
@@ -864,7 +865,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             ambientVolumeController.stub { on { getAmbient(leftDevice) } doReturn 50 }
 
             underTest.onAmbientChanged(leftDevice, 50)
-            runAllReady()
+            advanceToRefresh()
 
             notification = verifyAndCaptureNotification(2)
             assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(50)
@@ -963,11 +964,18 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
         fakeExecutor.runAllReady()
     }
 
+    private fun Kosmos.advanceToRefresh() {
+        runAllReady()
+        advanceTimeBy(TEST_REFRESH_DELAY_MS)
+        runAllReady()
+    }
+
     companion object {
         private const val TEST_DEVICE_NAME = "test_device_name"
         private const val TEST_DEVICE_ADDRESS = "AA:BB:CC:DD:EE:FF"
         private const val TEST_MEMBER_DEVICE_NAME = "test_member_device_name"
         private const val TEST_MEMBER_DEVICE_ADDRESS = "AA:BB:CC:DD:EE:GG"
         private const val TEST_GROUP_ID = 10
+        private const val TEST_REFRESH_DELAY_MS = 500L
     }
 }
