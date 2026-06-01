@@ -48,17 +48,17 @@ import java.util.concurrent.Executor;
  *
  * <p>
  * Following is an example of such declaration:
- * <pre>{@code
- * <service
+ * <pre>
+ * &lt;service
  *        android:name=".CompanionService"
  *        android:label="@string/service_name"
  *        android:exported="true"
  *        android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE">
- *    <intent-filter>
- *        <action android:name="android.companion.CompanionDeviceService" />
- *    </intent-filter>
- * </service>
- * }</pre>
+ *    &lt;intent-filter>
+ *        &lt;action android:name="android.companion.CompanionDeviceService" />
+ *    &lt;/intent-filter>
+ * &lt;/service>
+ * </pre>
  *
  * <p>
  * If the companion application has requested observing device presence (see
@@ -83,11 +83,11 @@ import java.util.concurrent.Executor;
  * Applications that declare multiple {@link CompanionDeviceService}-s should indicate the "primary"
  * service using "android.companion.PROPERTY_PRIMARY_COMPANION_DEVICE_SERVICE" service level
  * property.
- * <pre>{@code
- * <property
+ * <pre>
+ * &lt;property
  *       android:name="android.companion.PROPERTY_PRIMARY_COMPANION_DEVICE_SERVICE"
  *       android:value="true" />
- * }</pre>
+ * </pre>
  *
  * <p>
  * If the application declares multiple {@link CompanionDeviceService}-s, but does not indicate
