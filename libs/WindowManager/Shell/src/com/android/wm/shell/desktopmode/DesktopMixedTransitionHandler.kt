@@ -19,6 +19,7 @@ package com.android.wm.shell.desktopmode
 import android.app.ActivityManager
 import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.Context
@@ -768,6 +769,7 @@ class DesktopMixedTransitionHandler(
         val hasClosingFullscreen =
             info.changes.any {
                 it.taskInfo?.windowingMode == WINDOWING_MODE_FULLSCREEN &&
+                    it.taskInfo?.activityType == ACTIVITY_TYPE_STANDARD &&
                     TransitionUtil.isClosingType(it.mode)
             }
         if (!hasClosingFullscreen) {

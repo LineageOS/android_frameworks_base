@@ -1238,6 +1238,52 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             .startAnimation(any(), any(), any(), any(), any())
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_TO_DESK_SLIDE_ON_LAUNCH)
+    fun startAndAnimateLaunchTransition_withClosingFullscreen_notStandardActivity_dispatchesToLeftOver() {
+        val wct = WindowContainerTransaction()
+        val launchingTask = createTask(WINDOWING_MODE_FREEFORM)
+        val fullscreenHomeTask =
+            TestRunningTaskInfoBuilder()
+                .setActivityType(android.app.WindowConfiguration.ACTIVITY_TYPE_HOME)
+                .setWindowingMode(WINDOWING_MODE_FULLSCREEN)
+                .build()
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_OPEN), eq(wct), anyOrNull()))
+            .thenReturn(transition)
+
+        mixedHandler.startLaunchTransition(
+            transitionType = TRANSIT_OPEN,
+            wct = wct,
+            taskId = launchingTask.taskId,
+            exitingImmersiveTask = null,
+        )
+        val launchTaskChange = createChange(launchingTask, mode = TRANSIT_OPEN)
+        val fullscreenTaskChange = createChange(fullscreenHomeTask, mode = TRANSIT_TO_BACK)
+
+        mixedHandler.startAnimation(
+            transition,
+            createTransitionInfo(TRANSIT_OPEN, listOf(launchTaskChange, fullscreenTaskChange)),
+            SurfaceControl.Transaction(),
+            SurfaceControl.Transaction(),
+        ) {}
+
+        verify(transitions)
+            .dispatchTransition(
+                eq(transition),
+                argThat { info ->
+                    info.changes.contains(launchTaskChange) &&
+                        info.changes.contains(fullscreenTaskChange)
+                },
+                any(),
+                any(),
+                any(),
+                eq(mixedHandler),
+            )
+        verify(slideToDeskFromFullscreenTransitionHandler, Mockito.never())
+            .startAnimation(any(), any(), any(), any(), any())
+    }
+
     private fun createCloseTransitionInfo(
         changeMode: Int = WindowManager.TRANSIT_CLOSE,
         task: RunningTaskInfo,
