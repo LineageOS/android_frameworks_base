@@ -1965,7 +1965,8 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         }
 
         int mask =
-                ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED
+                ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED
+                        | ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED
                         | ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_MANIFEST_OVERRIDE_ENABLED
                         | ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_SETTINGS_OVERRIDE_ENABLED;
         return (mPageSizeAppCompatFlags & mask) != 0;
@@ -1977,9 +1978,9 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
      */
     @Override
     public String getPageSizeCompatWarningMessage(Context context) {
-        boolean settingsOverrideEnabled =  (mPageSizeAppCompatFlags
+        boolean settingsOverrideEnabled = (mPageSizeAppCompatFlags
                 & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_SETTINGS_OVERRIDE_ENABLED) != 0;
-        boolean settingsOverrideDisabled =  (mPageSizeAppCompatFlags
+        boolean settingsOverrideDisabled = (mPageSizeAppCompatFlags
                 & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_SETTINGS_OVERRIDE_DISABLED) != 0;
         if (settingsOverrideEnabled || settingsOverrideDisabled) {
             return null;
@@ -1987,19 +1988,32 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
 
         boolean uncompressedLibsNotAligned = (mPageSizeAppCompatFlags
                 & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_UNCOMPRESSED_LIBS_NOT_ALIGNED) != 0;
-        boolean elfNotAligned = (mPageSizeAppCompatFlags
-                & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED) != 0;
+        boolean elfLoadNotAligned = (mPageSizeAppCompatFlags
+                & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED) != 0;
+        boolean elfRelroNotAligned = (mPageSizeAppCompatFlags
+                & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED) != 0;
 
         // On 4 KB device, show a warning to fix compatibility.
         boolean is4kbDevice = Os.sysconf(OsConstants._SC_PAGESIZE) == 4096;
         StringBuilder fullMessage = new StringBuilder();
 
-        String message = getWarningMessage(context, uncompressedLibsNotAligned, elfNotAligned,
-                is4kbDevice);
+        // 1. Dynamically prepend the unified common prefix to ensure
+        // complete symmetry and escape safety.
+        fullMessage.append(context.getString(
+                com.android.internal.R.string.page_size_compat_prefix));
+
+        // 2. Retrieve the main diagnostic warning message title head
+        String message = getWarningMessage(context, uncompressedLibsNotAligned, elfLoadNotAligned,
+                elfRelroNotAligned, is4kbDevice);
         if (message == null) {
             return null;
         }
         fullMessage.append(message);
+
+        // 3. Dynamically append the unified common explanation suffix
+        fullMessage.append(context.getString(is4kbDevice
+                ? com.android.internal.R.string.page_size_compat_common_explanation_4kb
+                : com.android.internal.R.string.page_size_compat_common_explanation));
 
         if (mUnalignedNativeLibraries != null) {
             for (LibraryAlignmentInfo info : mUnalignedNativeLibraries) {
@@ -2012,23 +2026,49 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     }
 
     private String getWarningMessage(@NonNull Context context, boolean uncompressedLibsNotAligned,
-            boolean elfNotAligned, boolean is4kbDevice) {
-        if (uncompressedLibsNotAligned && elfNotAligned) {
+            boolean elfLoadNotAligned, boolean elfRelroNotAligned, boolean is4kbDevice) {
+        if (uncompressedLibsNotAligned && elfLoadNotAligned && elfRelroNotAligned) {
             return context.getString(is4kbDevice
-                            ? com.android.internal.R.string.page_size_compat_apk_and_elf_warning_4kb
-                            : com.android.internal.R.string.page_size_compat_apk_and_elf_warning);
+                    ? com.android.internal.R.string
+                            .page_size_compat_apk_load_and_relro_warning_4kb
+                    : com.android.internal.R.string
+                            .page_size_compat_apk_load_and_relro_warning);
         }
-
+        if (uncompressedLibsNotAligned && elfLoadNotAligned) {
+            return context.getString(is4kbDevice
+                    ? com.android.internal.R.string
+                            .page_size_compat_apk_and_load_warning_4kb
+                    : com.android.internal.R.string
+                            .page_size_compat_apk_and_load_warning);
+        }
+        if (uncompressedLibsNotAligned && elfRelroNotAligned) {
+            return context.getString(is4kbDevice
+                    ? com.android.internal.R.string
+                            .page_size_compat_apk_and_relro_warning_4kb
+                    : com.android.internal.R.string
+                            .page_size_compat_apk_and_relro_warning);
+        }
+        if (elfLoadNotAligned && elfRelroNotAligned) {
+            return context.getString(is4kbDevice
+                    ? com.android.internal.R.string
+                            .page_size_compat_load_and_relro_warning_4kb
+                    : com.android.internal.R.string
+                            .page_size_compat_load_and_relro_warning);
+        }
         if (uncompressedLibsNotAligned) {
             return context.getString(is4kbDevice
-                            ? com.android.internal.R.string.page_size_compat_apk_warning_4kb
-                            : com.android.internal.R.string.page_size_compat_apk_warning);
+                    ? com.android.internal.R.string.page_size_compat_apk_warning_4kb
+                    : com.android.internal.R.string.page_size_compat_apk_warning);
         }
-
-        if (elfNotAligned) {
+        if (elfLoadNotAligned) {
             return context.getString(is4kbDevice
-                            ? com.android.internal.R.string.page_size_compat_elf_warning_4kb
-                            : com.android.internal.R.string.page_size_compat_elf_warning);
+                    ? com.android.internal.R.string.page_size_compat_load_warning_4kb
+                    : com.android.internal.R.string.page_size_compat_load_warning);
+        }
+        if (elfRelroNotAligned) {
+            return context.getString(is4kbDevice
+                    ? com.android.internal.R.string.page_size_compat_relro_warning_4kb
+                    : com.android.internal.R.string.page_size_compat_relro_warning);
         }
         return null;
     }
@@ -2036,22 +2076,38 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     private String getErrorMessageForLib(Context context, String name, int errorCode) {
         boolean uncompressedLibsNotAligned = (errorCode
                 & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_UNCOMPRESSED_LIBS_NOT_ALIGNED) != 0;
-        boolean elfNotAligned = (errorCode
-                & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED) != 0;
+        boolean elfLoadNotAligned = (errorCode
+                & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED) != 0;
+        boolean elfRelroNotAligned = (errorCode
+                & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED) != 0;
 
-        if (uncompressedLibsNotAligned && elfNotAligned) {
-            return context.getString(
-                    com.android.internal.R.string.page_size_compat_apk_and_elf_not_aligned, name);
+        if (uncompressedLibsNotAligned && elfLoadNotAligned && elfRelroNotAligned) {
+            return context.getString(com.android.internal.R.string
+                    .page_size_compat_apk_load_and_relro_not_aligned, name);
         }
-
+        if (uncompressedLibsNotAligned && elfLoadNotAligned) {
+            return context.getString(com.android.internal.R.string
+                    .page_size_compat_apk_and_load_not_aligned, name);
+        }
+        if (uncompressedLibsNotAligned && elfRelroNotAligned) {
+            return context.getString(com.android.internal.R.string
+                    .page_size_compat_apk_and_relro_not_aligned, name);
+        }
+        if (elfLoadNotAligned && elfRelroNotAligned) {
+            return context.getString(com.android.internal.R.string
+                    .page_size_compat_load_and_relro_not_aligned, name);
+        }
         if (uncompressedLibsNotAligned) {
             return context.getString(
                     com.android.internal.R.string.page_size_compat_apk_not_aligned, name);
         }
-
-        if (elfNotAligned) {
+        if (elfLoadNotAligned) {
             return context.getString(
-                    com.android.internal.R.string.page_size_compat_elf_not_aligned, name);
+                    com.android.internal.R.string.page_size_compat_load_not_aligned, name);
+        }
+        if (elfRelroNotAligned) {
+            return context.getString(
+                    com.android.internal.R.string.page_size_compat_relro_not_aligned, name);
         }
         return context.getString(com.android.internal.R.string.page_size_compat_unknown, name);
     }
