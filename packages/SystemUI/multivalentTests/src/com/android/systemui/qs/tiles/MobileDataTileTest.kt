@@ -134,6 +134,7 @@ class MobileDataTileTest : SysuiTestCase() {
             )
 
         underTest.initialize()
+        underTest.setTileSpec(MobileDataTile.TILE_SPEC)
         underTest.setListening(this, true) // Start listening to trigger data collection
         testableLooper.processAllMessages()
     }
@@ -148,11 +149,7 @@ class MobileDataTileTest : SysuiTestCase() {
     @Test
     fun tileDataChanges_triggersMapperWithNewModel() {
         val model =
-            MobileDataTileModel(
-                isSimActive = true,
-                isEnabled = true,
-                isAirplaneModeEnabled = false,
-            )
+            MobileDataTileModel(isSimActive = true, isEnabled = true, isAirplaneModeEnabled = false)
         // Mock a placeholder state to be returned by the mapper
         whenever(tileMapper.map(any(), any())).thenReturn(mock(QSTileState::class.java))
 

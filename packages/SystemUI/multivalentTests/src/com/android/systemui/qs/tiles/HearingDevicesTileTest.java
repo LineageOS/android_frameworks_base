@@ -102,6 +102,7 @@ public class HearingDevicesTileTest extends SysuiTestCase {
                 mock(BluetoothController.class));
 
         mTile.initialize();
+        mTile.setTileSpec(HearingDevicesTile.TILE_SPEC);
         mTestableLooper.processAllMessages();
     }
 

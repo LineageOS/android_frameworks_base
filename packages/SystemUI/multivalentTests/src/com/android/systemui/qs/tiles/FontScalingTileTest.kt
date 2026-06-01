@@ -111,6 +111,7 @@ class FontScalingTileTest : SysuiTestCase() {
                 settingsPackageRepository,
             )
         fontScalingTile.initialize()
+        fontScalingTile.setTileSpec(FontScalingTile.TILE_SPEC)
         testableLooper.processAllMessages()
     }
 

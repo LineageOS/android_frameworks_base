@@ -633,6 +633,7 @@ public class CastTileTest extends SysuiTestCase {
                 mDialogCreator
         );
         mCastTile.initialize();
+        mCastTile.setTileSpec(CastTile.TILE_SPEC);
 
         // Set the state to RESUMED so that TileJavaAdapter is collecting on flows
         mCastTile.setListening(new Object(), true);

@@ -102,6 +102,7 @@ class BluetoothTileTest : SysuiTestCase() {
             }
 
         tile.initialize()
+        tile.setTileSpec(BluetoothTile.TILE_SPEC)
         testableLooper.processAllMessages()
     }
 

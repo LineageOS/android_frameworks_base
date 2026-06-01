@@ -37,24 +37,15 @@ import org.mockito.MockitoAnnotations
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 class AlarmTileTest : SysuiTestCase() {
 
-    @Mock
-    private lateinit var qsHost: QSHost
-    @Mock
-    private lateinit var metricsLogger: MetricsLogger
-    @Mock
-    private lateinit var statusBarStateController: StatusBarStateController
-    @Mock
-    private lateinit var activityStarter: ActivityStarter
-    @Mock
-    private lateinit var qsLogger: QSLogger
-    @Mock
-    private lateinit var userTracker: UserTracker
-    @Mock
-    private lateinit var nextAlarmController: NextAlarmController
-    @Mock
-    private lateinit var uiEventLogger: QsEventLogger
-    @Mock
-    private lateinit var pendingIntent: PendingIntent
+    @Mock private lateinit var qsHost: QSHost
+    @Mock private lateinit var metricsLogger: MetricsLogger
+    @Mock private lateinit var statusBarStateController: StatusBarStateController
+    @Mock private lateinit var activityStarter: ActivityStarter
+    @Mock private lateinit var qsLogger: QSLogger
+    @Mock private lateinit var userTracker: UserTracker
+    @Mock private lateinit var nextAlarmController: NextAlarmController
+    @Mock private lateinit var uiEventLogger: QsEventLogger
+    @Mock private lateinit var pendingIntent: PendingIntent
     @Captor
     private lateinit var callbackCaptor: ArgumentCaptor<NextAlarmController.NextAlarmChangeCallback>
 
@@ -68,21 +59,23 @@ class AlarmTileTest : SysuiTestCase() {
 
         `when`(qsHost.context).thenReturn(mContext)
 
-        tile = AlarmTile(
-            qsHost,
-            uiEventLogger,
-            testableLooper.looper,
-            Handler(testableLooper.looper),
-            FalsingManagerFake(),
-            metricsLogger,
-            statusBarStateController,
-            activityStarter,
-            qsLogger,
-            userTracker,
-            nextAlarmController
-        )
+        tile =
+            AlarmTile(
+                qsHost,
+                uiEventLogger,
+                testableLooper.looper,
+                Handler(testableLooper.looper),
+                FalsingManagerFake(),
+                metricsLogger,
+                statusBarStateController,
+                activityStarter,
+                qsLogger,
+                userTracker,
+                nextAlarmController,
+            )
 
         tile.initialize()
+        tile.setTileSpec(AlarmTile.TILE_SPEC)
 
         verify(nextAlarmController).observe(eq(tile), capture(callbackCaptor))
         tile.refreshState()
@@ -129,8 +122,12 @@ class AlarmTileTest : SysuiTestCase() {
         tile.click(null /* view */)
 
         testableLooper.processAllMessages()
-        verify(activityStarter).postStartActivityDismissingKeyguard(tile.defaultIntent, 0,
-                null /* animationController */)
+        verify(activityStarter)
+            .postStartActivityDismissingKeyguard(
+                tile.defaultIntent,
+                0,
+                null, /* animationController */
+            )
     }
 
     @Test
@@ -149,7 +146,7 @@ class AlarmTileTest : SysuiTestCase() {
         tile.click(null /* view */)
 
         testableLooper.processAllMessages()
-        verify(activityStarter).postStartActivityDismissingKeyguard(pendingIntent,
-                null /* animationController */)
+        verify(activityStarter)
+            .postStartActivityDismissingKeyguard(pendingIntent, null /* animationController */)
     }
 }

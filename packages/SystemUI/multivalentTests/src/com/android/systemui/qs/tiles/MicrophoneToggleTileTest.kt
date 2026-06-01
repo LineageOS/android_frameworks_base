@@ -133,6 +133,7 @@ class MicrophoneToggleTileTest : SysuiTestCase() {
                 safetyCenterManager,
             )
         micTile.initialize()
+        micTile.setTileSpec(MicrophoneToggleTile.TILE_SPEC)
         testableLooper.processAllMessages()
         assertThat(micTile.longClickIntent?.action).isEqualTo(Settings.ACTION_PRIVACY_CONTROLS)
         micTile.destroy()
@@ -158,6 +159,7 @@ class MicrophoneToggleTileTest : SysuiTestCase() {
                 safetyCenterManager,
             )
         micTile.initialize()
+        micTile.setTileSpec(MicrophoneToggleTile.TILE_SPEC)
         testableLooper.processAllMessages()
         assertThat(micTile.longClickIntent?.action).isEqualTo(Settings.ACTION_PRIVACY_SETTINGS)
         micTile.destroy()

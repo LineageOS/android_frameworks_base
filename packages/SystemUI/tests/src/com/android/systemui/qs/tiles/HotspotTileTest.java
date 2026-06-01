@@ -112,6 +112,7 @@ public class HotspotTileTest extends SysuiTestCase {
         );
 
         mTile.initialize();
+        mTile.setTileSpec(HotspotTile.TILE_SPEC);
         mTestableLooper.processAllMessages();
     }
 

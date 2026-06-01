@@ -93,6 +93,8 @@ class AirplaneModeTileTest : SysuiTestCase() {
                 mGlobalSettings,
                 mUserTracker,
             )
+        mTile.initialize()
+        mTile.setTileSpec(AirplaneModeTile.TILE_SPEC)
     }
 
     @After

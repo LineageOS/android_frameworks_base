@@ -120,6 +120,7 @@ class WifiTileTest : SysuiTestCase() {
             )
 
         underTest.initialize()
+        underTest.setTileSpec(WifiTile.TILE_SPEC)
         underTest.setListening(this, true)
         testableLooper.processAllMessages()
     }

@@ -106,6 +106,7 @@ public class ColorCorrectionTileTest extends SysuiTestCase {
         );
 
         mTile.initialize();
+        mTile.setTileSpec(ColorCorrectionTile.TILE_SPEC);
         mTestableLooper.processAllMessages();
     }
 
