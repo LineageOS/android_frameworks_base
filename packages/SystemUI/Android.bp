@@ -456,6 +456,7 @@ java_defaults {
         warning_checks: ["MissingApacheLicenseDetector"],
         baseline_filename: "lint-baseline.xml",
     },
+    strict_deps: "error",
 }
 
 java_defaults {
@@ -485,7 +486,6 @@ android_library {
         false: [":ReleaseJavaFiles"],
     }),
     defaults: ["SystemUI-srcs-defaults"],
-    strict_deps: "error",
     static_libs: [
         "//frameworks/libs/systemui/mechanics/compose:mechanics-compose",
         "//frameworks/libs/systemui:SystemUI-compile-constants",
@@ -740,8 +740,12 @@ android_library {
     defaults: ["SystemUI-srcs-defaults"],
     static_libs: [
         "SystemUI-core",
+        "SystemUISharedLib",
         "com.android.systemui.bundle.phone_dagger",
         "dagger2",
+        "jsr330",
+        "WindowManager-Shell",
+        "androidx.core_core",
     ],
     enable_ksp: true,
     annotation_processor_flags: [
