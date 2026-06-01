@@ -22,7 +22,9 @@ import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import androidx.annotation.ColorInt
@@ -48,7 +50,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -624,7 +625,6 @@ private fun ContentScope.Clock(
         val animatedScale by animateElementFloatAsState(scale, ClockScale, canOverflow = false)
         val clockModifier: Modifier =
             modifier
-                .wrapContentWidth(unbounded = true)
                 .zIndex(1f)
                 .graphicsLayer {
                     scaleX = animatedScale
@@ -662,6 +662,8 @@ private fun ContentScope.Clock(
                                 isSingleLine = true
                                 textDirection = View.TEXT_DIRECTION_LOCALE
                                 gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                                layoutParams = ViewGroup.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
+                                tag = "shadeHeaderClock"
                                 if (!isTransitioning && onClick != null) {
                                     isClickable = true
                                     isFocusable = true
