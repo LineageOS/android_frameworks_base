@@ -2864,7 +2864,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
     @DisableFlags(Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
     fun moveToFullscreen_fullscreenNonRunningTask_deskActive_cleansUpSourceDisplay() {
         whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(SECOND_DISPLAY)
@@ -2882,7 +2881,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
     @DisableFlags(Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
     fun moveToFullscreen_fullscreenNonRunningTask_noDeskActive_cleansUpSourceDisplay() {
         whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(SECOND_DISPLAY)
@@ -2900,10 +2898,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING,
-        Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
     fun moveToFullscreen_fullscreenNonRunningTask_deskActive_cleansUpSourceDisplay_slideAnim() {
         whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(SECOND_DISPLAY)
         taskRepository.addDesk(displayId = SECOND_DISPLAY, deskId = 9)
@@ -2929,10 +2924,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING,
-        Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
     fun moveToFullscreen_fullscreenNonRunningTask_noDeskActive_cleansUpSourceDisplay_slideAnim() {
         whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(SECOND_DISPLAY)
         taskRepository.addDesk(displayId = SECOND_DISPLAY, deskId = 9)
@@ -2976,7 +2968,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
     fun moveToFullscreen_fullscreenTaskWithRemoteTransition_transitToFrontUsesRemoteTransition() {
         val transitionHandlerArgCaptor = argumentCaptor<TransitionHandler>()
         whenever(transitions.startTransition(anyInt(), any(), transitionHandlerArgCaptor.capture()))
@@ -3003,7 +2994,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
     fun moveToFullscreen_backgroundFullscreenTask_launchesFullscreenTask() {
         val task = createRecentTaskInfo(1, INVALID_DISPLAY)
         whenever(recentTasksController.findTaskInBackground(task.taskId)).thenReturn(task)
@@ -3029,20 +3019,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
         wct.assertLaunchTask(task.taskId, WINDOWING_MODE_FULLSCREEN)
         verify(desktopRemoteListener, never()).onEnterDesktopModeTransitionStarted(anyInt())
         assertIs<OneShotRemoteHandler>(transitionHandlerArgCaptor.firstValue)
-    }
-
-    @Test
-    @DisableFlags(com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
-    fun moveToFullscreen_backgroundFullscreenTask_ignoredWhenFlagOff() {
-        val task = createRecentTaskInfo(1, INVALID_DISPLAY)
-        whenever(recentTasksController.findTaskInBackground(task.taskId)).thenReturn(task)
-        whenever(shellTaskOrganizer.getRunningTaskInfo(anyInt())).thenReturn(null)
-
-        controller.moveToFullscreen(task.taskId, transitionSource = UNKNOWN)
-
-        verify(snapEventHandler, never()).removeTaskIfTiled(anyInt(), anyInt())
-        verify(transitions, never()).startTransition(anyInt(), any(), any())
-        verify(desktopRemoteListener, never()).onEnterDesktopModeTransitionStarted(anyInt())
     }
 
     @Test
@@ -11075,7 +11051,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING)
     @DisableFlags(Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK)
     fun addMoveToBubbleFromDesktopChange_disableRootTaskForBubble_reparentToTda() {
         val task = setUpFreeformTask()
@@ -11093,10 +11068,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK,
-        com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK)
     fun addMoveToBubbleFromDesktopChange_enableAllFlags_reorder() {
         val task = setUpFreeformTask()
         val wct = WindowContainerTransaction()

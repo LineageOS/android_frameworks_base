@@ -2615,11 +2615,7 @@ class DesktopTasksController(
         )
         val taskInfo: TaskInfo? =
             shellTaskOrganizer.getRunningTaskInfo(taskId)
-                ?: if (enableAltTabKqsFlatenning.isTrue) {
-                    recentTasksController?.findTaskInBackground(taskId)
-                } else {
-                    null
-                }
+                ?: recentTasksController?.findTaskInBackground(taskId)
         taskInfo?.let { task ->
             snapController.removeTaskIfTiled(task.displayId, taskId)
             moveToFullscreenWithAnimation(
@@ -2691,11 +2687,7 @@ class DesktopTasksController(
         val wct = WindowContainerTransaction()
 
         // When a task is background, update wct to start task.
-        if (
-            enableAltTabKqsFlatenning.isTrue &&
-                shellTaskOrganizer.getRunningTaskInfo(task.taskId) == null &&
-                task is RecentTaskInfo
-        ) {
+        if (shellTaskOrganizer.getRunningTaskInfo(task.taskId) == null && task is RecentTaskInfo) {
             logV(
                 "moveToFullscreenWithAnimation taskId=%d is in background, adding start WCT",
                 task.taskId,
@@ -5644,14 +5636,11 @@ class DesktopTasksController(
         val sourceDeskId =
             // If the task moving to fullscreen was in a desk, then that's the desk to deactivate.
             repository.getDeskIdForTask(taskInfo.taskId)
-                ?: if (enableAltTabKqsFlatenning.isTrue) {
-                    // The task we're moving to might not be in a desk (for example, we might be
-                    // refocusing an already fullscreen task with Alt+Tab), so check if there's a
-                    // desk active and deactivate that one.
-                    repository.getActiveDeskId(destinationDisplayId)
-                } else {
-                    null
-                }
+                ?:
+                // The task we're moving to might not be in a desk (for example, we might be
+                // refocusing an already fullscreen task with Alt+Tab), so check if there's a
+                // desk active and deactivate that one.
+                repository.getActiveDeskId(destinationDisplayId)
         val deskCleanUpRunOnTransit =
             if (willExitDesktop) {
                 val cleanupDisplayId =
@@ -5715,20 +5704,15 @@ class DesktopTasksController(
         val tdaInfo = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(displayId)!!
         if (!BubbleFlagHelper.enableRootTaskForBubble()) {
             wct.reparent(task.token, tdaInfo.token, /* onTop= */ true)
-        } else if (enableAltTabKqsFlatenning.isTrue) {
-            // Until multiple desktops is enabled, we still want to reorder the task to top so that
-            // if the task is not on top we can still switch to it using Alt+Tab.
+        } else {
+            // We still want to reorder the task to top so that if the task is not on top we can
+            // still switch to it using Alt+Tab.
             wct.reorder(task.token, /* onTop= */ true)
         }
         val userId = task.userId
         val repository = userRepositories.getProfile(userId)
         val deskId =
-            repository.getDeskIdForTask(task.taskId)
-                ?: if (enableAltTabKqsFlatenning.isTrue) {
-                    repository.getActiveDeskId(displayId)
-                } else {
-                    null
-                }
+            repository.getDeskIdForTask(task.taskId) ?: repository.getActiveDeskId(displayId)
 
         val willExitDesktop =
             willExitDesktop(
@@ -7809,13 +7793,6 @@ class DesktopTasksController(
          * A placeholder for a synthetic transition that isn't backed by a true system transition.
          */
         val SYNTHETIC_TRANSITION: IBinder = Binder()
-
-        private val enableAltTabKqsFlatenning: DesktopExperienceFlag =
-            DesktopExperienceFlag(
-                com.android.launcher3.Flags::enableAltTabKqsFlatenning,
-                /* shouldOverrideByDevOption= */ true,
-                com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING,
-            )
     }
 
     /**
