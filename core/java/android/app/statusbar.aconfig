@@ -23,3 +23,10 @@ flag {
     description: "Feature flag for the agent icon feature in the status bar"
     bug: "512445704"
 }
+
+flag {
+    name: "status_bar_settings"
+    namespace: "systemui"
+    description: "Status Bar settings"
+    bug: "478224592"
+}
