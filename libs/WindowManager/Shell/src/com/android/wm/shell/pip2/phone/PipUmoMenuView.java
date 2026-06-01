@@ -16,14 +16,15 @@
 
 package com.android.wm.shell.pip2.phone;
 
-import static com.android.wm.shell.pip.phone.PhonePipMenuController.MENU_STATE_FULL;
-import static com.android.wm.shell.pip.phone.PhonePipMenuController.MENU_STATE_NONE;
+import static com.android.wm.shell.pip2.phone.PhonePipMenuController.MENU_STATE_FULL;
+import static com.android.wm.shell.pip2.phone.PhonePipMenuController.MENU_STATE_NONE;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
+import android.annotation.Nullable;
 import android.app.PendingIntent;
 import android.app.RemoteAction;
 import android.content.Context;
@@ -31,6 +32,8 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
+import android.media.MediaMetadata;
+import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.util.Size;
 import android.view.LayoutInflater;
@@ -44,6 +47,7 @@ import com.android.wm.shell.common.pip.PipUiEventLogger;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.animation.Interpolators;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -63,9 +67,20 @@ public class PipUmoMenuView extends PipMenuView {
     private View mDismissButton;
     private View mSettingsButton;
     private View mExpandButton;
-    private View mBottomActionsContainer;
+    private LinearLayout mBottomActionsContainer;
     private LinearLayout mExtraActionsGroup;
     private PipMenuActionView mPrimaryActionView;
+    private MediaScrubberView mScrubberView;
+
+    private List<RemoteAction> mActions;
+    private RemoteAction mPrimaryAction;
+    @Nullable
+    private MediaMetadata mMetadata;
+    @Nullable
+    private PlaybackState mPlaybackState;
+    private Rect mBounds;
+
+    private final List<PipMenuActionView> mSecondaryActionViews = new ArrayList<>();
 
     private AnimatorSet mMenuAnimator;
 
@@ -117,10 +132,15 @@ public class PipUmoMenuView extends PipMenuView {
         mBottomActionsContainer.setAlpha(0);
         mExtraActionsGroup = findViewById(R.id.extra_actions_group);
         mPrimaryActionView = findViewById(R.id.primary_action);
+
+        mScrubberView = new MediaScrubberView(context, mainHandler);
+        mScrubberView.setOnSeekListener(position -> {
+            mController.getMediaController().seekTo(position);
+        });
     }
 
     @Override
-    public void showMenu(int menuState, Rect stackBounds, boolean allowMenuTimeout,
+    public void showMenu(int menuState, Rect bounds, boolean allowMenuTimeout,
             boolean resizeMenuOnShow, boolean withDelay) {
         mAllowMenuTimeout = allowMenuTimeout;
         if (mMenuState != menuState) {
@@ -254,19 +274,16 @@ public class PipUmoMenuView extends PipMenuView {
     }
 
     @Override
-    public void setActions(Rect stackBounds, List<RemoteAction> actions,
+    public void setActions(Rect bounds, List<RemoteAction> actions,
             RemoteAction closeAction, RemoteAction primaryAction) {
-        if (primaryAction != null) {
-            bindAction(mPrimaryActionView, primaryAction);
-            mPrimaryActionView.setVisibility(View.VISIBLE);
-        } else {
-            mPrimaryActionView.setVisibility(View.GONE);
-        }
+        mBounds = bounds;
+        mActions = actions;
+        mPrimaryAction = primaryAction;
 
-        mExtraActionsGroup.removeAllViews();
-        if (actions != null) {
-            List<RemoteAction> extraActions = actions.stream()
-                    .filter(a -> !Objects.equals(a, primaryAction))
+        mSecondaryActionViews.clear();
+        if (mActions != null) {
+            List<RemoteAction> extraActions = mActions.stream()
+                    .filter(a -> !Objects.equals(a, mPrimaryAction))
                     .collect(Collectors.toList());
 
             LayoutInflater inflater = LayoutInflater.from(mContext);
@@ -274,9 +291,72 @@ public class PipUmoMenuView extends PipMenuView {
                 PipMenuActionView actionView = (PipMenuActionView) inflater.inflate(
                         R.layout.pip2_menu_action, mExtraActionsGroup, false);
                 bindAction(actionView, action);
+                mSecondaryActionViews.add(actionView);
+            }
+        }
+
+        if (mPrimaryAction != null) {
+            bindAction(mPrimaryActionView, mPrimaryAction);
+            mPrimaryActionView.setVisibility(View.VISIBLE);
+        } else {
+            mPrimaryActionView.setVisibility(View.GONE);
+        }
+
+        updateBottomRowLayout();
+    }
+
+    private void updateBottomRowLayout() {
+        mExtraActionsGroup.removeAllViews();
+
+        boolean isScrubberVisible = calculateIsScrubberVisible();
+
+        if (isScrubberVisible) {
+            mScrubberView.setDuration(mMetadata != null
+                    ? mMetadata.getLong(MediaMetadata.METADATA_KEY_DURATION) : 0);
+            mScrubberView.setPlaybackState(mPlaybackState);
+
+            LinearLayout.LayoutParams scrubberLp = new LinearLayout.LayoutParams(0,
+                    getResources().getDimensionPixelSize(R.dimen.pip_umo_seekbar_height), 1f);
+
+            if (mSecondaryActionViews.isEmpty()) {
+                mExtraActionsGroup.addView(mScrubberView, scrubberLp);
+            } else if (mSecondaryActionViews.size() == 1) {
+                mExtraActionsGroup.addView(mSecondaryActionViews.get(0));
+                mExtraActionsGroup.addView(mScrubberView, scrubberLp);
+            } else {
+                // For 2+ extra actions: [First] [Scrubber] [Rest...]
+                mExtraActionsGroup.addView(mSecondaryActionViews.get(0));
+                mExtraActionsGroup.addView(mScrubberView, scrubberLp);
+                for (int i = 1; i < mSecondaryActionViews.size(); i++) {
+                    mExtraActionsGroup.addView(mSecondaryActionViews.get(i));
+                }
+            }
+        } else {
+            for (PipMenuActionView actionView : mSecondaryActionViews) {
                 mExtraActionsGroup.addView(actionView);
             }
         }
+    }
+
+    private boolean calculateIsScrubberVisible() {
+        return android.app.Flags.enablePipUmoExperience()
+                && mController.getMediaController().hasActiveMediaSession()
+                && mBounds != null
+                && mBounds.width() >= mBounds.height()
+                && mBounds.width() > getResources().getDimensionPixelSize(
+                        R.dimen.pip_umo_scrubber_min_width);
+    }
+
+    @Override
+    public void onMediaMetadataChanged(@Nullable MediaMetadata metadata) {
+        mMetadata = metadata;
+        updateBottomRowLayout();
+    }
+
+    @Override
+    public void onPlaybackStateChanged(@Nullable PlaybackState state) {
+        mPlaybackState = state;
+        updateBottomRowLayout();
     }
 
     private void bindAction(PipMenuActionView actionView, RemoteAction action) {

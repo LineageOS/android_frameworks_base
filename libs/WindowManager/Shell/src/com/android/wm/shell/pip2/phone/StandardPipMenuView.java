@@ -120,7 +120,7 @@ public class StandardPipMenuView extends PipMenuView {
     }
 
     @Override
-    public void showMenu(int menuState, Rect stackBounds, boolean allowMenuTimeout,
+    public void showMenu(int menuState, Rect bounds, boolean allowMenuTimeout,
             boolean resizeMenuOnShow, boolean withDelay) {
         mAllowMenuTimeout = allowMenuTimeout;
         mDidLastShowMenuResize = resizeMenuOnShow;
@@ -174,7 +174,7 @@ public class StandardPipMenuView extends PipMenuView {
                 setVisibility(VISIBLE);
                 mMenuContainerAnimator.start();
             }
-            updateActionViews(menuState, stackBounds);
+            updateActionViews(menuState, bounds);
         } else {
             if (allowMenuTimeout) {
                 repostDelayedHide(POST_INTERACTION_DISMISS_DELAY);
@@ -235,7 +235,7 @@ public class StandardPipMenuView extends PipMenuView {
     }
 
     @Override
-    public void setActions(Rect stackBounds, List<RemoteAction> actions,
+    public void setActions(Rect bounds, List<RemoteAction> actions,
             RemoteAction closeAction, RemoteAction primaryAction) {
         mActions.clear();
         if (actions != null && !actions.isEmpty()) {
@@ -243,11 +243,11 @@ public class StandardPipMenuView extends PipMenuView {
         }
         mCloseAction = closeAction;
         if (mMenuState == MENU_STATE_FULL) {
-            updateActionViews(mMenuState, stackBounds);
+            updateActionViews(mMenuState, bounds);
         }
     }
 
-    private void updateActionViews(int menuState, Rect stackBounds) {
+    private void updateActionViews(int menuState, Rect bounds) {
         ViewGroup expandContainer = findViewById(R.id.expand_container);
         ViewGroup actionsContainer = findViewById(R.id.actions_container);
         actionsContainer.setOnTouchListener((v, ev) -> true);
@@ -278,8 +278,8 @@ public class StandardPipMenuView extends PipMenuView {
                             : View.GONE);
                 }
 
-                final boolean isLandscapePip = stackBounds != null
-                        && (stackBounds.width() > stackBounds.height());
+                final boolean isLandscapePip = bounds != null
+                        && (bounds.width() > bounds.height());
                 for (int i = 0; i < mActions.size(); i++) {
                     final RemoteAction action = mActions.get(i);
                     final PipMenuActionView actionView =

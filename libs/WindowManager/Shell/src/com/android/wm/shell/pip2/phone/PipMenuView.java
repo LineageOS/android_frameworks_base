@@ -20,10 +20,11 @@ import static android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTR
 import static android.view.accessibility.AccessibilityManager.FLAG_CONTENT_ICONS;
 import static android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK;
 
-import static com.android.wm.shell.pip.phone.PhonePipMenuController.MENU_STATE_FULL;
-import static com.android.wm.shell.pip.phone.PhonePipMenuController.MENU_STATE_NONE;
+import static com.android.wm.shell.pip2.phone.PhonePipMenuController.MENU_STATE_FULL;
+import static com.android.wm.shell.pip2.phone.PhonePipMenuController.MENU_STATE_NONE;
 
 import android.annotation.IntDef;
+import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.RemoteAction;
 import android.content.ComponentName;
@@ -31,6 +32,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Rect;
+import android.media.MediaMetadata;
+import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -164,7 +167,7 @@ public abstract class PipMenuView extends FrameLayout {
     /**
      * Shows the menu.
      */
-    public abstract void showMenu(int menuState, Rect stackBounds, boolean allowMenuTimeout,
+    public abstract void showMenu(int menuState, Rect bounds, boolean allowMenuTimeout,
             boolean resizeMenuOnShow, boolean withDelay);
 
     /**
@@ -203,8 +206,18 @@ public abstract class PipMenuView extends FrameLayout {
     /**
      * Sets the actions.
      */
-    public abstract void setActions(Rect stackBounds, List<RemoteAction> actions,
+    public abstract void setActions(Rect bounds, List<RemoteAction> actions,
             RemoteAction closeAction, RemoteAction primaryAction);
+
+    /**
+     * Called when the media metadata changed.
+     */
+    public void onMediaMetadataChanged(@Nullable MediaMetadata metadata) {}
+
+    /**
+     * Called when the media playback state changed.
+     */
+    public void onPlaybackStateChanged(@Nullable PlaybackState state) {}
 
     /**
      * Gets the estimated minimum menu size.
