@@ -24,7 +24,6 @@ import static android.content.pm.PackageManager.DELETE_KEEP_DATA;
 import static android.content.pm.PackageManager.DELETE_SUCCEEDED;
 import static android.content.pm.PackageManager.MATCH_KNOWN_PACKAGES;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
-import static android.os.Process.SYSTEM_UID;
 import static android.os.UserHandle.USER_ALL;
 
 import static com.android.server.pm.PackageManagerService.DEBUG_COMPRESSION;
@@ -38,7 +37,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SpecialUsers.CanBeALL;
 import android.annotation.UserIdInt;
-import android.app.AppLockInternal;
 import android.app.AppOpsManager;
 import android.app.ApplicationExitInfo;
 import android.content.Intent;
@@ -68,7 +66,6 @@ import android.util.SparseBooleanArray;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.Preconditions;
-import com.android.server.LocalServices;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.ArchiveState;
 import com.android.server.pm.pkg.PackageStateInternal;
@@ -734,25 +731,6 @@ final class DeletePackageHelper {
 
         final String packageName = versionedPackage.getPackageName();
         final long versionCode = versionedPackage.getLongVersionCode();
-
-        if (android.security.Flags.appLockApis() && android.security.Flags.appLockCore()) {
-            final boolean isAppLockEnabled = LocalServices.getService(AppLockInternal.class)
-                    .isPackageAppLockEnabled(packageName, userId);
-            if (isAppLockEnabled && callingUid != SYSTEM_UID) {
-                mPm.mHandler.post(() -> {
-                    try {
-                        Slog.w(TAG, "Not removing package " + packageName
-                                    + ": protected by App Lock");
-                        observer.onPackageDeleted(
-                                packageName, PackageManager.DELETE_FAILED_INTERNAL_ERROR,
-                                "protected by App Lock");
-                    } catch (RemoteException e) {
-                        // no-op
-                    }
-                });
-                return;
-            }
-        }
 
         try {
             if (mPm.mInjector.getLocalService(ActivityTaskManagerInternal.class)

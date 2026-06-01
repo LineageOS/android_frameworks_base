@@ -270,10 +270,9 @@ public class InstallInstalling extends Activity {
      * @param statusMessage The detailed installation result.
      * @param serviceId     Id for PowerManager.WakeLock service. Used only by Wear devices
      *                      during an uninstall.
-     * @param intent        The result intent.
      */
     private void launchFinishBasedOnResult(int statusCode, int legacyStatus, String statusMessage,
-            int serviceId /* ignore */, Intent intent /* ignore */) {
+            int serviceId /* ignore */) {
         if (statusCode == PackageInstaller.STATUS_SUCCESS) {
             launchSuccess();
         } else {
