@@ -1374,14 +1374,15 @@ public final class LoadedApk {
     @RavenwoodIgnore(reason = "Class loader hierarchy not supported")
     private void initializeJavaContextClassLoader() {
         IPackageManager pm = ActivityThread.getPackageManager();
+        final int userId = UserHandle.myUserId();
         android.content.pm.PackageInfo pi =
                 PackageManager.getPackageInfoAsUserCached(
                         mPackageName,
                         PackageManager.MATCH_DEBUG_TRIAGED_MISSING,
-                        UserHandle.myUserId());
+                        userId);
         if (pi == null) {
             throw new IllegalStateException("Unable to get package info for "
-                    + mPackageName + "; is package not installed?");
+                    + mPackageName + "; is package not installed on user " + userId + "?");
         }
         /*
          * Two possible indications that this package could be
