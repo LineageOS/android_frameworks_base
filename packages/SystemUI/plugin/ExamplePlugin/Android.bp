@@ -11,9 +11,13 @@ package {
 android_app {
 
     name: "ExamplePlugin",
+    strict_deps: "error",
     use_resource_processor: true,
 
-    libs: ["SystemUIPluginLib"],
+    libs: [
+        "SystemUIPluginLib",
+        "PluginAnnotationLib",
+    ],
 
     certificate: "platform",
     optimize: {
