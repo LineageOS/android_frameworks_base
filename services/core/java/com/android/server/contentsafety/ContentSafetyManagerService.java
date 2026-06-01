@@ -230,7 +230,8 @@ public class ContentSafetyManagerService extends SystemService {
     private void onBootCompleted() {
         synchronized (mLock) {
             mFeaturesEnabled.put(SENSITIVE_IMAGE_FEATURE_TYPE,
-                    isFeatureEnabledInternal(SENSITIVE_IMAGE_FEATURE_TYPE, null, null));
+                        isFeatureEnabledInternal(SENSITIVE_IMAGE_FEATURE_TYPE,
+                                null, null));
         }
     }
 
@@ -242,6 +243,16 @@ public class ContentSafetyManagerService extends SystemService {
         enforceShellOnly(Binder.getCallingUid(), "cleanupFeatureBundleMap");
         synchronized (mLock) {
             mFeatureBundleMap.clear();
+        }
+    }
+
+    /**
+     * clearFeatureEnabledMap clears the mFeatureEnabled map used by ShellCommand in cts tests.
+     */
+    public void clearFeatureEnabledMap() {
+        enforceShellOnly(Binder.getCallingUid(), "clearFeatureEnabledMap");
+        synchronized (mLock) {
+            mFeaturesEnabled.clear();
         }
     }
 
@@ -610,14 +621,17 @@ public class ContentSafetyManagerService extends SystemService {
             IIsFeatureEnabledCallback callback) {
         boolean isEnabled = false;
         boolean isCached;
-        synchronized (mLock) {
-            isCached = mFeaturesEnabled.indexOfKey(featureType) >= 0;
-            isEnabled = mFeaturesEnabled.get(featureType, false);
-        }
 
         try {
+            synchronized (mLock) {
+                isCached = mFeaturesEnabled.indexOfKey(featureType) >= 0;
+                isEnabled = mFeaturesEnabled.get(featureType, false);
+            }
+
             if (isCached) {
-                callback.onSuccess(isEnabled);
+                if (callback != null) {
+                    callback.onSuccess(isEnabled);
+                }
                 return isEnabled;
             }
 
@@ -637,25 +651,31 @@ public class ContentSafetyManagerService extends SystemService {
                     @Override
                     @PermissionManuallyEnforced
                     public void onFailure(int errorCode) throws RemoteException {
-                        synchronized (mLock) {
-                            mFeaturesEnabled.put(featureType, false);
-                        }
-                        future.complete(false);
+                        future.completeExceptionally(new TimeoutException());
                     }
                 };
             }
 
             updateIsFeatureEnabled(featureType, cancellationSignalFuture, callbackInternal);
-            isEnabled = future.get(getIdleTimeoutMsSettingsService(),
-                    TimeUnit.MILLISECONDS);
-            synchronized (mLock) {
-                mFeaturesEnabled.put(featureType, isEnabled);
+            if (callback == null) {
+                isEnabled = future.get(getIdleTimeoutMsSettingsService(),
+                        TimeUnit.MILLISECONDS);
+                synchronized (mLock) {
+                    mFeaturesEnabled.put(featureType, isEnabled);
+                }
             }
 
         } catch (Exception e) {
-            synchronized (mLock) {
-                mFeaturesEnabled.put(featureType, false);
+            if (callback != null) {
+                try {
+                    callback.onFailure(FeatureException.FEATURE_SETTINGS_ERROR);
+                } catch (RemoteException ex) {
+                    // Failed to send failure callback.
+                }
             }
+            // Don't set the cache value here to make sure next time a new remote request is sent
+            // will fetch the feature settings value from the remote service. but a false value will
+            // be returned.
         }
         return isEnabled;
     }
