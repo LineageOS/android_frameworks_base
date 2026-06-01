@@ -29,7 +29,6 @@ import android.app.admin.DevicePolicyManager.MultiuserManagedDeviceProvisioningS
 import android.app.admin.SystemUpdateInfo;
 import android.app.admin.SystemUpdatePolicy;
 import android.app.admin.flags.Flags;
-import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
@@ -72,7 +71,6 @@ class Owners {
     private final ActivityTaskManagerInternal mActivityTaskManagerInternal;
     private final ActivityManagerInternal mActivityManagerInternal;
     private final UserManagerInternal mUserManagerInternal;
-    private final RoleManager mRoleManager;
     private final DeviceStateCache mDeviceStateCache;
 
     @GuardedBy("mData")
@@ -86,7 +84,6 @@ class Owners {
             ActivityTaskManagerInternal activityTaskManagerInternal,
             ActivityManagerInternal activityManagerInternal,
             UserManagerInternal userManagerInternal,
-            RoleManager roleManager,
             DeviceStateCache deviceStateCache,
             PolicyPathProvider pathProvider) {
         mUserManager = userManager;
@@ -94,7 +91,6 @@ class Owners {
         mActivityTaskManagerInternal = activityTaskManagerInternal;
         mActivityManagerInternal = activityManagerInternal;
         mUserManagerInternal = userManagerInternal;
-        mRoleManager = roleManager;
         mDeviceStateCache = deviceStateCache;
         mData = new OwnersData(pathProvider);
     }
@@ -189,8 +185,7 @@ class Owners {
 
     @GuardedBy("mData")
     private void pushToActivityManagerLocked() {
-        final int deviceOwnerUid = getDeviceOwnerUidLocked();
-        mActivityManagerInternal.setDeviceDpcUid(deviceOwnerUid);
+        pushDeviceDpcUidToActivityManagerLocked();
 
         final ArraySet<Integer> profileOwners = new ArraySet<>();
         for (int poi = mData.mProfileOwners.size() - 1; poi >= 0; poi--) {
@@ -204,6 +199,26 @@ class Owners {
             }
         }
         mActivityManagerInternal.setProfileOwnerUid(profileOwners);
+    }
+
+    /**
+     * Pushes the UID of the device-level DPC (Device Owner or Device Controller) to
+     * ActivityManagerInternal.
+     */
+    @GuardedBy("mData")
+    private void pushDeviceDpcUidToActivityManagerLocked() {
+        int deviceDpcUid = getDeviceOwnerUidLocked();
+        if (Flags.multiUserManagementDeviceProvisioning()) {
+            final int deviceControllerUid = getDeviceControllerPackageUid();
+            if (deviceDpcUid != Process.INVALID_UID && deviceControllerUid != Process.INVALID_UID) {
+                Slog.e(TAG, "Found both device owner (uid=" + deviceDpcUid
+                        + ") and device controller (uid=" + deviceControllerUid + ")");
+            }
+            if (deviceControllerUid != Process.INVALID_UID) {
+                deviceDpcUid = deviceControllerUid;
+            }
+        }
+        mActivityManagerInternal.setDeviceDpcUid(deviceDpcUid);
     }
 
     @GuardedBy("mData")
@@ -603,6 +618,19 @@ class Owners {
         }
     }
 
+    private int getDeviceControllerPackageUid() {
+        if (!Flags.multiUserManagementDeviceProvisioning()) {
+            return Process.INVALID_UID;
+        }
+        String deviceControllerPackage = getDeviceControllerPackage();
+        if (deviceControllerPackage != null) {
+            return mPackageManagerInternal.getPackageUid(deviceControllerPackage,
+                    PackageManager.MATCH_ALL | PackageManager.MATCH_KNOWN_PACKAGES,
+                    UserHandle.USER_SYSTEM);
+        } else {
+            return Process.INVALID_UID;
+        }
+    }
 
     /**
      * Saves the given {@link SystemUpdateInfo} if it is different from the existing one, or if

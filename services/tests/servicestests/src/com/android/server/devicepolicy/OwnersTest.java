@@ -23,9 +23,17 @@ import static android.app.admin.SystemUpdatePolicy.TYPE_INSTALL_WINDOWED;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+
 import android.app.admin.flags.Flags;
 import android.content.ComponentName;
 import android.os.IpcDataCache;
+import android.os.Process;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
@@ -50,10 +58,11 @@ public class OwnersTest extends DpmTestBase {
 
     private static final int TEST_PO_USER = 10;
     private static final String TESTDPC_PACKAGE = "com.afwsamples.testdpc";
-    private final DeviceStateCache mDeviceStateCache = new DeviceStateCache();
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    private final DeviceStateCache mDeviceStateCache = new DeviceStateCache();
 
     @Before
     public void setUp() throws Exception {
@@ -164,11 +173,85 @@ public class OwnersTest extends DpmTestBase {
         assertThat(owners3.getDeviceControllerPackage()).isNull();
     }
 
+    @Test
+    public void testPushDeviceDpcUidToActivityManagerLocked_deviceOwnerOnly() throws Exception {
+        final Owners owners = makeOwners();
+        ComponentName admin = new ComponentName("com.example.admin", "Receiver");
+        int deviceOwnerUid = 12345;
+
+        setDeviceOwner(owners, admin, deviceOwnerUid);
+
+        verify(getServices().activityManagerInternal).setDeviceDpcUid(eq(deviceOwnerUid));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
+    public void testPushDeviceDpcUidToActivityManagerLocked_deviceControllerOnly()
+            throws Exception {
+        final Owners owners = makeOwners();
+        String deviceControllerPackage = "com.example.controller";
+        int deviceControllerUid = 54321;
+
+        setDeviceController(deviceControllerPackage, deviceControllerUid);
+
+        owners.setDeviceControllerPackageName(deviceControllerPackage);
+        owners.setDeviceManaged(true);
+
+        verify(getServices().activityManagerInternal).setDeviceDpcUid(eq(deviceControllerUid));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
+    public void testPushDeviceDpcUidToActivityManagerLocked_neitherPresent()
+            throws Exception {
+        verifyNeitherPresent();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
+    public void testPushDeviceDpcUidToActivityManagerLocked_bothPresent() throws Exception {
+        final Owners owners = makeOwners();
+        ComponentName admin = new ComponentName("com.example.admin", "Receiver");
+        int deviceOwnerUid = 12345;
+
+        String controllerPackage = "com.example.controller";
+        int deviceControllerUid = 54321;
+
+        setDeviceOwner(owners, admin, deviceOwnerUid);
+        setDeviceController(controllerPackage, deviceControllerUid);
+
+        reset(getServices().activityManagerInternal);
+
+        owners.setDeviceControllerPackageName(controllerPackage);
+        owners.setDeviceManaged(true);
+
+        verify(getServices().activityManagerInternal).setDeviceDpcUid(eq(deviceControllerUid));
+    }
+
+    // Helper methods
     private Owners makeOwners() {
         final MockSystemServices services = getServices();
         return new Owners(services.userManager, services.packageManagerInternal,
                 services.activityTaskManagerInternal, services.activityManagerInternal,
-                services.userManagerInternal, services.roleManager, mDeviceStateCache,
-                services.pathProvider);
+                services.userManagerInternal, mDeviceStateCache, services.pathProvider);
+    }
+
+    private void setDeviceOwner(Owners owners, ComponentName admin, int deviceOwnerUid) {
+        doReturn(deviceOwnerUid).when(getServices().packageManagerInternal).getPackageUid(
+                eq(admin.getPackageName()), anyLong(), anyInt());
+        owners.setDeviceOwner(admin, 0);
+    }
+
+    private void setDeviceController(String deviceControllerPackageName, int deviceControllerUid) {
+        doReturn(deviceControllerUid).when(getServices().packageManagerInternal).getPackageUid(
+                eq(deviceControllerPackageName), anyLong(), anyInt());
+    }
+
+    private void verifyNeitherPresent() throws Exception {
+        final Owners owners = makeOwners();
+
+        owners.systemReady();
+
+        verify(getServices().activityManagerInternal).setDeviceDpcUid(eq(Process.INVALID_UID));
     }
 }
