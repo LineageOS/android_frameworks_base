@@ -1789,11 +1789,11 @@ public final class ViewRootImpl implements ViewParent,
                     mSeqId = Math.max(addResult.syncSeqId, mSeqId);
                     if (com.android.window.flags.Flags.asyncRelayoutOnActivityLaunch()
                             && addResult.mergedConfiguration.getMergedConfiguration().seq > 0) {
-                        mPendingMergedConfiguration.setTo(addResult.mergedConfiguration);
                         final Configuration configFromAm = getConfiguration();
                         final Configuration configFromWm =
                                 addResult.mergedConfiguration.getMergedConfiguration();
-                        if (configFromAm.equals(configFromWm)) {
+                        if (configFromWm.diff(configFromAm) == 0) {
+                            mPendingMergedConfiguration.setTo(addResult.mergedConfiguration);
                             mLastReportedMergedConfiguration.setTo(addResult.mergedConfiguration);
                             if (addResult.activityWindowInfo != null) {
                                 mInitialActivityWindowInfo =
