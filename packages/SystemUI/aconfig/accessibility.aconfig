@@ -54,6 +54,26 @@ flag {
 }
 
 flag {
+    name: "floating_menu_magnification_status_fix"
+    namespace: "accessibility"
+    description: "Fixes magnification status update timing issue when toggled via FAB."
+    bug: "518552366"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "floating_menu_magnification_status_leak_fix"
+    namespace: "accessibility"
+    description: "Symmetrically manages the magnification listener and status checks to fix a memory leak and state timing issue in the floating menu."
+    bug: "515624061"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "floating_menu_more_options"
     namespace: "accessibility"
     description: "Adds a 'More Options' button to the accessibility floating menu, which reveals additional actions like Edit, Move, and Remove all."

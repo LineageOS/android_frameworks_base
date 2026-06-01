@@ -293,6 +293,10 @@ class WindowMagnificationAnimationController implements ValueAnimator.AnimatorUp
         return mState;
     }
 
+    boolean isDisabling() {
+        return mState == STATE_DISABLING;
+    }
+
     @Override
     public void onAnimationStart(Animator animation) {
         mEndAnimationCanceled = false;

@@ -18,7 +18,9 @@ package com.android.systemui.accessibility.floatingmenu
 import android.content.Context
 import android.graphics.Insets
 import android.graphics.Rect
+import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
+import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.WindowMetrics
@@ -26,6 +28,7 @@ import android.view.accessibility.AccessibilityManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.bluetooth.HearingAidDeviceManager
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.accessibility.Magnification
 import com.android.systemui.inputdevice.data.repository.PointerDeviceRepository
@@ -40,6 +43,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
@@ -60,6 +64,7 @@ class MenuViewLayerControllerTest : SysuiTestCase() {
         mock<KeyboardRepository> { on { isAnyKeyboardConnected } doReturn flowOf(false) }
     private val pointerDeviceRepository =
         mock<PointerDeviceRepository> { on { isAnyPointerDeviceConnected } doReturn flowOf(false) }
+    private val magnification = mock<Magnification>()
 
     private lateinit var menuViewLayerController: MenuViewLayerController
 
@@ -83,7 +88,7 @@ class MenuViewLayerControllerTest : SysuiTestCase() {
                 hearingAidDeviceManager,
                 keyboardRepository,
                 pointerDeviceRepository,
-                mock<Magnification>(),
+                magnification,
                 kosmos.keyguardTransitionInteractor,
                 kosmos.sceneInteractor,
             )
@@ -115,5 +120,42 @@ class MenuViewLayerControllerTest : SysuiTestCase() {
                 Insets.of(0, stubStatusBarHeight, 0, stubNavigationBarHeight),
             )
             .build()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS_LEAK_FIX)
+    fun show_attachAndDetach_registersAndUnregistersMagnificationListener() {
+        menuViewLayerController.show()
+
+        val viewCaptor = argumentCaptor<View>()
+        verify(windowManager).addView(viewCaptor.capture(), any())
+        val view = viewCaptor.firstValue
+
+        triggerAttachStateChange(view, attach = true)
+        verify(magnification).registerActivationChangedListener(any())
+
+        triggerAttachStateChange(view, attach = false)
+        verify(magnification).unregisterActivationChangedListener(any())
+    }
+
+    private fun triggerAttachStateChange(view: View, attach: Boolean) {
+        val getListenerInfo = View::class.java.getDeclaredMethod("getListenerInfo")
+        getListenerInfo.isAccessible = true
+        val listenerInfo = getListenerInfo.invoke(view)
+        if (listenerInfo != null) {
+            val listenersField =
+                listenerInfo.javaClass.getDeclaredField("mOnAttachStateChangeListeners")
+            listenersField.isAccessible = true
+            @Suppress("UNCHECKED_CAST")
+            val listeners =
+                listenersField.get(listenerInfo) as? List<View.OnAttachStateChangeListener>
+            listeners?.forEach { listener ->
+                if (attach) {
+                    listener.onViewAttachedToWindow(view)
+                } else {
+                    listener.onViewDetachedFromWindow(view)
+                }
+            }
+        }
     }
 }

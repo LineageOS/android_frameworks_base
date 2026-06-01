@@ -113,7 +113,7 @@ class MenuViewLayer extends FrameLayout implements
     static final String TEX_METRIC_EDIT = "accessibility.value_fab_shortcut_edit";
 
     private final WindowManager mWindowManager;
-    private final MenuView mMenuView;
+    final MenuView mMenuView;
     private final MenuListViewTouchHandler mMenuListViewTouchHandler;
     private final MenuMessageView mMessageView;
     private final DismissView mDismissView;

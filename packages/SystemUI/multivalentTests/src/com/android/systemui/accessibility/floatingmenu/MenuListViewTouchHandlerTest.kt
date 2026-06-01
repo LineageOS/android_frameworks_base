@@ -50,7 +50,7 @@ class MenuListViewTouchHandlerTest : SysuiTestCase() {
             menuView.translationY = 0f
 
             menuView.targetFeaturesView.adapter =
-                AccessibilityTargetAdapter(stubTargets, context, mock())
+                AccessibilityTargetAdapter(stubTargets, context, { false })
             // this prevents vertical move actions from being skipped
             menuView.targetFeaturesView.overScrollMode = View.OVER_SCROLL_NEVER
         }

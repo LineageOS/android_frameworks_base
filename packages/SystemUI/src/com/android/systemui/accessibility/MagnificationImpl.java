@@ -48,6 +48,7 @@ import androidx.annotation.NonNull;
 import com.android.internal.accessibility.util.AccessibilityUtils;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.graphics.SfVsyncFrameCallbackProvider;
+import com.android.systemui.Flags;
 import com.android.systemui.LauncherProxyService;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
@@ -312,7 +313,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
     private void updateSysUiStateFlag() {
         //TODO(b/187510533): support multi-display once SysuiState supports it.
         final WindowMagnificationController controller =
-                mWindowMagnificationControllerSupplier.valueAt(
+                mWindowMagnificationControllerSupplier.getIfPresent(
                         mDisplayTracker.getDefaultDisplayId());
         if (controller != null) {
             controller.updateSysUIStateFlag();
@@ -359,19 +360,35 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
     @Override
     @MainThread
     public boolean isAnyMagnificationActivated(int displayId) {
-        final WindowMagnificationController windowMagnificationController =
-                mWindowMagnificationControllerSupplier.get(displayId);
-        if (windowMagnificationController != null
-                && windowMagnificationController.isActivated()) {
-            return true;
+        if (Flags.floatingMenuMagnificationStatusLeakFix()) {
+            final WindowMagnificationController windowMagnificationController =
+                    mWindowMagnificationControllerSupplier.getIfPresent(displayId);
+            if (windowMagnificationController != null
+                    && windowMagnificationController.isActivated()) {
+                return true;
+            }
+            final FullscreenMagnificationController fullscreenMagnificationController =
+                    mFullscreenMagnificationControllerSupplier.getIfPresent(displayId);
+            if (fullscreenMagnificationController != null
+                    && fullscreenMagnificationController.isActivated()) {
+                return true;
+            }
+            return false;
+        } else {
+            final WindowMagnificationController windowMagnificationController =
+                    mWindowMagnificationControllerSupplier.get(displayId);
+            if (windowMagnificationController != null
+                    && windowMagnificationController.isActivated()) {
+                return true;
+            }
+            final FullscreenMagnificationController fullscreenMagnificationController =
+                    mFullscreenMagnificationControllerSupplier.get(displayId);
+            if (fullscreenMagnificationController != null
+                    && fullscreenMagnificationController.isActivated()) {
+                return true;
+            }
+            return false;
         }
-        final FullscreenMagnificationController fullscreenMagnificationController =
-                mFullscreenMagnificationControllerSupplier.get(displayId);
-        if (fullscreenMagnificationController != null
-                && fullscreenMagnificationController.isActivated()) {
-            return true;
-        }
-        return false;
     }
 
     @Override
@@ -447,6 +464,8 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
     @MainThread
     public void onDisplayRemoved(int displayId) {
         // Cleanup the cached instances for specific display
+        mWindowMagnificationControllerSupplier.remove(displayId);
+        mFullscreenMagnificationControllerSupplier.remove(displayId);
         mMagnificationSettingsSupplier.remove(displayId);
         mModeSwitchesController.onDisplayRemoved(displayId);
     }

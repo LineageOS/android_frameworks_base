@@ -25,11 +25,16 @@ import static android.view.flags.Flags.enableGlobalKeyboardWindowNavigation;
 
 import android.content.Context;
 import android.graphics.PixelFormat;
+import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 
+import androidx.recyclerview.widget.RecyclerView;
+
 import com.android.settingslib.bluetooth.HearingAidDeviceManager;
+import com.android.systemui.Flags;
 import com.android.systemui.accessibility.Magnification;
+import com.android.systemui.accessibility.Magnification.MagnificationActivationChangedListener;
 import com.android.systemui.inputdevice.data.repository.PointerDeviceRepository;
 import com.android.systemui.keyboard.data.repository.KeyboardRepository;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
@@ -44,6 +49,7 @@ import com.android.systemui.util.settings.SecureSettings;
 class MenuViewLayerController implements IAccessibilityFloatingMenu {
     private final WindowManager mWindowManager;
     private final MenuViewLayer mMenuViewLayer;
+    private final MagnificationActivationChangedListener mMagnificationListener;
     private boolean mIsShowing;
 
     MenuViewLayerController(
@@ -84,6 +90,33 @@ class MenuViewLayerController implements IAccessibilityFloatingMenu {
                         this,
                         secureSettings,
                         navigationModeController);
+
+        final int displayId = context.getDisplayId();
+        mMagnificationListener = (id) -> {
+            if (id == displayId) {
+                mMenuViewLayer.post(() -> {
+                    final RecyclerView.Adapter<?> adapter =
+                            mMenuViewLayer.mMenuView.getTargetFeaturesView().getAdapter();
+                    if (adapter != null) {
+                        adapter.notifyDataSetChanged();
+                    }
+                });
+            }
+        };
+
+        if (Flags.floatingMenuMagnificationStatusLeakFix() && magnification != null) {
+            mMenuViewLayer.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    magnification.registerActivationChangedListener(mMagnificationListener);
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    magnification.unregisterActivationChangedListener(mMagnificationListener);
+                }
+            });
+        }
     }
 
     @Override

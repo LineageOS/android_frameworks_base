@@ -37,8 +37,8 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.accessibility.dialog.AccessibilityTarget;
 import com.android.settingslib.bluetooth.HearingAidDeviceManager.ConnectionStatus;
+import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
-import com.android.systemui.accessibility.Magnification;
 import com.android.systemui.accessibility.floatingmenu.AccessibilityTargetAdapter.ViewHolder;
 import com.android.systemui.res.R;
 
@@ -57,6 +57,7 @@ import java.util.List;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
+@EnableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS_LEAK_FIX)
 public class AccessibilityTargetAdapterTest extends SysuiTestCase {
     @Rule
     public final MockitoRule mMockitoRule = MockitoJUnit.rule();
@@ -70,8 +71,7 @@ public class AccessibilityTargetAdapterTest extends SysuiTestCase {
     private Drawable mIcon;
     @Mock
     private Drawable.ConstantState mConstantState;
-    @Mock
-    private Magnification mMagnification;
+    private boolean mMagnificationActivated = false;
     private ViewHolder mViewHolder;
     private AccessibilityTargetAdapter mAdapter;
     private final List<AccessibilityTarget> mTargets = new ArrayList<>();
@@ -86,7 +86,8 @@ public class AccessibilityTargetAdapterTest extends SysuiTestCase {
         when(mIcon.getConstantState()).thenReturn(mConstantState);
 
         mTargets.add(mAccessibilityTarget);
-        mAdapter = new AccessibilityTargetAdapter(mTargets, mContext, mMagnification);
+        mAdapter = new AccessibilityTargetAdapter(mTargets, mContext,
+                displayId -> mMagnificationActivated);
     }
 
     @Test
@@ -200,8 +201,7 @@ public class AccessibilityTargetAdapterTest extends SysuiTestCase {
     public void magnificationActivated_magnificationTargetMatchesStateDescription() {
         when(mAccessibilityTarget.getId())
                 .thenReturn(MAGNIFICATION_CONTROLLER_NAME);
-        when(mMagnification.isAnyMagnificationActivated(
-                mContext.getDisplayId())).thenReturn(true);
+        mMagnificationActivated = true;
 
         mAdapter.onBindViewHolder(mViewHolder, 0);
 
@@ -214,8 +214,7 @@ public class AccessibilityTargetAdapterTest extends SysuiTestCase {
     public void magnificationDeactivated_magnificationTargetMatchesStateDescription() {
         when(mAccessibilityTarget.getId())
                 .thenReturn(MAGNIFICATION_CONTROLLER_NAME);
-        when(mMagnification.isAnyMagnificationActivated(
-                mContext.getDisplayId())).thenReturn(false);
+        mMagnificationActivated = false;
 
         mAdapter.onBindViewHolder(mViewHolder, 0);
 

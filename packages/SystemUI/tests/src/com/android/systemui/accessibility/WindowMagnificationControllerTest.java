@@ -64,6 +64,8 @@ import android.hardware.input.InputManager;
 import android.os.Handler;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.provider.Settings;
 import android.testing.TestableLooper;
 import android.testing.TestableResources;
@@ -91,6 +93,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 
 import com.android.internal.accessibility.util.AccessibilityUtils;
+import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.animation.AnimatorTestRule;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
@@ -466,6 +469,48 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         // notifying magnification disabled.
         verify(mWindowMagnifierCallback, times(2)).onSourceBoundsChanged(
                 (eq(mContext.getDisplayId())), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS_FIX)
+    public void deleteWindowMagnification_statusFixEnabled_isActivatedFalseDuringDisabling() {
+        mInstrumentation.runOnMainSync(() -> {
+            mWindowMagnificationController.enableWindowMagnification(2.0f, 10f,
+                    10f, 0f, 0f, null);
+        });
+        assertThat(mWindowMagnificationController.isActivated()).isTrue();
+
+        mInstrumentation.runOnMainSync(() -> {
+            mWindowMagnificationController.deleteWindowMagnification(mAnimationCallback);
+        });
+
+        // During disabling, isActivated should be false when flag is enabled
+        assertThat(mWindowMagnificationController.isActivated()).isFalse();
+
+        advanceTimeBy(mWaitAnimationDuration);
+
+        assertThat(mWindowMagnificationController.isActivated()).isFalse();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS_FIX)
+    public void deleteWindowMagnification_statusFixDisabled_isActivatedTrueDuringDisabling() {
+        mInstrumentation.runOnMainSync(() -> {
+            mWindowMagnificationController.enableWindowMagnification(2.0f, 10f,
+                    10f, 0f, 0f, null);
+        });
+        assertThat(mWindowMagnificationController.isActivated()).isTrue();
+
+        mInstrumentation.runOnMainSync(() -> {
+            mWindowMagnificationController.deleteWindowMagnification(mAnimationCallback);
+        });
+
+        // During disabling, isActivated should still be true when flag is disabled
+        assertThat(mWindowMagnificationController.isActivated()).isTrue();
+
+        advanceTimeBy(mWaitAnimationDuration);
+
+        assertThat(mWindowMagnificationController.isActivated()).isFalse();
     }
 
     @Test

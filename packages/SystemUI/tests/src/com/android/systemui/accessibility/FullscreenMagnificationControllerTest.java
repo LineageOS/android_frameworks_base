@@ -318,6 +318,56 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
         assertThat(backgroundDrawable2.getCornerRadius()).isEqualTo(CORNER_RADIUS_SECONDARY);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS_FIX)
+    public void disableFullscreenMagnification_statusFixEnabled_isActivatedFalseDuringDisabling()
+            throws InterruptedException, RemoteException {
+        enableFullscreenMagnificationAndWaitForTransactionAndAnimation();
+
+        assertThat(mFullscreenMagnificationController.isActivated()).isTrue();
+
+        getInstrumentation().runOnMainSync(() -> {
+            mFullscreenMagnificationController
+                    .onFullscreenMagnificationActivationChanged(false);
+        });
+        waitForIdleSync();
+        assertThat(mFullscreenMagnificationController.mShowHideBorderAnimator).isNotNull();
+
+        // During disabling, isActivated should be false when flag is enabled
+        assertThat(mFullscreenMagnificationController.isActivated()).isFalse();
+
+        getInstrumentation().runOnMainSync(() ->
+                mFullscreenMagnificationController.mShowHideBorderAnimator.end());
+        waitForIdleSync();
+
+        assertThat(mFullscreenMagnificationController.isActivated()).isFalse();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS_FIX)
+    public void disableFullscreenMagnification_statusFixDisabled_isActivatedTrueDuringDisabling()
+            throws InterruptedException, RemoteException {
+        enableFullscreenMagnificationAndWaitForTransactionAndAnimation();
+
+        assertThat(mFullscreenMagnificationController.isActivated()).isTrue();
+
+        getInstrumentation().runOnMainSync(() -> {
+            mFullscreenMagnificationController
+                    .onFullscreenMagnificationActivationChanged(false);
+        });
+        waitForIdleSync();
+        assertThat(mFullscreenMagnificationController.mShowHideBorderAnimator).isNotNull();
+
+        // During disabling, isActivated should still be true when flag is disabled
+        assertThat(mFullscreenMagnificationController.isActivated()).isTrue();
+
+        getInstrumentation().runOnMainSync(() ->
+                mFullscreenMagnificationController.mShowHideBorderAnimator.end());
+        waitForIdleSync();
+
+        assertThat(mFullscreenMagnificationController.isActivated()).isFalse();
+    }
+
     private void enableFullscreenMagnificationAndWaitForTransactionAndAnimation()
             throws InterruptedException {
         CountDownLatch transactionCommittedLatch = new CountDownLatch(1);

@@ -29,6 +29,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.IntDef;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
@@ -39,6 +40,7 @@ import com.android.internal.accessibility.common.ShortcutConstants.Accessibility
 import com.android.internal.accessibility.dialog.AccessibilityTarget;
 import com.android.settingslib.bluetooth.HearingAidDeviceManager;
 import com.android.settingslib.bluetooth.HearingAidDeviceManager.ConnectionStatus;
+import com.android.systemui.Flags;
 import com.android.systemui.accessibility.Magnification;
 import com.android.systemui.accessibility.floatingmenu.AccessibilityTargetAdapter.ViewHolder;
 import com.android.systemui.accessibility.hearingaid.HearingDeviceStatusDrawableInfo;
@@ -47,6 +49,7 @@ import com.android.systemui.res.R;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * An adapter which shows the set of accessibility targets that can be performed.
@@ -74,7 +77,8 @@ public class AccessibilityTargetAdapter extends Adapter<ViewHolder> {
     }
 
     private Context mContext;
-    private Magnification mMagnification;
+    @Nullable private final Magnification mMagnification;
+    @Nullable private final Function<Integer, Boolean> mIsMagnificationActivated;
 
     private Magnification.MagnificationActivationChangedListener mMagnificationEnabledListener =
             (displayId) -> {
@@ -98,17 +102,35 @@ public class AccessibilityTargetAdapter extends Adapter<ViewHolder> {
     public AccessibilityTargetAdapter(@NonNull List<AccessibilityTarget> targets,
             Context context,
             Magnification magnification) {
+        this(targets, context, magnification, null);
+    }
+
+    public AccessibilityTargetAdapter(@NonNull List<AccessibilityTarget> targets,
+            Context context,
+            Function<Integer, Boolean> isMagnificationActivated) {
+        this(targets, context, null, isMagnificationActivated);
+    }
+
+    private AccessibilityTargetAdapter(@NonNull List<AccessibilityTarget> targets,
+            Context context,
+            @Nullable Magnification magnification,
+            @Nullable Function<Integer, Boolean> isMagnificationActivated) {
         mTargets = targets;
         mContext = context;
         mMagnification = magnification;
+        mIsMagnificationActivated = isMagnificationActivated;
     }
 
     void show() {
-        mMagnification.registerActivationChangedListener(mMagnificationEnabledListener);
+        if (mMagnification != null) {
+            mMagnification.registerActivationChangedListener(mMagnificationEnabledListener);
+        }
     }
 
     void hide() {
-        mMagnification.unregisterActivationChangedListener(mMagnificationEnabledListener);
+        if (mMagnification != null) {
+            mMagnification.unregisterActivationChangedListener(mMagnificationEnabledListener);
+        }
     }
 
     @NonNull
@@ -153,8 +175,15 @@ public class AccessibilityTargetAdapter extends Adapter<ViewHolder> {
         holder.itemView.setContentDescription(target.getLabel());
 
         if (MAGNIFICATION_CONTROLLER_NAME.equals(target.getId())) {
+            final boolean isActivated = Flags.floatingMenuMagnificationStatusLeakFix()
+                    ? (mIsMagnificationActivated != null
+                            && mIsMagnificationActivated.apply(mContext.getDisplayId()))
+                    : (mMagnification != null
+                            && mMagnification.isAnyMagnificationActivated(
+                                    mContext.getDisplayId()));
+
             final int statusResId =
-                    mMagnification.isAnyMagnificationActivated(mContext.getDisplayId())
+                    isActivated
                             ? com.android.internal.R.string
                             .accessibility_shortcut_menu_item_status_on
                             : com.android.internal.R.string
