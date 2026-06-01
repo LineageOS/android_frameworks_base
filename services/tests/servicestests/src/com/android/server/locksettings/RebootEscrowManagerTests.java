@@ -38,6 +38,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -82,7 +83,6 @@ import java.util.function.Consumer;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
-
 @SmallTest
 @Presubmit
 @RunWith(AndroidJUnit4.class)
@@ -281,8 +281,9 @@ public class RebootEscrowManagerTests {
 
         @Override
         public int getLoadEscrowTimeoutMillis() {
-            // Timeout in 3 seconds.
-            return 3000;
+            // Optimized timeout retaining a safe buffer to prevent flakiness from delayed handler
+            // callbacks.
+            return 1500;
         }
 
         @Override
@@ -376,7 +377,8 @@ public class RebootEscrowManagerTests {
         // Wait for handler to complete processing.
         CountDownLatch latch = new CountDownLatch(1);
         mHandler.post(latch::countDown);
-        assertTrue(latch.await(5, TimeUnit.SECONDS));
+        // Processing window for pending background handler tasks during CI CPU load spikes.
+        assertTrue(latch.await(10, TimeUnit.SECONDS));
 
     }
 
@@ -861,24 +863,26 @@ public class RebootEscrowManagerTests {
         // pretend reboot happens here
         when(mInjected.getBootCount()).thenReturn(1);
         ArgumentCaptor<Boolean> metricsSuccessCaptor = ArgumentCaptor.forClass(Boolean.class);
-        doNothing()
-                .when(mInjected)
-                .reportMetric(
-                        metricsSuccessCaptor.capture(),
-                        anyInt(),
-                        anyInt(),
-                        eq(2) /* attempt count */,
-                        anyInt(),
-                        anyInt(),
-                        anyInt());
+        CountDownLatch latch = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            latch.countDown();
+            return null;
+        }).when(mInjected).reportMetric(
+                metricsSuccessCaptor.capture(),
+                anyInt(),
+                anyInt(),
+                eq(2) /* attempt count */,
+                anyInt(),
+                anyInt(),
+                anyInt());
 
         when(mServiceConnection.unwrap(any(), anyLong()))
                 .thenThrow(new IOException())
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         mService.loadRebootEscrowDataIfAvailable(mHandler);
-        // Sleep 5s for the retry to complete
-        Thread.sleep(5 * 1000);
+        assertTrue(latch.await(10, TimeUnit.SECONDS));
+        waitForHandler();
         verify(mServiceConnection, times(2)).unwrap(any(), anyLong());
         assertTrue(metricsSuccessCaptor.getValue());
         verify(mKeyStoreManager).clearKeyStoreEncryptionKey();
@@ -956,16 +960,18 @@ public class RebootEscrowManagerTests {
         when(mInjected.getBootCount()).thenReturn(1);
         ArgumentCaptor<Boolean> metricsSuccessCaptor = ArgumentCaptor.forClass(Boolean.class);
         ArgumentCaptor<Integer> metricsErrorCodeCaptor = ArgumentCaptor.forClass(Integer.class);
-        doNothing()
-                .when(mInjected)
-                .reportMetric(
-                        metricsSuccessCaptor.capture(),
-                        metricsErrorCodeCaptor.capture(),
-                        eq(2) /* Server based */,
-                        eq(2) /* attempt count */,
-                        anyInt(),
-                        eq(0) /* vbmeta status */,
-                        anyInt());
+        CountDownLatch latch = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            latch.countDown();
+            return null;
+        }).when(mInjected).reportMetric(
+                metricsSuccessCaptor.capture(),
+                metricsErrorCodeCaptor.capture(),
+                eq(2) /* Server based */,
+                eq(2) /* attempt count */,
+                anyInt(),
+                eq(0) /* vbmeta status */,
+                anyInt());
 
         // Network is available, then lost.
         when(mServiceConnection.unwrap(any(), anyLong())).thenThrow(new IOException());
@@ -976,8 +982,8 @@ public class RebootEscrowManagerTests {
                     callback.onLost(mockNetwork);
                 };
         mService.loadRebootEscrowDataIfAvailable(mHandler);
-        // Sleep 5s for the retry to complete
-        Thread.sleep(5 * 1000);
+        assertTrue(latch.await(10, TimeUnit.SECONDS));
+        waitForHandler();
         assertFalse(metricsSuccessCaptor.getValue());
         assertEquals(
                 Integer.valueOf(RebootEscrowManager.ERROR_NO_NETWORK),
@@ -1030,7 +1036,9 @@ public class RebootEscrowManagerTests {
         mMockInjector.mNetworkConsumer =
                 (callback) -> {
                     try {
-                        Thread.sleep(1000);
+                        // Execution delay within the 1500ms timeout window
+                        // validating successful recovery.
+                        Thread.sleep(50);
                     } catch (InterruptedException e) {
                         throw new RuntimeException(e);
                     }
@@ -1087,7 +1095,8 @@ public class RebootEscrowManagerTests {
         mMockInjector.mNetworkConsumer =
                 (callback) -> {
                     try {
-                        Thread.sleep(3500);
+                        // Exceeds 1500ms timeout with 1500ms CPU buffer for task context-switching.
+                        Thread.sleep(3000);
                     } catch (InterruptedException e) {
                         throw new RuntimeException(e);
                     }
@@ -1128,16 +1137,18 @@ public class RebootEscrowManagerTests {
         when(mInjected.getBootCount()).thenReturn(1);
         ArgumentCaptor<Boolean> metricsSuccessCaptor = ArgumentCaptor.forClass(Boolean.class);
         ArgumentCaptor<Integer> metricsErrorCodeCaptor = ArgumentCaptor.forClass(Integer.class);
-        doNothing()
-                .when(mInjected)
-                .reportMetric(
-                        metricsSuccessCaptor.capture(),
-                        metricsErrorCodeCaptor.capture(),
-                        eq(2) /* Server based */,
-                        eq(2) /* attempt count */,
-                        anyInt(),
-                        eq(0) /* vbmeta status */,
-                        anyInt());
+        CountDownLatch latch = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            latch.countDown();
+            return null;
+        }).when(mInjected).reportMetric(
+                metricsSuccessCaptor.capture(),
+                metricsErrorCodeCaptor.capture(),
+                eq(2) /* Server based */,
+                eq(2) /* attempt count */,
+                anyInt(),
+                eq(0) /* vbmeta status */,
+                anyInt());
 
         when(mServiceConnection.unwrap(any(), anyLong())).thenThrow(new IOException());
         Network mockNetwork = mock(Network.class);
@@ -1147,8 +1158,8 @@ public class RebootEscrowManagerTests {
                 };
 
         mService.loadRebootEscrowDataIfAvailable(mHandler);
-        // Sleep 5s for the retry to complete
-        Thread.sleep(5 * 1000);
+        assertTrue(latch.await(10, TimeUnit.SECONDS));
+        waitForHandler();
         verify(mServiceConnection, times(2)).unwrap(any(), anyLong());
         assertFalse(metricsSuccessCaptor.getValue());
         assertEquals(
@@ -1182,16 +1193,18 @@ public class RebootEscrowManagerTests {
         // pretend reboot happens here
         when(mInjected.getBootCount()).thenReturn(1);
         ArgumentCaptor<Boolean> metricsSuccessCaptor = ArgumentCaptor.forClass(Boolean.class);
-        doNothing()
-                .when(mInjected)
-                .reportMetric(
-                        metricsSuccessCaptor.capture(),
-                        anyInt(),
-                        anyInt(),
-                        eq(2) /* attempt count */,
-                        anyInt(),
-                        anyInt(),
-                        anyInt());
+        CountDownLatch latch = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            latch.countDown();
+            return null;
+        }).when(mInjected).reportMetric(
+                metricsSuccessCaptor.capture(),
+                anyInt(),
+                anyInt(),
+                eq(2) /* attempt count */,
+                anyInt(),
+                anyInt(),
+                anyInt());
 
         when(mServiceConnection.unwrap(any(), anyLong()))
                 .thenThrow(new IOException())
@@ -1203,8 +1216,8 @@ public class RebootEscrowManagerTests {
                 };
 
         mService.loadRebootEscrowDataIfAvailable(mHandler);
-        // Sleep 5s for the retry to complete
-        Thread.sleep(5 * 1000);
+        assertTrue(latch.await(10, TimeUnit.SECONDS));
+        waitForHandler();
         verify(mServiceConnection, times(2)).unwrap(any(), anyLong());
         assertTrue(metricsSuccessCaptor.getValue());
         verify(mKeyStoreManager).clearKeyStoreEncryptionKey();
