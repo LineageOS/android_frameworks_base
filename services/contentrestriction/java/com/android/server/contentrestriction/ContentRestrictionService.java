@@ -203,7 +203,10 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                 return;
             }
             if (!isContentRestrictionEnabledForUser(userId)) {
-                dispatchIsContentAllowedCallback(callback, true);
+                dispatchIsContentAllowedCallback(
+                        callback,
+                        new ContentClassificationResult(
+                                content.getId(), ContentClassificationResult.TYPE_ALLOWED));
                 return;
             }
 
@@ -232,13 +235,17 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
         }
 
         if (holders.isEmpty()) {
-            dispatchIsContentAllowedCallback(callback, false);
+            dispatchIsContentAllowedCallback(
+                    callback,
+                    new ContentClassificationResult(
+                            content.getId(), ContentClassificationResult.TYPE_BLOCKED));
             IoUtils.closeQuietly(content.getData());
             return;
         }
 
-        final Map<String, CompletableFuture<Boolean>> packageFutureMap = new HashMap<>();
-        final List<CompletableFuture<Boolean>> futures =
+        final Map<String, CompletableFuture<ContentClassificationResult>> packageFutureMap =
+                new HashMap<>();
+        final List<CompletableFuture<ContentClassificationResult>> futures =
                 createTimedFutures(holders, packageFutureMap);
 
         classifyAsync(userId, content, packageFutureMap);
@@ -247,12 +254,13 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
     }
 
     /** Creates a list of futures for tracking classification results from role holders. */
-    private List<CompletableFuture<Boolean>> createTimedFutures(
-            ArraySet<String> holders, Map<String, CompletableFuture<Boolean>> packageFutureMap) {
-        final List<CompletableFuture<Boolean>> futures = new ArrayList<>();
+    private List<CompletableFuture<ContentClassificationResult>> createTimedFutures(
+            ArraySet<String> holders,
+            Map<String, CompletableFuture<ContentClassificationResult>> packageFutureMap) {
+        final List<CompletableFuture<ContentClassificationResult>> futures = new ArrayList<>();
         for (String holder : holders) {
-            CompletableFuture<Boolean> baseFuture = new CompletableFuture<>();
-            CompletableFuture<Boolean> future =
+            CompletableFuture<ContentClassificationResult> baseFuture = new CompletableFuture<>();
+            CompletableFuture<ContentClassificationResult> future =
                     baseFuture
                             .orTimeout(TOTAL_CLASSIFICATION_TIMEOUT_MS, TimeUnit.MILLISECONDS)
                             .exceptionally(
@@ -265,7 +273,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                                         } else {
                                             Slog.e(TAG, "Exception for holder " + holder, ex);
                                         }
-                                        return false; // Fail closed
+                                        return null;
                                     });
             futures.add(future);
             packageFutureMap.put(holder, baseFuture);
@@ -277,27 +285,32 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
     private void classifyAsync(
             int userId,
             ClassifiableContent content,
-            Map<String, CompletableFuture<Boolean>> packageFutureMap) {
+            Map<String, CompletableFuture<ContentClassificationResult>> packageFutureMap) {
         dispatchContentSafetyAppServiceEvent(
                 userId,
                 connection -> {
                     if (connection == null) {
                         // No services found.
-                        for (CompletableFuture<Boolean> f : packageFutureMap.values()) {
-                            f.complete(false);
+                        for (CompletableFuture<ContentClassificationResult> f :
+                                packageFutureMap.values()) {
+                            f.complete(null);
                         }
                         return;
                     }
                     if (!connection.isConnected()) {
                         // AppBindingService timed out waiting for connection.
                         String packageName = connection.getPackageName();
-                        CompletableFuture<Boolean> f = packageFutureMap.get(packageName);
-                        if (f != null) f.complete(false);
+                        CompletableFuture<ContentClassificationResult> f =
+                                packageFutureMap.get(packageName);
+                        if (f != null) {
+                            f.complete(null);
+                        }
                         return;
                     }
 
                     String packageName = connection.getPackageName();
-                    CompletableFuture<Boolean> future = packageFutureMap.get(packageName);
+                    CompletableFuture<ContentClassificationResult> future =
+                            packageFutureMap.get(packageName);
                     if (future == null) {
                         return;
                     }
@@ -305,7 +318,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                     IContentSafetyAppService service =
                             (IContentSafetyAppService) connection.getServiceBinder();
                     if (service == null) {
-                        future.complete(false);
+                        future.complete(null);
                         return;
                     }
 
@@ -315,8 +328,8 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                                 new IContentSafetyCallback.Stub() {
                                     @Override
                                     @RequiresNoPermission
-                                    public void onResult(boolean allowed) {
-                                        future.complete(allowed);
+                                    public void onResult(ContentClassificationResult result) {
+                                        future.complete(result);
                                     }
 
                                     @Override
@@ -328,11 +341,11 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                                                         + packageName
                                                         + " failed with error: "
                                                         + message);
-                                        future.complete(false);
+                                        future.complete(null);
                                     }
                                 });
                     } catch (RemoteException e) {
-                        future.complete(false);
+                        future.complete(null);
                     }
                 });
     }
@@ -341,8 +354,8 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
     private void aggregateAndRespond(
             int userId,
             ArraySet<String> holders,
-            Map<String, CompletableFuture<Boolean>> packageFutureMap,
-            List<CompletableFuture<Boolean>> futures,
+            Map<String, CompletableFuture<ContentClassificationResult>> packageFutureMap,
+            List<CompletableFuture<ContentClassificationResult>> futures,
             ClassifiableContent content,
             IContentSafetyCallback callback) {
         var unused =
@@ -351,27 +364,41 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                                 () -> {
                                     final ArrayMap<String, ContentClassificationResult> resultMap =
                                             new ArrayMap<>();
-                                    boolean isAllowed = true;
                                     final LocusId locusId = content.getId();
                                     final String callerPackage =
                                             content.getOriginatingPackageName();
 
+                                    int finalType = ContentClassificationResult.TYPE_ALLOWED;
+
                                     for (String packageName : holders) {
-                                        CompletableFuture<Boolean> future =
+                                        CompletableFuture<ContentClassificationResult> future =
                                                 packageFutureMap.get(packageName);
                                         if (future != null) {
-                                            boolean isAppAllowed = future.getNow(false);
-                                            resultMap.put(
-                                                    packageName,
-                                                    new ContentClassificationResult(
-                                                            locusId,
-                                                            isAppAllowed
-                                                                    ? ContentClassificationResult
-                                                                            .TYPE_ALLOWED
-                                                                    : ContentClassificationResult
-                                                                            .TYPE_BLOCKED));
-                                            if (!isAppAllowed) {
-                                                isAllowed = false;
+                                            ContentClassificationResult result =
+                                                    future.getNow(null);
+                                            if (result == null) {
+                                                result =
+                                                        new ContentClassificationResult(
+                                                                locusId,
+                                                                ContentClassificationResult
+                                                                        .TYPE_UNCLASSIFIED);
+                                            }
+                                            resultMap.put(packageName, result);
+
+                                            int type = result.getType();
+                                            if (type == ContentClassificationResult.TYPE_BLOCKED) {
+                                                finalType =
+                                                        ContentClassificationResult.TYPE_BLOCKED;
+                                            } else if (type
+                                                    == ContentClassificationResult
+                                                            .TYPE_UNCLASSIFIED) {
+                                                if (finalType
+                                                        == ContentClassificationResult
+                                                                .TYPE_ALLOWED) {
+                                                    finalType =
+                                                            ContentClassificationResult
+                                                                    .TYPE_UNCLASSIFIED;
+                                                }
                                             }
                                         }
                                     }
@@ -383,7 +410,9 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                                                 resultMap);
                                     }
 
-                                    dispatchIsContentAllowedCallback(callback, isAllowed);
+                                    dispatchIsContentAllowedCallback(
+                                            callback,
+                                            new ContentClassificationResult(locusId, finalType));
                                 },
                                 BackgroundThread.getExecutor())
                         .exceptionally(
@@ -392,7 +421,11 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                                             TAG,
                                             "Exception in classification resolution",
                                             throwable);
-                                    dispatchIsContentAllowedCallback(callback, false);
+                                    dispatchIsContentAllowedCallback(
+                                            callback,
+                                            new ContentClassificationResult(
+                                                    content.getId(),
+                                                    ContentClassificationResult.TYPE_UNCLASSIFIED));
                                     return null;
                                 })
                         .whenComplete((v, throwable) -> IoUtils.closeQuietly(content.getData()));
@@ -497,7 +530,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
     }
 
     private void dispatchIsContentAllowedCallback(
-            IContentSafetyCallback callback, boolean isContentAllowed) {
+            IContentSafetyCallback callback, ContentClassificationResult result) {
         if (callback == null) {
             return;
         }
@@ -505,7 +538,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                 .execute(
                         () -> {
                             try {
-                                callback.onResult(isContentAllowed);
+                                callback.onResult(result);
                             } catch (RemoteException e) {
                                 // Client died, the service should have logged it.
                             }
