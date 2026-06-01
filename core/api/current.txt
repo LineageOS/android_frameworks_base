@@ -9110,13 +9110,13 @@ package android.app.admin {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_assist_content") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> ASSIST_CONTENT;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_assist_content") public static final int ASSIST_CONTENT_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_assist_content") public static final int ASSIST_CONTENT_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final android.app.admin.PolicyIdentifier<Integer> AUTO_TIME;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> AUTO_TIME;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final int AUTO_TIME_DISABLED = 3; // 0x3
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final int AUTO_TIME_DISABLED_UNENFORCED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final int AUTO_TIME_ENABLED = 4; // 0x4
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final int AUTO_TIME_ENABLED_UNENFORCED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final int AUTO_TIME_USER_CHOICE = 0; // 0x0
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") public static final android.app.admin.PolicyIdentifier<Integer> AUTO_TIME_ZONE;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> AUTO_TIME_ZONE;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") public static final int AUTO_TIME_ZONE_DISABLED = 3; // 0x3
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") public static final int AUTO_TIME_ZONE_DISABLED_UNENFORCED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") public static final int AUTO_TIME_ZONE_ENABLED = 4; // 0x4
