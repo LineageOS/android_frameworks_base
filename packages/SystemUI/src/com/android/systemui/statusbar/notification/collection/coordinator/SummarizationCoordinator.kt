@@ -57,7 +57,9 @@ constructor(
 
     override fun attach(pipeline: NotifPipeline) {
         mPipeline = pipeline
-        configurationController.addCallback(this)
+        if (NotificationSummarizationAllowAnimation.isEnabled) {
+            configurationController.addCallback(this)
+        }
         bindOnboardingAffordanceInvalidator(pipeline)
 
         // Use this implementation for decoration if either NmSummAll or AllowAnim is enabled
@@ -181,6 +183,7 @@ constructor(
     }
 
     private fun refreshIcons() {
+        if (NotificationSummarizationAllowAnimation.isUnexpectedlyInLegacyMode()) return
         mPipeline?.allNotifs?.forEach { entry ->
             if (interactor.iconForEntry(entry.key) != null) {
                 val isPlayed =
