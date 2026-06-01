@@ -249,7 +249,7 @@ class WindowDecorTaskResourceLoaderImpl(
     }
 
     private fun RunningTaskInfo.component() =
-        checkNotNull(baseIntent.component) { "No component on the task ($this)" }
+        baseIntent.component ?: throw NameNotFoundException("No component on the task ($this)")
 
     private fun RunningTaskInfo.userHandle() = UserHandle.of(userId)
 

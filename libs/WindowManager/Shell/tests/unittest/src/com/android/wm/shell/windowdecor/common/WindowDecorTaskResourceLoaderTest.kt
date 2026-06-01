@@ -346,12 +346,18 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
     }
 
     @Test
-    fun testGet_taskWithNoComponent_throws() = runTest {
+    fun testGet_taskWithNoComponent_returnsDefaultAndDontCache() = runTest {
+        val appIconDrawable = mock<Drawable>()
         val task =
             TestRunningTaskInfoBuilder().setUserId(context.userId).setBaseIntent(Intent()).build()
         loader.onWindowDecorCreated(task)
-
-        assertFailsWith<IllegalStateException> { loader.getVeilIcon(task) }
+        doReturn(appIconDrawable).whenever(mockPackageManager).getDefaultActivityIcon()
+        whenever(mockHeaderIconFactory.createIconBitmap(appIconDrawable, 1f)).thenReturn(mock())
+        whenever(mockVeilIconFactory.createScaledBitmap(appIconDrawable, MODE_DEFAULT))
+            .thenReturn(mock())
+        loader.getVeilIcon(task)
+        verify(mockVeilIconFactory).createScaledBitmap(appIconDrawable, MODE_DEFAULT)
+        assertThat(loader.taskToResourceCache[task.taskId]).isNull()
     }
 
     private fun createTaskInfo(userId: Int): ActivityManager.RunningTaskInfo {
