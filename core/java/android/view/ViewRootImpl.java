@@ -975,6 +975,9 @@ public final class ViewRootImpl implements ViewParent,
     /** Configurations waiting to be applied. */
     private final MergedConfiguration mPendingMergedConfiguration = new MergedConfiguration();
 
+    /** The initial info from {@link #setView} to be applied on the first traversal. */
+    @Nullable
+    private ActivityWindowInfo mInitialActivityWindowInfo;
     /** Non-{@code null} if {@link #mActivityConfigCallback} is not {@code null}. */
     @Nullable
     private ActivityWindowInfo mPendingActivityWindowInfo;
@@ -1527,6 +1530,11 @@ public final class ViewRootImpl implements ViewParent,
         } else {
             mPendingActivityWindowInfo = new ActivityWindowInfo();
             mLastReportedActivityWindowInfo = new ActivityWindowInfo();
+            if (mInitialActivityWindowInfo != null) {
+                mPendingActivityWindowInfo.set(mInitialActivityWindowInfo);
+                mLastReportedActivityWindowInfo.set(mInitialActivityWindowInfo);
+                mInitialActivityWindowInfo = null;
+            }
         }
     }
 
@@ -1779,6 +1787,20 @@ public final class ViewRootImpl implements ViewParent,
                     mTmpFrames.compatScale = addResult.frames.compatScale;
                     mInvCompatScale = 1f / addResult.frames.compatScale;
                     mSeqId = Math.max(addResult.syncSeqId, mSeqId);
+                    if (com.android.window.flags.Flags.asyncRelayoutOnActivityLaunch()
+                            && addResult.mergedConfiguration.getMergedConfiguration().seq > 0) {
+                        mPendingMergedConfiguration.setTo(addResult.mergedConfiguration);
+                        final Configuration configFromAm = getConfiguration();
+                        final Configuration configFromWm =
+                                addResult.mergedConfiguration.getMergedConfiguration();
+                        if (configFromAm.equals(configFromWm)) {
+                            mLastReportedMergedConfiguration.setTo(addResult.mergedConfiguration);
+                            if (addResult.activityWindowInfo != null) {
+                                mInitialActivityWindowInfo =
+                                        new ActivityWindowInfo(addResult.activityWindowInfo);
+                            }
+                        }
+                    }
                     if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
                         Trace.instant(Trace.TRACE_TAG_VIEW, mTag + " setView id=" + mSeqId);
                     }
@@ -4387,7 +4409,12 @@ public final class ViewRootImpl implements ViewParent,
                         !mPendingMergedConfiguration.equals(mLastReportedMergedConfiguration)
                                 || !Objects.equals(mPendingActivityWindowInfo,
                                 mLastReportedActivityWindowInfo);
-                if (mRelayoutRequested && shouldPerformConfigurationUpdate) {
+                if ((mRelayoutRequested && shouldPerformConfigurationUpdate)
+                        // Always force config update on first traversal to guarantee double
+                        // measure on startup to preserve legacy behavior.
+                        // TODO(b/472424549): Remove the condition in the next milestone.
+                        || (mFirst && com.android.window.flags.Flags
+                                .asyncRelayoutOnActivityLaunch())) {
                     if (DEBUG_CONFIGURATION) Log.v(mTag, "Visible with new config: "
                             + mPendingMergedConfiguration.getMergedConfiguration());
                     performConfigurationChange(new MergedConfiguration(mPendingMergedConfiguration),
@@ -4877,6 +4904,7 @@ public final class ViewRootImpl implements ViewParent,
                 // Boost the frame rate when the ViewRootImpl first becomes available.
                 boostFrameRate(FRAME_RATE_BOOST_TIME);
             }
+            mInitialActivityWindowInfo = null;
         }
 
         final boolean changedVisibility = (viewVisibilityChanged || mFirst) && isViewVisible;
@@ -10218,6 +10246,12 @@ public final class ViewRootImpl implements ViewParent,
             // There is a resize request, and the latest state needs to be obtained from window
             // manager.
             return false;
+        }
+        if (com.android.window.flags.Flags.asyncRelayoutOnActivityLaunch()
+                && mFirst && mPendingMergedConfiguration.getMergedConfiguration().seq > 0) {
+            // The local configuration matches the configuration from addToDisplayAsUser, so the
+            // first frame can use async relayout.
+            return true;
         }
         final WindowConfiguration winConfigFromAm = getConfiguration().windowConfiguration;
         final WindowConfiguration winConfigFromWm =

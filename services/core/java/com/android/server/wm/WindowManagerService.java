@@ -2220,19 +2220,8 @@ public class WindowManagerService extends IWindowManager.Stub
         displayContent.getInsetsStateController().updateAboveInsetsState(
                 false /* notifyInsetsChanged */);
 
-        win.fillInsetsState(result.insetsState, true /* copySources */);
-        getInsetsSourceControls(win, result.activeControls);
+        win.fillAddWindowResult(result);
 
-        if (win.mLayoutAttached) {
-            result.frames.attachedFrame = new Rect(win.getParentWindow().getFrame());
-            if (win.mInvGlobalScale != 1f) {
-                result.frames.attachedFrame.scale(win.mInvGlobalScale);
-            }
-        } else {
-            result.frames.attachedFrame = null;
-        }
-        result.frames.compatScale = win.getCompatScaleForClient();
-        result.syncSeqId = win.incrementSeqForRelayout();
         if (Trace.isTagEnabled(TRACE_TAG_WINDOW_MANAGER)) {
             Trace.instant(TRACE_TAG_WINDOW_MANAGER, "wm.addWindow_" + win.getWindowTag()
                     + " id=" + result.syncSeqId);
@@ -3045,7 +3034,7 @@ public class WindowManagerService extends IWindowManager.Stub
         return result;
     }
 
-    private void getInsetsSourceControls(WindowState win, InsetsSourceControl.Array outArray) {
+    static void getInsetsSourceControls(WindowState win, InsetsSourceControl.Array outArray) {
         // We will leave the critical section before returning the leash to the client,
         // so we need to copy the leash to prevent others release the one that we are
         // about to return.
