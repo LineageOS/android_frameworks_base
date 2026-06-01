@@ -46,9 +46,7 @@ import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IComputerControlSessionCallback;
 import android.companion.virtual.computercontrol.LifecycleState;
 import android.content.AttributionSource;
-import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Binder;
 import android.os.Bundle;
@@ -94,11 +92,6 @@ import java.util.Objects;
 public final class ComputerControlSessionProcessor {
 
     private static final String TAG = ComputerControlSessionProcessor.class.getSimpleName();
-
-    /** Explicit target for the consent dialog to prevent PendingIntent hijacking. */
-    private static final ComponentName COMPUTER_CONTROL_CONSENT_ACTIVITY =
-            ComponentName.createRelative("com.android.virtualdevicemanager",
-                    ".RequestComputerControlAccessActivity");
 
     private static final int MAXIMUM_FAILED_REQUESTS = 20;
 
@@ -326,16 +319,9 @@ public final class ComputerControlSessionProcessor {
         }
 
         final ResultReceiver resultReceiver = new ConsentResultReceiver(request).prepareForIpc();
-        final Intent intent = new Intent(ComputerControlSession.ACTION_REQUEST_ACCESS)
-                .setComponent(COMPUTER_CONTROL_CONSENT_ACTIVITY)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(Intent.EXTRA_UID, request.ownerUid())
-                .putExtra(Intent.EXTRA_PACKAGE_NAME, request.ownerPackageName())
-                .putExtra(Intent.EXTRA_PACKAGES,
-                        targetPackagesForConsentRequest.toArray(new String[0]))
-                .putExtra(Intent.EXTRA_RESULT_RECEIVER, resultReceiver);
-        final PendingIntent pendingIntent =
-                mPendingIntentFactory.create(mContext, request.ownerUid(), intent);
+        final PendingIntent pendingIntent = mPendingIntentFactory.createConsentPendingIntent(
+                mContext, request.ownerUid(), request.ownerPackageName(),
+                targetPackagesForConsentRequest, resultReceiver);
         try {
             request.callback().onSessionPending(pendingIntent);
         } catch (RemoteException e) {

@@ -1576,16 +1576,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         final ResultReceiver resultReceiver =
                 new ConsentResultReceiver(new ArrayList<>(packagesToRequest),
                         callback).prepareForIpc();
-        final Intent intent = new Intent(ComputerControlSession.ACTION_REQUEST_ACCESS)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(Intent.EXTRA_UID, mRequest.ownerUid())
-                .putExtra(Intent.EXTRA_PACKAGE_NAME, getOwnerPackageName())
-                .putExtra(Intent.EXTRA_PACKAGES, packagesToRequest.toArray(new String[0]))
-                .putExtra(Intent.EXTRA_RESULT_RECEIVER, resultReceiver);
         try {
             callback.onTargetPackagesAdditionPending(
-                    mPendingIntentFactory.create(mRequest.ownerContext(), mRequest.ownerUid(),
-                            intent));
+                    mPendingIntentFactory.createConsentPendingIntent(
+                            mRequest.ownerContext(), mRequest.ownerUid(), getOwnerPackageName(),
+                            new ArrayList<>(packagesToRequest), resultReceiver));
         } catch (RemoteException e) {
             Slog.e(TAG, "Failed to notify add packages pending", e);
         }

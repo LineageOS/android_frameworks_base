@@ -20,12 +20,18 @@ import static android.app.PendingIntent.FLAG_CANCEL_CURRENT;
 import static android.app.PendingIntent.FLAG_IMMUTABLE;
 import static android.app.PendingIntent.FLAG_ONE_SHOT;
 
+import android.annotation.NonNull;
 import android.app.ActivityOptions;
 import android.app.PendingIntent;
+import android.companion.virtual.computercontrol.ComputerControlSession;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Binder;
+import android.os.ResultReceiver;
 import android.os.UserHandle;
+
+import java.util.List;
 
 /**
  * Interface for creating a pending intent for a computer control session.
@@ -34,7 +40,24 @@ public interface ComputerControlPendingIntentFactory {
     /**
      * Creates a new pending intent.
      */
-    PendingIntent create(Context context, int uid, Intent intent);
+    PendingIntent create(@NonNull Context context, int uid, @NonNull Intent intent);
+
+    /**
+     * Creates a new pending intent for the user consent dialog.
+     */
+    default PendingIntent createConsentPendingIntent(@NonNull Context context, int agentUid,
+            @NonNull String agentPackageName, @NonNull List<String> targetPackages,
+            @NonNull ResultReceiver resultReceiver) {
+        final Intent intent = new Intent(ComputerControlSession.ACTION_REQUEST_ACCESS)
+                .setComponent(ComponentName.createRelative("com.android.virtualdevicemanager",
+                        ".RequestComputerControlAccessActivity"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(Intent.EXTRA_UID, agentUid)
+                .putExtra(Intent.EXTRA_PACKAGE_NAME, agentPackageName)
+                .putExtra(Intent.EXTRA_PACKAGES, targetPackages.toArray(new String[0]))
+                .putExtra(Intent.EXTRA_RESULT_RECEIVER, resultReceiver);
+        return create(context, agentUid, intent);
+    }
 
     /**
      * Default implementation of {@link ComputerControlPendingIntentFactory}.

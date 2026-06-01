@@ -56,6 +56,7 @@ import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.timeout;
@@ -309,7 +310,6 @@ public class ComputerControlSessionImplTest {
     private ComputerControlAllowlistController mAllowlistController;
     @Mock
     private PermissionManagerServiceInterface mPermissionManager;
-    @Mock
     private ComputerControlPendingIntentFactory mPendingIntentFactory;
     @Mock
     private AppInteractionService mAppInteractionService;
@@ -449,6 +449,7 @@ public class ComputerControlSessionImplTest {
                 any(PackageManager.ResolveInfoFlags.class)))
                 .thenReturn(new ResolveInfo());
 
+        mPendingIntentFactory = spy((context, uid, intent) -> mock(PendingIntent.class));
 
         doAnswer(invocation -> {
             FunctionalUtils.ThrowingRunnable runnable = invocation.getArgument(0);
@@ -1431,6 +1432,11 @@ public class ComputerControlSessionImplTest {
         mSession.addPackagesForAutomation(List.of(newPackage), mTargetPackagesAdditionCallback);
 
         verify(mTargetPackagesAdditionCallback).onTargetPackagesAdditionPending(pendingIntent);
+
+        // Verify the intent has the explicit component set
+        assertThat(mIntentArgumentCaptor.getValue().getComponent()).isEqualTo(
+                ComponentName.createRelative("com.android.virtualdevicemanager",
+                        ".RequestComputerControlAccessActivity"));
 
         // Capture the result receiver and trigger success.
         ResultReceiver resultReceiver =

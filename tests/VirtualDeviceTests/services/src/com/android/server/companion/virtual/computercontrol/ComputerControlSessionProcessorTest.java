@@ -181,7 +181,6 @@ public class ComputerControlSessionProcessorTest {
     private InputManagerInternal mInputManagerInternal;
     @Mock
     private ComputerControlSessionProcessor.VirtualDeviceFactory mVirtualDeviceFactory;
-    @Mock
     private ComputerControlPendingIntentFactory mPendingIntentFactory;
     @Mock
     private VirtualDevice mVirtualDevice;
@@ -298,6 +297,8 @@ public class ComputerControlSessionProcessorTest {
                 eq(TARGET_PACKAGE), eq(OWNER_PACKAGE_NAME), any())).thenReturn(true);
         when(mConsentController.getUserConsent(anyInt(), anyString(),
                 anyString())).thenReturn(ComputerControlConsentManager.ALLOWED);
+
+        mPendingIntentFactory = spy((context, uid, intent) -> mock(PendingIntent.class));
 
         mProcessor = new ComputerControlSessionProcessor(
                 mContext, mVirtualDeviceManagerInternal, mVirtualDeviceFactory,
