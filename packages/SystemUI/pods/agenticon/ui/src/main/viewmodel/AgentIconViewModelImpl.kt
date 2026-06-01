@@ -42,6 +42,10 @@ constructor(
 
     override suspend fun loadDrawable(icon: UntrustedIconModel, context: Context): Drawable? {
         return withContext(uiBackgroundCoroutineContext) {
+            // Using `loadDrawable` is safe here because we create a context for the icon's package,
+            // which ensures we only access URIs that the icon's package can access. The icon is
+            // also checked at the API level in `StatusBarManagerService` to verify the calling
+            // package is allowed to access the icon URI.
             icon.icon.loadDrawable(
                 context.createPackageContext(icon.appPackageName, /* flags= */ 0)
             )

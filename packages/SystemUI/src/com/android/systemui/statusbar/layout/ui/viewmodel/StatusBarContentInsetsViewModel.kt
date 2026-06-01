@@ -32,7 +32,7 @@ class StatusBarContentInsetsViewModel
 constructor(
     @DisplayAware private val statusBarContentInsetsProvider: StatusBarContentInsetsProvider
 ) : HydratedActivatable() {
-    /** Emits the status bar content insets for the given rotation in absolute bounds. */
+    /** Holds the status bar content insets for the given rotation in absolute bounds. */
     var contentInsets by mutableStateOf(Insets.of(0, 0, 0, 0))
         private set
 
