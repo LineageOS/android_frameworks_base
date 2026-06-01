@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.annotation.ColorInt
 import android.content.res.Resources
+import android.graphics.Insets
 import android.graphics.Rect
 import android.graphics.RectF
 import android.view.View
@@ -228,8 +229,11 @@ interface HomeStatusBarViewModel : Activatable {
     /** Interactor that provides the set of blocked icon slots */
     val systemStatusIconBlockListInteractor: SystemStatusIconBlocklistInteractor
 
-    /** This status bar's current content area for the given rotation in absolute bounds. */
-    val contentArea: Flow<Rect>
+    /**
+     * This status bar's current content insets for the current rotation in absolute bounds. Backed
+     * by snapshot state.
+     */
+    val contentInsets: Insets
 
     /**
      * Apps can request a low profile mode [android.view.View.SYSTEM_UI_FLAG_LOW_PROFILE] where
@@ -315,7 +319,7 @@ constructor(
     @DisplayAware private val ongoingActivityChipsViewModel: OngoingActivityChipsViewModel,
     statusBarPopupChipsViewModelFactory: StatusBarPopupChipsViewModel.Factory,
     @DisplayAware animations: SystemStatusEventAnimationInteractor,
-    @DisplayAware statusBarContentInsetsViewModel: StatusBarContentInsetsViewModel,
+    @DisplayAware private val statusBarContentInsetsViewModel: StatusBarContentInsetsViewModel,
     @DisplayAware bgDisplayScope: CoroutineScope,
     @Background bgDispatcher: CoroutineDispatcher,
     private val uiEventLogger: StatusBarChipsUiEventLogger,
@@ -671,8 +675,13 @@ constructor(
     override val iconBlockList: Flow<List<String>> =
         homeStatusBarIconBlockListInteractor.iconBlockList.flowOn(bgDispatcher)
 
-    override val contentArea: Flow<Rect> =
-        statusBarContentInsetsViewModel.contentArea.flowOn(bgDispatcher)
+    override val contentInsets: Insets
+        get() =
+            if (StatusBarAgentIcon.isEnabled) {
+                statusBarContentInsetsViewModel.contentInsets
+            } else {
+                Insets.of(0, 0, 0, 0)
+            }
 
     override val isSignOutButtonVisible: Boolean by
         if (
@@ -719,6 +728,9 @@ constructor(
         coroutineScope {
             if (StatusBarPopupChips.isEnabled) {
                 launch { statusBarPopupChips.activate() }
+            }
+            if (StatusBarAgentIcon.isEnabled) {
+                launch { statusBarContentInsetsViewModel.activate() }
             }
             launch { uiEventLogger.hydrateUiEventLogging(chipsFlow = chipsVisibilityModel) }
             awaitCancellation()

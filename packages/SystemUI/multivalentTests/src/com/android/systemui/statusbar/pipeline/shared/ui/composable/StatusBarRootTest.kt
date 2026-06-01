@@ -30,6 +30,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModelFactory
 import com.android.systemui.clock.ui.viewmodel.clockViewModelFactory
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.fakeDarkIconDispatcher
@@ -127,6 +128,8 @@ class StatusBarRootTest : SysuiTestCase() {
                 clockViewModelFactory = kosmos.clockViewModelFactory,
                 darkIconManagerFactory = darkIconManagerFactory,
                 tintedIconManagerFactory = tintedIconManagerFactory,
+                agentIconViewModelFactory = kosmos.agentIconViewModelFactory,
+                agentIconComposer = mock(),
                 headlineViewModelFactory = kosmos.displayAwareHeadlineViewModelImplFactory,
                 headlineComposer = mock(),
                 iconController = kosmos.statusBarIconController,

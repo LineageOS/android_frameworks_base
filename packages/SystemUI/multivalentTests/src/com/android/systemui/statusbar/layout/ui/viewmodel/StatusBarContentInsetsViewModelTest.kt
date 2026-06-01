@@ -17,15 +17,18 @@
 package com.android.systemui.statusbar.layout.ui.viewmodel
 
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.view.Display
+import android.view.DisplayCutout.BOUNDS_POSITION_LEFT
 import android.view.Surface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.collectValues
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.layout.statusBarContentInsetsProvider
 import com.android.systemui.statusbar.policy.configurationController
 import com.android.systemui.statusbar.policy.fake
@@ -43,7 +46,8 @@ class StatusBarContentInsetsViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val configuration = Configuration()
 
-    private val Kosmos.underTest by Kosmos.Fixture { statusBarContentInsetsViewModel }
+    private val Kosmos.underTest by
+        Kosmos.Fixture { statusBarContentInsetsViewModel.apply { this.activateIn(testScope) } }
 
     @Before
     fun setUp() {
@@ -51,41 +55,46 @@ class StatusBarContentInsetsViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun contentArea_onMaxBoundsChanged_emitsNewValue() =
+    fun contentInsets_onMaxBoundsChanged_emitsNewValue() =
         kosmos.runTest {
+            configuration.windowConfiguration.setMaxBounds(Rect(0, 0, 1000, 1000))
+
             statusBarContentInsetsProvider.start()
 
-            val values by collectValues(underTest.contentArea)
+            val startingValue = underTest.contentInsets
 
-            // WHEN the content area changes
+            // WHEN the content insets change:
+            configuration.windowConfiguration.setMaxBounds(Rect(0, 0, 2000, 2000))
 
-            // changing to RTL is not sufficient to trigger a different contentArea if the privacy
-            // chip and corner rounding are the same, so we'll also rotate the display
+            configurationController.onConfigurationChanged(configuration)
             val mockDisplay = mock<Display>()
             context.display = mockDisplay
+            val displayCutout =
+                android.view.DisplayCutout.fromBoundingRect(0, 0, 100, 100, BOUNDS_POSITION_LEFT)
+            whenever(mockDisplay.getCutout()).thenReturn(displayCutout)
             whenever(mockDisplay.getRotation()).thenReturn(Surface.ROTATION_90)
 
             configurationController.fake.notifyLayoutDirectionChanged(isRtl = true)
             configurationController.fake.notifyDensityOrFontScaleChanged()
 
-            // THEN the flow emits the new bounds
-            assertThat(values[0]).isNotEqualTo(values[1])
+            // THEN it has the new bounds
+            assertThat(underTest.contentInsets).isNotEqualTo(startingValue)
         }
 
     @Test
-    fun contentArea_onDensityOrFontScaleChanged_emitsLastBounds() =
+    fun contentInsets_onDensityOrFontScaleChanged_emitsLastBounds() =
         kosmos.runTest {
             configuration.densityDpi = 12
             statusBarContentInsetsProvider.start()
 
-            val values by collectValues(underTest.contentArea)
+            val startingValue = underTest.contentInsets
 
-            // WHEN a change happens but it doesn't affect content area
+            // WHEN a change happens but it doesn't affect content insets
             configuration.densityDpi = 20
             configurationController.onConfigurationChanged(configuration)
             configurationController.fake.notifyDensityOrFontScaleChanged()
 
             // THEN it still has the last bounds
-            assertThat(values).hasSize(1)
+            assertThat(underTest.contentInsets).isEqualTo(startingValue)
         }
 }

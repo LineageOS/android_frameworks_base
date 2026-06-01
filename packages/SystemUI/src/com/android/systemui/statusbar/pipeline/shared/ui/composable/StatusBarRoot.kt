@@ -58,6 +58,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -72,6 +73,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.ui.composable.AgentIcon
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.clock.ClockModernization
 import com.android.systemui.clock.ui.composable.Clock
 import com.android.systemui.clock.ui.viewmodel.AmPmStyle
@@ -131,6 +135,7 @@ import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusI
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconsViewModel
 import com.android.systemui.statusbar.ui.viewmodel.StatusBarRegionSamplingViewModel
 import com.android.systemui.util.boundsOnScreen
+import com.android.wm.shell.shared.bubbles.ContextUtils.isRtl
 import javax.inject.Inject
 import kotlin.math.abs
 import kotlinx.coroutines.DisposableHandle
@@ -146,6 +151,7 @@ constructor(
     private val clockViewModelFactory: ClockViewModel.Factory,
     private val darkIconManagerFactory: DarkIconManager.Factory,
     private val tintedIconManagerFactory: TintedIconManager.Factory,
+    private val agentIconComposer: AgentIcon,
     private val headlineComposer: Headline,
     private val iconController: StatusBarIconController,
     @DisplayAware private val eventAnimationInteractor: SystemStatusEventAnimationInteractor,
@@ -153,6 +159,7 @@ constructor(
     @DisplayAware private val homeStatusBarViewBinder: HomeStatusBarViewBinder,
     @DisplayAware private val homeStatusBarViewModelFactory: HomeStatusBarViewModelFactory,
     private val largeScreenStatusBarViewModelFactory: LargeScreenStatusBarViewModel.Factory,
+    private val agentIconViewModelFactory: AgentIconViewModel.Factory,
     @DisplayAware private val headlineViewModelFactory: HeadlineViewModel.Factory,
     private val statusBarRegionSamplingViewModelFactory: StatusBarRegionSamplingViewModel.Factory,
     private val shadeWindowRootView: WindowRootView,
@@ -186,6 +193,8 @@ constructor(
                                 clockViewModelFactory = clockViewModelFactory,
                                 darkIconManagerFactory = darkIconManagerFactory,
                                 tintedIconManagerFactory = tintedIconManagerFactory,
+                                agentIconViewModelFactory = agentIconViewModelFactory,
+                                agentIconComposer = agentIconComposer,
                                 headlineViewModelFactory = headlineViewModelFactory,
                                 headlineComposer = headlineComposer,
                                 iconController = iconController,
@@ -237,6 +246,8 @@ fun StatusBarRoot(
     clockViewModelFactory: ClockViewModel.Factory,
     darkIconManagerFactory: DarkIconManager.Factory,
     tintedIconManagerFactory: TintedIconManager.Factory,
+    agentIconViewModelFactory: AgentIconViewModel.Factory,
+    agentIconComposer: AgentIcon,
     headlineViewModelFactory: HeadlineViewModel.Factory,
     headlineComposer: Headline,
     iconController: StatusBarIconController,
@@ -260,6 +271,12 @@ fun StatusBarRoot(
     val appHandlesViewModel =
         rememberViewModel("AppHandleBounds") {
             statusBarViewModel.appHandlesViewModelFactory.create(displayId)
+        }
+    val agentIconViewModel =
+        if (StatusBarAgentIcon.isEnabled) {
+            rememberViewModel("AgentIconViewModel") { agentIconViewModelFactory.create() }
+        } else {
+            null
         }
     val headlineViewModel =
         if (StatusBarHeadline.isEnabled) {
@@ -430,6 +447,28 @@ fun StatusBarRoot(
                     },
             onRelease = { touchableExclusionRegionDisposableHandle?.dispose() },
         )
+
+        // TODO: b/514310130 - Integrate agenticon as part of a nested STL with headline.
+        if (
+            StatusBarAgentIcon.isEnabled &&
+                agentIconViewModel != null &&
+                statusBarViewModel.isAgentIconVisible
+        ) {
+            val paddingStart =
+                with(LocalDensity.current) {
+                    val insets = statusBarViewModel.contentInsets
+                    if (LocalContext.current.isRtl) {
+                            insets.right
+                        } else {
+                            insets.left
+                        }
+                        .toDp()
+                }
+            agentIconComposer.Content(
+                agentIconViewModel,
+                modifier = Modifier.padding(start = paddingStart).align(Alignment.CenterStart),
+            )
+        }
 
         if (StatusBarHeadline.isEnabled && headlineViewModel != null && !largeHeadline) {
             val lifecycle = LocalLifecycleOwner.current.lifecycle

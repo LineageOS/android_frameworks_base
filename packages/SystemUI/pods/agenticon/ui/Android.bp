@@ -30,14 +30,25 @@ java_library {
     name: "com.android.systemui.agenticon.ui_main",
     defaults: ["sysui_main"],
     static_libs: [
+        // go/keep-sorted start
+        "PlatformComposeCore",
         "SystemUISharedLib",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
         "com.android.systemui.agenticon.ui_api",
         "com.android.systemui.agenticon_api",
         "com.android.systemui.lifecycle_api",
-        "androidx.compose.runtime_runtime",
+        // go/keep-sorted end
     ],
     libs: [
         "androidx.compose.ui_ui",
+        "kotlinx_coroutines",
     ],
 }
 

@@ -16,10 +16,123 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import android.graphics.drawable.Drawable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.agenticon.shared.model.AgentIconModel
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import javax.inject.Inject
 
 class AgentIconImpl @Inject constructor() : AgentIcon {
-    @Composable override fun Content(modifier: Modifier) {}
+    @Composable
+    override fun Content(viewModel: AgentIconViewModel, modifier: Modifier) {
+        AgentUi(viewModel, modifier)
+    }
+}
+
+/** Renders the agent UI based on the given view model state. */
+@Composable
+private fun AgentUi(viewModel: AgentIconViewModel, modifier: Modifier = Modifier) {
+    when (val model = viewModel.agentIconState) {
+        is AgentIconModel.IconOnly -> IconOnly(viewModel, model, modifier)
+        is AgentIconModel.WhisperText -> Whisper(viewModel, model, modifier)
+        is AgentIconModel.Gone -> {}
+    }
+}
+
+/** Renders the agent's icon-only UI. */
+@Composable
+private fun IconOnly(
+    viewModel: AgentIconViewModel,
+    model: AgentIconModel.IconOnly,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.minimumInteractiveComponentSize()) {
+        // TODO: b/514310130 - Support all forms of icons, including animations.
+        Image(
+            painter = rememberIconDrawablePainter(icon = model.icon, viewModel = viewModel),
+            contentDescription = model.icon.contentDescription,
+            modifier = Modifier.size(AgentIconDimensions.Height),
+        )
+    }
+}
+
+/** Renders the agent's whisper UI, with text and optional background. */
+// TODO: b/514310130 - Limit size to camera cutout.
+// TODO: b/514310130 - Add fade gradient at the end if text is too large.
+@Composable
+private fun Whisper(
+    viewModel: AgentIconViewModel,
+    model: AgentIconModel.WhisperText,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.minimumInteractiveComponentSize()) {
+        Box(modifier = Modifier.height(AgentIconDimensions.Height)) {
+            val customBackground = model.background
+            val (painter, textColor) =
+                if (customBackground != null) {
+                    Pair(
+                        rememberIconDrawablePainter(icon = customBackground, viewModel = viewModel),
+                        // TODO: b/514310130 - Determine text color based on best contrast with
+                        // background.
+                        Color.Black,
+                    )
+                } else {
+                    Pair(remember { ColorPainter(Color.Black) }, Color.White)
+                }
+            Image(
+                painter = painter,
+                contentDescription = null,
+                modifier = Modifier.matchParentSize().clip(shape = MaterialTheme.shapes.medium),
+                contentScale = ContentScale.FillBounds,
+            )
+
+            Text(
+                text = model.text,
+                color = textColor,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(horizontal = 12.dp).align(Alignment.Center),
+            )
+        }
+    }
+}
+
+/** Remembers a painter for a specific [android.graphics.drawable.Icon]. */
+@Composable
+private fun rememberIconDrawablePainter(
+    icon: UntrustedIconModel,
+    viewModel: AgentIconViewModel,
+): Painter {
+    val context = LocalContext.current
+    val drawable by
+        produceState<Drawable?>(initialValue = null, icon, viewModel, context) {
+            value = viewModel.loadDrawable(icon, context)
+        }
+    return rememberDrawablePainter(drawable)
+}
+
+// TODO: b/514310130 - Consider aligning agent icon dimensions with halo dimensions.
+object AgentIconDimensions {
+    val Height = 24.dp
 }

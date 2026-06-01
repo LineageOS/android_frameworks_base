@@ -29,8 +29,20 @@ sealed interface AgentIconModel {
      * @param animateIndefinitely true if this icon has a finite animation but the animation should
      *   be repeated indefinitely until a new icon is sent.
      */
-    data class IconOnly(val icon: Icon, val animateIndefinitely: Boolean) : AgentIconModel
+    data class IconOnly(val icon: UntrustedIconModel, val animateIndefinitely: Boolean) :
+        AgentIconModel
 
-    /** The agent indicator should show the provided text and background. */
-    data class WhisperText(val text: String, val background: Icon) : AgentIconModel
+    /**
+     * The agent indicator should show the provided text and background.
+     *
+     * @param background null if a default background should be used.
+     */
+    data class WhisperText(val text: String, val background: UntrustedIconModel?) : AgentIconModel
 }
+
+/** Represents an icon coming from an untrusted package. */
+data class UntrustedIconModel(
+    val icon: Icon,
+    val contentDescription: String?,
+    val appPackageName: String,
+)

@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Insets
 import android.graphics.Rect
 import android.graphics.RectF
 import android.view.View
@@ -133,7 +134,7 @@ class FakeHomeStatusBarViewModel(
             override val blockedIconSlots: Flow<Set<String>> = iconBlockList.map { it.toSet() }
         }
 
-    override val contentArea = MutableStateFlow(Rect(0, 0, 1, 1))
+    override val contentInsets by mutableStateOf(Insets.of(0, 0, 0, 0))
 
     val darkRegions = mutableListOf<Rect>()
 
