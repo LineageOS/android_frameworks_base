@@ -31,11 +31,8 @@ import android.view.ViewGroup;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.DateTimeView;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
-
-import androidx.annotation.Nullable;
 
 import com.android.app.animation.Interpolators;
 import com.android.internal.widget.CachingIconView;
@@ -166,6 +163,7 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
         if (!NotificationXButtonClipFix.isEnabled()) {
             mCloseButton = mView.findViewById(com.android.internal.R.id.close_button);
         }
+        applyFocusRing();
     }
 
     private ExpandableNotificationRow.DismissButtonTargetVisibilityListener mHoverListener = new

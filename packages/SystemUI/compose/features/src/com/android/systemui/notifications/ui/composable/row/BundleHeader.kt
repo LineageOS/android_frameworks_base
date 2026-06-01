@@ -21,6 +21,9 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,11 +31,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -225,13 +231,29 @@ private fun ContentScope.BundleHeaderContent(
             }
         }
 
+        val interactionSource = remember { MutableInteractionSource() }
         ExpansionControl(
             collapsed = collapsed,
             numberToShow = if (collapsed) viewModel.numberOfChildren else null,
             modifier =
-                Modifier.padding(start = 8.dp, end = 16.dp).semantics(mergeDescendants = false) {
-                    contentDescription = viewModel.numberOfChildrenContentDescription
-                },
+                Modifier.padding(start = 8.dp, end = 16.dp)
+                    .focusable(interactionSource = interactionSource)
+                    .indication(
+                        interactionSource = interactionSource,
+                        indication =
+                            ripple(
+                                focusRingShape =
+                                    RoundedCornerShape(
+                                        dimensionResource(
+                                            com.android.internal.R.dimen
+                                                .notification_expand_button_pill_height
+                                        ) / 2f
+                                    )
+                            ),
+                    )
+                    .semantics(mergeDescendants = false) {
+                        contentDescription = viewModel.numberOfChildrenContentDescription
+                    },
         )
     }
 }

@@ -28,6 +28,7 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.view.NotificationHeaderView;
 import android.view.View;
@@ -47,6 +48,8 @@ import com.android.systemui.statusbar.notification.TransformState;
 import com.android.systemui.statusbar.notification.collection.coordinator.shared.NotificationSummarizationAllowAnimation;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.row.ImageSpanHandlingDrawable;
+
+import com.google.android.material.focus.FocusRingDrawable;
 
 /**
  * Wraps the actual notification content view; used to implement behaviors which are different for
@@ -446,6 +449,31 @@ public abstract class NotificationViewWrapper implements TransformableView {
     protected void bindAnimationCallbacks(TextView textView) {
         if (NotificationSummarizationAllowAnimation.isEnabled()) {
             ImageSpanHandlingDrawable.bindSpansForTextView(textView);
+        }
+    }
+
+    protected void applyFocusRing() {
+        View expandButton = getExpandButton();
+        if (expandButton == null) return;
+
+        View pill = expandButton.findViewById(com.android.internal.R.id.expand_button_pill);
+        if (pill == null || !(pill.getBackground() instanceof LayerDrawable)) return;
+
+        LayerDrawable bg = (LayerDrawable) pill.getBackground();
+        if (FocusRingDrawable.find(bg) != null) return;
+
+        // The required theme and style is enabled in the system UI code and not the core
+        // framework code, so use the context of the row and not the pill button.
+        FocusRingDrawable focusRing = FocusRingDrawable.layer(mRow.getContext(), bg);
+        if (focusRing != null) {
+            float radius =
+                    pill.getResources()
+                                    .getDimension(
+                                            com.android.internal.R.dimen
+                                                    .notification_expand_button_pill_height)
+                            / 2f;
+            focusRing.setFocusRingRadius(radius);
+            expandButton.setDefaultFocusHighlightEnabled(false);
         }
     }
 }
