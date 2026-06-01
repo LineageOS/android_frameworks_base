@@ -424,8 +424,30 @@ public class ContentSafetyManagerService extends SystemService {
 
             ensureRemoteContentSafetyServicesInitialized();
             boolean isSensitiveImageEnabled;
+            boolean isCached;
             synchronized (mLock) {
+                isCached = mFeaturesEnabled.indexOfKey(SENSITIVE_IMAGE_FEATURE_TYPE) >= 0;
                 isSensitiveImageEnabled = mFeaturesEnabled.get(SENSITIVE_IMAGE_FEATURE_TYPE, false);
+            }
+            if (!isCached) {
+                try {
+                    updateIsFeatureEnabled(
+                            SENSITIVE_IMAGE_FEATURE_TYPE,
+                            /* cancellationSignalFuture= */ null,
+                            wrapIsFeatureEnabledCallback(SENSITIVE_IMAGE_FEATURE_TYPE,
+                                    new AndroidFuture(),
+                                    new IIsFeatureEnabledCallback.Stub() {
+                                        @Override
+                                        @PermissionManuallyEnforced
+                                        public void onSuccess(boolean result) {}
+
+                                        @Override
+                                        @PermissionManuallyEnforced
+                                        public void onFailure(int errorCode) {}
+                                    }));
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to call updateIsFeatureEnabled asynchronously", e);
+                }
             }
             if (!isSensitiveImageEnabled || !mIsServiceEnabled) {
                 notifyResultsAndComplete(input, callback, resultTypes);
