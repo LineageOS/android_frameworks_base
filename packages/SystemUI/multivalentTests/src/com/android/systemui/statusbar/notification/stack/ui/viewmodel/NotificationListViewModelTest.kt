@@ -305,6 +305,9 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
     @DisableFlags(FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE)
     fun shouldShowEmptyShadeView_notAnimatingWhenQsExpandedOnKeyguard() =
         kosmos.runTest {
+            enableSingleShade()
+            runCurrent()
+
             val shouldShow by collectLastValue(underTest.shouldShowEmptyShadeView)
 
             // WHEN has no notifs
@@ -313,7 +316,6 @@ class NotificationListViewModelTest(flags: FlagsParameterization) : SysuiTestCas
             if (SceneContainerFlag.isEnabled) {
                 kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Lockscreen)
             } else {
-                enableSingleShade()
                 // AND we are on the keyguard
                 fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
                 // AND shade is open
