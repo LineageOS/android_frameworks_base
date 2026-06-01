@@ -89,6 +89,7 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.HeadsUpContentPicker
 import com.android.compose.animation.scene.ValueKey
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
 import com.android.compose.modifiers.animatedBackground
@@ -234,7 +235,8 @@ fun ContentScope.ScrollingNotificationPanel(
         shadeSession.rememberSaveableSession(saver = ScrollState.Saver, key = "ScrollState") {
             ScrollState(initial = 0)
         },
-    onEmptySpaceClick: (() -> Unit)? = null,
+    isEmptySpaceClickable: Boolean,
+    onEmptySpaceClick: (TransitionState) -> Unit,
     scrollableContent: @Composable () -> Unit,
     fixedContent: @Composable () -> Unit = {},
 ) {
@@ -284,6 +286,7 @@ fun ContentScope.ScrollingNotificationPanel(
         contentScrollState = contentScrollState,
         scrollingContentOverscrollEffect = scrollingContentOverscrollEffect,
         shortContentOverscrollEffect = shortContentOverscrollEffect,
+        isEmptySpaceClickable = isEmptySpaceClickable,
         onEmptySpaceClick = onEmptySpaceClick,
         scrollableContent = scrollableContent,
         fixedContent = fixedContent,
@@ -310,7 +313,8 @@ fun ContentScope.NestedScrollingNotificationPanel(
     animatedScrimCornerRadius: (() -> Dp)? = null,
     useVerticalOverscrollEffect: Boolean = true,
     isActivated: Boolean = true,
-    onEmptySpaceClick: (() -> Unit)? = null,
+    isEmptySpaceClickable: Boolean,
+    onEmptySpaceClick: (TransitionState) -> Unit,
     allowSwipeToExpandChildren: () -> Boolean = { contentScrollState.value == 0 },
     scrollableContent: @Composable () -> Unit,
     fixedContent: @Composable () -> Unit = {},
@@ -472,13 +476,12 @@ fun ContentScope.NestedScrollingNotificationPanel(
                         .overscroll(shortContentOverscrollEffect) // Short/Empty content swipes
                         .overscroll(expansionOverscrollEffect) // Child swipe-to-expand gesture
                 }
-                .thenIf(onEmptySpaceClick != null) {
-                    Modifier.clickable(
-                        interactionSource = interactionSource,
-                        indication = null, // Prevent flicker on transition
-                        onClick = { onEmptySpaceClick?.invoke() },
-                    )
-                },
+                .clickable(
+                    enabled = isEmptySpaceClickable,
+                    interactionSource = interactionSource,
+                    indication = null, // Prevent flicker on transition
+                    onClick = { onEmptySpaceClick(layoutState.transitionState) },
+                ),
         shouldBackgroundFillMaxHeight = shouldScrimBackgroundFillMaxHeight,
         content = {
             /** Whether the content is tall enough to use [verticalScroll]. */
