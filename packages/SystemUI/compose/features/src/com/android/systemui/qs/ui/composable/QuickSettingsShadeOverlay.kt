@@ -321,7 +321,6 @@ private fun ContentScope.QuickSettingsContainer(
         modifier =
             modifier
                 .focusRequester(focusRequester)
-                .focusable()
                 .onLayoutRectChanged { currentHeight = it.height }
                 .semantics { paneTitle = accessibilityTitle }
                 .sysuiResTag("quick_settings_container"),
