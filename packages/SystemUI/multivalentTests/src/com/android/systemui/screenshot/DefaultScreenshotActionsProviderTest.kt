@@ -297,6 +297,25 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
+    fun scrollChipRemoved_beforeAdding_doesNothing() =
+        kosmos.runTest {
+            actionsProvider = createActionsProvider()
+
+            actionsProvider.onScrollChipInvalidated(true)
+            verify(actionsCallback, never()).updateActionButtonVisibility(anyInt(), eq(false))
+        }
+
+    @Test
+    fun scrollChipRemoved_afterAdding_removesScrollChip() =
+        kosmos.runTest {
+            actionsProvider = createActionsProvider()
+
+            actionsProvider.onScrollChipReady(mock<ScrollClickCallback>())
+            actionsProvider.onScrollChipInvalidated(true)
+            verify(actionsCallback).updateActionButtonVisibility(anyInt(), eq(false))
+        }
+
+    @Test
     @DisableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun editAction_whenFeatureFlagDisabled_includesButton() =
         kosmos.runTest {
