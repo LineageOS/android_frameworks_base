@@ -1558,6 +1558,13 @@ flag {
 }
 
 flag {
+    name: "screen_reactions_new_edu"
+    namespace: "systemui"
+    description: "Enables new screen reactions EDU and color picker"
+    bug: "517442033"
+}
+
+flag {
     name: "screenshot_dismissal_spring"
     namespace: "systemui"
     description: "Use a spring animator for screenshot dismissal, fade out after const distance"
