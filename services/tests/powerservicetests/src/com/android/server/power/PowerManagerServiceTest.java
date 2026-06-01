@@ -26,16 +26,16 @@ import static android.os.PowerManager.FLAG_AMBIENT_SUPPRESSION_ALL;
 import static android.os.PowerManager.FLAG_AMBIENT_SUPPRESSION_AOD;
 import static android.os.PowerManager.FLAG_AMBIENT_SUPPRESSION_DREAM;
 import static android.os.PowerManager.FLAG_AMBIENT_SUPPRESSION_NONE;
-import static android.os.PowerManager.SCREEN_TIMEOUT_KEEP_DISPLAY_ON;
 import static android.os.PowerManager.SCREEN_TIMEOUT_ACTIVE;
+import static android.os.PowerManager.SCREEN_TIMEOUT_KEEP_DISPLAY_ON;
 import static android.os.PowerManager.USER_ACTIVITY_EVENT_BUTTON;
 import static android.os.PowerManager.WAKE_REASON_APPLICATION;
 import static android.os.PowerManagerInternal.UserActivityListener;
-import static android.os.PowerManagerInternal.WakeUpDelegate;
 import static android.os.PowerManagerInternal.WAKEFULNESS_ASLEEP;
 import static android.os.PowerManagerInternal.WAKEFULNESS_AWAKE;
 import static android.os.PowerManagerInternal.WAKEFULNESS_DOZING;
 import static android.os.PowerManagerInternal.WAKEFULNESS_DREAMING;
+import static android.os.PowerManagerInternal.WakeUpDelegate;
 import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED;
 import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_DREAM_FINISHED;
 import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_UNKNOWN;
@@ -44,10 +44,10 @@ import static android.service.dreams.Flags.FLAG_DREAMS_V2;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doThrow;
 import static com.android.server.deviceidle.Flags.FLAG_DISABLE_WAKELOCKS_IN_LIGHT_IDLE;
 import static com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS;
-import static com.android.server.power.feature.flags.Flags.FLAG_DREAM_FAILURE_FALLBACK_ENABLED;
-import static com.android.server.power.feature.flags.Flags.FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED;
 import static com.android.server.power.PowerManagerService.DisplayGroupPowerChangeListener.DISPLAY_GROUP_ADDED;
 import static com.android.server.power.PowerManagerService.DisplayGroupPowerChangeListener.DISPLAY_GROUP_REMOVED;
+import static com.android.server.power.feature.flags.Flags.FLAG_DREAM_FAILURE_FALLBACK_ENABLED;
+import static com.android.server.power.feature.flags.Flags.FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -183,12 +183,12 @@ import org.mockito.stubbing.Answer;
 
 import java.time.Duration;
 import java.util.Arrays;
-import java.util.function.Consumer;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 /**
  * Tests for {@link com.android.server.power.PowerManagerService}.
@@ -5494,6 +5494,52 @@ public class PowerManagerServiceTest {
                 Display.DEFAULT_DISPLAY_GROUP, listener);
         verify(mNotifierMock).notifyScreenTimeoutPolicyChanges(Display.DEFAULT_DISPLAY_GROUP,
                 SCREEN_TIMEOUT_KEEP_DISPLAY_ON);
+    }
+
+    @EnableFlags(Flags.FLAG_REGISTER_TIMEOUT_POLICY_LISTENERS_WHEN_SYSTEM_READY)
+    @Test
+    public void test_addAndRemoveScreenTimeoutListener_registersAfterSystemReady() {
+        IntArray displayGroupIds = IntArray.wrap(new int[]{Display.DEFAULT_DISPLAY_GROUP});
+        when(mDisplayManagerInternalMock.getDisplayGroupIds()).thenReturn(displayGroupIds);
+
+        createService();
+
+        final IScreenTimeoutPolicyListener listener = mock(
+                IScreenTimeoutPolicyListener.class);
+        mService.getBinderServiceInstance().addScreenTimeoutPolicyListener(
+                Display.DEFAULT_DISPLAY_GROUP, listener);
+        verify(mNotifierMock, never()).addScreenTimeoutPolicyListener(Display.DEFAULT_DISPLAY_GROUP,
+                SCREEN_TIMEOUT_ACTIVE, listener);
+
+        startSystem();
+
+        verify(mNotifierMock).addScreenTimeoutPolicyListener(Display.DEFAULT_DISPLAY_GROUP,
+                SCREEN_TIMEOUT_ACTIVE, listener);
+
+        mService.getBinderServiceInstance().removeScreenTimeoutPolicyListener(
+                Display.DEFAULT_DISPLAY_GROUP, listener);
+        verify(mNotifierMock).removeScreenTimeoutPolicyListener(
+                Display.DEFAULT_DISPLAY_GROUP, listener);
+    }
+
+    @EnableFlags(Flags.FLAG_REGISTER_TIMEOUT_POLICY_LISTENERS_WHEN_SYSTEM_READY)
+    @Test
+    public void test_addAndRemoveScreenTimeoutListener_beforeSystemReady() {
+        IntArray displayGroupIds = IntArray.wrap(new int[]{Display.DEFAULT_DISPLAY_GROUP});
+        when(mDisplayManagerInternalMock.getDisplayGroupIds()).thenReturn(displayGroupIds);
+
+        createService();
+
+        final IScreenTimeoutPolicyListener listener = mock(
+                IScreenTimeoutPolicyListener.class);
+        mService.getBinderServiceInstance().addScreenTimeoutPolicyListener(
+                Display.DEFAULT_DISPLAY_GROUP, listener);
+        verify(mNotifierMock, never()).addScreenTimeoutPolicyListener(Display.DEFAULT_DISPLAY_GROUP,
+                SCREEN_TIMEOUT_ACTIVE, listener);
+        mService.getBinderServiceInstance().removeScreenTimeoutPolicyListener(
+                Display.DEFAULT_DISPLAY_GROUP, listener);
+        verify(mNotifierMock, never()).removeScreenTimeoutPolicyListener(
+                Display.DEFAULT_DISPLAY_GROUP, listener);
     }
 
     @Test

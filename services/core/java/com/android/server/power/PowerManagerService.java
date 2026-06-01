@@ -118,6 +118,7 @@ import android.util.ArrayMap;
 import android.util.IntArray;
 import android.util.KeyValueListParser;
 import android.util.LongArray;
+import android.util.Pair;
 import android.util.PrintWriterPrinter;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -689,6 +690,11 @@ public final class PowerManagerService extends SystemService
 
     @GuardedBy("mLock")
     private ScreenTimeoutOverridePolicy mScreenTimeoutOverridePolicy;
+
+    // Timeout policy listeners to register when boot is fully completed
+    @GuardedBy("mLock")
+    private final List<Pair<Integer, IScreenTimeoutPolicyListener>>
+            mPendingScreenTimeoutPolicyListeners = new ArrayList<>();
 
     private final class DreamManagerListener implements
             DreamManagerInternal.DreamManagerStateListener,
@@ -1510,6 +1516,13 @@ public final class PowerManagerService extends SystemService
             }
             mDirty |= DIRTY_BATTERY_STATE;
             updatePowerStateLocked();
+            if (!mPendingScreenTimeoutPolicyListeners.isEmpty()) {
+                for (int i = 0; i < mPendingScreenTimeoutPolicyListeners.size(); i++) {
+                    Pair<Integer, IScreenTimeoutPolicyListener> listener =
+                            mPendingScreenTimeoutPolicyListeners.get(i);
+                    addScreenTimeoutPolicyListenerInternal(listener.first, listener.second);
+                }
+            }
         }
 
         final ContentResolver resolver = mContext.getContentResolver();
@@ -6415,29 +6428,15 @@ public final class PowerManagerService extends SystemService
             mContext.enforceCallingOrSelfPermission(android.Manifest.permission.DEVICE_POWER,
                     null);
 
-            if (displayId == Display.INVALID_DISPLAY) {
-                throw new IllegalArgumentException("Valid display id is expected");
-            }
-
-            final long ident = Binder.clearCallingIdentity();
-            try {
-                int initialTimeoutPolicy;
-                final int displayGroupId = mDisplayManagerInternal.getGroupIdForDisplay(displayId);
+            if (!mSystemReady && com.android.server.power.feature.flags.Flags
+                    .registerTimeoutPolicyListenersWhenSystemReady()) {
                 synchronized (mLock) {
-                    final PowerGroup powerGroup = mPowerGroups.get(displayGroupId);
-                    if (powerGroup != null) {
-                        initialTimeoutPolicy = powerGroup.getScreenTimeoutPolicy();
-                    } else {
-                        throw new IllegalArgumentException("No display found for the specified "
-                                + "display id " + displayId);
-                    }
+                    mPendingScreenTimeoutPolicyListeners.add(new Pair<>(displayId, listener));
                 }
-
-                mNotifier.addScreenTimeoutPolicyListener(displayId, initialTimeoutPolicy,
-                        listener);
-            } finally {
-                Binder.restoreCallingIdentity(ident);
+                return;
             }
+
+            addScreenTimeoutPolicyListenerInternal(displayId, listener);
         }
 
         @Override // Binder call
@@ -6445,6 +6444,13 @@ public final class PowerManagerService extends SystemService
                 IScreenTimeoutPolicyListener listener) {
             mContext.enforceCallingOrSelfPermission(android.Manifest.permission.DEVICE_POWER,
                     null);
+
+            synchronized (mLock) {
+                if (!mSystemReady) {
+                    removePendingScreenTimeoutPolicyListener(displayId, listener);
+                    return;
+                }
+            }
 
             if (displayId == Display.INVALID_DISPLAY) {
                 throw new IllegalArgumentException("Valid display id is expected");
@@ -7524,6 +7530,52 @@ public final class PowerManagerService extends SystemService
             }
         }
 
+    }
+
+    @GuardedBy("mLock")
+    private void removePendingScreenTimeoutPolicyListener(int displayId,
+            IScreenTimeoutPolicyListener listener) {
+        int indexToRemove = -1;
+        for (int i = 0; i < mPendingScreenTimeoutPolicyListeners.size(); i++) {
+            Pair<Integer, IScreenTimeoutPolicyListener> listenerPair =
+                    mPendingScreenTimeoutPolicyListeners.get(i);
+            if (listenerPair.first == displayId && listener.equals(listenerPair.second)) {
+                indexToRemove = i;
+                break;
+            }
+        }
+        if (indexToRemove != -1) {
+            mPendingScreenTimeoutPolicyListeners.remove(indexToRemove);
+        }
+    }
+
+    private void addScreenTimeoutPolicyListenerInternal(int displayId,
+            IScreenTimeoutPolicyListener listener) {
+        if (displayId == Display.INVALID_DISPLAY) {
+            throw new IllegalArgumentException("Valid display id is expected");
+        }
+
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            int initialTimeoutPolicy;
+
+
+            final int displayGroupId = mDisplayManagerInternal.getGroupIdForDisplay(displayId);
+            synchronized (mLock) {
+                final PowerGroup powerGroup = mPowerGroups.get(displayGroupId);
+                if (powerGroup != null) {
+                    initialTimeoutPolicy = powerGroup.getScreenTimeoutPolicy();
+                } else {
+                    throw new IllegalArgumentException("No display found for the specified "
+                            + "display id " + displayId);
+                }
+            }
+
+            mNotifier.addScreenTimeoutPolicyListener(displayId, initialTimeoutPolicy,
+                    listener);
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
     }
 
     @VisibleForTesting
