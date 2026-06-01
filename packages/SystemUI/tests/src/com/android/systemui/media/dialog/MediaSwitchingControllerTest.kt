@@ -1196,6 +1196,34 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         verify(spyMediaOutputMetricLogger).logInteractionTapMetadata()
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
+    @Test
+    fun launchBluetoothPairing_triggersLogInteractionConnectNewDevice() {
+        val spyMediaOutputMetricLogger = spy(mMediaSwitchingController.mMetricLogger)
+        mMediaSwitchingController.mMetricLogger = spyMediaOutputMetricLogger
+        whenever(mDialogTransitionAnimator.createActivityTransitionController(mDialogLaunchView))
+            .thenReturn(mActivityTransitionAnimatorController)
+        mMediaSwitchingController.mCallback = this.mCallback
+
+        mMediaSwitchingController.launchBluetoothPairing(mDialogLaunchView)
+
+        verify(spyMediaOutputMetricLogger).logInteractionConnectNewDevice()
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
+    @Test
+    fun launchAudioSharing_triggersLogInteractionShareAudio() {
+        val spyMediaOutputMetricLogger = spy(mMediaSwitchingController.mMetricLogger)
+        mMediaSwitchingController.mMetricLogger = spyMediaOutputMetricLogger
+        whenever(mDialogTransitionAnimator.createActivityTransitionController(mDialogLaunchView))
+            .thenReturn(mActivityTransitionAnimatorController)
+        mMediaSwitchingController.mCallback = this.mCallback
+
+        mMediaSwitchingController.launchAudioSharing(mDialogLaunchView)
+
+        verify(spyMediaOutputMetricLogger).logInteractionShareAudio()
+    }
+
     @Test
     fun getSessionVolumeMax_triggersFromLocalMediaManager() {
         mMediaSwitchingController.getSessionVolumeMax()

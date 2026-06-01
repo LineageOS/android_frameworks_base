@@ -149,6 +149,35 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
         )
     }
 
+    /** Do the metric logging of tapping connect new device button. */
+    fun logInteractionConnectNewDevice() {
+        if (DEBUG) Log.d(TAG, "logInteraction - ConnectNewDevice")
+
+        SysUiStatsLog.write(
+            SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
+            SysUiStatsLog
+                .MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__CONNECT_NEW_DEVICE,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__TARGET__UNKNOWN_TYPE,
+            getLoggingPackageName(),
+            /* isSuggestedDevice= */ false,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__SUGGESTION_PROVIDER__UNSPECIFIED,
+        )
+    }
+
+    /** Do the metric logging of tapping audio sharing button. */
+    fun logInteractionShareAudio() {
+        if (DEBUG) Log.d(TAG, "logInteraction - ShareAudio")
+
+        SysUiStatsLog.write(
+            SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__SHARE_AUDIO,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__TARGET__UNKNOWN_TYPE,
+            getLoggingPackageName(),
+            /* isSuggestedDevice= */ false,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__SUGGESTION_PROVIDER__UNSPECIFIED,
+        )
+    }
+
     /** Do the metric logging of stop sharing. */
     fun logInteractionStopSharing() {
         if (DEBUG) {
