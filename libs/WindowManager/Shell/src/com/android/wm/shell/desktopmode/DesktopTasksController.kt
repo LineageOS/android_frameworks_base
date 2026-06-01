@@ -6635,7 +6635,6 @@ class DesktopTasksController(
         if (taskInfo.windowingMode != WINDOWING_MODE_FREEFORM) return
         snapController.removeTaskIfTiled(taskInfo.displayId, taskInfo.taskId)
 
-        if (taskInfo.displayId != displayId && !Flags.enableCrossDisplaySnapSupport()) return
         val indicator =
             getOrCreateVisualIndicator(
                 taskInfo,
