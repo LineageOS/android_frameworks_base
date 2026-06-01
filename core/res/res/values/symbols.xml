@@ -3756,16 +3756,20 @@
   <java-symbol type="string" name="app_lock_add_screen_lock_button_text" />
   <java-symbol type="string" name="app_lock_add_screen_lock_message" />
   <java-symbol type="string" name="app_lock_add_screen_lock_title" />
-  <java-symbol type="string" name="app_lock_edu_dialog_biometric_description_has_face" />
-  <java-symbol type="string" name="app_lock_edu_dialog_biometric_description_has_fingerprint" />
-  <java-symbol type="string" name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" />
-  <java-symbol type="string" name="app_lock_edu_dialog_description_template" />
-  <java-symbol type="string" name="app_lock_edu_dialog_description_template_no_biometrics" />
+  <java-symbol type="string" name="app_lock_edu_dialog_description_face_password" />
+  <java-symbol type="string" name="app_lock_edu_dialog_description_face_pattern" />
+  <java-symbol type="string" name="app_lock_edu_dialog_description_face_pin" />
+  <java-symbol type="string" name="app_lock_edu_dialog_description_fp_face_password" />
+  <java-symbol type="string" name="app_lock_edu_dialog_description_fp_face_pattern" />
+  <java-symbol type="string" name="app_lock_edu_dialog_description_fp_face_pin" />
+  <java-symbol type="string" name="app_lock_edu_dialog_description_fp_password" />
+  <java-symbol type="string" name="app_lock_edu_dialog_description_fp_pattern" />
+  <java-symbol type="string" name="app_lock_edu_dialog_description_fp_pin" />
+  <java-symbol type="string" name="app_lock_edu_dialog_description_password" />
+  <java-symbol type="string" name="app_lock_edu_dialog_description_pattern" />
+  <java-symbol type="string" name="app_lock_edu_dialog_description_pin" />
   <java-symbol type="string" name="app_lock_edu_dialog_enable_app_lock_title" />
   <java-symbol type="string" name="app_lock_edu_dialog_info_ai_disclaimer" />
-  <java-symbol type="string" name="app_lock_edu_dialog_lockscreen_password_name" />
-  <java-symbol type="string" name="app_lock_edu_dialog_lockscreen_pattern_name" />
-  <java-symbol type="string" name="app_lock_edu_dialog_lockscreen_pin_name" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_files" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_photos" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_title_files" />
