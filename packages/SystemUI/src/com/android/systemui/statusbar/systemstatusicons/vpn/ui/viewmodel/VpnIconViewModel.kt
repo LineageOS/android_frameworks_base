@@ -26,6 +26,7 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.vpn.domain.interactor.VpnInteractor
 import com.android.systemui.statusbar.policy.vpn.shared.model.VpnState
+import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.IconSpecs
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
 import javax.inject.Inject
 
@@ -42,6 +43,9 @@ constructor(@Application private val context: Context, interactor: VpnInteractor
         )
 
     override val slotName = context.getString(com.android.internal.R.string.status_bar_vpn)
+
+    override val iconSpecs: IconSpecs =
+        IconSpecs(heightRes = R.dimen.status_bar_composable_vpn_icon_height)
 
     override val visible
         get() = vpnState.isEnabled
