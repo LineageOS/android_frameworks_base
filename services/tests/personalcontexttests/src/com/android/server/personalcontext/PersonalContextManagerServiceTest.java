@@ -49,6 +49,7 @@ import android.content.pm.UserInfo;
 import android.database.ContentObserver;
 import android.os.Bundle;
 import android.os.ParcelUuid;
+import android.os.ParcelableException;
 import android.os.Process;
 import android.os.UserHandle;
 import android.os.test.FakePermissionEnforcer;
@@ -386,6 +387,20 @@ public class PersonalContextManagerServiceTest {
     public void testIsPersonalContextModeEnabled_modeOff_returnsFalse() {
         when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
                 .thenReturn(PackageManager.PERSONAL_CONTEXT_MODE_USER_OFF);
+
+        boolean result =
+                mBinderService.isPersonalContextModeEnabled(mMetadataUser1, TEST_PACKAGE_NAME);
+        assertThat(result).isFalse();
+
+        verify(mPackageManagerInternal)
+                .getPersonalContextMode(TEST_PACKAGE_NAME, Process.myUid(), USER_ID_1);
+    }
+
+    @Test
+    public void testIsPersonalContextModeEnabled_packageNotFound_returnsFalse() {
+        when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
+                .thenThrow(new ParcelableException(
+                        new PackageManager.NameNotFoundException(TEST_PACKAGE_NAME)));
 
         boolean result =
                 mBinderService.isPersonalContextModeEnabled(mMetadataUser1, TEST_PACKAGE_NAME);
