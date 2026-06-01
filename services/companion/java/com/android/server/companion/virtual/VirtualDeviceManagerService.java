@@ -129,9 +129,11 @@ import java.util.stream.Collectors;
 public class VirtualDeviceManagerService extends SystemService implements Watchdog.Monitor {
 
     private static final String TAG = "VirtualDeviceManagerService";
-
-    private static final String ROLE_SYSTEM_SPEECH_RECOGNIZER =
-            "android.app.role.SYSTEM_SPEECH_RECOGNIZER";
+    private static final String[] SYSTEM_AUDIO_ROLES = new String[] {
+            "android.app.role.SYSTEM_SPEECH_RECOGNIZER",
+            "android.app.role.SYSTEM_AMBIENT_AUDIO_INTELLIGENCE",
+            "android.app.role.SYSTEM_AUDIO_INTELLIGENCE"
+    };
 
     private static final String VIRTUAL_DEVICE_NATIVE_SERVICE = "virtualdevice_native";
 
@@ -706,7 +708,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             }
 
             if (Flags.vdmPropagateDeviceIdToAttributionContext()) {
-                grantSystemSpeechRecognizerAudioPermission(virtualDevice.getPersistentDeviceId(),
+                grantRolesDeviceAwareAudioPermissions(virtualDevice.getPersistentDeviceId(),
                         userHandle, params, deviceId);
             }
 
@@ -785,12 +787,12 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             }
         }
 
-        private void grantSystemSpeechRecognizerAudioPermission(
+        private void grantRolesDeviceAwareAudioPermissions(
                 @Nullable String persistentDeviceId, UserHandle userHandle,
                 @NonNull VirtualDeviceParams params, int deviceId) {
             if (persistentDeviceId == null) {
                 Slog.w(TAG, "Virtual device has no persistent device ID, "
-                        + "skipping SYSTEM_SPEECH_RECOGNIZER permission grant");
+                        + "skipping device aware audio permissions grant for roles");
                 return;
             }
             if (params.getDevicePolicy(VirtualDeviceParams.POLICY_TYPE_AUDIO)
@@ -802,32 +804,37 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                 final RoleManager roleManager = getContext().getSystemService(RoleManager.class);
                 if (roleManager == null) {
                     Slog.w(TAG, "Failed to get RoleManager, "
-                            + "skipping SYSTEM_SPEECH_RECOGNIZER permission grant");
+                            + "skipping device aware audio permissions grant for roles");
                     return;
                 }
-                final List<String> roleHolders = roleManager.getRoleHoldersAsUser(
-                        ROLE_SYSTEM_SPEECH_RECOGNIZER, userHandle);
-                if (roleHolders.isEmpty()) {
+
+                final Set<String> audioRoleHolders = new ArraySet<>();
+                for (String role : SYSTEM_AUDIO_ROLES) {
+                    if (roleManager.isRoleAvailable(role)) {
+                        audioRoleHolders.addAll(roleManager.getRoleHoldersAsUser(role, userHandle));
+                    }
+                }
+
+                if (audioRoleHolders.isEmpty()) {
                     return;
                 }
-                Slog.i(TAG, "System speech recognizer packages: " + roleHolders);
 
                 final IPermissionManager permissionManager = IPermissionManager.Stub
                         .asInterface(ServiceManager.getService("permissionmgr"));
                 if (permissionManager == null) {
                     Slog.w(TAG, "Failed to get PermissionManager, "
-                            + "skipping SYSTEM_SPEECH_RECOGNIZER permission grant");
+                            + "skipping device aware audio permissions grant for roles");
                     return;
                 }
 
                 final int userId = userHandle.getIdentifier();
                 final Context userContext = getContext().createContextAsUser(userHandle, 0);
                 final PackageManager pm = userContext.getPackageManager();
-                for (String roleHolder : roleHolders) {
+                for (String roleHolder : audioRoleHolders) {
                     if (pm.checkPermission(RECORD_AUDIO, roleHolder)
                             == PackageManager.PERMISSION_GRANTED) {
-                        Slog.i(TAG, "System speech recognizer package " + roleHolder
-                                + " has RECORD_AUDIO on default device; granting on virtual device "
+                        Slog.i(TAG, "System package " + roleHolder
+                                + " has RECORD_AUDIO from role; granting on virtual device "
                                 + deviceId);
                         try {
                             permissionManager.grantRuntimePermission(roleHolder,
