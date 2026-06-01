@@ -16,7 +16,7 @@
 package com.android.systemui.notetask
 
 import android.os.UserHandle
-import com.android.systemui.Flags.launchDefaultNotesAppInFreeform
+import com.android.systemui.Flags.launchDefaultNotesAppInActivity
 import com.android.systemui.notetask.NoteTaskEntryPoint.WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY
 
 /** Contextual information required to launch a Note Task by [NoteTaskController]. */
@@ -32,7 +32,7 @@ data class NoteTaskInfo(
         if (isKeyguardLocked || entryPoint == WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY) {
             NoteTaskLaunchMode.Activity
         } else {
-            if (launchDefaultNotesAppInFreeform()) {
+            if (launchDefaultNotesAppInActivity()) {
                 NoteTaskLaunchMode.Activity
             } else {
                 if (entryPoint == NoteTaskEntryPoint.QS_NOTES_TILE) {

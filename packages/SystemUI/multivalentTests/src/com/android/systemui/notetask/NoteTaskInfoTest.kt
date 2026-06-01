@@ -64,7 +64,7 @@ internal class NoteTaskInfoTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @EnableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun launchMode_freeformEnabled_keyguardUnlocked_launchModeActivity() {
         val underTest = DEFAULT_INFO.copy(isKeyguardLocked = false)
 
@@ -72,7 +72,7 @@ internal class NoteTaskInfoTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun launchMode_freeformDisabled_keyguardUnlocked_launchModeAppBubble() {
         val underTest = DEFAULT_INFO.copy(isKeyguardLocked = false)
 

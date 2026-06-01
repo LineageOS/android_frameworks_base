@@ -192,7 +192,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
 
     // region onBubbleExpandChanged
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun onBubbleExpandChanged_expanding_logNoteTaskOpened() {
         val expectedInfo = NOTE_TASK_INFO.copy(isKeyguardLocked = false)
 
@@ -208,7 +208,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun onBubbleExpandChanged_collapsing_logNoteTaskClosed() {
         val expectedInfo = NOTE_TASK_INFO.copy(isKeyguardLocked = false)
 
@@ -224,7 +224,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun onBubbleExpandChanged_expandingAndKeyguardLocked_shouldDoNothing() {
         val expectedInfo = NOTE_TASK_INFO.copy(isKeyguardLocked = true)
 
@@ -239,7 +239,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun onBubbleExpandChanged_notExpandingAndKeyguardLocked_shouldDoNothing() {
         val expectedInfo = NOTE_TASK_INFO.copy(isKeyguardLocked = true)
 
@@ -254,7 +254,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun onBubbleExpandChanged_notKeyNoteBubble_shouldDoNothing() {
         createNoteTaskController().onBubbleExpandChanged(isExpanding = true, key = "any other key")
 
@@ -262,7 +262,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun onBubbleExpandChanged_flagDisabled_shouldDoNothing() {
         createNoteTaskController(isEnabled = false)
             .onBubbleExpandChanged(
@@ -277,7 +277,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
 
     // region showNoteTask
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTaskAsUser_keyguardLocked_shouldStartActivityWithExpectedUserAndLogUiEvent() {
         val user10 = UserHandle.of(/* userId= */ 10)
         val expectedInfo =
@@ -293,7 +293,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardLocked_notesIsClosed_shouldStartActivityAndLogUiEvent() {
         val expectedInfo = NOTE_TASK_INFO.copy(entryPoint = TAIL_BUTTON, isKeyguardLocked = true)
         setupTestScenario(locked = true, noteTaskInfo = expectedInfo)
@@ -306,7 +306,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardLocked_noteIsOpen_shouldCloseActivityAndLogUiEvent() {
         val expectedInfo = NOTE_TASK_INFO.copy(entryPoint = TAIL_BUTTON, isKeyguardLocked = true)
         setupTestScenario(locked = true, noteTaskInfo = expectedInfo)
@@ -329,7 +329,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @EnableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_freeformEnabled_keyguardLocked_noteIsOpen_shouldCloseActivityByRemovingTaskAndLogUiEvent() {
         val expectedInfo = NOTE_TASK_INFO.copy(entryPoint = TAIL_BUTTON, isKeyguardLocked = true)
         setupTestScenario(locked = true, noteTaskInfo = expectedInfo)
@@ -344,7 +344,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @EnableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_freeformEnabled_keyguardLocked_noteNotInRunningTasks_shouldStartNewActivity() {
         val expectedInfo = NOTE_TASK_INFO.copy(entryPoint = TAIL_BUTTON, isKeyguardLocked = true)
         setupTestScenario(locked = true, noteTaskInfo = expectedInfo)
@@ -359,7 +359,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @EnableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_freeformEnabled_keyguardLocked_noteNotVisibleButInRunningTasks_shouldStartNewActivity() {
         val expectedInfo = NOTE_TASK_INFO.copy(entryPoint = TAIL_BUTTON, isKeyguardLocked = true)
         setupTestScenario(locked = true, noteTaskInfo = expectedInfo)
@@ -380,7 +380,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @EnableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_freeformEnabled_keyguardUnlocked_noteIsOpen_shouldReorderTaskToFront() {
         val expectedInfo = NOTE_TASK_INFO.copy(entryPoint = TAIL_BUTTON, isKeyguardLocked = false)
         setupTestScenario(locked = false, noteTaskInfo = expectedInfo)
@@ -395,7 +395,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @EnableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_freeformEnabled_keyguardUnlocked_noteNotInRunningTasks_shouldStartNewActivity() {
         val expectedInfo = NOTE_TASK_INFO.copy(entryPoint = TAIL_BUTTON, isKeyguardLocked = false)
         setupTestScenario(locked = false, noteTaskInfo = expectedInfo)
@@ -410,7 +410,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardIsUnlocked_noteIsClosed_shouldStartBubblesWithoutLoggingUiEvent() {
         val expectedInfo = NOTE_TASK_INFO.copy(entryPoint = TAIL_BUTTON, isKeyguardLocked = false)
         setupTestScenario(locked = false, noteTaskInfo = expectedInfo)
@@ -424,7 +424,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardIsUnlocked_noteIsOpen_shouldStartBubblesWithoutLoggingUiEvent() {
         val expectedInfo = NOTE_TASK_INFO.copy(entryPoint = TAIL_BUTTON, isKeyguardLocked = false)
         setupTestScenario(locked = false, noteTaskInfo = expectedInfo)
@@ -440,7 +440,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardLocked_defaultUserSet_shouldStartActivityWithExpectedUserAndLogUiEvent() =
         runTest {
             val user10 = UserHandle.of(/* userId= */ 10)
@@ -463,7 +463,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_bubblesIsNull_shouldDoNothing() {
         createNoteTaskController(bubbles = null).showNoteTask(entryPoint = TAIL_BUTTON)
 
@@ -471,7 +471,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_intentResolverReturnsNull_shouldShowToast() {
         whenever(noteTaskInfoResolver.resolveInfo(any(), any(), any())).thenReturn(null)
         val noteTaskController = spy(createNoteTaskController())
@@ -484,7 +484,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_flagDisabled_shouldDoNothing() {
         createNoteTaskController(isEnabled = false).showNoteTask(entryPoint = TAIL_BUTTON)
 
@@ -492,7 +492,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_userIsLocked_shouldDoNothing() {
         whenever(userManager.isUserUnlocked).thenReturn(false)
 
@@ -502,7 +502,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardLocked_keyboardShortcut_shouldStartActivity() {
         val expectedInfo =
             NOTE_TASK_INFO.copy(entryPoint = KEYBOARD_SHORTCUT, isKeyguardLocked = true)
@@ -516,7 +516,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardLocked_stylusModePreferred_keyboardShortcut_shouldStartInDefaultUIMode() {
         whenever(spiedResources.getInteger(R.integer.config_preferredNotesMode)).thenReturn(1)
         val expectedInfo =
@@ -529,7 +529,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardLocked_stylusModePreferred_quickAffordance_shouldStartInStylusUIMode() {
         whenever(spiedResources.getInteger(R.integer.config_preferredNotesMode)).thenReturn(1)
         val expectedInfo =
@@ -542,7 +542,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardLocked_noUIRecommendation_quickAffordance_shouldStartInDefaultUIMode() {
         whenever(spiedResources.getInteger(R.integer.config_preferredNotesMode)).thenReturn(0)
         val expectedInfo =
@@ -555,7 +555,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardLocked_noUIRecommendation_tailButton_shouldStartInStylusUIMode() {
         whenever(spiedResources.getInteger(R.integer.config_preferredNotesMode)).thenReturn(0)
         val expectedInfo = NOTE_TASK_INFO.copy(entryPoint = TAIL_BUTTON, isKeyguardLocked = true)
@@ -567,7 +567,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardLocked_actionCorner_shouldStartInStylusUIMode() {
         val expectedInfo =
             NOTE_TASK_INFO.copy(
@@ -663,7 +663,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
 
     // region lockscreen notes
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardLocked_lockscreenNoteTakingDisabled_shouldDoNothing() {
         setupTestScenario(locked = true, isLockscreenNoteTakingEnabled = false)
 
@@ -673,7 +673,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardLocked_lockscreenNoteTakingEnabled_shouldStartActivity() {
         val expectedInfo = NOTE_TASK_INFO.copy(isKeyguardLocked = true)
         setupTestScenario(
@@ -690,7 +690,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardUnlocked_lockscreenNoteTakingDisabled_shouldStartBubble() {
         val expectedInfo = NOTE_TASK_INFO.copy(isKeyguardLocked = false)
         setupTestScenario(
@@ -705,7 +705,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_keyguardUnlocked_lockscreenNoteTakingEnabled_shouldStartBubble() {
         val expectedInfo = NOTE_TASK_INFO.copy(isKeyguardLocked = false)
         setupTestScenario(
@@ -723,7 +723,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
 
     // region showNoteTask, UserResolver integration
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun showNoteTask_shouldUseUserResolver() = runTest {
         val expectedUser = UserHandle.of(100)
         whenever(userResolver.getUserForHandlingNoteTaking(QUICK_AFFORDANCE))
@@ -916,7 +916,7 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_FREEFORM)
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
     fun updateNoteTaskAsUserInternal_noNotesRole_consentFlagDisabled_shouldDisableShortcutAndConsent() {
         whenever(roleManager.getRoleHoldersAsUser(ROLE_NOTES, userTracker.userHandle))
             .thenReturn(emptyList())

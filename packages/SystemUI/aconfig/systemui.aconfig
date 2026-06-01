@@ -954,9 +954,9 @@ flag {
 }
 
 flag {
-    name: "launch_default_notes_app_in_freeform"
-    namespace: "systemui"
-    description: "Launches the default notes app in a freeform window in the desktop environment."
+    name: "launch_default_notes_app_in_activity"
+    namespace: "note"
+    description: "Launches the default notes app in an activity in the desktop environment."
     bug: "517050830"
     metadata {
         purpose: PURPOSE_BUGFIX

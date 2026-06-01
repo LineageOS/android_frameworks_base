@@ -42,7 +42,7 @@ import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.TraceUtils.trace
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Flags
-import com.android.systemui.Flags.launchDefaultNotesAppInFreeform
+import com.android.systemui.Flags.launchDefaultNotesAppInActivity
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
@@ -221,7 +221,7 @@ constructor(
                 }
 
                 is NoteTaskLaunchMode.Activity -> {
-                    if (launchDefaultNotesAppInFreeform()) {
+                    if (launchDefaultNotesAppInActivity()) {
                         startNoteTaskActivity(user, info, useStylusMode)
                     } else {
                         if (
