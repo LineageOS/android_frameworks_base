@@ -13806,6 +13806,15 @@ public final class Settings {
                 "use_contextual_cursor";
 
         /**
+         * Whether the user is ineligible to use the contextual cursor.
+         *
+         * @hide
+         */
+        @Readable
+        public static final String INELIGIBLE_TO_USE_CONTEXTUAL_CURSOR =
+                "ineligible_to_use_contexual_cursor";
+
+        /**
          * Toggle for whether to redact OTP notification while connected to wifi. Defaults to
          * false/0.
          * @hide
