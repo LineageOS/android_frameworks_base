@@ -112,6 +112,21 @@ public class ThemeStateManager {
         mCurrentUserId = mEnvironment.getCurrentUserId();
     }
 
+    /**
+     * Resynchronizes the current user ID cache with the system state. This is necessary during
+     * early boot for HSUM devices, as initial user switch events are intentionally ignored by the
+     * event pipeline while booting.
+     *
+     * <p>Safe from races because {@code mEnvironment.isBooting()} acts as a strict boundary.
+     * {@link com.android.server.am.ActivityManagerService}` updates its state before firing
+     * events, so this either catches the early switch or normal event handling catches it later.
+     */
+    void resyncCurrentUserId() {
+        synchronized (mLock) {
+            mCurrentUserId = mEnvironment.getCurrentUserId();
+        }
+    }
+
     @VisibleForTesting
     void setThemeOverlayHelper(ThemeOverlayHelper themeOverlayHelper) {
         mThemeOverlayHelper = themeOverlayHelper;

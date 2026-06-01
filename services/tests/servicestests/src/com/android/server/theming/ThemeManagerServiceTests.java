@@ -199,7 +199,7 @@ public class ThemeManagerServiceTests {
         verify(mThemeEventObserver).onServicesReady(any());
         // Since initializeThemingSystem might be called twice (once by observer fallback,
         // once manually above), we verify it was called at least once.
-        verify(mThemeUserLifecycle, atLeastOnce()).loadCurrentUser();
+        verify(mThemeUserLifecycle, atLeastOnce()).loadCurrentUserData();
         verify(mThemeEventObserver, atLeastOnce()).registerListeners();
     }
 

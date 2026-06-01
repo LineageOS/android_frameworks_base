@@ -475,21 +475,26 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
         mOverlayHelper.cleanupLegacyOverlays(
                 Arrays.asList(mEnvironment.getConfig().legacyOverlays()));
 
-        // 3. Load the current user theme state (persistence/migration handled internally)
-        mUserLifecycle.loadCurrentUser();
+        // 3. Load the current user theme data into memory (persistence/migration done internally)
+        // Check Detailed info in Javadoc.
+        mUserLifecycle.loadCurrentUserData();
 
-        // 4. Force color evaluation for everyone (handles OTAs and initial boot).
+        // 4. Resynchronize the active user ID cache. (Critical for HSUM)
+        // Check Detailed info in Javadoc.
+        mStateManager.resyncCurrentUserId();
+
+        // 5. Force color evaluation for everyone (handles OTAs and initial boot).
         // If an update is needed, it will trigger it synchronously.
         boolean updateRequested = mStateManager.evaluateAllUsers(hasPaletteOutdated());
 
-        // 5. Register steady-state listeners now that initial state is resolved.
+        // 6. Register steady-state listeners now that initial state is resolved.
         // We post this to ensure we don't hold any locks if these registrations
         // call back into other system services.
         BackgroundThread.getHandler().post(() -> {
             mUserLifecycle.registerListeners();
             mEventObserver.registerListeners();
 
-            // 6. Mark environment as ready (Transitions isBooting from true -> false)
+            // 7. Mark environment as ready (Transitions isBooting from true -> false)
             mEnvironment.setBootingComplete(mUserLifecycle);
         });
 
