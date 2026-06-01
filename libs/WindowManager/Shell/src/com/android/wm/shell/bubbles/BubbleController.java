@@ -3183,6 +3183,9 @@ public class BubbleController implements ConfigurationChangeListener,
         pw.println("  isPinningEnabled= "
                 + mFeatureConfig.isPinningEnabled(mContext.getDisplayId()));
         pw.print(prefix);
+        pw.println("  isScrimEnabled= "
+                + mFeatureConfig.isScrimEnabled(mContext.getDisplayId()));
+        pw.print(prefix);
         pw.println("  areAppBubblesSupported= " + mFeatureConfig.areAppBubblesSupported());
         pw.println();
 

@@ -97,8 +97,8 @@ public class BubbleBarLayerView extends FrameLayout
     private final BubbleBarAnimationHelper mAnimationHelper;
     private final BubbleEducationViewController mEducationViewController;
     // Scrim over the rest of the display when the bubble is expanded, or null if no scrim should
-    // be shown on this device (when bubble pinning is enabled). The scrim alpha is non-zero when
-    // the scrim is shown; clicking the scrim when it is visible results in the bubble collapsing.
+    // be shown on this device. The scrim alpha is non-zero when the scrim is shown; clicking the
+    // scrim when it is visible results in the bubble collapsing.
     @Nullable
     private View mScrimView = null;
     private DropTargetManager mDropTargetManager;
@@ -504,8 +504,8 @@ public class BubbleBarLayerView extends FrameLayout
         mIsExpanded = true;
         mBubbleController.getSysuiProxy().onStackExpandChanged(true);
 
-        logMsg.append(" maybe show scrim, pinning=").append(
-                mFeatureConfig.isPinningEnabled(mContext.getDisplayId()));
+        logMsg.append(" maybe show scrim, scrimEnabled=").append(
+                mFeatureConfig.isScrimEnabled(mContext.getDisplayId()));
         maybeShowScrim(true);
 
         BubbleLog.d(logMsg.toString());
@@ -781,9 +781,9 @@ public class BubbleBarLayerView extends FrameLayout
     }
 
     private void maybeShowScrim(boolean show) {
-        if (mScrimView == null || mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
+        if (mScrimView == null || !mFeatureConfig.isScrimEnabled(mContext.getDisplayId())) {
             BubbleLog.d("BubbleBarLayerView.maybeShowScrim returning because scrim is null or "
-                    + "pinning is enabled");
+                    + "scrim is disabled");
             return;
         }
         if (show) {

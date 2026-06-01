@@ -129,4 +129,32 @@ class BubbleFeatureConfigTest : ShellTestCase() {
         desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = false
         assertThat(bubbleFeatureConfig.isPinningEnabled(DEFAULT_DISPLAY)).isFalse()
     }
+
+    @DisableFlags(Flags.FLAG_NO_BUBBLE_SCRIM)
+    @Test
+    fun isScrimEnabled_flagDisabled_desktopSupported_returnsTrue() {
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        assertThat(bubbleFeatureConfig.isScrimEnabled(DEFAULT_DISPLAY)).isTrue()
+    }
+
+    @DisableFlags(Flags.FLAG_NO_BUBBLE_SCRIM)
+    @Test
+    fun isScrimEnabled_flagDisabled_desktopNotSupported_returnsTrue() {
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = false
+        assertThat(bubbleFeatureConfig.isScrimEnabled(DEFAULT_DISPLAY)).isTrue()
+    }
+
+    @EnableFlags(Flags.FLAG_NO_BUBBLE_SCRIM)
+    @Test
+    fun isScrimEnabled_flagEnabled_desktopSupported_returnsFalse() {
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        assertThat(bubbleFeatureConfig.isScrimEnabled(DEFAULT_DISPLAY)).isFalse()
+    }
+
+    @EnableFlags(Flags.FLAG_NO_BUBBLE_SCRIM)
+    @Test
+    fun isScrimEnabled_flagEnabled_desktopNotSupported_returnsTrue() {
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = false
+        assertThat(bubbleFeatureConfig.isScrimEnabled(DEFAULT_DISPLAY)).isTrue()
+    }
 }

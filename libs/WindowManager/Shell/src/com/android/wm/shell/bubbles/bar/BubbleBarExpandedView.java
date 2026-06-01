@@ -269,7 +269,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         mManager = expandedViewManager;
         mPositioner = positioner;
 
-        if (mFeatureConfig != null && mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
+        if (mFeatureConfig != null && !mFeatureConfig.isScrimEnabled(mContext.getDisplayId())) {
             setElevation(
                     getResources().getDimensionPixelSize(R.dimen.bubble_elevation_without_scrim));
         }
