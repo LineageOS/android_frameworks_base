@@ -15,13 +15,49 @@
  */
 package android.app;
 
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
+
 import android.annotation.Nullable;
+import android.content.res.Configuration;
+import android.platform.test.ravenwood.RavenwoodSystemServer;
+import android.util.Log;
+import android.view.Surface;
 
 import java.util.Collections;
 import java.util.Set;
 
 public class UiAutomation_ravenwood {
+    private static final String TAG = "UiAutomation_ravenwood";
     private static Set<String> sAdoptedPermissions = Collections.emptySet();
+
+    /** Redirection target */
+    static boolean setRotation(UiAutomation self, int rotation) {
+        onExperimentalApiCalled(2);
+
+        // There's no screen auto-rotation on Ravenwood, so we just ignore freeze / unfreeze.
+        if (rotation == UiAutomation.ROTATION_FREEZE_CURRENT) {
+            Log.i(TAG, "UiAutomation.setRotation(ROTATION_FREEZE_CURRENT) is no-op on Ravenwood");
+            return true;
+        }
+        if (rotation == UiAutomation.ROTATION_UNFREEZE) {
+            Log.i(TAG, "UiAutomation.setRotation(ROTATION_UNFREEZE) is no-op on Ravenwood");
+            return true;
+        }
+
+        RavenwoodSystemServer.setRotation(rotation);
+
+        ResourcesManager rm = ResourcesManager.getInstance();
+        Configuration config = new Configuration(rm.getConfiguration());
+
+        boolean isLandscape = (rotation == Surface.ROTATION_90
+                || rotation == Surface.ROTATION_270);
+        config.orientation = isLandscape ? Configuration.ORIENTATION_LANDSCAPE
+                : Configuration.ORIENTATION_PORTRAIT;
+
+        rm.applyConfigurationToResources(config, null);
+
+        return true;
+    }
 
     public static void reset() {
         sAdoptedPermissions = Collections.emptySet();

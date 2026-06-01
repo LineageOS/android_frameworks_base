@@ -51,6 +51,7 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.ravenwood.annotation.RavenwoodRedirect;
 import android.util.ArraySet;
 import android.util.DebugUtils;
 import android.util.Log;
@@ -1088,6 +1089,7 @@ public final class UiAutomation {
      * @see #ROTATION_FREEZE_CURRENT
      * @see #ROTATION_UNFREEZE
      */
+    @RavenwoodRedirect(comment = "Exposed in 'experimental' mode only")
     public boolean setRotation(int rotation) {
         switch (rotation) {
             case ROTATION_FREEZE_0:

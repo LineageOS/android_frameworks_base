@@ -8,13 +8,11 @@
 # Packages that we don't think we support yet.
 # Some of the tests in them may pass, but we don't bother at this point yet.
 #android.view.cts.input.** never
-android.view.animation.** never
 android.view.inspector.** never
 
 # Let's also skip slow and low priority tests.
 android.view.cts.Texture* never
 android.view.cts.Surface* never
-android.view.cts.*Animation* never
 android.view.cts.PointerCaptureTest never
 android.view.cts.*Handwriting* never
 android.view.cts.Touch* never
@@ -34,18 +32,123 @@ android.view.cts.Touch* never
 ################################################################################
 
 # Class-level stats:
-# Total=112 Ran=79 Passed=43 CannotInit=0 Skipped=33
-# Pass rate: 38.39%
+# Total=112 Ran=100 Passed=63 CannotInit=0 Skipped=12
+# Pass rate: 56.25%
 # Method-level stats:
-# Total=1036 Passed=804 Failed=213 Skipped=19
-# Pass rate: 79.06%
+# Total=1149 Passed=914 Failed=216 Skipped=19
+# Pass rate: 80.88%
 
+android.view.animation.cts.AccelerateDecelerateInterpolatorTest#testAccelerateDecelerateInterpolator enable :large
+android.view.animation.cts.AccelerateDecelerateInterpolatorTest#testConstructor enable
+android.view.animation.cts.AccelerateDecelerateInterpolatorTest#testGetInterpolation enable
+android.view.animation.cts.AccelerateInterpolatorTest#testAccelerateInterpolator enable :large
+android.view.animation.cts.AccelerateInterpolatorTest#testConstructor enable
+android.view.animation.cts.AccelerateInterpolatorTest#testGetInterpolation enable
+android.view.animation.cts.AlphaAnimationTest#testApplyTransformation enable
+android.view.animation.cts.AlphaAnimationTest#testConstructor enable
+android.view.animation.cts.AlphaAnimationTest#testWillChangeBounds enable
+android.view.animation.cts.AlphaAnimationTest#testWillChangeTransformationMatrix enable
+android.view.animation.cts.AnimationSetTest#testAccessAnimations enable
+android.view.animation.cts.AnimationSetTest#testAccessDuration enable
+android.view.animation.cts.AnimationSetTest#testAccessRepeatMode enable
+android.view.animation.cts.AnimationSetTest#testAccessStartOffset enable
+android.view.animation.cts.AnimationSetTest#testAccessStartTime enable
+android.view.animation.cts.AnimationSetTest#testClone enable
+android.view.animation.cts.AnimationSetTest#testComputeDurationHint enable
+android.view.animation.cts.AnimationSetTest#testConstructor enable
+android.view.animation.cts.AnimationSetTest#testGetTransformation enable :large
+android.view.animation.cts.AnimationSetTest#testInitialize enable
+android.view.animation.cts.AnimationSetTest#testRestrictDuration enable
+android.view.animation.cts.AnimationSetTest#testScaleCurrentDuration enable
+android.view.animation.cts.AnimationSetTest#testSetFillAfter enable
+android.view.animation.cts.AnimationSetTest#testSetFillBefore enable
+android.view.animation.cts.AnimationSetTest#testWillChangeTransformationMatrix enable
+android.view.animation.cts.AnimationTest#testAccessFill enable :large
+android.view.animation.cts.AnimationTest#testAccessInterpolator enable
+android.view.animation.cts.AnimationTest#testAccessStartOffset enable :large
+android.view.animation.cts.AnimationTest#testAccessZAdjustment enable
+android.view.animation.cts.AnimationTest#testCancelDelayed enable
+android.view.animation.cts.AnimationTest#testCancelImmediately enable
+android.view.animation.cts.AnimationTest#testClone enable
+android.view.animation.cts.AnimationTest#testComputeDurationHint enable
+android.view.animation.cts.AnimationTest#testConstructor enable
+android.view.animation.cts.AnimationTest#testDefaultFill enable
+android.view.animation.cts.AnimationTest#testGetTransformation enable :large
+android.view.animation.cts.AnimationTest#testInitialize enable
+android.view.animation.cts.AnimationTest#testRepeatAnimation enable :large
+android.view.animation.cts.AnimationTest#testRepeatingCancelDelayed enable
+android.view.animation.cts.AnimationTest#testRepeatingCancelImmediately enable
+android.view.animation.cts.AnimationTest#testResolveSize enable
+android.view.animation.cts.AnimationTest#testRestrictDuration enable
+android.view.animation.cts.AnimationTest#testRunAccelerateAlpha enable :large
+android.view.animation.cts.AnimationTest#testScaleCurrentDuration enable
+android.view.animation.cts.AnimationTest#testSetAnimationListener enable :large
+android.view.animation.cts.AnimationTest#testStart enable
+android.view.animation.cts.AnimationTest#testStartNow enable
+android.view.animation.cts.AnimationTest#testWillChangeBounds enable
+android.view.animation.cts.AnimationTest#testWillChangeTransformationMatrix enable
+android.view.animation.cts.AnimationUtilsTest#testCurrentAnimationTimeMillis enable
+android.view.animation.cts.AnimationUtilsTest#testLoad enable
+android.view.animation.cts.AnimationUtilsTest#testMakeAnimation enable
+android.view.animation.cts.AnimatorInflaterTest#testLoadAnimator enable
+android.view.animation.cts.AnimatorInflaterTest#testLoadAnimatorWithDifferentInterpolators enable
+android.view.animation.cts.AnimatorInflaterTest#testLoadChangingStateListAnimator enable
+android.view.animation.cts.AnimatorInflaterTest#testLoadStateListAnimator enable
+android.view.animation.cts.AnimatorInflaterTest#testLoadStateListAnimatorWithChangingResetState enable
+android.view.animation.cts.AnimatorInflaterTest#testReloadedAnimatorIsNotModified enable
+android.view.animation.cts.AnticipateInterpolatorTest#testConstructor enable
+android.view.animation.cts.CycleInterpolatorTest#testConstructors enable
+android.view.animation.cts.CycleInterpolatorTest#testCycleInterpolator enable :large
+android.view.animation.cts.CycleInterpolatorTest#testGetInterpolation enable
+android.view.animation.cts.DecelerateInterpolatorTest#testConstructor enable
+android.view.animation.cts.DecelerateInterpolatorTest#testDecelerateInterpolator enable :large
+android.view.animation.cts.DecelerateInterpolatorTest#testGetInterpolation enable
+android.view.animation.cts.GridLayoutAnimationControllerTest#testAccessDelay enable :large
+android.view.animation.cts.GridLayoutAnimationControllerTest#testAccessDirection enable :large
+android.view.animation.cts.GridLayoutAnimationControllerTest#testAccessDirectionPriority enable :large
+android.view.animation.cts.GridLayoutAnimationControllerTest#testConstructor enable
+android.view.animation.cts.GridLayoutAnimationControllerTest#testGetDelayForView enable :large
+android.view.animation.cts.GridLayoutAnimationControllerTest#testWillOverlap enable
+android.view.animation.cts.GridLayoutAnimationController_AnimationParametersTest#testConstructor enable
+android.view.animation.cts.LayoutAnimationControllerTest#testAccessAnimation enable :large
+android.view.animation.cts.LayoutAnimationControllerTest#testAccessDelay enable :large
+android.view.animation.cts.LayoutAnimationControllerTest#testAccessInterpolator enable :large
+android.view.animation.cts.LayoutAnimationControllerTest#testAccessOrder enable :large
+android.view.animation.cts.LayoutAnimationControllerTest#testConstructor enable
+android.view.animation.cts.LayoutAnimationControllerTest#testGetAnimationForView enable :large
+android.view.animation.cts.LayoutAnimationControllerTest#testGetDelayForView enable :large
+android.view.animation.cts.LayoutAnimationControllerTest#testGetTransformedIndex enable
+android.view.animation.cts.LayoutAnimationControllerTest#testIsDone enable :large
+android.view.animation.cts.LayoutAnimationControllerTest#testStart enable
+android.view.animation.cts.LayoutAnimationControllerTest#testWillOverlap enable
+android.view.animation.cts.LayoutAnimationController_AnimationParametersTest#testConstructor enable
+android.view.animation.cts.LinearInterpolatorTest#testConstructor enable
+android.view.animation.cts.LinearInterpolatorTest#testGetInterpolation enable
+android.view.animation.cts.LinearInterpolatorTest#testLinearInterpolator enable
+android.view.animation.cts.RotateAnimationTest#testConstructors enable
+android.view.animation.cts.RotateAnimationTest#testRotateAgainstOrigin enable :large
+android.view.animation.cts.RotateAnimationTest#testRotateAgainstPoint enable :large
+android.view.animation.cts.ScaleAnimationTest#testApplyTransformation enable
+android.view.animation.cts.ScaleAnimationTest#testApplyTransformationIndirectly enable :large
+android.view.animation.cts.ScaleAnimationTest#testConstructors enable
+android.view.animation.cts.TransformationTest#testAccessAlpha enable
+android.view.animation.cts.TransformationTest#testAccessTransformationType enable
+android.view.animation.cts.TransformationTest#testClear enable
+android.view.animation.cts.TransformationTest#testCompose enable
+android.view.animation.cts.TransformationTest#testConstructor enable
+android.view.animation.cts.TransformationTest#testGetMatrix enable
+android.view.animation.cts.TransformationTest#testSet enable
+android.view.animation.cts.TransformationTest#testToString enable
+android.view.animation.cts.TranslateAnimationTest#testApplyTransformation enable :large
+android.view.animation.cts.TranslateAnimationTest#testComplexNumbers enable
+android.view.animation.cts.TranslateAnimationTest#testConstructors enable
+android.view.animation.cts.TranslateAnimationTest#testInitialize enable :large
 android.view.cts.AbsSavedStateTest#testConstructor disable
 android.view.cts.AbsSavedStateTest#testConstructorNullParcel enable
 android.view.cts.AbsSavedStateTest#testConstructorNullParcelAndClassLoader enable
 android.view.cts.AbsSavedStateTest#testConstructorNullParcelable enable
 android.view.cts.AbsSavedStateTest#testCreator disable
-android.view.cts.AbsSavedStateTest#testWriteToParcel enable :large
+android.view.cts.AbsSavedStateTest#testWriteToParcel enable
 android.view.cts.ActionModeCallback2Test#testCallbackOnGetContentRectDefaultWithView enable
 android.view.cts.ActionModeCallback2Test#testCallbackOnGetContentRectDefaultWithoutView enable
 android.view.cts.ActionModeTest#testHide enable
@@ -417,13 +520,13 @@ android.view.cts.TooltipTest#testLongClickTooltipOnNonClickableView disable
 android.view.cts.TooltipTest#testLongClickTooltipStaysOnMouseMove disable
 android.view.cts.TooltipTest#testLongKeyPressOnAnotherViewDoesNotShowTooltip enable
 android.view.cts.TooltipTest#testLongKeyPressTooltipHidesAfterUp enable :large
-android.view.cts.TooltipTest#testLongKeyPressTooltipHidesOnClick disable :large
+android.view.cts.TooltipTest#testLongKeyPressTooltipHidesOnClick disable
 android.view.cts.TooltipTest#testLongKeyPressTooltipHidesOnClickElsewhere disable
 android.view.cts.TooltipTest#testLongKeyPressTooltipHidesOnKey enable :large
-android.view.cts.TooltipTest#testLongKeyPressTooltipOnClickableView enable :large
-android.view.cts.TooltipTest#testLongKeyPressTooltipOnContextClickableView enable :large
+android.view.cts.TooltipTest#testLongKeyPressTooltipOnClickableView enable
+android.view.cts.TooltipTest#testLongKeyPressTooltipOnContextClickableView enable
 android.view.cts.TooltipTest#testLongKeyPressTooltipOnLongClickableView enable
-android.view.cts.TooltipTest#testLongKeyPressTooltipOnNonClickableView enable :large
+android.view.cts.TooltipTest#testLongKeyPressTooltipOnNonClickableView enable
 android.view.cts.TooltipTest#testLongKeyPressTooltipStaysOnMouseMove enable
 android.view.cts.TooltipTest#testLongKeyPressWithoutFocusDoesNotShowTooltip enable
 android.view.cts.TooltipTest#testMouseClickDoesNotShowTooltip enable
@@ -466,6 +569,9 @@ android.view.cts.VerifyInputEventTest#testMotionEvent disable
 android.view.cts.VerifyInputEventTest#testMotionEventWithoutHmac disable
 android.view.cts.VerifyInputEventTest#testTamperedKeyEvent disable
 android.view.cts.VerifyInputEventTest#testTamperedMotionEvent disable
+android.view.cts.ViewAnimationMatrixTest#testAnimationMatrixAppliedDuringDrawing disable :large
+android.view.cts.ViewAnimationMatrixTest#testAnimationMatrixClearedWithPassingNull disable :large
+android.view.cts.ViewAnimationMatrixTest#testAnimationMatrixGetter enable
 android.view.cts.ViewAttributeTest#testGetAttributeResolutionStack disable
 android.view.cts.ViewAttributeTest#testGetAttributeSourceResourceMap disable
 android.view.cts.ViewAttributeTest#testGetExplicitStyle disable
@@ -983,6 +1089,11 @@ android.view.cts.ViewUnbufferedTest#testUnbufferedTouch disable
 android.view.cts.ViewUnbufferedTest#testUnbufferedTouchByEvent disable
 android.view.cts.ViewUnbufferedTest#testUnbufferedTouch_Reset disable
 android.view.cts.ViewUnbufferedTest#testUnbuffered_DifferentSource disable
+android.view.cts.View_AnimationTest#testAnimation enable :large
+android.view.cts.View_AnimationTest#testClearBeforeAnimation enable :large
+android.view.cts.View_AnimationTest#testClearDuringAnimation enable :large
+android.view.cts.View_AnimationTest#testStartAnimation enable :large
+android.view.cts.View_AnimationTest#testStartAnimationNull enable
 android.view.cts.View_BaseSavedStateTest#testConstructorNullParcel enable
 android.view.cts.View_BaseSavedStateTest#testConstructorNullParcelAndLoader enable
 android.view.cts.View_BaseSavedStateTest#testConstructorNullParcelable enable

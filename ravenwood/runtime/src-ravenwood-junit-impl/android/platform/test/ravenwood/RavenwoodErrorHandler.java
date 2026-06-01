@@ -387,7 +387,7 @@ public class RavenwoodErrorHandler {
     }
 
     /**
-     * Call it when something that shouldn't happen happaened. We log it throughout the whole
+     * Call it when something that shouldn't happen happened. We log it throughout the whole
      * process and dump them at the end of each class. We never clear it, so once a warning
      * happens, it'll be repeatedly reported at the end of each subsequent test.
      */
