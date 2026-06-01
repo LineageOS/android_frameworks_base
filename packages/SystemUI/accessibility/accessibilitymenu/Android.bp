@@ -21,6 +21,7 @@ package {
 
 android_library {
     name: "AccessibilityMenuSource",
+    strict_deps: "error",
     srcs: [
         "src/**/*.java",
         "src/**/*.kt",
@@ -30,13 +31,26 @@ android_library {
 
     kotlincflags: ["-Xjvm-default=all"],
     static_libs: [
+        "androidx.activity_activity",
+        "androidx.annotation_annotation",
         "androidx.coordinatorlayout_coordinatorlayout",
         "androidx.core_core",
+        "androidx.fragment_fragment",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-viewmodel",
+        "androidx.navigationevent_navigationevent",
         "androidx.preference_preference",
+        "androidx.recyclerview_recyclerview",
+        "androidx.savedstate_savedstate",
         "androidx.viewpager2_viewpager2",
         "com_android_systemui_flags_lib",
+        "kotlinx_coroutines",
+        "kotlinx_coroutines_android",
         "SettingsLibCollapsingToolbarBaseActivity",
+        "SettingsLibDataStore",
         "SettingsLibDisplayUtils",
+        "SettingsLibIpc",
+        "SettingsLibMetadata",
         "SettingsLibPreference",
         "SettingsLibService",
         "SettingsLibSettingsTheme",
