@@ -180,6 +180,9 @@ public class UserRestrictionsUtils {
     /**
      * User restrictions that are set to {@code true} when supervision is enabled.
      *
+     * TODO(b/517181945): In the future, we may want to differentiate/diff default vs.
+     * PIN-overridable supervision restrictions.
+     *
      * <p>See {@link SupervisionManager#isSupervisionEnabled()}.
      */
     public static final Set<String> DEFAULT_SUPERVISION_RESTRICTIONS =
