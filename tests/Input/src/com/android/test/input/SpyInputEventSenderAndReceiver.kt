@@ -85,6 +85,10 @@ open class SpyInputEventReceiver(channel: InputChannel, looper: Looper) :
     fun assertReceivedKey(matcher: Matcher<KeyEvent>) {
         verifier.assertReceivedKey(matcher)
     }
+
+    fun assertReceivedMotion(matcher: Matcher<MotionEvent>) {
+        verifier.assertReceivedMotion(matcher)
+    }
 }
 
 class SpyInputEventSender(channel: InputChannel, looper: Looper) :
