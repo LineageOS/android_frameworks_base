@@ -376,7 +376,7 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_arrow_forward"
-                        android:tint="@color/materialColorOnPrimaryContainer" />
+                        android:tint="@color/materialColorOnSurface" />
                 </FrameLayout>
 
                 <FrameLayout
@@ -416,7 +416,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:tint="@color/materialColorOnPrimaryContainer" />
+                        android:tint="@color/materialColorOnSurface" />
                 </FrameLayout>
 
                 <FrameLayout
@@ -556,7 +556,7 @@
                             android:src="@drawable/ic_screenshot_share"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:tint="@color/materialColorOnPrimaryContainer" />
+                            android:tint="@color/materialColorOnSurface" />
                     </FrameLayout>
 
                     <FrameLayout

@@ -382,7 +382,7 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
                 if (mWifiIcon.getDrawable() != null) {
                     mWifiIcon.setColorFilter(
                             mContext.getColor(
-                                    com.android.internal.R.color.materialColorOnPrimaryContainer));
+                                    com.android.internal.R.color.materialColorOnSurface));
                 }
             }
 
