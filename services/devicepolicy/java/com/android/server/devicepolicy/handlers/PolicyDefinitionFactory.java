@@ -107,14 +107,9 @@ public class PolicyDefinitionFactory {
      * as a boolean but represented as an enum in the annotations.
      */
     static {
-        addFactory(
-                PolicyIdentifier.SCREEN_CAPTURE,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE, so return
-                    // null here and pass the pre-existing PolicyDefinition into the constructor
-                    // of `EnumStoredAsBooleanPolicyHandler`.
-                    return null;
-                });
+        // Keep the factories sorted
+        // go/keep-sorted start
+
         addFactory(
                 AUTO_TIME,
                 builder -> {
@@ -158,6 +153,54 @@ public class PolicyDefinitionFactory {
                             .build();
                 });
         addFactory(
+                DeviceConnectivityManagement.PHYSICAL_SIM,
+                builder -> {
+                    return builder.get()
+                            .setEnforcerCallback(PolicyEnforcerCallbacks::setPhysicalSimPolicy)
+                            .build();
+                });
+        addFactory(
+                PolicyIdentifier.APP_INSTALL,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
+                PolicyIdentifier.APP_UNINSTALL,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
+                PolicyIdentifier.ASSIST_CONTENT,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
+                PolicyIdentifier.BLUETOOTH_SHARING,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
+                PolicyIdentifier.CONTENT_SAFETY_APPS,
+                builder -> {
+                    // This policy is stored as a list of package names inside DPE.
+                    return null;
+                });
+        addFactory(
+                PolicyIdentifier.EASTER_EGGS,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
+                PolicyIdentifier.FACTORY_RESET,
+                builder -> {
+                    return null;
+                });
+        addFactory(
                 PolicyIdentifier.LOCKSCREEN_MESSAGE,
                 builder -> {
                     return builder.get()
@@ -167,89 +210,31 @@ public class PolicyDefinitionFactory {
                             .build();
                 });
         addFactory(
-                DeviceConnectivityManagement.PHYSICAL_SIM,
-                builder -> {
-                    return builder.get()
-                            .setEnforcerCallback(PolicyEnforcerCallbacks::setPhysicalSimPolicy)
-                            .build();
-                });
-        addFactory(
-                PolicyIdentifier.CONTENT_SAFETY_APPS,
-                builder -> {
-                    // This policy is stored as a list of package names inside DPE, so return null
-                    // here and pass the pre-existing PolicyDefinition into the constructor
-                    // of `ListOfPackageIdentifierPolicyHandler`.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.APP_INSTALL,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE, so return
-                    // null here and pass the pre-existing PolicyDefinition into the constructor
-                    // of `EnumStoredAsBooleanPolicyHandler`.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.APP_UNINSTALL,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE, so return
-                    // null here and pass the pre-existing PolicyDefinition into the constructor
-                    // of `EnumStoredAsBooleanPolicyHandler`.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.ASSIST_CONTENT,
-                builder -> {
-                    // This policy is stored as a boolean user restriction inside DPE, so return
-                    // null here and pass the pre-existing PolicyDefinition into the constructor
-                    // of EnumStoredAsBooleanPolicyHandler.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.EASTER_EGGS,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE, so return
-                    // null here and pass the pre-existing PolicyDefinition into the constructor
-                    // of `EnumStoredAsBooleanPolicyHandler`.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.FACTORY_RESET,
-                builder -> {
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.BLUETOOTH_SHARING,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE, so return
-                    // null here and pass the pre-existing PolicyDefinition into the constructor
-                    // of `EnumStoredAsBooleanPolicyHandler`.
-                    return null;
-                });
-        addFactory(
                 PolicyIdentifier.SAFE_BOOT,
                 builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE, so return
-                    // null here and pass the pre-existing PolicyDefinition into the constructor
-                    // of `EnumStoredAsBooleanPolicyHandler`.
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
+                PolicyIdentifier.SCREEN_CAPTURE,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;
                 });
         addFactory(
                 PolicyIdentifier.USER_CONFIGURED_VPN,
                 builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE, so return
-                    // null here and pass the pre-existing PolicyDefinition into the constructor
-                    // of `EnumStoredAsBooleanPolicyHandler`.
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;
                 });
         addFactory(
                 PolicyIdentifier.VERIFY_APPS,
                 builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE, so return
-                    // null here and pass the pre-existing PolicyDefinition into the constructor
-                    // of `EnumStoredAsBooleanPolicyHandler`.
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;
                 });
+
+        // go/keep-sorted end
     }
 
     public static Map<PolicyIdentifier<?>, PolicyDefinition<?>> buildAll() {
