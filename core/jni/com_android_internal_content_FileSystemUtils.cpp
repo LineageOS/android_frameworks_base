@@ -21,6 +21,7 @@
 #include <android-base/file.h>
 #include <android-base/hex.h>
 #include <android-base/unique_fd.h>
+#include <elfutils/elf-file.h>
 #include <fcntl.h>
 #include <inttypes.h>
 #include <linux/fs.h>
@@ -30,8 +31,7 @@
 #include <utils/Log.h>
 
 #include <algorithm>
-#include <array>
-#include <fstream>
+#include <memory>
 #include <vector>
 
 using android::base::borrowed_fd;
@@ -205,42 +205,25 @@ bool punchHoles(const char *filePath, const uint64_t offset,
 read_elf_status_t getLoadSegmentPhdrs(const char *filePath, const uint64_t offset,
                                       std::vector<Elf64_Phdr> &programHeaders) {
     // Open Elf file
-    Elf64_Ehdr ehdr;
-    std::ifstream inputStream(filePath, std::ifstream::in);
+    std::unique_ptr<elfutils::ElfFile> elfFile = elfutils::ElfFile::create(filePath, offset);
 
-    // If this is a zip file, set the offset so that we can read elf file directly
-    inputStream.seekg(offset);
-    // read executable headers
-    inputStream.read((char *)&ehdr, sizeof(ehdr));
-    if (!inputStream.good()) {
+    if (!elfFile) {
+        ALOGE("Failed to create ElfFile for %s at offset %" PRIu64, filePath, offset);
         return ELF_READ_ERROR;
     }
 
     // only consider ELF64 files
-    if (ehdr.e_ident[EI_CLASS] != ELFCLASS64) {
+    if (!elfFile->is64Bit()) {
         ALOGW("Provided file is not ELF64");
         return ELF_IS_NOT_64_BIT;
     }
 
-    // read the program headers from elf file
-    uint64_t programHeaderOffset = ehdr.e_phoff;
-    uint16_t programHeaderNum = ehdr.e_phnum;
+    // Cast to Elf64_File to get program headers
+    auto elf64File = static_cast<elfutils::Elf64_File*>(elfFile.get());
+    const auto& phdrs = elf64File->getPhdrs();
 
-    // if this is a zip file, also consider elf offset inside a file
-    uint64_t phOffset;
-    if (__builtin_add_overflow(offset, programHeaderOffset, &phOffset)) {
-        ALOGE("Overflow occurred when calculating phOffset");
-        return ELF_READ_ERROR;
-    }
-    inputStream.seekg(phOffset);
-
-    for (int headerIndex = 0; headerIndex < programHeaderNum; headerIndex++) {
-        Elf64_Phdr header;
-        inputStream.read((char *)&header, sizeof(header));
-        if (!inputStream.good()) {
-            return ELF_READ_ERROR;
-        }
-
+    // Filter for PT_LOAD segments
+    for (const auto& header : phdrs) {
         if (header.p_type != PT_LOAD) {
             continue;
         }
