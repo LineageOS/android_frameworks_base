@@ -92,8 +92,6 @@ import com.android.compose.animation.scene.getScale
 import com.android.compose.animation.scene.util.Cache
 import com.android.compose.gesture.NestedScrollControlState
 import com.android.compose.gesture.NestedScrollableBound
-import com.android.compose.gesture.effect.ContentOverscrollEffectOptions
-import com.android.compose.gesture.effect.createContentOverscrollEffect
 import com.android.compose.gesture.nestedScrollController
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.ContainerState
@@ -289,10 +287,7 @@ private class ContentNode(private var content: Content) :
 }
 
 internal class ContentEffects(factory: OverscrollFactory) {
-    val overscrollEffect =
-        factory.createContentOverscrollEffect(
-            ContentOverscrollEffectOptions(alwaysConsumeFullFling = true)
-        )
+    val overscrollEffect = factory.createOverscrollEffect()
     val gestureEffect = GestureEffect(overscrollEffect)
 }
 

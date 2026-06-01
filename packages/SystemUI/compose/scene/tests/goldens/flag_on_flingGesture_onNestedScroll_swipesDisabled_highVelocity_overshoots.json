@@ -31,7 +31,8 @@
     448,
     464,
     480,
-    496
+    496,
+    512
   ],
   "features": [
     {
@@ -140,6 +141,10 @@
         },
         {
           "x": 1,
+          "y": 0
+        },
+        {
+          "x": 0,
           "y": 0
         },
         {
@@ -299,6 +304,10 @@
         {
           "x": 20,
           "y": 20
+        },
+        {
+          "x": 20,
+          "y": 20
         }
       ]
     },
@@ -306,6 +315,7 @@
       "name": "rawOverscrollDistance",
       "type": "float",
       "data_points": [
+        0,
         0,
         0,
         0,
@@ -346,6 +356,7 @@
       "data_points": [
         25,
         24,
+        0,
         0,
         0,
         0,
@@ -476,12 +487,18 @@
         },
         {
           "type": "not_found"
+        },
+        {
+          "type": "not_found"
         }
       ]
     },
     {
       "name": "dragOffset",
       "data_points": [
+        {
+          "type": "not_found"
+        },
         {
           "type": "not_found"
         },
