@@ -2448,4 +2448,26 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
 
         assertThat(stringWriter.toString()).isNotEmpty();
     }
+
+    @Test
+    public void testSetAnimationsEnabled_false_clearsGroupTemporaryViews() {
+        // GIVEN: a group row child attached to NSSL
+        ExpandableNotificationRow groupRow = mKosmos.createRowGroup();
+        mStackScroller.addView(groupRow);
+        NotificationChildrenContainer childrenContainer = groupRow.getChildrenContainer();
+        ExpandableNotificationRow childRow = groupRow.getAttachedChildren().get(0);
+
+        // GIVEN: the child row is added as a transient view inside the children container
+        groupRow.removeChildNotification(childRow);
+        childRow.setTransientContainer(childrenContainer);
+        childrenContainer.addTransientView(childRow, 0);
+
+        assertEquals(1, childrenContainer.getTransientViewCount());
+
+        // WHEN: animations are disabled on NSSL
+        mStackScroller.setAnimationsEnabled(false);
+
+        // THEN: the group row's children container's transient views are cleared
+        assertEquals(0, childrenContainer.getTransientViewCount());
+    }
 }
