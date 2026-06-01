@@ -828,6 +828,16 @@ flag {
 }
 
 flag {
+    name: "enable_home_focus_while_peeking"
+    namespace: "lse_desktop_experience"
+    description: "Enables focusing the home screen while peeking desktop tasks."
+    bug: "493494226"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_home_screen_peeking"
     namespace: "lse_desktop_experience"
     description: "Enables peeking the home screen behind desktop tasks."

@@ -198,6 +198,9 @@ class DesktopHomeScreenPeekController(
                 val taskBounds =
                     calculatePeekBounds(task, targetDisplayId) ?: return@desktopTasksForEach
                 wct.setBounds(task.token, taskBounds)
+                if (Flags.enableHomeFocusWhilePeeking()) {
+                    wct.setFocusable(task.token, false)
+                }
                 beforePeekBounds[task.taskId] = Rect(task.configuration.windowConfiguration.bounds)
                 duringPeekBounds[task.taskId] = taskBounds
             }
@@ -323,6 +326,9 @@ class DesktopHomeScreenPeekController(
                 )
             } else {
                 wct.setBounds(task.token, restoreBounds)
+                if (Flags.enableHomeFocusWhilePeeking()) {
+                    wct.setFocusable(task.token, true)
+                }
             }
         }
     }
