@@ -371,7 +371,7 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
 
     sk_sp<Bitmap> nativeBitmap;
     if (allocator == static_cast<jint>(ImageDecoderAllocator::kSharedMemory)) {
-        nativeBitmap = Bitmap::allocateAshmemBitmap(&bm);
+        nativeBitmap = Bitmap::allocateAshmemBitmap(&bm, true);
     } else {
         nativeBitmap = Bitmap::allocateHeapBitmap(&bm);
     }
