@@ -300,6 +300,20 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun instantiation_doesNotTriggerCaptionVisibilityListener() = runTest {
+        val taskInfo = createFullscreenTask()
+        val mockOnCaptionVisibilityChangedListener = mock<() -> Unit>()
+        createFullscreenHeaderController(
+            taskInfo,
+            onCaptionVisibilityChangedListener = mockOnCaptionVisibilityChangedListener,
+        )
+
+        testScheduler.advanceUntilIdle()
+        verify(mockOnCaptionVisibilityChangedListener, never()).invoke()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
     fun shouldShowCaption_reflectsCaptionHover() = runTest {
         val taskInfo = createFullscreenTask()
         val mockOnCaptionVisibilityChangedListener = mock<() -> Unit>()
@@ -527,6 +541,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         onCaptionVisibilityChangedListener: () -> Unit = {},
         mainScope: CoroutineScope = testScope,
         taskResourceLoader: WindowDecorTaskResourceLoader = testTaskResourceLoader,
+        initialShowCaption: Boolean = statusBarHoverResolver(taskInfo.displayId),
     ) =
         FullscreenHeaderController(
             taskInfo = taskInfo,
@@ -555,6 +570,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             focusTransitionObserver = mock(),
             statusBarHoverResolver = statusBarHoverResolver,
             onCaptionVisibilityChangedListener = onCaptionVisibilityChangedListener,
+            initialShowCaption = initialShowCaption,
             layoutMenuFactory = mockLayoutMenuFactory,
             handleMenuFactory = mockHandleMenuFactory,
             decorThemeUtilFactory = DecorThemeUtil.Factory(),

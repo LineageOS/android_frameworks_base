@@ -137,6 +137,7 @@ class FullscreenHeaderController(
     private val focusTransitionObserver: FocusTransitionObserver,
     private val statusBarHoverResolver: (displayId: Int) -> Boolean,
     onCaptionVisibilityChangedListener: () -> Unit,
+    initialShowCaption: Boolean,
     private val layoutMenuFactory: LayoutMenuFactory = DefaultLayoutMenuFactory,
     private val handleMenuFactory: HandleMenuFactory = HandleMenuFactory,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
@@ -245,9 +246,16 @@ class FullscreenHeaderController(
                             visibleByTransientSwipe.value),
             )
 
+    private var lastShowCaption: Boolean = initialShowCaption
+
     init {
         mainControllerScope.launch {
-            shouldShowCaptionFlow.collect { onCaptionVisibilityChangedListener() }
+            shouldShowCaptionFlow.collect { showCaption ->
+                if (showCaption != lastShowCaption) {
+                    lastShowCaption = showCaption
+                    onCaptionVisibilityChangedListener()
+                }
+            }
         }
     }
 
