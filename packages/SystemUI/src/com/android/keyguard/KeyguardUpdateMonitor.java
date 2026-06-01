@@ -111,6 +111,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
+import com.android.app.tracing.TraceUtils;
+import kotlin.Unit;
 import com.android.compose.animation.scene.ObservableTransitionState;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.jank.InteractionJankMonitor;
@@ -3347,7 +3349,10 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
         mLogger.v("stopListeningForFingerprint()");
         if (mFingerprintRunningState == BIOMETRIC_STATE_RUNNING) {
             if (mFingerprintCancelSignal != null) {
-                mFingerprintCancelSignal.cancel();
+                TraceUtils.trace("KeyguardUpdateMonitor#cancelFingerprint", () -> {
+                    mFingerprintCancelSignal.cancel();
+                    return Unit.INSTANCE;
+                });
                 mFingerprintCancelSignal = null;
                 mHandler.removeCallbacks(mFpCancelNotReceived);
                 mHandler.postDelayed(mFpCancelNotReceived, mDefaultCancelSignalTimeout);
