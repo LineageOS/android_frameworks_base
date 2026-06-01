@@ -599,6 +599,16 @@ flag {
 }
 
 flag {
+  name: "resolve_resumed_activity_from_leaf_task"
+  namespace: "windowing_frontend"
+  description: "Resolve the top resumed activity using the focused leaf task instead of the root task to prevent incorrect intermediate focus transitions."
+  bug: "519023664"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "fix_enter_split_with_rotation"
   namespace: "windowing_frontend"
   description: "Fix for entering split-screen in landscape which triggered a display rotation animation issue."
