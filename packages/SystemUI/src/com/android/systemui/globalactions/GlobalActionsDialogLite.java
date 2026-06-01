@@ -372,7 +372,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                     if (Objects.equals(mFirstFeedbackReceiver, firstReceiver)) {
                         return;
                     }
-                    mMainHandler.post(() -> {
+                    mHandler.post(() -> {
                         if (!Objects.equals(mFirstFeedbackReceiver, firstReceiver)) {
                             mFirstFeedbackReceiver = firstReceiver;
                             if (mDelegate != null && mDelegate.isShowing()) {
@@ -543,6 +543,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         if (mShowSilentToggle) {
             mRingerModeTracker.getRingerMode().removeObservers(this);
         }
+        mHandler.removeCallbacksAndMessages(null);
     }
 
     /**
