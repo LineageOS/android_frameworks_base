@@ -1303,6 +1303,7 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
                     // Schedule the next state based on the nature of our failure
                     if (status == BackupTransport.TRANSPORT_ERROR) {
                         nextState = UnifiedRestoreState.FINAL;
+                        mStatus = status;
                     } else {
                         nextState = UnifiedRestoreState.RUNNING_QUEUE;
                     }
