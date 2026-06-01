@@ -16,6 +16,7 @@
 
 package com.android.server.theming;
 
+import static android.app.Flags.earlyWallpaperColorsCaching;
 import static android.content.theming.FieldColorSource.VALUE_HOME_WALLPAPER;
 import static android.content.theming.FieldColorSource.VALUE_PRESET;
 
@@ -234,14 +235,20 @@ public class ThemeSettingsManager {
         try {
             final String jsonString = Settings.Secure.getStringForUser(contentResolver,
                     Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES, userId);
+            Slog.d(TAG, "readFromDisk for user " + userId + ": raw JSON = " + jsonString);
             Pair<ThemeSettings, Boolean> result = fromJson(jsonString, userId);
-            if (result == null) return null;
+            if (result == null) {
+                Slog.d(TAG, "readFromDisk for user " + userId + " resulted in null settings.");
+                return null;
+            }
 
             if (result.second) {
                 // If the settings were migrated during read, persist them immediately.
                 writeToDisk(userId, contentResolver, result.first);
                 Slog.d(TAG, "Persisted migrated theme settings for user " + userId);
             }
+            Slog.d(TAG,
+                    "readFromDisk for user " + userId + " final parsed settings = " + result.first);
             return result.first;
         } catch (Exception e) {
             Slog.w(TAG, "Error loading theme settings for user " + userId + ": " + e);
@@ -460,9 +467,14 @@ public class ThemeSettingsManager {
                 if (!seeds.isEmpty()) {
                     seedColors.addAll(seeds);
                 } else {
-                    legacyPrimary = mConfig.hardcodedFallback().seedColors().getFirst();
-                    Slog.d(TAG, "Legacy settings for user " + userId + " missing palette. "
-                            + "Wallpaper color missing, using fallback.");
+                    if (earlyWallpaperColorsCaching()) {
+                        Slog.d(TAG, "Legacy settings for user " + userId + " missing palette. "
+                                + "Wallpaper color missing, leaving empty.");
+                    } else {
+                        legacyPrimary = mConfig.hardcodedFallback().seedColors().getFirst();
+                        Slog.d(TAG, "Legacy settings for user " + userId + " missing palette. "
+                                + "Wallpaper color missing, using fallback.");
+                    }
                 }
             }
 

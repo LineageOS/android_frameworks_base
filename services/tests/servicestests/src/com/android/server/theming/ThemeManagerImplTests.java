@@ -42,6 +42,9 @@ import android.content.theming.ThemeStyle;
 import android.graphics.Color;
 import android.os.FabricatedOverlayInternal;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.testing.TestableContext;
 import android.testing.TestableResources;
@@ -71,6 +74,9 @@ import java.util.Map;
 public class ThemeManagerImplTests {
     @Rule
     public final HardwareColorRule mHardwareColorRule = new HardwareColorRule();
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private final IThemeSettingsCallback mSettingsCallback = new IThemeSettingsCallback.Stub() {
         @Override
@@ -788,5 +794,51 @@ public class ThemeManagerImplTests {
         verify(mThemeSettingsManager).resetSettings(eq(userId), any());
         verify(mThemeSettingsManager).invalidateCache(userId);
         verify(mStateManager).onStyleChange(userId, ThemeStyle.TONAL_SPOT); // default style
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_EARLY_WALLPAPER_COLORS_CACHING)
+    public void reqWallpaperForInit_legacyWallpaperUpgrade_flagEnabled_returnsTrue() {
+        int userId = 107;
+
+        // Simulate a legacy wallpaper setting loaded with empty seed colors during upgrade
+        ThemeSettings legacyWallpaperSettings = ThemeSettings.builder()
+                .tonalSpot()
+                .buildFromWallpaper();
+        mFakeSettingsMap.put(userId, legacyWallpaperSettings);
+
+        // Ensure device default is a preset (simulating DBU preset fallback issue)
+        when(mThemeSettingsManager.createDefaultThemeSettings(userId)).thenReturn(
+                ThemeSettings.builder()
+                        .tonalSpot()
+                        .buildPreset(Color.valueOf(Color.BLUE))
+        );
+
+        // Verify that it correctly requires wallpaper initialization, protecting the upgrade
+        boolean requires = mUnderTest.requiresWallpaperForInitialization(userId);
+        assertThat(requires).isTrue();
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_EARLY_WALLPAPER_COLORS_CACHING)
+    public void reqWallpaperForInit_legacyWallpaperUpgrade_flagDisabled_returnsFalse() {
+        int userId = 107;
+
+        // Simulate a legacy wallpaper setting loaded with empty seed colors during upgrade
+        ThemeSettings legacyWallpaperSettings = ThemeSettings.builder()
+                .tonalSpot()
+                .buildFromWallpaper();
+        mFakeSettingsMap.put(userId, legacyWallpaperSettings);
+
+        // Ensure device default is a preset (simulating DBU preset fallback issue)
+        when(mThemeSettingsManager.createDefaultThemeSettings(userId)).thenReturn(
+                ThemeSettings.builder()
+                        .tonalSpot()
+                        .buildPreset(Color.valueOf(Color.BLUE))
+        );
+
+        // Verify that it does not require wallpaper initialization when flag is disabled
+        boolean requires = mUnderTest.requiresWallpaperForInitialization(userId);
+        assertThat(requires).isFalse();
     }
 }
