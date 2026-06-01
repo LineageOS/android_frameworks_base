@@ -1106,6 +1106,21 @@ test_module_config {
 }
 
 test_module_config {
+    name: "FrameworksServicesTests_people_pwm",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: [
+        "com.android.server.people.prediction.core",
+        "com.android.server.people.prediction.fetch",
+        "com.android.server.people.prediction.linkage",
+        "com.android.server.people.prediction.utils",
+    ],
+}
+
+test_module_config {
     name: "FrameworksServicesTests_devicepolicy",
     base: "FrameworksServicesTests",
     test_suites: [
