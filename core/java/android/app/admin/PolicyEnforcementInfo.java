@@ -32,6 +32,11 @@ import java.util.Set;
  * @hide
  */
 public class PolicyEnforcementInfo {
+    /**
+     * Same as {@link com.android.server.pm.PackageManagerService.PLATFORM_PACKAGE_NAME}
+     */
+    private static final String PLATFORM_PACKAGE_NAME = "android";
+
     // Contains all admins who has enforced the policy. The admins will be ordered as
     // supervision, DPC admin then any other admin if they exist in the list.
     @NonNull
@@ -123,15 +128,24 @@ public class PolicyEnforcementInfo {
 
     /**
      * Returns true if UI should be shown to the user to explain the setting is restricted by the
-     * admin. If the policy is enforced by system authorities (except supervision), it won't be
+     * admin. If the policy is enforced by system authorities as base restriction, it won't be
      * shown as disabled by admin.
      *
      * @hide
      */
     public boolean shouldShowEnforcingAdminDetails() {
-        return isEnforced()
-                && (!isOnlyEnforcedBySystem()
-                    || isSupervisionAdmin(getMostImportantEnforcingAdmin()));
+        return isEnforced() && !isEnforcedAsBaseRestriction();
+    }
+
+    private boolean isEnforcedAsBaseRestriction() {
+        // Base restriction covers where system sets the restriction using legacy
+        // UserManager APIs. They are queried and added to PolicyEnforcementInfo by generic
+        // platform package name by DevicePolicyManager. Other system entities such as supervision
+        // or advanced protection that sets restrictions with DevicePolicyManager APIs are
+        // represented with their proper system entity names.
+        return mAllAdmins.stream().anyMatch(
+                admin -> admin.getAuthority() instanceof SystemAuthority authority
+                        && PLATFORM_PACKAGE_NAME.equals(authority.getSystemEntity()));
     }
 
     private static boolean isSystemAuthority(EnforcingAdmin enforcingAdmin) {

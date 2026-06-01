@@ -195,8 +195,7 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
             PolicyEnforcementInfo policyEnforcementInfo = dpm.getEnforcingAdminsForPolicy(
                     DevicePolicyIdentifiers.getIdentifierForUserRestriction(userRestriction),
                     userId);
-            if (policyEnforcementInfo.getAllAdmins().isEmpty()
-                    || policyEnforcementInfo.isOnlyEnforcedBySystem()) {
+            if (!policyEnforcementInfo.shouldShowEnforcingAdminDetails()) {
                 return null;
             }
             EnforcingAdmin admin = policyEnforcementInfo.getMostImportantEnforcingAdmin();

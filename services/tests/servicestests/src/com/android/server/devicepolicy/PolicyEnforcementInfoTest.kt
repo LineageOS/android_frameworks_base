@@ -24,6 +24,7 @@ import android.app.role.RoleManager
 import android.app.supervision.SupervisionManager
 import android.content.ComponentName
 import android.os.UserHandle
+import android.security.advancedprotection.AdvancedProtectionManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
@@ -163,10 +164,60 @@ class PolicyEnforcementInfoTest {
         assertThat(policyEnforcementInfo.isOnlyEnforcedBySupervisionSystemEntity()).isFalse()
     }
 
+    @Test
+    fun shouldShowEnforcingAdminDetails_emptyAdminList_returnsFalse() {
+        val policyEnforcementInfo = PolicyEnforcementInfo(emptyList())
+        assertThat(policyEnforcementInfo.shouldShowEnforcingAdminDetails()).isFalse()
+    }
+
+    @Test
+    fun shouldShowEnforcingAdminDetails_dpcAdmin_returnsTrue() {
+        val policyEnforcementInfo = PolicyEnforcementInfo(listOf(DPC_ADMIN))
+        assertThat(policyEnforcementInfo.shouldShowEnforcingAdminDetails()).isTrue()
+    }
+
+    @Test
+    fun shouldShowEnforcingAdminDetails_systemAdmin_returnsFalse() {
+        val policyEnforcementInfo = PolicyEnforcementInfo(listOf(SYSTEM_ADMIN))
+        assertThat(policyEnforcementInfo.shouldShowEnforcingAdminDetails()).isFalse()
+    }
+
+    @Test
+    fun shouldShowEnforcingAdminDetails_supervisionRoleAdmin_returnsTrue() {
+        val policyEnforcementInfo = PolicyEnforcementInfo(listOf(SUPERVISION_ROLE_ADMIN))
+        assertThat(policyEnforcementInfo.shouldShowEnforcingAdminDetails()).isTrue()
+    }
+
+    @Test
+    fun shouldShowEnforcingAdminDetails_supervisionSystemAdmin_returnsTrue() {
+        val policyEnforcementInfo = PolicyEnforcementInfo(listOf(SUPERVISION_SYSTEM_ADMIN))
+        assertThat(policyEnforcementInfo.shouldShowEnforcingAdminDetails()).isTrue()
+    }
+
+    @Test
+    fun shouldShowEnforcingAdminDetails_advancedProtectionAdmin_returnsTrue() {
+        val policyEnforcementInfo = PolicyEnforcementInfo(listOf(ADVANCED_PROTECTION_ADMIN))
+        assertThat(policyEnforcementInfo.shouldShowEnforcingAdminDetails()).isTrue()
+    }
+
+    @Test
+    fun shouldShowEnforcingAdminDetails_multipleSystemAdminsIncludingAdvancedProtection_returnsFalse() {
+        val policyEnforcementInfo =
+            PolicyEnforcementInfo(listOf(ADVANCED_PROTECTION_ADMIN, SYSTEM_ADMIN))
+        assertThat(policyEnforcementInfo.shouldShowEnforcingAdminDetails()).isFalse()
+    }
+
+    @Test
+    fun shouldShowEnforcingAdminDetails_multipleAdminsIncludingBaseRestriction_returnsFalse() {
+        val policyEnforcementInfo =
+            PolicyEnforcementInfo(listOf(ADVANCED_PROTECTION_ADMIN, SYSTEM_ADMIN, DPC_ADMIN))
+        assertThat(policyEnforcementInfo.shouldShowEnforcingAdminDetails()).isFalse()
+    }
+
     companion object {
         private const val PACKAGE_NAME = "package-name"
         private const val PACKAGE_CLASS = "package-name-class"
-        private const val SYSTEM_ENTITY = "android-platform"
+        private const val SYSTEM_ENTITY = "android"
         private val SYSTEM_USER_HANDLE = UserHandle.SYSTEM
         private val COMPONENT_NAME = ComponentName(PACKAGE_NAME, PACKAGE_CLASS)
         val SUPERVISION_ROLE_ADMIN =
@@ -194,6 +245,13 @@ class PolicyEnforcementInfoTest {
             android.app.admin.EnforcingAdmin(
                 PACKAGE_NAME,
                 SystemAuthority(SYSTEM_ENTITY),
+                SYSTEM_USER_HANDLE,
+                null,
+            )
+        val ADVANCED_PROTECTION_ADMIN =
+            android.app.admin.EnforcingAdmin(
+                PACKAGE_NAME,
+                SystemAuthority(AdvancedProtectionManager.ADVANCED_PROTECTION_SYSTEM_ENTITY),
                 SYSTEM_USER_HANDLE,
                 null,
             )
