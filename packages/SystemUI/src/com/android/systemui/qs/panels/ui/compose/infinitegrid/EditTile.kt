@@ -684,16 +684,18 @@ private fun AutoScrollGrid(
                 }
             }
         }
-    LaunchedEffect(scrollTarget) {
-        scrollTarget?.let {
-            // Change the duration of the animation based on the distance to maintain the
-            // same scrolling speed
-            val distance = abs(it - scrollState.value)
-            scrollState.animateScrollTo(
-                it,
-                animationSpec =
-                    tween(durationMillis = distance * AUTO_SCROLL_SPEED, easing = LinearEasing),
-            )
+    LaunchedEffect(scrollTarget, listState.dragInProgress) {
+        if (listState.dragInProgress) {
+            scrollTarget?.let {
+                // Change the duration of the animation based on the distance to maintain the
+                // same scrolling speed
+                val distance = abs(it - scrollState.value)
+                scrollState.animateScrollTo(
+                    it,
+                    animationSpec =
+                        tween(durationMillis = distance * AUTO_SCROLL_SPEED, easing = LinearEasing),
+                )
+            }
         }
     }
 }
