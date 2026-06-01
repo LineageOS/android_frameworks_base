@@ -415,6 +415,42 @@ class NsslTouchDispatchTest : SysuiTestCase() {
         assertThat(isTouchInsideGuts).isFalse()
     }
 
+    @Test
+    @EnableFlags(FLAG_NSSL_TOUCH_DISPATCH_FIX)
+    fun childHandlesTouch_doesNotForwardMove() {
+        val receivedEvents = controller.capturedEvents
+
+        val child = underTest.getChildAt(0) as DummyExpandableView
+        child.isClickable = true
+        child.layoutParams = FrameLayout.LayoutParams(100, 100)
+
+        // Force remeasure and layout since we changed layout params
+        parent.measureAndLayout(1000, 1000)
+
+        // 1. Dispatch DOWN event
+        onDownEvent(pointerId = 0, x = 50f, y = 50f)
+
+        // Verify DOWN is sent to scene framework
+        assertThat(receivedEvents).hasSize(1)
+        assertThat(receivedEvents.last()).isDown()
+
+        // Simulate child calling requestDisallowInterceptTouchEvent
+        underTest.requestDisallowInterceptTouchEvent(true)
+
+        // 2. Dispatch MOVE event
+        onMoveEvent(pointerId = 0, x = 50f, y = 60f)
+
+        // Verify CANCEL is sent to scene framework (to claim the touch back)
+        assertThat(receivedEvents).hasSize(2)
+        assertThat(receivedEvents.last()).isCancel()
+
+        // 3. Dispatch UP event
+        onUpEvent()
+
+        // Verify UP is NOT sent to scene framework
+        assertThat(receivedEvents).hasSize(2)
+    }
+
     // endregion
 
     private fun injectTestDependencies() {
