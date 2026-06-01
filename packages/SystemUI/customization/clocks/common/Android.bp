@@ -30,7 +30,17 @@ android_library {
         "src/**/*.java",
         "src/**/*.kt",
     ],
-    libs: ["SystemUIPluginLib"],
+    libs: [
+        "SystemUIPluginLib",
+        "PlatformComposeSceneTransitionLayout",
+        "SystemUILogCoreLib",
+        "SystemUILogLib",
+        "androidx-constraintlayout_constraintlayout",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.ui_ui-unit",
+        "androidx.core_core",
+        "animationlib",
+    ],
     static_libs: [
         "PlatformAnimationLib",
         "androidx.compose.runtime_runtime",
@@ -49,4 +59,5 @@ android_library {
         included_proguard_flags_files: [":sysui_proguard_kotlin"],
         export_proguard_flags_files: true,
     },
+    strict_deps: "error",
 }
