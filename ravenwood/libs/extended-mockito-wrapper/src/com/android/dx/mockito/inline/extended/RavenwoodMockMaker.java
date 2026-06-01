@@ -16,7 +16,6 @@
 package com.android.dx.mockito.inline.extended;
 
 import org.mockito.internal.creation.bytebuddy.InlineByteBuddyMockMaker;
-import org.mockito.internal.creation.bytebuddy.MockMethodInterceptor;
 import org.mockito.invocation.MockHandler;
 import org.mockito.mock.MockCreationSettings;
 
@@ -51,9 +50,28 @@ public class RavenwoodMockMaker extends InlineByteBuddyMockMaker {
             // Trigger Mockito's own class instrumentation
             createMockType(settings);
 
-            // Create Mockito's own interceptor
-            MockMethodInterceptor mockMethodInterceptor =
-                    new MockMethodInterceptor(handler, settings);
+            // MockMethodInterceptor moved from 'org.mockito.internal.creation.bytebuddy'
+            // to 'org.mockito.internal.creation.bytebuddy.access' between Mockito 5.14.2 and
+            // 5.23.0.
+            // We use reflection to resolve the class dynamically so this wrapper remains
+            // compatible with both Mockito versions, allowing it to build on HEAD while being
+            // ready for the upcoming Mockito upgrade.
+            Object mockMethodInterceptor;
+            try {
+                Class<?> interceptorClass;
+                try {
+                    interceptorClass = Class.forName(
+                            "org.mockito.internal.creation.bytebuddy.access.MockMethodInterceptor");
+                } catch (ClassNotFoundException e) {
+                    interceptorClass = Class.forName(
+                            "org.mockito.internal.creation.bytebuddy.MockMethodInterceptor");
+                }
+                java.lang.reflect.Constructor<?> constructor = interceptorClass.getConstructor(
+                        MockHandler.class, MockCreationSettings.class);
+                mockMethodInterceptor = constructor.newInstance(handler, settings);
+            } catch (Exception e) {
+                throw new RuntimeException("Failed to create MockMethodInterceptor", e);
+            }
 
             // Register the existing instance in Mockito's mocks map via reflection
             try {
