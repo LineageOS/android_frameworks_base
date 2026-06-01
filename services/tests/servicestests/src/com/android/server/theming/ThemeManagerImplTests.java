@@ -564,6 +564,7 @@ public class ThemeManagerImplTests {
         // we mock handler
         // But we can verify synchronous steps like initializeDefaults
         org.mockito.Mockito.verify(mThemeSettingsManager).initializeDefaults();
+        org.mockito.Mockito.verify(mStateManager).resyncCurrentUserId();
     }
 
     @Test

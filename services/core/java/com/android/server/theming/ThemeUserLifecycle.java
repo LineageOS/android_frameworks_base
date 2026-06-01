@@ -120,10 +120,13 @@ public class ThemeUserLifecycle {
     }
 
     /**
-     * Called during initialization to load all existing users' theme states.
+     * Called during initialization to load all existing users' theme states into memory.
+     *
+     * <p>Note: This only loads the settings data so it is ready for evaluation. It does
+     * not update the system's active foreground user tracker (which is handled separately).
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    public void loadCurrentUser() {
+    public void loadCurrentUserData() {
         int userId = mEnvironment.getCurrentUserId();
         loadUserStateAndNotifyStateManager(userId);
     }
