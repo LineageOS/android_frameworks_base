@@ -111,16 +111,14 @@ constructor(
 
     val animationReadyEntryKeys: Flow<List<String>> =
         combine(
-            activeNotificationsInteractor.topLevelRepresentativeNotifications,
+            activeNotificationsInteractor.allRepresentativeNotifications,
             shadeStateAllowsAnimation,
-        ) { notifications, canAnimate ->
+        ) { notificationsMap, canAnimate ->
             if (!canAnimate) {
                 emptyList()
             } else {
-                notifications.mapNotNull {
-                    it.key.takeIf { key ->
-                        repository.animationHistory[key] == AnimationState.NEEDS_ANIMATION
-                    }
+                notificationsMap.keys.filter { key ->
+                    repository.animationHistory[key] == AnimationState.NEEDS_ANIMATION
                 }
             }
         }
