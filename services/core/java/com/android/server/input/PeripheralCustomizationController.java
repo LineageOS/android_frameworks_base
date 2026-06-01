@@ -15,6 +15,8 @@
  */
 package com.android.server.input;
 
+import static com.android.hardware.input.Flags.supportPoemInputCustomization;
+
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -292,8 +294,9 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     }
 
     private int getCustomizedButtonBitmask(@Nullable PeripheralCustomizationRecord record) {
-        if (record == null || record.keyRemappingMap() == null) {
-            return 0;
+        if (!supportPoemInputCustomization() || record == null
+                || record.keyRemappingMap() == null) {
+            return CLEAR_BUTTON_INTERCEPTION_MASK;
         }
 
         int bitmask = 0;
@@ -785,6 +788,9 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
      */
     private void loadCustomizationsForCurrentUser(@UserIdInt int userId, int deviceId,
                                                   InputDeviceIdentifier identifier) {
+        if (!supportPoemInputCustomization()) {
+            return;
+        }
         PeripheralCustomizationPersistedData persistedData =
                 new PeripheralCustomizationPersistedData(identifier.getVendorId(),
                         identifier.getProductId());
@@ -882,6 +888,9 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
     @Override
     public void onInputDeviceAdded(int deviceId) {
+        if (!supportPoemInputCustomization()) {
+            return;
+        }
         InputDevice device = mInputManager.getInputDevice(deviceId);
         if (device == null) return;
 

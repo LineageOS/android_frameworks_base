@@ -44,7 +44,9 @@ import android.os.Looper
 import android.os.TestLooperManager
 import android.os.UserHandle
 import android.os.UserManager
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.Presubmit
+import android.platform.test.flag.junit.SetFlagsRule
 import android.testing.TestableContext
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -83,6 +85,7 @@ import org.mockito.kotlin.verifyNoInteractions
 /** Build/Install/Run: atest PeripheralCustomizationControllerTest */
 @Presubmit
 @RunWith(MockitoJUnitRunner::class)
+@EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
 class PeripheralCustomizationControllerTest {
     companion object {
         private const val TEST_VENDOR_ID = 0x1234
@@ -99,6 +102,8 @@ class PeripheralCustomizationControllerTest {
 
     private var mCapturedReceiver: BroadcastReceiver? = null
     private var mHasActivityPermission = true
+
+    @JvmField @Rule val rule = SetFlagsRule()
 
     @get:Rule
     val mContext =

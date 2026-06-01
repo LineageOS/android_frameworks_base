@@ -30,7 +30,7 @@ import static android.view.WindowManagerPolicyConstants.FLAG_INTERACTIVE;
 
 import static com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints;
 import static com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut;
-import static com.android.hardware.input.Flags.enablePoemInputCustomization;
+import static com.android.hardware.input.Flags.supportPoemInputCustomization;
 import static com.android.hardware.input.Flags.enableNew26q2Keycodes;
 import static com.android.hardware.input.Flags.enableNew26q3Keycodes;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
@@ -576,7 +576,7 @@ final class KeyGestureController {
                 KeyGestureEvent.KEY_GESTURE_TYPE_SCREENSHOT_CHORD
         ));
 
-        if (enablePoemInputCustomization()) {
+        if (supportPoemInputCustomization()) {
             gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_UP);
             gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_DOWN);
             gesturesToRegister.add(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_MUTE);
@@ -1163,7 +1163,7 @@ final class KeyGestureController {
         }
 
         // Intercept peripheral key customizations
-        if (enablePoemInputCustomization() && isCustomizablePeripheralKey(event)
+        if (supportPoemInputCustomization() && isCustomizablePeripheralKey(event)
                 && interceptPeripheralKeyCustomization(userId, deviceId, displayId,
                         keyCode, down, firstDown, hasModifiers)) {
             // KeyEvent was consumed.
@@ -2402,19 +2402,19 @@ final class KeyGestureController {
                 // TODO(b/516641593): Unify volume key behavior with PhoneWindowManager's
                 // handling of volume keys.
                 case KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_UP:
-                    if (enablePoemInputCustomization() && complete) {
+                    if (supportPoemInputCustomization() && complete) {
                         mAudioManager.adjustSuggestedStreamVolume(AudioManager.ADJUST_RAISE,
                                 AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
                     }
                     break;
                 case KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_DOWN:
-                    if (enablePoemInputCustomization() && complete) {
+                    if (supportPoemInputCustomization() && complete) {
                         mAudioManager.adjustSuggestedStreamVolume(AudioManager.ADJUST_LOWER,
                                 AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
                     }
                     break;
                 case KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_MUTE:
-                    if (enablePoemInputCustomization() && complete) {
+                    if (supportPoemInputCustomization() && complete) {
                         mAudioManager.adjustSuggestedStreamVolume(AudioManager.ADJUST_TOGGLE_MUTE,
                                 AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
                     }

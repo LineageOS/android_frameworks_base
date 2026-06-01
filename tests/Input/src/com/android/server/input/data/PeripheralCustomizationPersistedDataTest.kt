@@ -24,7 +24,9 @@ import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.SimpleCustomizationAction
 import android.hardware.input.UriCustomizationAction
 import android.net.Uri
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.Presubmit
+import android.platform.test.flag.junit.SetFlagsRule
 import android.util.Xml
 import android.view.KeyEvent
 import com.android.modules.utils.TypedXmlPullParser
@@ -37,6 +39,7 @@ import org.hamcrest.MatcherAssert
 import org.hamcrest.Matchers.equalToIgnoringWhiteSpace
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -45,6 +48,7 @@ import org.junit.Test
  * Build/Install/Run: atest InputTests:PeripheralCustomizationPersistedDataTest
  */
 @Presubmit
+@EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
 class PeripheralCustomizationPersistedDataTest {
 
     private lateinit var persistedData: PeripheralCustomizationPersistedData
@@ -54,6 +58,8 @@ class PeripheralCustomizationPersistedDataTest {
         const val TEST_PRODUCT_ID = 0xabcd
         const val TEST_PKG_NAME = "customization.test.app"
     }
+
+    @JvmField @Rule val rule = SetFlagsRule()
 
     @Before
     fun setUp() {

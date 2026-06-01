@@ -1931,7 +1931,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testHandleButtonIntercepted_performsSimpleCustomizationAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
@@ -1965,7 +1965,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testHandleButtonIntercepted_noActionMapped() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
@@ -1982,7 +1982,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testHandleButtonIntercepted_notButtonPressAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
@@ -2007,7 +2007,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testHandleButtonIntercepted_performsAppCustomizationAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
@@ -2038,7 +2038,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testHandleButtonIntercepted_performsUriCustomizationAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
@@ -2069,7 +2069,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testInterceptPeripheralKeyCustomization_SimpleCustomizationAction() {
         val events = mutableListOf<AidlKeyGestureEvent>()
         val keyCode = KeyEvent.KEYCODE_F1
@@ -2096,7 +2096,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testInterceptPeripheralKeyCustomization_UriCustomizationAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
@@ -2143,7 +2143,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testInterceptPeripheralKeyCustomization_AppCustomizationAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
@@ -2190,7 +2190,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testInterceptPeripheralKeyCustomization_ConsumeUpDown() {
         val events = mutableListOf<AidlKeyGestureEvent>()
         setupCustomizedPeripheralKeyboard(
@@ -2220,7 +2220,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testInterceptPeripheralKeyCustomization_RepeatDownConsumesWithoutExecuting() {
         val events = mutableListOf<AidlKeyGestureEvent>()
         setupCustomizedPeripheralKeyboard(
@@ -2246,7 +2246,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testInterceptPeripheralKeyCustomization_UpConsumesWithModifiers() {
         val events = mutableListOf<AidlKeyGestureEvent>()
         setupCustomizedPeripheralKeyboard(
@@ -2277,7 +2277,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testInterceptPeripheralKeyCustomization_UnbalancedUpIsNotConsumed() {
         val events = mutableListOf<AidlKeyGestureEvent>()
         setupCustomizedPeripheralKeyboard(
@@ -2297,7 +2297,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testInterceptPeripheralKeyCustomization_DoubleUpIsNotConsumed() {
         val events = mutableListOf<AidlKeyGestureEvent>()
         setupCustomizedPeripheralKeyboard(
@@ -2325,7 +2325,7 @@ class KeyGestureControllerTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testInterceptPeripheralKeyCustomization_DifferentDeviceIdIsNotConsumed() {
         val events = mutableListOf<AidlKeyGestureEvent>()
         val keyCode = KeyEvent.KEYCODE_F1
