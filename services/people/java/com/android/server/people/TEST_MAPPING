@@ -2,6 +2,9 @@
     "presubmit": [
         {
             "name": "FrameworksServicesTests_people_data"
+        },
+        {
+            "name": "FrameworksServicesTests_people_pwm"
         }
     ]
 }
