@@ -364,16 +364,20 @@ public final class MessageStack {
      */
     public @Nullable Message peek(boolean async) {
         MessageHeap heap = getHeap(async);
+        boolean removedAny = false;
+        Message m = null;
         while (true) {
-            final Message m = heap.peek();
-            if (m == null) {
-                return null;
-            }
-            if (!m.isRemoved()) {
-                return m;
+            m = heap.peek();
+            if (m == null || !m.isRemoved()) {
+                break;
             }
             heap.removeMessage(m);
+            removedAny = true;
         }
+        if (removedAny) {
+            heap.maybeShrink();
+        }
+        return m;
     }
 
     /**
