@@ -318,6 +318,7 @@ class MenuViewTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS_LEAK_FIX)
     fun onShow_registersMagnificationListener() =
         kosmos.runTest {
             clearInvocations(menuViewMagnification)
@@ -328,6 +329,7 @@ class MenuViewTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS_LEAK_FIX)
     fun onHide_unregistersMagnificationListener() =
         kosmos.runTest {
             clearInvocations(menuViewMagnification)

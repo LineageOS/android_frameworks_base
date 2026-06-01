@@ -38,6 +38,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.android.internal.accessibility.dialog.AccessibilityTarget;
 import com.android.modules.expresslog.Counter;
 import com.android.settingslib.bluetooth.HearingAidDeviceManager;
+import com.android.systemui.Flags;
 import com.android.systemui.accessibility.Magnification;
 import com.android.systemui.util.settings.SecureSettings;
 
@@ -86,7 +87,14 @@ public class MenuView extends FrameLayout implements
         mMenuViewAppearance = menuViewAppearance;
         mSecureSettings = secureSettings;
         mMenuAnimationController = new MenuAnimationController(this, menuViewAppearance);
-        mAdapter = new AccessibilityTargetAdapter(mTargetFeatures, mContext, magnification);
+
+        if (Flags.floatingMenuMagnificationStatusLeakFix()) {
+            mAdapter = new AccessibilityTargetAdapter(mTargetFeatures, mContext,
+                    displayId -> magnification != null
+                            && magnification.isAnyMagnificationActivated(displayId));
+        } else {
+            mAdapter = new AccessibilityTargetAdapter(mTargetFeatures, mContext, magnification);
+        }
         mTargetFeaturesView = new RecyclerView(context);
         mTargetFeaturesView.setAdapter(mAdapter);
         mTargetFeaturesView.setLayoutManager(new LinearLayoutManager(context));
@@ -404,7 +412,9 @@ public class MenuView extends FrameLayout implements
         mMenuViewModel.registerObserversAndCallbacks();
         getViewTreeObserver().addOnComputeInternalInsetsListener(this);
         getViewTreeObserver().addOnDrawListener(mSystemGestureExcludeUpdater);
-        mAdapter.show();
+        if (!Flags.floatingMenuMagnificationStatusLeakFix()) {
+            mAdapter.show();
+        }
     }
 
     void hide() {
@@ -421,7 +431,9 @@ public class MenuView extends FrameLayout implements
         mMenuViewModel.unregisterObserversAndCallbacks();
         getViewTreeObserver().removeOnComputeInternalInsetsListener(this);
         getViewTreeObserver().removeOnDrawListener(mSystemGestureExcludeUpdater);
-        mAdapter.hide();
+        if (!Flags.floatingMenuMagnificationStatusLeakFix()) {
+            mAdapter.hide();
+        }
     }
 
     void onDraggingStart() {
