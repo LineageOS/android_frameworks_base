@@ -109,6 +109,7 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.api.DesktopMode;
 import com.android.wm.shell.desktopmode.common.DefaultHomePackageSupplier;
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider;
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy;
 import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
 import com.android.wm.shell.displayareahelper.DisplayAreaHelper;
@@ -1242,6 +1243,27 @@ public abstract class WMShellBaseModule {
             return Optional.empty();
         });
     }
+
+    @BindsOptionalOf
+    @DynamicOverride
+    abstract DeskExitPolicy optionalDeskExitPolicy();
+
+    @WMSingleton
+    @Provides
+    static Optional<DeskExitPolicy> provideDeskExitPolicy(
+            DesktopState desktopState,
+            @DynamicOverride Optional<Lazy<DeskExitPolicy>> deskExitPolicy) {
+        // Use optional-of-lazy for the dependency that this provider relies on.
+        // Lazy ensures that this provider will not be the cause the dependency is created
+        // when it will not be returned due to the condition below.
+        return deskExitPolicy.flatMap((lazy) -> {
+            if (desktopState.canEnterDesktopMode()) {
+                return Optional.of(lazy.get());
+            }
+            return Optional.empty();
+        });
+    }
+
 
     @BindsOptionalOf
     abstract DesktopWallpaperActivityTokenProvider optionalDesktopWallpaperActivityTokenProvider();

@@ -930,7 +930,7 @@ public abstract class WMShellModule {
             LauncherApps launcherApps,
             TransitionStateHolder transitionStateHolder,
             DesksController desksController,
-            DeskExitPolicy deskExitPolicy,
+            @DynamicOverride DeskExitPolicy deskExitPolicy,
             Optional<DesktopTasksTransitionObserver> desktopTasksTransitionObserver,
             SnapController snapController,
             DesktopRemoteListener desktopRemoteListener,

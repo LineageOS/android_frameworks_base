@@ -105,6 +105,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = null, // Should still find the task in the desk since it is the active one.
             displayId = DEFAULT_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
         )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE)
@@ -120,6 +121,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = 5,
             displayId = DEFAULT_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
         )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE_AND_REMOVE)
@@ -135,6 +137,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = 5,
             displayId = DEFAULT_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
         )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE)
@@ -150,6 +153,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = 5,
             displayId = SECONDARY_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
         )
 
         assertThat(action).isEqualTo(DeskExitAction.KEEP_ACTIVE_AND_EMPTY)
@@ -170,6 +174,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = 5,
             displayId = DEFAULT_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
         )
 
         assertThat(action).isEqualTo(DeskExitAction.KEEP_ACTIVE_AND_EMPTY)
@@ -190,6 +195,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = 5,
             displayId = DEFAULT_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
         )
 
         assertThat(action).isEqualTo(DeskExitAction.KEEP_ACTIVE_AND_EMPTY)
@@ -210,6 +216,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = 5,
             displayId = SECONDARY_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
         )
 
         assertThat(action).isEqualTo(DeskExitAction.KEEP_ACTIVE_AND_EMPTY)
@@ -225,6 +232,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = DESK_ID,
             displayId = DEFAULT_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
             forceRemoveDesk = true,
         )
 
@@ -241,6 +249,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = DESK_ID,
             displayId = DEFAULT_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
             forceRemoveDesk = true,
         )
 
@@ -257,6 +266,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = DESK_ID,
             displayId = SECONDARY_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
             forceRemoveDesk = true,
         )
 
@@ -273,6 +283,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = DESK_ID,
             displayId = DEFAULT_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
             forceExitDesktop = true,
         )
 
@@ -289,6 +300,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = DESK_ID,
             displayId = DEFAULT_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
             forceExitDesktop = true,
         )
 
@@ -305,6 +317,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = DESK_ID,
             displayId = SECONDARY_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
             forceExitDesktop = true,
         )
 
@@ -326,6 +339,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = DESK_ID,
             displayId = DEFAULT_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
             forceExitDesktop = true,
         )
 
@@ -347,6 +361,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = DESK_ID,
             displayId = DEFAULT_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
             forceExitDesktop = true,
         )
 
@@ -368,6 +383,7 @@ class DeskExitPolicyTest : ShellTestCase() {
             deskId = DESK_ID,
             displayId = SECONDARY_DISPLAY,
             userId = USER_ID,
+            triggerSite = "Test",
             forceExitDesktop = true,
         )
 
