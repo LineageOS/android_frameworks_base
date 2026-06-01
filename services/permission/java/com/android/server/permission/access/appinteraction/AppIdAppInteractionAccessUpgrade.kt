@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.permission.access.appfunction
+package com.android.server.permission.access.appinteraction
 
 import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_UPGRADE_GRANTED
 import android.permission.flags.Flags
@@ -22,7 +22,7 @@ import com.android.server.permission.access.MutateStateScope
 import com.android.server.pm.pkg.PackageState
 import java.lang.IllegalStateException
 
-class AppIdAppFunctionAccessUpgrade(private val policy: AppIdAppFunctionAccessPolicy) {
+class AppIdAppInteractionAccessUpgrade(private val policy: AppIdAppInteractionAccessPolicy) {
     fun MutateStateScope.upgradePackageState(
         packageState: PackageState,
         userId: Int,

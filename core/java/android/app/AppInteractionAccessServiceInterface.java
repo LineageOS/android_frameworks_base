@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-package android.app.appfunctions;
+package android.app;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.appfunctions.AppFunctionManager;
 import android.content.pm.SignedPackage;
 
 import java.util.List;
@@ -26,23 +27,24 @@ import java.util.Set;
 /**
  * @hide
  */
-public interface AppFunctionAccessServiceInterface {
+public interface AppInteractionAccessServiceInterface {
 
     /** @see AppFunctionManager#getAppFunctionAccessRequestState(String, String)  */
-    @AppFunctionManager.AppFunctionAccessState
+    @AppFunctionManager.AppInteractionAccessState
     int getAccessRequestState(@NonNull String agentPackageName, int agentUserId,
             @NonNull String targetPackageName, int targetUserId);
 
     /** @see AppFunctionManager#getAccessFlags(String, String)  */
-    @AppFunctionManager.AppFunctionAccessFlags
+    @AppFunctionManager.AppInteractionAccessFlags
     int getAccessFlags(@NonNull String agentPackageName, int agentUserId,
             @NonNull String targetPackageName, int targetUserId);
 
     /** @see AppFunctionManager#updateAccessFlags(String, String, int, int)  */
     boolean updateAccessFlags(@NonNull String agentPackageName, int agentUserId,
             @NonNull String targetPackageName, int targetUserId,
-            @AppFunctionManager.AppFunctionAccessFlags int flagMask,
-            @AppFunctionManager.AppFunctionAccessFlags int flags) throws IllegalArgumentException;
+            @AppFunctionManager.AppInteractionAccessFlags int flagMask,
+            @AppFunctionManager.AppInteractionAccessFlags int flags)
+            throws IllegalArgumentException;
 
     /** @see AppFunctionManager#revokeSelfAccess(String) */
     void revokeSelfAccess(@NonNull String targetPackageName);
@@ -62,10 +64,10 @@ public interface AppFunctionAccessServiceInterface {
     void onUserStarting(int userId);
 
     /** Add a change listener */
-    void addOnAccessChangedListener(@NonNull IOnAppFunctionAccessChangeListener listener,
+    void addOnAccessChangedListener(@NonNull IOnAppInteractionAccessChangeListener listener,
             int userId);
 
     /** Remove a change listener */
-    void removeOnAccessChangedListener(@NonNull IOnAppFunctionAccessChangeListener listener,
+    void removeOnAccessChangedListener(@NonNull IOnAppInteractionAccessChangeListener listener,
             int userId);
 }

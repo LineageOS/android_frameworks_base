@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-package android.app.appfunctions;
+package android.app;
 
 /**
  * Listener for changes in the app function access for installed packages.
  * @hide
  */
-oneway interface IOnAppFunctionAccessChangeListener {
-    void onAppFunctionAccessChanged(int agentUid);
+oneway interface IOnAppInteractionAccessChangeListener {
+    void onAppInteractionAccessChanged(int agentUid);
 }

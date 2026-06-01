@@ -23,7 +23,7 @@ import android.app.appfunctions.IGetAppFunctionActivityStatesCallback;
 import android.app.appfunctions.IIsAppFunctionEnabledCallback;
 import android.app.appfunctions.ISetAppFunctionEnabledCallback;
 import android.app.appfunctions.IExecuteAppFunctionCallback;
-import android.app.appfunctions.IOnAppFunctionAccessChangeListener;
+import android.app.IOnAppInteractionAccessChangeListener;
 import android.app.appfunctions.IAppFunctionExecutor;
 import android.app.appfunctions.IObserveAppFunctionChangesCallback;
 import android.app.appfunctions.IGetAppFunctionStatesCallback;
@@ -124,9 +124,9 @@ interface IAppFunctionManager {
 
     Intent createRequestAccessIntent(in String targetPackageName);
 
-    void addOnAccessChangedListener(IOnAppFunctionAccessChangeListener listener, int userId);
+    void addOnAccessChangedListener(IOnAppInteractionAccessChangeListener listener, int userId);
 
-    void removeOnAccessChangedListener(IOnAppFunctionAccessChangeListener listener, int userId);
+    void removeOnAccessChangedListener(IOnAppInteractionAccessChangeListener listener, int userId);
 
     void getAppFunctionStates(
         in List<AppFunctionName> appFunctionNames,

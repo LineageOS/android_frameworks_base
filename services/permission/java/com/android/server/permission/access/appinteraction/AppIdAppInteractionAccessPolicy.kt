@@ -14,7 +14,9 @@
  * limitations under the License.
  */
 
-package com.android.server.permission.access.appfunction
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
+package com.android.server.permission.access.appinteraction
 
 import android.Manifest.permission.EXECUTE_APP_FUNCTIONS
 import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_MASK_ALL
@@ -34,7 +36,7 @@ import android.util.Slog
 import com.android.modules.utils.BinaryXmlPullParser
 import com.android.modules.utils.BinaryXmlSerializer
 import com.android.server.permission.access.AccessState
-import com.android.server.permission.access.AppFunctionAccessUri
+import com.android.server.permission.access.AppInteractionAccessUri
 import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.MutableAccessState
 import com.android.server.permission.access.MutateStateScope
@@ -48,18 +50,18 @@ import com.android.server.permission.access.util.hasAnyBit
 import com.android.server.permission.access.util.hasBits
 import com.android.server.pm.pkg.PackageState
 
-class AppIdAppFunctionAccessPolicy : SchemePolicy() {
+class AppIdAppInteractionAccessPolicy : SchemePolicy() {
     override val subjectScheme: String
         get() = UidUri.SCHEME
 
     override val objectScheme: String
-        get() = AppFunctionAccessUri.SCHEME
+        get() = AppInteractionAccessUri.SCHEME
 
-    private val persistence = AppIdAppFunctionAccessPersistence()
+    private val persistence = AppIdAppInteractionAccessPersistence()
 
-    private val upgrade = AppIdAppFunctionAccessUpgrade(this)
+    private val upgrade = AppIdAppInteractionAccessUpgrade(this)
 
-    @Volatile var listener: OnAppFunctionAccessFlagsChangedListener? = null
+    @Volatile var listener: OnAppInteractionAccessFlagsChangedListener? = null
 
     fun GetStateScope.getAccessRequestState(
         agentAppId: Int,
@@ -92,7 +94,7 @@ class AppIdAppFunctionAccessPolicy : SchemePolicy() {
     ): Int {
         val targetUid = UserHandle.getUid(targetUserId, targetAppId)
         return state.userStates[agentUserId]
-            ?.appIdAppFunctionAccessFlags[agentAppId]
+            ?.appIdAppInteractionAccessFlags[agentAppId]
             ?.get(targetUid) ?: 0
     }
 
@@ -124,28 +126,28 @@ class AppIdAppFunctionAccessPolicy : SchemePolicy() {
         }
 
         val existingAgentState =
-            newState.userStates[agentUserId]?.appIdAppFunctionAccessFlags[agentAppId]
+            newState.userStates[agentUserId]?.appIdAppInteractionAccessFlags[agentAppId]
         val oldFlags = existingAgentState?.get(targetUid) ?: 0
         val newFlags = (oldFlags andInv flagMask) or (flags and flagMask)
         if (oldFlags == newFlags) {
             return false
         }
-        val appIdAppFunctionAccessFlags =
-            newState.mutateUserState(agentUserId)!!.mutateAppIdAppFunctionAccessFlags()
-        val flags = appIdAppFunctionAccessFlags.mutateOrPut(agentAppId) { MutableIntIntMap() }
+        val appIdAppInteractionAccessFlags =
+            newState.mutateUserState(agentUserId)!!.mutateAppIdAppInteractionAccessFlags()
+        val flags = appIdAppInteractionAccessFlags.mutateOrPut(agentAppId) { MutableIntIntMap() }
         flags.putWithDefault(targetUid, newFlags, 0)
-        listener?.onAppFunctionAccessFlagsChanged(UserHandle.getUid(agentUserId, agentAppId))
+        listener?.onAppInteractionAccessFlagsChanged(UserHandle.getUid(agentUserId, agentAppId))
         return true
     }
 
     private fun validateFlags(flags: Int, flagMask: Int) {
         require(!flags.hasAnyBit(ACCESS_FLAG_MASK_ALL.inv())) {
             "Invalid flag(s) ${flags andInv ACCESS_FLAG_MASK_ALL} specified in call to " +
-                "updateAppFunctionAccessFlags"
+                "updateAppInteractionAccessFlags"
         }
         require((flags and flagMask) == flags) {
             "Flags ${flags and flagMask} specified in flags $flags for " +
-                "updateAppFunctionAccessFlags, but is not included in the mask $flagMask"
+                "updateAppInteractionAccessFlags, but is not included in the mask $flagMask"
         }
         validateOpposingFlagPair(flags, flagMask, ACCESS_FLAG_MASK_USER, "ACCESS_FLAGS_USER")
         validateOpposingFlagPair(flags, flagMask, ACCESS_FLAG_MASK_OTHER, "ACCESS_FLAGS_OTHER")
@@ -265,11 +267,11 @@ class AppIdAppFunctionAccessPolicy : SchemePolicy() {
             )
         }
         newState.userStates.forEachIndexed { userIndex, userId, _ ->
-            val appIdAppFunctionAccessFlags =
-                newState.mutateUserStateAt(userIndex).mutateAppIdAppFunctionAccessFlags()
-            appIdAppFunctionAccessFlags.forEachReversedIndexed { appIdIndex, appId, _ ->
+            val appIdAppInteractionAccessFlags =
+                newState.mutateUserStateAt(userIndex).mutateAppIdAppInteractionAccessFlags()
+            appIdAppInteractionAccessFlags.forEachReversedIndexed { appIdIndex, appId, _ ->
                 if (appId !in allowlistedAppIds) {
-                    appIdAppFunctionAccessFlags.removeAt(appIdIndex)
+                    appIdAppInteractionAccessFlags.removeAt(appIdIndex)
                 }
             }
         }
@@ -282,13 +284,13 @@ class AppIdAppFunctionAccessPolicy : SchemePolicy() {
                 return@forEachReversedIndexed
             }
             val userState = newState.mutateUserStateAt(userIndex, WriteMode.NONE)
-            val appIdAppFunctionAccessFlags = userState.mutateAppIdAppFunctionAccessFlags()
+            val appIdAppInteractionAccessFlags = userState.mutateAppIdAppInteractionAccessFlags()
             newState.externalState.packageStates.forEach { _, packageState ->
-                val appFunctionAccessFlags =
-                    appIdAppFunctionAccessFlags.mutate(packageState.appId) ?: return@forEach
-                appFunctionAccessFlags.forEachReversedIndexed { targetUidIndex, targetUid, _ ->
+                val appInteractionAccessFlags =
+                    appIdAppInteractionAccessFlags.mutate(packageState.appId) ?: return@forEach
+                appInteractionAccessFlags.forEachReversedIndexed { targetUidIndex, targetUid, _ ->
                     if (UserHandle.getUserId(targetUid) == userId) {
-                        appFunctionAccessFlags.removeAt(targetUidIndex)
+                        appInteractionAccessFlags.removeAt(targetUidIndex)
                         userState.requestWriteMode(WriteMode.ASYNCHRONOUS)
                     }
                 }
@@ -298,15 +300,15 @@ class AppIdAppFunctionAccessPolicy : SchemePolicy() {
 
     override fun MutateStateScope.onAppIdRemoved(appId: Int) {
         newState.userStates.forEachReversedIndexed { userIndex, user, _ ->
-            val appIdAppFunctionAccessFlags =
-                newState.mutateUserStateAt(userIndex).mutateAppIdAppFunctionAccessFlags()
-            appIdAppFunctionAccessFlags.remove(appId)
+            val appIdAppInteractionAccessFlags =
+                newState.mutateUserStateAt(userIndex).mutateAppIdAppInteractionAccessFlags()
+            appIdAppInteractionAccessFlags.remove(appId)
             newState.externalState.packageStates.forEach { _, packageState ->
-                val appFunctionAccessFlags =
-                    appIdAppFunctionAccessFlags.mutate(packageState.appId) ?: return@forEach
-                appFunctionAccessFlags.forEachReversedIndexed { targetUidIndex, targetUid, _ ->
+                val appInteractionAccessFlags =
+                    appIdAppInteractionAccessFlags.mutate(packageState.appId) ?: return@forEach
+                appInteractionAccessFlags.forEachReversedIndexed { targetUidIndex, targetUid, _ ->
                     if (UserHandle.getAppId(targetUid) == appId) {
-                        appFunctionAccessFlags.removeAt(targetUidIndex)
+                        appInteractionAccessFlags.removeAt(targetUidIndex)
                     }
                 }
             }
@@ -361,8 +363,9 @@ class AppIdAppFunctionAccessPolicy : SchemePolicy() {
                 return@forEachIndexed
             }
             val isValidAgent = anyInstalledPackageInUid(appId, userId) { isValidAgent(it, userId) }
-            if (!isValidAgent && appId in userState.appIdAppFunctionAccessFlags) {
-                newState.mutateUserStateAt(userIndex).mutateAppIdAppFunctionAccessFlags() -= appId
+            if (!isValidAgent && appId in userState.appIdAppInteractionAccessFlags) {
+                newState.mutateUserStateAt(userIndex).mutateAppIdAppInteractionAccessFlags() -=
+                    appId
             }
 
             val isValidTarget =
@@ -370,14 +373,14 @@ class AppIdAppFunctionAccessPolicy : SchemePolicy() {
             if (!isValidTarget) {
                 val uid = UserHandle.getUid(userId, appId)
                 newState.userStates.forEachIndexed { targetUserIndex, _, targetUserState ->
-                    targetUserState.appIdAppFunctionAccessFlags.forEachIndexed {
+                    targetUserState.appIdAppInteractionAccessFlags.forEachIndexed {
                         appIdIndex,
                         appId,
                         accessFlags ->
                         if (uid in accessFlags) {
                             newState
                                 .mutateUserStateAt(targetUserIndex)
-                                .mutateAppIdAppFunctionAccessFlags()
+                                .mutateAppIdAppInteractionAccessFlags()
                                 .mutateAt(appIdIndex) -= uid
                         }
                     }
@@ -402,14 +405,14 @@ class AppIdAppFunctionAccessPolicy : SchemePolicy() {
         with(persistence) { this@serializeUserState.serializeUserState(state, userId) }
     }
 
-    interface OnAppFunctionAccessFlagsChangedListener {
-        fun onAppFunctionAccessFlagsChanged(agentUid: Int)
+    interface OnAppInteractionAccessFlagsChangedListener {
+        fun onAppInteractionAccessFlagsChanged(agentUid: Int)
 
         fun onStateMutated()
     }
 
     companion object {
-        private val LOG_TAG = AppIdAppFunctionAccessPolicy::class.java.simpleName
+        private val LOG_TAG = AppIdAppInteractionAccessPolicy::class.java.simpleName
 
         // Grant logic ordering goes as follows: OTHER flags override USER flags.
         // If no other DENIED flags are applied, PREGRANTED or UPGRADE flag means granted.

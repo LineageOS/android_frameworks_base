@@ -16,7 +16,7 @@
 
 @file:Suppress("ktlint:standard:no-wildcard-imports")
 
-package com.android.server.permission.access.appfunction
+package com.android.server.permission.access.appinteraction
 
 import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_PREGRANTED
 import android.os.Build
@@ -35,28 +35,28 @@ import java.nio.charset.StandardCharsets
 import kotlin.collections.set
 import org.xmlpull.v1.XmlPullParser
 
-class AppFunctionAccessPregrant(private val service: AppFunctionAccessService) {
+class AppInteractionAccessPregrant(private val service: AppInteractionAccessService) {
     fun MutateStateScope.applyIfNeeded(userId: Int) {
         val userState = oldState.userStates[userId] ?: return
-        if (userState.appFunctionAccessPregrantFingerprint == Build.FINGERPRINT) {
+        if (userState.appInteractionAccessPregrantFingerprint == Build.FINGERPRINT) {
             if (DEBUG) {
                 Slog.i(
                     LOG_TAG,
                     "No change to fingerprint " +
-                        "${userState.appFunctionAccessPregrantFingerprint} for user $userId",
+                        "${userState.appInteractionAccessPregrantFingerprint} for user $userId",
                 )
             }
             return
         }
-        for ((agentPackageName, targets) in parseAppFunctionPregrantFiles()) {
+        for ((agentPackageName, targets) in parseAppInteractionPregrantFiles()) {
             val packageStates = oldState.externalState.packageStates
             if (packageStates[agentPackageName]?.isSystem != true) {
-                // only system apps can be pregranted appfunction access
+                // only system apps can be pregranted app interaction access
                 continue
             }
             for (targetPackageName in targets) {
                 if (packageStates[targetPackageName]?.isSystem != true) {
-                    // only system apps can be targets for appfunction pregrants
+                    // only system apps can be targets for app interaction pregrants
                     continue
                 }
                 service.updateAccessFlags(
@@ -70,7 +70,7 @@ class AppFunctionAccessPregrant(private val service: AppFunctionAccessService) {
                 if (DEBUG) {
                     Slog.i(
                         LOG_TAG,
-                        "Applied app function access pregrant for " +
+                        "Applied app interaction access pregrant for " +
                             "$agentPackageName with target $targetPackageName on user $userId",
                     )
                 }
@@ -79,27 +79,28 @@ class AppFunctionAccessPregrant(private val service: AppFunctionAccessService) {
         if (DEBUG) {
             Slog.i(
                 LOG_TAG,
-                "Updating fingerprint from ${userState.appFunctionAccessPregrantFingerprint}" +
+                "Updating fingerprint from ${userState.appInteractionAccessPregrantFingerprint}" +
                     " to ${Build.FINGERPRINT} on user $userId",
             )
         }
-        newState.mutateUserState(userId)!!.appFunctionAccessPregrantFingerprint = Build.FINGERPRINT
+        newState.mutateUserState(userId)!!.appInteractionAccessPregrantFingerprint =
+            Build.FINGERPRINT
     }
 
-    private fun parseAppFunctionPregrantFiles(): Map<String, List<String>> {
+    private fun parseAppInteractionPregrantFiles(): Map<String, List<String>> {
         if (DEBUG) {
-            Slog.i(LOG_TAG, "Parsing app function access pregrant files...")
+            Slog.i(LOG_TAG, "Parsing app interaction access pregrant files...")
         }
         val pregrants = mutableMapOf<String, MutableList<String>>()
         pregrantFiles.forEachIndexed { _, file ->
             if (DEBUG) {
-                Slog.i(LOG_TAG, "Parsing app function access pregrant file $file")
+                Slog.i(LOG_TAG, "Parsing app interaction access pregrant file $file")
             }
             if (!file.path.endsWith(".xml")) {
                 Slog.w(LOG_TAG, "Non-xml file $file in ${file.getParent()} directory, ignoring")
                 return@forEachIndexed
             }
-            file.parse { parseAppFunctionPregrants(pregrants) }
+            file.parse { parseAppInteractionPregrants(pregrants) }
         }
         return pregrants
     }
@@ -152,21 +153,21 @@ class AppFunctionAccessPregrant(private val service: AppFunctionAccessService) {
             }
         }
 
-    private fun XmlPullParser.parseAppFunctionPregrants(
+    private fun XmlPullParser.parseAppInteractionPregrants(
         pregrants: MutableMap<String, MutableList<String>>
     ) {
         forEachTag {
             if (DEBUG) {
-                Slog.i(LOG_TAG, "Parsing app function access pregrant for top level tag $name")
+                Slog.i(LOG_TAG, "Parsing app interaction access pregrant for top level tag $name")
             }
             when (tagName) {
-                TAG_PREGRANTS -> parseAppFunctionAgent(pregrants)
+                TAG_PREGRANTS -> parseAppInteractionAgent(pregrants)
                 else -> Slog.w(LOG_TAG, "Unknown tag $name")
             }
         }
     }
 
-    private fun XmlPullParser.parseAppFunctionAgent(
+    private fun XmlPullParser.parseAppInteractionAgent(
         pregrants: MutableMap<String, MutableList<String>>
     ) {
         forEachTag {
@@ -174,12 +175,12 @@ class AppFunctionAccessPregrant(private val service: AppFunctionAccessService) {
                 TAG_AGENT -> {
                     val agentPackageName = getAttributeValueOrThrow(ATTR_PACKAGE)
                     val targets = pregrants.getOrPut(agentPackageName) { mutableListOf() }
-                    parseAppFunctionTargets(targets)
+                    parseAppInteractionTargets(targets)
                     pregrants[agentPackageName] = targets
                     if (DEBUG) {
                         Slog.i(
                             LOG_TAG,
-                            "Parsed app function access pregrant for " +
+                            "Parsed app interaction access pregrant for " +
                                 "$agentPackageName, with targets $targets",
                         )
                     }
@@ -189,7 +190,7 @@ class AppFunctionAccessPregrant(private val service: AppFunctionAccessService) {
         }
     }
 
-    private fun XmlPullParser.parseAppFunctionTargets(pregrants: MutableList<String>) {
+    private fun XmlPullParser.parseAppInteractionTargets(pregrants: MutableList<String>) {
         forEachTag {
             when (tagName) {
                 TAG_TARGET -> pregrants.add(getAttributeValueOrThrow(ATTR_PACKAGE))
@@ -201,9 +202,9 @@ class AppFunctionAccessPregrant(private val service: AppFunctionAccessService) {
     companion object {
         private const val DEBUG = false
 
-        private const val LOG_TAG = "AppFunctionPregrant"
+        private const val LOG_TAG = "AppInteractionPregrant"
 
-        private const val DIRECTORY_PATH = "etc/app-function-access-pregrants"
+        private const val DIRECTORY_PATH = "etc/app-interaction-access-pregrants"
 
         private const val TAG_PREGRANTS = "pregrants"
         private const val TAG_AGENT = "agent"

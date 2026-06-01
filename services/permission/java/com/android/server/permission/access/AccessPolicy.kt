@@ -24,7 +24,7 @@ import android.util.Slog
 import com.android.modules.utils.BinaryXmlPullParser
 import com.android.modules.utils.BinaryXmlSerializer
 import com.android.server.SystemConfig
-import com.android.server.permission.access.appfunction.AppIdAppFunctionAccessPolicy
+import com.android.server.permission.access.appinteraction.AppIdAppInteractionAccessPolicy
 import com.android.server.permission.access.appop.AppIdAppOpPolicy
 import com.android.server.permission.access.appop.PackageAppOpPolicy
 import com.android.server.permission.access.collection.*
@@ -58,7 +58,7 @@ private constructor(
                 addPolicy(DevicePermissionPolicy())
                 addPolicy(AppIdAppOpPolicy())
                 addPolicy(PackageAppOpPolicy())
-                addPolicy(AppIdAppFunctionAccessPolicy())
+                addPolicy(AppIdAppInteractionAccessPolicy())
             } as IndexedMap<String, IndexedMap<String, SchemePolicy>>
         )
 
@@ -348,7 +348,8 @@ private constructor(
                             TAG_PACKAGE_VERSIONS -> parsePackageVersions(state, userId)
                             TAG_DEFAULT_PERMISSION_GRANT ->
                                 parseDefaultPermissionGrant(state, userId)
-                            TAG_APP_FUNCTION_PREGRANT -> parseAppFunctionPregrant(state, userId)
+                            TAG_APP_INTERACTION_PREGRANT ->
+                                parseAppInteractionPregrant(state, userId)
                             else -> {
                                 forEachSchemePolicy { with(it) { parseUserState(state, userId) } }
                             }
@@ -400,13 +401,13 @@ private constructor(
         userState.setDefaultPermissionGrantFingerprint(fingerprint)
     }
 
-    private fun BinaryXmlPullParser.parseAppFunctionPregrant(
+    private fun BinaryXmlPullParser.parseAppInteractionPregrant(
         state: MutableAccessState,
         userId: Int,
     ) {
         val userState = state.mutateUserState(userId, WriteMode.NONE)!!
         val fingerprint = getAttributeValueOrThrow(ATTR_FINGERPRINT).intern()
-        userState.appFunctionAccessPregrantFingerprint = fingerprint
+        userState.appInteractionAccessPregrantFingerprint = fingerprint
     }
 
     fun BinaryXmlSerializer.serializeUserState(state: AccessState, userId: Int) {
@@ -415,8 +416,8 @@ private constructor(
             serializeDefaultPermissionGrantFingerprint(
                 state.userStates[userId]!!.defaultPermissionGrantFingerprint
             )
-            serializeAppFunctionAccessPregrantFingerprint(
-                state.userStates[userId]!!.appFunctionAccessPregrantFingerprint
+            serializeAppInteractionAccessPregrantFingerprint(
+                state.userStates[userId]!!.appInteractionAccessPregrantFingerprint
             )
             forEachSchemePolicy { with(it) { serializeUserState(state, userId) } }
         }
@@ -443,11 +444,11 @@ private constructor(
         }
     }
 
-    private fun BinaryXmlSerializer.serializeAppFunctionAccessPregrantFingerprint(
+    private fun BinaryXmlSerializer.serializeAppInteractionAccessPregrantFingerprint(
         fingerprint: String?
     ) {
         if (fingerprint != null) {
-            tag(TAG_APP_FUNCTION_PREGRANT) { attributeInterned(ATTR_FINGERPRINT, fingerprint) }
+            tag(TAG_APP_INTERACTION_PREGRANT) { attributeInterned(ATTR_FINGERPRINT, fingerprint) }
         }
     }
 
@@ -477,7 +478,7 @@ private constructor(
 
         private const val TAG_ACCESS = "access"
         private const val TAG_DEFAULT_PERMISSION_GRANT = "default-permission-grant"
-        private const val TAG_APP_FUNCTION_PREGRANT = "app-function-pregrant"
+        private const val TAG_APP_INTERACTION_PREGRANT = "app-interaction-pregrant"
         private const val TAG_PACKAGE_VERSIONS = "package-versions"
         private const val TAG_PACKAGE = "package"
 

@@ -16,8 +16,8 @@
 package com.android.server.appfunctions
 
 import android.app.AppInteractionAttribution
+import android.app.AppInteractionAccessServiceInterface
 import android.app.IUriGrantsManager
-import android.app.appfunctions.AppFunctionAccessServiceInterface
 import android.app.appfunctions.AppFunctionException
 import android.app.appfunctions.AppFunctionMetadata
 import android.app.appfunctions.ExecuteAppFunctionAidlRequest
@@ -88,7 +88,7 @@ class AppFunctionsLoggingTest {
         AppFunctionManagerServiceImpl(
             mContext,
             mock<PackageManagerInternal>(),
-            mock<AppFunctionAccessServiceInterface>(),
+            mock<AppInteractionAccessServiceInterface>(),
             mock<IUriGrantsManager>(),
             mock<UriGrantsManagerInternal>().apply {
                 whenever(this.newUriPermissionOwner(any())).thenReturn(mock<IBinder>())
