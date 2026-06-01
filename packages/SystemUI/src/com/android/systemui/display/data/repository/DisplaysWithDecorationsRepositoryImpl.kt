@@ -16,6 +16,7 @@
 
 package com.android.systemui.display.data.repository
 
+import android.util.Log
 import android.view.IWindowManager
 import android.window.DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT
 import com.android.app.displaylib.DisplaysWithDecorationsRepository
@@ -49,15 +50,23 @@ constructor(
             object : CommandQueue.Callbacks {
                 override fun onDisplayAddSystemDecorations(displayId: Int) {
                     if (ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()) {
+                        Log.i(TAG, "onDisplayAddSystemDecorations: displayId=$displayId")
                         trySend(Event.Add(displayId))
                     } else {
                         if (windowManager.shouldShowSystemDecors(displayId)) {
+                            Log.i(TAG, "onDisplayAddSystemDecorations: displayId=$displayId")
                             trySend(Event.Add(displayId))
+                        } else {
+                            Log.i(
+                                TAG,
+                                "onDisplayAddSystemDecorations: displayId=$displayId. Not propagating event as decor should not be shown.",
+                            )
                         }
                     }
                 }
 
                 override fun onDisplayRemoveSystemDecorations(displayId: Int) {
+                    Log.i(TAG, "onDisplayRemoveSystemDecorations: displayId=$displayId")
                     trySend(Event.Remove(displayId))
                 }
             }
@@ -92,6 +101,10 @@ constructor(
     override val displayIdsWithSystemDecorations: StateFlow<Set<Int>> =
         combine(_displayIdsWithSystemDecorations, displayRepository.displayIds) { decors, available
                 ->
+                Log.i(
+                    TAG,
+                    "Displays with decorations or displays changed. Displays with decorations: $decors, All available displays: $available",
+                )
                 decors.intersect(available)
             }
             .distinctUntilChanged()
@@ -105,5 +118,9 @@ constructor(
         class Add(displayId: Int) : Event(displayId)
 
         class Remove(displayId: Int) : Event(displayId)
+    }
+
+    private companion object {
+        const val TAG = "DisplaysWithDecorRepo"
     }
 }
