@@ -36,6 +36,7 @@ import android.annotation.CallbackExecutor;
 import android.annotation.DrawableRes;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.NonPccUidInt;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
 import android.annotation.UserIdInt;
@@ -420,28 +421,33 @@ public class ApplicationPackageManager extends PackageManager {
     }
 
     @Override
+    @NonPccUidInt
     public int getPackageUid(String packageName, int flags) throws NameNotFoundException {
         return getPackageUid(packageName, PackageInfoFlags.of(flags));
     }
 
     @Override
+    @NonPccUidInt
     public int getPackageUid(String packageName, PackageInfoFlags flags)
             throws NameNotFoundException {
         return getPackageUidAsUser(packageName, flags, getUserId());
     }
 
     @Override
+    @NonPccUidInt
     public int getPackageUidAsUser(String packageName, int userId) throws NameNotFoundException {
         return getPackageUidAsUser(packageName, 0, userId);
     }
 
     @Override
+    @NonPccUidInt
     public int getPackageUidAsUser(String packageName, int flags, int userId)
             throws NameNotFoundException {
         return getPackageUidAsUser(packageName, PackageInfoFlags.of(flags), userId);
     }
 
     @Override
+    @NonPccUidInt
     public int getPackageUidAsUser(String packageName, PackageInfoFlags flags, int userId)
             throws NameNotFoundException {
         try {

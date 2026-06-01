@@ -21,6 +21,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
+import android.annotation.NonPccUidInt;
 import android.annotation.Nullable;
 import android.annotation.SpecialUsers;
 import android.annotation.SystemApi;
@@ -365,6 +366,7 @@ public abstract class PackageManagerInternal {
      * @see PackageManager#getPackageUidAsUser(String, int, int)
      * @return The app's uid, or < 0 if the package was not found in that user
      */
+    @NonPccUidInt
     public abstract int getPackageUid(String packageName,
             @PackageManager.PackageInfoFlagsBits long flags, int userId);
 

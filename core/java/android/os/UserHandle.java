@@ -19,6 +19,7 @@ package android.os;
 import android.annotation.AppIdInt;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.NonPccIdInt;
 import android.annotation.Nullable;
 import android.annotation.SpecialUsers.CanBeUsers;
 import android.annotation.SpecialUsers.SpecialUser;
@@ -487,7 +488,7 @@ public final class UserHandle implements Parcelable {
      */
     @Hide
     @UnsupportedAppUsage
-    public static @AppIdInt int getAppIdFromSharedAppGid(int gid) {
+    public static @NonPccIdInt int getAppIdFromSharedAppGid(int gid) {
         final int appId = getAppId(gid) + Process.FIRST_APPLICATION_UID
                 - Process.FIRST_SHARED_APPLICATION_GID;
         if (appId < 0 || appId >= Process.FIRST_SHARED_APPLICATION_GID) {

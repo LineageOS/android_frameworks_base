@@ -16,11 +16,12 @@
 
 package com.android.server.pm.pkg;
 
-import android.annotation.AppIdInt;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.NonPccIdInt;
 import android.annotation.Nullable;
+import android.annotation.PccIdInt;
 import android.annotation.SystemApi;
 import android.annotation.UserIdInt;
 import android.content.Context;
@@ -103,7 +104,7 @@ public interface PackageState {
      * The non-user-specific UID, or the UID if the user ID is
      * {@link android.os.UserHandle#SYSTEM}.
      */
-    @AppIdInt
+    @NonPccIdInt
     int getAppId();
 
     /**
@@ -130,6 +131,7 @@ public interface PackageState {
      * @return The package's PCC application ID
      */
     @Hide
+    @PccIdInt
     int getPccId();
 
     /**

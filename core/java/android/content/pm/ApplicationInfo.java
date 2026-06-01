@@ -23,7 +23,9 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.NonPccUidInt;
 import android.annotation.Nullable;
+import android.annotation.PccUidInt;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -1204,6 +1206,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * currently this is not a unique ID (multiple applications can have
      * the same uid).
      */
+    @NonPccUidInt
     public int uid;
 
     /**
@@ -1212,6 +1215,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * inside of it.
      */
     @Hide
+    @PccUidInt
     public int pccUid;
 
     /**

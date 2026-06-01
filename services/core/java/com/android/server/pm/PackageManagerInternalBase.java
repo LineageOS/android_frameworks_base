@@ -23,6 +23,7 @@ import static android.content.pm.PackageManager.RESTRICTION_NONE;
 import static com.android.server.pm.PackageManagerService.PLATFORM_PACKAGE_NAME;
 
 import android.annotation.NonNull;
+import android.annotation.NonPccUidInt;
 import android.annotation.Nullable;
 import android.annotation.SpecialUsers;
 import android.annotation.UserIdInt;
@@ -298,6 +299,7 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
 
     @Override
     @Deprecated
+    @NonPccUidInt
     public final int getPackageUid(String packageName,
             @PackageManager.PackageInfoFlagsBits long flags, int userId) {
         return snapshot().getPackageUidInternal(packageName, flags, userId, Process.SYSTEM_UID);
