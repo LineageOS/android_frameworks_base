@@ -1459,7 +1459,46 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
         verify(mAnimatedNotificationBackground.getWrappedMock()).setActualHeight(100);
         verify(mAnimatedNotificationBackground.getWrappedMock())
-                .onAppearAnimationFinished(false, false);
+                .onAppearAnimationFinished(
+                        /* wasAppearing= */ false, /* isCycling */ false, /* cancelled= */ false);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void cycleToAnotherAnimatedNotification_setHeight_propagatesToAnimatedBackground()
+            throws Exception {
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAnimatedBackgroundEnabled(true);
+        mAnimatedNotificationBackground.getWrappedMock().reset();
+
+        // Reset the state when already using the animated background to replicate updating the
+        // notification and both having animated backgrounds.
+        row.setAnimatedBackgroundEnabled(true);
+        row.setActualHeight(100, true);
+
+        verify(mAnimatedNotificationBackground.getWrappedMock()).setActualHeight(100);
+        verify(mAnimatedNotificationBackground.getWrappedMock())
+                .onAppearAnimationFinished(
+                        /* wasAppearing= */ false, /* isCycling */ true, /* cancelled= */ false);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void cycleToAnotherAnimatedNotification_animFinished_propagatesToAnimatedBackground()
+            throws Exception {
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAnimatedBackgroundEnabled(true);
+
+        // Reset the state when already using the animated background to replicate updating the
+        // notification and both having animated backgrounds.
+        row.setAnimatedBackgroundEnabled(true);
+        row.onAppearAnimationFinished(/* wasAppearing= */ false, /* cancelled= */ false);
+
+        verify(mAnimatedNotificationBackground.getWrappedMock())
+                .onAppearAnimationFinished(
+                        /* wasAppearing= */ false, /* isCycling */ true, /* cancelled= */ false);
     }
 
     @Test

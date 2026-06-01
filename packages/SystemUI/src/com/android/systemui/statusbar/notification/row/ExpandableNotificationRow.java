@@ -324,11 +324,16 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     private boolean mGroupExpansionChanging;
 
+    private boolean mForceUnclippedBackground;
+    private boolean mIsAppearing = false;
+    // The animated background needs to know if the notification is being replaced by another
+    // animated background, regardless of how quickly it's being replaced. Even if the cycling in
+    // this case is slow the animation can still skip around unexpectedly.
+    private boolean mIsAnimatedBackgroundCycling = false;
+
     private boolean mContainsAccessibilityFocus;
     private boolean mContainsFocus;
     private boolean mIsDismissButtonVisibleFromHover;
-    private boolean mForceUnclippedBackground;
-    private boolean mIsAppearing = false;
 
     private final AccessibilityDelegate mAccessibilityDelegate = new AccessibilityDelegate() {
         @Override
@@ -569,6 +574,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             return;
         }
 
+        boolean wasAnimatedBackgroundAttached = usingAnimatedBackground();
+
         if (enabled) {
             // Try to create if null
             if (mAnimatedNotificationBackground == null) {
@@ -592,6 +599,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             mAnimatedNotificationBackground.reset();
         }
 
+        mIsAnimatedBackgroundCycling = wasAnimatedBackgroundAttached && enabled;
         updateBackgroundClippingBehavior();
         // Make sure background visibility (for other backgrounds) is reevaluated.
         updateBackground();
@@ -4000,6 +4008,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             mForceUnclippedBackground = false;
             mAnimatedNotificationBackground.onAppearAnimationSkipped();
             updateBackgroundClippingBehavior();
+            mIsAnimatedBackgroundCycling = false;
         }
     }
 
@@ -4017,7 +4026,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
      */
     @Override
     protected void onAppearAnimationFinished(boolean wasAppearing, boolean cancelled) {
-        boolean wasDisappearing = !mIsAppearing;
+        boolean wasDisappearing = !(mIsAppearing || mIsAnimatedBackgroundCycling);
         mIsAppearing = false;
         mLogger.logAppearAnimationFinished(
                 /* entry = */ mLoggingKey,
@@ -4029,8 +4038,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             if (wasDisappearing) {
                 mAnimatedNotificationBackground.onDisappearAnimationFinished(cancelled);
             } else {
-                mAnimatedNotificationBackground.onAppearAnimationFinished(wasAppearing, cancelled);
+                mAnimatedNotificationBackground.onAppearAnimationFinished(
+                    wasAppearing, /* isCycllng= */ mIsAnimatedBackgroundCycling, cancelled);
             }
+            mIsAnimatedBackgroundCycling = false;
             if (wasAppearing) {
                 mForceUnclippedBackground = false;
             } else {
@@ -4196,7 +4207,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         super.setActualHeight(height, notifyListeners);
         if (usingAnimatedBackground() && !isDrawingAppearAnimation() && !mIsAppearing) {
             mAnimatedNotificationBackground.setActualHeight(height);
-            mAnimatedNotificationBackground.onAppearAnimationFinished(false, false);
+            mAnimatedNotificationBackground.onAppearAnimationFinished(
+                    false, mIsAnimatedBackgroundCycling, false);
+            mIsAnimatedBackgroundCycling = false;
         }
         if (changed && isRemoved()) {
             // TODO: remove this once we found the gfx bug for this.
