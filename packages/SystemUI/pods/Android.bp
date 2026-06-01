@@ -95,6 +95,7 @@ java_library {
         "com.android.systemui.notifications.intelligence.rules_testlib",
         "com.android.systemui.notifications.intelligence.rules.ui_testlib",
         "com.android.systemui.qs.panels.ui_testlib",
+        "com.android.systemui.retail_testlib",
         "com.android.systemui.statusbar.chips.ui_testlib",
         "com.android.systemui.statusbar.commandline_testlib",
     ],

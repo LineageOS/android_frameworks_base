@@ -27,7 +27,7 @@ import com.android.systemui.notifications.stack.emptyshade.ui.dagger.EmptyShadeM
 import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.NotificationBriefsInteractorModule;
 import com.android.systemui.qs.panels.data.PanelsDataModule;
 import com.android.systemui.qs.panels.ui.PanelsUIModule;
-import com.android.systemui.retail.impl.RetailModeModule;
+import com.android.systemui.retail.RetailModeModule;
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.impl.AirplaneModeDataLayerModule;
 import com.android.systemui.statusbar.pipeline.airplane.shared.impl.AirplaneModeSharedModule;
 import com.android.systemui.user.domain.interactor.SelectedUserInteractorModule;

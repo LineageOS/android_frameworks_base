@@ -14,17 +14,25 @@
  * limitations under the License.
  */
 
-package com.android.systemui.retail.domain.interactor.impl
+package com.android.systemui.retail
 
-import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.retail.data.repository.RetailModeRepository
+import com.android.systemui.retail.data.repository.RetailModeSettingsRepository
 import com.android.systemui.retail.domain.interactor.RetailModeInteractor
-import javax.inject.Inject
+import com.android.systemui.retail.domain.interactor.RetailModeInteractorImpl
+import dagger.Binds
+import dagger.Module
 
-@SysUISingleton
-public class RetailModeInteractorImpl
-@Inject
-constructor(private val repository: RetailModeRepository) : RetailModeInteractor {
-    override val isInRetailMode: Boolean
-        get() = repository.inRetailMode
+@Module
+public abstract class RetailModeModule {
+
+    @Binds
+    public abstract fun bindsRetailModeRepository(
+        impl: RetailModeSettingsRepository
+    ): RetailModeRepository
+
+    @Binds
+    public abstract fun bindsRetailModeInteractor(
+        impl: RetailModeInteractorImpl
+    ): RetailModeInteractor
 }
