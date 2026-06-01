@@ -48,15 +48,20 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 
+import java.util.List;
+
 @SmallTest
 @RunWith(JUnit4.class)
 @EnableFlags({Flags.FLAG_MODESET_MULTI_DISPLAY,
-        com.android.server.display.feature.flags.Flags.FLAG_ATOMIC_MODE_SET_AGGREGATION_ENABLED})
+        com.android.server.display.feature.flags.Flags.FLAG_ATOMIC_MODE_SET_AGGREGATION_ENABLED,
+        com.android.server.display.feature.flags.Flags.FLAG_ATOMIC_MODE_SET_DOWNGRADE_ENABLED})
 public class ModeRequestManagerTest {
     private ModeRequestManager mManager;
     private TestHandler mHandler;
     private OffsettableClock mClock;
     private ModeRequestManager.ModeSetter mModeSetter;
+
+    private Runnable mDowngradeRunnable = mock(Runnable.class);
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -66,7 +71,7 @@ public class ModeRequestManagerTest {
         mClock = new OffsettableClock();
         mHandler = new TestHandler(null, mClock);
         mModeSetter = mock(ModeRequestManager.ModeSetter.class);
-        mManager = new ModeRequestManager(mHandler, mModeSetter);
+        mManager = new ModeRequestManager(mHandler, mModeSetter, mDowngradeRunnable);
         mManager.setLogicalDisplayGetter((device) -> null);
     }
 
@@ -670,7 +675,7 @@ public class ModeRequestManagerTest {
     }
 
     @Test
-    public void testOnDisplayModeChange_Rejected_CancelsAndRollsBack() {
+    public void testOnDisplayModeChange_Rejected_startsDowngrade() {
         int displayId = 1;
         Display.Mode oldMode = new Display.Mode(1, 800, 600, 60f);
         DisplayInfo oldInfo = new DisplayInfo();
@@ -692,10 +697,7 @@ public class ModeRequestManagerTest {
 
         mManager.onDisplayModeChange(applyToken, SurfaceControl.ModeChangeResult.REJECTED);
 
-        assertThat(mManager.hasActiveRequests()).isFalse();
-        assertThat(mManager.getActiveApplyToken()).isNull();
-        mHandler.flush();
-        verify(mModeSetter, atLeast(1)).setModes(any());
+        verify(mDowngradeRunnable).run();
     }
 
     @Test
@@ -735,6 +737,166 @@ public class ModeRequestManagerTest {
 
         assertThat(mManager.getStatus(displayId)).isEqualTo(RequestStatus.WAITING_FOR_MODE_SPECS);
         assertThat(mManager.getSpecs()).doesNotContainKey(device);
+    }
+
+    @Test
+    public void testDowngrade_activeMode() {
+        // setup display1
+        DisplayInfo info1 = new DisplayInfo();
+        info1.displayId = 1;
+        info1.type = Display.TYPE_EXTERNAL;
+        info1.supportedModes = new Display.Mode[]{
+                new Display.Mode(1, 3840, 2160, 60f), //0:  w:497_664_000
+                new Display.Mode(2, 3840, 2160, 30f), //1: w: 248_832_000, dw: 248_832_000
+                new Display.Mode(3, 1920, 1080, 120f), //2: w: 248_832_000, dw: 0
+                new Display.Mode(4, 720, 480, 60), //3: w: 20_736_000, dw: 228_098_000
+        };
+        info1.modeId = 1; // active mode = 4K@60
+        DisplayDevice device1 = mock(DisplayDevice.class);
+        when(device1.getUserPreferredDisplayModeLocked()).thenReturn(null);
+
+        LogicalDisplay display1 = mockLogicalDisplay(info1.displayId, info1);
+        when(display1.isEnabledLocked()).thenReturn(true);
+        when(display1.getPrimaryDisplayDeviceLocked()).thenReturn(device1);
+
+        SparseArray<LogicalDisplay> displays = new SparseArray<>();
+        displays.put(info1.displayId, display1);
+
+        // 1st downgrade: 4k@30 (ignore 1080p@120 with same weight, prefer lower resolution
+        List<Integer> result = mManager.downgradePreferredModesLocked(displays);
+
+        assertThat(result).containsExactly(info1.displayId);
+        verify(device1).setDowngradedPreferredModeLocked(info1.supportedModes[1]);
+        assertThat(mManager.getStatus(info1.displayId))
+                .isEqualTo(RequestStatus.WAITING_FOR_DEVICE_INFO);
+
+        // 2nd downgrade: 1080p@120 skipped, 480p@60 selected
+        result = mManager.downgradePreferredModesLocked(displays);
+
+        assertThat(result).containsExactly(info1.displayId);
+        verify(device1).setDowngradedPreferredModeLocked(info1.supportedModes[3]);
+        assertThat(mManager.getStatus(info1.displayId))
+                .isEqualTo(RequestStatus.WAITING_FOR_DEVICE_INFO);
+
+        // no more modes to downgrade
+        result = mManager.downgradePreferredModesLocked(displays);
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    public void testDowngrade_userPreferredMode() {
+        // setup display1
+        DisplayInfo info1 = new DisplayInfo();
+        info1.displayId = 1;
+        info1.type = Display.TYPE_EXTERNAL;
+        info1.supportedModes = new Display.Mode[]{
+                new Display.Mode(1, 3840, 2160, 60f), //0:  w:497_664_000
+                new Display.Mode(2, 3840, 2160, 30f), //1: w: 248_832_000, dw: 248_832_000
+                new Display.Mode(3, 1920, 1080, 120f), //2: w: 248_832_000, dw: 0
+                new Display.Mode(4, 720, 480, 60), //3: w: 20_736_000, dw: 228_098_000
+        };
+        info1.modeId = 1; // active mode = 4K@60
+        DisplayDevice device1 = mock(DisplayDevice.class);
+        // userPreferredMode 1080p@120
+        when(device1.getUserPreferredDisplayModeLocked()).thenReturn(info1.supportedModes[2]);
+
+        LogicalDisplay display1 = mockLogicalDisplay(info1.displayId, info1);
+        when(display1.isEnabledLocked()).thenReturn(true);
+        when(display1.getPrimaryDisplayDeviceLocked()).thenReturn(device1);
+
+        SparseArray<LogicalDisplay> displays = new SparseArray<>();
+        displays.put(info1.displayId, display1);
+
+        // 1st downgrade : 480p@60
+        List<Integer> result = mManager.downgradePreferredModesLocked(displays);
+
+        assertThat(result).containsExactly(info1.displayId);
+        verify(device1).setDowngradedPreferredModeLocked(info1.supportedModes[3]);
+        assertThat(mManager.getStatus(info1.displayId))
+                .isEqualTo(RequestStatus.WAITING_FOR_DEVICE_INFO);
+
+        // no more modes to downgrade
+        result = mManager.downgradePreferredModesLocked(displays);
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    public void testDowngrade_multiDisplay() {
+        // setup display1
+        DisplayInfo info1 = new DisplayInfo();
+        info1.displayId = 1;
+        info1.type = Display.TYPE_EXTERNAL;
+        info1.supportedModes = new Display.Mode[] {
+                new Display.Mode(1, 3840, 2160, 60f), // w:497_664_000
+                new Display.Mode(2, 3840, 2160, 30f), // w: 248_832_000, dw: 248_832_000
+                new Display.Mode(3, 1920, 1080, 120f), // w: 248_832_000, dw: 0
+                new Display.Mode(4, 720, 480, 60), // w: 20_736_000, dw: 228_098_000
+        };
+        info1.modeId = 1;
+        DisplayDevice device1 = mock(DisplayDevice.class);
+        when(device1.getUserPreferredDisplayModeLocked()).thenReturn(null);
+
+        LogicalDisplay display1 = mockLogicalDisplay(info1.displayId, info1);
+        when(display1.isEnabledLocked()).thenReturn(true);
+        when(display1.getPrimaryDisplayDeviceLocked()).thenReturn(device1);
+
+        // setup display2
+        DisplayInfo info2 = new DisplayInfo();
+        info2.displayId = 2;
+        info2.type = Display.TYPE_EXTERNAL;
+        info2.supportedModes = new Display.Mode[] {
+                new Display.Mode(5, 1920, 1080, 120f), // w: 248_832_000
+                new Display.Mode(6, 600, 480, 60), // w: 18_432_000, dw: 230_400_000
+        };
+        info2.modeId = 5;
+        DisplayDevice device2 = mock(DisplayDevice.class);
+        when(device2.getUserPreferredDisplayModeLocked()).thenReturn(null);
+
+        LogicalDisplay display2 = mockLogicalDisplay(info2.displayId, info2);
+        when(display2.isEnabledLocked()).thenReturn(true);
+        when(display2.getPrimaryDisplayDeviceLocked()).thenReturn(device2);
+
+        SparseArray<LogicalDisplay> displays = new SparseArray<>();
+        displays.put(info1.displayId, display1);
+        displays.put(info2.displayId, display2);
+
+        // 1st downgrade: display1:4k@60-4k@30 > display2:1080p@120-480p@60
+        List<Integer> result = mManager.downgradePreferredModesLocked(displays);
+
+        assertThat(result).containsExactly(info1.displayId);
+        verify(device1).setDowngradedPreferredModeLocked(info1.supportedModes[1]);
+        assertThat(mManager.getStatus(info1.displayId))
+                .isEqualTo(RequestStatus.WAITING_FOR_DEVICE_INFO);
+        assertThat(mManager.getStatus(info2.displayId))
+                .isEqualTo(RequestStatus.IDLE); // no status for display2 at this point
+
+        // 2nd downgrade: display2:1080p@120-480p@60 > display1:(4k@30-480p@60)/2
+        result = mManager.downgradePreferredModesLocked(displays);
+
+        assertThat(result).containsExactly(info2.displayId);
+        verify(device2).setDowngradedPreferredModeLocked(info2.supportedModes[1]);
+        assertThat(mManager.getStatus(info2.displayId))
+                .isEqualTo(RequestStatus.WAITING_FOR_DEVICE_INFO);
+        assertThat(mManager.getStatus(info1.displayId))
+                .isEqualTo(RequestStatus.DEVICE_INFO_CREATED);
+
+        // 3rd downgrade: display1:480p@60 , no more downgrades for display2
+        result = mManager.downgradePreferredModesLocked(displays);
+
+        assertThat(result).containsExactly(info1.displayId);
+        verify(device1).setDowngradedPreferredModeLocked(info1.supportedModes[3]);
+        assertThat(mManager.getStatus(info1.displayId))
+                .isEqualTo(RequestStatus.WAITING_FOR_DEVICE_INFO);
+        assertThat(mManager.getStatus(info2.displayId))
+                .isEqualTo(RequestStatus.DEVICE_INFO_CREATED);
+
+        // no more modes to downgrade
+        result = mManager.downgradePreferredModesLocked(displays);
+
+        assertThat(result).isEmpty();
+
     }
 
     private LogicalDisplay mockLogicalDisplay(int displayId, int modeId) {

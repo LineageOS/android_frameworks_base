@@ -268,6 +268,14 @@ public abstract class DisplayDevice {
     }
 
     /**
+     * Sets the downgraded display mode for external display.
+     * This might happen if userPreferred mode set failed.
+     */
+    public boolean setDowngradedPreferredModeLocked(Display.Mode mode) {
+        return false;
+    }
+
+    /**
      * Returns the user preferred display mode.
      */
     public Display.Mode getUserPreferredDisplayModeLocked() {
