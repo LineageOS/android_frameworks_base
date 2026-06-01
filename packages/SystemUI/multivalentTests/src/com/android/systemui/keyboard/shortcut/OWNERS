@@ -1,3 +1,4 @@
 # Bug component: 1562219
-akshaim@google.com
-celenat@google.com
+# Send CLs to lt-platform-inputs+review@.
+
+include platform/frameworks/native:/services/hidservice/LT_INPUT_OWNERS
