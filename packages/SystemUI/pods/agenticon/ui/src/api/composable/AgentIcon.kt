@@ -18,9 +18,10 @@ package com.android.systemui.agenticon.ui.composable
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 
 /** Interface for the AgentIcon UI composer. */
 interface AgentIcon {
-    @Composable fun Content(viewModel: AgentIconViewModel, modifier: Modifier)
+    @Composable fun Content(viewModel: AgentIconViewModel, iconColor: Color, modifier: Modifier)
 }

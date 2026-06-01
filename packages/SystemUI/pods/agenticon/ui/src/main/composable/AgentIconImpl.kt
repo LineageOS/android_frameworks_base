@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
@@ -46,16 +47,20 @@ import javax.inject.Inject
 
 class AgentIconImpl @Inject constructor() : AgentIcon {
     @Composable
-    override fun Content(viewModel: AgentIconViewModel, modifier: Modifier) {
-        AgentUi(viewModel, modifier)
+    override fun Content(viewModel: AgentIconViewModel, iconColor: Color, modifier: Modifier) {
+        AgentUi(viewModel, iconColor, modifier)
     }
 }
 
 /** Renders the agent UI based on the given view model state. */
 @Composable
-private fun AgentUi(viewModel: AgentIconViewModel, modifier: Modifier = Modifier) {
+private fun AgentUi(
+    viewModel: AgentIconViewModel,
+    iconColor: Color,
+    modifier: Modifier = Modifier,
+) {
     when (val model = viewModel.agentIconState) {
-        is AgentIconModel.IconOnly -> IconOnly(viewModel, model, modifier)
+        is AgentIconModel.IconOnly -> IconOnly(viewModel, model, iconColor, modifier)
         is AgentIconModel.WhisperText -> Whisper(viewModel, model, modifier)
         is AgentIconModel.Gone -> {}
     }
@@ -66,6 +71,7 @@ private fun AgentUi(viewModel: AgentIconViewModel, modifier: Modifier = Modifier
 private fun IconOnly(
     viewModel: AgentIconViewModel,
     model: AgentIconModel.IconOnly,
+    iconColor: Color,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.clickable { viewModel.launchAgentIntent(model.clickAction) }) {
@@ -73,6 +79,7 @@ private fun IconOnly(
         Image(
             painter = rememberIconDrawablePainter(icon = model.icon, viewModel = viewModel),
             contentDescription = model.icon.contentDescription,
+            colorFilter = ColorFilter.tint(iconColor),
             modifier = Modifier.size(AgentIconDimensions.Height),
         )
     }

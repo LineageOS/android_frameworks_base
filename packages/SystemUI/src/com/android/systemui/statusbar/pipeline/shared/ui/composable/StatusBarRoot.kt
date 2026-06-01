@@ -465,10 +465,12 @@ fun StatusBarRoot(
                         }
                         .toDp()
                 }
-            agentIconComposer.Content(
-                agentIconViewModel,
+            WithAdaptiveTint(
+                isDarkProvider = { bounds -> statusBarViewModel.areaDark.isDarkTheme(bounds) },
                 modifier = Modifier.padding(start = paddingStart).align(Alignment.CenterStart),
-            )
+            ) { tint ->
+                agentIconComposer.Content(agentIconViewModel, iconColor = tint, modifier = Modifier)
+            }
         }
 
         if (StatusBarHeadline.isEnabled && headlineViewModel != null && !largeHeadline) {
