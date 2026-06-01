@@ -16,21 +16,15 @@
   -->
 
 <!-- Standard configuration for devices running in Headless System User Mode
-     in which the Headless System User (user 0) acts as a login screen. -->
+     in which the Headless System User (user 0) acts as a login screen.
+
+     See frameworks/base/core/res/res/values/config.xml for documentation. -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 
-    <!-- Whether switching to the headless system user is allowed.
-         If allowed, the headless system user can run in the foreground even though it is not a
-         full user. However, it is not a human user, and may not show up in the list of human users.
-         It is expected that, if true, its UI always provides a way to switch to a human user (and
-         create one if one doesn't already exist).
-         This config is only relevant on Headless System User Mode (HSUM) devices. -->
+    <!-- The HSU hosts the login screen so we should be able to switch to it. -->
   <bool name="config_canSwitchToHeadlessSystemUser">true</bool>
 
-    <!-- Indicates the boot strategy in Headless System User Mode (HSUM)
-         This config has no effect if the device is not in HSUM.
-         0 : boot to the previous foreground user if there is one, otherwise the first switchable user.
-         1 : boot to the first switchable full user for initial boot (unprovisioned device), else to the headless system user, i.e. user 0. -->
+    <!-- Ensure we boot to the login screen. -->
     <integer name="config_hsumBootStrategy">1</integer>
 
 </resources>
