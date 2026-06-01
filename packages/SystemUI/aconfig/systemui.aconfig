@@ -99,6 +99,16 @@ flag {
 }
 
 flag {
+    name: "block_shade_on_lockscreen_during_provisioning"
+    namespace: "systemui"
+    description: "Block notification shade and QS expansion on the lockscreen during device provisioning."
+    bug: "495428815"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "blur_on_more_surfaces"
     namespace: "systemui"
     description: "Enable blur on more systemui surfaces (volume and power)"
