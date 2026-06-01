@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.core
 
+import android.graphics.Rect
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.View
@@ -24,6 +25,7 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bouncer.data.repository.fakeKeyguardBouncerRepository
+import com.android.systemui.desktop.domain.interactor.enableUsingDesktopStatusBar
 import com.android.systemui.dump.dumpManager
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
@@ -42,6 +44,7 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
 import com.android.systemui.shade.mockShadeSurface
 import com.android.systemui.statusbar.AutoHideUiElement
+import com.android.systemui.statusbar.data.model.StatusBarAppearance
 import com.android.systemui.statusbar.data.model.StatusBarMode
 import com.android.systemui.statusbar.data.model.StatusBarMode.LIGHTS_OUT
 import com.android.systemui.statusbar.data.model.StatusBarMode.LIGHTS_OUT_TRANSPARENT
@@ -49,6 +52,7 @@ import com.android.systemui.statusbar.data.model.StatusBarMode.OPAQUE_DARK
 import com.android.systemui.statusbar.data.model.StatusBarMode.SEMI_TRANSPARENT
 import com.android.systemui.statusbar.data.model.StatusBarMode.TRANSPARENT
 import com.android.systemui.statusbar.data.repository.fakeStatusBarModePerDisplayRepository
+import com.android.systemui.statusbar.layout.BoundsPair
 import com.android.systemui.statusbar.mockNotificationRemoteInputManager
 import com.android.systemui.statusbar.phone.PhoneStatusBarTransitions
 import com.android.systemui.statusbar.phone.mockAutoHideController
@@ -353,6 +357,35 @@ class StatusBarOrchestratorTest : SysuiTestCase() {
         }
 
     @Test
+    fun statusBarModeChange_transitionToOpaqueDark_isAnimated() =
+        kosmos.runTest {
+            enableUsingDesktopStatusBar()
+            setStatusBarMode(OPAQUE_DARK)
+
+            underTest.start()
+
+            verify(fakeStatusBarInitializer.statusBarTransitions)
+                .transitionTo(/* mode= */ OPAQUE_DARK.toTransitionModeInt(), /* animate= */ true)
+        }
+
+    @Test
+    fun statusBarModeChange_transitionFromOpaqueDark_isAnimated() =
+        kosmos.runTest {
+            enableUsingDesktopStatusBar()
+            setStatusBarWindowState(StatusBarWindowState.Showing)
+            setStatusBarMode(OPAQUE_DARK)
+
+            underTest.start()
+
+            verify(fakeStatusBarInitializer.statusBarTransitions)
+                .transitionTo(/* mode= */ OPAQUE_DARK.toTransitionModeInt(), /* animate= */ true)
+
+            setStatusBarMode(TRANSPARENT)
+            verify(fakeStatusBarInitializer.statusBarTransitions)
+                .transitionTo(/* mode= */ TRANSPARENT.toTransitionModeInt(), /* animate= */ true)
+        }
+
+    @Test
     fun statusBarModeAnimationConditionsChange_withoutBarModeChange_noNewTransitionsHappen() =
         kosmos.runTest {
             awakeDevice()
@@ -532,5 +565,12 @@ class StatusBarOrchestratorTest : SysuiTestCase() {
 
     private fun Kosmos.setStatusBarMode(statusBarMode: StatusBarMode) {
         fakeStatusBarModePerDisplayRepository.statusBarMode.value = statusBarMode
+        fakeStatusBarModePerDisplayRepository.statusBarAppearance.value =
+            StatusBarAppearance(
+                mode = statusBarMode,
+                bounds = BoundsPair(Rect(), Rect()),
+                appearanceRegions = emptyList(),
+                navbarColorManagedByIme = false,
+            )
     }
 }

@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.core
 import android.content.applicationContext
 import android.view.Display
 import com.android.app.displaylib.fakes.FakePerDisplayRepository
+import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.display.data.repository.displayPhoneSubcomponentPerDisplayRepository
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.display.data.repository.displayScopeRepository
@@ -99,6 +100,7 @@ val Kosmos.statusBarOrchestrator by
             mockShadeSurface,
             bubblesOptional,
             dumpManager,
+            desktopInteractor,
             powerInteractor,
             keyguardInteractor,
         )
