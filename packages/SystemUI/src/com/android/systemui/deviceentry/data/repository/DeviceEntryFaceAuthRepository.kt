@@ -20,6 +20,7 @@ import android.app.StatusBarManager
 import android.hardware.face.FaceManager
 import android.os.CancellationSignal
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.app.tracing.traceSection
 import com.android.internal.logging.InstanceId
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.Dumpable
@@ -790,7 +791,9 @@ constructor(
             _isDetectRunning.value = true
             // We always want to invoke face detect in the main thread.
             faceAuthLogger.faceDetectionStarted()
-            detectCancellationSignal?.cancel()
+            traceSection("FaceAuthRepository#cancelDetection_detect") {
+                detectCancellationSignal?.cancel()
+            }
             detectCancellationSignal = CancellationSignal()
             detectCancellationSignal?.let {
                 faceManager?.detectFace(
@@ -808,14 +811,18 @@ constructor(
 
     private fun cancelDetection() {
         _isDetectRunning.value = false
-        detectCancellationSignal?.cancel()
+        traceSection("FaceAuthRepository#cancelDetection") {
+            detectCancellationSignal?.cancel()
+        }
         detectCancellationSignal = null
     }
 
     override fun cancel() {
         if (authCancellationSignal == null && detectCancellationSignal == null) return
 
-        authCancellationSignal?.cancel()
+        traceSection("FaceAuthRepository#cancelAuth") {
+            authCancellationSignal?.cancel()
+        }
         cancelNotReceivedHandlerJob?.cancel()
         cancelNotReceivedHandlerJob =
             applicationScope.launch {
