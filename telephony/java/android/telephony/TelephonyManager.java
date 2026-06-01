@@ -14305,6 +14305,64 @@ public class TelephonyManager {
     }
 
     /**
+     * Request a single updated SignalStrength.
+     *
+     * Request that Android retrieve an updated SignalStrength estimate from the underlying radio.
+     * If available, this will be reported to the current caller as well as be reported via
+     * {@link TelephonyCallback.SignalStrengthChangedListener} and be available via
+     * {@link #getSignalStrength()}.
+     *
+     * <p>If a refreshed SignalStrength is fetched from the radio, the power cost of this
+     * operation will be attributed to the caller. Callers should exercise caution when
+     * calling this API due to the power cost, and requests may be significantly rate
+     * limited. In case of rate limiting, the last cached SignalStrength will be returned
+     * immediately.
+     *
+     * @param executor The executor on which the result listener will be called.
+     * @param callback either a {@link SignalStrength} or
+     *        an exception if the operation failed.
+     * @throws UnsupportedOperationException If the device does not have
+     *         {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
+     * @hide
+     */
+    @RequiresFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS)
+    @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
+    public void requestSignalStrengthUpdate(
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<SignalStrength, Exception> callback) {
+        final ITelephony service = getITelephony();
+        if (service == null) {
+            throw new IllegalStateException(
+                "Telephony went out to lunch. Please check back later.");
+        }
+        try {
+            service.requestSignalStrengthUpdate(
+                    mSubId,
+                    new ISignalStrengthOutcomeReceiver.Stub() {
+                        @Override
+                        public void onResult(SignalStrength result) {
+                            Binder.withCleanCallingIdentity(() -> {
+                                executor.execute(() -> callback.onResult(result));
+                            });
+                        }
+                        @Override
+                        public void onError(ParcelableException error) {
+                            Binder.withCleanCallingIdentity(() -> {
+                                executor.execute(() -> callback.onError(error));
+                            });
+                        }
+                    },
+                    getOpPackageName(),
+                    getAttributionTag());
+        } catch (RemoteException e) {
+            Log.e(TAG, "Error calling ITelephony#requestSignalStrengthUpdate", e);
+            Binder.withCleanCallingIdentity(() -> {
+                executor.execute(() -> callback.onError(new ParcelableException(e)));
+            });
+        }
+    }
+
+    /**
      * Get the most recently available signal strength information.
      *
      * Get the most recent SignalStrength information reported by the modem. Due

@@ -41,6 +41,7 @@ import android.telephony.ClientRequestStats;
 import android.telephony.IBootstrapAuthenticationCallback;
 import android.telephony.ICellInfoCallback;
 import android.telephony.IccOpenLogicalChannelResponse;
+import android.telephony.ISignalStrengthOutcomeReceiver;
 import android.telephony.ModemActivityInfo;
 import android.telephony.NeighboringCellInfo;
 import android.telephony.NetworkScanRequest;
@@ -1524,6 +1525,13 @@ interface ITelephony {
      * @hide
      */
     boolean getEmergencyCallbackMode(int subId);
+
+    /**
+     * Request updated signal strength info from the radio.
+     * @hide
+     */
+    void requestSignalStrengthUpdate(int subId, in ISignalStrengthOutcomeReceiver cb,
+            String callingPkg, String callingFeatureId);
 
     /**
      * Get the most recently available signal strength information.
