@@ -126,6 +126,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -253,7 +254,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final ViewConfiguration mViewConfiguration;
     private final Supplier<SurfaceControl.Transaction> mTransactionSupplier;
     private final ComputerControlAllowlistController mAllowlistController;
-    private final PermissionManagerServiceInterface mPermissionManager;
     private final ComputerControlPendingIntentFactory mPendingIntentFactory;
     private final ComputerControlStatsController mStatsController;
     private final ActivityTaskManager mActivityTaskManager;
@@ -496,7 +496,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mViewConfiguration = viewConfiguration;
         mTransactionSupplier = transactionSupplier;
         mAllowlistController = allowlistController;
-        mPermissionManager = LocalServices.getService(PermissionManagerServiceInterface.class);
+        PermissionManagerServiceInterface permissionManager = LocalServices.getService(
+                PermissionManagerServiceInterface.class);
         mRequest = request;
         mPendingIntentFactory = pendingIntentFactory;
         mPreviewIntent = request.params().getPreviewIntent();
@@ -508,7 +509,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 targetPackagesConsumer.accept(this, targetPackages);
 
         mIsTestSession = isTestAgent(request.ownerUid(),
-                request.ownerPackageName(), request.ownerPackageManager(), mPermissionManager);
+                request.ownerPackageName(), request.ownerPackageManager(), permissionManager);
 
         mOnClosedListener = onClosedListener;
         mAutofillManagerInternal = LocalServices.getService(AutofillManagerInternal.class);
@@ -1565,12 +1566,17 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         for (int i = 0; i < packagesToRequest.size(); i++) {
             String packageName = packagesToRequest.valueAt(i);
-            if (!mAllowlistController.isPackageAutomatable(packageName, isTestSession(),
+            if (!mAllowlistController.isPackageAutomatable(packageName, mIsTestSession,
                     getOwnerPackageName(), getPackageManager(), getKeyguardManager())) {
                 Slog.e(TAG, "Cannot add package non-automatable " + packageName);
                 throw new IllegalArgumentException(
                         "Invalid target package for ComputerControl: " + packageName);
             }
+        }
+
+        if (mIsTestSession) {
+            addTargetPackages(packagesToRequest, callback);
+            return;
         }
 
         final ResultReceiver resultReceiver =
@@ -1606,6 +1612,21 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             close();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
+        }
+    }
+
+    private void addTargetPackages(@NonNull Collection<String> packages,
+            @NonNull ITargetPackagesAdditionCallback callback) {
+        final ArraySet<String> targetPackages;
+        synchronized (mAllowlistedPackages) {
+            mAllowlistedPackages.addAll(packages);
+            targetPackages = new ArraySet<>(mAllowlistedPackages);
+        }
+        mTargetPackagesConsumer.accept(targetPackages);
+        try {
+            callback.onTargetPackagesAdditionSuccess();
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to notify target packages change success", e);
         }
     }
 
@@ -2186,17 +2207,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         @Override
         protected void onReceiveResult(int resultCode, Bundle data) {
             if (resultCode == Activity.RESULT_OK) {
-                final ArraySet<String> targetPackages;
-                synchronized (mAllowlistedPackages) {
-                    mAllowlistedPackages.addAll(mPackageNames);
-                    targetPackages = new ArraySet<>(mAllowlistedPackages);
-                }
-                mTargetPackagesConsumer.accept(targetPackages);
-                try {
-                    mCallback.onTargetPackagesAdditionSuccess();
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "Failed to notify target packages change success", e);
-                }
+                addTargetPackages(mPackageNames, mCallback);
             } else {
                 try {
                     mCallback.onTargetPackagesAdditionFailure(
