@@ -43,6 +43,7 @@ import androidx.constraintlayout.widget.ConstraintSet.START
 import androidx.constraintlayout.widget.ConstraintSet.TOP
 import androidx.constraintlayout.widget.ConstraintSet.WRAP_CONTENT
 import com.android.compose.animation.scene.MovableElementContentScope
+import com.android.compose.animation.scene.MovableElementKey
 import com.android.systemui.customization.clocks.R as clocksR
 import com.android.systemui.customization.clocks.utils.ContextUtils.getSafeStatusBarHeight
 import com.android.systemui.plugins.keyguard.ui.clocks.AodClockBurnInModel
@@ -58,8 +59,11 @@ import com.android.systemui.plugins.keyguard.ui.composable.elements.MovableLocks
 open class DefaultClockFaceLayout(val view: View) : ClockFaceLayout {
     override val views = listOf(view)
 
-    var smallClockModifier: MovableElementContentScope.() -> Modifier = { Modifier }
-    var largeClockModifier: MovableElementContentScope.() -> Modifier = { Modifier }
+    // Adding arguments to these lambdas can cause R8 to assume those arguments should always be
+    // null when they are unused by some plugin apks. It'll insert checks to enforce that
+    // assumption, which can cause runtime crashes.
+    var smallClockModifier: () -> Modifier = { Modifier }
+    var largeClockModifier: () -> Modifier = { Modifier }
 
     override val elements: List<ClockElement> by lazy { listOf(clockElement) }
     val clockElement: ClockElement by lazy {
@@ -73,9 +77,12 @@ open class DefaultClockFaceLayout(val view: View) : ClockFaceLayout {
         }
     }
 
-    private inner class SmallClockElement : ClockElement() {
+    inner class SmallClockElement : ClockElement() {
         override val context: Context = view.context
-        override val key = LockscreenElementKeys.Clock.Small
+
+        // This is lazily returned to avoid an issue with R8 null enforcement.
+        override val key: MovableElementKey
+            get() = LockscreenElementKeys.Clock.Small
 
         @Composable
         override fun LockscreenScope<MovableElementContentScope>.LockscreenElement() {
@@ -96,16 +103,19 @@ open class DefaultClockFaceLayout(val view: View) : ClockFaceLayout {
                     view,
                     Modifier.wrapContentWidth()
                         .fillMaxHeight()
-                        .then(contentScope.smallClockModifier())
+                        .then(smallClockModifier())
                         .burnInAware(isClock = true)
                         .nonAuthUI(),
                 )
         }
     }
 
-    private inner class LargeClockElement : ClockElement() {
+    inner class LargeClockElement : ClockElement() {
         override val context: Context = view.context
-        override val key = LockscreenElementKeys.Clock.Large
+
+        // This is lazily returned to avoid an issue with R8 null enforcement.
+        override val key: MovableElementKey
+            get() = LockscreenElementKeys.Clock.Large
 
         @Composable
         override fun LockscreenScope<MovableElementContentScope>.LockscreenElement() {
@@ -113,7 +123,7 @@ open class DefaultClockFaceLayout(val view: View) : ClockFaceLayout {
                 clockView(
                     view,
                     Modifier.wrapContentSize()
-                        .then(contentScope.largeClockModifier())
+                        .then(largeClockModifier())
                         .burnInAware(isClock = true)
                         .nonAuthUI(),
                 )
