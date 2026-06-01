@@ -376,8 +376,11 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         };
 
         mMirrorSurfaceViewLayoutChangeListener =
-                (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                    if (mMirrorView != null) {
                         mMirrorView.post(this::applyTouchableRegion);
+                    }
+                };
 
         mMirrorViewLayoutChangeListener =
                 (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
@@ -504,7 +507,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
      * Deletes the magnification window.
      */
     void deleteWindowMagnification() {
-        if (!isActivated()) {
+        if (!isWindowCreated()) {
             return;
         }
 
@@ -980,7 +983,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
      */
     @UiThread
     private void updateMirrorSurfaceGeometry() {
-        if (isActivated() && mMirrorSurface != null
+        if (isWindowCreated() && mMirrorSurface != null
                 && calculateSourceBounds(mMagnificationFrame, mScale)) {
             // The final destination for the magnification surface should be at 0,0
             // since the ViewRootImpl's position will change
@@ -1007,7 +1010,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
      */
     @UiThread
     private void updateWindowlessMirrorViewLayout(boolean computeWindowSize) {
-        if (!isActivated()) {
+        if (!isWindowCreated()) {
             return;
         }
 
@@ -1276,7 +1279,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
             deleteWindowMagnification();
             return;
         }
-        if (!isActivated()) {
+        if (!isWindowCreated()) {
             onConfigurationChanged(mResources.getConfiguration());
             mContext.registerComponentCallbacks(this);
         }
@@ -1301,7 +1304,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
 
         calculateMagnificationFrameBoundary();
         updateMagnificationFramePosition((int) offsetX, (int) offsetY);
-        if (!isActivated()) {
+        if (!isWindowCreated()) {
             createWindowlessMirrorWindow();
             showControls();
             applyResourcesValues();
@@ -1316,7 +1319,18 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
     // The magnifier is activated when the window is visible,
     // and the window is visible when it is existed.
     boolean isActivated() {
+        if (Flags.floatingMenuMagnificationStatusFix()) {
+            return isWindowCreated() && !isDisabling();
+        }
+        return isWindowCreated();
+    }
+
+    private boolean isWindowCreated() {
         return mMirrorView != null;
+    }
+
+    private boolean isDisabling() {
+        return mAnimationController.isDisabling();
     }
 
     /**
@@ -1388,7 +1402,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
      * @return {@link Float#NaN} if the window is invisible.
      */
     float getScale() {
-        return isActivated() ? mScale : Float.NaN;
+        return isWindowCreated() ? mScale : Float.NaN;
     }
 
     /**
@@ -1397,7 +1411,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
      * @return the X coordinate. {@link Float#NaN} if the window is invisible.
      */
     float getMagnificationFrameCenterX() {
-        return isActivated() ? mMagnificationFrame.exactCenterX() : Float.NaN;
+        return isWindowCreated() ? mMagnificationFrame.exactCenterX() : Float.NaN;
     }
 
     /**
@@ -1406,7 +1420,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
      * @return the Y coordinate. {@link Float#NaN} if the window is invisible.
      */
     float getMagnificationFrameCenterY() {
-        return isActivated() ? mMagnificationFrame.exactCenterY() : Float.NaN;
+        return isWindowCreated() ? mMagnificationFrame.exactCenterY() : Float.NaN;
     }
 
     /**
@@ -1416,7 +1430,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
      * @return the Y coordinate. {@link Float#NaN} if the window is invisible.
      */
     float getMagnifierWindowX() {
-        return isActivated() ? (float) mMirrorViewBounds.left : Float.NaN;
+        return isWindowCreated() ? (float) mMirrorViewBounds.left : Float.NaN;
     }
 
     /**
@@ -1426,7 +1440,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
      * @return the Y coordinate. {@link Float#NaN} if the window is invisible.
      */
     float getMagnifierWindowY() {
-        return isActivated() ? (float) mMirrorViewBounds.top : Float.NaN;
+        return isWindowCreated() ? (float) mMirrorViewBounds.top : Float.NaN;
     }
 
 
@@ -1678,11 +1692,11 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
                 + canOverlapWithBottomGestureInsets());
         pw.println("      mScale:" + mScale);
         pw.println("      mWindowBounds:" + mWindowBounds);
-        pw.println("      mMirrorViewBounds:" + (isActivated() ? mMirrorViewBounds : "empty"));
+        pw.println("      mMirrorViewBounds:" + (isWindowCreated() ? mMirrorViewBounds : "empty"));
         pw.println("      mMagnificationFrameBoundary:"
-                + (isActivated() ? mMagnificationFrameBoundary : "empty"));
+                + (isWindowCreated() ? mMagnificationFrameBoundary : "empty"));
         pw.println("      mMagnificationFrame:"
-                + (isActivated() ? mMagnificationFrame : "empty"));
+                + (isWindowCreated() ? mMagnificationFrame : "empty"));
         pw.println("      mSourceBounds:"
                 + (mSourceBounds.isEmpty() ? "empty" : mSourceBounds));
         pw.println("      mSystemGestureTop:" + mSystemGestureTop);

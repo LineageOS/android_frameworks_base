@@ -472,7 +472,14 @@ public class FullscreenMagnificationController implements ComponentCallbacks {
      * Returns {@code true} if fullscreen magnification is activated, {@code false} otherwise.
      */
     public boolean isActivated() {
+        if (Flags.floatingMenuMagnificationStatusFix()) {
+            return mFullscreenBorder != null && !isDisabling();
+        }
         return mFullscreenBorder != null;
+    }
+
+    private boolean isDisabling() {
+        return mActivationState == DISABLING;
     }
 
     private void handleScreenRotation() {
