@@ -174,7 +174,9 @@ constructor(
         when (val currentModel = currentTargetsModel) {
             is RecentTasksViewModel -> {
                 currentModel.selectedTarget.value?.let {
-                    uiEventLogger.log(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SHARING_APPROVED)
+                    logShareApprovalEvent(
+                        ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SHARING_APPROVED
+                    )
                     enqueueOnActivatedScope {
                         shareScreenUiInteractor.onAppSharingApproved(it.model.taskId)
                     }
@@ -187,12 +189,12 @@ constructor(
             is AppContentsViewModel -> {
                 currentModel.selectedTarget.value?.let {
                     if (currentModel.captureAudio.value) {
-                        uiEventLogger.log(
+                        logShareApprovalEvent(
                             ShareScreenEvent
                                 .LARGE_SCREEN_SHARING_APP_CONTENT_SHARING_APPROVED_WITH_AUDIO
                         )
                     } else {
-                        uiEventLogger.log(
+                        logShareApprovalEvent(
                             ShareScreenEvent
                                 .LARGE_SCREEN_SHARING_APP_CONTENT_SHARING_APPROVED_WITHOUT_AUDIO
                         )
@@ -217,7 +219,7 @@ constructor(
             }
             is DisplaysViewModel -> {
                 currentModel.selectedTarget.value?.let {
-                    uiEventLogger.log(
+                    logShareApprovalEvent(
                         ShareScreenEvent.LARGE_SCREEN_SHARING_DISPLAY_SHARING_APPROVED
                     )
                     shareScreenUiInteractor.onDisplaySharingApproved(it.model.displayId)
@@ -257,6 +259,10 @@ constructor(
             launchTraced("RecentTasksViewModel") { recentTasksViewModel.activate() }
             launchTraced("DisplaysViewModel") { displaysViewModel.activate() }
         }
+    }
+
+    private fun logShareApprovalEvent(event: ShareScreenEvent) {
+        uiEventLogger.log(event, shareScreenUiInteractor.uid, shareScreenUiInteractor.packageName)
     }
 
     @AssistedFactory
