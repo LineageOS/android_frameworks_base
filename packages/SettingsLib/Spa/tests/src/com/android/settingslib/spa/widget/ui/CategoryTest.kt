@@ -17,6 +17,9 @@
 package com.android.settingslib.spa.widget.ui
 
 import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -33,10 +36,14 @@ class CategoryTest {
     @get:Rule val composeTestRule = createComposeRule()
 
     @Test
-    fun categoryTitle() {
+    fun categoryTitle_isDisplayedAndIdentifiedAsHeading() {
         composeTestRule.setContent { CategoryTitle(title = "CategoryTitle") }
 
-        composeTestRule.onNodeWithText("CategoryTitle").assertIsDisplayed()
+        // Verifies that the category title is displayed and correctly identified as a heading for
+        // accessibility.
+        composeTestRule.onNodeWithText("CategoryTitle")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
     }
 
     @Test
