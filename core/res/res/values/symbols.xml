@@ -538,6 +538,7 @@
   <java-symbol type="bool" name="config_multiuserVisibleBackgroundUsersOnDefaultDisplay" />
   <java-symbol type="bool" name="config_multiuserSkipKeyguardWhenSwitchingToUnlockedUsers" />
   <java-symbol type="bool" name="config_showWallpaperDuringUserSwitch" />
+  <java-symbol type="bool" name="config_animateUserAvatarDuringUserSwitch" />
   <java-symbol type="bool" name="config_enableAppCloningBuildingBlocks" />
   <java-symbol type="bool" name="config_enableTimeoutToDockUserWhenDocked" />
   <java-symbol type="integer" name="config_userTypePackageWhitelistMode"/>
@@ -1403,6 +1404,7 @@
   <java-symbol type="array" name="config_availableEMValueOptions" />
 
   <java-symbol type="drawable" name="default_wallpaper" />
+  <java-symbol type="drawable" name="user_switching_dialog_avatar_shape" />
   <java-symbol type="drawable" name="default_lock_wallpaper" />
   <java-symbol type="drawable" name="indicator_input_error" />
   <java-symbol type="drawable" name="ic_file_copy" />
