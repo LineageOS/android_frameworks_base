@@ -44,7 +44,6 @@ import android.os.IMmd;
 import android.os.IMmdProcessWritebackCallback;
 import android.os.MessageQueue;
 import android.os.Process;
-import android.os.SystemClock;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -1343,21 +1342,6 @@ public final class CachedAppOptimizerTest {
         mFreezeCounter = new CountDownLatch(2);
         mCachedAppOptimizerUnderTest.forceFreezeForTest(app, false);
         assertTrue(mFreezeCounter.await(5, TimeUnit.SECONDS));
-    }
-
-    @SuppressWarnings("GuardedBy")
-    @Test
-    public void testFreezeAppAsyncImmediateLSP_overridesFutureTime() {
-        mUseFreezer = true;
-        initActivityManagerService();
-        mCachedAppOptimizerUnderTest.init();
-        ProcessRecord app = makeProcessRecord(10001, 2, 3, "p1", "app1");
-        final long futureTime = SystemClock.uptimeMillis() + 10000;
-        app.mOptRecord.setEarliestFreezableTime(futureTime);
-
-        mCachedAppOptimizerUnderTest.freezeAppAsyncImmediateLSP(app);
-
-        assertThat(app.mOptRecord.getEarliestFreezableTime()).isAtMost(SystemClock.uptimeMillis());
     }
 
     private void setFlag(String key, String value, boolean defaultValue) throws Exception {
