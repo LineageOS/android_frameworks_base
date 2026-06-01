@@ -274,6 +274,74 @@ class AllowedPropertiesRule(ModuleRule):
                         f"Property '{prop_name}' is not allowed"
                     ))
 
+class PropertyOrderRule(ModuleRule):
+    """Ensures that the properties on a module occur in a specific order."""
+    ORDER = [
+        "name",
+        "defaults",
+        "package_name",
+        "manifest",
+        "libs",
+        "static_libs",
+        "resource_dirs",
+        # Anything that doesn't match will come here at the end.
+    ]
+
+    def _check_inner(self, module, parsed, lint_collector, result_factory):
+        fixed = self.fix(module)
+        if fixed != module:
+            name_prop = module.get("name")
+            if not name_prop:
+                name = module.module_type
+            else:
+                name = name_prop.value.value
+
+            properties = [item for item in module if isinstance(item, bp.parser.Property)]
+            prop_names = [prop.name.value for prop in properties]
+
+            fixed_properties = [item for item in fixed if isinstance(item, bp.parser.Property)]
+            fixed_prop_names = [prop.name.value for prop in fixed_properties]
+
+            lint_collector.add_error(result_factory(
+                f"Properties of {name} are not in the correct order. "
+                f"Expected order: {', '.join(fixed_prop_names)}. "
+                f"Actual: {', '.join(prop_names)}"
+            ))
+
+    def has_fix(self):
+        return True
+
+    def fix(self, module):
+        chunks = []
+        current_chunk = []
+        for item in module:
+            if isinstance(item, bp.parser.Property):
+                current_chunk.append(item)
+                chunks.append(current_chunk)
+                current_chunk = []
+            else:
+                current_chunk.append(item)
+
+        # trailing represents footnote comments or other non-module content.
+        trailing = current_chunk
+
+        def get_sort_key(chunk):
+            prop = chunk[-1]
+            prop_name = prop.name.value
+            if prop_name in self.ORDER:
+                return (0, self.ORDER.index(prop_name), "")
+            else:
+                return (1, 0, prop_name)
+
+        chunks.sort(key=get_sort_key)
+
+        reordered = []
+        for chunk in chunks:
+            reordered.extend(chunk)
+        reordered.extend(trailing)
+
+        return bp.parser.Module(module.module_type, reordered)
+
 class BpOrderRule(AndroidBpRule):
     ORDER = [
         "api",
@@ -310,7 +378,6 @@ class BpOrderRule(AndroidBpRule):
             name = name_prop.value.value
 
             for suffix in order_iter:
-                #print(f"checking {suffix} against {name}")
                 if name.endswith(f"_{suffix}"):
                     # We found the name in order.
                     break
