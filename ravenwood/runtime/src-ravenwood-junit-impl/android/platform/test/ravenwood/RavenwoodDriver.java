@@ -413,6 +413,25 @@ public class RavenwoodDriver {
         Log.i(TAG, "  android.icu.util.TimeZone="  + itz.getDisplayName() + " / " + itz);
     }
 
+    /**
+     * Dump all non-daemon threads to help detect leaks.
+     */
+    public static void dumpNonDaemonThreads() {
+        Thread current = Thread.currentThread();
+        java.util.List<Thread> leaked = new java.util.ArrayList<>();
+        for (Thread t : Thread.getAllStackTraces().keySet()) {
+            if (!t.isDaemon() && t != current) {
+                leaked.add(t);
+            }
+        }
+        if (!leaked.isEmpty()) {
+            Log.w(TAG, "Active non-daemon threads after test class finished:");
+            for (Thread t : leaked) {
+                Log.w(TAG, "  Thread: " + t.getName() + " (state=" + t.getState() + ")");
+            }
+        }
+    }
+
     private static void dumpFrameworkInfo() {
         Log.i(TAG, "MessageQueue implementation=" + MessageQueue.getImplName());
     }

@@ -63,6 +63,7 @@ public final class RavenwoodRunnerState {
     }
 
     public void exitTestClass() {
+        RavenwoodDriver.dumpNonDaemonThreads();
         RavenwoodErrorHandler.dumpWarnings(RavenwoodLogManager.getLogcatOut(TAG, Log.WARN));
         RavenwoodBugreportManager.dumpBugreportFiles();
         assertTrue(RAVENWOOD_RULE_ERROR, mActiveProperties.isEmpty());
