@@ -108,7 +108,9 @@ public class ManifestConfigSource implements ConfigSource {
                     try {
                         isDeprecationEnabled = CompatChanges.isChangeEnabled(
                                 DEPRECATE_USES_CLEARTEXT_TRAFFIC, mApplicationInfo.uid);
-                    } catch (SecurityException e) {
+                    } catch (RuntimeException e) {
+                        Log.w(LOG_TAG, "Error checking DEPRECATE_USES_CLEARTEXT_TRAFFIC for "
+                                + mApplicationInfo.uid, e);
                         isDeprecationEnabled = mApplicationInfo.targetSdkVersion
                                 > Build.VERSION_CODES.CINNAMON_BUN;
                     }
