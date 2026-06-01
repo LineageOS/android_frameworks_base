@@ -237,6 +237,7 @@ public class DesktopModule {
 
     @WMSingleton
     @Provides
+    @DynamicOverride
     static DeskExitPolicy provideDeskExitPolicy(
             @NonNull DesktopState desktopState,
             @NonNull RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,

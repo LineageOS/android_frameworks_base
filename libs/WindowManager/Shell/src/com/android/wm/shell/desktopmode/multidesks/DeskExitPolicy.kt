@@ -18,9 +18,11 @@ package com.android.wm.shell.desktopmode.multidesks
 
 import android.view.Display.DEFAULT_DISPLAY
 import android.window.DesktopExperienceFlags.ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY
+import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
+import com.android.wm.shell.protolog.ShellProtoLogGroup
 import com.android.wm.shell.shared.desktopmode.DesktopState
 
 /**
@@ -54,6 +56,60 @@ class DeskExitPolicy(
     private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
     private val userRepositories: DesktopUserRepositories,
 ) {
+    /**
+     * Calculates the exit action for the given desk, assuming the desk is currently active.
+     *
+     * This is used for the specific case of the Recents finishing and without the intent to return
+     * to the active desk, which should always result in the desk being deactivated, but not
+     * removed.
+     */
+    fun getDeskExitActionForRecentsFinish(deskId: Int): DeskExitAction {
+        val action = DeskExitAction.DEACTIVATE
+        ProtoLog.d(
+            ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE,
+            "%s: trigger=RecentsFinish, deskId=%d, action=%s",
+            TAG,
+            deskId,
+            action,
+        )
+        return action
+    }
+
+    /**
+     * Calculates the exit action for the given desk, assuming the desk is currently active.
+     *
+     * This is used for the specific case of a split display move, where a split task is moved from
+     * one display to another where [deskId] is currently active.
+     */
+    fun getDeskExitActionForSplitDisplayMove(deskId: Int): DeskExitAction {
+        val action = DeskExitAction.DEACTIVATE
+        ProtoLog.d(
+            ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE,
+            "%s: trigger=SplitDisplayMove, action=%s",
+            TAG,
+            action,
+        )
+        return action
+    }
+
+    /**
+     * Calculates the exit action for the given desk, assuming the desk is currently active.
+     *
+     * This is used for the specific case of launching the home app in the same display as the
+     * active desk, which should always result in the desk being deactivated, but not removed.
+     */
+    fun getDeskExitActionForHomeLaunch(deskId: Int): DeskExitAction {
+        // TODO: b/393978539 - desktop-first displays may need to keep the desk active.
+        val action = DeskExitAction.DEACTIVATE
+        ProtoLog.d(
+            ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE,
+            "%s: trigger=HomeLaunch, action=%s",
+            TAG,
+            action,
+        )
+        return action
+    }
+
      /**
      * Calculates the exit action for the [triggerTaskId]'s desk, assuming the task is being
      * removed from its desk for any reason (e.g. closed, moved to fullscreen, etc) and assuming
@@ -76,11 +132,30 @@ class DeskExitPolicy(
         deskId: Int?,
         displayId: Int,
         userId: Int,
+        triggerSite: String,
         forceExitDesktop: Boolean = false,
         forceRemoveDesk: Boolean = false,
+        forceKeepDesk: Boolean = false,
     ): DeskExitAction {
         if (forceRemoveDesk) {
+            ProtoLog.d(
+                ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE,
+                "%s: trigger=%s, action=%s, force-remove-desk",
+                TAG,
+                triggerSite,
+                DeskExitAction.DEACTIVATE_AND_REMOVE,
+            )
             return DeskExitAction.DEACTIVATE_AND_REMOVE
+        }
+        if (forceKeepDesk) {
+            ProtoLog.d(
+                ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE,
+                "%s: trigger=%s, action=%s, force-keep-desk",
+                TAG,
+                triggerSite,
+                DeskExitAction.KEEP_ACTIVE_AND_EMPTY,
+            )
+            return DeskExitAction.KEEP_ACTIVE_AND_EMPTY
         }
 
         val isLastTask =
@@ -102,16 +177,34 @@ class DeskExitPolicy(
 
         if (!shouldExit) {
             // Don't want to exit the desk, so keep it active and empty.
+            ProtoLog.d(
+                ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE,
+                "%s: trigger=%s, action=%s, forceExitDesktop=%b isLastTask=%b displayId=%d",
+                TAG,
+                triggerSite,
+                DeskExitAction.KEEP_ACTIVE_AND_EMPTY,
+                forceExitDesktop,
+                isLastTask,
+                displayId,
+            )
             return DeskExitAction.KEEP_ACTIVE_AND_EMPTY
         }
 
         // Now that exiting is decided, determine whether to just deactivate or deactivate and
         // remove the desk.
-        return if (shouldRemoveDesk(forceRemoveDesk, triggerTaskId, deskId, displayId, userId)) {
-            DeskExitAction.DEACTIVATE_AND_REMOVE
-        } else {
-            DeskExitAction.DEACTIVATE
-        }
+        val action = if (shouldRemoveDesk(forceRemoveDesk, triggerTaskId, deskId, displayId, userId)) {
+                DeskExitAction.DEACTIVATE_AND_REMOVE
+            } else {
+                DeskExitAction.DEACTIVATE
+            }
+        ProtoLog.d(
+            ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE,
+            "%s: trigger=%s, action=%s",
+            TAG,
+            triggerSite,
+            action,
+        )
+        return action
     }
 
     /**
@@ -121,7 +214,7 @@ class DeskExitPolicy(
      * When [forceRemoveDesk] is [true], the desk will always be removed. This is used for cases
      * such as when the user explicitly removes a desk from the Overview UI.
      */
-    fun shouldRemoveDesk(
+    private fun shouldRemoveDesk(
         forceRemoveDesk: Boolean,
         triggerTaskId: Int?,
         deskId: Int?,
@@ -169,5 +262,9 @@ class DeskExitPolicy(
         } else {
             repository.isOnlyVisibleNonClosingTask(taskId)
         }
+    }
+
+    companion object {
+        private val TAG = "DeskExitPolicy"
     }
 }

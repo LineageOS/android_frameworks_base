@@ -52,6 +52,8 @@ import com.android.wm.shell.common.MultiDisplayDragMoveIndicatorController
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.desktopmode.multidesks.DeskExitAction
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.desktopmode.FakeShellDesktopState
 import com.android.wm.shell.desktopmode.NormalAppLayerController
 import com.android.wm.shell.desktopmode.WindowDragTransitionHandler
@@ -118,6 +120,7 @@ class PinnedLayerHandlerTests : ShellTestCase() {
 
     private lateinit var desktopState: FakeDesktopState
     private lateinit var shellDesktopState: FakeShellDesktopState
+    private lateinit var deskExitPolicy: DeskExitPolicy
     private lateinit var pinnedLayerController: PinnedLayerController
     private lateinit var pinnedLayerUiState: PinnedLayerUiState
     private lateinit var pinnedLayerHandler: PinnedLayerHandler
@@ -128,6 +131,12 @@ class PinnedLayerHandlerTests : ShellTestCase() {
         desktopState.canEnterDesktopMode = true
         shellDesktopState = FakeShellDesktopState(desktopState)
         shellDesktopState.canBeWindowDropTarget = true
+        deskExitPolicy =
+            DeskExitPolicy(
+                desktopState,
+                rootTaskDisplayAreaOrganizer,
+                desktopUserRepositories,
+            )
 
         pinnedLayerController =
             PinnedLayerController(
@@ -153,6 +162,7 @@ class PinnedLayerHandlerTests : ShellTestCase() {
                 normalLayerController,
                 desktopUserRepositories,
                 desktopTasksController,
+                deskExitPolicy,
             )
         whenever(presentationController.isTaskSupportedForPinning(any())).thenReturn(true)
         whenever(desktopUserRepositories.getProfile(USER_ID_0)).thenReturn(desktopRepository)
@@ -377,9 +387,8 @@ class PinnedLayerHandlerTests : ShellTestCase() {
                 eq(DESK_ID_0),
                 eq(DISPLAY_ID_0),
                 eq(USER_ID_0),
-                eq(true),
+                any(),
                 eq(TASK_ID_0),
-                eq(false),
                 eq(true),
                 eq(false),
                 eq(false),
@@ -427,9 +436,8 @@ class PinnedLayerHandlerTests : ShellTestCase() {
                 eq(DESK_ID_0),
                 eq(DISPLAY_ID_0),
                 eq(USER_ID_0),
-                eq(true),
+                eq(DeskExitAction.DEACTIVATE_AND_REMOVE),
                 eq(TASK_ID_0),
-                eq(false),
                 eq(true),
                 eq(false),
                 eq(false),

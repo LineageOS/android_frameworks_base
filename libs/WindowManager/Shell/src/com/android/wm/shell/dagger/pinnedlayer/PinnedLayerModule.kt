@@ -30,6 +30,7 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.NormalAppLayerController
 import com.android.wm.shell.desktopmode.ShellDesktopState
 import com.android.wm.shell.desktopmode.WindowDragTransitionHandler
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerFlags
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerHandler
@@ -64,6 +65,7 @@ object PinnedLayerModule {
         normalAppLayerController: Optional<NormalAppLayerController>,
         desktopTasksController: Optional<DesktopTasksController>,
         desktopUserRepositories: Optional<DesktopUserRepositories>,
+        deskExitPolicy: Optional<DeskExitPolicy>,
     ): Optional<PinnedLayerHandler> {
         if (PinnedLayerFlags.isPinnedLayerEnabled()) {
             return Optional.of(
@@ -75,6 +77,7 @@ object PinnedLayerModule {
                     normalLayerController = normalAppLayerController.get(),
                     desktopUserRepositories = desktopUserRepositories.orElse(null),
                     desktopTasksController = desktopTasksController.orElse(null),
+                    deskExitPolicy = deskExitPolicy.orElse(null),
                 )
             )
         }

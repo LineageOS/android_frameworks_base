@@ -32,6 +32,7 @@ import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitRea
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.NormalAppLayerController
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController.UnpinStrategy
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerLogs.logV
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerLogs.logW
@@ -51,6 +52,7 @@ class PinnedLayerHandler(
     private val normalLayerController: NormalAppLayerController,
     private val desktopUserRepositories: DesktopUserRepositories?,
     private val desktopTasksController: DesktopTasksController?,
+    private val deskExitPolicy: DeskExitPolicy?,
 ) : Transitions.TransitionHandler {
 
     init {
@@ -148,7 +150,7 @@ class PinnedLayerHandler(
         taskInfo: TaskInfo,
         wct: WindowContainerTransaction,
     ) {
-        if (desktopUserRepositories == null || desktopTasksController == null) {
+        if (desktopUserRepositories == null || desktopTasksController == null || deskExitPolicy == null) {
             logV("cleanUpDesktopIfNeeded: desktop mode is not supported, skipping.")
             return
         }
@@ -167,27 +169,20 @@ class PinnedLayerHandler(
             return
         }
 
-        val isLastTask =
-            repository.isOnlyVisibleNonClosingTaskInDesk(
-                taskInfo.taskId,
-                deskId,
-                taskInfo.displayId,
-            )
-        if (!isLastTask) {
-            logV(
-                "cleanUpDesktopIfNeeded: task with id=%d is not the last one, skipping.",
-                taskInfo.taskId,
-            )
-            return
-        }
-
+        val exitAction = deskExitPolicy.getDeskExitAction(
+            triggerTaskId = taskInfo.taskId,
+            deskId = deskId,
+            displayId = taskInfo.displayId,
+            userId = taskInfo.userId,
+            triggerSite = "PinnedLayerHandler#cleanUpDesktopIfNeeded",
+        )
         val runOnTransitionStart =
             desktopTasksController.performDesktopExitCleanUp(
                 wct = wct,
                 deskId = deskId,
                 displayId = taskInfo.displayId,
                 userId = taskInfo.userId,
-                willExitDesktop = true,
+                exitAction = exitAction,
                 removingLastTaskId = taskInfo.taskId,
                 exitReason = ExitReason.TASK_MOVED_FROM_DESK,
             )

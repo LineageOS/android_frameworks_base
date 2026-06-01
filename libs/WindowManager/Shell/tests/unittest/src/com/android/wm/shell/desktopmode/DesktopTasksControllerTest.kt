@@ -155,6 +155,7 @@ import com.android.wm.shell.desktopmode.desktopfirst.TOUCH_FIRST_DISPLAY_WINDOWI
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
+import com.android.wm.shell.desktopmode.multidesks.DeskExitAction
 import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DeskTransition
@@ -3824,7 +3825,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             deskId = deskId,
             displayId = DEFAULT_DISPLAY,
             userId = task.userId,
-            willExitDesktop = true,
+            exitAction = DeskExitAction.DEACTIVATE,
             removingLastTaskId = null,
             exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
         )
@@ -4900,7 +4901,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             deskId = deskId,
             displayId = DEFAULT_DISPLAY,
             userId = DEFAULT_USER_WORK_PROFILE_ID,
-            willExitDesktop = true,
+            exitAction = DeskExitAction.DEACTIVATE_AND_REMOVE,
             removingLastTaskId = task.taskId,
             shouldEndUpAtHome = true,
             exitReason = ExitReason.TASK_FINISHED,
