@@ -72,6 +72,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.android.systemui.common.shared.model.ContentDescription
+import com.android.systemui.common.shared.model.Icon as IconModel
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
@@ -92,6 +93,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -111,6 +113,7 @@ constructor(
     private val videoViewModelFactory: PostRecordingImmediateVideoViewModel.Factory,
     private val postRecordSnackbarDialogs: PostRecordSnackbarDialogs,
     private val accessibilityManager: AccessibilityManager,
+    @Application private val applicationScope: CoroutineScope,
 ) {
     private val visibleState = MutableTransitionState(false)
     private val dialog: SystemUIDialog =
@@ -156,7 +159,6 @@ constructor(
 
     @Composable
     private fun DialogContent(uri: Uri, thumbnail: Icon?, notificationId: Int, window: Window?) {
-        var isConfirmDeletionDialogShowing by remember { mutableStateOf(false) }
         if (!visibleState.targetState && visibleState.isIdle) {
             SideEffect {
                 if (dialog.isShowing) {
@@ -188,11 +190,10 @@ constructor(
                 }
             }
 
-        LaunchedEffect(visibleState.targetState, isConfirmDeletionDialogShowing) {
-            if (visibleState.targetState && !isConfirmDeletionDialogShowing) {
+        LaunchedEffect(visibleState.targetState) {
+            if (visibleState.targetState) {
                 resetTimeout()
             } else {
-                // If the deletion dialog shows, stop the timer entirely
                 timeoutJob?.cancel()
             }
         }
@@ -271,25 +272,19 @@ constructor(
                             icon = deleteIcon,
                             onClick = {
                                 actionsViewModel.executeDismissingKeyguard {
-                                    coroutineScope.launch {
-                                        isConfirmDeletionDialogShowing = true
-                                        val confirmed =
-                                            confirmDeletionDialogsFactory.confirmRecordingDelete(
-                                                context = context,
-                                                viewModel = actionsViewModel,
-                                                display = display,
-                                            )
-                                        if (confirmed) {
-                                            hide()
-                                            postRecordSnackbarDialogs.showVideoDeleted(
-                                                uri = videoViewModel.recording.uri,
-                                                thumbnail = videoViewModel.recording.thumbnail,
-                                                notificationId = videoViewModel.notificationId,
-                                                display = display,
-                                            )
-                                        }
-                                        isConfirmDeletionDialogShowing = false
-                                    }
+                                    hide()
+                                    launchPostRecordingDeleteFlow(
+                                        applicationScope = applicationScope,
+                                        confirmDeletionDialogsFactory =
+                                            confirmDeletionDialogsFactory,
+                                        context = context.applicationContext,
+                                        icon = deleteIcon,
+                                        display = display,
+                                        postRecordSnackbarDialogs = postRecordSnackbarDialogs,
+                                        uri = videoViewModel.recording.uri,
+                                        thumbnail = videoViewModel.recording.thumbnail,
+                                        notificationId = videoViewModel.notificationId,
+                                    )
                                 }
                             },
                         )
@@ -447,5 +442,34 @@ constructor(
 
     companion object {
         private val DEFAULT_TIMEOUT = 6.seconds
+    }
+}
+
+private fun launchPostRecordingDeleteFlow(
+    applicationScope: CoroutineScope,
+    confirmDeletionDialogsFactory: ConfirmDeletionDialogsFactory,
+    context: Context,
+    icon: IconModel?,
+    display: Display,
+    postRecordSnackbarDialogs: PostRecordSnackbarDialogs,
+    uri: Uri,
+    thumbnail: Icon?,
+    notificationId: Int,
+) {
+    applicationScope.launch {
+        val confirmed =
+            confirmDeletionDialogsFactory.confirmRecordingDelete(
+                context = context,
+                icon = icon,
+                display = display,
+            )
+        if (confirmed) {
+            postRecordSnackbarDialogs.showVideoDeleted(
+                uri = uri,
+                thumbnail = thumbnail,
+                notificationId = notificationId,
+                display = display,
+            )
+        }
     }
 }

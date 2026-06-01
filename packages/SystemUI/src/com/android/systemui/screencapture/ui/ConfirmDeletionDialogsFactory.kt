@@ -30,8 +30,6 @@ import com.android.compose.dialog.AlertDialogContent
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.ui.compose.LoadingIcon
-import com.android.systemui.screencapture.common.ui.compose.loadIcon
-import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import com.android.systemui.statusbar.phone.DialogDelegate
 import com.android.systemui.statusbar.phone.SystemUIDialog
@@ -60,12 +58,12 @@ constructor(
     /** Shows a confirmation dialog for screen recording deletion. */
     suspend fun confirmRecordingDelete(
         context: Context,
-        viewModel: DrawableLoaderViewModel,
+        icon: Icon? = null,
         display: Display? = null,
     ): Boolean =
         confirmDeletionInternal(
             context = context,
-            viewModel = viewModel,
+            icon = icon,
             display = display,
             title = context.getString(R.string.screen_record_delete_dialog_title),
             content = context.getString(R.string.screen_record_delete_dialog_content),
@@ -74,7 +72,7 @@ constructor(
     /** Shows a confirmation dialog for deletion and suspends until the user confirms or cancels. */
     private suspend fun confirmDeletionInternal(
         context: Context,
-        viewModel: DrawableLoaderViewModel? = null,
+        icon: Icon? = null,
         display: Display? = null,
         title: String,
         content: String,
@@ -107,16 +105,7 @@ constructor(
                     },
                     onDismiss = { dialog.dismiss() },
                     icon = {
-                        LoadingIcon(
-                            viewModel?.let {
-                                loadIcon(
-                                        viewModel = it,
-                                        resId = R.drawable.ic_screenshot_delete,
-                                        contentDescription = null,
-                                    )
-                                    .value
-                            } ?: Icon.Resource(R.drawable.ic_screenshot_delete, null)
-                        )
+                        LoadingIcon(icon ?: Icon.Resource(R.drawable.ic_screenshot_delete, null))
                     },
                     title = title,
                     content = content,
