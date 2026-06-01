@@ -799,7 +799,6 @@ public class HubEndpoint {
                     HubEndpointSession activeSession;
                     synchronized (mLock) {
                         activeSession = mActiveSessions.get(sessionId);
-                        // TODO(b/378974199): Consider refactor these assertions
                         if (activeSession != null) {
                             Log.e(
                                     TAG,
