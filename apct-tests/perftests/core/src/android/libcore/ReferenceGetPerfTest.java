@@ -17,6 +17,7 @@
 package android.libcore;
 
 import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
 import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
@@ -54,7 +55,7 @@ public class ReferenceGetPerfTest {
         Reference soft = new SoftReference(mObj);
         final BenchmarkState state = mBenchmarkRule.getState();
         while (state.keepRunning()) {
-            Object o = soft.get();
+            BlackHole.consume(soft.get());
         }
     }
 
@@ -63,7 +64,7 @@ public class ReferenceGetPerfTest {
         Reference weak = new WeakReference(mObj);
         final BenchmarkState state = mBenchmarkRule.getState();
         while (state.keepRunning()) {
-            Object o = weak.get();
+            BlackHole.consume(weak.get());
         }
     }
 
@@ -74,7 +75,7 @@ public class ReferenceGetPerfTest {
         Runtime.getRuntime().gc();
         final BenchmarkState state = mBenchmarkRule.getState();
         while (state.keepRunning()) {
-            Object o = weak.get();
+            BlackHole.consume(weak.get());
         }
     }
 }

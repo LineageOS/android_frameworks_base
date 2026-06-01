@@ -17,6 +17,7 @@
 package android.libcore.varhandles;
 
 import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
 import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
@@ -45,11 +46,12 @@ public class VarHandleGetandsetReleaseFieldLittleEndianStringPerfTest {
 
     @Test
     public void run() {
-        String x;
+        String x = "qwerty";
         final BenchmarkState state = mBenchmarkRule.getState();
         while (state.keepRunning()) {
             x = (String) mVh.getAndSetRelease(this, null);
             x = (String) mVh.getAndSetRelease(this, null);
         }
+        BlackHole.consume(x);
     }
 }

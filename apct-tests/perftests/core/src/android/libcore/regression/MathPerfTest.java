@@ -18,6 +18,7 @@ package android.libcore.regression;
 
 import androidx.benchmark.BenchmarkState;
 import androidx.benchmark.junit4.BenchmarkRule;
+import androidx.benchmark.BlackHole;
 
 import androidx.test.filters.LargeTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -52,6 +53,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.abs(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -61,6 +63,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.abs(mFloat);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -70,6 +73,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.abs(mInt);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -79,6 +83,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.abs(mLong);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -88,6 +93,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.acos(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -97,6 +103,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.asin(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -106,6 +113,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.atan(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -115,6 +123,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.atan2(3, 4);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -124,6 +133,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.cbrt(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -133,6 +143,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.ceil(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -142,6 +153,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.copySign(mDouble, mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -151,6 +163,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.copySign(mFloat, mFloat);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -160,6 +173,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = StrictMath.copySign(mDouble, mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -169,6 +183,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = StrictMath.copySign(mFloat, mFloat);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -178,6 +193,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.cos(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -187,6 +203,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.cosh(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -196,6 +213,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.exp(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -205,6 +223,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.expm1(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -214,6 +233,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.floor(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -223,6 +243,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.getExponent(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -232,6 +253,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.getExponent(mFloat);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -241,6 +263,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.hypot(mDouble, mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -250,6 +273,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.IEEEremainder(mDouble, mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -259,6 +283,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.log(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -268,6 +293,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.log10(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -277,6 +303,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.log1p(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -286,6 +313,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.max(mDouble, mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -295,6 +323,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.max(mFloat, mFloat);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -304,6 +333,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.max(mInt, mInt);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -313,6 +343,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.max(mLong, mLong);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -322,6 +353,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.min(mDouble, mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -331,6 +363,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.min(mFloat, mFloat);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -340,6 +373,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.min(mInt, mInt);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -349,6 +383,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.min(mLong, mLong);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -358,6 +393,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.nextAfter(mDouble, mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -367,6 +403,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.nextAfter(mFloat, mFloat);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -376,6 +413,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.nextUp(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -385,6 +423,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.nextUp(mFloat);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -394,6 +433,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.pow(mDouble, mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -403,6 +443,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.random();
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -412,6 +453,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.rint(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -421,6 +463,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.round(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -430,6 +473,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.round(mFloat);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -439,6 +483,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.scalb(mDouble, 5);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -448,6 +493,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.scalb(mFloat, 5);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -457,6 +503,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.signum(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -466,6 +513,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.signum(mFloat);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -475,6 +523,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.sin(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -484,6 +533,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.sinh(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -493,6 +543,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.sqrt(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -502,6 +553,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.tan(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -511,6 +563,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.tanh(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -520,6 +573,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.toDegrees(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -529,6 +583,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.toRadians(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -538,6 +593,7 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.ulp(mDouble);
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -547,5 +603,6 @@ public class MathPerfTest {
         while (state.keepRunning()) {
             result = Math.ulp(mFloat);
         }
+        BlackHole.consume(result);
     }
 }

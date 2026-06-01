@@ -17,6 +17,7 @@
 package android.libcore;
 
 import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
 import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
@@ -52,6 +53,7 @@ public class FieldAccessPerfTest {
         while (state.keepRunning()) {
             result = mIntVal;
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -61,6 +63,7 @@ public class FieldAccessPerfTest {
         while (state.keepRunning()) {
             result = mFinalIntVal;
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -70,6 +73,7 @@ public class FieldAccessPerfTest {
         while (state.keepRunning()) {
             result = sStaticIntVal;
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -79,6 +83,7 @@ public class FieldAccessPerfTest {
         while (state.keepRunning()) {
             result = FINAL_INT_VAL;
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -89,6 +94,7 @@ public class FieldAccessPerfTest {
         while (state.keepRunning()) {
             result = cachedIntVal;
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -99,6 +105,7 @@ public class FieldAccessPerfTest {
         while (state.keepRunning()) {
             result = inner.mPublicInnerIntVal;
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -109,6 +116,7 @@ public class FieldAccessPerfTest {
         while (state.keepRunning()) {
             result = inner.mProtectedInnerIntVal;
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -119,6 +127,7 @@ public class FieldAccessPerfTest {
         while (state.keepRunning()) {
             result = inner.mPrivateInnerIntVal;
         }
+        BlackHole.consume(result);
     }
 
     @Test
@@ -129,5 +138,6 @@ public class FieldAccessPerfTest {
         while (state.keepRunning()) {
             result = inner.mPackageInnerIntVal;
         }
+        BlackHole.consume(result);
     }
 }

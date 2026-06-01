@@ -18,6 +18,7 @@ package android.libcore.regression;
 
 import androidx.benchmark.BenchmarkState;
 import androidx.benchmark.junit4.BenchmarkRule;
+import androidx.benchmark.BlackHole;
 
 import androidx.test.filters.LargeTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -42,6 +43,7 @@ public class StringBuilderPerfTest {
             for (int j = 0; j < mLength; ++j) {
                 sb.append(true);
             }
+            BlackHole.consume(sb);
         }
     }
 
@@ -53,6 +55,7 @@ public class StringBuilderPerfTest {
             for (int j = 0; j < mLength; ++j) {
                 sb.append('c');
             }
+            BlackHole.consume(sb);
         }
     }
 
@@ -65,6 +68,7 @@ public class StringBuilderPerfTest {
             for (int j = 0; j < mLength; ++j) {
                 sb.append(chars);
             }
+            BlackHole.consume(sb);
         }
     }
 
@@ -77,6 +81,7 @@ public class StringBuilderPerfTest {
             for (int j = 0; j < mLength; ++j) {
                 sb.append(cs);
             }
+            BlackHole.consume(sb);
         }
     }
 
@@ -89,6 +94,7 @@ public class StringBuilderPerfTest {
             for (int j = 0; j < mLength; ++j) {
                 sb.append(cs);
             }
+            BlackHole.consume(sb);
         }
     }
 
@@ -101,6 +107,7 @@ public class StringBuilderPerfTest {
             for (int j = 0; j < mLength; ++j) {
                 sb.append(d);
             }
+            BlackHole.consume(sb);
         }
     }
 
@@ -113,6 +120,7 @@ public class StringBuilderPerfTest {
             for (int j = 0; j < mLength; ++j) {
                 sb.append(f);
             }
+            BlackHole.consume(sb);
         }
     }
 
@@ -125,6 +133,7 @@ public class StringBuilderPerfTest {
             for (int j = 0; j < mLength; ++j) {
                 sb.append(n);
             }
+            BlackHole.consume(sb);
         }
     }
 
@@ -137,6 +146,7 @@ public class StringBuilderPerfTest {
             for (int j = 0; j < mLength; ++j) {
                 sb.append(l);
             }
+            BlackHole.consume(sb);
         }
     }
 
@@ -156,6 +166,7 @@ public class StringBuilderPerfTest {
             for (int j = 0; j < mLength; ++j) {
                 sb.append(o);
             }
+            BlackHole.consume(sb);
         }
     }
 
@@ -168,6 +179,7 @@ public class StringBuilderPerfTest {
             for (int j = 0; j < mLength; ++j) {
                 sb.append(s);
             }
+            BlackHole.consume(sb);
         }
     }
 }

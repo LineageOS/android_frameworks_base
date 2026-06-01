@@ -17,6 +17,7 @@
 package android.libcore.varhandles;
 
 import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
 import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
@@ -58,11 +59,12 @@ public class VarHandleGetByteArrayViewLittleEndianIntPerfTest {
     @Test
     public void run() {
         byte[] a = mArray1;
-        int x;
+        int x = 42;
         final BenchmarkState state = mBenchmarkRule.getState();
         while (state.keepRunning()) {
             x = (int) mVh.get(a, 0);
             x = (int) mVh.get(a, 0);
         }
+        BlackHole.consume(x);
     }
 }

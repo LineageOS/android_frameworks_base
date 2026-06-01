@@ -17,6 +17,7 @@
 package android.libcore;
 
 import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
 import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
@@ -44,6 +45,7 @@ public class ArrayCopyPerfTest {
             for (int i = 0; i < 8192; ++i) {
                 dst[i] = src[i];
             }
+            BlackHole.consume(dst);
         }
     }
 
@@ -54,6 +56,7 @@ public class ArrayCopyPerfTest {
         while (state.keepRunning()) {
             char[] dst = new char[8192];
             System.arraycopy(src, 0, dst, 0, 8192);
+            BlackHole.consume(dst);
         }
     }
 
@@ -63,6 +66,7 @@ public class ArrayCopyPerfTest {
         char[] src = new char[8192];
         while (state.keepRunning()) {
             char[] dst = Arrays.copyOf(src, 8192);
+            BlackHole.consume(dst);
         }
     }
 
@@ -72,6 +76,7 @@ public class ArrayCopyPerfTest {
         char[] src = new char[8192];
         while (state.keepRunning()) {
             char[] dst = Arrays.copyOfRange(src, 0, 8192);
+            BlackHole.consume(dst);
         }
     }
 }

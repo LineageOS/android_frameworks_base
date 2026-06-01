@@ -18,6 +18,7 @@ package android.libcore.regression;
 
 import androidx.benchmark.BenchmarkState;
 import androidx.benchmark.junit4.BenchmarkRule;
+import androidx.benchmark.BlackHole;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -35,6 +36,7 @@ public class IntegerPerfTest {
             t += signum1(0);
             t += signum1(i);
         }
+        BlackHole.consume(t);
     }
 
     @Test
@@ -47,6 +49,7 @@ public class IntegerPerfTest {
             t += signum2(0);
             t += signum2(i);
         }
+        BlackHole.consume(t);
     }
 
     private static int signum1(long v) {
@@ -65,6 +68,7 @@ public class IntegerPerfTest {
         while (state.keepRunning()) {
             t += pop((long) ++i);
         }
+        BlackHole.consume(t);
     }
 
     private static int pop(long l) {
@@ -93,6 +97,7 @@ public class IntegerPerfTest {
         while (state.keepRunning()) {
             t += pop2((long) ++i);
         }
+        BlackHole.consume(t);
     }
 
     private static int pop2(long l) {
@@ -109,6 +114,7 @@ public class IntegerPerfTest {
         while (state.keepRunning()) {
             t += Long.bitCount((long) ++i);
         }
+        BlackHole.consume(t);
     }
 
     /**
@@ -144,6 +150,7 @@ public class IntegerPerfTest {
         while (state.keepRunning()) {
             t += numberOfTrailingZerosHD(++i);
         }
+        BlackHole.consume(t);
     }
 
     @Test
@@ -154,6 +161,7 @@ public class IntegerPerfTest {
         while (state.keepRunning()) {
             t += numberOfTrailingZerosOL(++i);
         }
+        BlackHole.consume(t);
     }
 
     @Test
