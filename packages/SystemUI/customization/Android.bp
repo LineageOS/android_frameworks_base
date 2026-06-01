@@ -44,11 +44,21 @@ android_library {
     libs: [
         // Keep android-specific libraries as libs instead of static_libs, so that they don't break
         // things when included as transitive dependencies in robolectric targets.
+        "PlatformComposeSceneTransitionLayout",
+        "SystemUILogCoreLib",
+        "SystemUILogLib",
+        "animationlib",
+        "androidx.annotation_annotation",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-util",
         "androidx.concurrent_concurrent-futures",
+        "androidx.core_core",
         "androidx.dynamicanimation_dynamicanimation",
         "androidx.lifecycle_lifecycle-runtime-ktx",
         "androidx.lifecycle_lifecycle-viewmodel-ktx",
         "androidx.recyclerview_recyclerview",
+        "com_android_systemui_shared_flags_lib",
         "kotlinx_coroutines_android",
     ],
     resource_dirs: ["res"],
@@ -61,4 +71,5 @@ android_library {
         included_proguard_flags_files: [":sysui_proguard_kotlin"],
         export_proguard_flags_files: true,
     },
+    strict_deps: "error",
 }
