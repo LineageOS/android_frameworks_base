@@ -741,6 +741,16 @@ flag {
 }
 
 flag {
+  name: "focus_anything_on_bouncer"
+  namespace: "systemui"
+  description: "Enable focusing any focusable element on Bouncer"
+  bug: "487479783"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "glanceable_hub_allow_keyguard_when_dreaming"
   namespace: "systemui"
   description: "Allows users to exit dream to keyguard with glanceable hub enabled"

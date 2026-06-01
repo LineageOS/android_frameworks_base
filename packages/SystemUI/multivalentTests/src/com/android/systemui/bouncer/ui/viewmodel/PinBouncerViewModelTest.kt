@@ -24,6 +24,9 @@ import android.view.KeyEvent.KEYCODE_A
 import android.view.KeyEvent.KEYCODE_DEL
 import android.view.KeyEvent.KEYCODE_ENTER
 import android.view.KeyEvent.KEYCODE_NUMPAD_0
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -33,6 +36,7 @@ import com.android.systemui.authentication.data.repository.FakeAuthenticationRep
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.domain.interactor.authenticationInteractor
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
+import com.android.systemui.authentication.shared.model.AuthenticationResult
 import com.android.systemui.bouncer.data.repository.fakeSimBouncerRepository
 import com.android.systemui.haptics.msdl.bouncerHapticPlayer
 import com.android.systemui.haptics.msdl.fakeMSDLPlayer
@@ -49,6 +53,7 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.testKosmos
 import com.google.android.msdl.data.model.MSDLToken
 import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.map
 import org.junit.Before
 import org.junit.Test
@@ -63,11 +68,12 @@ import org.mockito.kotlin.verify
 class PinBouncerViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
+    private var isInputEnabled: Boolean by mutableStateOf(true)
     private val onIntentionalUserInputMock: () -> Unit = mock()
 
     private val underTest by lazy {
         kosmos.pinBouncerViewModelFactory.create(
-            isInputEnabled = { true },
+            isInputEnabled = { isInputEnabled },
             onIntentionalUserInput = onIntentionalUserInputMock,
             authenticationMethod = AuthenticationMethodModel.Pin,
             bouncerHapticPlayer = kosmos.bouncerHapticPlayer,
@@ -596,6 +602,74 @@ class PinBouncerViewModelTest : SysuiTestCase() {
         assertThat(kosmos.fakeMSDLPlayer.latestPropertiesPlayed).isNull()
     }
 
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @Test
+    fun isPinInputFocusRequested_focusGained_becomesFalse_withFocusAnythingOnBouncer() =
+        kosmos.runTest {
+            underTest.onBouncerContentFocusChanged(hasFocus = true)
+
+            assertThat(underTest.isPinInputFocusRequested).isFalse()
+        }
+
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @Test
+    fun isPinInputFocusRequested_focusLost_becomesTrue_withFocusAnythingOnBouncer() =
+        kosmos.runTest {
+            underTest.onBouncerContentFocusChanged(hasFocus = true)
+
+            underTest.onBouncerContentFocusChanged(hasFocus = false)
+
+            assertThat(underTest.isPinInputFocusRequested).isTrue()
+        }
+
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @Test
+    fun isPinInputFocusRequested_refocusRequested_becomesTrue_withFocusAnythingOnBouncer() =
+        kosmos.runTest {
+            // WHILE some element on BouncerContent already has focus (which is not the
+            // PinInputDisplay)
+            underTest.onBouncerContentFocusChanged(hasFocus = true)
+            underTest.onPinInputFocusChanged(isFocused = false)
+            assertThat(underTest.isPinInputFocusRequested).isFalse()
+
+            // WHEN a "refocus pin input field" request is placed, e.g. by pressing a digit key
+            pressKey(KEYCODE_0)
+
+            // THEN focus is requested
+            assertThat(underTest.isPinInputFocusRequested).isTrue()
+
+            // WHEN the PinInputDisplay becomes focused
+            underTest.onPinInputFocusChanged(isFocused = true)
+
+            // THEN the focus request is cleared
+            assertThat(underTest.isPinInputFocusRequested).isFalse()
+        }
+
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @Test
+    fun isPinInputFocusRequested_focusLostWhileLockedOut_staysFalse_withFocusAnythingOnBouncer() =
+        kosmos.runTest {
+            underTest.onBouncerContentFocusChanged(hasFocus = true)
+            setLockout(true)
+
+            underTest.onBouncerContentFocusChanged(hasFocus = false)
+
+            assertThat(underTest.isPinInputFocusRequested).isFalse()
+        }
+
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @Test
+    fun isPinInputFocusRequested_lockoutCountdownEnds_becomesTrue_withFocusAnythingOnBouncer() =
+        kosmos.runTest {
+            underTest.onBouncerContentFocusChanged(hasFocus = true)
+            setLockout(true)
+            underTest.onBouncerContentFocusChanged(hasFocus = false)
+
+            setLockout(false)
+
+            assertThat(underTest.isPinInputFocusRequested).isTrue()
+        }
+
     private fun Kosmos.showBouncer() {
         val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
         sceneInteractor.showOverlay(Overlays.Bouncer, "reason")
@@ -615,6 +689,22 @@ class PinBouncerViewModelTest : SysuiTestCase() {
     private fun Kosmos.lockDeviceAndOpenPinBouncer() {
         fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
         showBouncer()
+    }
+
+    private suspend fun Kosmos.setLockout(isLockedOut: Boolean, failedAttemptCount: Int = 5) {
+        if (isLockedOut) {
+            repeat(failedAttemptCount) {
+                fakeAuthenticationRepository.reportAuthenticationAttempt(
+                    AuthenticationResult.FAILED
+                )
+            }
+            fakeAuthenticationRepository.reportLockoutStarted(30.seconds)
+        } else {
+            fakeAuthenticationRepository.reportAuthenticationAttempt(AuthenticationResult.SUCCEEDED)
+        }
+        isInputEnabled = !isLockedOut
+
+        runCurrent()
     }
 
     private fun pressKey(keyCode: Int) {
