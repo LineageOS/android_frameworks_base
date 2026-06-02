@@ -1050,6 +1050,13 @@ public class Transitions implements RemoteCallable<Transitions>,
         final IBinder readyToken = ready.mToken;
 
         if (ready.mAborted) {
+            // An aborted transition consists non-visible changes. Applying its start transaction
+            // immediately will not disrupt the visible playing animation, and guarantees it is
+            // applied before followup transitions.
+            if (com.android.window.flags.Flags.applyStartTransactionIfAbort()
+                    && ready.mStartT != null) {
+                ready.mStartT.apply();
+            }
             // record as merged since it is no-op. Calls back into processReadyQueue
             onMerged(playingToken, readyToken);
             return;
