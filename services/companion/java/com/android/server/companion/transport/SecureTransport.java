@@ -37,20 +37,22 @@ public class SecureTransport extends Transport implements SecureChannel.Callback
 
     SecureTransport(int associationId, ParcelFileDescriptor fd, Context context, int flags) {
         super(associationId, fd, context);
-        mSecureChannel = new SecureChannel(mRemoteIn, mRemoteOut, this, context, flags);
+        mSecureChannel =
+                new SecureChannel(SecureChannel.V1, mRemoteIn, mRemoteOut, this, context, flags);
     }
 
     SecureTransport(int associationId, ParcelFileDescriptor fd, Context context,
             byte[] preSharedKey, AttestationVerifier verifier, int flags) {
         super(associationId, fd, context);
-        mSecureChannel = new SecureChannel(
-                mRemoteIn,
-                mRemoteOut,
-                this,
-                preSharedKey,
-                verifier,
-                flags
-        );
+        mSecureChannel =
+                new SecureChannel(
+                        SecureChannel.V1,
+                        mRemoteIn,
+                        mRemoteOut,
+                        this,
+                        preSharedKey,
+                        verifier,
+                        flags);
     }
 
     @Override
