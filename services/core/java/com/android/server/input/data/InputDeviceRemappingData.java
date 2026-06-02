@@ -59,4 +59,10 @@ public record InputDeviceRemappingData(
         copy.putAll(original);
         return copy;
     }
+
+    public boolean isEmpty() {
+        return (buttonRemappingMap() == null || buttonRemappingMap().isEmpty())
+                && (axisRemappingMap() == null || axisRemappingMap().isEmpty())
+                && (buttonToAxisRemappingMap() == null || buttonToAxisRemappingMap().isEmpty());
+    }
 }
