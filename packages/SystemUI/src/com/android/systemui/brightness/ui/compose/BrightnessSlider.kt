@@ -248,6 +248,7 @@ fun BrightnessSliderContainer(
     modifier: Modifier = Modifier,
     containerColors: ContainerColors,
     dimensions: BrightnessSliderDimensions = BrightnessSliderDimensions.Default,
+    drawSliderBackground: Boolean = true,
 ) {
     val gamma = viewModel.currentBrightness.value
     if (gamma == BrightnessSliderViewModel.initialValue.value) { // Ignore initial negative value.
@@ -316,14 +317,16 @@ fun BrightnessSliderContainer(
                 },
                 modifier =
                     Modifier.then(if (viewModel.showMirror) Modifier.drawInOverlay() else Modifier)
-                        .sliderBackground(
-                            DpSize(
-                                dimensions.backgroundFrameWidth,
-                                dimensions.backgroundFrameHeight,
-                            ),
-                            dimensions.backgroundRoundedCorner,
-                            containerColor,
-                        )
+                        .thenIf(drawSliderBackground) {
+                            Modifier.sliderBackground(
+                                DpSize(
+                                    dimensions.backgroundFrameWidth,
+                                    dimensions.backgroundFrameHeight,
+                                ),
+                                dimensions.backgroundRoundedCorner,
+                                containerColor,
+                            )
+                        }
                         .fillMaxWidth()
                         .pointerInteropFilter {
                             if (

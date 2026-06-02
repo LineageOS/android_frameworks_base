@@ -16,6 +16,8 @@
 
 package com.android.systemui.brightness.dialog.ui.viewmodel
 
+import android.content.applicationContext
+import com.android.systemui.accessibility.domain.interactor.nightDisplayButtonInteractor
 import com.android.systemui.brightness.dialog.domain.interactor.brightnessDialogVisibilityInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
@@ -25,7 +27,9 @@ val Kosmos.brightnessDialogViewModelFactory by Fixture {
     object : BrightnessDialogViewModel.Factory {
         override fun create(): BrightnessDialogViewModel {
             return BrightnessDialogViewModel(
-                brightnessDialogVisibilityInteractor = brightnessDialogVisibilityInteractor
+                brightnessDialogVisibilityInteractor = brightnessDialogVisibilityInteractor,
+                nightDisplayButtonInteractor = nightDisplayButtonInteractor,
+                context = applicationContext,
             )
         }
     }

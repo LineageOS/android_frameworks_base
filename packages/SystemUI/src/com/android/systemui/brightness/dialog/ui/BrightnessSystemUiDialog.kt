@@ -24,10 +24,21 @@ import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.view.WindowManager
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -39,9 +50,12 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.brightness.dialog.shared.BrightnessDialogDimensions
+import com.android.systemui.brightness.dialog.shared.brightnessDialogPaddings
 import com.android.systemui.brightness.dialog.shared.flag.BrightnessSystemUiDialogFlag
 import com.android.systemui.brightness.dialog.ui.viewmodel.BrightnessDialogViewModel
 import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
@@ -178,13 +192,12 @@ constructor(
     @Composable
     fun Content(dialog: SystemUIDialog) {
         val viewModel = rememberViewModel(TAG) { dialogViewModelFactory.create() }
-        val paddingRes =
+        val horizontalPadding =
             if (isExpandedAudioTileDetailsEnabled) {
-                R.dimen.rounded_slider_horizontal_padding
+                dimensionResource(R.dimen.brightness_dialog_expanded_horizontal_padding)
             } else {
-                R.dimen.rounded_slider_background_padding
+                dimensionResource(R.dimen.brightness_dialog_horizontal_padding)
             }
-        val horizontalPadding = dimensionResource(paddingRes)
         Box(
             modifier =
                 Modifier.padding(horizontal = horizontalPadding)
@@ -223,18 +236,67 @@ constructor(
                 rememberViewModel(traceName = "BrightnessDialog.viewModel") {
                     brightnessSliderViewModelFactory.create(false)
                 }
-            BrightnessSliderContainer(
-                viewModel = sliderViewModel,
-                containerColors =
-                    ContainerColors.singleColor(ContainerColors.defaultContainerColor),
-                modifier = Modifier.fillMaxWidth().padding(8.dp),
-                dimensions =
-                    if (isExpandedAudioTileDetailsEnabled) {
-                        BrightnessDialogDimensions.expandedAudioDialogDimensions
-                    } else {
-                        BrightnessSliderDimensions.Default
-                    },
-            )
+            val sliderDimensions =
+                if (isExpandedAudioTileDetailsEnabled) {
+                    BrightnessDialogDimensions.expandedAudioDialogDimensions
+                } else {
+                    BrightnessSliderDimensions.Default
+                }
+            val showNightlightButton =
+                isExpandedAudioTileDetailsEnabled && viewModel.isNightLightButtonVisible
+            val sliderPaddings = brightnessDialogPaddings(isExpandedAudioTileDetailsEnabled)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(vertical = sliderPaddings.outerVerticalPadding)
+                        .background(
+                            color = ContainerColors.defaultContainerColor,
+                            shape = RoundedCornerShape(sliderDimensions.backgroundRoundedCorner),
+                        )
+                        .padding(
+                            horizontal = sliderPaddings.innerHorizontalPadding,
+                            vertical = sliderPaddings.innerVerticalPadding,
+                        ),
+            ) {
+                BrightnessSliderContainer(
+                    viewModel = sliderViewModel,
+                    containerColors =
+                        ContainerColors.singleColor(ContainerColors.defaultContainerColor),
+                    modifier = Modifier.weight(1f),
+                    dimensions = sliderDimensions,
+                    // Dialog is responsible for drawing its own background
+                    drawSliderBackground = false,
+                )
+                if (showNightlightButton) {
+                    Spacer(
+                        Modifier.width(
+                            dimensionResource(
+                                R.dimen.brightness_dialog_expanded_slider_button_spacing
+                            )
+                        )
+                    )
+                    IconToggleButton(
+                        checked = viewModel.isNightLightActivated,
+                        onCheckedChange = { viewModel.toggleNightLight() },
+                        modifier = Modifier.size(sliderDimensions.trackHeight),
+                        colors =
+                            IconButtonDefaults.iconToggleButtonColors(
+                                containerColor = LocalAndroidColorScheme.current.surfaceEffect1,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                checkedContainerColor = MaterialTheme.colorScheme.primary,
+                                checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.vd_night_light),
+                            contentDescription =
+                                stringResource(id = R.string.quick_settings_night_display_label),
+                            modifier = Modifier.size(sliderDimensions.iconSize),
+                        )
+                    }
+                }
+            }
         }
     }
 
