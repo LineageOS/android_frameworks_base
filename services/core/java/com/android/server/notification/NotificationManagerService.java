@@ -3973,9 +3973,9 @@ public class NotificationManagerService extends SystemService {
         }
         maybeNotifyChannelOwner(pkg, uid, preUpdate, channel);
 
+        final NotificationChannel modifiedChannel = mPreferencesHelper.getNotificationChannel(
+                pkg, uid, channel.getId(), false);
         if (!fromListener) {
-            final NotificationChannel modifiedChannel = mPreferencesHelper.getNotificationChannel(
-                    pkg, uid, channel.getId(), false);
             mListeners.notifyNotificationChannelChanged(
                     pkg, UserHandle.getUserHandleForUid(uid),
                     modifiedChannel, NOTIFICATION_CHANNEL_OR_GROUP_UPDATED);
@@ -3991,6 +3991,10 @@ public class NotificationManagerService extends SystemService {
                 }
             }
         }, DELAY_FORCE_REGROUP_TIME);
+
+        if (nmContextualDisplayLaunch()) {
+            mRankingHandler.requestSort();
+        }
 
         handleSavePolicyFile();
     }

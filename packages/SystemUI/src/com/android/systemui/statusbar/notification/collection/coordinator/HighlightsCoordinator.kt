@@ -33,8 +33,6 @@ class HighlightsCoordinator
 constructor(@HighlightsHeader private val highlightsHeaderController: NodeController) :
     Coordinator {
 
-    // TODO: b/450304962 - Move notifications from [OngoingNotifsCoordinator] section to this
-    // section.
     val highlightsSectioner =
         object : NotifSectioner("Highlights", BUCKET_HIGHLIGHTS) {
             override fun isInSection(entry: PipelineEntry?): Boolean {

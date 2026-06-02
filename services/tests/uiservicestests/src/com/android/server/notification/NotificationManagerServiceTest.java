@@ -501,6 +501,8 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     private NotificationChannel mTestNotificationChannel = new NotificationChannel(
             TEST_CHANNEL_ID, TEST_CHANNEL_ID, IMPORTANCE_DEFAULT);
 
+    private NotificationChannel mPriorityConvoChannel;
+
     NotificationChannel mSilentChannel = new NotificationChannel("low", "low", IMPORTANCE_LOW);
 
     NotificationChannel mMinChannel = new NotificationChannel("min", "min", IMPORTANCE_MIN);
@@ -1035,12 +1037,22 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mBinderService = mService.getBinderService();
         mInternalService = mService.getInternalService();
 
+        mPriorityConvoChannel = new NotificationChannel(
+                "your fave", "your_fave", IMPORTANCE_DEFAULT);
+
         mBinderService.createNotificationChannels(mPkg, new ParceledListSlice(
-                Arrays.asList(mTestNotificationChannel, mSilentChannel, mMinChannel)));
+                Arrays.asList(mTestNotificationChannel, mPriorityConvoChannel, mSilentChannel,
+                        mMinChannel)));
         mBinderService.createNotificationChannels(PKG_P, new ParceledListSlice(
                 Arrays.asList(mTestNotificationChannel, mSilentChannel, mMinChannel)));
         mBinderService.createNotificationChannels(PKG_O, new ParceledListSlice(
                 Arrays.asList(mTestNotificationChannel, mSilentChannel, mMinChannel)));
+        mPriorityConvoChannel.setConversationId(mTestNotificationChannel.getId(), "fave");
+        mPriorityConvoChannel.setImportantConversation(true);
+        mBinderService.updateNotificationChannelForPackage(mPkg, mUid, mPriorityConvoChannel);
+        assertThat(mBinderService.getNotificationChannel(
+                mPkg, mContext.getUserId(), mPkg, mPriorityConvoChannel.getId())
+                .isImportantConversation()).isTrue();
         assertNotNull(mBinderService.getNotificationChannel(
                 mPkg, mContext.getUserId(), mPkg, TEST_CHANNEL_ID));
         assertNotNull(mBinderService.getNotificationChannel(
@@ -5849,8 +5861,9 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         }
         ParceledListSlice<NotificationChannel> packageChannels =
                 mService.mPreferencesHelper.getNotificationChannels(mPkg, mUid, false, false);
+        // one convo is created in setup, and MAX_CHANNELS_CREATED_BY_NLS_FOR_TESTING
         assertThat(packageChannels.getList().stream().filter(c -> c.isConversation()))
-                .hasSize(MAX_CHANNELS_CREATED_BY_NLS_FOR_TESTING);
+                .hasSize(MAX_CHANNELS_CREATED_BY_NLS_FOR_TESTING + 1);
 
         // And finally, monsieur, a wafer-thin mint.
         NotificationChannel oneTooMany = mBinderService
@@ -6071,6 +6084,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     @EnableFlags({FLAG_NOTIFICATION_CONVERSATION_CHANNEL_MANAGEMENT})
     public void createConvChannelForPkgFromPrivilegedListener_longParentId_differentChannels()
             throws Exception {
+        // one from setup
+        ParceledListSlice<NotificationChannel> channels = mBinderService.getNotificationChannels(
+                mPkg, mPkg, mUserId);
+        List<NotificationChannel> convos = channels.getList().stream().filter(
+                c -> c.isConversation()).toList();
+        assertThat(convos).hasSize(1);
+
         String extremelyLongParentId = "x".repeat(NotificationChannel.MAX_TEXT_LENGTH - 1);
         when(mCompanionMgr.getAssociations(mPkg, mUserId))
                 .thenReturn(singletonList(mock(AssociationInfo.class)));
@@ -6088,9 +6108,11 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         assertThat(convoChannel1).isNotNull();
         assertThat(convoChannel2).isNotNull();
         assertThat(convoChannel1.getId()).isNotEqualTo(convoChannel2.getId());
-        ParceledListSlice<NotificationChannel> channels = mBinderService.getNotificationChannels(
+        channels = mBinderService.getNotificationChannels(
                 mPkg, mPkg, mUserId);
-        assertThat(channels.getList().stream().filter(c -> c.isConversation()).toList()).hasSize(2);
+        convos = channels.getList().stream().filter(c -> c.isConversation()).toList();
+        // two more from test
+        assertThat(convos).hasSize(3);
     }
 
     @Test
@@ -15000,6 +15022,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     public void testCancelAndPostNotificationsWhenEnterAndExitLockDownMode() {
+        Mockito.clearInvocations(mWorkerHandler);
         // post 2 notifications from 2 packages
         NotificationRecord pkgA = new NotificationRecord(mContext,
                 generateSbn("a", 1000, 9, 0), mTestNotificationChannel);
@@ -15032,6 +15055,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     @Test
     public void testCancelAndPostNotificationsWhenEnterAndExitSecureLockDeviceMode()
             throws Exception {
+        Mockito.clearInvocations(mWorkerHandler);
         mService.onBootPhase(SystemService.PHASE_LOCK_SETTINGS_READY, mMainLooper);
         // post 2 notifications from 2 packages
         NotificationRecord pkgA = new NotificationRecord(mContext,
@@ -21423,6 +21447,106 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         NotificationListenerService.Ranking rankingNotSysui =
                 nruNotSysui.getRankingMap().getRawRankingObject(r.getKey());
         assertThat(rankingNotSysui.getHighestPriorityMatchingRule()).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testUnPrioritizingAConvoUnhighlights() throws Exception {
+        final Notification ntf = getMessageStyleNotifBuilder(false, null, false, true)
+                .setChannelId(mPriorityConvoChannel.getId())
+                .setShortcutId(mPriorityConvoChannel.getConversationId())
+                .build();
+        final long timePostedMs = System.currentTimeMillis();
+
+        StatusBarNotification sbn = new StatusBarNotification(mPkg, "pkg", 9,
+                "testUnPrioritizingAConvoUnhighlights", mUid, 0, ntf,
+                UserHandle.getUserHandleForUid(mUid), null, timePostedMs);
+
+        mBinderService.enqueueNotificationWithTag(mPkg, mPkg, sbn.getTag(),
+                sbn.getId(), sbn.getNotification(),
+                sbn.getUserId());
+        waitForPost();
+
+        assertThat(mService.getNotificationRecord(sbn.getKey()).getImportance()).isEqualTo(
+                IMPORTANCE_MAX);
+
+        mPriorityConvoChannel.setImportantConversation(false);
+        mBinderService.updateNotificationChannelForPackage(mPkg, mUid, mPriorityConvoChannel);
+        // wait for extractors to run
+        waitForIdle();
+        assertThat(mService.getNotificationRecord(sbn.getKey()).getImportance()).isEqualTo(
+                IMPORTANCE_DEFAULT);
+    }
+
+    @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testPriorityConversationsAreHighlighted() throws Exception {
+        final Notification ntf = getMessageStyleNotifBuilder(false, null, false, true)
+                .setChannelId(mPriorityConvoChannel.getId())
+                .setShortcutId(mPriorityConvoChannel.getConversationId())
+                .build();
+        final long timePostedMs = System.currentTimeMillis();
+
+        StatusBarNotification sbn = new StatusBarNotification(mPkg, "pkg", 9,
+                "testPriorityConversationsAreHighlighted", mUid, 0, ntf,
+                UserHandle.getUserHandleForUid(mUid), null, timePostedMs);
+
+        mBinderService.enqueueNotificationWithTag(mPkg, mPkg, sbn.getTag(),
+                sbn.getId(), sbn.getNotification(),
+                sbn.getUserId());
+
+        waitForPost();
+
+        assertThat(mService.getNotificationRecord(sbn.getKey()).getImportance()).isEqualTo(
+                IMPORTANCE_MAX);
+    }
+
+    @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testNonPriorityConversationsAreNotHighlighted() throws Exception {
+        mPriorityConvoChannel.setImportantConversation(false);
+        mBinderService.updateNotificationChannelForPackage(mPkg, mUid, mPriorityConvoChannel);
+        final Notification ntf = getMessageStyleNotifBuilder(false, null, false, true)
+                .setChannelId(mPriorityConvoChannel.getId())
+                .setShortcutId(mPriorityConvoChannel.getConversationId())
+                .build();
+        final long timePostedMs = System.currentTimeMillis();
+
+        StatusBarNotification sbn = new StatusBarNotification(mPkg, "pkg", 9,
+                "testNonPriorityConversationsAreNotHighlighted", mUid, 0, ntf,
+                UserHandle.getUserHandleForUid(mUid), null, timePostedMs);
+
+        mBinderService.enqueueNotificationWithTag(mPkg, mPkg, sbn.getTag(),
+                sbn.getId(), sbn.getNotification(),
+                sbn.getUserId());
+
+        waitForPost();
+
+        assertThat(mService.getNotificationRecord(sbn.getKey()).getImportance()).isEqualTo(
+                IMPORTANCE_DEFAULT);
+    }
+
+    @Test
+    @DisableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testPriorityConversationsAreNotHighlighted_whenFlagOff() throws Exception {
+        final Notification ntf = getMessageStyleNotifBuilder(false, null, false, true)
+                .setChannelId(mPriorityConvoChannel.getId())
+                .setShortcutId(mPriorityConvoChannel.getConversationId())
+                .build();
+        final long timePostedMs = System.currentTimeMillis();
+
+        StatusBarNotification sbn = new StatusBarNotification(mPkg, "pkg", 9,
+                "testPriorityConversationsAreNotHighlighted_whenFlagOff", mUid, 0, ntf,
+                UserHandle.getUserHandleForUid(mUid), null, timePostedMs);
+
+        mBinderService.enqueueNotificationWithTag(mPkg, mPkg, sbn.getTag(),
+                sbn.getId(), sbn.getNotification(),
+                sbn.getUserId());
+
+        waitForPost();
+
+        assertThat(mService.getNotificationRecord(sbn.getKey()).getImportance()).isEqualTo(
+                IMPORTANCE_DEFAULT);
     }
 
     @EnableFlags(FLAG_NOTIFICATION_BITMAP_OFFLOADING)
