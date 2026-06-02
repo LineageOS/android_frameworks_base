@@ -195,7 +195,7 @@ flag {
 flag {
     name: "enable_poem_input_customization"
     namespace: "input"
-    description: "Adds an API for peripheral OEMs to build customization apps"
+    description: "Guards the API for peripheral input customization which allows OEMs to build customization apps"
     bug: "433405394"
     is_exported: true
 }
@@ -203,7 +203,7 @@ flag {
 flag {
     name: "support_poem_input_customization"
     namespace: "input"
-    description: "Guards the processing of peripheral input customization"
+    description: "Guards the implementation of peripheral input customization"
     bug: "433405394"
 }
 

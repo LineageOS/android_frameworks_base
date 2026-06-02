@@ -25,6 +25,7 @@ import static com.android.hardware.input.Flags.enableKeyboardA11yConfirmationDia
 import static com.android.hardware.input.Flags.enableCustomizableInputGestures;
 import static com.android.hardware.input.Flags.keyEventActivityDetection;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
+import static com.android.hardware.input.Flags.supportPoemInputCustomization;
 import static com.android.server.policy.WindowManagerPolicy.ACTION_PASS_TO_USER;
 
 import android.Manifest;
@@ -737,7 +738,7 @@ public class InputManagerService extends IInputManager.Stub
         mPointerIconCache.systemRunning();
         mKeyboardGlyphManager.systemRunning();
         mKeyGestureController.systemRunning();
-        if (com.android.hardware.input.Flags.enablePoemInputCustomization()) {
+        if (supportPoemInputCustomization()) {
             mPeripheralCustomizationController.systemRunning();
         }
 
@@ -3632,6 +3633,10 @@ public class InputManagerService extends IInputManager.Stub
     public void addPeripheralCustomization(
             @NonNull AidlPeripheralCustomizationData customizationData) {
         super.addPeripheralCustomization_enforcePermission();
+        if (!supportPoemInputCustomization()) {
+            throw new IllegalStateException(
+                    "Input customization APIs are not available on this configuration.");
+        }
         Objects.requireNonNull(customizationData);
         mPeripheralCustomizationController.addPeripheralCustomization(UserHandle.getCallingUserId(),
                 customizationData, Binder.getCallingUid());
@@ -3642,6 +3647,10 @@ public class InputManagerService extends IInputManager.Stub
     public void removePeripheralCustomization(int vendorId, int productId,
             @NonNull AidlCustomizationTrigger trigger) {
         super.removePeripheralCustomization_enforcePermission();
+        if (!supportPoemInputCustomization()) {
+            throw new IllegalStateException(
+                    "Input customization APIs are not available on this configuration.");
+        }
         Objects.requireNonNull(trigger);
         mPeripheralCustomizationController.removePeripheralCustomization(
                 UserHandle.getCallingUserId(), vendorId, productId, trigger,
@@ -3652,6 +3661,10 @@ public class InputManagerService extends IInputManager.Stub
     @EnforcePermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public void removeAllPeripheralCustomizations(int vendorId, int productId) {
         super.removeAllPeripheralCustomizations_enforcePermission();
+        if (!supportPoemInputCustomization()) {
+            throw new IllegalStateException(
+                    "Input customization APIs are not available on this configuration.");
+        }
         mPeripheralCustomizationController.removeAllPeripheralCustomizations(
                 UserHandle.getCallingUserId(), vendorId, productId, Binder.getCallingUid());
     }
@@ -3661,6 +3674,10 @@ public class InputManagerService extends IInputManager.Stub
     public boolean isKeyAllowedForCustomization(int vendorId, int productId,
             @KeyCustomizationTrigger.CustomizableKeyCode int keyCode) {
         super.isKeyAllowedForCustomization_enforcePermission();
+        if (!supportPoemInputCustomization()) {
+            throw new IllegalStateException(
+                    "Input customization APIs are not available on this configuration.");
+        }
         return mPeripheralCustomizationController.isKeyAllowedForCustomization(vendorId,
                 productId, keyCode);
     }
@@ -3670,6 +3687,10 @@ public class InputManagerService extends IInputManager.Stub
     public boolean isButtonAllowedForCustomization(int vendorId, int productId,
             @ButtonCustomizationTrigger.CustomizableButton int buttonCode) {
         super.isButtonAllowedForCustomization_enforcePermission();
+        if (!supportPoemInputCustomization()) {
+            throw new IllegalStateException(
+                    "Input customization APIs are not available on this configuration.");
+        }
         return mPeripheralCustomizationController.isButtonAllowedForCustomization(vendorId,
                 productId, buttonCode);
     }
@@ -3679,6 +3700,10 @@ public class InputManagerService extends IInputManager.Stub
     public AidlPeripheralCustomizationData getPeripheralCustomization(int vendorId, int productId,
             @NonNull AidlCustomizationTrigger trigger) {
         super.getPeripheralCustomization_enforcePermission();
+        if (!supportPoemInputCustomization()) {
+            throw new IllegalStateException(
+                    "Input customization APIs are not available on this configuration.");
+        }
         Objects.requireNonNull(trigger);
         return mPeripheralCustomizationController.getPeripheralCustomization(
                 UserHandle.getCallingUserId(), vendorId, productId, trigger,
@@ -3690,6 +3715,10 @@ public class InputManagerService extends IInputManager.Stub
     public List<AidlPeripheralCustomizationData> getAllPeripheralCustomizations(int vendorId,
             int productId) {
         super.getAllPeripheralCustomizations_enforcePermission();
+        if (!supportPoemInputCustomization()) {
+            throw new IllegalStateException(
+                    "Input customization APIs are not available on this configuration.");
+        }
         return mPeripheralCustomizationController.getAllPeripheralCustomizations(
                 UserHandle.getCallingUserId(), vendorId, productId, Binder.getCallingUid());
     }
@@ -3699,6 +3728,10 @@ public class InputManagerService extends IInputManager.Stub
     public void addAllowedPeripheralApp(int vendorId, @NonNull String packageName,
             @NonNull byte[] certificateDigest) {
         super.addAllowedPeripheralApp_enforcePermission();
+        if (!supportPoemInputCustomization()) {
+            throw new IllegalStateException(
+                    "Input customization APIs are not available on this configuration.");
+        }
         mPeripheralCustomizationController.addAllowedPeripheralApp(
                 vendorId, packageName, certificateDigest);
     }
@@ -3707,6 +3740,10 @@ public class InputManagerService extends IInputManager.Stub
     @EnforcePermission(Manifest.permission.HARDWARE_TEST)
     public void removeAllowedPeripheralApp(int vendorId, @NonNull String packageName) {
         super.removeAllowedPeripheralApp_enforcePermission();
+        if (!supportPoemInputCustomization()) {
+            throw new IllegalStateException(
+                    "Input customization APIs are not available on this configuration.");
+        }
         mPeripheralCustomizationController.removeAllowedPeripheralApp(
                 vendorId, packageName);
     }
