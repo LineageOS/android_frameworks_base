@@ -45,6 +45,10 @@ interface IAuthService {
     @EnforcePermission("TEST_BIOMETRIC")
     void setIdentityCheckTestStatus(in IdentityCheckStatus identityCheckStatus);
 
+    // Sets the last authentication time for testing purpose
+    @EnforcePermission("TEST_BIOMETRIC")
+    void setLastAuthenticationTimeForTest(long timeMillis);
+
     // Retrieve static sensor properties for all biometric sensors
     @EnforcePermission("TEST_BIOMETRIC")
     List<SensorPropertiesInternal> getSensorProperties(String opPackageName);

@@ -16,6 +16,37 @@
 
 package com.android.server.security.authenticationpolicy.agent;
 
+import android.annotation.NonNull;
+import android.companion.DeviceId;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
+import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.IDeserializeCrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.IParseCrossDeviceAuthenticationCallback;
+
 /** Internal interface for the AgentAuthService. */
 public interface AgentAuthServiceInternal {
+    /** Creates a cross-device authentication request. */
+    void createCrossDeviceAuthenticationRequest(
+            DeviceId deviceId,
+            String requestingPackageName,
+            ICreateCrossDeviceAuthenticationCallback callback);
+
+    /** Creates a test cross-device authentication request with simulated device properties. */
+    void createTestCrossDeviceAuthenticationRequest(
+            CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
+            DeviceId deviceId,
+            String requestingPackageName,
+            ICreateCrossDeviceAuthenticationCallback callback);
+
+    /** Deserializes a test cross-device authentication request. */
+    void deserializeTestCrossDeviceAuthenticationRequest(
+            byte[] encryptedRequest,
+            IDeserializeCrossDeviceAuthenticationCallback callback);
+
+    /** Parses a cross-device authentication request. */
+    void parseCrossDeviceAuthenticationRequest(
+            byte[] encryptedRequest,
+            String originatingPackage,
+            IParseCrossDeviceAuthenticationCallback callback);
 }
+

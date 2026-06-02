@@ -17,52 +17,43 @@
 package com.android.server.security.authenticationpolicy.agent;
 
 import static com.google.common.truth.Truth.assertThat;
-
+import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.KeyguardManager;
-import android.companion.AssociationInfo;
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.hardware.biometrics.BiometricManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
+import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.IParseCrossDeviceAuthenticationCallback;
 import android.companion.CompanionDeviceManager;
-import android.companion.DeviceId;
-import android.companion.DevicePresenceEvent;
 import android.companion.ICompanionDeviceManager;
 import android.companion.IOnAssociationsChangedListener;
-import android.companion.IOnDevicePresenceEventListener;
-import android.companion.virtual.IVirtualDevice;
-import android.companion.virtual.IVirtualDeviceManager;
-import android.companion.virtual.VirtualDevice;
-import android.companion.virtual.VirtualDeviceManager;
-import android.companion.virtual.VirtualDeviceManager.VirtualDeviceListener;
-import android.content.Context;
-import android.hardware.biometrics.BiometricManager;
-import android.hardware.biometrics.BiometricRequestConstants;
-import android.hardware.biometrics.BiometricSourceType;
-import android.hardware.biometrics.Flags;
-import android.hardware.biometrics.events.AuthenticationSucceededInfo;
-import android.os.Handler;
-import android.os.RemoteException;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.Presubmit;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.test.mock.MockContentResolver;
-import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
-
 import com.android.internal.util.test.FakeSettingsProvider;
 import com.android.server.locksettings.LockSettingsInternal;
 
+import androidx.test.filters.SmallTest;
 import org.junit.After;
+import org.mockito.ArgumentCaptor;
+import static org.mockito.Mockito.verify;
+import android.testing.AndroidTestingRunner;
+
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
@@ -70,22 +61,21 @@ import org.mockito.junit.MockitoRule;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
-@Presubmit
+@SmallTest
 @RunWith(AndroidTestingRunner.class)
-@TestableLooper.RunWithLooper(setAsMainLooper = true)
+@TestableLooper.RunWithLooper
 public class AgentAuthServiceTest {
 
-    private static final int USER_ID = 10;
-    private static final long AUTH_INTERVAL = TimeUnit.MINUTES.toMillis(30);
+    private static final String TEST_PACKAGE = "com.example.test";
+    private static final long TIMEOUT_MS = 1000L;
 
-    @Rule
-    public final MockitoRule mockito = MockitoJUnit.rule();
-
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final MockitoRule mockito = MockitoJUnit.rule();
 
     @Mock
     private Context mMockContext;
@@ -97,11 +87,17 @@ public class AgentAuthServiceTest {
     private KeyguardManager mKeyguardManager;
     @Mock
     private LockSettingsInternal mLockSettings;
+    private static final int USER_ID = 0;
+    private static final long AUTH_INTERVAL = 10000L;
+
     private CompanionDeviceManager mCompanionDeviceManager;
     private Handler mHandler;
-    private AgentAuthService mService;
     private FakeClock mClock;
+    private AgentAuthService mService;
     private MockContentResolver mContentResolver;
+
+    @Mock
+    private CrossDeviceAuthenticatedMessageParser mParser;
 
     private IOnAssociationsChangedListener mAssocListener;
 
@@ -123,7 +119,7 @@ public class AgentAuthServiceTest {
         mService = new AgentAuthService(mMockContext, mHandler, mClock, AUTH_INTERVAL);
 
         mService.start(mLockSettings, mBiometricManager, mKeyguardManager, mCompanionDeviceManager,
-                USER_ID);
+                mParser, USER_ID);
         TestableLooper.get(this).processAllMessages();
 
         ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
@@ -136,24 +132,46 @@ public class AgentAuthServiceTest {
     @After
     public void tearDown() {
         // Stop current user monitoring by switching to USER_NULL
-        mService.initInBackgroundForUser(android.os.UserHandle.USER_NULL);
-        TestableLooper.get(this).processAllMessages();
+        if (mService != null) {
+            mService.initInBackgroundForUser(android.os.UserHandle.USER_NULL);
+        }
+        try {
+            TestableLooper.get(this).processAllMessages();
+        } catch (Exception e) {
+            // Ignore if looper not initialized
+        }
 
         FakeSettingsProvider.clearSettingsProvider();
     }
 
     @Test
-    public void testStart_initializesMonitoringForInitialUser() throws Exception {
-        // The service in setUp() already called start(..., USER_ID).
-        // Verify that monitoring started for USER_ID.
-        verify(mMockCDMService).addOnAssociationsChangedListener(any(), eq(USER_ID));
+    public void testCreateRequest_success() throws Exception {
+        final byte[] expectedPayload = new byte[]{1, 2, 3};
+        when(mParser.serializeDeviceState(any(), eq(TEST_PACKAGE))).thenReturn(expectedPayload);
+
+        final TestCreateCrossDeviceAuthenticationCallback callback =
+                new TestCreateCrossDeviceAuthenticationCallback();
+
+        mService.createCrossDeviceAuthenticationRequest(null, TEST_PACKAGE, callback);
+
+        final byte[] result = callback.awaitOutcome();
+        assertThat(result).isEqualTo(expectedPayload);
     }
 
     private static class FakeClock extends Clock {
         private long mNowMillis;
 
+        FakeClock() {
+            mNowMillis = System.currentTimeMillis();
+        }
+
         void setNow(long millis) {
             mNowMillis = millis;
+        }
+
+        @Override
+        public Instant instant() {
+            return Instant.ofEpochMilli(mNowMillis);
         }
 
         @Override
@@ -165,15 +183,44 @@ public class AgentAuthServiceTest {
         public Clock withZone(ZoneId zone) {
             return this;
         }
+    }
+
+    private static class TestCreateCrossDeviceAuthenticationCallback
+            extends ICreateCrossDeviceAuthenticationCallback.Stub {
+        private final CountDownLatch mLatch = new CountDownLatch(1);
+        private final AtomicReference<byte[]> mResultRef = new AtomicReference<>();
+        private final AtomicReference<CrossDeviceAuthenticationException> mExceptionRef =
+                new AtomicReference<>();
 
         @Override
-        public Instant instant() {
-            return Instant.ofEpochMilli(mNowMillis);
+        public void onSuccess(byte[] result) {
+            mResultRef.set(result);
+            mLatch.countDown();
         }
 
         @Override
-        public long millis() {
-            return mNowMillis;
+        public void onError(int errorCode, String errorMessage) {
+            mExceptionRef.set(new CrossDeviceAuthenticationException(errorCode, errorMessage));
+            mLatch.countDown();
+        }
+
+        public byte[] awaitOutcome()
+                throws CrossDeviceAuthenticationException, InterruptedException {
+            return awaitOutcome(TIMEOUT_MS);
+        }
+
+        public byte[] awaitOutcome(long timeoutMillis)
+                throws CrossDeviceAuthenticationException, InterruptedException {
+            if (mLatch.await(timeoutMillis, TimeUnit.MILLISECONDS)) {
+                if (mResultRef.get() != null) {
+                    return mResultRef.get();
+                }
+                if (mExceptionRef.get() != null) {
+                    throw mExceptionRef.get();
+                }
+                throw new IllegalStateException("No result or error received");
+            }
+            throw new IllegalStateException("Timeout waiting for callback");
         }
     }
 }

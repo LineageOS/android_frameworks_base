@@ -1,0 +1,70 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+syntax = "proto2";
+
+package com.android.server.security.authenticationpolicy;
+
+option java_multiple_files = true;
+
+// Internal proto for cross device authenticated messages.
+// LINT.IfChange
+message CrossDeviceAuthenticatedMessageProto {
+  // Metadata about the app requesting authentication on the originating device.
+  optional CallingPackageProto calling_package = 1;
+
+  // The timestamp when the message was created.
+  optional int64 timestamp = 2;
+
+  // The source device's fixed characteristics.
+  optional DeviceTypeProto device_type = 3;
+
+  // The source device's lock state at the time the message was created.
+  optional DeviceLockStateProto device_lock_state = 4;
+
+  // Information about the calling package on the originating device.
+  message CallingPackageProto {
+    // The name of the calling package.
+    optional string package_name = 1;
+    // The signatures of the calling package.
+    repeated bytes signatures = 2;
+    // Whether the calling app was in the foreground when the message was
+    // created.
+    optional bool calling_package_was_in_foreground = 3;
+  }
+
+  // The source device's fixed characteristics, like form factor.
+  message DeviceTypeProto {
+    // If this device has PackageManager.FEATURE_PC set.
+    optional bool is_pc = 1;
+    // If this device has PackageManager.FEATURE_WATCH set.
+    optional bool is_watch = 2;
+    // If this device has PackageManager.FEATURE_AUTOMOTIVE set.
+    optional bool is_automotive = 3;
+    // If this device has PackageManager.FEATURE_XR_PERIPHERAL set.
+    optional bool is_xr_peripheral = 4;
+  }
+
+  // The source device's lock state at the time the message was created.
+  message DeviceLockStateProto {
+    // Whether the device was secure (has a screen lock set up)
+    // when the message was created.
+    optional bool is_device_secure = 1;
+    // Whether the device was locked when the message was created.
+    optional bool is_device_locked = 2;
+  }
+}
+// LINT.ThenChange(frameworks/base/core/java/android/security/authenticationpolicy/CrossDeviceAuthenticationSourceDeviceInfo.java)

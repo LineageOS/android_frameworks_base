@@ -24,6 +24,7 @@ import static android.Manifest.permission.USE_BIOMETRIC_INTERNAL;
 import static android.Manifest.permission.WRITE_DEVICE_CONFIG;
 import static android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIME;
 import static android.hardware.biometrics.Flags.FLAG_ADD_FALLBACK_ICONS;
+import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN;
 
 import static com.android.internal.util.FrameworkStatsLog.AUTH_DEPRECATED_APIUSED__DEPRECATED_API__API_BIOMETRIC_MANAGER_CAN_AUTHENTICATE;
 
@@ -1064,6 +1065,24 @@ public class BiometricManager {
             }
         } else {
             return BIOMETRIC_NO_AUTHENTICATION;
+        }
+    }
+
+    /**
+     * Sets the last authentication time returned by {@link #getLastAuthenticationTime(int)}
+     * for testing scenarios.
+     *
+     * @param timeMillis The last authentication time in milliseconds or a negative value to
+     *                   resume using the real last authentication time.
+     */
+    @TestApi
+    @RequiresPermission(TEST_BIOMETRIC)
+    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    public void setLastAuthenticationTimeForTest(@ElapsedRealtimeLong long timeMillis) {
+        try {
+            mService.setLastAuthenticationTimeForTest(timeMillis);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
         }
     }
 
