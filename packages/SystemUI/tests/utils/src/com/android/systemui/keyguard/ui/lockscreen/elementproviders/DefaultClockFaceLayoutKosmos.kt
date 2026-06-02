@@ -27,6 +27,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
 import com.android.systemui.shared.clocks.FlexClockContext
 import com.android.systemui.shared.clocks.view.FlexClockTextView
+import java.util.concurrent.Executor
 
 private val messageBuffer = ClockLogger.DEBUG_MESSAGE_BUFFER
 
@@ -52,6 +53,8 @@ val Kosmos.defaultClockFaceLayout by
                                     messageBuffer = messageBuffer,
                                     vibrator = null,
                                     timeKeeper = FixedTimeKeeper(),
+                                    mainExecutor = Executor { it.run() },
+                                    bgExecutor = Executor { it.run() },
                                     isAnimationEnabled = false,
                                 ),
                         ),

@@ -19,6 +19,7 @@ import com.android.systemui.plugins.annotations.GeneratedImport
 import com.android.systemui.plugins.annotations.ProtectedInterface
 import com.android.systemui.plugins.annotations.ProtectedReturn
 import com.android.systemui.plugins.annotations.ProvidesInterface
+import java.util.concurrent.Executor
 
 /** A Plugin which exposes the ClockProvider interface */
 @ProtectedInterface
@@ -35,8 +36,8 @@ interface ClockProviderPlugin : Plugin, ClockProvider {
 @GeneratedImport("java.util.List")
 @GeneratedImport("java.util.ArrayList")
 interface ClockProvider {
-    /** Initializes the clock provider with debug log buffers */
-    fun initialize(buffers: ClockMessageBuffers?)
+    /** Initializes the clock provider with debug log buffers and background executor */
+    fun initialize(buffers: ClockMessageBuffers?, bgExecutor: Executor)
 
     @ProtectedReturn("return new ArrayList<ClockMetadata>();")
     /** Returns metadata for all clocks this provider knows about */

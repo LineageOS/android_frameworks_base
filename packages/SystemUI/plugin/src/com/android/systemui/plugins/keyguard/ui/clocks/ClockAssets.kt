@@ -25,7 +25,10 @@ data class ClockAssets(
 /** Supported atlas image types */
 enum class AtlasImageType {
     Lockscreen,
-    AOD,
+    AOD;
+
+    // Declared to provide static extension point
+    companion object
 }
 
 /** Configuration for rendering glyphs from a specific bitmap */

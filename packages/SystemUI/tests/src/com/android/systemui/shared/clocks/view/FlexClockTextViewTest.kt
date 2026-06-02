@@ -26,6 +26,7 @@ import com.android.systemui.customization.clocks.FontTextStyleImpl
 import com.android.systemui.customization.clocks.TypefaceCache
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
 import com.android.systemui.shared.clocks.FlexClockContext
+import java.util.concurrent.Executor
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -60,6 +61,8 @@ class FlexClockTextViewTest : SysuiTestCase() {
                         messageBuffer,
                         vibrator = null,
                         timeKeeper = FixedTimeKeeper(),
+                        mainExecutor = Executor { it.run() },
+                        bgExecutor = Executor { it.run() },
                         isAnimationEnabled = false,
                     ),
                 ),

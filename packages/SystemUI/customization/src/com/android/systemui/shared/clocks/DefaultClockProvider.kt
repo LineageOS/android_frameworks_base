@@ -37,6 +37,7 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
 import com.android.systemui.shared.clocks.controller.FlexClockController
 import com.android.systemui.shared.clocks.controller.FlexClockController.Companion.buildPresetGroup
 import com.android.systemui.shared.clocks.controller.FlexClockController.Companion.getDefaultAxes
+import java.util.concurrent.Executor
 
 private val TAG = DefaultClockProvider::class.simpleName
 const val DEFAULT_CLOCK_ID = "DEFAULT"
@@ -52,9 +53,11 @@ constructor(
     private val timeKeeperFactory: () -> TimeKeeper = { TimeKeeperImpl() },
 ) : ClockProvider {
     private var messageBuffers: ClockMessageBuffers? = null
+    private lateinit var bgExecutor: Executor
 
-    override fun initialize(buffers: ClockMessageBuffers?) {
+    override fun initialize(buffers: ClockMessageBuffers?, bgExecutor: Executor) {
         messageBuffers = buffers
+        this.bgExecutor = bgExecutor
     }
 
     override fun getClocks(): List<ClockMetadata> {
@@ -90,6 +93,8 @@ constructor(
                     buffers.infraMessageBuffer,
                     vibrator,
                     timeKeeperFactory(),
+                    ctx.mainExecutor,
+                    bgExecutor,
                     isAnimationEnabled = true,
                 ),
             ),
