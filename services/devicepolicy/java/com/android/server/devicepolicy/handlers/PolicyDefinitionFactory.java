@@ -42,6 +42,7 @@ import android.app.admin.metadata.PackagePolicyMetadata;
 import android.app.admin.metadata.PolicyMetadata;
 import android.app.admin.metadata.ResolutionMechanismMetadata;
 import android.app.admin.metadata.StringPolicyMetadata;
+import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.DeviceConnectivityManagement;
 import android.util.Pair;
 
@@ -151,6 +152,12 @@ public class PolicyDefinitionFactory {
                                                     EnforcingAdmin.DPC_AUTHORITY)))
                             .setEnforcerCallback(PolicyEnforcerCallbacks::setAutoTimeZonePolicy)
                             .build();
+                });
+        addFactory(
+                AdvancedSecurityOverrides.UNTRUSTED_APPS,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as two booleans inside DPE.
+                    return null;
                 });
         addFactory(
                 DeviceConnectivityManagement.PHYSICAL_SIM,

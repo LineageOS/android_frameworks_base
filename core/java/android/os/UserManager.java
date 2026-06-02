@@ -680,6 +680,11 @@ public class UserManager {
      * <p>Holders of the permission
      * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES}
      * can set this restriction using the DevicePolicyManager APIs mentioned below.
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_UNTRUSTED_APPS)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.app.admin.policy.AdvancedSecurityOverrides#UNTRUSTED_APPS}. Using both
+     * simultaneously will cause undefined behavior.
+     * }}
      *
      * <p>Key for user restrictions.
      * <p>Type: Boolean
@@ -701,6 +706,11 @@ public class UserManager {
      * <p>Holders of the permission
      * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES}
      * can set this restriction using the DevicePolicyManager APIs mentioned below.
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_UNTRUSTED_APPS)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.app.admin.policy.AdvancedSecurityOverrides#UNTRUSTED_APPS}. Using both
+     * simultaneously will cause undefined behavior.
+     * }}
      *
      * The default value is <code>false</code>.
      *

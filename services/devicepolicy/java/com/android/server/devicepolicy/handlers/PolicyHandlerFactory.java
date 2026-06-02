@@ -17,6 +17,7 @@
 package com.android.server.devicepolicy.handlers;
 
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.os.UserManager;
 
 import com.android.server.devicepolicy.PolicyDefinition;
@@ -111,6 +112,15 @@ public class PolicyHandlerFactory {
                                 UserManager.ENSURE_VERIFY_APPS),
                         /* trueValue= */ PolicyIdentifier.VERIFY_APPS_ENFORCED,
                         /* falseValue= */ PolicyIdentifier.VERIFY_APPS_USER_CHOICE));
+        handlers.add(
+                new EnumStoredAsGlobalAndLocalBooleanPolicyHandler(
+                        AdvancedSecurityOverrides.UNTRUSTED_APPS,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY),
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES),
+                        /* trueValue= */ AdvancedSecurityOverrides.UNTRUSTED_APPS_DISALLOWED,
+                        /* falseValue= */ AdvancedSecurityOverrides.UNTRUSTED_APPS_ALLOWED));
         handlers.add(
                 new ListOfPackageIdentifierPolicyHandler(
                         PolicyIdentifier.CONTENT_SAFETY_APPS,
