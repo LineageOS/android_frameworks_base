@@ -31,14 +31,11 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.lifecycle.lifecycleScope
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.systemui.Flags
 import com.android.systemui.biometrics.domain.interactor.BiometricPromptView
 import com.android.systemui.biometrics.ui.BiometricPromptLayoutState
 import com.android.systemui.biometrics.ui.PromptPosition
 import com.android.systemui.biometrics.ui.isCenter
-import com.android.systemui.biometrics.ui.isLarge
 import com.android.systemui.biometrics.ui.isLeft
-import com.android.systemui.biometrics.ui.isMedium
 import com.android.systemui.biometrics.ui.isSmall
 import com.android.systemui.biometrics.ui.viewmodel.PromptViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
@@ -62,8 +59,7 @@ object BiometricViewSizeBinder {
         jankListener: BiometricJankListener,
     ) {
         val isLargeScreen =
-            Flags.largeScreenBp() &&
-                !view.context.packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH) &&
+            !view.context.packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH) &&
                 !view.context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
         val windowManager = WindowManagerUtils.getWindowManager(view.context)
 
@@ -429,10 +425,7 @@ object BiometricViewSizeBinder {
 
                     // Handle animation
                     if (previousLayoutState != null && previousLayoutState != currentState) {
-                        val duration =
-                            if (previousLayoutState!!.size.isMedium && currentState.size.isLarge)
-                                ANIMATE_MEDIUM_TO_LARGE_DURATION_MS
-                            else ANIMATE_SMALL_TO_MEDIUM_DURATION_MS
+                        val duration = ANIMATE_SMALL_TO_MEDIUM_DURATION_MS
                         val transition = AutoTransition().setDuration(duration.toLong())
                         TransitionManager.beginDelayedTransition(view, transition)
                     }

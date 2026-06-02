@@ -29,7 +29,6 @@ import android.view.MotionEvent
 import android.view.accessibility.AccessibilityManager
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.keyguard.AuthInteractionProperties
-import com.android.systemui.Flags
 import com.android.systemui.Flags.msdlFeedback
 import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
 import com.android.systemui.biometrics.UdfpsUtils
@@ -201,12 +200,6 @@ constructor(
     /** Whether the fallback options screen is currently showing, auth view if false */
     val fallbackShowing: Flow<Boolean> = currentView.map { it == BiometricPromptView.FALLBACK }
 
-    private val forceLargeSize =
-        if (Flags.largeScreenBp()) {
-            currentView.map { false }
-        } else {
-            currentView.map { it == BiometricPromptView.CREDENTIAL }
-        }
     private val _forceMediumSize = MutableStateFlow(false)
 
     private val authInteractionProperties = AuthInteractionProperties()
@@ -219,26 +212,17 @@ constructor(
     /** The current position of the prompt */
     val position: Flow<PromptPosition> =
         combine(
-                forceLargeSize,
                 promptKind,
                 displayStateInteractor.isLargeScreen,
                 displayStateInteractor.isExtraLargeScreen,
                 displayStateInteractor.currentRotation,
                 fallbackShowing,
                 modalities,
-            ) {
-                forceLarge,
-                promptKind,
-                isLargeScreen,
-                isExtraLargeScreen,
-                rotation,
-                fallbackShowing,
-                modalities ->
+            ) { promptKind, isLargeScreen, isExtraLargeScreen, rotation, fallbackShowing, modalities
+                ->
                 when {
-                    isExtraLargeScreen && !modalities.hasUdfps && Flags.largeScreenBp() ->
-                        PromptPosition.Center
-                    forceLarge ||
-                        isLargeScreen ||
+                    isExtraLargeScreen && !modalities.hasUdfps -> PromptPosition.Center
+                    isLargeScreen ||
                         fallbackShowing ||
                         promptKind.isOnePaneNoSensorLandscapeBiometric() -> PromptPosition.Bottom
                     rotation == DisplayRotation.ROTATION_90 -> PromptPosition.Right
@@ -253,16 +237,13 @@ constructor(
     /** The size of the prompt. */
     val size: Flow<PromptSize> =
         combine(
-                forceLargeSize,
                 _forceMediumSize,
                 modalities,
                 currentView,
                 promptSelectorInteractor.isConfirmationRequired,
                 fingerprintStartMode,
-            ) { forceLarge, forceMedium, modalities, currentView, confirmationRequired, fpStartMode
-                ->
+            ) { forceMedium, modalities, currentView, confirmationRequired, fpStartMode ->
                 when {
-                    forceLarge -> PromptSize.LARGE
                     forceMedium || currentView == BiometricPromptView.CREDENTIAL ->
                         PromptSize.MEDIUM
                     modalities.hasFaceOnly && !confirmationRequired -> PromptSize.SMALL

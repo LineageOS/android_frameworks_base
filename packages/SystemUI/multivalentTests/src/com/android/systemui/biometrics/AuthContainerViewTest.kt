@@ -30,8 +30,6 @@ import android.hardware.fingerprint.FingerprintSensorPropertiesInternal
 import android.os.IBinder
 import android.os.UserManager
 import android.os.userManager
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import android.testing.TestableLooper.RunWithLooper
 import android.testing.ViewUtils
@@ -46,7 +44,6 @@ import com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PASSWORD
 import com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PATTERN
 import com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PIN
 import com.android.internal.widget.lockPatternUtils
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.domain.interactor.promptSelectorInteractor
 import com.android.systemui.biometrics.ui.viewmodel.credentialViewModelFactory
@@ -443,35 +440,11 @@ open class AuthContainerViewTest : SysuiTestCase() {
             )
         waitForIdleSync()
 
-        if (Flags.largeScreenBp()) {
-            assertThat(container.hasCredentialView()).isTrue()
-        } else {
-            assertThat(container.hasCredentialPatternView()).isTrue()
-        }
+        assertThat(container.hasCredentialView()).isTrue()
         assertThat(container.hasBiometricPrompt()).isFalse()
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_LARGE_SCREEN_BP)
-    fun testCredentialUI_disablesClickingOnBackground() {
-        val container = initializeCredentialPasswordContainer()
-        assertThat(container.hasBiometricPrompt()).isFalse()
-        assertThat(container.findViewById<View>(R.id.background)?.isImportantForAccessibility)
-            .isFalse()
-
-        container.findViewById<View>(R.id.background)?.performClick()
-        waitForIdleSync()
-
-        if (Flags.largeScreenBp()) {
-            assertThat(container.hasCredentialView()).isTrue()
-        } else {
-            assertThat(container.hasCredentialPasswordView()).isTrue()
-        }
-        assertThat(container.hasBiometricPrompt()).isFalse()
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_BP)
     fun testWearDeviceUsesLegacyCredentialPatternView() {
         testDeviceFeatureUsesLegacyCredentialPatternView(
             android.content.pm.PackageManager.FEATURE_WATCH
@@ -479,7 +452,6 @@ open class AuthContainerViewTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_BP)
     fun testAutomotiveDeviceUsesLegacyCredentialPatternView() {
         testDeviceFeatureUsesLegacyCredentialPatternView(
             android.content.pm.PackageManager.FEATURE_AUTOMOTIVE
@@ -508,7 +480,6 @@ open class AuthContainerViewTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_BP)
     fun testWearDeviceUsesLegacyCredentialViewPinView() {
         // Test a watch device
         testDeviceFeatureUsesLegacyCredentialViewPinView(
@@ -517,7 +488,6 @@ open class AuthContainerViewTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_BP)
     fun testAutomotiveDeviceUsesLegacyCredentialViewPinView() {
         // Test an automotive device
         testDeviceFeatureUsesLegacyCredentialViewPinView(
@@ -548,7 +518,6 @@ open class AuthContainerViewTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_BP)
     fun testWearDevicePanelNotConstrainedToComposeView() {
         testDeviceFeaturePanelNotConstrainedToComposeView(
             android.content.pm.PackageManager.FEATURE_WATCH
@@ -556,7 +525,6 @@ open class AuthContainerViewTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_BP)
     fun testAutomotiveDevicePanelNotConstrainedToComposeView() {
         testDeviceFeaturePanelNotConstrainedToComposeView(
             android.content.pm.PackageManager.FEATURE_AUTOMOTIVE
@@ -663,11 +631,7 @@ open class AuthContainerViewTest : SysuiTestCase() {
             )
         waitForIdleSync()
 
-        if (Flags.largeScreenBp()) {
-            assertThat(container.hasCredentialView()).isTrue()
-        } else {
-            assertThat(container.hasCredentialPasswordView()).isTrue()
-        }
+        assertThat(container.hasCredentialView()).isTrue()
         return container
     }
 

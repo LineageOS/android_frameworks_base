@@ -23,7 +23,6 @@ import android.hardware.biometrics.BiometricAuthenticator
 import android.hardware.biometrics.BiometricConstants
 import android.hardware.biometrics.BiometricPrompt
 import android.hardware.face.FaceManager
-import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -48,7 +47,6 @@ import com.airbnb.lottie.LottieAnimationView
 import com.airbnb.lottie.LottieCompositionFactory
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.theme.PlatformTheme
-import com.android.systemui.Flags
 import com.android.systemui.biometrics.BiometricAuthIconAssets
 import com.android.systemui.biometrics.Utils.ellipsize
 import com.android.systemui.biometrics.shared.model.BiometricModalities
@@ -56,7 +54,6 @@ import com.android.systemui.biometrics.shared.model.BiometricModality
 import com.android.systemui.biometrics.shared.model.asBiometricModality
 import com.android.systemui.biometrics.ui.NegativeButtonState
 import com.android.systemui.biometrics.ui.PositiveButtonState
-import com.android.systemui.biometrics.ui.PromptSize
 import com.android.systemui.biometrics.ui.view.BiometricPromptFallbackView
 import com.android.systemui.biometrics.ui.viewmodel.FingerprintStartMode
 import com.android.systemui.biometrics.ui.viewmodel.PromptFallbackViewModel
@@ -290,31 +287,6 @@ object BiometricViewBinder {
             }
 
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                if (!Flags.largeScreenBp()) {
-                    // handle background clicks
-                    launch {
-                        combine(viewModel.isAuthenticated, viewModel.size) {
-                                (authenticated, _),
-                                size ->
-                                when {
-                                    authenticated -> false
-                                    size == PromptSize.SMALL -> false
-                                    size == PromptSize.LARGE -> false
-                                    else -> true
-                                }
-                            }
-                            .collect { dismissOnClick ->
-                                backgroundView.setOnClickListener {
-                                    if (dismissOnClick) {
-                                        legacyCallback.onUserCanceled()
-                                    } else {
-                                        Log.w(TAG, "Ignoring background click")
-                                    }
-                                }
-                            }
-                    }
-                }
-
                 launch {
                     viewModel.isShadeInteracted.collect { isShadeInteracted ->
                         if (isShadeInteracted) {

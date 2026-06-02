@@ -5,7 +5,6 @@ import android.graphics.drawable.Drawable
 import android.hardware.biometrics.PromptContentView
 import android.text.InputType
 import com.android.internal.widget.LockPatternView
-import com.android.systemui.Flags
 import com.android.systemui.biometrics.Utils
 import com.android.systemui.biometrics.domain.interactor.CredentialStatus
 import com.android.systemui.biometrics.domain.interactor.PromptCredentialInteractor
@@ -86,9 +85,8 @@ constructor(
                     description =
                         if (request.contentView != null) "" else request.credentialDescription,
                     icon =
-                        if (Flags.largeScreenBp() && logoIcon != null) logoIcon
-                        else
-                            promptLogoProvider.getLockIcon(
+                        logoIcon
+                            ?: promptLogoProvider.getLockIcon(
                                 request.userInfo.deviceCredentialOwnerId
                             ),
                     logoDescription = logoDescription,
@@ -101,9 +99,8 @@ constructor(
                     title = applicationContext.asResetTitle(credentialKind),
                     description = applicationContext.asResetSubtitle(credentialKind),
                     icon =
-                        if (Flags.largeScreenBp() && logoIcon != null) logoIcon
-                        else
-                            promptLogoProvider.getLockIcon(
+                        logoIcon
+                            ?: promptLogoProvider.getLockIcon(
                                 request.userInfo.deviceCredentialOwnerId
                             ),
                     logoDescription = logoDescription,
