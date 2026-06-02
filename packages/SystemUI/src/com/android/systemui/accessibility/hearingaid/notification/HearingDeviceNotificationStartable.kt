@@ -24,11 +24,15 @@ import android.bluetooth.BluetoothCsipSetCoordinator
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHapPresetInfo
 import android.bluetooth.BluetoothProfile
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.pm.ApplicationInfo
+import android.graphics.ImageDecoder
 import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Bundle
 import android.os.UserHandle
 import android.provider.Settings
@@ -36,6 +40,7 @@ import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.VisibleForTesting
 import com.android.settingslib.Utils
+import com.android.settingslib.bluetooth.BluetoothUtils
 import com.android.settingslib.bluetooth.CachedBluetoothDevice
 import com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_LEFT
 import com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_RIGHT
@@ -352,6 +357,12 @@ constructor(
                     }
                 )
 
+        getLargeIcon(device)?.let { largeIcon -> builder.setLargeIcon(largeIcon) }
+
+        getLowestBatteryLevel(device)?.let { lowestBattery ->
+            builder.setShortCriticalText("$lowestBattery%")
+        }
+
         // Setup the progress bar if ambient volume control available
         if (supportsAmbient) {
             ambientVolumeController?.let { controller ->
@@ -640,6 +651,60 @@ constructor(
         )
     }
 
+    private fun getLowestBatteryLevel(device: CachedBluetoothDevice): Int? {
+        val batteryLevels = mutableListOf<Int>()
+
+        device.batteryLevelsInfo?.let { info ->
+            val leftLevel = info.leftBatteryLevel
+            val rightLevel = info.rightBatteryLevel
+            if (leftLevel != BluetoothDevice.BATTERY_LEVEL_UNKNOWN) {
+                batteryLevels.add(leftLevel)
+            }
+            if (rightLevel != BluetoothDevice.BATTERY_LEVEL_UNKNOWN) {
+                batteryLevels.add(rightLevel)
+            }
+        }
+
+        trackedDevices.forEach { trackedDevice ->
+            val level = trackedDevice.batteryLevel
+            if (level != BluetoothDevice.BATTERY_LEVEL_UNKNOWN) {
+                batteryLevels.add(level)
+            }
+        }
+
+        return batteryLevels.minOrNull()
+    }
+
+    private fun getLargeIcon(device: CachedBluetoothDevice): Icon? {
+        val bluetoothDevice = device.device
+        val iconUri =
+            BluetoothUtils.getUriMetaData(bluetoothDevice, BluetoothDevice.METADATA_MAIN_ICON)
+                ?: return null
+        if (!context.isValidUri(iconUri)) {
+            Log.w(TAG, "Rejected unsafe icon URI: $iconUri")
+            return null
+        }
+        try {
+            context.contentResolver.takePersistableUriPermission(
+                iconUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Failed to take persistable permission for: $iconUri", e)
+        }
+        try {
+            val source = ImageDecoder.createSource(context.contentResolver, iconUri)
+            val bitmap =
+                ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+            return Icon.createWithBitmap(bitmap)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to get bitmap for: $iconUri", e)
+        }
+        return null
+    }
+
     private fun getPendingBroadcastIntent(
         device: CachedBluetoothDevice,
         action: String,
@@ -839,5 +904,19 @@ constructor(
                 PackageManager.MATCH_SYSTEM_ONLY or PackageManager.MATCH_DEFAULT_ONLY,
             )
         return resolveInfo?.activityInfo?.packageName ?: "com.android.settings"
+    }
+
+    private fun Context.isValidUri(uri: Uri): Boolean {
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT) {
+            return false
+        }
+
+        val authority = uri.authority ?: return false
+        val providerInfo =
+            context.packageManager.resolveContentProvider(authority, 0) ?: return false
+        val appInfo = providerInfo.applicationInfo ?: return false
+
+        return (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0 ||
+                (appInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
     }
 }

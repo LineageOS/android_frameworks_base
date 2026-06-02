@@ -277,6 +277,43 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun updateNotification_hasBilateralBatteries_setsLowestBatteryOnChipText() =
+        kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
+            val batteryInfo = BatteryLevelsInfo(50, 60, -1, -1)
+            leftCachedDevice.stub { on { batteryLevelsInfo } doReturn batteryInfo }
+
+            underTest.start()
+            runAllReady()
+
+            val notification = verifyAndCaptureNotification()
+            assertThat(notification.extras.getString(Notification.EXTRA_SHORT_CRITICAL_TEXT))
+                .isEqualTo("50%")
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun updateNotification_hasTrackedDevicesWithMultipleBatteries_setsLowestBatteryOnChipText() =
+        kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
+            leftCachedDevice.stub {
+                on { batteryLevelsInfo } doReturn null
+                on { batteryLevel } doReturn 70
+            }
+            rightCachedDevice.stub { on { batteryLevel } doReturn 45 }
+
+            underTest.start()
+            runAllReady()
+
+            val notification = verifyAndCaptureNotification()
+            assertThat(notification.extras.getString(Notification.EXTRA_SHORT_CRITICAL_TEXT))
+                .isEqualTo("45%")
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun updateNotification_shouldNotShowNotification_noNotification() =
         kosmos.runTest {
             stubPresetSupported(true)
