@@ -161,10 +161,14 @@ class UsbUserPermissionManager {
         mContext = context;
         mUser = context.getUser();
         mUsbUserSettingsManager = usbUserSettingsManager;
-        mDevicePolicyManager = LocalServices.getService(DevicePolicyManager.class);
         mSensorPrivacyMgrInternal = LocalServices.getService(SensorPrivacyManagerInternal.class);
         mDisablePermissionDialogs = context.getResources().getBoolean(
                 com.android.internal.R.bool.config_disableUsbPermissionDialogs);
+
+        mDevicePolicyManager = context.getSystemService(DevicePolicyManager.class);
+        if (mDevicePolicyManager == null) {
+            Slog.w(TAG, "DevicePolicyManager is not available");
+        }
 
         if (android.hardware.usb.flags.Flags.enablePersistentUsbDevicePermissions()) {
             mPackageMonitor.register(context, null, UserHandle.ALL, true);
@@ -487,7 +491,7 @@ class UsbUserPermissionManager {
                     UserHandle.getUserId(uid), Sensors.CAMERA);
 
             boolean isCameraDisabled = false;
-            if (Flags.enableCameraPolicyCheck()) {
+            if (Flags.enableCameraPolicyCheck() && mDevicePolicyManager != null) {
                 try {
                     isCameraDisabled = mDevicePolicyManager.getCameraDisabled(null);
                 } catch (Exception e) {
