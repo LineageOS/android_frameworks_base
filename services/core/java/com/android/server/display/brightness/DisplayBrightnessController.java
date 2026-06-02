@@ -210,11 +210,10 @@ public final class DisplayBrightnessController {
     /**
      * Updates the brightness override from WindowManager.
      *
-     * @param request The request to override the brightness
+     * @param request The request to override the brightness. If null, the override is removed.
      * @return whether this request will result in a change of the brightness
      */
-    public boolean updateWindowManagerBrightnessOverride(
-            DisplayManagerInternal.DisplayBrightnessOverrideRequest request) {
+    public boolean updateWindowManagerBrightnessOverride(@Nullable BrightnessOverride request) {
         synchronized (mLock) {
             return mDisplayBrightnessStrategySelector.getOverrideBrightnessStrategy()
                     .updateWindowManagerBrightnessOverride(request);

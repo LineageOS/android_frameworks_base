@@ -48,6 +48,7 @@ import static android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_SECUR
 import static android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS;
 import static android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_STEAL_TOP_FOCUS_DISABLED;
 import static android.hardware.display.DisplayManager.VIRTUAL_DISPLAY_FLAG_TRUSTED;
+import static android.hardware.display.DisplayManager.brightnessUnitToString;
 import static android.hardware.display.DisplayManagerGlobal.DisplayEvent;
 import static android.hardware.display.DisplayManagerGlobal.InternalEventFlag;
 import static android.hardware.display.DisplayManagerGlobal.eventsToString;
@@ -223,6 +224,7 @@ import com.android.server.UiThread;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.display.LogicalDisplay.CachedDisplayInfo;
 import com.android.server.display.ModeRequestManager.RequestStatus;
+import com.android.server.display.brightness.BrightnessOverride;
 import com.android.server.display.config.SensorData;
 import com.android.server.display.feature.DeviceConfigParameterProvider;
 import com.android.server.display.feature.DisplayManagerFlags;
@@ -4693,6 +4695,18 @@ public final class DisplayManagerService extends SystemService {
         }
     }
 
+    @VisibleForTesting
+    float getCurrentScreenBrightness(int displayId) {
+        synchronized (mSyncRoot) {
+            DisplayPowerController dpc = mDisplayPowerControllers.get(displayId);
+            if (dpc != null) {
+                return dpc.getCurrentScreenBrightness();
+            } else {
+                return PowerManager.BRIGHTNESS_INVALID_FLOAT;
+            }
+        }
+    }
+
     private boolean setTemporaryBrightnessModeInternal(int displayId, int brightnessMode) {
         if (brightnessMode != Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
                 && brightnessMode != Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL) {
@@ -4711,7 +4725,6 @@ public final class DisplayManagerService extends SystemService {
             Slog.w(TAG, "Attempted to set invalid brightness: " + brightness);
             return;
         }
-        MathUtils.constrain(brightness, PowerManager.BRIGHTNESS_MIN, PowerManager.BRIGHTNESS_MAX);
         synchronized (mSyncRoot) {
             DisplayPowerController dpc = mDisplayPowerControllers.get(displayId);
             if (dpc != null) {
@@ -4815,6 +4828,34 @@ public final class DisplayManagerService extends SystemService {
                     break;
                 }
             }
+        }
+    }
+
+    private static float convertBrightnessToRawUnit(DisplayPowerController dpc, float value,
+            @DisplayManager.BrightnessUnit int fromUnit) {
+        if (!DisplayManagerInternal.isValidBrightnessValue(value, fromUnit)) {
+            throw new IllegalArgumentException(
+                    "Invalid brightness: value=" + value + " unit=" + brightnessUnitToString(
+                            fromUnit));
+        }
+        if (fromUnit == BRIGHTNESS_UNIT_PERCENTAGE) {
+            // Convert from user-perception to power-linear scale
+            float linearBrightness = BrightnessUtils.convertGammaToLinear(value / 100);
+
+            // Interpolate to the range [currentlyAllowedMin, currentlyAllowedMax]
+            BrightnessInfo info = dpc.getBrightnessInfo();
+            return MathUtils.lerp(info.brightnessMinimum, info.brightnessMaximum, linearBrightness);
+        } else if (fromUnit == BRIGHTNESS_UNIT_NITS) {
+            float brightnessFloat = dpc.getBrightnessFromAdjustedNits(value);
+            if (!isValidBrightnessValue(brightnessFloat)) {
+                throw new IllegalArgumentException("This device does not support nits");
+            }
+            return brightnessFloat;
+
+        } else if (fromUnit == BRIGHTNESS_UNIT_RAW) {
+            return value;
+        } else {
+            throw new IllegalArgumentException("Invalid brightness unit: " + fromUnit);
         }
     }
 
@@ -6252,47 +6293,12 @@ public final class DisplayManagerService extends SystemService {
                 @DisplayManager.BrightnessUnit int unit) {
             setBrightnessByUnit_enforcePermission();
             synchronized (mSyncRoot) {
-                float brightnessFloat;
-                if (unit == BRIGHTNESS_UNIT_PERCENTAGE) {
-                    if (value < 0 || value > 100) {
-                        throw new IllegalArgumentException(
-                                "Attempted to set invalid brightness percentage: " + value + "%");
-                    }
-
-                    BrightnessInfo info = getBrightnessInfoInternal(displayId);
-                    if (info == null) {
-                        Slog.w(TAG,
-                                "setBrightnessByUnit: no BrightnessInfo for display " + displayId);
-                        return;
-                    }
-
-                    // Convert from user-perception to power-linear scale
-                    float linearBrightness = BrightnessUtils.convertGammaToLinear(value / 100);
-
-                    // Interpolate to the range [currentlyAllowedMin, currentlyAllowedMax]
-                    brightnessFloat = MathUtils.lerp(info.brightnessMinimum, info.brightnessMaximum,
-                            linearBrightness);
-                } else if (unit == BRIGHTNESS_UNIT_NITS) {
-                    DisplayPowerController dpc = mDisplayPowerControllers.get(displayId);
-                    if (dpc == null) {
-                        throw new IllegalArgumentException(
-                                "No DisplayPowerController for display " + displayId);
-                    }
-                    brightnessFloat = dpc.getBrightnessFromAdjustedNits(value);
-                    if (!isValidBrightnessValue(brightnessFloat)) {
-                        throw new IllegalArgumentException("This device does not support nits");
-                    }
-                } else if (unit == BRIGHTNESS_UNIT_RAW && Flags.layoutParamsBrightnessUnit()) {
-                    if (!isValidBrightnessValue(value)) {
-                        throw new IllegalArgumentException(
-                                "Attempted to set invalid raw brightness: " + value
-                                        + ", must be within [0.0f, 1.0f]");
-                    }
-                    brightnessFloat = value;
-                } else {
-                    throw new IllegalArgumentException("Invalid brightness unit: " + unit);
+                DisplayPowerController dpc = mDisplayPowerControllers.get(displayId);
+                if (dpc == null) {
+                    throw new IllegalArgumentException(
+                            "No DisplayPowerController for display " + displayId);
                 }
-                setBrightnessInternal(displayId, brightnessFloat);
+                setBrightnessInternal(displayId, convertBrightnessToRawUnit(dpc, value, unit));
             }
         }
 
@@ -6757,7 +6763,14 @@ public final class DisplayManagerService extends SystemService {
             for (int i = 0; i < dpcs.size(); ++i) {
                 final int displayId = dpcs.keyAt(i);
                 final DisplayPowerController dpc = dpcs.valueAt(i);
-                dpc.setBrightnessOverrideRequest(brightnessOverrides.get(displayId));
+                DisplayBrightnessOverrideRequest request = brightnessOverrides.get(displayId);
+                BrightnessOverride requestInternal = null;
+                if (request != null) {
+                    float rawBrightness = convertBrightnessToRawUnit(dpc, request.brightness(),
+                            request.brightnessUnit());
+                    requestInternal = new BrightnessOverride(rawBrightness, request.tag());
+                }
+                dpc.setBrightnessOverrideRequest(requestInternal);
             }
         }
 

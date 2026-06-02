@@ -16,6 +16,9 @@
 
 package com.android.server.display.brightness;
 
+import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_RAW;
+
+import android.hardware.display.DisplayManagerInternal;
 import android.os.PowerManager;
 import android.util.MathUtils;
 
@@ -29,8 +32,7 @@ public final class BrightnessUtils {
      * Checks whether the brightness is within the valid brightness range, not including off.
      */
     public static boolean isValidBrightnessValue(float brightness) {
-        return !Float.isNaN(brightness) && brightness >= PowerManager.BRIGHTNESS_MIN
-                && brightness <= PowerManager.BRIGHTNESS_MAX;
+        return DisplayManagerInternal.isValidBrightnessValue(brightness, BRIGHTNESS_UNIT_RAW);
     }
 
     /**

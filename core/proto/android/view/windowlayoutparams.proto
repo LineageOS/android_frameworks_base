@@ -73,6 +73,7 @@ message WindowLayoutParamsProto {
     repeated InsetsFrameProviderProto provided_insets = 35;
     repeated WindowLayoutParamsProto params_for_rotation = 36;
     optional uint32 rendering_hints = 37 [(.android.typedef) = "android.view.WindowManager.LayoutParams.RenderingHints"];
+    optional int32 screen_brightness_unit = 38 [(.android.typedef) = "android.hardware.display.DisplayManager.BrightnessUnit"];
 }
 
 /* represents InsetsFrameProvider */
