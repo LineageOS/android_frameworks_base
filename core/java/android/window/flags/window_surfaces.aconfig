@@ -40,14 +40,6 @@ flag {
 } # ignore_corner_radius_and_shadows
 
 flag {
-  name: "enable_border_settings"
-  namespace: "window_surfaces"
-  description: "Enable SurfaceControl outline settings."
-  bug: "367464660"
-  is_fixed_read_only: true
-}
-
-flag {
   name: "enable_box_shadow_settings"
   namespace: "window_surfaces"
   description: "Enable SurfaceControl box shadow settings."
