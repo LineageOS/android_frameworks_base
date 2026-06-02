@@ -30,6 +30,7 @@ import android.util.Log;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.plugins.PluginManager;
+import com.android.systemui.qs.flags.StatusBarSettings;
 import com.android.systemui.statusbar.dagger.CentralSurfacesModule;
 import com.android.systemui.statusbar.domain.interactor.SilentNotificationStatusIconsVisibilityInteractor;
 import com.android.systemui.statusbar.notification.collection.PipelineDumpable;
@@ -129,8 +130,11 @@ public class NotificationListener extends NotificationListenerWithPlugins implem
                 listener.onNotificationsInitialized();
             }
         });
-        onSilentStatusBarIconsVisibilityChanged(
-                mNotificationManager.shouldHideSilentStatusBarIcons());
+        if (!StatusBarSettings.isEnabled()) {
+            onSilentStatusBarIconsVisibilityChanged(
+                    mNotificationManager.shouldHideSilentStatusBarIcons());
+        }
+
     }
 
     @Override
@@ -252,7 +256,9 @@ public class NotificationListener extends NotificationListenerWithPlugins implem
 
     @Override
     public void onSilentStatusBarIconsVisibilityChanged(boolean hideSilentStatusIcons) {
-        mStatusIconInteractor.setHideSilentStatusIcons(hideSilentStatusIcons);
+        if (!com.android.systemui.qs.flags.StatusBarSettings.isEnabled()) {
+            mStatusIconInteractor.setHideSilentStatusIcons(hideSilentStatusIcons);
+        }
     }
 
     public void registerAsSystemService() {

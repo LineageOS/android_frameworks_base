@@ -589,7 +589,6 @@ public class NotificationManagerService extends SystemService {
 
     private static final long DELAY_FORCE_REGROUP_TIME = 3000;
 
-
     private static final String ACTION_NOTIFICATION_TIMEOUT =
             NotificationManagerService.class.getSimpleName() + ".TIMEOUT";
     private static final int REQUEST_CODE_TIMEOUT = 1;
@@ -2772,7 +2771,8 @@ public class NotificationManagerService extends SystemService {
         }
     };
 
-    private final class SettingsObserver extends ContentObserver {
+    @VisibleForTesting
+    final class SettingsObserver extends ContentObserver {
         private final Uri NOTIFICATION_BADGING_URI
                 = Secure.getUriFor(Secure.NOTIFICATION_BADGING);
         private final Uri NOTIFICATION_BUBBLES_URI
@@ -2792,6 +2792,8 @@ public class NotificationManagerService extends SystemService {
                 = Secure.getUriFor(Secure.SHOW_NOTIFICATION_SNOOZE);
         private final Uri REDACT_OTP_NOTIFICATIONS = Settings.Global.getUriFor(
                 Settings.Global.REDACT_OTP_NOTIFICATIONS_FROM_UNTRUSTED_LISTENERS);
+        private final Uri mNotificationIconsStatusUri =
+                Secure.getUriFor(Secure.NOTIFICATION_ICONS_STATUS);
 
         SettingsObserver(Handler handler) {
             super(handler);
@@ -2819,6 +2821,11 @@ public class NotificationManagerService extends SystemService {
                     false, this, USER_ALL);
             resolver.registerContentObserver(REDACT_OTP_NOTIFICATIONS,
                     false, this, USER_ALL);
+
+            if (android.app.Flags.statusBarSettings()) {
+                resolver.registerContentObserver(mNotificationIconsStatusUri,
+                        false, this, USER_ALL);
+            }
 
             update(null);
         }
@@ -2869,6 +2876,17 @@ public class NotificationManagerService extends SystemService {
                 mRedactOtpNotifications = Settings.Global.getInt(resolver,
                         Settings.Global.REDACT_OTP_NOTIFICATIONS_FROM_UNTRUSTED_LISTENERS, 1) != 0;
             }
+            if (android.app.Flags.statusBarSettings()) {
+                if (uri == null || mNotificationIconsStatusUri.equals(uri)) {
+                    int state = Secure.getIntForUser(resolver,
+                            Secure.NOTIFICATION_ICONS_STATUS,
+                            Secure.NOTIFICATION_ICONS_HIDE_SILENT,
+                            UserHandle.USER_CURRENT);
+                    boolean hideSilentLegacy = state == Secure.NOTIFICATION_ICONS_HIDE_SILENT
+                            || state == Secure.NOTIFICATION_ICONS_SHOW_NONE;
+                    mListeners.onStatusBarIconsBehaviorChanged(hideSilentLegacy);
+                }
+            }
         }
 
         public void update(Uri uri, int userId) {
@@ -2884,7 +2902,8 @@ public class NotificationManagerService extends SystemService {
     }
 
     private final ConfigurableParameters mConfigurableParameters = new ConfigurableParameters();
-    private SettingsObserver mSettingsObserver;
+    @VisibleForTesting
+    SettingsObserver mSettingsObserver;
     protected ZenModeHelper mZenModeHelper;
 
     protected class StrongAuthTracker extends LockPatternUtils.StrongAuthTracker {
@@ -3268,7 +3287,6 @@ public class NotificationManagerService extends SystemService {
         } else {
             mRulesFile.delete();
         }
-
 
         mStatusBar = getLocalService(StatusBarManagerInternal.class);
         if (mStatusBar != null) {
@@ -3835,6 +3853,7 @@ public class NotificationManagerService extends SystemService {
             mHistoryManager.onBootPhaseAppsCanStart();
             mPreferencesHelper.onBootPhaseAppsCanStart();
             migrateDefaultNAS();
+            migrateStatusBarIconSettings();
             maybeShowInitialReviewPermissionsNotification();
 
             if (!refactorModesCode()) {
@@ -3897,7 +3916,40 @@ public class NotificationManagerService extends SystemService {
             } finally {
                 Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
             }
+            if (android.app.Flags.statusBarSettings()) {
+                migrateStatusBarIconSettingsForUser(user.getUserIdentifier());
+            }
         });
+    }
+
+    @VisibleForTesting
+    void migrateStatusBarIconSettings() {
+        if (!android.app.Flags.statusBarSettings()) {
+            return;
+        }
+        final List<UserInfo> activeUsers = mUm.getUsers();
+        for (UserInfo userInfo : activeUsers) {
+            migrateStatusBarIconSettingsForUser(userInfo.getUserHandle().getIdentifier());
+        }
+    }
+
+    private void migrateStatusBarIconSettingsForUser(int userId) {
+        if (!android.app.Flags.statusBarSettings()) {
+            return;
+        }
+        ContentResolver resolver = getContext().getContentResolver();
+        int state = Secure.getIntForUser(resolver,
+                Secure.NOTIFICATION_ICONS_STATUS, -1, userId);
+        if (state == -1) {
+            boolean legacyHideSilent = mPreferencesHelper.shouldHideSilentStatusIcons();
+            int defaultState = legacyHideSilent
+                    ? Secure.NOTIFICATION_ICONS_HIDE_SILENT
+                    : Secure.NOTIFICATION_ICONS_SHOW_ALL;
+            Secure.putIntForUser(resolver,
+                    Secure.NOTIFICATION_ICONS_STATUS, defaultState, userId);
+            Slog.d(TAG, "Migrated legacy silent status icons setting: " + legacyHideSilent
+                    + " to NOTIFICATION_ICONS_STATUS: " + defaultState + " for user " + userId);
+        }
     }
 
     private ContextualModeManagerInternal getContextualModeManagerInternal() {
@@ -4903,7 +4955,18 @@ public class NotificationManagerService extends SystemService {
 
             if (isCallerSystemOrPhone()
                     || mListeners.isListenerPackage(callingPkg)) {
-                return mPreferencesHelper.shouldHideSilentStatusIcons();
+                if (android.app.Flags.statusBarSettings()) {
+                    int state = Secure.getIntForUser(
+                            getContext().getContentResolver(),
+                            Secure.NOTIFICATION_ICONS_STATUS,
+                            Secure.NOTIFICATION_ICONS_HIDE_SILENT,
+                            UserHandle.getCallingUserId()
+                    );
+                    return state == Secure.NOTIFICATION_ICONS_HIDE_SILENT
+                            || state == Secure.NOTIFICATION_ICONS_SHOW_NONE;
+                } else {
+                    return mPreferencesHelper.shouldHideSilentStatusIcons();
+                }
             } else {
                 throw new SecurityException("Only available for notification listeners");
             }
@@ -4913,7 +4976,32 @@ public class NotificationManagerService extends SystemService {
         public void setHideSilentStatusIcons(boolean hide) {
             checkCallerIsSystem();
 
+            if (android.app.Flags.statusBarSettings()) {
+                int userId = UserHandle.getCallingUserId();
+                if (hide) {
+                    int currentState = Secure.getIntForUser(
+                            getContext().getContentResolver(),
+                            Secure.NOTIFICATION_ICONS_STATUS,
+                            Secure.NOTIFICATION_ICONS_HIDE_SILENT,
+                            userId
+                    );
+                    if (currentState == Secure.NOTIFICATION_ICONS_HIDE_SILENT
+                            || currentState == Secure.NOTIFICATION_ICONS_SHOW_NONE) {
+                        return;
+                    }
+                }
+                Secure.putIntForUser(
+                        getContext().getContentResolver(),
+                        Secure.NOTIFICATION_ICONS_STATUS,
+                        hide ? Secure.NOTIFICATION_ICONS_HIDE_SILENT
+                             : Secure.NOTIFICATION_ICONS_SHOW_ALL,
+                        userId
+                );
+                return;
+            }
+
             mPreferencesHelper.setHideSilentStatusIcons(hide);
+
             handleSavePolicyFile();
 
             mListeners.onStatusBarIconsBehaviorChanged(hide);
@@ -5243,7 +5331,6 @@ public class NotificationManagerService extends SystemService {
             return checkPostPromotedNotificationPermission(
                     callingPkg, Binder.getCallingUid());
         }
-
 
         /**
          * Any changes from SystemUI or Settings should be fromUser == true. Any changes the
@@ -7823,7 +7910,6 @@ public class NotificationManagerService extends SystemService {
             }
         }
 
-
         @Override
         public boolean hasEnabledNotificationListener(String packageName, int userId) {
             checkCallerIsSystem();
@@ -8734,7 +8820,6 @@ public class NotificationManagerService extends SystemService {
     private boolean hasAutoGroupSummaryLocked(NotificationRecord record) {
         final String autbundledGroupKey = mGroupHelper.getFullAggregateGroupKey(record);
 
-
         ArrayMap<String, String> summaries = mAutobundledSummaries.get(record.getUserId());
         return summaries != null && summaries.containsKey(autbundledGroupKey);
     }
@@ -8770,7 +8855,6 @@ public class NotificationManagerService extends SystemService {
                                 EXTRA_BUILDER_APPLICATION_INFO, ApplicationInfo.class);
                 final Bundle extras = new Bundle();
                 extras.putParcelable(EXTRA_BUILDER_APPLICATION_INFO, appInfo);
-
 
                 final Notification summaryNotification =
                                 new Notification.Builder(getContext(), channelId)
@@ -9838,7 +9922,6 @@ public class NotificationManagerService extends SystemService {
             Slog.e(TAG, noChannelStr);
             boolean appNotificationsOff = !mPermissionHelper.hasPermission(notificationUid);
 
-
             if (!appNotificationsOff) {
                 doChannelWarningToast(notificationUid,
                         "Developer warning for package \"" + pkg + "\"\n" +
@@ -10370,7 +10453,6 @@ public class NotificationManagerService extends SystemService {
         return permissionResult == PermissionManager.PERMISSION_GRANTED;
     }
 
-
     private void checkRemoteViews(String pkg, String tag, int id, Notification notification) {
         if (android.app.Flags.removeRemoteViews()) {
             if (notification.containsCustomViews()) {
@@ -10650,7 +10732,6 @@ public class NotificationManagerService extends SystemService {
         synchronized (mNotificationLock) {
             isBlocked |= isRecordBlockedLocked(r);
         }
-
 
         if (isBridgedNotificationBlocked(r)) {
             isBlocked = true;

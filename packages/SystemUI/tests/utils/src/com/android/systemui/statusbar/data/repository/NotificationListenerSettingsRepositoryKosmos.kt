@@ -18,6 +18,14 @@ package com.android.systemui.statusbar.data.repository
 
 import com.android.systemui.dump.dumpManager
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.kosmos.applicationCoroutineScope
+import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
 
-val Kosmos.notificationListenerSettingsRepository by
-    Kosmos.Fixture { NotificationListenerSettingsRepository(dumpManager) }
+val Kosmos.notificationListenerSettingsRepository by Fixture {
+    NotificationListenerSettingsRepository(
+        dumpManager = dumpManager,
+        secureSettingsRepository = secureSettingsRepository,
+        scope = applicationCoroutineScope,
+    )
+}

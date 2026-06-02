@@ -27,6 +27,8 @@ import com.android.systemui.notifications.data.model.ActiveNotificationModel
 import com.android.systemui.notifications.data.repository.ActiveNotificationListRepository
 import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
 import com.android.systemui.notifications.data.repository.get
+import com.android.systemui.qs.flags.StatusBarSettings
+import com.android.systemui.statusbar.data.model.NotificationClutterModel
 import com.android.systemui.statusbar.data.repository.NotificationListenerSettingsRepository
 import com.android.systemui.statusbar.notification.data.repository.NotificationsKeyguardViewStateRepository
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.AODPromotedNotificationInteractor
@@ -230,21 +232,40 @@ class StatusBarNotificationIconsInteractor
 @Inject
 constructor(
     @Background bgContext: CoroutineContext,
-    iconsInteractor: NotificationIconsInteractor,
+    private val iconsInteractor: NotificationIconsInteractor,
     settingsRepository: NotificationListenerSettingsRepository,
 ) {
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val statusBarNotifs: Flow<Set<ActiveNotificationIconModel>> =
-        settingsRepository.showSilentStatusIcons
-            .flatMapLatest { showSilentIcons ->
-                iconsInteractor.filteredNotifSet(
-                    showAmbient = false,
-                    showLowPriority = showSilentIcons,
-                    showDismissed = false,
-                    showRepliedMessages = false,
-                )
+        if (StatusBarSettings.isEnabled) {
+                settingsRepository.notificationIconsStatus.flatMapLatest { status ->
+                    when (status) {
+                        is NotificationClutterModel.ShowAll ->
+                            getFilteredNotifs(iconsInteractor, showLowPriority = true)
+                        is NotificationClutterModel.HideSilent ->
+                            getFilteredNotifs(iconsInteractor, showLowPriority = false)
+                        is NotificationClutterModel.ShowNone -> flowOf(emptySet())
+                    }
+                }
+            } else {
+                settingsRepository.showSilentStatusIcons.flatMapLatest { showSilentIcons ->
+                    getFilteredNotifs(iconsInteractor, showLowPriority = showSilentIcons)
+                }
             }
             .flowOn(bgContext)
+
+    private fun getFilteredNotifs(
+        interactor: NotificationIconsInteractor,
+        showLowPriority: Boolean,
+    ): Flow<Set<ActiveNotificationIconModel>> {
+        return interactor.filteredNotifSet(
+            showAmbient = false,
+            showLowPriority = showLowPriority,
+            showDismissed = false,
+            showRepliedMessages = false,
+        )
+    }
 
     /** Emits `true` whenever there is at least one status bar notification. */
     val hasStatusBarNotifications: Flow<Boolean> =

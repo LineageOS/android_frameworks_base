@@ -2480,7 +2480,6 @@ public final class Settings {
     public static final String ACTION_NOTIFICATION_BUNDLES
             = "android.settings.NOTIFICATION_BUNDLES";
 
-
     /**
      * Activity Action: Show notification summarization settings screen
      */
@@ -2928,7 +2927,6 @@ public final class Settings {
     @Deprecated
     public static final String ACTION_STORAGE_VOLUME_ACCESS_SETTINGS =
             "android.settings.STORAGE_VOLUME_ACCESS_SETTINGS";
-
 
     /**
      * Activity Action: Show screen that let user select enable (or disable) Content Capture.
@@ -5170,7 +5168,6 @@ public final class Settings {
         public static final String WEAR_ACCESSIBILITY_GESTURE_ENABLED_DURING_OOBE =
                 "wear_accessibility_gesture_enabled_during_oobe";
 
-
         /**
          * If the text-to-speech pre-warm is enabled.
          * Set to 1 for true and 0 for false.
@@ -5409,7 +5406,6 @@ public final class Settings {
         @Hide
         @Readable
         public static final String SYSTEM_LOCALES = "system_locales";
-
 
         /**
          * Name of an application package to be debugged.
@@ -8150,7 +8146,6 @@ public final class Settings {
         @Readable
         public static final String ODI_CAPTIONS_ENABLED = "odi_captions_enabled";
 
-
         /**
          * Setting to indicate live caption button show or hide in the volume
          * rocker.
@@ -8317,7 +8312,6 @@ public final class Settings {
         @Hide
         public static final String READ_SCREEN_CONTEXT_REQUEST_DENIED_COUNT =
                 "read_screen_context_request_denied_count";
-
 
         /**
          * The currently selected credential service(s) flattened ComponentName.
@@ -9452,7 +9446,6 @@ public final class Settings {
         public static final String ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING =
                 "accessibility_allow_diagonal_scrolling";
 
-
         /**
          * Setting that specifies what mode the soft keyboard is in (default or hidden). Can be
          * modified from an AccessibilityService using the SoftKeyboardController.
@@ -9801,7 +9794,6 @@ public final class Settings {
         @Readable
         public static final String ACCESSIBILITY_INTERACTIVE_UI_TIMEOUT_MS =
                 "accessibility_interactive_ui_timeout_ms";
-
 
         /**
          * Setting that specifies whether Reduce Bright Colors, or brightness dimming by color
@@ -11137,7 +11129,6 @@ public final class Settings {
         @Hide
         public static final String DOCK_SETUP_STATE = "dock_setup_state";
 
-
         /**
          * Default, indicates that the user has not yet started the hub mode tutorial.
          */
@@ -11723,7 +11714,6 @@ public final class Settings {
         public static final String FACE_UNLOCK_DIVERSITY_REQUIRED =
                 "face_unlock_diversity_required";
 
-
         /**
          * Whether or not face unlock is allowed for apps (through BiometricPrompt).
          */
@@ -12113,7 +12103,6 @@ public final class Settings {
         public static final String CONTENT_SAFETY_UNBIND_TIMEOUT_MS =
                 "content_safety_unbind_timeout_ms";
 
-
         /**
          * Timeout that represents maximum idle time before which a callback should be populated.
          */
@@ -12121,14 +12110,12 @@ public final class Settings {
         public static final String CONTENT_SAFETY_IDLE_TIMEOUT_MS =
                 "content_safety_idle_timeout_ms";
 
-
         /**
          * Timeout that represents maximum idle time before which a callback should be populated.
          */
         @Hide
         public static final String CONTENT_SAFETY_SETTINGS_IDLE_TIMEOUT_MS =
                 "content_safety_settings_idle_timeout_ms";
-
 
         /**
          * Timeout that represents maximum idle time before which a callback should be populated.
@@ -12432,6 +12419,32 @@ public final class Settings {
         @Hide
         public static final String STATUS_BAR_SHOW_VIBRATE_ICON = "status_bar_show_vibrate_icon";
 
+
+        /**
+         * Status of notification icons in status bar (0 = {@link #NOTIFICATION_ICONS_SHOW_ALL},
+         * 1 = {@link #NOTIFICATION_ICONS_HIDE_SILENT}, 2 = {@link #NOTIFICATION_ICONS_SHOW_NONE}).
+         */
+        @Hide
+        public static final String NOTIFICATION_ICONS_STATUS = "notification_icons_status";
+
+        /**
+         * Value for {@link #NOTIFICATION_ICONS_STATUS} to show all notification icons.
+         */
+        @Hide
+        public static final int NOTIFICATION_ICONS_SHOW_ALL = 0;
+
+        /**
+         * Value for {@link #NOTIFICATION_ICONS_STATUS} to hide silent notification icons.
+         */
+        @Hide
+        public static final int NOTIFICATION_ICONS_HIDE_SILENT = 1;
+
+        /**
+         * Value for {@link #NOTIFICATION_ICONS_STATUS} to show no notification icons.
+         */
+        @Hide
+        public static final int NOTIFICATION_ICONS_SHOW_NONE = 2;
+
         /**
          * Whether the agent task feature (both state and events) is enabled to show in the
          * status bar. (default true)
@@ -12573,7 +12586,6 @@ public final class Settings {
         @Hide
         @Readable
         public static final String BACKUP_MANAGER_CONSTANTS = "backup_manager_constants";
-
 
         /**
          * Local transport parameters so we can configure it for tests.
@@ -13331,7 +13343,6 @@ public final class Settings {
         @Readable
         public static final String GAME_DASHBOARD_ALWAYS_ON = "game_dashboard_always_on";
 
-
         /**
          * For this device state, no specific auto-rotation lock setting should be applied.
          * If the user toggles the auto-rotate lock in this state, the setting will apply to the
@@ -13633,7 +13644,6 @@ public final class Settings {
         @Retention(RetentionPolicy.SOURCE)
         public @interface PrivateSpaceAutoLockOption {
         }
-
 
         /**
          *  Store auto lock value for private space.
@@ -14094,7 +14104,6 @@ public final class Settings {
          */
         @Hide
         public static final String RADIO_UWB = "uwb";
-
 
         /**
          * A comma separated list of radios that need to be disabled when satellite mode is on.
@@ -15208,7 +15217,6 @@ public final class Settings {
         @SystemApi
         @Readable
         public static final String OTA_DISABLE_AUTOMATIC_UPDATE = "ota_disable_automatic_update";
-
 
         /**
          * Whether to boot with 16K page size compatible kernel
@@ -16375,7 +16383,6 @@ public final class Settings {
         @Readable
         public static final String CONNECTIVITY_CHANGE_DELAY = "connectivity_change_delay";
 
-
         /**
          * Network sampling interval, in seconds. We'll generate link information
          * about bytes/packets sent and error rates based on data sampled in this interval
@@ -16642,7 +16649,6 @@ public final class Settings {
         @Hide
         @Readable
         public static final String PRIVATE_DNS_DEFAULT_MODE = "private_dns_default_mode";
-
 
         @Readable
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -18294,7 +18300,6 @@ public final class Settings {
         @Hide
         public static final String DEVICE_CONFIG_SYNC_DISABLED = "device_config_sync_disabled";
 
-
         /**
          * An allow list of packages for which the user has granted the permission to communicate
          * across profiles.
@@ -18551,7 +18556,6 @@ public final class Settings {
         @Hide
         @Readable
         public static final String LTE_SERVICE_FORCED = "lte_service_forced";
-
 
         /**
          * Specifies the behaviour the lid triggers when closed
@@ -18872,7 +18876,6 @@ public final class Settings {
         @Hide
         public static final String FORCE_NON_DEBUGGABLE_FINAL_BUILD_FOR_COMPAT =
                 "force_non_debuggable_final_build_for_compat";
-
 
         /**
          * Current version of signed configuration applied.
@@ -20387,7 +20390,6 @@ public final class Settings {
             @Hide
             public static final int INVALID_AUTO_TIME_STATE = 3;
 
-
             /**
              * Whether automatic time zone is enabled on the watch.
              */
@@ -20592,7 +20594,6 @@ public final class Settings {
              */
             @Hide
             public static final String MOBILE_SIGNAL_DETECTOR = "mobile_signal_detector";
-
 
             /**
              * Whether ambient is currently enabled.
@@ -21626,7 +21627,6 @@ public final class Settings {
             @Hide
             public static final int RAISE_TO_TALK_GESTURE_SENSITIVITY_HIGH = 3;
 
-
             /**
              * Raise-to-Talk voice sensitivity setting, which can be one of the following:
              * - {@link #RAISE_TO_TALK_VOICE_SENSITIVITY_VERY_LOW}
@@ -22077,7 +22077,6 @@ public final class Settings {
                 Log.w(TAG, "Can't clear config monitor callback", e);
             }
         }
-
 
         /**
          * Register a content observer.

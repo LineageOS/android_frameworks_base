@@ -27,6 +27,7 @@ import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
 import static android.app.Flags.FLAG_REFACTOR_MODES_CODE;
 import static android.app.Flags.refactorModesCode;
+import static android.app.Flags.FLAG_STATUS_BAR_SETTINGS;
 import static android.app.Notification.EXTRA_ALLOW_DURING_SETUP;
 import static android.app.Notification.EXTRA_MESSAGES;
 import static android.app.Notification.EXTRA_MESSAGING_PERSON;
@@ -352,12 +353,12 @@ import com.android.server.utils.quota.MultiRateLimiter;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
-import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
-import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
-
 import com.google.android.collect.Lists;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterables;
+
+import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
+import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -374,6 +375,9 @@ import org.mockito.Mockito;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
+import platform.test.runner.parameterized.Parameters;
+
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
@@ -387,9 +391,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.Consumer;
-
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
-import platform.test.runner.parameterized.Parameters;
 
 @SmallTest
 @RunWithLooper
@@ -13320,6 +13321,61 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @EnableFlags(FLAG_STATUS_BAR_SETTINGS)
+    public void testOnUnlockUser_statusBarSettingsMigration_toHideSilent() {
+        UserInfo ui = new UserInfo();
+        ui.id = 10;
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                Settings.Secure.NOTIFICATION_ICONS_STATUS, -1, ui.id);
+        mService.setPreferencesHelper(mPreferencesHelper);
+        when(mPreferencesHelper.shouldHideSilentStatusIcons()).thenReturn(true);
+
+        mService.onUserUnlocked(new TargetUser(ui));
+        waitForIdle();
+
+        int state = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                Settings.Secure.NOTIFICATION_ICONS_STATUS, -1, ui.id);
+        assertEquals(Settings.Secure.NOTIFICATION_ICONS_HIDE_SILENT, state);
+    }
+
+    @Test
+    @EnableFlags(FLAG_STATUS_BAR_SETTINGS)
+    public void testOnUnlockUser_statusBarSettingsMigration_toShowAll() {
+        UserInfo ui = new UserInfo();
+        ui.id = 10;
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                Settings.Secure.NOTIFICATION_ICONS_STATUS, -1, ui.id);
+        mService.setPreferencesHelper(mPreferencesHelper);
+        when(mPreferencesHelper.shouldHideSilentStatusIcons()).thenReturn(false);
+
+        mService.onUserUnlocked(new TargetUser(ui));
+        waitForIdle();
+
+        int state = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                Settings.Secure.NOTIFICATION_ICONS_STATUS, -1, ui.id);
+        assertEquals(Settings.Secure.NOTIFICATION_ICONS_SHOW_ALL, state);
+    }
+
+    @Test
+    @EnableFlags(FLAG_STATUS_BAR_SETTINGS)
+    public void testOnUnlockUser_statusBarSettingsMigration_noOverwrite() {
+        UserInfo ui = new UserInfo();
+        ui.id = 10;
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                Settings.Secure.NOTIFICATION_ICONS_STATUS,
+                Settings.Secure.NOTIFICATION_ICONS_SHOW_NONE, ui.id);
+        mService.setPreferencesHelper(mPreferencesHelper);
+        when(mPreferencesHelper.shouldHideSilentStatusIcons()).thenReturn(true);
+
+        mService.onUserUnlocked(new TargetUser(ui));
+        waitForIdle();
+
+        int state = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                Settings.Secure.NOTIFICATION_ICONS_STATUS, -1, ui.id);
+        assertEquals(Settings.Secure.NOTIFICATION_ICONS_SHOW_NONE, state);
+    }
+
+    @Test
     public void testOnStopUser() {
         UserInfo ui = new UserInfo();
         ui.id = 10;
@@ -22055,4 +22111,52 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         assertThat(mBinderService.getEffectsSuppressor()).isEqualTo(mListenerInfo.component);
     }
 
+
+    @Test
+    @EnableFlags(FLAG_STATUS_BAR_SETTINGS)
+    public void testShouldHideSilentStatusIcons_readsSetting() throws Exception {
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.NOTIFICATION_ICONS_STATUS,
+                Settings.Secure.NOTIFICATION_ICONS_HIDE_SILENT,
+                mUserId
+        );
+
+        boolean result = mBinderService.shouldHideSilentStatusIcons(mPkg);
+
+        assertThat(result).isTrue();
+
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.NOTIFICATION_ICONS_STATUS,
+                Settings.Secure.NOTIFICATION_ICONS_SHOW_ALL,
+                mUserId
+        );
+
+        result = mBinderService.shouldHideSilentStatusIcons(mPkg);
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    @EnableFlags(FLAG_STATUS_BAR_SETTINGS)
+    public void testSetHideSilentStatusIcons_notifiesListenersOnce() throws Exception {
+        initNMS(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+
+        reset(mListeners);
+
+        // Set up bridge for SettingsObserver since ContentObserver notifications
+        // don't work automatically in tests
+        mContext.getSettingsProvider().setOnChangeCallback((userId, uri) -> {
+            mWorkerHandler.post(() -> {
+                mService.mSettingsObserver.update(uri);
+            });
+        });
+
+        mBinderService.setHideSilentStatusIcons(false);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mListeners, times(1)).onStatusBarIconsBehaviorChanged(false);
+    }
 }
