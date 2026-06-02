@@ -604,14 +604,6 @@ public class Transitions implements RemoteCallable<Transitions>,
         return false;
     }
 
-    /**
-     * Returns {@code true} if the specified transition is known and has been marked as aborted.
-     */
-    public boolean isKnownTransitionAborted(@NonNull IBinder transitionToken) {
-        final ActiveTransition active = mKnownTransitions.get(transitionToken);
-        return active != null && active.mAborted;
-    }
-
     RemoteTransitionHandler getRemoteTransitionHandler() {
         return mRemoteTransitionHandler;
     }

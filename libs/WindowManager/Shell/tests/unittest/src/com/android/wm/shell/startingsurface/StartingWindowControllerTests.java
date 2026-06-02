@@ -245,46 +245,6 @@ public class StartingWindowControllerTests extends ShellTestCase {
         assertFalse(observer.hasPendingRemoval());
     }
 
-    @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_COMPLETE_UNCERTAIN_TRACKER_ON_ABORTED)
-    public void testOnTransitionMergedAbortedTransition() {
-        final int taskId = 10;
-        final IBinder firstToken = new Binder();
-        final IBinder secondToken = new Binder();
-        final IBinder appToken = new Binder();
-        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(TRANSIT_OPEN).build();
-        final TransitionInfo secondInfo = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(TRANSIT_OPEN, FLAG_IS_BEHIND_STARTING_WINDOW).build();
-        final StartingWindowRemovalInfo removalInfo = new StartingWindowRemovalInfo();
-        removalInfo.taskId = taskId;
-        final StubTransaction st = new StubTransaction();
-        final StartingWindowController.RemoveStartingObserver observer =
-                mController.mRemoveStartingObserver;
-
-        observer.onAddingWindow(taskId, firstToken, appToken, false /* isWindowless */);
-        observer.onTransitionReady(firstToken, info, st, st);
-        notifyTransactionCommitted(st);
-
-        observer.onTransitionReady(secondToken, secondInfo, st, st);
-
-        final ArgumentCaptor<UncertainTracker> trackerCaptor =
-                ArgumentCaptor.forClass(UncertainTracker.class);
-        verify(mMainExecutor).executeDelayed(trackerCaptor.capture(),
-                eq(UNCERTAIN_TRANSITION_TIMEOUT_MS));
-        final UncertainTracker tracker = trackerCaptor.getValue();
-
-        observer.requestRemoval(taskId, removalInfo);
-        assertTrue(observer.hasPendingRemoval());
-
-        doReturn(true).when(mTransitions).isKnownTransitionAborted(eq(secondToken));
-        observer.onTransitionMerged(secondToken, firstToken);
-
-        verify(mMainExecutor).removeCallbacks(eq(tracker));
-        assertFalse(observer.hasPendingRemoval());
-    }
-
-
     private void notifyTransactionCommitted(StubTransaction st) {
         st.apply();
         mMainExecutor.flushAll();

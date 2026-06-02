@@ -230,21 +230,6 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
             }
         }
 
-        @Override
-        public void onTransitionMerged(@NonNull IBinder merged, @NonNull IBinder playing) {
-            if (!com.android.window.flags.Flags.completeUncertainTrackerOnAborted()) {
-                return;
-            }
-            if (!hasPendingRemoval()) {
-                return;
-            }
-            // When a merged transition had an UncertainTracker,
-            // complete it so the StartingWindow removal is not blocked.
-            if (mTransitions.isKnownTransitionAborted(merged)) {
-                uncertainTrackComplete(merged);
-            }
-        }
-
         private SparseArray<WindowRecord> getRecordMap(boolean isWindowless) {
             return (separateStartingWindowRecords() && isWindowless)
                     ? mWindowlessRecords : mWindowRecords;

@@ -538,16 +538,6 @@ flag {
 }
 
 flag {
-    name: "complete_uncertain_tracker_on_aborted"
-    namespace: "windowing_frontend"
-    description: "To not wait for transaction apply if the merged transition is abort."
-    bug: "516640610"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "add_window_return_permission_denied"
     namespace: "windowing_frontend"
     description: "Modify WindowManagerService#addWindow to return ADD_PERMISSION_DENIED instead of throwing a SecurityException."
