@@ -20,8 +20,13 @@ import android.content.Context
 import android.content.Context.INPUT_SERVICE
 import android.content.applicationContext
 import android.hardware.input.fakeInputManager
+import android.platform.test.annotations.DisabledOnRavenwood
 import android.view.WindowManager
+import android.view.WindowManager.LayoutParams.PRIVATE_FLAG_ALLOW_ACTION_KEY_EVENTS
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -36,6 +41,7 @@ import com.android.systemui.keyboard.shortcut.shortcutHelperMultiTaskingShortcut
 import com.android.systemui.keyboard.shortcut.shortcutHelperSystemShortcutsSource
 import com.android.systemui.keyboard.shortcut.shortcutHelperTestHelper
 import com.android.systemui.keyboard.shortcut.shortcutHelperViewModel
+import com.android.systemui.keyboard.shortcut.ui.model.ShortcutsUiState
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.runTest
@@ -57,6 +63,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 @SmallTest
+@DisabledOnRavenwood
 @RunWith(AndroidJUnit4::class)
 class ShortcutHelperDialogStarterTest : SysuiTestCase() {
 
@@ -131,6 +138,16 @@ class ShortcutHelperDialogStarterTest : SysuiTestCase() {
         assertThat(windowFlags and WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM).isEqualTo(0)
         assertThat(starter.dialog?.window?.attributes?.type)
             .isEqualTo(WindowManager.LayoutParams.TYPE_STATUS_BAR_SUB_PANEL)
+    }
+
+    @Test
+    fun start_onToggle_dialogHasPrivateAllowActionKeyEventsFlag() = runTestAndDismiss {
+        starter.start()
+
+        runOnMainThreadAndWaitForIdleSync { testHelper.toggle(deviceId = 456) }
+
+        val privateFlags = starter.dialog?.window?.attributes?.privateFlags ?: 0
+        assertThat(privateFlags and PRIVATE_FLAG_ALLOW_ACTION_KEY_EVENTS).isNotEqualTo(0)
     }
 
     @Test
@@ -227,6 +244,29 @@ class ShortcutHelperDialogStarterTest : SysuiTestCase() {
             }
             assertThat(starter.dialog?.isShowing).isTrue()
         }
+
+    @Test
+    fun start_onToggle_searchBarFocused_canInputText() = runTestAndDismiss {
+        starter.start()
+
+        runOnMainThreadAndWaitForIdleSync { testHelper.toggle(deviceId = 456) }
+
+        val searchPlaceholder =
+            kosmos.applicationContext.getString(
+                com.android.systemui.res.R.string.shortcut_helper_search_placeholder
+            )
+
+        // Find search bar by placeholder and click it to focus
+        composeTestRule.onNodeWithText(searchPlaceholder).performClick()
+
+        // Input some text
+        composeTestRule.onNodeWithText(searchPlaceholder).performTextInput("split")
+
+        composeTestRule.waitForIdle()
+
+        val activeState = viewModel.shortcutsUiState.value as? ShortcutsUiState.Active
+        assertThat(activeState?.searchQuery).isEqualTo("split")
+    }
 
     /** Runs the given test block and dismisses any dialog at the end. */
     private fun runTestAndDismiss(block: suspend Kosmos.() -> Unit) =

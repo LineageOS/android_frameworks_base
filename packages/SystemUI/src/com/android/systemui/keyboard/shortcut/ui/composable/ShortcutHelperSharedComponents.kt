@@ -102,6 +102,7 @@ import com.android.systemui.keyboard.shortcut.shared.model.ShortcutIcon
 import com.android.systemui.keyboard.shortcut.shared.model.ShortcutKey
 import com.android.systemui.keyboard.shortcut.ui.model.IconSource
 import com.android.systemui.res.R
+import com.android.systemui.user.useraware.ui.compose.SelectedUserAwareInputConnection
 import kotlinx.coroutines.delay
 
 @Composable
@@ -300,41 +301,45 @@ fun ShortcutsSearchBar(onQueryChange: (String) -> Unit) {
     var queryInternal by remember { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
     LaunchedEffect(Unit) {
         // TODO(b/272065229): Added minor delay so TalkBack can take focus of search box by default,
         //  remove when default a11y focus is fixed.
         delay(50)
         focusRequester.requestFocus()
     }
-    SearchBar(
-        modifier =
-            Modifier.fillMaxWidth().focusRequester(focusRequester).onKeyEvent {
-                if (it.key == Key.DirectionDown) {
-                    focusManager.moveFocus(FocusDirection.Down)
-                    return@onKeyEvent true
-                } else {
-                    return@onKeyEvent false
-                }
+    SelectedUserAwareInputConnection(selectedUserId = context.userId) {
+        SearchBar(
+            modifier =
+                Modifier.fillMaxWidth().focusRequester(focusRequester).onKeyEvent {
+                    if (it.key == Key.DirectionDown) {
+                        focusManager.moveFocus(FocusDirection.Down)
+                        return@onKeyEvent true
+                    } else {
+                        return@onKeyEvent false
+                    }
+                },
+            colors =
+                SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceBright),
+            query = queryInternal,
+            active = false,
+            onActiveChange = {},
+            onQueryChange = {
+                queryInternal = it
+                onQueryChange(it)
             },
-        colors = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-        query = queryInternal,
-        active = false,
-        onActiveChange = {},
-        onQueryChange = {
-            queryInternal = it
-            onQueryChange(it)
-        },
-        onSearch = {},
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-        placeholder = {
-            Text(
-                text = stringResource(R.string.shortcut_helper_search_placeholder),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        },
-        windowInsets = WindowInsets(top = 0.dp, bottom = 0.dp, left = 0.dp, right = 0.dp),
-        content = {},
-    )
+            onSearch = {},
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.shortcut_helper_search_placeholder),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
+            windowInsets = WindowInsets(top = 0.dp, bottom = 0.dp, left = 0.dp, right = 0.dp),
+            content = {},
+        )
+    }
 }
 
 @Composable
