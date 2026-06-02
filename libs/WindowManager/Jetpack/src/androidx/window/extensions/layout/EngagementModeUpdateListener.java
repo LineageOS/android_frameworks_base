@@ -52,11 +52,6 @@ interface EngagementModeUpdateListener {
     static EngagementModeUpdateListener create(@NonNull Context context,
             @NonNull BiConsumer<Integer, Integer> onEngagementModeChangedCallback,
             @NonNull Supplier<Set<Integer>> activeDisplayIdsSupplier) {
-        if (com.android.window.flags.Flags.deviceEngagementMode()) {
-            return new SystemApiEngagementModeListener(context, onEngagementModeChangedCallback);
-        } else {
-            return new SideChannelEngagementModeListener(context, onEngagementModeChangedCallback,
-                    activeDisplayIdsSupplier);
-        }
+        return new SystemApiEngagementModeListener(context, onEngagementModeChangedCallback);
     }
 }

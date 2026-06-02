@@ -11373,10 +11373,6 @@ public class WindowManagerService extends IWindowManager.Stub
     public void setDisplayEngagementMode(int displayId,
             @EngagementModeFlags int engagementModeFlags) {
         setDisplayEngagementMode_enforcePermission();
-        if (!Flags.deviceEngagementMode()) {
-            return;
-        }
-
         synchronized (mGlobalLock) {
             final DisplayContent dc = mRoot.getDisplayContent(displayId);
             if (dc == null) {
@@ -11395,10 +11391,6 @@ public class WindowManagerService extends IWindowManager.Stub
     @Override
     @EngagementModeFlags
     public int getDisplayEngagementMode(int displayId) {
-        if (!Flags.deviceEngagementMode()) {
-            return DisplayContent.DEFAULT_ENGAGEMENT_MODE;
-        }
-
         synchronized (mGlobalLock) {
             final DisplayContent dc = mRoot.getDisplayContent(displayId);
             if (dc == null) {

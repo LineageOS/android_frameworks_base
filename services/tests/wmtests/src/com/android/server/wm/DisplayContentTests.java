@@ -3594,7 +3594,6 @@ public class DisplayContentTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     public void testGetSetEngagementMode() {
         assertEquals("Initial engagement mode should be the default",
                 DisplayContent.DEFAULT_ENGAGEMENT_MODE, mDefaultDisplay.getEngagementMode());

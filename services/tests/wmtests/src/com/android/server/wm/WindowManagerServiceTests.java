@@ -2269,19 +2269,6 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
-    public void testSetDisplayEngagementMode_flagDisabled() {
-        spyOn(mDefaultDisplay);
-
-        final int testMode = WindowManager.ENGAGEMENT_MODE_FLAG_VISUALS_ON;
-        mWm.setDisplayEngagementMode(mDefaultDisplay.getDisplayId(), testMode);
-
-        waitUntilHandlersIdle();
-        verify(mDefaultDisplay, never()).setEngagementMode(anyInt());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     public void testSetDisplayEngagementMode_success() {
         spyOn(mDefaultDisplay);
 
@@ -2296,7 +2283,6 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     public void testSetDisplayEngagementMode_dispatchesCallbackWhenModeChanges() {
         spyOn(mWm);
 
@@ -2312,7 +2298,6 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     public void testSetDisplayEngagementMode_invalidDisplay() {
         spyOn(mDefaultDisplay);
 
@@ -2324,7 +2309,6 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     public void testDisplayEngagementModeCallback() throws RemoteException {
         spyOn(mDefaultDisplay);
 
@@ -2353,14 +2337,12 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     public void testGetDisplayEngagementMode_invalidDisplay_returnsDefault() {
         final int result = mWm.getDisplayEngagementMode(Display.INVALID_DISPLAY);
         assertEquals(DisplayContent.DEFAULT_ENGAGEMENT_MODE, result);
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     public void testSetDisplayEngagementMode_multipleDisplays() {
         final DisplayContent dc = createNewDisplay();
         spyOn(mDefaultDisplay);

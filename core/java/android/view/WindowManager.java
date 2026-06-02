@@ -7037,7 +7037,6 @@ public interface WindowManager extends ViewManager {
      * This should be kept in sync with
      * @see androidx.window.extensions.layout.WindowLayoutInfo#ENGAGEMENT_MODE_FLAG_VISUALS_ON
      */
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
     int ENGAGEMENT_MODE_FLAG_VISUALS_ON = 1 << 0;
 
@@ -7049,7 +7048,6 @@ public interface WindowManager extends ViewManager {
      * This should be kept in sync with
      * @see androidx.window.extensions.layout.WindowLayoutInfo#ENGAGEMENT_MODE_FLAG_AUDIO_ON
      */
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
     int ENGAGEMENT_MODE_FLAG_AUDIO_ON = 1 << 1;
 
@@ -7068,7 +7066,6 @@ public interface WindowManager extends ViewManager {
     /**
      * A class that holds information about the display engagement mode.
      */
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
     final class DisplayEngagementModeState {
         private final int mDisplayId;
@@ -7099,7 +7096,6 @@ public interface WindowManager extends ViewManager {
      * @see #ENGAGEMENT_MODE_FLAG_VISUALS_ON
      * @see #ENGAGEMENT_MODE_FLAG_AUDIO_ON
      */
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
     @SuppressLint("AndroidFrameworkRequiresPermission")
     @RequiresPermission("android.permission.MANAGE_DISPLAYS")
@@ -7117,7 +7113,6 @@ public interface WindowManager extends ViewManager {
      * @see #ENGAGEMENT_MODE_FLAG_VISUALS_ON
      * @see #ENGAGEMENT_MODE_FLAG_AUDIO_ON
      */
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
     @EngagementModeFlags
     default int getDisplayEngagementMode(int displayId) {
@@ -7133,7 +7128,6 @@ public interface WindowManager extends ViewManager {
      * @param executor The executor to run the callback on.
      * @param callback The callback to register.
      */
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
     default void registerDisplayEngagementModeCallback(@NonNull @CallbackExecutor Executor executor,
             @NonNull Consumer<DisplayEngagementModeState> callback) {
@@ -7146,7 +7140,6 @@ public interface WindowManager extends ViewManager {
      *
      * @param callback The callback to unregister.
      */
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
     @SystemApi
     default void unregisterDisplayEngagementModeCallback(
             @NonNull Consumer<DisplayEngagementModeState> callback) {

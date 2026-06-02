@@ -4130,9 +4130,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         for (Rect r : mUnrestrictedKeepClearAreas) {
             r.dumpDebug(proto, KEEP_CLEAR_AREAS);
         }
-        if (com.android.window.flags.Flags.deviceEngagementMode()) {
-            proto.write(ENGAGEMENT_MODE, mEngagementMode);
-        }
+        proto.write(ENGAGEMENT_MODE, mEngagementMode);
         mDisplayPolicy.dumpDebug(proto, DISPLAY_POLICY);
         mInsetsPolicy.dumpDebug(proto, DisplayContentProto.INSETS_POLICY);
         proto.end(token);
