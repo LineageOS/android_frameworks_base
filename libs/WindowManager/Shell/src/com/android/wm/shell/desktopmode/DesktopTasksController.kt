@@ -5146,14 +5146,24 @@ class DesktopTasksController(
             shellTaskOrganizer.getRunningTasks(triggerTask.displayId).any {
                 it.activityType == ACTIVITY_TYPE_HOME && it.isVisible
             }
+
         // To animate from a desk to fullscreen there must be a desk, either active or deactivated.
         // When we're at home in a desktop-first mode, we're in a state when the user sees an empty
         // desk.
-        val isDesktopShown =
-            desksController.isAnyDeskActive(triggerTask.displayId) ||
-                (isHomeVisible &&
-                    rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(triggerTask.displayId))
+        val isAnyDeskActive = desksController.isAnyDeskActive(triggerTask.displayId)
+        val isEmptyHomeDesk =
+            isHomeVisible &&
+                rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(triggerTask.displayId)
+        val isDesktopShown = isAnyDeskActive || isEmptyHomeDesk
 
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "isSwitchingFromDeskToFullscreen:" +
+                " isHomeVisible=%b, isAnyDeskActive=%b, isEmptyHomeDesk=%b",
+            isHomeVisible,
+            isAnyDeskActive,
+            isEmptyHomeDesk,
+        )
         return triggerTask.isFullscreen &&
             TransitionUtil.isOpeningType(requestType) &&
             isDesktopShown &&
