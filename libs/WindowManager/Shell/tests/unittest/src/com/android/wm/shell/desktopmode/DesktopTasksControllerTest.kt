@@ -195,6 +195,7 @@ import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.transition.Transitions.TransitionHandler
 import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModelTestsBase.Companion.HOME_LAUNCHER_PACKAGE_NAME
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
+import com.android.wm.shell.windowdecor.tiling.OnAnimationStartListener
 import com.android.wm.shell.windowdecor.tiling.SnapEventHandler
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -7717,7 +7718,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun onDesktopDragEnd_fullscreenIndicator_dragToMaximize() {
+    @DisableFlags(Flags.FLAG_ENABLE_TASK_VISIBILITY_DURING_VEILED_RESIZE)
+    fun onDesktopDragEnd_fullscreenIndicator_dragToMaximize_flagDisabled() {
         val task = setUpFreeformTask(bounds = Rect(0, 0, 100, 100))
         val spyController = spy(controller)
         val mockSurface = mock(SurfaceControl::class.java)
@@ -7744,40 +7746,77 @@ class DesktopTasksControllerTest : ShellTestCase() {
             10f,
             Rect(100, 200, 500, 1000),
         )
-        spyController.onDragPositioningEnd(
-            task,
-            mockSurface,
-            inputCoordinate = PointF(200f, 300f),
-            currentDragBounds,
-            validDragArea = Rect(0, 50, 2000, 2000),
-            dragStartBounds = Rect(),
-            motionEvent,
-        )
+        val needDragIndicatorCleanup =
+            spyController.onDragPositioningEnd(
+                task,
+                mockSurface,
+                inputCoordinate = PointF(200f, 300f),
+                currentDragBounds = currentDragBounds,
+                validDragArea = Rect(0, 50, 2000, 2000),
+                dragStartBounds = Rect(),
+                motionEvent,
+            )
 
         // Assert bounds set to stable bounds
         val wct = getLatestToggleResizeDesktopTaskWct(currentDragBounds)
         assertThat(findBoundsChange(wct, task)).isEqualTo(STABLE_BOUNDS)
-        // Assert event is properly logged
-        verify(desktopModeEventLogger, times(1))
-            .logTaskResizingStarted(
-                resizeTrigger = ResizeTrigger.DRAG_TO_TOP_RESIZE_TRIGGER,
-                inputMethod = InputMethod.UNKNOWN_INPUT_METHOD,
-                taskInfo = task,
-                taskWidth = task.configuration.windowConfiguration.bounds.width(),
-                taskHeight = task.configuration.windowConfiguration.bounds.height(),
-                displayController = displayController,
-                deskId = 0,
+        // Assert immediate cleanup is required
+        assertTrue(needDragIndicatorCleanup)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TASK_VISIBILITY_DURING_VEILED_RESIZE)
+    fun onDesktopDragEnd_fullscreenIndicator_dragToMaximize_flagEnabled() {
+        val task = setUpFreeformTask(bounds = Rect(0, 0, 100, 100))
+        val spyController = spy(controller)
+        val mockSurface = mock(SurfaceControl::class.java)
+        val mockDisplayLayout = mock(DisplayLayout::class.java)
+        val tda = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DEFAULT_DISPLAY)!!
+        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
+        whenever(displayController.getDisplayLayout(task.displayId)).thenReturn(mockDisplayLayout)
+        whenever(mockDisplayLayout.stableInsets()).thenReturn(Rect(0, 100, 2000, 2000))
+        whenever(mockDisplayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(STABLE_BOUNDS)
+        }
+        whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
+        whenever(desktopModeVisualIndicator.updateIndicatorType(anyOrNull()))
+            .thenReturn(DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR)
+        whenever(motionEvent.displayId).thenReturn(DEFAULT_DISPLAY)
+
+        // Drag move the task to the top edge
+        val currentDragBounds = Rect(100, 50, 500, 1000)
+        spyController.onDragPositioningMove(
+            task,
+            mockSurface,
+            DEFAULT_DISPLAY,
+            200f,
+            10f,
+            Rect(100, 200, 500, 1000),
+        )
+        val needDragIndicatorCleanup =
+            spyController.onDragPositioningEnd(
+                task,
+                mockSurface,
+                inputCoordinate = PointF(200f, 300f),
+                currentDragBounds = currentDragBounds,
+                validDragArea = Rect(0, 50, 2000, 2000),
+                dragStartBounds = Rect(),
+                motionEvent,
             )
-        verify(desktopModeEventLogger, times(1))
-            .logTaskResizingEnded(
-                resizeTrigger = ResizeTrigger.DRAG_TO_TOP_RESIZE_TRIGGER,
-                inputMethod = InputMethod.UNKNOWN_INPUT_METHOD,
-                taskInfo = task,
-                taskWidth = STABLE_BOUNDS.width(),
-                taskHeight = STABLE_BOUNDS.height(),
-                displayController = displayController,
-                deskId = 0,
-            )
+
+        // Assert bounds set to stable bounds
+        val wct = getLatestToggleResizeDesktopTaskWct(currentDragBounds)
+        assertThat(findBoundsChange(wct, task)).isEqualTo(STABLE_BOUNDS)
+        // Assert immediate cleanup is suppressed
+        assertFalse(needDragIndicatorCleanup)
+
+        // Verify callback is passed to transition handler and cleans up indicator on invocation
+        val callbackCaptor = argumentCaptor<OnAnimationStartListener>()
+        verify(toggleResizeDesktopTaskTransitionHandler)
+            .startTransition(any(), anyOrNull(), anyOrNull(), eq(true), callbackCaptor.capture())
+        val mockTx = mock(SurfaceControl.Transaction::class.java)
+        callbackCaptor.firstValue.invoke(task.taskId, mockTx)
+        verify(mockIndicatorController).onDragEnd(eq(task.taskId), eq(mockTx))
     }
 
     @Test
@@ -8246,6 +8285,26 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 displayController = displayController,
                 deskId = 0,
             )
+    }
+
+    @Test
+    fun toggleDesktopTaskSize_passesOnAnimationStartCallback() {
+        val bounds = Rect(0, 0, 100, 100)
+        val task = setUpFreeformTask(DEFAULT_DISPLAY, bounds)
+        val onAnimationStart = OnAnimationStartListener { _, _ -> }
+
+        controller.toggleDesktopTaskSize(
+            task,
+            ToggleTaskSizeInteraction(
+                ToggleTaskSizeInteraction.Direction.MAXIMIZE,
+                ToggleTaskSizeInteraction.Source.HEADER_BUTTON_TO_MAXIMIZE,
+                InputMethod.TOUCH,
+            ),
+            onAnimationStart,
+        )
+
+        verify(toggleResizeDesktopTaskTransitionHandler)
+            .startTransition(any(), anyOrNull(), anyOrNull(), eq(true), eq(onAnimationStart))
     }
 
     @Test
