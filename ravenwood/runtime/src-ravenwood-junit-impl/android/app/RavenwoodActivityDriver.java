@@ -275,6 +275,6 @@ public class RavenwoodActivityDriver {
         return RavenwoodImplUtils.callDumpOnMainThreadWithTimeout((pst) -> {
             var pwt = new PrintWriter(pst, true);
             activity.dump(prefix, null, pwt, null);
-        }, RavenwoodEnvironment.getInstance().getDumpTimeout());
+        }, RavenwoodEnvironment.getInstance().getDumpTimeoutSeconds() * 1000);
     }
 }

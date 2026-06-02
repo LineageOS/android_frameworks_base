@@ -1700,6 +1700,8 @@ public final class UiAutomation {
      *
      * @see #adoptShellPermissionIdentity()
      */
+    @RavenwoodRedirect(comment = "Exposed in 'experimental' mode only, where"
+            + " all commands will be ignored and logged as a warning")
     public ParcelFileDescriptor executeShellCommand(String command) {
         warnIfBetterCommand(command);
 

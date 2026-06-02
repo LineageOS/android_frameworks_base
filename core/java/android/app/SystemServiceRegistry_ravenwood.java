@@ -40,7 +40,7 @@ import android.view.LayoutInflater;
 import android.view.WindowManager;
 import android.view.WindowManagerImpl;
 import android.view.autofill.AutofillManager;
-import android.view.autofill.IAutoFillManager;
+
 import android.view.contentcapture.ContentCaptureManager;
 import android.view.inputmethod.InputMethodManager;
 import android.view.textclassifier.TextClassificationManager;
@@ -241,10 +241,8 @@ public class SystemServiceRegistry_ravenwood {
                 new CachedServiceFetcher<>() {
                     @Override
                     public AutofillManager createService(ContextImpl ctx) {
-                        // Get the services without throwing as this is an optional feature
-                        IBinder b = ServiceManager.getService(Context.AUTOFILL_SERVICE);
-                        IAutoFillManager service = IAutoFillManager.Stub.asInterface(b);
-                        return new AutofillManager(ctx.getOuterContext(), service);
+                        // For Ravenwood, we want to disable AutofillManager to avoid hang-ups.
+                        return new AutofillManager(ctx.getOuterContext(), null);
                     }
                 });
 

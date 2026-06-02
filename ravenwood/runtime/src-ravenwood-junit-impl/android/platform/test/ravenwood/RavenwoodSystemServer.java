@@ -56,7 +56,6 @@ import android.view.SurfaceControl_ravenwood;
 import android.view.WindowManagerGlobal;
 import android.view.WindowRelayoutResult;
 import android.view.accessibility.IAccessibilityManager;
-import android.view.autofill.IAutoFillManager;
 
 import com.android.internal.app.IVoiceInteractionManagerService;
 import com.android.internal.view.IInputMethodManager;
@@ -215,9 +214,6 @@ public class RavenwoodSystemServer {
 
         ServiceManager.addService(Context.INPUT_METHOD_SERVICE,
                 IInputMethodManager_ravenwood.sIBinder.asBinder());
-
-        ServiceManager.addService(Context.AUTOFILL_SERVICE,
-                IAutoFillManager_ravenwood.sIBinder.asBinder());
 
         ServiceManager.addService(Context.ACCESSIBILITY_SERVICE,
                 IAccessibilityManager_ravenwood.sIBinder.asBinder());
@@ -479,16 +475,6 @@ public class RavenwoodSystemServer {
                         default -> sNotImplementedHandler.invoke(proxy, method, args);
                     };
                 });
-    }
-
-    /**
-     * Minimal implementation of {@link IAutoFillManager} to allow experimental APIs to work.
-     */
-    public static class IAutoFillManager_ravenwood {
-        private static final String TAG = "IAutoFillManager_ravenwood";
-
-        public static final IAutoFillManager sIBinder =
-                newExperimentalProxy(IAutoFillManager.class, sDefaultHandler);
     }
 
     /**

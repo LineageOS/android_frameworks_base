@@ -19,6 +19,8 @@ import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.on
 
 import android.annotation.Nullable;
 import android.content.res.Configuration;
+import android.os.ParcelFileDescriptor;
+import android.platform.test.ravenwood.RavenwoodShellCommandHandler;
 import android.platform.test.ravenwood.RavenwoodSystemServer;
 import android.util.Log;
 import android.view.Surface;
@@ -82,5 +84,11 @@ public class UiAutomation_ravenwood {
 
     public static Set<String> getAdoptedShellPermissions(UiAutomation self) {
         return sAdoptedPermissions;
+    }
+
+    /** Redirection target */
+    static ParcelFileDescriptor executeShellCommand(UiAutomation self, String command) {
+        onExperimentalApiCalled(2);
+        return RavenwoodShellCommandHandler.getInstance().executeShellCommand(self, command);
     }
 }

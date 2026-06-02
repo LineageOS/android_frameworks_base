@@ -456,8 +456,8 @@ public final class RavenwoodEnvironment {
     /**
      * When calling a dump() method on the main thread, we use this timeout.
      */
-    public int getDumpTimeout() {
-        return getIntEnvVar("RAVENWOOD_DUMP_TIMEOUT_SECONDS", 2);
+    public int getDumpTimeoutSeconds() {
+        return getIntEnvVar("RAVENWOOD_DUMP_TIMEOUT_SECONDS", 4);
     }
 
     /** Reads a per-module environmental int variable. */
