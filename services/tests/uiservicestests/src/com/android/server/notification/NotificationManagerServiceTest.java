@@ -13801,6 +13801,9 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 sbn.getId(), sbn.getNotification(), sbn.getUserId());
 
         waitForPost();
+        mTestableLooper.moveTimeForward(DELAY_FORCE_REGROUP_TIME);
+        // Wait for the autogroup summary triggered by the timeout to finish posting
+        waitForPost();
 
         // Expect 2 extra notifications:
         // 1 FGS posted notification + 1 autogroup summary for the initial MAX_PACKAGE_NOTIFICATIONS
@@ -13824,8 +13827,8 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
             mBinderService.enqueueNotificationWithTag(mPkg, mPkg,
                     "testCanPostFgsWhenOverLimit",
                     sbn.getId(), sbn.getNotification(), sbn.getUserId());
-            waitForPost();
         }
+        waitForPost();
 
         final StatusBarNotification sbn = generateNotificationRecord(mTestNotificationChannel,
                 100, null, false).getSbn();
@@ -13853,11 +13856,14 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 "testCanPostFgsWhenOverLimit - fake fgs over limit!",
                 sbn3.getId(), sbn3.getNotification(), sbn3.getUserId());
         waitForPost();
+        mTestableLooper.moveTimeForward(DELAY_FORCE_REGROUP_TIME);
+        // Wait for the autogroup summary triggered by the timeout to finish posting
+        waitForPost();
 
         StatusBarNotification[] notifs =
                 mBinderService.getActiveNotifications(sbn.getPackageName());
-        assertEquals(NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS + 1, notifs.length);
-        assertEquals(NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS + 1,
+        assertEquals(NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS + 2, notifs.length);
+        assertEquals(NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS + 2,
                 mService.getNotificationRecordCount());
     }
 
@@ -16919,6 +16925,9 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 sbn.getId(), sbn.getNotification(), sbn.getUserId());
 
         waitForPost();
+        mTestableLooper.moveTimeForward(DELAY_FORCE_REGROUP_TIME);
+        // Wait for the autogroup summary triggered by the timeout to finish posting
+        waitForPost();
 
         // Expect 2 extra notifications:
         // 1 FGS posted notification + 1 autogroup summary for the initial MAX_PACKAGE_NOTIFICATIONS
@@ -16945,8 +16954,8 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                     sbn.getId(),
                     sbn.getNotification(),
                     sbn.getUserId());
-            waitForPost();
         }
+        waitForPost();
 
         final StatusBarNotification sbn = generateNotificationRecord(mTestNotificationChannel,
                 100, null, false).getSbn();
@@ -16971,11 +16980,14 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 sbn3.getId(), sbn3.getNotification(), sbn3.getUserId());
 
         waitForPost();
+        mTestableLooper.moveTimeForward(DELAY_FORCE_REGROUP_TIME);
+        // Wait for the autogroup summary triggered by the timeout to finish posting
+        waitForPost();
 
         StatusBarNotification[] notifs =
                 mBinderService.getActiveNotifications(sbn.getPackageName());
-        assertEquals(NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS + 1, notifs.length);
-        assertEquals(NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS + 1,
+        assertEquals(NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS + 2, notifs.length);
+        assertEquals(NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS + 2,
                 mService.getNotificationRecordCount());
     }
 
