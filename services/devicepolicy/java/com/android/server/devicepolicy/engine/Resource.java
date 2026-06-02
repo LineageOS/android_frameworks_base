@@ -37,7 +37,7 @@ public sealed interface Resource permits Resource.DeviceWide, Resource.PerUser {
     /** Represents a specific user as a resource. */
     record PerUser(int userId) implements Resource {
         /**
-         * Chache to avoid allocation tons of objects for the same user.
+         * Cache to avoid allocating many objects for the same user.
          */
         private static final ConcurrentHashMap<Integer, PerUser> sUserResourceCache =
                 new ConcurrentHashMap<>();

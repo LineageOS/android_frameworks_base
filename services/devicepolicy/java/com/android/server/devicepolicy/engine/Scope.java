@@ -42,7 +42,7 @@ public sealed interface Scope permits Scope.Device, Scope.User {
      */
     record User(int userId) implements Scope {
         /**
-         * Chache to avoid allocation tons of objects for the same user.
+         * Cache to avoid allocating many objects for the same user.
          */
         private static final ConcurrentHashMap<Integer, User> sUserScopeCache =
                 new ConcurrentHashMap<>();
