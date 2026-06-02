@@ -30,6 +30,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.plugins.statusbar.statusBarStateController
+import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.domain.interactor.sceneBackInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
@@ -57,5 +58,6 @@ val Kosmos.deviceEntryInteractor by
             shadeModeInteractor = shadeModeInteractor,
             deviceEntryLogger = mock<DeviceEntryLogger>(),
             simBouncerInteractor = simBouncerInteractor,
+            powerInteractor = powerInteractor,
         )
     }
