@@ -1061,11 +1061,16 @@ public class PackageParserTest {
         final File testFile =
                 extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_MISSING_PKG_BUDGET_APK);
         try {
-            new TestPackageParser2().parsePackage(testFile, 0, false);
-            fail("Parsing should have failed for missing pkg budget");
-        } catch (PackageParserException e) {
-            assertThat(e.getMessage()).contains("Process-specific memory budgets cannot be set "
-                    + "without defining an application-wide memory budget.");
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            // No package-level budgets.
+            assertEquals(0, pkg.getMemoryBudgets().size());
+
+            Map<String, ParsedProcess> procs = pkg.getProcesses();
+            assertEquals(1, procs.size());
+            MemoryBudget b = procs.values().iterator().next().getMemoryBudgets().get(0);
+            assertEquals(50, b.getMaxMb());
+            assertEquals(MemoryBudget.STATE_BACKGROUND, b.getState());
+            assertEquals(10, b.getAdditionalBytesPerDisplayPixel());
         } finally {
             testFile.delete();
         }

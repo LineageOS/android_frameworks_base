@@ -2369,13 +2369,6 @@ public class ParsingPackageUtils {
                     + "(activities, services, providers, receivers)");
         }
 
-        if (Flags.memoryBudgetManifest()) {
-            if (pkg.hasProcessMemoryBudget() && pkg.getMemoryBudgets().isEmpty()) {
-                return input.error("Process-specific memory budgets cannot be "
-                    + "set without defining an application-wide memory budget.");
-            }
-        }
-
         if (TextUtils.isEmpty(pkg.getStaticSharedLibraryName()) && TextUtils.isEmpty(
                 pkg.getSdkLibraryName())) {
             // Add a hidden app detail activity to normal apps which forwards user to App Details
