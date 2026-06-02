@@ -610,7 +610,8 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
     }
 
     private boolean isBasicPhoneStatePermissionRequired(Set<Integer> events) {
-        return events.contains(TelephonyCallback.EVENT_DOMAIN_SELECTION_EMERGENCY_MODE_CHANGED);
+        return events.contains(TelephonyCallback.EVENT_DOMAIN_SELECTION_EMERGENCY_MODE_CHANGED)
+                || events.contains(TelephonyCallback.EVENT_SATELLITE_PURCHASE_MODE_CHANGED);
     }
 
     private static final int MSG_USER_SWITCHED = 1;
@@ -4000,6 +4001,13 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
      */
     public void notifySatellitePurchaseModeChanged(int subId, boolean isEnabled,
             @TelephonyManager.SatellitePurchaseModeState int purchaseModeState) {
+        if (!Flags.satelliteUpsell26q4()) {
+            return;
+        }
+        if (!checkNotifyPermission("notifySatellitePurchaseModeChanged")) {
+            log("notifySatellitePurchaseModeChanged: permission check failed");
+            return;
+        }
         if (VDBG) {
             log("notifySatellitePurchaseModeChanged: subId=" + subId
                     + " isEnabled=" + isEnabled
