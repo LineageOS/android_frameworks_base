@@ -182,3 +182,11 @@ flag {
     description: "Feature flag for CDM message receiver"
     bug: "498612509"
 }
+
+flag {
+    name: "forward_compatible_secure_channel"
+    namespace: "companion"
+    description: "Controls if forward compatible secure channel is enabled"
+    bug: "517342954"
+}
+
