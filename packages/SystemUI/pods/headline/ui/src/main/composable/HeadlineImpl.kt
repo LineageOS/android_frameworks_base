@@ -29,20 +29,24 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +70,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -86,7 +91,9 @@ import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.compose.animation.scene.Swipe
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
+import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
+import com.android.compose.theme.PlatformTheme
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
@@ -141,56 +148,58 @@ fun Headline(
     sceneState: HeadlineCarouselSceneState,
     modifier: Modifier = Modifier,
 ) {
-    CompositionLocalProvider(
-        LocalContentColor provides Color.White,
-        LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized,
-    ) {
-        // Wrap SceneTransitionLayout in a full-width Box to make cutout alignment stable during
-        // transitions. If we applied alignWithCutout directly to SceneTransitionLayout, it would
-        // cause small horizontal jumps as the layout changes size during transitions.
-        Box(
-            modifier =
-                modifier
-                    .sysUiResTagContainer()
-                    .fillMaxWidth()
-                    .alignWithCutout(LocalDisplayCutout.current, minHeight = HeadlineHeight)
+    AlwaysDarkTheme {
+        CompositionLocalProvider(
+            LocalContentColor provides MaterialTheme.colorScheme.tertiary,
+            LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized,
         ) {
-            // Each scene should report their target bounds for the scrim animation
-            val onNewBounds: (Rect) -> Unit by rememberUpdatedState { viewModel.uiBounds = it }
-
-            SceneTransitionLayout(
-                state = sceneState.state,
-                transitions = HeadlineTransitions,
-                modifier = Modifier.align(Alignment.Center).fillMaxHeight(),
-                debugName = "Headline",
+            // Wrap SceneTransitionLayout in a full-width Box to make cutout alignment stable during
+            // transitions. If we applied alignWithCutout directly to SceneTransitionLayout, it
+            // would cause small horizontal jumps as the layout changes size during transitions.
+            Box(
+                modifier =
+                    modifier
+                        .sysUiResTagContainer()
+                        .fillMaxWidth()
+                        .alignWithCutout(LocalDisplayCutout.current, minHeight = HeadlineHeight)
             ) {
-                scene(GoneScene) { GoneScene(onNewBounds) }
+                // Each scene should report their target bounds for the scrim animation
+                val onNewBounds: (Rect) -> Unit by rememberUpdatedState { viewModel.uiBounds = it }
 
-                sceneState.allChipsScenes.forEachWithNeighbors { previousItem, item, nextItem ->
-                    scene(
-                        key = item.key.toSceneKey(),
-                        userActions = userActions(previousItem, nextItem),
-                    ) {
-                        HeadlineItemScene(
-                            item,
-                            previousItem,
-                            nextItem,
-                            onItemClicked = viewModel::onItemClicked,
-                            onDotClicked = { sceneState.animateOrSnapTo(it.key.toSceneKey()) },
-                            iconViewStore = viewModel::iconView,
-                            onNewBounds = onNewBounds,
-                        )
+                SceneTransitionLayout(
+                    state = sceneState.state,
+                    transitions = HeadlineTransitions,
+                    modifier = Modifier.align(Alignment.Center).fillMaxHeight(),
+                    debugName = "Headline",
+                ) {
+                    scene(GoneScene) { GoneScene(onNewBounds) }
+
+                    sceneState.allChipsScenes.forEachWithNeighbors { previousItem, item, nextItem ->
+                        scene(
+                            key = item.key.toSceneKey(),
+                            userActions = userActions(previousItem, nextItem),
+                        ) {
+                            HeadlineItemScene(
+                                item,
+                                previousItem,
+                                nextItem,
+                                onItemClicked = viewModel::onItemClicked,
+                                onDotClicked = { sceneState.animateOrSnapTo(it.key.toSceneKey()) },
+                                iconViewStore = viewModel::iconView,
+                                onNewBounds = onNewBounds,
+                            )
+                        }
                     }
-                }
 
-                sceneState.allBriefsScenes.forEach { item ->
-                    scene(key = item.key.toSceneKey()) {
-                        HeadlineBriefItemScene(
-                            item,
-                            viewModel::onItemClicked,
-                            viewModel::iconView,
-                            onNewBounds,
-                        )
+                    sceneState.allBriefsScenes.forEach { item ->
+                        scene(key = item.key.toSceneKey()) {
+                            HeadlineBriefItemScene(
+                                item,
+                                viewModel::onItemClicked,
+                                viewModel::iconView,
+                                onNewBounds,
+                            )
+                        }
                     }
                 }
             }
@@ -331,21 +340,19 @@ private fun ContentScope.HeadlineItemScene(
 
         TrackBounds(
             onNewBounds = { bounds -> currentBounds = bounds },
-            modifier =
-                Modifier.align(Alignment.Center)
-                    .fillMaxHeight()
-                    .width(MaxHeadlineChipWidth + DotIndicatorOffset * 2),
+            paddingValues = PaddingValues(horizontal = DotIndicatorOffset),
+            modifier = Modifier.align(Alignment.Center).fillMaxHeight(),
         ) {
             // Dot indicator before the pill.
             DotIndicator(
-                modifier = Modifier.align(Alignment.CenterStart),
+                modifier = Modifier.align(Alignment.CenterStart).offset(-DotIndicatorOffset),
                 item = previousItem,
                 onClick = onDotClicked,
             )
 
             // Dot indicator after the pill.
             DotIndicator(
-                modifier = Modifier.align(Alignment.CenterEnd),
+                modifier = Modifier.align(Alignment.CenterEnd).offset(DotIndicatorOffset),
                 item = nextItem,
                 onClick = onDotClicked,
             )
@@ -354,7 +361,7 @@ private fun ContentScope.HeadlineItemScene(
             HeadlinePill(
                 item,
                 onItemClicked,
-                Modifier.width(MaxHeadlineChipWidth).align(Alignment.Center),
+                Modifier.widthIn(max = MaxHeadlineChipWidth).align(Alignment.Center),
             ) {
                 HeadlinePillContentsLayout(
                     startContent = {
@@ -453,8 +460,10 @@ private fun HeadlinePillContentsLayout(
         val centerSize = constraints.maxHeight
         val maxChildWidth =
             ((constraints.maxWidth - centerSize) / 2 - horizontalPadding).coerceAtLeast(0)
+        val minChildWidth =
+            (centerSize - DotIndicatorSize.roundToPx() / 2).coerceIn(0, maxChildWidth)
         val childConstraints =
-            Constraints(minWidth = maxChildWidth, maxWidth = maxChildWidth, maxHeight = centerSize)
+            Constraints(minWidth = minChildWidth, maxWidth = maxChildWidth, maxHeight = centerSize)
         val startPlaceable = measurables[0][0].measure(childConstraints)
         val endPlaceable = measurables[1][0].measure(childConstraints)
 
@@ -703,6 +712,16 @@ private fun StatusBarIcon(
     )
 }
 
+@Composable
+fun AlwaysDarkTheme(content: @Composable () -> Unit) {
+    // Fallback to MaterialTheme for previews
+    if (LocalInspectionMode.current) {
+        MaterialTheme(colorScheme = darkColorScheme(), content = content)
+    } else {
+        PlatformTheme(isDarkTheme = true, content = content)
+    }
+}
+
 /**
  * A modifier that ensures that the content inside the pill is not resized during transitions, to
  * avoid text and icons shrinking because the pill container is getting smaller. This is better both
@@ -754,6 +773,7 @@ private fun Modifier.noResizeContentDuringTransitions(
 private fun ContentScope.TrackBounds(
     onNewBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
+    paddingValues: PaddingValues = PaddingValues.Zero,
     content: @Composable BoxScope.() -> Unit,
 ) {
     var uiBounds by remember { mutableStateOf<Rect?>(null) }
@@ -766,7 +786,9 @@ private fun ContentScope.TrackBounds(
     }
 
     Box(
-        modifier.onPlaced { uiBounds = Rect(it.positionInRoot(), it.size.toSize()) },
+        modifier
+            .onPlaced { uiBounds = Rect(it.positionInRoot(), it.size.toSize()) }
+            .padding(paddingValues),
         content = content,
     )
 }
