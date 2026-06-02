@@ -978,6 +978,16 @@ flag {
 }
 
 flag {
+    name: "enable_position_aware_status_bar_hover"
+    namespace: "lse_desktop_experience"
+    description: "Enables position-aware status bar hover events for targeted window header reveal."
+    bug: "509556179"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_preserve_desktop_z_order_on_exit"
     namespace: "lse_desktop_experience"
     description: "Preserve Desktop Desk Z-order on desktop exit when entering fullscreen or split-screen."
