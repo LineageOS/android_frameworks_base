@@ -741,3 +741,13 @@ flag {
     bug: "507967118"
 }
 
+flag {
+    name: "permission_settings_button_preference_enabled"
+    is_exported: true
+    namespace: "permissions"
+    description: "This flag gates the usage of ButtonPreference in Permission Settings"
+    bug: "432193561"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
