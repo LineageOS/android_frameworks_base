@@ -33,7 +33,6 @@ toolSources = [
 cc_defaults {
     name: "aapt2_defaults",
     host_supported: true,
-    cpp_std: "gnu++2b",
     cflags: [
         "-Wall",
         "-Werror",
