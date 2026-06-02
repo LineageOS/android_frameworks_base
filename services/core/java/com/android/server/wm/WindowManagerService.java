@@ -54,7 +54,6 @@ import static android.os.Process.SYSTEM_UID;
 import static android.os.Process.myPid;
 import static android.os.Process.myUid;
 import static android.os.Trace.TRACE_TAG_WINDOW_MANAGER;
-import static android.permission.flags.Flags.sensitiveContentImprovements;
 import static android.provider.Settings.Global.DEVELOPMENT_ENABLE_FREEFORM_WINDOWS_SUPPORT;
 import static android.provider.Settings.Global.DEVELOPMENT_ENABLE_NON_RESIZABLE_MULTI_WINDOW;
 import static android.provider.Settings.Global.DEVELOPMENT_FORCE_DESKTOP_MODE_ON_EXTERNAL_DISPLAYS;
@@ -9615,22 +9614,20 @@ public class WindowManagerService extends IWindowManager.Stub
                         mSensitiveContentPackages.addBlockScreenCaptureForApps(packageInfos);
                 if (modified) {
                     WindowManagerService.this.refreshScreenCaptureDisabled();
-                    if (sensitiveContentImprovements()) {
-                        // TODO(b/331842561): Combine this traversal with the one inside
-                        // refreshScreenCaptureDisabled above.
-                        mRoot.forAllWindows((w) -> {
-                            if (w.isVisible()) {
-                                WindowManagerService.this.showToastIfBlockingScreenCapture(w);
-                            } else if (shouldInvalidateSnapshot(w)) {
-                                final Task task = w.getTask();
-                                // preventing from showing up in starting window.
-                                mTaskSnapshotController.removeAndDeleteSnapshot(
-                                        task.mTaskId, task.mUserId);
-                                // Refresh TaskThumbnailCache
-                                task.onSnapshotReleased();
-                            }
-                        }, /* traverseTopToBottom= */ true);
-                    }
+                    // TODO(b/331842561): Combine this traversal with the one inside
+                    // refreshScreenCaptureDisabled above.
+                    mRoot.forAllWindows((w) -> {
+                        if (w.isVisible()) {
+                            WindowManagerService.this.showToastIfBlockingScreenCapture(w);
+                        } else if (shouldInvalidateSnapshot(w)) {
+                            final Task task = w.getTask();
+                            // preventing from showing up in starting window.
+                            mTaskSnapshotController.removeAndDeleteSnapshot(
+                                    task.mTaskId, task.mUserId);
+                            // Refresh TaskThumbnailCache
+                            task.onSnapshotReleased();
+                        }
+                    }, /* traverseTopToBottom= */ true);
                 }
             }
         }
@@ -9649,13 +9646,11 @@ public class WindowManagerService extends IWindowManager.Stub
                 if (modified) {
                     WindowManagerService.this.refreshScreenCaptureDisabled();
                 }
-                if (sensitiveContentImprovements()) {
-                    for (int i = 0; i < packageInfos.size(); i++) {
-                        int uid = packageInfos.valueAt(i).getUid();
-                        if (mCaptureBlockedToastShownUids.contains(uid)) {
-                            mCaptureBlockedToastShownUids.remove(
-                                    mCaptureBlockedToastShownUids.indexOf(uid));
-                        }
+                for (int i = 0; i < packageInfos.size(); i++) {
+                    int uid = packageInfos.valueAt(i).getUid();
+                    if (mCaptureBlockedToastShownUids.contains(uid)) {
+                        mCaptureBlockedToastShownUids.remove(
+                                mCaptureBlockedToastShownUids.indexOf(uid));
                     }
                 }
             }
@@ -9668,9 +9663,7 @@ public class WindowManagerService extends IWindowManager.Stub
                 if (modified) {
                     WindowManagerService.this.refreshScreenCaptureDisabled();
                 }
-                if (sensitiveContentImprovements()) {
-                    mCaptureBlockedToastShownUids.clear();
-                }
+                mCaptureBlockedToastShownUids.clear();
             }
         }
 

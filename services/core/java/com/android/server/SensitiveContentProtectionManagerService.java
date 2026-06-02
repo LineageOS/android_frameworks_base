@@ -16,7 +16,6 @@
 
 package com.android.server;
 
-import static android.permission.flags.Flags.sensitiveContentImprovements;
 import static android.provider.Settings.Global.DISABLE_SCREEN_SHARE_PROTECTIONS_FOR_APPS_AND_NOTIFICATIONS;
 import static android.view.flags.Flags.sensitiveContentAppProtection;
 
@@ -356,9 +355,7 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
             mProjectionActive = false;
             if (mMediaProjectionSession != null) {
                 mMediaProjectionSession.logProjectionSessionStop();
-                if (sensitiveContentImprovements()) {
-                    mMediaProjectionSession.logAppNotificationsProtected();
-                }
+                mMediaProjectionSession.logAppNotificationsProtected();
                 mMediaProjectionSession = null;
             }
 
@@ -396,7 +393,7 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
             notifications = new StatusBarNotification[0];
         }
 
-        if (sensitiveContentImprovements() && mMediaProjectionSession != null) {
+        if (mMediaProjectionSession != null) {
             mMediaProjectionSession.addSeenNotifications(notifications, rankingMap);
         }
 
@@ -488,7 +485,7 @@ public final class SensitiveContentProtectionManagerService extends SystemServic
                                 new ArraySet(Set.of(packageInfo)));
                     }
 
-                    if (sensitiveContentImprovements() && mMediaProjectionSession != null) {
+                    if (mMediaProjectionSession != null) {
                         if (packageInfo != null) {
                             mMediaProjectionSession.addSeenOtpNotificationKey(sbn.getKey());
                         } else {
