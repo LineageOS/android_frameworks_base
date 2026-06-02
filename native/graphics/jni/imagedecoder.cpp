@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-#include <MimeType.h>
 #include <SkAlphaType.h>
 #include <SkAndroidCodec.h>
 #include <SkCodec.h>
@@ -39,6 +38,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <utils/Color.h>
+#include <utils/MimeType.h>
 #include <utils/StatsUtils.h>
 
 #include <limits>
@@ -280,7 +280,7 @@ const char* AImageDecoderHeaderInfo_getMimeType(const AImageDecoderHeaderInfo* i
     if (!info) {
         return nullptr;
     }
-    return getMimeType(toDecoder(info)->mCodec->getEncodedFormat());
+    return android::getMimeType(toDecoder(info)->mCodec->getEncodedFormat());
 }
 
 int32_t AImageDecoderHeaderInfo_getDataSpace(const AImageDecoderHeaderInfo* info) {

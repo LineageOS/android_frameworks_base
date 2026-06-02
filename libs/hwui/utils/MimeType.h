@@ -1,5 +1,5 @@
 /*
- * Copyright 2019 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,7 +16,11 @@
 
 #pragma once
 
+#include <SkEncodedImageFormat.h>
 #include <cutils/compiler.h>
-#include "SkEncodedImageFormat.h"
 
-ANDROID_API const char* getMimeType(SkEncodedImageFormat);
+namespace android {
+
+ANDROID_API const char* getMimeType(SkEncodedImageFormat format);
+
+}  // namespace android

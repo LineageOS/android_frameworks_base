@@ -846,6 +846,11 @@ public final class ImageDecoder implements AutoCloseable {
     private final int     mHeight;
     private final boolean mAnimated;
     private final boolean mIsNinePatch;
+    private final String  mMimeType;
+    private final ColorSpace mDefaultColorSpace;
+
+    @Nullable
+    private final Rect mPadding;
 
     private int        mDesiredWidth;
     private int        mDesiredHeight;
@@ -877,7 +882,8 @@ public final class ImageDecoder implements AutoCloseable {
      */
     @SuppressWarnings("unused")
     private ImageDecoder(long nativePtr, int width, int height,
-            boolean animated, boolean isNinePatch) {
+            boolean animated, boolean isNinePatch, String mimeType,
+            ColorSpace defaultColorSpace, @Nullable Rect padding) {
         mNativePtr = nativePtr;
         mWidth = width;
         mHeight = height;
@@ -885,6 +891,9 @@ public final class ImageDecoder implements AutoCloseable {
         mDesiredHeight = height;
         mAnimated = animated;
         mIsNinePatch = isNinePatch;
+        mMimeType = mimeType;
+        mDefaultColorSpace = defaultColorSpace;
+        mPadding = padding;
         mCloseGuard.open("close");
     }
 
@@ -1710,15 +1719,50 @@ public final class ImageDecoder implements AutoCloseable {
         return mDesiredColorSpace.getNativeInstance();
     }
 
+    // these must stay in sync with ImageDecoderCommon.h DecodeOptions
+    private static class DecodeOptions {
+        public static final int NONE = 0;
+        public static final int ALPHA_MASK = 1 << 0;
+        public static final int EXTENDED = 1 << 1;
+        public static final int PREFER_RAM_OVER_QUALITY = 1 << 2;
+        public static final int HAS_POST_PROCESS = 1 << 3;
+        public static final int P10_SUPPORTED = 1 << 4;
+        public static final int F16_HARDWARE_SUPPORTED = 1 << 5;
+        public static final int MUTABLE_REQUIRED = 1 << 6;
+        public static final int UNPREMULTIPLIED_REQUIRED = 1 << 7;
+    }
+
     @WorkerThread
     @NonNull
     private Bitmap decodeBitmapInternal() throws IOException {
         checkState(false);
-        return nDecodeBitmap(mNativePtr, this, mPostProcessor != null,
-                mDesiredWidth, mDesiredHeight, mCropRect,
-                mMutable, mAllocator, mUnpremultipliedRequired,
-                mConserveMemory, mDecodeAsAlphaMask, getColorSpacePtr(),
-                checkForExtended(), mAllocationLimit);
+        int flags = DecodeOptions.NONE;
+        if (mDecodeAsAlphaMask) {
+            flags |= DecodeOptions.ALPHA_MASK;
+        }
+        if (checkForExtended()) {
+            flags |= DecodeOptions.EXTENDED;
+        }
+        if (mConserveMemory) {
+            flags |= DecodeOptions.PREFER_RAM_OVER_QUALITY;
+        }
+        if (mPostProcessor != null) {
+            flags |= DecodeOptions.HAS_POST_PROCESS;
+        }
+        if (isP010SupportedForHEVC()) {
+            flags |= DecodeOptions.P10_SUPPORTED;
+        }
+        if (nIsF16Supported()) {
+            flags |= DecodeOptions.F16_HARDWARE_SUPPORTED;
+        }
+        if (mMutable) {
+            flags |= DecodeOptions.MUTABLE_REQUIRED;
+        }
+        if (mUnpremultipliedRequired) {
+            flags |= DecodeOptions.UNPREMULTIPLIED_REQUIRED;
+        }
+        return nDecodeBitmap(mNativePtr, this, mDesiredWidth, mDesiredHeight, mCropRect, mAllocator,
+                flags, getColorSpacePtr(), mAllocationLimit);
     }
 
     private static OnHeaderDecodedListener sDefaultProcessListener = null;
@@ -1922,7 +1966,11 @@ public final class ImageDecoder implements AutoCloseable {
                     if (padding == null) {
                         padding = new Rect();
                     }
-                    nGetPadding(decoder.mNativePtr, padding);
+                    if (decoder.mPadding != null) {
+                        padding.set(decoder.mPadding);
+                    } else {
+                        padding.set(new Rect(-1, -1, -1, -1));
+                    }
                     return new NinePatchDrawable(res, bm, np, padding,
                             opticalInsets, null);
                 }
@@ -1996,7 +2044,11 @@ public final class ImageDecoder implements AutoCloseable {
                 if (padding != null) {
                     byte[] np = bm.getNinePatchChunk();
                     if (np != null && NinePatch.isNinePatchChunk(np)) {
-                        nGetPadding(decoder.mNativePtr, padding);
+                        if (decoder.mPadding != null) {
+                            padding.set(decoder.mPadding);
+                        } else {
+                            padding.set(new Rect(-1, -1, -1, -1));
+                        }
                     }
                 }
                 return bm;
@@ -2082,12 +2134,12 @@ public final class ImageDecoder implements AutoCloseable {
 
     @NonNull
     private String getMimeType() {
-        return nGetMimeType(mNativePtr);
+        return mMimeType;
     }
 
     @Nullable
     private ColorSpace getColorSpace() {
-        return nGetColorSpace(mNativePtr);
+        return mDefaultColorSpace;
     }
 
     /**
@@ -2299,19 +2351,12 @@ public final class ImageDecoder implements AutoCloseable {
     private static native ImageDecoder nCreate(FileDescriptor fd, long length,
             boolean preferAnimation, Source src) throws IOException;
     @NonNull
-    private static native Bitmap nDecodeBitmap(long nativePtr,
-            @NonNull ImageDecoder decoder,
-            boolean doPostProcess,
-            int width, int height,
-            @Nullable Rect cropRect, boolean mutable,
-            int allocator, boolean unpremulRequired,
-            boolean conserveMemory, boolean decodeAsAlphaMask,
-            long desiredColorSpace, boolean extended, long allocationLimit)
+    private static native Bitmap nDecodeBitmap(long nativePtr, @NonNull ImageDecoder decoder,
+            int width, int height, @Nullable Rect cropRect, int allocator, int flags,
+            long desiredColorSpace, long allocationLimit)
         throws IOException;
     private static native Size nGetSampledSize(long nativePtr,
                                                int sampleSize);
-    private static native void nGetPadding(long nativePtr, @NonNull Rect outRect);
+    private static native boolean nIsF16Supported();
     private static native void nClose(long nativePtr);
-    private static native String nGetMimeType(long nativePtr);
-    private static native ColorSpace nGetColorSpace(long nativePtr);
 }

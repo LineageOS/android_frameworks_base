@@ -1,93 +1,170 @@
 /*
- * Copyright (C) 2011 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
+**
+** Copyright 2006, The Android Open Source Project
+**
+** Licensed under the Apache License, Version 2.0 (the "License");
+** you may not use this file except in compliance with the License.
+** You may obtain a copy of the License at
+**
+**     http://www.apache.org/licenses/LICENSE-2.0
+**
+** Unless required by applicable law or agreed to in writing, software
+** distributed under the License is distributed on an "AS IS" BASIS,
+** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+** See the License for the specific language governing permissions and
+** limitations under the License.
+*/
 
+#define LOG_NDEBUG 1
+
+#include <androidfw/ResourceTypes.h>
+#include <hwui/Canvas.h>
+#include <hwui/Paint.h>
+#include <utils/Log.h>
+
+#include "SkBitmap.h"
+#include "SkCanvas.h"
+#include "SkLatticeIter.h"
+#include "SkRect.h"
+#include "SkRegion.h"
+#include "GraphicsJNI.h"
 #include "NinePatchPeeker.h"
+#include "NinePatchUtils.h"
 
-#include <SkScalar.h>
-#include <cutils/compiler.h>
+jclass      gInsetStruct_class;
+jmethodID   gInsetStruct_constructorMethodID;
 
 using namespace android;
 
-bool NinePatchPeeker::readChunk(const char tag[], const void* data, size_t length) {
-    if (!strcmp("npTc", tag) && length >= sizeof(Res_png_9patch)) {
-        Res_png_9patch* patch = (Res_png_9patch*) data;
-        size_t patchSize = patch->serializedSize();
-        if (length != patchSize) {
-            return false;
-        }
-        // You have to copy the data because it is owned by the png reader
-        Res_png_9patch* patchNew = (Res_png_9patch*) malloc(patchSize);
-        memcpy(patchNew, patch, patchSize);
-        Res_png_9patch::deserialize(patchNew);
-        patchNew->fileToDevice();
-        free(mPatch);
-        mPatch = patchNew;
-        mPatchSize = patchSize;
-    } else if (!strcmp("npLb", tag) && length == sizeof(int32_t) * 4) {
-        mHasInsets = true;
-        memcpy(&mOpticalInsets, data, sizeof(int32_t) * 4);
-    } else if (!strcmp("npOl", tag) && length == 24) { // 4 int32_ts, 1 float, 1 int32_t sized byte
-        mHasInsets = true;
-        memcpy(&mOutlineInsets, data, sizeof(int32_t) * 4);
-        mOutlineRadius = ((const float*)data)[4];
-        mOutlineAlpha = ((const int32_t*)data)[5] & 0xff;
-    }
-    return true;    // keep on decoding
-}
+/**
+ * IMPORTANT NOTE: 9patch chunks can be manipulated either as an array of bytes
+ * or as a Res_png_9patch instance. It is important to note that the size of the
+ * array required to hold a 9patch chunk is greater than sizeof(Res_png_9patch).
+ * The code below manipulates chunks as Res_png_9patch* types to draw and as
+ * int8_t* to allocate and free the backing storage.
+ */
 
-static void scaleDivRange(int32_t* divs, int count, float scale, int maxValue) {
-    for (int i = 0; i < count; i++) {
-        divs[i] = int32_t(divs[i] * scale + 0.5f);
-        if (i > 0 && divs[i] == divs[i - 1]) {
-            divs[i]++; // avoid collisions
+class SkNinePatchGlue {
+public:
+    static jboolean isNinePatchChunk(JNIEnv* env, jobject, jbyteArray obj) {
+        if (NULL == obj) {
+            return JNI_FALSE;
         }
+        if (env->GetArrayLength(obj) < (int)sizeof(Res_png_9patch)) {
+            return JNI_FALSE;
+        }
+        const jbyte* array = env->GetByteArrayElements(obj, 0);
+        if (array != NULL) {
+            const Res_png_9patch* chunk = reinterpret_cast<const Res_png_9patch*>(array);
+            int8_t wasDeserialized = chunk->wasDeserialized;
+            env->ReleaseByteArrayElements(obj, const_cast<jbyte*>(array), JNI_ABORT);
+            return (wasDeserialized != -1) ? JNI_TRUE : JNI_FALSE;
+        }
+        return JNI_FALSE;
     }
 
-    if (CC_UNLIKELY(divs[count - 1] > maxValue)) {
-        // if the collision avoidance above put some divs outside the bounds of the bitmap,
-        // slide outer stretchable divs inward to stay within bounds
-        int highestAvailable = maxValue;
-        for (int i = count - 1; i >= 0; i--) {
-            divs[i] = highestAvailable;
-            if (i > 0 && divs[i] <= divs[i-1]) {
-                // keep shifting
-                highestAvailable = divs[i] - 1;
-            } else {
-                break;
+    static jlong validateNinePatchChunk(JNIEnv* env, jobject, jbyteArray obj) {
+        size_t chunkSize = obj != NULL ? env->GetArrayLength(obj) : 0;
+        if (chunkSize < (int) (sizeof(Res_png_9patch))) {
+            jniThrowRuntimeException(env, "Array too small for chunk.");
+            return 0;
+        }
+
+        int8_t* storage = new int8_t[chunkSize];
+        // This call copies the content of the jbyteArray
+        env->GetByteArrayRegion(obj, 0, chunkSize, reinterpret_cast<jbyte*>(storage));
+        // Deserialize in place, return the array we just allocated
+        return reinterpret_cast<jlong>(Res_png_9patch::deserialize(storage));
+    }
+
+    static void finalize(JNIEnv* env, jobject, jlong patchHandle) {
+        int8_t* patch = reinterpret_cast<int8_t*>(patchHandle);
+        delete[] patch;
+    }
+
+    static jlong getTransparentRegion(JNIEnv* env, jobject, jlong bitmapPtr,
+            jlong chunkHandle, jobject dstRect) {
+        Res_png_9patch* chunk = reinterpret_cast<Res_png_9patch*>(chunkHandle);
+        SkASSERT(chunk);
+
+        SkBitmap bitmap;
+        bitmap::toBitmap(bitmapPtr).getSkBitmap(&bitmap);
+        SkRect dst;
+        GraphicsJNI::jrect_to_rect(env, dstRect, &dst);
+
+        SkCanvas::Lattice lattice;
+        SkIRect src = SkIRect::MakeWH(bitmap.width(), bitmap.height());
+        lattice.fBounds = &src;
+        NinePatchUtils::SetLatticeDivs(&lattice, *chunk, bitmap.width(), bitmap.height());
+        lattice.fRectTypes = nullptr;
+        lattice.fColors = nullptr;
+
+        SkRegion* region = nullptr;
+        if (SkLatticeIter::Valid(bitmap.width(), bitmap.height(), lattice)) {
+            SkLatticeIter iter(lattice, dst);
+            if (iter.numRectsToDraw() == chunk->numColors) {
+                SkRect dummy;
+                SkRect iterDst;
+                int index = 0;
+                while (iter.next(&dummy, &iterDst)) {
+                    if (0 == chunk->getColors()[index++] && !iterDst.isEmpty()) {
+                        if (!region) {
+                            region = new SkRegion();
+                        }
+
+                        region->op(iterDst.round(), SkRegion::kUnion_Op);
+                    }
+                }
             }
         }
+
+        return reinterpret_cast<jlong>(region);
+    }
+
+};
+
+jobject android::NinePatchPeeker_createNinePatchInsets(JNIEnv* env, const NinePatchPeeker& peeker,
+                                                       float scale) {
+    if (!peeker.mHasInsets) {
+        return nullptr;
+    }
+
+    return env->NewObject(gInsetStruct_class, gInsetStruct_constructorMethodID,
+            peeker.mOpticalInsets[0], peeker.mOpticalInsets[1],
+            peeker.mOpticalInsets[2], peeker.mOpticalInsets[3],
+            peeker.mOutlineInsets[0], peeker.mOutlineInsets[1],
+            peeker.mOutlineInsets[2], peeker.mOutlineInsets[3],
+            peeker.mOutlineRadius, peeker.mOutlineAlpha, scale);
+}
+
+void android::NinePatchPeeker_getPadding(JNIEnv* env, const NinePatchPeeker& peeker,
+                                         jobject outPadding) {
+    if (peeker.mPatch) {
+        GraphicsJNI::set_jrect(env, outPadding,
+                peeker.mPatch->paddingLeft, peeker.mPatch->paddingTop,
+                peeker.mPatch->paddingRight, peeker.mPatch->paddingBottom);
+
+    } else {
+        GraphicsJNI::set_jrect(env, outPadding, -1, -1, -1, -1);
     }
 }
 
-void NinePatchPeeker::scale(float scaleX, float scaleY, int scaledWidth, int scaledHeight) {
-    if (!mPatch) {
-        return;
-    }
+/////////////////////////////////////////////////////////////////////////////////////////
 
-    // The max value for the divRange is one pixel less than the actual max to ensure that the size
-    // of the last div is not zero. A div of size 0 is considered invalid input and will not render.
-    if (!SkScalarNearlyEqual(scaleX, 1.0f)) {
-        mPatch->paddingLeft   = int(mPatch->paddingLeft   * scaleX + 0.5f);
-        mPatch->paddingRight  = int(mPatch->paddingRight  * scaleX + 0.5f);
-        scaleDivRange(mPatch->getXDivs(), mPatch->numXDivs, scaleX, scaledWidth - 1);
-    }
+static const JNINativeMethod gNinePatchMethods[] = {
+    { "isNinePatchChunk", "([B)Z", (void*) SkNinePatchGlue::isNinePatchChunk },
+    { "validateNinePatchChunk", "([B)J",
+            (void*) SkNinePatchGlue::validateNinePatchChunk },
+    { "nativeFinalize", "(J)V", (void*) SkNinePatchGlue::finalize },
+    { "nativeGetTransparentRegion", "(JJLandroid/graphics/Rect;)J",
+            (void*) SkNinePatchGlue::getTransparentRegion }
+};
 
-    if (!SkScalarNearlyEqual(scaleY, 1.0f)) {
-        mPatch->paddingTop    = int(mPatch->paddingTop    * scaleY + 0.5f);
-        mPatch->paddingBottom = int(mPatch->paddingBottom * scaleY + 0.5f);
-        scaleDivRange(mPatch->getYDivs(), mPatch->numYDivs, scaleY, scaledHeight - 1);
-    }
+int register_android_graphics_NinePatch(JNIEnv* env) {
+    gInsetStruct_class = MakeGlobalRefOrDie(env, FindClassOrDie(env,
+            "android/graphics/NinePatch$InsetStruct"));
+    gInsetStruct_constructorMethodID = GetMethodIDOrDie(env, gInsetStruct_class, "<init>",
+            "(IIIIIIIIFIF)V");
+    return android::RegisterMethodsOrDie(env,
+            "android/graphics/NinePatch", gNinePatchMethods, NELEM(gNinePatchMethods));
 }
