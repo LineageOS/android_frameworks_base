@@ -61,6 +61,10 @@ public class TelephonyFrameworkInitializer {
 
     private static volatile TelephonyServiceManager sTelephonyServiceManager;
 
+    // Cached vendor API level. Non-final to allow reflective override in unit tests.
+    private static int sVendorApiLevel = SystemProperties.getInt(
+            "ro.vendor.api_level", Build.VERSION.DEVICE_INITIAL_SDK_INT);
+
     /**
      * Sets an instance of {@link TelephonyServiceManager} that allows
      * the telephony mainline module to register/obtain telephony binder services. This is called
@@ -85,9 +89,7 @@ public class TelephonyFrameworkInitializer {
     @SuppressWarnings("AndroidFrameworkCompatChange")
     private static boolean hasSystemFeature(Context context, String feature) {
         // Check SDK version of the vendor partition.
-        final int vendorApiLevel = SystemProperties.getInt(
-                "ro.vendor.api_level", Build.VERSION.DEVICE_INITIAL_SDK_INT);
-        if (vendorApiLevel < Build.VENDOR_API_2024_Q2) return true;
+        if (sVendorApiLevel < Build.VENDOR_API_2024_Q2) return true;
 
         // Check SDK version of the client app.
         if (!Compatibility.isChangeEnabled(ENABLE_CHECKING_TELEPHONY_FEATURES)) return true;
