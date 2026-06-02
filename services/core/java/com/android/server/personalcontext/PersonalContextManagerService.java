@@ -387,6 +387,7 @@ public class PersonalContextManagerService extends SystemService {
 
         if (!isEnabledForUser(userId)) {
             // Personal context isn't enabled for this user, so don't register any components.
+            Slog.d(TAG, "Personal context not enabled for user " + userId);
             return;
         }
 
@@ -1268,14 +1269,17 @@ public class PersonalContextManagerService extends SystemService {
             // Use a synchronizer so that we wait for the dump to complete
             synchronized (service.mUserStates) {
                 for (int i = 0; i < service.mUserStates.size(); i++) {
-                    int userId = service.mUserStates.keyAt(i);
+                    final int userId = service.mUserStates.keyAt(i);
+                    final boolean enabled = service.isEnabledForUser(userId);
                     fout.println("User " + userId);
-                    fout.println("Enabled: " + service.isEnabledForUser(userId));
+                    fout.println("Enabled: " + enabled);
                     fout.println("Mode: " + service.mOperatingModeProviders.get(userId));
                     fout.println("");
-                    UserState userState = service.mUserStates.valueAt(i);
-                    userState.componentManager().dump(fout);
-                    userState.embeddedInsightRenderer().dump(fout);
+                    if (enabled) {
+                        UserState userState = service.mUserStates.valueAt(i);
+                        userState.componentManager().dump(fout);
+                        userState.embeddedInsightRenderer().dump(fout);
+                    }
                 }
             }
 

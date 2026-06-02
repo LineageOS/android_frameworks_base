@@ -310,6 +310,7 @@ class ContextComponentManager
 
     public void dump(@NonNull PrintWriter fout) {
         dumpComponentList(fout, "Refiners", mRefiners.values());
+        dumpComponentList(fout, "Understanders", mUnderstanders.values());
         dumpComponentList(fout, "Renderers", mRenderers.values());
     }
 
