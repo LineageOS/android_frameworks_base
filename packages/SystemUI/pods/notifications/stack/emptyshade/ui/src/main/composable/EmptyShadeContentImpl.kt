@@ -38,13 +38,14 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Icon as IconModel
 import com.android.systemui.common.shared.model.Text.Companion.loadText
 import com.android.systemui.common.ui.compose.Icon
+import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.notifications.stack.emptyshade.ui.viewmodel.EmptyShadeViewModel
 import javax.inject.Inject
 
 class EmptyShadeContentImpl @Inject constructor() : EmptyShadeContent {
     @Composable
     override fun Content(viewModelFactory: EmptyShadeViewModel.Factory, modifier: Modifier) {
-        val viewModel = remember { viewModelFactory.create() }
+        val viewModel = rememberViewModel("EmptyShade-viewModel") { viewModelFactory.create() }
         val context = LocalContext.current
         val uiState = viewModel.uiState
 
