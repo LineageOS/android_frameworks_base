@@ -178,7 +178,7 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
         val policyListProto =
             PolicyMetadataList.newBuilder()
                 .addAllPolicyMetadata(policies)
-                .addAllPolicyGroup(groups)
+                .addAllPolicyGroups(groups)
                 .build()
 
         val protoWriter = createResourceWriter(outputFileName)
