@@ -28,10 +28,10 @@ import com.android.systemui.lowlight.shared.model.LightSensor
 import java.util.Optional
 import javax.inject.Inject
 import javax.inject.Named
+import com.android.systemui.util.kotlin.mapDirectFlagGuarded
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.mapLatest
 
 /**
  * An {@link AmbientLightModeMonitorRepository} implementation that tracks the screen state to
@@ -52,9 +52,9 @@ constructor(
     private val screenOnMonitor: AmbientLightModeMonitor?,
 ) : AmbientLightModeMonitorRepository {
     private val binnedSensor: Flow<LightSensor?> =
-        devicePostureInteractor.posture.mapLatest { posture ->
+        devicePostureInteractor.posture.mapDirectFlagGuarded { posture ->
             val postureInt = posture.toDevicePostureInt()
-            return@mapLatest if (postureInt >= lightSensorOptional.size) {
+            return@mapDirectFlagGuarded if (postureInt >= lightSensorOptional.size) {
                 null
             } else {
                 val lightSensorOptional = lightSensorOptional[postureInt]
@@ -74,7 +74,7 @@ constructor(
         get() =
             displayStateInteractor.isDefaultDisplayOff.flatMapLatest { screenOff ->
                 if (screenOff) {
-                    binnedSensor.mapLatest { sensor ->
+                    binnedSensor.mapDirectFlagGuarded { sensor ->
                         sensor?.let { monitorFactory.create(it).getAmbientLightModeMonitor() }
                     }
                 } else {

@@ -23,7 +23,10 @@ java_library {
     srcs: [
         "src/api/**/*.kt",
     ],
-    libs: ["//frameworks/libs/systemui:tracinglib-platform"],
+    libs: [
+        "//frameworks/libs/systemui:tracinglib-platform",
+        "com_android_systemui_flags_lib",
+    ],
     static_libs: [
         "com.android.systemui.util.time_api",
         "kotlin-stdlib",

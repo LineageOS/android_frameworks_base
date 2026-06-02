@@ -20,6 +20,7 @@ import android.view.Display
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.shade.data.repository.ShadeDisplaysRepository
+import com.android.systemui.util.kotlin.mapDirectFlagGuarded
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -31,7 +32,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
@@ -55,7 +55,7 @@ constructor(
             displayRepository.displayChangeEvent
                 .onStart { emit(id) }
                 .filter { it == id }
-                .mapLatest { displayRepository.getDisplay(id) }
+                .mapDirectFlagGuarded { displayRepository.getDisplay(id) }
         }
 
     override val displayType: StateFlow<Int>

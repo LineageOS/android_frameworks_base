@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import com.android.systemui.util.kotlin.mapDirectFlagGuarded
 import kotlinx.coroutines.flow.onStart
 
 /** Business logic related to configuration changes. */
@@ -109,7 +110,9 @@ class ConfigurationInteractorImpl(private val repository: ConfigurationRepositor
             .distinctUntilChanged()
 
     override fun dimensionPixelSize(resourceId: Int): Flow<Int> {
-        return onAnyConfigurationChange.mapLatest { repository.getDimensionPixelSize(resourceId) }
+        return onAnyConfigurationChange.mapDirectFlagGuarded {
+            repository.getDimensionPixelSize(resourceId)
+        }
     }
 
     override fun directionalDimensionPixelSize(
@@ -122,7 +125,7 @@ class ConfigurationInteractorImpl(private val repository: ConfigurationRepositor
     }
 
     override fun dimensionPixelSize(resourceIds: Set<Int>): Flow<Map<Int, Int>> {
-        return onAnyConfigurationChange.mapLatest {
+        return onAnyConfigurationChange.mapDirectFlagGuarded {
             resourceIds.associateWith { repository.getDimensionPixelSize(it) }
         }
     }
