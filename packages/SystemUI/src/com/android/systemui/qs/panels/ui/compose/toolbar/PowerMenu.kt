@@ -38,13 +38,17 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -143,13 +147,23 @@ fun PowerMenu(
 
 @Composable
 private fun ActionRow(viewModel: GlobalActionUiState.Visible, modifier: Modifier = Modifier) {
+    var isMultiLine by remember { mutableStateOf(false) }
+    val fontScale = LocalDensity.current.fontScale
+    val baseRowHeight =
+        (PowerMenuConstants.ActionRowHeight.value * fontScale)
+            .coerceIn(
+                PowerMenuConstants.ActionRowHeight.value,
+                PowerMenuConstants.ActionRowHeightMax.value,
+            )
+            .dp
+    val rowHeight = if (isMultiLine) PowerMenuConstants.ActionRowHeightExtraTall else baseRowHeight
     Row(
         horizontalArrangement = Arrangement.spacedBy(PowerMenuConstants.ActionIconTextSpacing),
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(PowerMenuConstants.ActionRowHeight)
+                .height(rowHeight)
                 .clickable(
                     role = Role.Button,
                     onClick = viewModel.onClick,
@@ -170,6 +184,11 @@ private fun ActionRow(viewModel: GlobalActionUiState.Visible, modifier: Modifier
                 text = stringResource(viewModel.textResId),
                 style = MaterialTheme.typography.labelMediumEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
+                onTextLayout = { textLayoutResult ->
+                    if (textLayoutResult.lineCount > 1) {
+                        isMultiLine = true
+                    }
+                },
             )
         }
     }
@@ -192,6 +211,8 @@ private object PowerMenuConstants {
     val MenuWidth = 172.dp
     val MenuTopPadding = 4.dp
     val ActionRowHeight = 44.dp
+    val ActionRowHeightMax = 56.dp
+    val ActionRowHeightExtraTall = 92.dp
     val ActionHorizontalPadding = 14.dp
     val ActionIconTextSpacing = 12.dp
     val ActionIconContainerSize = 24.dp
