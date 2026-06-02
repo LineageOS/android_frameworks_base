@@ -84,7 +84,7 @@ constructor(
 
     /** Set of chip keys currently displayed in Headline. */
     private val headlineChipKeys: Flow<Set<String>> =
-        homeStatusBarVisibilityInteractor.canShowOngoingActivityChips
+        homeStatusBarVisibilityInteractor.canShowHeadline
             .flatMapLatestConflated { canShow ->
                 if (canShow) ongoingActivityChipsViewModel.chips else flowOf(null)
             }

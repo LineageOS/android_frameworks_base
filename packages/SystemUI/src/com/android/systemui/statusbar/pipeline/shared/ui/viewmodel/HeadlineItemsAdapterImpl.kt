@@ -20,7 +20,6 @@ import androidx.compose.runtime.snapshotFlow
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.headline.shared.HeadlineUmo
-import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
@@ -53,13 +52,6 @@ constructor(
     private val mediaChipInteractor: MediaHeadlineChipInteractor,
 ) : HeadlineItemsAdapter {
 
-    private val canShowHeadline: Flow<Boolean> =
-        if (StatusBarHeadline.isEnabled) {
-            homeStatusBarVisibilityInteractor.canShowOngoingActivityChips
-        } else {
-            flowOf(false)
-        }
-
     private val mediaSessions: Flow<List<MediaSessionModel>> =
         if (HeadlineUmo.isEnabled) {
             snapshotFlow { mediaInteractor.sessions.filter { it.isActive } }
@@ -68,7 +60,8 @@ constructor(
         }
 
     override val chips: Flow<List<HeadlineChipItemViewModel>> =
-        canShowHeadline.flatMapLatestConflated { canShowHeadline ->
+        homeStatusBarVisibilityInteractor.canShowHeadline.flatMapLatestConflated { canShowHeadline
+            ->
             if (!canShowHeadline) return@flatMapLatestConflated flowOf(emptyList())
             combine(ongoingActivityChipsViewModel.chips, mediaSessions, ::Pair).map {
                 (chips, mediaSessions) ->

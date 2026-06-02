@@ -16,8 +16,6 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
-// Force re-run
-
 import android.app.StatusBarManager.DISABLE2_NONE
 import android.app.StatusBarManager.DISABLE2_SYSTEM_ICONS
 import android.app.StatusBarManager.DISABLE_CLOCK
@@ -30,6 +28,7 @@ import android.graphics.Rect
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
+import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.TYPE_EXTERNAL
 import android.view.View
@@ -42,12 +41,14 @@ import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.desktop.domain.interactor.enableUsingDesktopStatusBar
 import com.android.systemui.display.data.repository.display
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.display.data.repository.fake
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.andSceneContainer
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.inputmethod.data.repository.fakeInputMethodRepository
 import com.android.systemui.keyguard.data.repository.fakeDeviceEntryFaceAuthRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
@@ -138,9 +139,15 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         mSetFlagsRule.setFlagsParameterization(flags)
     }
 
+    private val Kosmos.underTest: HomeStatusBarViewModel by
+        Kosmos.Fixture {
+            homeStatusBarViewModel.apply {
+                activateIn(testScope)
+                runCurrent()
+            }
+        }
+
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val Kosmos.underTest by
-        Kosmos.Fixture { homeStatusBarViewModel.also { it.activateIn(testScope) } }
 
     @Before
     fun setUp() {
@@ -575,6 +582,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         }
 
     @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
     fun ongoingActivityChips_statusBarHidden_noSecureCamera_noHun_notAllowed() =
         kosmos.runTest {
             // home status bar not allowed
@@ -588,6 +596,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         }
 
     @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
     fun ongoingActivityChips_statusBarNotHidden_noSecureCamera_noHun_isAllowed() =
         kosmos.runTest {
             transitionKeyguardToGone()
@@ -596,6 +605,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         }
 
     @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
     fun ongoingActivityChips_statusBarNotHidden_secureCamera_noHun_notAllowed() =
         kosmos.runTest {
             launchSecureCamera()
@@ -606,6 +616,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun ongoingActivityChips_statusBarNotHidden_noSecureCamera_hunBySystem_isAllowed() =
         kosmos.runTest {
+            enableUsingDesktopStatusBar()
             transitionKeyguardToGone()
 
             headsUpNotificationRepository.setNotifications(
@@ -621,6 +632,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun ongoingActivityChips_statusBarNotHidden_noSecureCamera_hunByUser_isAllowed() =
         kosmos.runTest {
+            enableUsingDesktopStatusBar()
             transitionKeyguardToGone()
 
             headsUpNotificationRepository.setNotifications(
@@ -636,6 +648,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun ongoingActivityChips_followsChipsViewModel() =
         kosmos.runTest {
+            enableUsingDesktopStatusBar()
             transitionKeyguardToGone()
 
             screenRecordRepository.screenRecordState.value = ScreenRecordModel.Recording
@@ -832,6 +845,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun isNotificationIconContainerVisible_anyChipShowing_chipsModernizationOn() =
         kosmos.runTest {
+            enableUsingDesktopStatusBar()
             val latest by collectLastValue(underTest.isNotificationIconContainerVisible)
             transitionKeyguardToGone()
 
@@ -847,6 +861,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun isNotificationIconContainerVisible_hasChipButAlsoHun_hunBySystem_gone() =
         kosmos.runTest {
+            enableUsingDesktopStatusBar()
             val latest by collectLastValue(underTest.isNotificationIconContainerVisible)
             transitionKeyguardToGone()
 
@@ -867,6 +882,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun isNotificationIconContainerVisible_hasChipButAlsoHun_hunByUser_gone() =
         kosmos.runTest {
+            enableUsingDesktopStatusBar()
             val latest by collectLastValue(underTest.isNotificationIconContainerVisible)
             transitionKeyguardToGone()
 
@@ -1503,9 +1519,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
             // ViewModel is for display 0 (default). Set active display to 2.
             fakeShadeDisplaysRepository.setDisplayId(2)
-            kosmos.displayRepository.addDisplays(
-                display(id = 0, type = android.view.Display.TYPE_INTERNAL)
-            )
+            kosmos.displayRepository.addDisplays(display(id = 0, type = Display.TYPE_INTERNAL))
 
             underTest.onQuickSettingsChipClicked()
 
@@ -1546,9 +1560,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
             // ViewModel is for display 0 (default). Set active display to 2.
             fakeShadeDisplaysRepository.setDisplayId(2)
-            kosmos.displayRepository.addDisplays(
-                display(id = 0, type = android.view.Display.TYPE_INTERNAL)
-            )
+            kosmos.displayRepository.addDisplays(display(id = 0, type = Display.TYPE_INTERNAL))
 
             underTest.onNotificationIconChipClicked()
 

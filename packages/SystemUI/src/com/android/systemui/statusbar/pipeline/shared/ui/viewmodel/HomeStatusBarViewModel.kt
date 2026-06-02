@@ -31,7 +31,6 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayId
-import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.Edge
@@ -460,23 +459,14 @@ constructor(
             .flowOn(bgDispatcher)
 
     private val chipsVisibilityModel: StateFlow<ChipsVisibilityModel> =
-        if (StatusBarHeadline.isEnabled) {
-                flowOf(
-                    ChipsVisibilityModel(
-                        chips = MultipleOngoingActivityChipsModel(),
-                        areChipsAllowed = false,
-                    )
-                )
-            } else {
-                combine(
-                        ongoingActivityChipsViewModel.chips,
-                        homeStatusBarVisibilityInteractor.canShowOngoingActivityChips,
-                    ) { chips, canShow ->
-                        ChipsVisibilityModel(chips, areChipsAllowed = canShow)
-                    }
-                    .traceEach(trackGroup(TRACK_GROUP, "chips"), logcat = true) {
-                        "Chips[allowed=${it.areChipsAllowed} numChips=${it.chips.active.size}]"
-                    }
+        combine(
+                ongoingActivityChipsViewModel.chips,
+                homeStatusBarVisibilityInteractor.canShowOngoingActivityChips,
+            ) { chips, canShow ->
+                ChipsVisibilityModel(chips, areChipsAllowed = canShow)
+            }
+            .traceEach(trackGroup(TRACK_GROUP, "chips"), logcat = true) {
+                "Chips[allowed=${it.areChipsAllowed} numChips=${it.chips.active.size}]"
             }
             .stateIn(
                 bgDisplayScope,

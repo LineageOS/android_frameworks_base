@@ -23,6 +23,7 @@ import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayId
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardOcclusionInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
@@ -37,6 +38,7 @@ import com.android.systemui.shade.domain.interactor.ShadeDisplaysInteractor
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.statusbar.pipeline.shared.StatusBarShowIconsInSecureCamera
+import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import javax.inject.Inject
 import javax.inject.Provider
 import kotlinx.coroutines.CoroutineDispatcher
@@ -46,6 +48,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -215,15 +218,27 @@ constructor(
             keyguardInteractor.isSecureCameraActive
         }
 
-    /** True if the home status bar is showing, and there is no HUN happening */
+    /**
+     * Whether ongoing activities can be shown, either as individual chips or as a headline.
+     *
+     * @see canShowOngoingActivityChips
+     */
+    val canShowOngoingUI: Flow<Boolean> =
+        combine(isHomeStatusBarAllowed, shouldHideStatusBarForSecureCamera) {
+            isHomeStatusBarAllowed,
+            shouldHideStatusBarForSecureCamera ->
+            isHomeStatusBarAllowed && !shouldHideStatusBarForSecureCamera
+        }
+
+    /** Whether ongoing activity chips can be shown. */
     val canShowOngoingActivityChips: StateFlow<Boolean> =
-        combine(
-                isHomeStatusBarAllowed,
-                shouldHideStatusBarForSecureCamera,
-                desktopInteractor.useDesktopStatusBar,
-            ) { isHomeStatusBarAllowed, shouldHideStatusBarForSecureCamera, useDesktopStatusBar ->
-                (isHomeStatusBarAllowed && !shouldHideStatusBarForSecureCamera) ||
-                    useDesktopStatusBar
+        desktopInteractor.useDesktopStatusBar
+            .flatMapLatestConflated { useDesktopStatusBar ->
+                when {
+                    useDesktopStatusBar -> flowOf(true)
+                    StatusBarHeadline.isEnabled -> flowOf(false)
+                    else -> canShowOngoingUI
+                }
             }
             .distinctUntilChanged()
             .traceEach(
@@ -231,6 +246,16 @@ constructor(
                 logcat = true,
             )
             .stateIn(bgDisplayScope, SharingStarted.WhileSubscribed(), initialValue = false)
+
+    /** Whether ongoing activities in the headline can be shown. */
+    val canShowHeadline: Flow<Boolean> =
+        if (StatusBarHeadline.isEnabled) {
+            desktopInteractor.useDesktopStatusBar.flatMapLatestConflated { useDesktopStatusBar ->
+                if (useDesktopStatusBar) flowOf(false) else canShowOngoingUI
+            }
+        } else {
+            flowOf(false)
+        }
 
     val shouldHomeStatusBarBeVisible: StateFlow<Boolean> =
         combine(
