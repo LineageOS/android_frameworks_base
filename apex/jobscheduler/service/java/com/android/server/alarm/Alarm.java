@@ -131,13 +131,12 @@ class Alarm {
     public boolean mUsingReserveQuota;
 
     Alarm(int type, long when, long requestedWhenElapsed, long windowLength, long interval,
-            PendingIntent op, IAlarmListener rec, String listenerTag, WorkSource ws, int flags,
-            AlarmManager.AlarmClockInfo info, int uid, String pkgName, Bundle idleOptions,
-            int exactAllowReason) {
+            PendingIntent op, IAlarmListener rec, String listenerTag, String statsTag,
+            WorkSource ws, int flags, AlarmManager.AlarmClockInfo info, int uid, String pkgName,
+            Bundle idleOptions, int exactAllowReason) {
         this.type = type;
         origWhen = when;
-        wakeup = type == AlarmManager.ELAPSED_REALTIME_WAKEUP
-                || type == AlarmManager.RTC_WAKEUP;
+        wakeup = isWakeup(type);
         mPolicyWhenElapsed = new long[NUM_POLICIES];
         mPolicyWhenElapsed[REQUESTER_POLICY_INDEX] = requestedWhenElapsed;
         mWhenElapsed = requestedWhenElapsed;
@@ -147,7 +146,7 @@ class Alarm {
         operation = op;
         listener = rec;
         this.listenerTag = listenerTag;
-        statsTag = makeTag(op, listenerTag, type);
+        this.statsTag = statsTag;
         workSource = ws;
         this.flags = flags;
         alarmClock = info;
@@ -161,9 +160,12 @@ class Alarm {
         priorityClass = PRIORITY_NORMAL;
     }
 
-    public static String makeTag(PendingIntent pi, String tag, int type) {
-        final String alarmString = type == ELAPSED_REALTIME_WAKEUP || type == RTC_WAKEUP
-                ? "*walarm*:" : "*alarm*:";
+    private static boolean isWakeup(int type) {
+        return type == AlarmManager.ELAPSED_REALTIME_WAKEUP || type == AlarmManager.RTC_WAKEUP;
+    }
+
+    static String makeTag(PendingIntent pi, String tag, int type) {
+        final String alarmString = isWakeup(type) ? "*walarm*:" : "*alarm*:";
         return (pi != null) ? pi.getTag(alarmString) : (alarmString + tag);
     }
 
