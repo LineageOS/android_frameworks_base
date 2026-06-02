@@ -23,7 +23,6 @@ import android.content.IntentFilter
 import android.os.UserHandle
 import android.util.Log
 import android.view.Display.INVALID_DISPLAY
-import android.view.accessibility.Flags as AccessibilityFlags
 import com.android.internal.accessibility.common.ShortcutChooserDialogConstants
 import com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType
 import com.android.internal.accessibility.util.AccessibilityUtils
@@ -189,10 +188,6 @@ constructor(
             )
 
         if (shortcutType == UserShortcutType.TOP_ROW_KEY) {
-            if (!AccessibilityFlags.enableA11yTopRowShortcut()) {
-                return null
-            }
-
             if (SystemUIFlags.accessibilityKeyLaunchSuwAssistiveOptionsInOobe() && isOOBE()) {
                 launchSetupWizardAssistiveOptions()
                 return null
@@ -236,7 +231,7 @@ constructor(
                 when (it.shortcutType) {
                     UserShortcutType.QUICK_ACCESS ->
                         SystemUIFlags.launchAccessibilityQuickAccessDialogPermission()
-                    else -> AccessibilityFlags.enableA11yTopRowShortcut()
+                    else -> true
                 }
             }
     }

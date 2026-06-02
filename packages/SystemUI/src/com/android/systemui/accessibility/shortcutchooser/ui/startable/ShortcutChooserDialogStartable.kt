@@ -16,13 +16,11 @@
 
 package com.android.systemui.accessibility.shortcutchooser.ui.startable
 
-import android.view.accessibility.Flags as AccessibilityFlags
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.app.tracing.coroutines.launchTraced
 import com.android.systemui.CoreStartable
-import com.android.systemui.Flags as SystemUIFlags
 import com.android.systemui.accessibility.shortcutchooser.shared.model.AccessibilityTargetModel
 import com.android.systemui.accessibility.shortcutchooser.ui.composable.NavBarMoreOptionsDialogContent
 import com.android.systemui.accessibility.shortcutchooser.ui.composable.QuickAccessDialogContent
@@ -55,13 +53,6 @@ constructor(
     private var warningDialogInstance: SystemUIDialog? = null
 
     override fun start() {
-        if (
-            !AccessibilityFlags.enableA11yTopRowShortcut() &&
-                !SystemUIFlags.launchAccessibilityQuickAccessDialogPermission()
-        ) {
-            return
-        }
-
         with(applicationScope) {
             launchTraced { observeDialogState() }
             launchTraced { observeWarningDialogState() }

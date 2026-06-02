@@ -45,7 +45,6 @@ import static android.view.Display.INVALID_DISPLAY;
 import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL;
 import static android.view.accessibility.AccessibilityManager.FlashNotificationReason;
 import static android.view.accessibility.Flags.allowA11yButtonOnLargeScreen;
-import static android.view.accessibility.Flags.enableA11yTopRowShortcut;
 
 import static com.android.hardware.input.Flags.enableColorInversionKeyGestures;
 import static com.android.hardware.input.Flags.enableKeyboardA11yConfirmationDialogs;
@@ -709,10 +708,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MAGNIFICATION);
         supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_SCREEN_READER);
         supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_VOICE_ACCESS);
-        if (enableA11yTopRowShortcut()) {
-            supportedGestures.add(
-                    KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_TOP_ROW_ACCESSIBILITY_KEY);
-        }
+        supportedGestures.add(
+                KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_TOP_ROW_ACCESSIBILITY_KEY);
         if (enableKeyboardA11yConfirmationDialogs()) {
             supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_BOUNCE_KEYS);
             supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_MOUSE_KEYS);
@@ -3832,9 +3829,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         updateAccessibilityShortcutTargetsLocked(userState, GESTURE);
         updateAccessibilityShortcutTargetsLocked(userState, QUICK_SETTINGS);
         updateAccessibilityShortcutTargetsLocked(userState, KEY_GESTURE);
-        if (enableA11yTopRowShortcut()) {
-            updateAccessibilityShortcutTargetsLocked(userState, TOP_ROW_KEY);
-        }
+        updateAccessibilityShortcutTargetsLocked(userState, TOP_ROW_KEY);
         if (android.view.accessibility.Flags.quickAccessShortcutType()) {
             updateAccessibilityShortcutTargetsLocked(userState, QUICK_ACCESS);
         }
@@ -4111,9 +4106,6 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      */
     private boolean readAccessibilityShortcutTargetsLocked(AccessibilityUserState userState,
             @UserShortcutType int shortcutType) {
-        if (!enableA11yTopRowShortcut() && shortcutType == TOP_ROW_KEY) {
-            return false;
-        }
         if (!android.view.accessibility.Flags.quickAccessShortcutType()
                 && shortcutType == QUICK_ACCESS) {
             return false;

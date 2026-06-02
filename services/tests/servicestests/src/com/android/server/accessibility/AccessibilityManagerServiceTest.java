@@ -2699,7 +2699,6 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_ENABLE_A11Y_TOP_ROW_SHORTCUT)
     public void handleKeyGestureEvent_topRow_noAssignedFeature_sendBroadcastIntent() {
         assertThat(
                         ShortcutUtils.getShortcutTargetsFromSettings(
@@ -2719,7 +2718,6 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_ENABLE_A11Y_TOP_ROW_SHORTCUT)
     public void handleKeyGestureEvent_topRow_oneAssignedFeature_noBroadcast() {
         mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
         final AccessibilityUserState userState = mA11yms.getCurrentUserState();
@@ -2743,7 +2741,6 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_ENABLE_A11Y_TOP_ROW_SHORTCUT)
     public void handleKeyGestureEvent_topRow_twoAssignedFeature_sendBroadcastIntent() {
         mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
         final AccessibilityUserState userState = mA11yms.getCurrentUserState();

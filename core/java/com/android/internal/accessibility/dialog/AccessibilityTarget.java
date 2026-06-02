@@ -35,7 +35,6 @@ import com.android.internal.accessibility.common.ShortcutConstants;
 import com.android.internal.accessibility.common.ShortcutConstants.AccessibilityFragmentType;
 import com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType;
 import com.android.internal.accessibility.dialog.TargetAdapter.ViewHolder;
-import com.android.internal.accessibility.util.ShortcutUtils;
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Set;
@@ -75,12 +74,6 @@ public abstract class AccessibilityTarget implements TargetOperations, OnTargetS
             CharSequence label,
             Drawable icon,
             String key) {
-        if (!android.view.accessibility.Flags.enableA11yTopRowShortcut()) {
-            if (!isRecognizedShortcutType(shortcutType)) {
-                throw new IllegalArgumentException(
-                        "Unexpected shortcut type " + ShortcutUtils.convertToKey(shortcutType));
-            }
-        }
         mContext = context;
         mShortcutType = shortcutType;
         mFragmentType = fragmentType;
