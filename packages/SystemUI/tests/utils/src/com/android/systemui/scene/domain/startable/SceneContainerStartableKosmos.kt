@@ -16,6 +16,7 @@
 
 package com.android.systemui.scene.domain.startable
 
+import android.service.dream.dreamManager
 import com.android.systemui.animation.activityTransitionAnimator
 import com.android.systemui.authentication.domain.interactor.authenticationInteractor
 import com.android.systemui.bouncer.domain.interactor.alternateBouncerInteractor
@@ -40,6 +41,7 @@ import com.android.systemui.keyguard.domain.interactor.keyguardWakeDirectlyToGon
 import com.android.systemui.keyguard.domain.interactor.trustInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.model.sysuiStateInteractor
@@ -67,6 +69,7 @@ val Kosmos.sceneContainerStartable by Fixture {
         alternateBouncerInteractor = alternateBouncerInteractor,
         applicationScope = testScope.backgroundScope,
         authenticationInteractor = { authenticationInteractor },
+        backgroundDispatcher = testDispatcher,
         bootInteractor = onBootTransitionInteractor,
         bouncerInteractor = bouncerInteractor,
         centralSurfacesOptLazy = { centralSurfacesOptional },
@@ -76,6 +79,7 @@ val Kosmos.sceneContainerStartable by Fixture {
         deviceUnlockedInteractor = deviceUnlockedInteractor,
         disabledContentInteractor = disabledContentInteractor,
         dismissCallbackRegistry = dismissCallbackRegistry,
+        dreamManager = dreamManager,
         faceUnlockInteractor = deviceEntryFaceAuthInteractor,
         falsingCollector = falsingCollector,
         falsingManager = falsingManager,
