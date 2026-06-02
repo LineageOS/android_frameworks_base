@@ -70,7 +70,7 @@ public class SecureChannel {
     private D2DConnectionContextV1 mConnectionContext;
 
     private String mAlias;
-    private int mVerificationResult = FLAG_FAILURE_UNKNOWN;
+    private boolean mVerificationResult = false;
     private boolean mPskVerified;
 
     private final Object mHandshakeLock = new Object();
@@ -547,7 +547,7 @@ public class SecureChannel {
 
     private void exchangeAttestation()
             throws IOException, GeneralSecurityException, BadHandleException, CryptoException {
-        if (mVerificationResult == 0) {
+        if (mVerificationResult) {
             Slog.d(TAG, "Remote attestation was already verified.");
             return;
         }
@@ -570,12 +570,14 @@ public class SecureChannel {
                 ? Role.RESPONDER
                 : Role.INITIATOR,
                 mConnectionContext.getSessionUnique());
-        mVerificationResult = mVerifier.verifyAttestation(remoteAttestation, expectedChallenge);
+        boolean verified = mVerifier.verifyAttestation(
+                Attestation.forAvf(remoteAttestation), expectedChallenge);
+        mVerificationResult = verified;
 
         // Exchange attestation verification result and finish
         byte[] verificationResult = ByteBuffer.allocate(4)
                 // Do not share the exact failure code with remote device
-                .putInt(mVerificationResult == 0 ? 0 : FLAG_FAILURE_UNKNOWN)
+                .putInt(verified ? 0 : FLAG_FAILURE_UNKNOWN)
                 .array();
         sendMessage(MessageType.AVF_RESULT, verificationResult);
         byte[] remoteVerificationResult = readMessage(MessageType.AVF_RESULT);
@@ -585,9 +587,9 @@ public class SecureChannel {
                     "Remote device failed to verify local attestation.", FLAG_FAILURE_UNKNOWN);
         }
 
-        if (mVerificationResult != 0) {
+        if (!verified) {
             throw new AttestationVerificationException(
-                    "Failed to verify remote attestation.", mVerificationResult);
+                    "Failed to verify remote attestation.", FLAG_FAILURE_UNKNOWN);
         }
 
         if (DEBUG) {
@@ -601,7 +603,7 @@ public class SecureChannel {
             return false;
         }
         // Is authenticated
-        return mPskVerified || mVerificationResult == 0;
+        return mPskVerified || mVerificationResult;
     }
 
     // First byte indicates message type; 0 = CLIENT INIT, 1 = SERVER INIT

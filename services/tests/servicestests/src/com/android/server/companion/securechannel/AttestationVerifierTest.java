@@ -1,0 +1,178 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.companion.securechannel;
+
+import static android.security.attestationverification.AttestationVerificationManager.PROFILE_PEER_DEVICE;
+import static android.security.attestationverification.AttestationVerificationManager.TYPE_CHALLENGE;
+
+import static com.android.server.companion.transport.Transport.FLAG_EXTEND_PATCH_DIFF;
+
+import static com.google.common.truth.Truth.assertThat;
+
+import static org.junit.Assert.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import android.os.Bundle;
+import android.security.attestationverification.AttestationProfile;
+import android.security.attestationverification.AttestationVerificationManager;
+import android.security.attestationverification.VerificationToken;
+import android.security.trusttoken.TrustToken;
+import android.security.trusttoken.TrustTokenManager;
+import android.testing.TestableContext;
+
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
+
+import java.util.function.BiConsumer;
+
+@RunWith(AndroidJUnit4.class)
+public class AttestationVerifierTest {
+    @Rule
+    public final TestableContext mContext =
+            new TestableContext(ApplicationProvider.getApplicationContext(), null);
+
+    private AttestationVerificationManager mMockAvm;
+    private TrustTokenManager mMockTtm;
+    private AttestationVerifier mVerifier;
+
+    private static final byte[] CHALLENGE = "challenge".getBytes();
+    private static final byte[] CERT_CHAIN = "cert_chain".getBytes();
+    private static final byte[] TOKEN = "token".getBytes();
+    private static final byte[] RESPONSE = "response".getBytes();
+
+    @Before
+    public void setUp() {
+        mMockAvm = mock(AttestationVerificationManager.class);
+        mMockTtm = mock(TrustTokenManager.class);
+
+        mContext.addMockSystemService(AttestationVerificationManager.class, mMockAvm);
+        mContext.addMockSystemService(TrustTokenManager.class, mMockTtm);
+
+        mVerifier = new AttestationVerifier(mContext, 0);
+    }
+
+    @Test
+    public void testVerifyAttestation_avfSuccess() throws Exception {
+        setupAvfMock(0);
+
+        Attestation attestation = Attestation.forAvf(CERT_CHAIN);
+        boolean result = mVerifier.verifyAttestation(attestation, CHALLENGE);
+
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    public void testVerifyAttestation_avfFailure() throws Exception {
+        setupAvfMock(AttestationVerificationManager.FLAG_FAILURE_UNKNOWN);
+
+        Attestation attestation = Attestation.forAvf(CERT_CHAIN);
+        boolean result = mVerifier.verifyAttestation(attestation, CHALLENGE);
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    public void testVerifyAttestation_avfWithFlags() throws Exception {
+        mVerifier = new AttestationVerifier(mContext, FLAG_EXTEND_PATCH_DIFF);
+
+        ArgumentCaptor<Bundle> requirementsCaptor = ArgumentCaptor.forClass(Bundle.class);
+        doAnswer(
+                        invocation -> {
+                            BiConsumer<Integer, VerificationToken> callback =
+                                    invocation.getArgument(5);
+                            callback.accept(0, null);
+                            return null;
+                        })
+                .when(mMockAvm)
+                .verifyAttestation(
+                        eq(new AttestationProfile(PROFILE_PEER_DEVICE)),
+                        eq(TYPE_CHALLENGE),
+                        requirementsCaptor.capture(),
+                        eq(CERT_CHAIN),
+                        any(),
+                        any());
+
+        Attestation attestation = Attestation.forAvf(CERT_CHAIN);
+        mVerifier.verifyAttestation(attestation, CHALLENGE);
+
+        Bundle requirements = requirementsCaptor.getValue();
+        assertThat(requirements.getInt("param_max_patch_level_diff_months")).isEqualTo(24);
+    }
+
+    @Test
+    public void testVerifyAttestation_trustTokenSuccess() throws Exception {
+        when(mMockTtm.verifyTrustToken(eq(new TrustToken(TOKEN)), eq(RESPONSE), eq(CHALLENGE)))
+                .thenReturn(TrustTokenManager.VERIFICATION_SUCCESS);
+
+        Attestation attestation = Attestation.forTrustToken(TOKEN, RESPONSE);
+        boolean result = mVerifier.verifyAttestation(attestation, CHALLENGE);
+
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    public void testVerifyAttestation_trustTokenFailure() throws Exception {
+        when(mMockTtm.verifyTrustToken(eq(new TrustToken(TOKEN)), eq(RESPONSE), eq(CHALLENGE)))
+                .thenReturn(TrustTokenManager.VERIFICATION_FAILURE_UNKNOWN);
+
+        Attestation attestation = Attestation.forTrustToken(TOKEN, RESPONSE);
+        boolean result = mVerifier.verifyAttestation(attestation, CHALLENGE);
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    public void testVerifyAttestation_trustTokenException() throws Exception {
+        when(mMockTtm.verifyTrustToken(eq(new TrustToken(TOKEN)), eq(RESPONSE), eq(CHALLENGE)))
+                .thenThrow(new RuntimeException("Test exception"));
+
+        Attestation attestation = Attestation.forTrustToken(TOKEN, RESPONSE);
+        assertThrows(
+                SecureChannelException.class,
+                () -> {
+                    mVerifier.verifyAttestation(attestation, CHALLENGE);
+                });
+    }
+
+    private void setupAvfMock(int resultCode) {
+        doAnswer(
+                        invocation -> {
+                            BiConsumer<Integer, VerificationToken> callback =
+                                    invocation.getArgument(5);
+                            callback.accept(resultCode, null);
+                            return null;
+                        })
+                .when(mMockAvm)
+                .verifyAttestation(
+                        eq(new AttestationProfile(PROFILE_PEER_DEVICE)),
+                        eq(TYPE_CHALLENGE),
+                        any(),
+                        eq(CERT_CHAIN),
+                        any(),
+                        any());
+    }
+}
