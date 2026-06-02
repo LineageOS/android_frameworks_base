@@ -85,6 +85,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -830,54 +831,77 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     @Override
     @RequiresNoPermission
     public void egressData(EgressRequest request, IEgressCallback callback) {
-        if (callback == null) {
-            Log.e(TAG, "egressData: Null callback provided.");
-            return;
+        Objects.requireNonNull(callback, "IEgressCallback must not be null");
+        final int callingUid = mInjector.getCallingUid();
+        if (!isCallerPccOrAllowed(callingUid)) {
+            throw new SecurityException(
+                    "Caller uid "
+                            + callingUid
+                            + " is not a valid PCC process or allowed package.");
         }
-        try {
-            if (request == null) {
-                throw new IllegalArgumentException("EgressRequest must not be null");
-            }
-            // 1. Validate Caller Package & Permissions checks
-            final int callingUid = mInjector.getCallingUid();
-            if (!isCallerPccOrAllowed(callingUid)) {
-                Log.e(
-                        TAG,
-                        "Caller uid "
-                                + callingUid
-                                + " is not a valid PCC process or allowed package.");
-                notifyError(callback, PccEgressException.STATUS_FAILURE_CALLER_NOT_PCC);
-                return;
-            }
+        Objects.requireNonNull(request, "EgressRequest must not be null");
+        if (request instanceof AssistantQueryRequest) {
+            validateAssistantQueryRequest((AssistantQueryRequest) request, callingUid);
+            mExecutorService.execute(
+                    () -> {
+                        try {
+                            egressDataQueryAssistant(
+                                    (AssistantQueryRequest) request, callback, callingUid);
+                        } catch (Exception e) {
+                            Log.e(TAG, "Error during async egress data forwarding", e);
+                            notifyError(
+                                    callback,
+                                    PccEgressException.ERROR_UNKNOWN,
+                                    e.getMessage());
+                        }
+                    });
+        } else {
+            throw new IllegalArgumentException(
+                    "Unsupported EgressRequest type: " + request.getClass().getName());
+        }
+    }
 
-            // 2. Typecast and Delegate
-            if (request instanceof AssistantQueryRequest) {
-                mExecutorService.execute(
-                        () -> {
-                            try {
-                                egressDataQueryAssistant(
-                                        (AssistantQueryRequest) request, callback, callingUid);
-                            } catch (Exception e) {
-                                Log.e(TAG, "Error during async egress data forwarding", e);
-                                notifyError(
-                                        callback,
-                                        PccEgressException.STATUS_FAILURE_UNKNOWN,
-                                        e.getMessage());
-                            }
-                        });
-            } else {
+    private void validateAssistantQueryRequest(AssistantQueryRequest request, int callingUid) {
+        final int userId = UserHandle.getUserId(callingUid);
+        final String targetPackage = getDefaultAssistantPackage(userId);
+        if (targetPackage == null) {
+            throw new IllegalArgumentException(
+                    "No default assistant package found for user: " + userId);
+        }
+        if (!isCallerDefaultAssistant(callingUid, targetPackage)) {
+            throw new IllegalArgumentException(
+                    "Caller UID "
+                            + callingUid
+                            + " does not contain the user chosen default Assistant: "
+                            + targetPackage);
+        }
+        final AssistantQueryRequest.Query queryPayload =
+                Objects.requireNonNull(request.getQuery(), "Query payload must not be null");
+        final String sessionId =
+                Objects.requireNonNull(queryPayload.getSessionId(), "Session ID must not be null");
+
+        // Validate Query Size Threshold
+        final String queryString =
+                Objects.requireNonNull(queryPayload.getQueryString(), "Query must not be null");
+        if (queryString.getBytes(StandardCharsets.UTF_8).length
+                        > MAX_EGRESS_QUERY_SIZE_BYTES) {
+            throw new IllegalArgumentException(
+                    "Egress query payload size exceeds maximum allowed limit ("
+                            + MAX_EGRESS_QUERY_SIZE_BYTES
+                            + " bytes).");
+        }
+
+        // Consent Validation
+        if (!hasUserConsent()) {
+            throw new IllegalStateException("Egress consent missing for package: " + targetPackage);
+        }
+
+        synchronized (mLock) {
+            if (isSessionIdConsumed(userId, sessionId)) {
                 throw new IllegalArgumentException(
-                        "Unsupported EgressRequest type: " + request.getClass().getName());
+                        "Egress session ID reuse detected: " + sessionId);
             }
-        } catch (IllegalArgumentException e) {
-            Log.e(TAG, "Invalid egressData request argument", e);
-            notifyError(
-                    callback,
-                    PccEgressException.STATUS_FAILURE_INVALID_REQUEST,
-                    e.getMessage());
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to egressData", e);
-            notifyError(callback, PccEgressException.STATUS_FAILURE_UNKNOWN, e.getMessage());
+            logSessionIdConsumed(userId, sessionId);
         }
     }
 
@@ -886,64 +910,16 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             @NonNull IEgressCallback callback,
             int callingUid) {
         final int userId = UserHandle.getUserId(callingUid);
+        final String sessionId = request.getQuery().getSessionId();
         final String targetPackage = getDefaultAssistantPackage(userId);
         if (targetPackage == null) {
             Log.e(TAG, "No default assistant package found for user: " + userId);
+            removeSessionIdConsumed(userId, sessionId);
             notifyError(
                     callback,
-                    PccEgressException.STATUS_FAILURE_UNABLE_TO_DELIVER_REQUEST);
+                    PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST);
             return;
         }
-        if (!isCallerDefaultAssistant(callingUid, targetPackage)) {
-            notifyError(callback, PccEgressException.STATUS_FAILURE_INVALID_REQUEST);
-            return;
-        }
-        final AssistantQueryRequest.Query queryPayload = request.getQuery();
-        if (queryPayload == null) {
-            notifyError(callback, PccEgressException.STATUS_FAILURE_INVALID_REQUEST);
-            return;
-        }
-        final String sessionId = queryPayload.getSessionId();
-        if (sessionId == null) {
-            notifyError(callback, PccEgressException.STATUS_FAILURE_INVALID_REQUEST);
-            return;
-        }
-
-        synchronized (mLock) {
-            if (isSessionIdConsumed(userId, sessionId)) {
-                Log.e(TAG, "Egress session ID reuse detected: " + sessionId);
-                notifyError(callback, PccEgressException.STATUS_FAILURE_INVALID_REQUEST);
-                return;
-            }
-            logSessionIdConsumed(userId, sessionId);
-        }
-
-        // 2. Validate Query Size Threshold
-        final String queryString = queryPayload.getQueryString();
-        if (queryString == null
-                || queryString.getBytes(StandardCharsets.UTF_8).length
-                        > MAX_EGRESS_QUERY_SIZE_BYTES) {
-            Log.e(
-                    TAG,
-                    "Egress query payload size exceeds maximum allowed limit ("
-                            + MAX_EGRESS_QUERY_SIZE_BYTES
-                            + " bytes).");
-            removeSessionIdConsumed(userId, sessionId);
-            notifyError(
-                    callback, PccEgressException.STATUS_FAILURE_REQUEST_TOO_LARGE);
-            return;
-        }
-
-        // 4. Consent Validation
-        if (!hasUserConsent()) {
-            Log.e(TAG, "Egress consent missing for package: " + targetPackage);
-            removeSessionIdConsumed(userId, sessionId);
-            notifyError(
-                    callback, PccEgressException.STATUS_FAILURE_MISSING_CONSENT);
-            return;
-        }
-
-        // 5. Forward to Agent Proxy Service
         bindAndForwardToProxy(targetPackage, request, callback, userId);
     }
 

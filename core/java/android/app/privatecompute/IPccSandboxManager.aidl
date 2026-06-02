@@ -35,5 +35,6 @@ interface IPccSandboxManager {
 
     oneway void startNonPccProcessForDataMigration(in IMigrationRequestResultReceiver callback);
 
-    oneway void egressData(in EgressRequest request, in IEgressCallback callback);
+    void egressData(in EgressRequest request, in IEgressCallback callback);
+
 }

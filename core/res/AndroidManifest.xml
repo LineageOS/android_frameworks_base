@@ -1202,12 +1202,12 @@
         android:name="android.permission.PROVIDE_PRIVATE_COMPUTE_SERVICES"
         android:protectionLevel="signature|privileged" />
 
-    <!-- Allows a system application to bind to the Private Compute Core egress proxy service.
+    <!-- Allows a system application to bind to the Private Compute Core egress service.
          <p>Protection level: internal
          @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
     -->
     <permission
-        android:name="android.permission.BIND_PCC_EGRESS_PROXY"
+        android:name="android.permission.BIND_PCC_EGRESS_SERVICE"
         android:protectionLevel="internal"
         android:featureFlag="android.app.privatecompute.flags.enable_pcc_assistant_egress" />
 
