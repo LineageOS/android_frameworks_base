@@ -76,4 +76,22 @@ class PostRecordingActionsViewModelTest : SysuiTestCase() {
             assertThat(uiEventLoggerFake.eventId(0))
                 .isEqualTo(ScreenRecordEvent.SCREEN_RECORD_POST_RECORDING_SHARE.id)
         }
+
+    @Test
+    fun view_logsEvent() =
+        kosmos.runTest {
+            underTest.view()
+
+            assertThat(uiEventLoggerFake.eventId(0))
+                .isEqualTo(ScreenRecordEvent.SCREEN_RECORD_POST_RECORDING_PREVIEW.id)
+        }
+
+    @Test
+    fun openInFolder_logsEvent() =
+        kosmos.runTest {
+            underTest.openInFolder()
+
+            assertThat(uiEventLoggerFake.eventId(0))
+                .isEqualTo(ScreenRecordEvent.SCREEN_RECORD_POST_RECORDING_OPEN_IN_FOLDER.id)
+        }
 }
