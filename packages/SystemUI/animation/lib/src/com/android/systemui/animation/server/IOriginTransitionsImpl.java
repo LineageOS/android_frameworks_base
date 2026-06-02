@@ -43,6 +43,7 @@ import android.window.TransitionFilter;
 import android.window.TransitionInfo;
 import android.window.TransitionInfo.Change;
 import android.window.WindowAnimationState;
+import android.window.WindowContainerTransaction;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -160,6 +161,8 @@ public class IOriginTransitionsImpl extends IOriginTransitions.Stub {
         private final IRemoteTransition mTransition;
         private final Predicate<TransitionInfo> mOnStarting;
         private final Executor mExecutor;
+        private final Map<IBinder, IRemoteTransitionFinishedCallback> mActiveTransitions =
+                new ArrayMap<>();
 
         RemoteTransitionDelegate(
                 Executor executor,
@@ -168,6 +171,59 @@ public class IOriginTransitionsImpl extends IOriginTransitions.Stub {
             mExecutor = executor;
             mTransition = transition;
             mOnStarting = onStarting;
+        }
+
+        private void trackTransition(IBinder token, IRemoteTransitionFinishedCallback callback) {
+            synchronized (mActiveTransitions) {
+                mActiveTransitions.put(token, callback);
+            }
+        }
+
+        private boolean untrackTransition(IBinder token) {
+            synchronized (mActiveTransitions) {
+                return mActiveTransitions.remove(token) != null;
+            }
+        }
+
+        private IRemoteTransitionFinishedCallback wrapCallback(
+                IBinder token, IRemoteTransitionFinishedCallback callback) {
+            trackTransition(token, callback);
+            return new IRemoteTransitionFinishedCallback.Stub() {
+                @Override
+                public void onTransitionFinished(
+                        WindowContainerTransaction wct,
+                        SurfaceControl.Transaction sct)
+                        throws RemoteException {
+                    if (untrackTransition(token)) {
+                        callback.onTransitionFinished(wct, sct);
+                    } else {
+                        Log.d(TAG, "Transition finished but no longer tracked: " + token);
+                    }
+                }
+            };
+        }
+
+        void abortActiveTransitions() {
+            Map<IBinder, IRemoteTransitionFinishedCallback> toAbort;
+            synchronized (mActiveTransitions) {
+                if (mActiveTransitions.isEmpty()) {
+                    return;
+                }
+                toAbort = new ArrayMap<>();
+                toAbort.putAll(mActiveTransitions);
+                mActiveTransitions.clear();
+            }
+
+            for (Map.Entry<IBinder, IRemoteTransitionFinishedCallback> entry
+                    : toAbort.entrySet()) {
+                try {
+                    Log.w(TAG, "Aborting active transition "
+                            + "due to binder death or record destruction.");
+                    entry.getValue().onTransitionFinished(null, null);
+                } catch (RemoteException e) {
+                    Log.e(TAG, "Failed to notify finish callback during abort", e);
+                }
+            }
         }
 
         @Override
@@ -183,7 +239,20 @@ public class IOriginTransitionsImpl extends IOriginTransitions.Stub {
             if (maybeInterceptTransition(info, t, finishCallback)) {
                 return;
             }
-            mTransition.startAnimation(token, info, t, finishCallback);
+
+            IRemoteTransitionFinishedCallback wrapped = wrapCallback(token, finishCallback);
+
+            try {
+                mTransition.startAnimation(token, info, t, wrapped);
+            } catch (RemoteException e) {
+                untrackTransition(token);
+                try {
+                    finishCallback.onTransitionFinished(null /* wct */, null /* sct */);
+                } catch (RemoteException e2) {
+                    // Can't talk to WM anymore, just ignore.
+                }
+                throw e;
+            }
         }
 
         @Override
@@ -197,7 +266,20 @@ public class IOriginTransitionsImpl extends IOriginTransitions.Stub {
             if (DEBUG) {
                 Log.d(TAG, "mergeAnimation: " + info);
             }
-            mTransition.mergeAnimation(transition, info, t, mergeTarget, finishCallback);
+
+            IRemoteTransitionFinishedCallback wrapped = wrapCallback(transition, finishCallback);
+
+            try {
+                mTransition.mergeAnimation(transition, info, t, mergeTarget, wrapped);
+            } catch (RemoteException e) {
+                untrackTransition(transition);
+                try {
+                    finishCallback.onTransitionFinished(null /* wct */, null /* sct */);
+                } catch (RemoteException e2) {
+                    // Can't talk to WM anymore, just ignore.
+                }
+                throw e;
+            }
         }
 
         @Override
@@ -214,7 +296,20 @@ public class IOriginTransitionsImpl extends IOriginTransitions.Stub {
             if (maybeInterceptTransition(info, t, finishCallback)) {
                 return;
             }
-            mTransition.takeOverAnimation(transition, info, t, finishCallback, states);
+
+            IRemoteTransitionFinishedCallback wrapped = wrapCallback(transition, finishCallback);
+
+            try {
+                mTransition.takeOverAnimation(transition, info, t, wrapped, states);
+            } catch (RemoteException e) {
+                untrackTransition(transition);
+                try {
+                    finishCallback.onTransitionFinished(null /* wct */, null /* sct */);
+                } catch (RemoteException e2) {
+                    // Can't talk to WM anymore, just ignore.
+                }
+                throw e;
+            }
         }
 
         @Override
@@ -384,6 +479,12 @@ public class IOriginTransitionsImpl extends IOriginTransitions.Stub {
                     Log.d(TAG, "Destroying origin transition record " + this);
                 }
                 mDestroyed = true;
+
+                // Abort any active transitions on the delegate
+                asDelegate(mWrappedLaunchTransition).abortActiveTransitions();
+                for (RemoteTransition rt : mWrappedReturnTransitions) {
+                    asDelegate(rt).abortActiveTransitions();
+                }
                 unlinkToDeath();
                 // unregister potentially pending returns
                 for (RemoteTransition rt : mRegisteredReturnTransitions) {
