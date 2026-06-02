@@ -33,7 +33,6 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.util.Preconditions;
 
-import org.junit.AssumptionViolatedException;
 import org.junit.rules.TestRule;
 import org.junit.runner.Description;
 import org.junit.runners.model.Statement;
@@ -225,12 +224,6 @@ public final class AnimatorTestRule implements TestRule {
         if (!mCanLockAnimationClock) {
             AnimationUtils.unlockAnimationClock();
             throw new AssertionError("Threading error when locking the animation clock");
-        }
-        long outputTime = AnimationUtils.currentAnimationTimeMillis();
-        if (outputTime != desiredTime) {
-            // Skip the test (rather than fail it) if there's a clock issue
-            throw new AssumptionViolatedException("currentAnimationTimeMillis() is " + outputTime
-                    + " after locking to " + desiredTime);
         }
     }
 
