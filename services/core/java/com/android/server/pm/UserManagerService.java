@@ -4614,9 +4614,6 @@ public class UserManagerService extends IUserManager.Stub {
     public boolean isUserTypeSupportedIncludingSystem(String userType) {
         checkCreateUsersPermission("check if user type is supported.");
         final UserTypeDetails userTypeDetails = mUserTypes.get(userType);
-        if (!android.multiuser.Flags.queryUserTypeSupported()) {
-            return userTypeDetails != null && isUserTypeEnabled(userTypeDetails);
-        }
         if (userTypeDetails == null) {
             return false;
         }
