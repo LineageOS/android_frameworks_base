@@ -153,6 +153,23 @@ TEST(AnnotationProcessorTest, EmitsSystemApiAndHideAnnotationAndRemovesFromComme
   EXPECT_THAT(annotations, HasSubstr("This is a system API"));
 }
 
+TEST(AnnotationProcessorTest, EmitsTestApiAndHideAnnotationAndRemovesFromComment) {
+  AnnotationProcessor processor;
+  processor.AppendComment("@TestApi @hide This is a test API");
+
+  std::string annotations;
+  StringOutputStream out(&annotations);
+  Printer printer(&out);
+  processor.Print(&printer);
+  out.Flush();
+
+  EXPECT_THAT(annotations, HasSubstr("@android.annotation.TestApi"));
+  EXPECT_THAT(annotations, Not(HasSubstr("@TestApi")));
+  EXPECT_THAT(annotations, HasSubstr("@android.annotation.Hide"));
+  EXPECT_THAT(annotations, Not(HasSubstr("@hide")));
+  EXPECT_THAT(annotations, HasSubstr("This is a test API"));
+}
+
 TEST(AnnotationProcessorTest, NotEmitSystemApiAnnotation) {
   AnnotationProcessor processor;
   processor.AppendComment("@SystemApi This is a system API");
