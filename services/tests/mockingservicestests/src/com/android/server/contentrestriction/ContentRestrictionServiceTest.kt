@@ -189,29 +189,14 @@ class ContentRestrictionServiceTest {
 
     @Test
     @Throws(RemoteException::class)
-    // TODO(b/469111708): Create a helper method `createConnection` for clarity.
     fun testRequestClassification_serviceEnabled_bindsAndCallsApp() {
         setServiceEnabled(true)
 
         val callback = mock<IContentSafetyCallback>()
         val content =
             ClassifiableContent.Builder(mockLocusId, "text/plain").setData(mockData).build()
-        val connection = mock<AppServiceConnection>()
         val receivedContent = AtomicReference<ClassifiableContent>()
-        val appServiceStub =
-            object : IContentSafetyAppService.Stub() {
-                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    receivedContent.set(c)
-                    cb.onResult(
-                        ContentClassificationResult(c.id, ContentClassificationResult.TYPE_ALLOWED)
-                    )
-                }
-
-                override fun onContentSafetyEnabled(enabled: Boolean) {}
-            }
-        whenever(connection.getServiceBinder()).thenReturn(appServiceStub)
-        whenever(connection.getPackageName()).thenReturn(filterAppPackage)
-        whenever(connection.isConnected()).thenReturn(true)
+        val connection = createMockConnection(filterAppPackage, true, receivedContent)
 
         service.requestClassification(userId, content, callback)
         verify(mockAppBindingService)
@@ -231,25 +216,13 @@ class ContentRestrictionServiceTest {
 
     @Test
     @Throws(RemoteException::class)
-    // TODO(b/469111708): Create a helper method `createConnection` for clarity.
     fun testRequestClassification_remoteException_failsClosed() {
         setServiceEnabled(true)
 
         val callback = mock<IContentSafetyCallback>()
         val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
-        val connection = mock<AppServiceConnection>()
-        val appServiceStub =
-            object : IContentSafetyAppService.Stub() {
-                @Throws(RemoteException::class)
-                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    throw RemoteException("Test Exception")
-                }
-
-                override fun onContentSafetyEnabled(enabled: Boolean) {}
-            }
-        whenever(connection.getServiceBinder()).thenReturn(appServiceStub)
-        whenever(connection.getPackageName()).thenReturn(filterAppPackage)
-        whenever(connection.isConnected()).thenReturn(true)
+        val connection =
+            createMockExceptionConnection(filterAppPackage, RemoteException("Test Exception"))
 
         service.requestClassification(userId, content, callback)
         verify(mockAppBindingService)
@@ -274,11 +247,8 @@ class ContentRestrictionServiceTest {
 
         val callback = mock<IContentSafetyCallback>()
         val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
-        val connection = mock<AppServiceConnection>()
+        val connection = createMockNullBinderConnection(filterAppPackage)
 
-        whenever(connection.getServiceBinder()).thenReturn(null)
-        whenever(connection.getPackageName()).thenReturn(filterAppPackage)
-        whenever(connection.isConnected()).thenReturn(true)
         service.requestClassification(userId, content, callback)
         verify(mockAppBindingService)
             .dispatchAppServiceEvent(
@@ -314,35 +284,8 @@ class ContentRestrictionServiceTest {
         val callback = mock<IContentSafetyCallback>()
         val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
 
-        val conn1 = mock<AppServiceConnection>()
-        val conn2 = mock<AppServiceConnection>()
-        whenever(conn1.getPackageName()).thenReturn("app1")
-        whenever(conn2.getPackageName()).thenReturn("app2")
-        whenever(conn1.isConnected()).thenReturn(true)
-        whenever(conn2.isConnected()).thenReturn(true)
-
-        val appService1 =
-            object : IContentSafetyAppService.Stub() {
-                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    cb.onResult(
-                        ContentClassificationResult(c.id, ContentClassificationResult.TYPE_ALLOWED)
-                    )
-                }
-
-                override fun onContentSafetyEnabled(enabled: Boolean) {}
-            }
-        val appService2 =
-            object : IContentSafetyAppService.Stub() {
-                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    cb.onResult(
-                        ContentClassificationResult(c.id, ContentClassificationResult.TYPE_ALLOWED)
-                    )
-                }
-
-                override fun onContentSafetyEnabled(enabled: Boolean) {}
-            }
-        whenever(conn1.getServiceBinder()).thenReturn(appService1)
-        whenever(conn2.getServiceBinder()).thenReturn(appService2)
+        val conn1 = createMockConnection("app1", true)
+        val conn2 = createMockConnection("app2", true)
 
         service.requestClassification(userId, content, callback)
 
@@ -373,35 +316,8 @@ class ContentRestrictionServiceTest {
         val callback = mock<IContentSafetyCallback>()
         val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
 
-        val conn1 = mock<AppServiceConnection>()
-        val conn2 = mock<AppServiceConnection>()
-        whenever(conn1.getPackageName()).thenReturn("app1")
-        whenever(conn2.getPackageName()).thenReturn("app2")
-        whenever(conn1.isConnected()).thenReturn(true)
-        whenever(conn2.isConnected()).thenReturn(true)
-
-        val appService1 =
-            object : IContentSafetyAppService.Stub() {
-                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    cb.onResult(
-                        ContentClassificationResult(c.id, ContentClassificationResult.TYPE_ALLOWED)
-                    )
-                }
-
-                override fun onContentSafetyEnabled(enabled: Boolean) {}
-            }
-        val appService2 =
-            object : IContentSafetyAppService.Stub() {
-                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    cb.onResult(
-                        ContentClassificationResult(c.id, ContentClassificationResult.TYPE_BLOCKED)
-                    )
-                }
-
-                override fun onContentSafetyEnabled(enabled: Boolean) {}
-            }
-        whenever(conn1.getServiceBinder()).thenReturn(appService1)
-        whenever(conn2.getServiceBinder()).thenReturn(appService2)
+        val conn1 = createMockConnection("app1", true)
+        val conn2 = createMockConnection("app2", false)
 
         service.requestClassification(userId, content, callback)
 
@@ -527,20 +443,7 @@ class ContentRestrictionServiceTest {
         val callback = mock<IContentSafetyCallback>()
         val content =
             ClassifiableContent.Builder(mockLocusId, "text/plain").setData(mockData).build()
-        val connection = mock<AppServiceConnection>()
-        val appServiceStub =
-            object : IContentSafetyAppService.Stub() {
-                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    cb.onResult(
-                        ContentClassificationResult(c.id, ContentClassificationResult.TYPE_ALLOWED)
-                    )
-                }
-
-                override fun onContentSafetyEnabled(enabled: Boolean) {}
-            }
-        whenever(connection.getServiceBinder()).thenReturn(appServiceStub)
-        whenever(connection.getPackageName()).thenReturn("com.example.filterapp")
-        whenever(connection.isConnected).thenReturn(true)
+        val connection = createMockConnection("com.example.filterapp", true)
 
         service.requestClassification(userId, content, callback)
         verify(mockAppBindingService)
@@ -577,14 +480,22 @@ class ContentRestrictionServiceTest {
         verify(writableSpy).close()
     }
 
-    private fun createMockConnection(packageName: String, allowed: Boolean): AppServiceConnection {
+    private fun createMockConnection(
+        packageName: String,
+        allowed: Boolean,
+        receivedContent: AtomicReference<ClassifiableContent>? = null,
+    ): AppServiceConnection {
         val connection = mock<AppServiceConnection>()
         val appServiceStub =
             object : IContentSafetyAppService.Stub() {
-                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    cb.onResult(
+                override fun onClassifyContent(
+                    content: ClassifiableContent,
+                    callback: IContentSafetyCallback,
+                ) {
+                    receivedContent?.set(content)
+                    callback.onResult(
                         ContentClassificationResult(
-                            c.id,
+                            content.id,
                             if (allowed) ContentClassificationResult.TYPE_ALLOWED
                             else ContentClassificationResult.TYPE_BLOCKED,
                         )
@@ -599,6 +510,37 @@ class ContentRestrictionServiceTest {
         return connection
     }
 
+    private fun createMockExceptionConnection(
+        packageName: String,
+        exception: RemoteException,
+    ): AppServiceConnection {
+        val connection = mock<AppServiceConnection>()
+        val appServiceStub =
+            object : IContentSafetyAppService.Stub() {
+                @Throws(RemoteException::class)
+                override fun onClassifyContent(
+                    content: ClassifiableContent,
+                    callback: IContentSafetyCallback,
+                ) {
+                    throw exception
+                }
+
+                override fun onContentSafetyEnabled(enabled: Boolean) {}
+            }
+        whenever(connection.getServiceBinder()).thenReturn(appServiceStub)
+        whenever(connection.getPackageName()).thenReturn(packageName)
+        whenever(connection.isConnected()).thenReturn(true)
+        return connection
+    }
+
+    private fun createMockNullBinderConnection(packageName: String): AppServiceConnection {
+        val connection = mock<AppServiceConnection>()
+        whenever(connection.getServiceBinder()).thenReturn(null)
+        whenever(connection.getPackageName()).thenReturn(packageName)
+        whenever(connection.isConnected()).thenReturn(true)
+        return connection
+    }
+
     private fun createMockErrorConnection(
         packageName: String,
         errorCode: Int,
@@ -607,8 +549,11 @@ class ContentRestrictionServiceTest {
         val connection = mock<AppServiceConnection>()
         val appServiceStub =
             object : IContentSafetyAppService.Stub() {
-                override fun onClassifyContent(c: ClassifiableContent, cb: IContentSafetyCallback) {
-                    cb.onError(errorCode, message)
+                override fun onClassifyContent(
+                    content: ClassifiableContent,
+                    callback: IContentSafetyCallback,
+                ) {
+                    callback.onError(errorCode, message)
                 }
 
                 override fun onContentSafetyEnabled(enabled: Boolean) {}
