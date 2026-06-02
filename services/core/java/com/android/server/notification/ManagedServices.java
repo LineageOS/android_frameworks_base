@@ -1925,12 +1925,11 @@ abstract public class ManagedServices {
             final boolean isSystem) {
         if (DEBUG) Slog.v(TAG, "registerService: " + name + " u=" + userid);
 
-        if (!Flags.managedServicesDiscardZombieCallbacks()) {
-            if (isBound(name, userid)) {
-                Slog.v(TAG, "Not registering " + name + " is already bound");
-                // stop registering this thing already! we're working on it
-                return;
-            }
+        if (isBound(name, userid)) {
+            Slog.v(TAG, "Not registering " + name + " is already bound");
+            // stop registering this thing already! we're working on it.
+            // And keep existing connection
+            return;
         }
 
         final Pair<ComponentName, Integer> servicesBindingTag = Pair.create(name, userid);
