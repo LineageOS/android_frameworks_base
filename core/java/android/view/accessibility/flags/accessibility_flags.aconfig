@@ -201,6 +201,16 @@ flag {
 }
 
 flag {
+    name: "filter_accessibility_events"
+    namespace: "accessibility"
+    description: "Filter accessibility events by relevant types in View and ViewRootImpl"
+    bug: "425392683"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_a11y_lock_screen_jank"
     namespace: "accessibility"
     description: "Improves the accessibility lock screen transition by locking immediately and using the smooth 'key' animation path."
