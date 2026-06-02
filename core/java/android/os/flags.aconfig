@@ -227,13 +227,6 @@ flag {
 }
 
 flag {
-    name: "enable_angle_deny_list"
-    namespace: "gpu"
-    description: "Whether to use native driver for apps in the denylist"
-    bug: "434014731"
-}
-
-flag {
     name: "enable_angle_for_games"
     namespace: "gpu"
     description: "Whether to use angle driver for games not in the denylist"

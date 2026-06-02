@@ -113,14 +113,9 @@ public class GpuService extends SystemService {
     public void onBootPhase(int phase) {
         if (phase == PHASE_BOOT_COMPLETED) {
             mContentResolver = mContext.getContentResolver();
-            if (android.os.Flags.enableAngleDenyList()) {
-                mGameDriverListener = new GameDriverDeviceConfigListener();
-            }
+            mGameDriverListener = new GameDriverDeviceConfigListener();
             if (!mHasProdDriver && !mHasDevDriver) {
                 return;
-            }
-            if (mGameDriverListener == null) {
-                mGameDriverListener = new GameDriverDeviceConfigListener();
             }
             mSettingsObserver = new SettingsObserver();
             fetchProductionDriverPackageProperties();
@@ -173,18 +168,16 @@ public class GpuService extends SystemService {
                                     Settings.Global.UPDATABLE_DRIVER_PRODUCTION_DENYLISTS, ""));
                     setDenylist();
                 }
-                if (android.os.Flags.enableAngleDenyList()) {
-                    if (keySet.contains(Settings.Global.ANGLE_DYNAMIC_DENYLIST)) {
-                        final String denylistStr = properties.getString(
-                                Settings.Global.ANGLE_DYNAMIC_DENYLIST, "");
-                        if (DEBUG) {
-                            Slog.i(TAG,
-                                    "Received ANGLE denylist device config update: " + denylistStr);
-                        }
-                        Settings.Global.putString(mContentResolver,
-                                Settings.Global.ANGLE_DYNAMIC_DENYLIST,
-                                denylistStr != null ? denylistStr : "");
+                if (keySet.contains(Settings.Global.ANGLE_DYNAMIC_DENYLIST)) {
+                    final String denylistStr = properties.getString(
+                            Settings.Global.ANGLE_DYNAMIC_DENYLIST, "");
+                    if (DEBUG) {
+                        Slog.i(TAG,
+                                "Received ANGLE denylist device config update: " + denylistStr);
                     }
+                    Settings.Global.putString(mContentResolver,
+                            Settings.Global.ANGLE_DYNAMIC_DENYLIST,
+                            denylistStr != null ? denylistStr : "");
                 }
             }
         }
