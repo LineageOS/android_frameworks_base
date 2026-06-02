@@ -256,6 +256,7 @@ public class AccessController {
     }
 
     private final Resources mResources;
+    private final boolean mEnableStrictPersonalContextPccNextCheck;
     private final PackageManager mPackageManager;
 
     private final PermissionEnforcer mPermissionEnforcer;
@@ -292,6 +293,8 @@ public class AccessController {
         mSystemConfig = injector.getSystemConfig();
         mUser = user;
 
+        mEnableStrictPersonalContextPccNextCheck = mResources.getBoolean(
+                R.bool.config_enableStrictPersonalContextPccNextCheck);
         mOemUnderstanderComponent =
                 mResources.getString(
                         R.string.config_oemPersonalContextUnderstanderComponentName);
@@ -498,8 +501,7 @@ public class AccessController {
      * not enabled, components.
      */
     private boolean checkAccessRestricted(String packageName) {
-        if (mResources.getBoolean(
-                R.bool.config_enableStrictPersonalContextPccNextCheck)) {
+        if (mEnableStrictPersonalContextPccNextCheck) {
             // Strict PCC check is enabled, fail this check.
             return makeAccessDecision(packageName, "Access restricted", RESULT_DENIED);
         }
