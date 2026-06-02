@@ -564,4 +564,46 @@ class DesktopStateImplTest : ShellTestCase() {
             .getOrCreateTestableResources()
             .addOverride(R.bool.config_canInternalDisplayHostDesktops, eligible)
     }
+
+    private fun setShowHomeBehindDesktopSystemProperty(value: Boolean) {
+        doReturn(value).`when` {
+            SystemProperties.getBoolean(eq("persist.wm.debug.show_home_behind_desktop"), any())
+        }
+    }
+
+    @EnableFlags(Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP)
+    @Test
+    fun shouldShowHomeBehindDesktop_defaultDisplay_sysPropTrue_returnsTrue() {
+        setShowHomeBehindDesktopSystemProperty(true)
+        val desktopState = DesktopStateImpl(context)
+
+        assertThat(desktopState.shouldShowHomeBehindDesktop(Display.DEFAULT_DISPLAY)).isTrue()
+    }
+
+    @EnableFlags(Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP)
+    @Test
+    fun shouldShowHomeBehindDesktop_defaultDisplay_sysPropFalse_returnsFalse() {
+        setShowHomeBehindDesktopSystemProperty(false)
+        val desktopState = DesktopStateImpl(context)
+
+        assertThat(desktopState.shouldShowHomeBehindDesktop(Display.DEFAULT_DISPLAY)).isFalse()
+    }
+
+    @DisableFlags(Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP)
+    @Test
+    fun shouldShowHomeBehindDesktop_defaultDisplay_flagDisabled_returnsFalse() {
+        setShowHomeBehindDesktopSystemProperty(true)
+        val desktopState = DesktopStateImpl(context)
+
+        assertThat(desktopState.shouldShowHomeBehindDesktop(Display.DEFAULT_DISPLAY)).isFalse()
+    }
+
+    @EnableFlags(Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP)
+    @Test
+    fun shouldShowHomeBehindDesktop_externalDisplay_returnsFalse() {
+        setShowHomeBehindDesktopSystemProperty(true)
+        val desktopState = DesktopStateImpl(context)
+
+        assertThat(desktopState.shouldShowHomeBehindDesktop(Display.DEFAULT_DISPLAY + 1)).isFalse()
+    }
 }

@@ -88,8 +88,13 @@ interface DesktopState {
     /** Whether freeform windowing is enabled on the system. */
     val isFreeformEnabled: Boolean
 
-    /** Whether the home screen should be shown behind freeform tasks in the desktop. */
-    val shouldShowHomeBehindDesktop: Boolean
+    /**
+     * Whether the home screen should be shown behind freeform tasks in the desktop on a display.
+     *
+     * TODO(b/519129002): When extending home screen support to external displays, ensure that the
+     *   taskbar does not flicker when cancelling the Recents transition.
+     */
+    fun shouldShowHomeBehindDesktop(displayId: Int): Boolean
 
     /** Clean's up any registered listeners */
     fun destroy() {}

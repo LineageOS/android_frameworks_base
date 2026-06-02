@@ -210,7 +210,7 @@ abstract class DesktopFirstPolicy(
                 val shouldHomeBeVisible =
                     backgroundState == BackgroundState.HOME_ON_TOP ||
                         (DesktopState.fromContext(instrumentation.context)
-                            .shouldShowHomeBehindDesktop &&
+                            .shouldShowHomeBehindDesktop(DEFAULT_DISPLAY) &&
                             backgroundState == BackgroundState.DESK_ON_TOP)
                 if (shouldHomeBeVisible) {
                     tapl.workspace

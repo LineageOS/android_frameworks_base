@@ -3890,11 +3890,11 @@ class DesktopTasksController(
         logD(
             "prepareForDeskActivation displayId=%d shouldShowHomeBehindDesktop=%b",
             displayId,
-            desktopState.shouldShowHomeBehindDesktop,
+            desktopState.shouldShowHomeBehindDesktop(displayId),
         )
         // Move home to front, ensures that we go back home when all desktop windows are closed
         moveHomeTaskToTop(displayId = displayId, wct = wct)
-        if (!desktopState.shouldShowHomeBehindDesktop) {
+        if (!desktopState.shouldShowHomeBehindDesktop(displayId)) {
             // Add translucent wallpaper activity to show the wallpaper underneath.
             addWallpaperActivity(displayId, wct)
         }
@@ -4134,7 +4134,7 @@ class DesktopTasksController(
         }
         desktopScrimController.handleExitCleanUp(displayId, shouldEndUpAtHome, exitReason)
         val shouldHandleWallpaperAndHome =
-            !skipWallpaperAndHomeOrdering && !desktopState.shouldShowHomeBehindDesktop
+            !skipWallpaperAndHomeOrdering && !desktopState.shouldShowHomeBehindDesktop(displayId)
         if (shouldHandleWallpaperAndHome) {
             moveWallpaperActivityToBack(wct, displayId)
             if (shouldEndUpAtHome) {

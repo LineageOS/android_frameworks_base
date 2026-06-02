@@ -91,7 +91,7 @@ public class HomeTransitionObserver implements TransitionObserver,
         mShellController = shellController;
         mDesksOrganizer = desksOrganizer;
 
-        mTrackDesktopVisibility = desktopState.getShouldShowHomeBehindDesktop();
+        mTrackDesktopVisibility = desktopState.shouldShowHomeBehindDesktop(context.getDisplayId());
 
         shellInit.addInitCallback(this::onInit, this);
     }

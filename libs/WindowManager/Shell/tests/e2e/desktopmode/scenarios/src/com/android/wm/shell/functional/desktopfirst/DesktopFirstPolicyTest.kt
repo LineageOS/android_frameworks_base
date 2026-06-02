@@ -17,6 +17,7 @@
 package com.android.wm.shell.functional.desktopfirst
 
 import android.platform.test.annotations.Postsubmit
+import android.view.Display
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.wm.shell.scenarios.DesktopFirstPolicy
 import com.android.wm.shell.shared.desktopmode.DesktopState
@@ -52,7 +53,8 @@ class DesktopFirstPolicyTest(
         private fun shouldSkip(source: LaunchSource, bg: BackgroundState): Boolean {
             val context = InstrumentationRegistry.getInstrumentation().context
             val showHomeBehindDesktop =
-                DesktopState.fromContext(context).shouldShowHomeBehindDesktop
+                DesktopState.fromContext(context)
+                    .shouldShowHomeBehindDesktop(Display.DEFAULT_DISPLAY)
             if (source == LaunchSource.HOME_SHORTCUT && bg == BackgroundState.FULLSCREEN_ON_TOP) {
                 // Cannot launch app from home shortcut when fullscreen app is on top.
                 return true

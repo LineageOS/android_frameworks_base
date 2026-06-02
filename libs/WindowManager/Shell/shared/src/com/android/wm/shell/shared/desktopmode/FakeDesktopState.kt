@@ -66,5 +66,8 @@ class FakeDesktopState : DesktopState {
 
     override var isFreeformEnabled: Boolean = false
 
-    override var shouldShowHomeBehindDesktop: Boolean = false
+    var shouldShowHomeBehindDesktop: Boolean = false
+
+    override fun shouldShowHomeBehindDesktop(displayId: Int): Boolean =
+        displayId == Display.DEFAULT_DISPLAY && shouldShowHomeBehindDesktop
 }

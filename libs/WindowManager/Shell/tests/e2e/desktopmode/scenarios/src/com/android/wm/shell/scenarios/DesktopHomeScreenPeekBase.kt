@@ -106,7 +106,7 @@ abstract class DesktopHomeScreenPeekBase(
                 }
             }
             .apply {
-                if (desktopState.shouldShowHomeBehindDesktop) {
+                if (desktopState.shouldShowHomeBehindDesktop(DEFAULT_DISPLAY)) {
                     withHomeActivityVisible()
                 } else {
                     add(ConditionsFactory.isHomeActivityVisible(DEFAULT_DISPLAY).negate())

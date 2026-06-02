@@ -432,7 +432,7 @@ class ConnectedDisplayCujSmokeTests {
         // `tapl.launchedAppState` expects any fullscreen app is visible and `tapl.workspace`
         // expects no fullscreen app is visible.
         val overview =
-            if (desktopState.shouldShowHomeBehindDesktop) {
+            if (desktopState.shouldShowHomeBehindDesktop(DEFAULT_DISPLAY)) {
                 tapl.workspace.openOverviewFromActionPlusTabKeyboardShortcut()
             } else tapl.launchedAppState.switchToOverview()
 
