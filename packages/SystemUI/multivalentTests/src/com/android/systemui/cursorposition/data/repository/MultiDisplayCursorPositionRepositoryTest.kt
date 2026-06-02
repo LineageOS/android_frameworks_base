@@ -16,6 +16,7 @@
 
 package com.android.systemui.cursorposition.data.repository
 
+import android.content.Context
 import android.os.Handler
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -90,7 +91,9 @@ class MultiDisplayCursorPositionRepositoryTest(private val cursorEventSource: In
         whenever(inputMonitor.getInputReceiver(any(), any(), any())).thenReturn(inputReceiver)
         displayLifecycleManager.displayIds.value = setOf(DEFAULT_DISPLAY, DISPLAY_2)
 
-        underTest = createMultiDisplayCursorPositionRepository { _: String, _: Int -> inputMonitor }
+        underTest = createMultiDisplayCursorPositionRepository { _: String, _: Int, _: Context ->
+            inputMonitor
+        }
     }
 
     private fun createMultiDisplayCursorPositionRepository(
@@ -107,6 +110,7 @@ class MultiDisplayCursorPositionRepositoryTest(private val cursorEventSource: In
                             listener
                         },
                         inputMonitorBuilder,
+                        context,
                     ),
                 displayLifecycleManager,
                 kosmos.testDispatcher,
@@ -211,7 +215,7 @@ class MultiDisplayCursorPositionRepositoryTest(private val cursorEventSource: In
     @Test
     @DisableFlags(FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS)
     fun notThrowExceptionFromInputMonitorBuilder() {
-        val inputMonitorBuilder = InputMonitorBuilder { _: String, _: Int ->
+        val inputMonitorBuilder = InputMonitorBuilder { _: String, _: Int, _: Context ->
             throw IllegalArgumentException()
         }
         underTest = createMultiDisplayCursorPositionRepository(inputMonitorBuilder)
@@ -223,7 +227,7 @@ class MultiDisplayCursorPositionRepositoryTest(private val cursorEventSource: In
     @Test
     @EnableFlags(FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS)
     fun notThrowExceptionFromInputMonitorBuilderWithNewField() {
-        val inputMonitorBuilder = InputMonitorBuilder { _: String, _: Int ->
+        val inputMonitorBuilder = InputMonitorBuilder { _: String, _: Int, _: Context ->
             throw IllegalArgumentException()
         }
         underTest = createMultiDisplayCursorPositionRepository(inputMonitorBuilder)

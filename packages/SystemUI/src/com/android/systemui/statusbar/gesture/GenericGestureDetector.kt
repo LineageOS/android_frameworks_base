@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.gesture
 
 import android.annotation.CallSuper
+import android.content.Context
 import android.os.Looper
 import android.view.Choreographer
 import android.view.InputEvent
@@ -38,6 +39,7 @@ import com.android.systemui.shared.system.InputMonitorCompat
 abstract class GenericGestureDetector(
     private val tag: String,
     private val displayId: Int,
+    private val context: Context,
 ) {
     /**
      * Active callbacks, each associated with a tag. Gestures will only be monitored if
@@ -91,7 +93,7 @@ abstract class GenericGestureDetector(
         stopGestureListening()
 
         inputMonitor =
-            InputMonitorCompat(tag, displayId).also {
+            InputMonitorCompat(tag, displayId, context).also {
                 inputReceiver =
                     it.getInputReceiver(
                         Looper.getMainLooper(),

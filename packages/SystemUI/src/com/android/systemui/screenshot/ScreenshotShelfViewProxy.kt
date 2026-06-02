@@ -333,7 +333,7 @@ constructor(
     private fun startInputListening() {
         stopInputListening()
         inputMonitor =
-            InputMonitorCompat("Screenshot", displayId).also {
+            InputMonitorCompat("Screenshot", displayId, context).also {
                 inputEventReceiver =
                     it.getInputReceiver(Looper.getMainLooper(), Choreographer.getInstance()) {
                         ev: InputEvent? ->

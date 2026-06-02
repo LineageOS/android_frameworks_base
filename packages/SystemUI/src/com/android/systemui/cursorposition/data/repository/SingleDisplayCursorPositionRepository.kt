@@ -16,6 +16,7 @@
 
 package com.android.systemui.cursorposition.data.repository
 
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -28,6 +29,7 @@ import com.android.hardware.input.Flags
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
 import com.android.systemui.cursorposition.data.model.CursorPosition
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.shared.system.InputChannelCompat
 import com.android.systemui.shared.system.InputChannelCompat.InputEventReceiver
@@ -66,6 +68,7 @@ class SingleDisplayCursorPositionRepositoryImpl
 @AssistedInject
 constructor(
     @Assisted displayId: Int,
+    @Assisted private val context: Context,
     @Background private val backgroundHandler: Handler,
     @Assisted
     private val listenerBuilder: InputEventListenerBuilder = defaultInputEventListenerBuilder,
@@ -74,9 +77,13 @@ constructor(
 
     private var scope: ProducerScope<CursorPosition>? = null
 
-    private fun createInputMonitorCallbackFlow(displayId: Int): Flow<CursorPosition> =
+    private fun createInputMonitorCallbackFlow(
+        displayId: Int,
+        context: Context,
+    ): Flow<CursorPosition> =
         conflatedCallbackFlow {
-                val inputMonitor: InputMonitorCompat = inputMonitorBuilder.build(TAG, displayId)
+                val inputMonitor: InputMonitorCompat =
+                    inputMonitorBuilder.build(TAG, displayId, context)
                 val inputReceiver: InputEventReceiver =
                     inputMonitor.getInputReceiver(
                         Looper.myLooper(),
@@ -97,7 +104,8 @@ constructor(
                 Log.e(TAG, "Error creating input monitor for display $displayId", exception)
             }
 
-    override val cursorPositions: Flow<CursorPosition> = createInputMonitorCallbackFlow(displayId)
+    override val cursorPositions: Flow<CursorPosition> =
+        createInputMonitorCallbackFlow(displayId, context)
 
     override fun destroy() {
         scope?.close()
@@ -111,6 +119,7 @@ constructor(
          */
         fun create(
             displayId: Int,
+            @Assisted context: Context,
             listenerBuilder: InputEventListenerBuilder = defaultInputEventListenerBuilder,
             inputMonitorBuilder: InputMonitorBuilder = defaultInputMonitorBuilder,
         ): SingleDisplayCursorPositionRepositoryImpl
@@ -119,8 +128,8 @@ constructor(
     companion object {
         private const val TAG = "CursorPositionPerDisplayRepositoryImpl"
 
-        private val defaultInputMonitorBuilder = InputMonitorBuilder { name, displayId ->
-            InputMonitorCompat(name, displayId)
+        private val defaultInputMonitorBuilder = InputMonitorBuilder { name, displayId, context ->
+            InputMonitorCompat(name, displayId, context)
         }
 
         val defaultInputEventListenerBuilder = InputEventListenerBuilder { channel ->
@@ -159,16 +168,19 @@ fun interface InputEventListenerBuilder {
 }
 
 fun interface InputMonitorBuilder {
-    fun build(name: String, displayId: Int): InputMonitorCompat
+    fun build(name: String, displayId: Int, context: Context): InputMonitorCompat
 }
 
 @SysUISingleton
 class SingleDisplayCursorPositionRepositoryFactory
 @Inject
-constructor(private val factory: SingleDisplayCursorPositionRepositoryImpl.Factory) :
-    PerDisplayInstanceProviderWithTeardown<SingleDisplayCursorPositionRepository> {
+constructor(
+    @Application private val applicationContext: Context,
+    private val factory: SingleDisplayCursorPositionRepositoryImpl.Factory,
+) : PerDisplayInstanceProviderWithTeardown<SingleDisplayCursorPositionRepository> {
     override fun createInstance(displayId: Int): SingleDisplayCursorPositionRepository {
-        return factory.create(displayId)
+        // Use the application context for the specific display repository.
+        return factory.create(displayId, applicationContext)
     }
 
     override fun destroyInstance(instance: SingleDisplayCursorPositionRepository) {

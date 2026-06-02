@@ -29,20 +29,22 @@ import javax.inject.Inject
  * callback via [addOnGestureDetectedCallback].
  */
 @SysUISingleton
-class TapGestureDetector @Inject constructor(
-    private val context: Context,
-    displayTracker: DisplayTracker
-) : GenericGestureDetector(
+class TapGestureDetector
+@Inject
+constructor(private val context: Context, displayTracker: DisplayTracker) :
+    GenericGestureDetector(
         TapGestureDetector::class.simpleName!!,
-        displayTracker.defaultDisplayId
-) {
+        displayTracker.defaultDisplayId,
+        context,
+    ) {
 
-    private val gestureListener = object : GestureDetector.SimpleOnGestureListener() {
-        override fun onSingleTapUp(e: MotionEvent): Boolean {
-            onGestureDetected(e)
-            return true
+    private val gestureListener =
+        object : GestureDetector.SimpleOnGestureListener() {
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
+                onGestureDetected(e)
+                return true
+            }
         }
-    }
 
     private var gestureDetector: GestureDetector? = null
 
