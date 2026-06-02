@@ -2980,12 +2980,12 @@ public class DevicePolicyManager {
      * Result code for {@link #checkProvisioningPreCondition}.
      *
      * <p>Returned for {@link #ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE} and
-     * {@link #ACTION_PROVISION_MULTIUSER_MANAGED_USER} when the device is not
-     * running in headless system user mode.
+     * {@link #ACTION_PROVISION_MULTIUSER_MANAGED_USER} when the device is not running a compatible
+     * OS build.
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
-    public static final int STATUS_HEADLESS_SYSTEM_USER_MODE_REQUIRED = 19;
+    public static final int STATUS_INCOMPATIBLE_OS_BUILD = 19;
 
     /**
      * Result code for {@link #checkProvisioningPrecondition}.
@@ -3056,7 +3056,7 @@ public class DevicePolicyManager {
             STATUS_PROVISIONING_NOT_ALLOWED_FOR_NON_DEVELOPER_USERS,
             STATUS_HEADLESS_SYSTEM_USER_MODE_NOT_SUPPORTED, STATUS_HEADLESS_ONLY_SYSTEM_USER,
             STATUS_HEADLESS_SINGLE_USER_MODE_ONLY_SUPPORTED_ON_FIRST_FULL_USER,
-            STATUS_HEADLESS_SYSTEM_USER_MODE_REQUIRED, STATUS_OTHER_PROVISIONING_ERROR,
+            STATUS_INCOMPATIBLE_OS_BUILD, STATUS_OTHER_PROVISIONING_ERROR,
             STATUS_NOT_FULL_USER, STATUS_USER_HAS_PROFILE,
             STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS,
             STATUS_MULTIUSER_MANAGEMENT_NOT_SUPPORTED
