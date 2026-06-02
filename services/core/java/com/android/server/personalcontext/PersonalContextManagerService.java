@@ -86,6 +86,7 @@ import com.android.server.personalcontext.notifications.ContextActionResolver;
 import com.android.server.personalcontext.notifications.NotificationActionFactory;
 import com.android.server.personalcontext.notifications.NotificationActionRenderer;
 import com.android.server.personalcontext.textclassifier.TextClassificationActionRenderer;
+import com.android.server.personalcontext.util.ExecutorUtils;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge;
 
 import java.io.FileDescriptor;
@@ -231,9 +232,9 @@ public class PersonalContextManagerService extends SystemService {
     }
 
     // TODO(b/454430085): Inject these fields.
-    private final ScheduledExecutorService mExecutor = Executors.newSingleThreadScheduledExecutor();
+    private final ScheduledExecutorService mExecutor;
     private final SparseArray<UserState> mUserStates = new SparseArray<>();
-    private final ContextLogger mLogger = new ContextLogger(mExecutor);
+    private final ContextLogger mLogger;
     private final RoleManager mRoleManager;
     private final PackageManagerInternal mPackageManager;
     private final ContentCaptureManagerInternal mContentCaptureManagerInternal;
@@ -264,6 +265,13 @@ public class PersonalContextManagerService extends SystemService {
             PackageMonitorProxy packageMonitorProxy) {
         super(context);
 
+        if (Flags.serviceExecutor()) {
+            mExecutor = ExecutorUtils.createNewExecutor();
+        } else {
+            mExecutor = Executors.newSingleThreadScheduledExecutor();
+        }
+
+        mLogger = new ContextLogger(mExecutor);
         mRoleManager = context.getSystemService(RoleManager.class);
         mPackageManager = getLocalService(PackageManagerInternal.class);
         mContentCaptureManagerInternal = getLocalService(ContentCaptureManagerInternal.class);
@@ -924,6 +932,13 @@ public class PersonalContextManagerService extends SystemService {
     // way to access mUserStates.
     private UserState getUserStateSynchronized(int userId) {
         // TODO(b/520066113): Check that we're running this on the executor.
+
+        if (Flags.serviceExecutor()) {
+            if (!ExecutorUtils.isOnExecutorThread()) {
+                Log.w(TAG, "getUserStateSynchronized called outside of executor");
+            }
+        }
+
         synchronized (mUserStates) {
             return mUserStates.get(userId);
         }
