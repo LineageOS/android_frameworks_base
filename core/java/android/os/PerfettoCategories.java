@@ -66,8 +66,8 @@ public final class PerfettoCategories {
             new PerfettoTrace.Category("proc_state_counter");
 
     @NonNull
-    public static final PerfettoTrace.Category BROADCASTS_CATEGORY =
-            new PerfettoTrace.Category("broadcasts");
+    public static final PerfettoTrace.Category BROADCAST_CATEGORY =
+            new PerfettoTrace.Category("broadcast");
 
     @NonNull
     public static final PerfettoTrace.Category FREEZER_CATEGORY =
@@ -103,7 +103,7 @@ public final class PerfettoCategories {
                     ANR_CATEGORY,
                     BIG_LOCKS_CATEGORY,
                     BITMAP_CATEGORY,
-                    BROADCASTS_CATEGORY,
+                    BROADCAST_CATEGORY,
                     CC_CATEGORY,
                     DEBUG_RELAYOUT,
                     FREEZER_CATEGORY,
