@@ -2,5 +2,5 @@ set noparent
 
 include /services/core/java/com/android/server/wm/OWNERS
 
-per-file DesktopModeFlags.java = pbdr@google.com, pragyabajoria@google.com, jorgegil@google.com
-per-file DesktopExperienceFlags.java = pbdr@google.com, pragyabajoria@google.com, jorgegil@google.com
+per-file DesktopModeFlags.java = pbdr@google.com, yhanada@google.com, jorgegil@google.com
+per-file DesktopExperienceFlags.java = pbdr@google.com, yhanada@google.com, jorgegil@google.com
