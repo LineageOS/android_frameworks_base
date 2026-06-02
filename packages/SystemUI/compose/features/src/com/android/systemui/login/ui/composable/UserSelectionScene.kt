@@ -16,10 +16,12 @@
 
 package com.android.systemui.login.ui.composable
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
@@ -64,12 +66,17 @@ constructor(
 
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {
-        rememberViewModel("UserSelectionScene-viewModel") { viewModelFactory.create() }
-        UserSelectionScene(modifier = modifier)
+        val viewModel: UserSelectionViewModel =
+            rememberViewModel("UserSelectionScene-viewModel") { viewModelFactory.create() }
+        UserSelectionScene(viewModel = viewModel, modifier = modifier)
     }
 }
 
 @Composable
-private fun ContentScope.UserSelectionScene(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize())
+private fun ContentScope.UserSelectionScene(
+    viewModel: UserSelectionViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val backgroundColor = viewModel.backgroundColor
+    Box(modifier.fillMaxSize().background(color = backgroundColor, shape = RectangleShape))
 }
