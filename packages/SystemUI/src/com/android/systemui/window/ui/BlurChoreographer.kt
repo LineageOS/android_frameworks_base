@@ -20,9 +20,11 @@ import android.util.Log
 import android.view.Choreographer
 import android.view.SurfaceControl
 import android.view.View
+import android.view.ViewTreeObserver
 import androidx.annotation.MainThread
 import com.android.app.tracing.coroutines.TrackTracer
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.scene.shared.flag.DepthControllerCleanupFlag
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.ui.view.WindowRootView
 import com.android.systemui.statusbar.BlurUtils
@@ -89,6 +91,49 @@ class DefaultBlurChoreographer(
     private var wasUpdateScheduledForThisFrame = false
     private var lastScheduledBlurEffect = BlurEffect(radius = 0f, scale = 1.0f)
     private var blurAppliedListener: BlurAppliedListener? = null
+    private var registeredViewTreeObserver: ViewTreeObserver? = null
+    private var retryBlurEffect: BlurEffect? = null
+
+    private val attachStateChangeListener =
+        object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {}
+
+            override fun onViewDetachedFromWindow(v: View) {
+                logger.logDetachedFromWindow()
+                unregisterOnDrawListener()
+            }
+        }
+
+    private val onDrawListener =
+        ViewTreeObserver.OnDrawListener {
+            val effect = retryBlurEffect ?: return@OnDrawListener
+            retryBlurEffect = null
+            rootView.post {
+                unregisterOnDrawListener()
+                logger.logRetryBlurAttempt(effect)
+                applyBlur(effect)
+            }
+        }
+
+    private fun registerOnDrawListener() {
+        if (registeredViewTreeObserver != null) return
+        logger.logRegisterOnDrawListener()
+        val observer = rootView.viewTreeObserver
+        registeredViewTreeObserver = observer
+        observer.addOnDrawListener(onDrawListener)
+        rootView.addOnAttachStateChangeListener(attachStateChangeListener)
+    }
+
+    private fun unregisterOnDrawListener() {
+        if (registeredViewTreeObserver == null) return
+        logger.logUnregisterOnDrawListener()
+        val observer = registeredViewTreeObserver ?: rootView.viewTreeObserver
+        if (observer.isAlive) {
+            observer.removeOnDrawListener(onDrawListener)
+        }
+        rootView.removeOnAttachStateChangeListener(attachStateChangeListener)
+        registeredViewTreeObserver = null
+    }
 
     private val newFrameCallback =
         Choreographer.FrameCallback {
@@ -111,12 +156,24 @@ class DefaultBlurChoreographer(
     override fun applyBlur(blurEffect: BlurEffect) {
         Assert.isMainThread()
         val newBlurRadius = blurEffect.radius.toInt()
-        if (
-            SceneContainerFlag.isEnabled && rootView.viewRootImpl == null ||
-                !rootView.viewRootImpl.surfaceControl.isValid
-        ) {
+        if (SceneContainerFlag.isEnabled && rootView.viewRootImpl == null) {
             return
         }
+        if (rootView.viewRootImpl?.surfaceControl?.isValid == false) {
+            if (DepthControllerCleanupFlag.isEnabled) {
+                logger.logSurfaceControlInvalid(blurEffect)
+                retryBlurEffect = blurEffect
+                registerOnDrawListener()
+                return
+            } else if (SceneContainerFlag.isEnabled) {
+                return
+            }
+        }
+        if (DepthControllerCleanupFlag.isEnabled) {
+            unregisterOnDrawListener()
+            retryBlurEffect = null // Cancel any pending retry because we have a new, valid request
+        }
+
         // Expectation is that we schedule only one frame callback per frame
         if (wasUpdateScheduledForThisFrame) {
             // Update this value so that the frame callback picks up this value when it runs

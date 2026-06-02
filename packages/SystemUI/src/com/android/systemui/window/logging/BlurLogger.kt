@@ -71,6 +71,54 @@ class BlurLogger @Inject constructor(@param:WindowBackgroundBlurLog private val 
         )
     }
 
+    fun logRegisterOnDrawListener() {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {},
+            { "registerOnDrawListener: registering OnDrawListener to retry blur application" },
+        )
+    }
+
+    fun logUnregisterOnDrawListener() {
+        buffer.log(TAG, LogLevel.DEBUG, {}, { "unregisterOnDrawListener: removing OnDrawListener" })
+    }
+
+    fun logRetryBlurAttempt(blurEffect: BlurEffect) {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                double1 = blurEffect.radius.toDouble()
+                str1 = blurEffect.scale.toString()
+            },
+            { "OnDrawListener trigger: retrying applyBlur with radius=$double1, scale=$str1" },
+        )
+    }
+
+    fun logSurfaceControlInvalid(blurEffect: BlurEffect) {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                double1 = blurEffect.radius.toDouble()
+                str1 = blurEffect.scale.toString()
+            },
+            {
+                "applyBlur: surfaceControl is invalid, registering onDrawListener and returning early. blurEffect=(radius=$double1, scale=$str1)"
+            },
+        )
+    }
+
+    fun logDetachedFromWindow() {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {},
+            { "onViewDetachedFromWindow: unregistering OnDrawListener due to detachment" },
+        )
+    }
+
     companion object {
         private const val TAG = "WindowBackgroundBlur"
     }
