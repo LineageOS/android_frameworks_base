@@ -24,5 +24,8 @@ java_library_static {
         "am_flags_lib",
         "com.android.media.audio-aconfig-java",
     ],
-    visibility: ["//frameworks/base/services/core:__subpackages__"],
+    visibility: [
+        "//frameworks/base/services/core:__subpackages__",
+        "//vendor:__subpackages__",
+    ],
 }
