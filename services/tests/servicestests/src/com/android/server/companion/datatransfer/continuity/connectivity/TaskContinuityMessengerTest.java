@@ -323,6 +323,23 @@ public class TaskContinuityMessengerTest {
                 .containsExactly(availableAssociation);
     }
 
+    @Test
+    public void testGetConnectedAssociations_excludesAssociationsWithoutTaskContinuityFlag()
+            throws RemoteException {
+        mTaskContinuityMessenger.addListener(mMockListener);
+
+        AssociationInfo availableAssociation =
+                createAssociationInfo(1, CompanionDeviceManager.FLAG_TASK_CONTINUITY, true);
+        AssociationInfo noFlagAssociation =
+                createAssociationInfo(2, 0, true);
+
+        notifyAssociationsChanged(availableAssociation, noFlagAssociation);
+
+        // Verify that getConnectedAssociations excludes the association without the flag.
+        assertThat(mTaskContinuityMessenger.getConnectedAssociations())
+                .containsExactly(availableAssociation);
+    }
+
     private AssociationInfo createAssociationInfo(
             int associationId, int systemDataSyncFlags, boolean isAssociationAvailableForUser) {
         String deviceName = "name" + associationId;
