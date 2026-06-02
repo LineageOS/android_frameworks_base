@@ -40,6 +40,7 @@ import com.android.wm.shell.common.MultiInstanceHelper
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
@@ -79,8 +80,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 /**
@@ -287,9 +290,56 @@ class AppHandleControllerTests : ShellTestCase() {
         assertFalse(result.isCaptionVisible)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER)
+    fun relayout_withImmediateDispatcher_flagEnabled_doesNotCrashOnCacheHit() = runTest {
+        runRelayoutWithImmediateDispatcherTest()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER)
+    fun relayout_withImmediateDispatcher_flagDisabled_doesNotCrashOnCacheHit() = runTest {
+        runRelayoutWithImmediateDispatcherTest()
+    }
+
+    private suspend fun TestScope.runRelayoutWithImmediateDispatcherTest() {
+        val unconfinedDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val unconfinedScope = TestScope(unconfinedDispatcher)
+        val taskInfo = createFullscreenTask()
+        val controller =
+            createAppHandleController(
+                taskInfo = taskInfo,
+                mainScope = unconfinedScope,
+                mainScopeImmediate = unconfinedScope,
+                bgScope = unconfinedScope,
+            )
+        // This should not crash
+        controller.relayout(taskInfo)
+    }
+
+    @Test
+    fun relayout_invokesNotifyCaptionStateChanged() = runTest {
+        val mockRepository = mock<WindowDecorCaptionRepository>()
+        val controller =
+            createAppHandleController(taskInfo, windowDecorHandleRepository = mockRepository)
+
+        val params = RelayoutParams(taskInfo, CaptionType.APP_HANDLE)
+        controller.relayout(params)
+        testScope.advanceUntilIdle()
+
+        // Note: During initial relayout, createCaptionView() runs inside an initialization
+        // coroutine. Because caption notifications are skipped while initialization is pending,
+        // confirming notifyCaptionChanged() here upon scope completion (advanceUntilIdle)
+        // verifies that the final end-of-relayout block guarantees at least one notification call.
+        verify(mockRepository, atLeastOnce()).notifyCaptionChanged(any())
+    }
+
     private fun createAppHandleController(
         taskInfo: RunningTaskInfo,
+        mainScope: CoroutineScope = testScope,
         mainScopeImmediate: CoroutineScope = testScope,
+        bgScope: CoroutineScope = testScope,
+        windowDecorHandleRepository: WindowDecorCaptionRepository = mock(),
     ) =
         AppHandleController(
             taskInfo = taskInfo,
@@ -304,12 +354,12 @@ class AppHandleControllerTests : ShellTestCase() {
             decorationSurface = decorationSurface,
             mainHandler = testHandler,
             mainDispatcher = mock(),
-            mainScope = testScope,
+            mainScope = mainScope,
             mainScopeImmediate = mainScopeImmediate,
-            bgScope = testScope,
+            bgScope = bgScope,
             windowManagerWrapper = mockWindowManagerWrapper,
             multiInstanceHelper = mockMultiInstanceHelper,
-            windowDecorHandleRepository = mock(),
+            windowDecorHandleRepository = windowDecorHandleRepository,
             desktopModeUiEventLogger = mock(),
             desktopState = desktopState,
             windowDecorationActions = mockWindowDecorationActions,
