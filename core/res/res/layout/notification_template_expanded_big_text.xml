@@ -23,6 +23,8 @@
     android:tag="bigText"
     >
 
+    <include layout="@layout/notification_template_header" />
+
     <com.android.internal.widget.RemeasuringLinearLayout
         android:id="@+id/notification_main_column_container"
         android:layout_width="match_parent"
@@ -33,54 +35,44 @@
         android:importantForAccessibility="yes"
         >
 
-        <FrameLayout
+        <!-- Note: the top margin is being set in code based on the estimated space needed for
+        the header text. -->
+        <com.android.internal.widget.RemeasuringLinearLayout
+            android:id="@+id/notification_main_column"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:layout_gravity="top"
+            android:paddingStart="@dimen/notification_content_margin_start"
+            android:paddingEnd="@dimen/notification_margin"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:layout_weight="1"
             >
 
-            <include layout="@layout/notification_template_header" />
+            <include layout="@layout/notification_title" />
 
-            <!-- Note: the top margin is being set in code based on the estimated space needed for
-            the header text. -->
-            <com.android.internal.widget.RemeasuringLinearLayout
-                android:id="@+id/notification_main_column"
+            <include layout="@layout/notification_subtext" />
+
+            <include
+                layout="@layout/notification_template_progress"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/notification_progress_bar_height"
+                android:layout_marginTop="@dimen/notification_progress_margin_top"
+                android:layout_marginBottom="6dp"
+                />
+
+            <com.android.internal.widget.ImageFloatingTextView
+                android:id="@+id/big_text"
+                style="@style/Widget.DeviceDefault.Notification.Text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingStart="@dimen/notification_content_margin_start"
-                android:paddingEnd="@dimen/notification_margin"
-                android:clipToPadding="false"
-                android:orientation="vertical"
-                >
-
-                <include layout="@layout/notification_title" />
-
-                <include layout="@layout/notification_subtext" />
-
-                <include
-                    layout="@layout/notification_template_progress"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/notification_progress_bar_height"
-                    android:layout_marginTop="@dimen/notification_progress_margin_top"
-                    android:layout_marginBottom="6dp"
-                    />
-
-                <com.android.internal.widget.ImageFloatingTextView
-                    android:id="@+id/big_text"
-                    style="@style/Widget.DeviceDefault.Notification.Text"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/notification_text_margin_top"
-                    android:singleLine="false"
-                    android:gravity="top"
-                    android:visibility="gone"
-                    android:textAlignment="viewStart"
-                    />
-            </com.android.internal.widget.RemeasuringLinearLayout>
-
-            <include layout="@layout/notification_right_icon" />
-        </FrameLayout>
+                android:layout_marginTop="@dimen/notification_text_margin_top"
+                android:singleLine="false"
+                android:gravity="top"
+                android:visibility="gone"
+                android:textAlignment="viewStart"
+                />
+        </com.android.internal.widget.RemeasuringLinearLayout>
 
         <ViewStub
             android:layout="@layout/notification_reply_history_container"
@@ -100,4 +92,6 @@
 
         <include layout="@layout/notification_action_list" />
     </com.android.internal.widget.RemeasuringLinearLayout>
+
+    <include layout="@layout/notification_right_icon" />
 </FrameLayout>

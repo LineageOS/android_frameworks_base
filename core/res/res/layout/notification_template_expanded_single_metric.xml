@@ -47,7 +47,7 @@
                 android:layout_marginStart="@dimen/notification_content_margin_start"
                 android:layout_marginEnd="@dimen/notification_margin"
                 android:orientation="vertical"
-                >
+            >
                 <include layout="@layout/notification_expanded_single_metric" />
             </LinearLayout>
 

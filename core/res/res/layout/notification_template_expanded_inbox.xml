@@ -22,6 +22,7 @@
     android:tag="inbox"
     android:clipChildren="false"
     >
+    <include layout="@layout/notification_template_header" />
     <LinearLayout
         android:id="@+id/notification_main_column_container"
         android:layout_width="match_parent"
@@ -32,26 +33,19 @@
         android:importantForAccessibility="yes"
         >
 
-        <FrameLayout
+        <!-- Note: the top margin is being set in code based on the estimated space needed for
+        the header text. -->
+        <LinearLayout
+            android:id="@+id/notification_main_column"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:layout_gravity="top"
+            android:paddingStart="@dimen/notification_content_margin_start"
+            android:paddingEnd="@dimen/notification_margin"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:orientation="vertical"
             >
-
-            <include layout="@layout/notification_template_header" />
-
-            <!-- Note: the top margin is being set in code based on the estimated space needed for
-            the header text. -->
-            <LinearLayout
-                android:id="@+id/notification_main_column"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingStart="@dimen/notification_content_margin_start"
-                android:paddingEnd="@dimen/notification_margin"
-                android:clipToPadding="false"
-                android:orientation="vertical"
-                >
             <include layout="@layout/notification_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
@@ -124,10 +118,6 @@
                 android:layout_weight="1"
                 />
         </LinearLayout>
-
-            <include layout="@layout/notification_right_icon" />
-        </FrameLayout>
-
         <ViewStub
             android:layout="@layout/notification_reply_history_container"
             android:id="@+id/notification_material_reply_container"
@@ -142,4 +132,5 @@
             android:layout_marginTop="@dimen/notification_smart_reply_container_margin" />
         <include layout="@layout/notification_action_list" />
     </LinearLayout>
+    <include layout="@layout/notification_right_icon" />
 </FrameLayout>
