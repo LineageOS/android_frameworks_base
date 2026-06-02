@@ -19,7 +19,6 @@ package com.android.systemui.keyguard.domain.interactor
 import android.util.Log
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.ObservableTransitionState
-import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
@@ -119,23 +118,17 @@ constructor(
                 repository.biometricUnlockState,
                 repository.canIgnoreAuthAndReturnToGone,
                 deviceUnlockedInteractor.get().deviceUnlockStatus,
-                sceneInteractor.get().currentScene,
                 deviceProvisioningInteractor.isDeviceProvisioned,
-                deviceEntryInteractor.isDeviceEntered,
             ) { values ->
                 val keyguardEnabled = values[0] as Boolean
                 val shouldSuppressKeyguard = values[1] as Boolean
                 val biometricUnlockState = values[2] as BiometricUnlockModel
                 val canIgnoreAuthAndReturnToGone = values[3] as Boolean
                 val deviceUnlockStatus = values[4] as DeviceUnlockStatus
-                val currentScene = values[5] as SceneKey
-                val isDeviceProvisioned = values[6] as Boolean
-                val isDeviceEntered = values[7] as Boolean
+                val isDeviceProvisioned = values[5] as Boolean
 
                 val isWakeAndDismiss =
                     BiometricUnlockMode.isWakeAndDismiss(biometricUnlockState.mode)
-
-                val isDreamingAndDeviceEntered = currentScene == Scenes.Dream && isDeviceEntered
 
                 // make sure device is always unlocked. Even when keyguard is not enabled, SIM can
                 // be locked and force keyguard/bouncer to be shown.
@@ -144,8 +137,7 @@ constructor(
                         !keyguardEnabled ||
                         shouldSuppressKeyguard ||
                         isWakeAndDismiss ||
-                        canIgnoreAuthAndReturnToGone ||
-                        isDreamingAndDeviceEntered)
+                        canIgnoreAuthAndReturnToGone)
             }
             .stateIn(scope, SharingStarted.Eagerly, false)
     }

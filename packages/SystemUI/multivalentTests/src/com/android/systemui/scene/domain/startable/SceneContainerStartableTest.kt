@@ -27,6 +27,7 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
+import android.service.dream.dreamManager
 import android.service.dreams.Flags.FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION
 import android.view.Display
 import android.view.SurfaceControl
@@ -3068,6 +3069,55 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             assertThat(authMethod).isEqualTo(AuthenticationMethodModel.None)
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
             assertThat(currentOverlays).doesNotContain(Overlays.Bouncer)
+        }
+
+    @Test
+    fun replaceGoneSceneOnBackStack_whenDreaming() =
+        kosmos.runTest {
+            prepareState(
+                isDeviceUnlocked = true,
+                initialSceneKey = Scenes.Gone,
+                authenticationMethod = AuthenticationMethodModel.Pin,
+            )
+            underTest.start()
+
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val backStack by collectLastValue(sceneBackInteractor.backStack)
+            runCurrent()
+            assertThat(currentScene).isEqualTo(Scenes.Gone)
+
+            whenever(dreamManager.isDreaming()).thenReturn(true)
+
+            sceneInteractor.changeScene(Scenes.Dream, "")
+            runCurrent()
+            assertThat(currentScene).isEqualTo(Scenes.Dream)
+            assertThat(backStack?.asIterable()?.first()).isEqualTo(Scenes.Lockscreen)
+            assertThat(deviceEntryInteractor.isDeviceEntered.value).isFalse()
+        }
+
+    @Test
+    fun doNotReplaceGoneSceneOnBackStack_whenDreamingInPreviewMode() =
+        kosmos.runTest {
+            prepareState(
+                isDeviceUnlocked = true,
+                initialSceneKey = Scenes.Gone,
+                authenticationMethod = AuthenticationMethodModel.Pin,
+            )
+            underTest.start()
+
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val backStack by collectLastValue(sceneBackInteractor.backStack)
+
+            runCurrent()
+            assertThat(currentScene).isEqualTo(Scenes.Gone)
+
+            whenever(dreamManager.isDreaming()).thenReturn(false)
+
+            sceneInteractor.changeScene(Scenes.Dream, "")
+            runCurrent()
+            assertThat(currentScene).isEqualTo(Scenes.Dream)
+            assertThat(backStack?.asIterable()?.first()).isEqualTo(Scenes.Gone)
+            assertThat(deviceEntryInteractor.isDeviceEntered.value).isTrue()
         }
 
     @Test

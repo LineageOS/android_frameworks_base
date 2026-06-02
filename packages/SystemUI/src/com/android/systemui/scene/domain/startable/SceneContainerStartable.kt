@@ -16,6 +16,7 @@
 
 package com.android.systemui.scene.domain.startable
 
+import android.app.DreamManager
 import android.app.StatusBarManager
 import android.os.PowerManager
 import android.view.SurfaceControl
@@ -36,6 +37,7 @@ import com.android.systemui.classifier.FalsingCollectorActual
 import com.android.systemui.common.domain.interactor.SysUIStateDisplaysInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryHapticsInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
@@ -104,6 +106,7 @@ import dagger.Lazy
 import java.io.PrintWriter
 import java.util.Optional
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
@@ -120,6 +123,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Hooks up business logic that manipulates the state of the [SceneInteractor] for the system UI
@@ -134,6 +138,7 @@ constructor(
     private val alternateBouncerInteractor: AlternateBouncerInteractor,
     @Application private val applicationScope: CoroutineScope,
     private val authenticationInteractor: Lazy<AuthenticationInteractor>,
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
     private val bootInteractor: OnBootTransitionInteractor,
     private val bouncerInteractor: BouncerInteractor,
     private val centralSurfacesOptLazy: Lazy<Optional<CentralSurfaces>>,
@@ -143,6 +148,7 @@ constructor(
     private val deviceUnlockedInteractor: DeviceUnlockedInteractor,
     private val disabledContentInteractor: DisabledContentInteractor,
     private val dismissCallbackRegistry: DismissCallbackRegistry,
+    private val dreamManager: DreamManager,
     private val faceUnlockInteractor: DeviceEntryFaceAuthInteractor,
     @FalsingCollectorActual private val falsingCollector: FalsingCollector,
     private val falsingManager: FalsingManager,
@@ -920,16 +926,16 @@ constructor(
     private fun handleUnocclude(backScene: SceneKey?, isAwake: Boolean) {
         val currentScene = sceneInteractor.currentScene.value
         val currentOverlays = sceneInteractor.currentOverlays.value
-        val isDeviceEnteredAndUnlocked =
-            deviceEntryInteractor.isDeviceEntered.value &&
-                deviceUnlockedInteractor.deviceUnlockStatus.value.isUnlocked
         val isDream = currentScene == Scenes.Dream
         val isOccluded = currentScene == Scenes.Occluded
+        val canTransitionToGone =
+            wakeDirectlyToGoneInteractor.canWakeDirectlyToGone.value ||
+                deviceEntryInteractor.isDeviceEntered.value
 
         if (isDream || isOccluded) {
             val targetScene =
                 when {
-                    isDeviceEnteredAndUnlocked -> Scenes.Gone
+                    canTransitionToGone -> Scenes.Gone
                     backScene == Scenes.Communal -> Scenes.Communal
                     else -> Scenes.Lockscreen
                 }
@@ -938,7 +944,7 @@ constructor(
             val hideOverlays =
                 if (instantlySnapScenes) {
                     HideOverlayCommand.HideNone
-                } else if (isDream && !isDeviceEnteredAndUnlocked) {
+                } else if (isDream && !canTransitionToGone) {
                     HideOverlayCommand.HideNone
                 } else {
                     HideOverlayCommand.HideAll
@@ -950,7 +956,7 @@ constructor(
                 instantlySnapScenes = instantlySnapScenes,
                 hideOverlays = hideOverlays,
                 keyguardState =
-                    if (!isDeviceEnteredAndUnlocked) {
+                    if (!canTransitionToGone) {
                         getKeyguardStateForWakefulness(isAwake)
                     } else {
                         null
@@ -1063,6 +1069,16 @@ constructor(
                         reason =
                             "onSceneChange to Shade in an unlocked state with a pending request" +
                                 " to show shade on keyguard hide (leaveOpenOnKeyguardHide=true)"
+                    )
+                } else if (
+                    from == Scenes.Gone && to == Scenes.Dream && isDreamingAndNotInPreviewMode()
+                ) {
+                    // [DreamManager.isDreaming] will return false if the user is previewing a
+                    // dream, in which case we want to leave Gone on the back stack. Otherwise Dream
+                    // is a keyguard scene, and [KeyguardWakeDirectlyToGoneInteractor] will
+                    // determine if the user can go back to Gone when finished Dream
+                    sceneBackInteractor.replaceGoneSceneOnBackStack(
+                        "removing gone from backstack on dream start"
                     )
                 }
             }
@@ -1297,6 +1313,10 @@ constructor(
                 block()
             }
         }
+    }
+
+    private suspend fun isDreamingAndNotInPreviewMode(): Boolean {
+        return withContext(backgroundDispatcher) { dreamManager.isDreaming() }
     }
 
     sealed interface SwitchSceneCommand {
