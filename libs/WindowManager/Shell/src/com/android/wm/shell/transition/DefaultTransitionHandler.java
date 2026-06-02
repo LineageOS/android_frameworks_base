@@ -65,6 +65,7 @@ import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITI
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_INTRA_OPEN;
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_NONE;
 import static com.android.internal.policy.TransitionAnimation.WALLPAPER_TRANSITION_OPEN;
+import static com.android.wm.shell.transition.PlannerAnimationHelper.isOnlyTranslucent;
 import static com.android.wm.shell.transition.TransitionAnimationHelper.getTransitionBackgroundColorIfSet;
 import static com.android.wm.shell.transition.TransitionAnimationHelper.getTransitionTypeFromInfo;
 import static com.android.wm.shell.transition.TransitionAnimationHelper.isCoveredByOpaqueFullscreenChange;
@@ -831,29 +832,6 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
             hasClosingTask |= mode == TRANSIT_CLOSE || mode == TRANSIT_TO_BACK;
         }
         return hasOpeningTask && hasClosingTask;
-    }
-
-    /**
-     * Does `info` only contain translucent visibility changes (CHANGEs are ignored). We select
-     * different animations and z-orders for these
-     */
-    private static boolean isOnlyTranslucent(@NonNull TransitionInfo info) {
-        int translucentOpen = 0;
-        int translucentClose = 0;
-        for (int i = info.getChanges().size() - 1; i >= 0; --i) {
-            final TransitionInfo.Change change = info.getChanges().get(i);
-            if (change.getMode() == TRANSIT_CHANGE) continue;
-            if (change.hasFlags(FLAG_TRANSLUCENT)) {
-                if (TransitionUtil.isOpeningType(change.getMode())) {
-                    translucentOpen += 1;
-                } else {
-                    translucentClose += 1;
-                }
-            } else {
-                return false;
-            }
-        }
-        return (translucentOpen + translucentClose) > 0;
     }
 
     /**

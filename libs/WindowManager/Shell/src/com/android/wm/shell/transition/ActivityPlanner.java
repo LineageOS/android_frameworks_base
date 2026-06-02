@@ -95,7 +95,7 @@ public class ActivityPlanner implements ITransitionPlanner {
 
             if (transitionWindowAnimation == null) {
                 transitionWindowAnimation = new TransitionWindowAnimation(mMainExecutor,
-                        mAnimExecutor);
+                        mAnimExecutor, mTransactionPool);
             }
             transitionWindowAnimation.addWindowAnimation(winAnim);
             plan.setAnimation(change.getContainer(), transitionWindowAnimation);
