@@ -74,13 +74,6 @@ flag {
 }
 
 flag {
-    name: "toolkit_initial_touch_boost"
-    namespace: "toolkit"
-    description: "Feature flag to update initial touch boost logic"
-    bug: "393004744"
-}
-
-flag {
     name: "toolkit_frame_rate_debug"
     namespace: "toolkit"
     description: "Feature flag to ennable ARR debug message"
