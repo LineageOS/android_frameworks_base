@@ -130,6 +130,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -204,6 +205,8 @@ public class LogicalDisplayMapperTest {
     @Mock WindowManagerPolicy mWindowManagerPolicy;
     @Mock
     Predicate<DisplayInfo> mIsDisplayAllowedInTopologyMock;
+    @Mock
+    Supplier<String> mUniqueIdOfDefaultSecondaryDisplaySupplierMock;
     @Mock
     private ModeRequestManager mModeRequestManager;
     @Mock
@@ -1439,6 +1442,80 @@ public class LogicalDisplayMapperTest {
     }
 
     @Test
+    public void testDeviceState_LaptopLidClosed_defaultDisplayRestoredFromTopology() {
+        initLogicalDisplayMapper();
+        when(mIsDisplayAllowedInTopologyMock.test(any(DisplayInfo.class))).thenReturn(true);
+        DisplayDevice device1 = createDisplayDevice(TYPE_INTERNAL, /* width= */ 600,
+                /* height= */ 800, FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY);
+        DisplayDevice device2 = createDisplayDevice(TYPE_EXTERNAL, /* width= */ 600,
+                /* height= */ 800, FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY);
+        DisplayDevice device3 = createDisplayDevice(TYPE_EXTERNAL, /* width= */ 600,
+                /* height= */ 800, FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY);
+        when(mUniqueIdOfDefaultSecondaryDisplaySupplierMock.get()).thenReturn(
+                device3.getUniqueId());
+
+        LogicalDisplay display1 = add(device1);
+        display1.setCanHostTasksLocked(true);
+        assertEquals(info(display1).address, info(device1).address);
+        assertEquals(DEFAULT_DISPLAY, id(display1));
+
+        LogicalDisplay display2 = add(device2);
+        display2.setCanHostTasksLocked(true);
+        assertEquals(info(display2).address, info(device2).address);
+        // We can only have one default display
+        assertEquals(DEFAULT_DISPLAY, id(display1));
+
+        LogicalDisplay display3 = add(device3);
+        display3.setCanHostTasksLocked(true);
+        assertEquals(info(display3).address, info(device3).address);
+        // We can only have one default display
+        assertEquals(DEFAULT_DISPLAY, id(display1));
+
+        finishBootAndTransitionBetweenStates(DEVICE_STATE_LID_OPEN,
+                DEVICE_STATE_DOCKED, /* shouldWait= */ false);
+
+        assertEquals(DEFAULT_DISPLAY, id(display1));
+        // Device 3 was the default display in the restored topology, so it is now associated
+        // with the default display.
+        assertEquals(device3, display1.getPrimaryDisplayDeviceLocked());
+        assertFalse(mLogicalDisplayMapper.getDisplayLocked(device1).isEnabledLocked());
+        assertTrue(mLogicalDisplayMapper.getDisplayLocked(device2).isEnabledLocked());
+        assertTrue(mLogicalDisplayMapper.getDisplayLocked(device3).isEnabledLocked());
+        assertFalse(mLogicalDisplayMapper.getDisplayLocked(device1).isInTransitionLocked());
+        assertFalse(mLogicalDisplayMapper.getDisplayLocked(device2).isInTransitionLocked());
+        assertFalse(mLogicalDisplayMapper.getDisplayLocked(device3).isInTransitionLocked());
+
+        verify(mPowerManagerMock, never()).wakeUp(anyLong(), anyInt(), any());
+        verify(mPowerManagerMock, never()).goToSleep(anyLong(), anyInt(), anyInt());
+
+        mLogicalDisplayMapper.setDeviceState(DEVICE_STATE_LID_OPEN);
+
+        assertEquals(DEFAULT_DISPLAY, id(display1));
+        // Device 1 is now associated with the default display
+        assertEquals(device1, display1.getPrimaryDisplayDeviceLocked());
+        assertTrue(mLogicalDisplayMapper.getDisplayLocked(device1).isEnabledLocked());
+        assertTrue(mLogicalDisplayMapper.getDisplayLocked(device2).isEnabledLocked());
+        assertTrue(mLogicalDisplayMapper.getDisplayLocked(device3).isEnabledLocked());
+        assertFalse(mLogicalDisplayMapper.getDisplayLocked(device1).isInTransitionLocked());
+        assertFalse(mLogicalDisplayMapper.getDisplayLocked(device2).isInTransitionLocked());
+        assertFalse(mLogicalDisplayMapper.getDisplayLocked(device3).isInTransitionLocked());
+
+        // Go back to the docked state
+        mLogicalDisplayMapper.setDeviceState(DEVICE_STATE_DOCKED);
+        advanceTime(1000);
+
+        assertEquals(DEFAULT_DISPLAY, id(display1));
+        // The same display device (device3) should be associated with the default display.
+        assertEquals(device3, display1.getPrimaryDisplayDeviceLocked());
+        assertFalse(mLogicalDisplayMapper.getDisplayLocked(device1).isEnabledLocked());
+        assertTrue(mLogicalDisplayMapper.getDisplayLocked(device2).isEnabledLocked());
+        assertTrue(mLogicalDisplayMapper.getDisplayLocked(device3).isEnabledLocked());
+        assertFalse(mLogicalDisplayMapper.getDisplayLocked(device1).isInTransitionLocked());
+        assertFalse(mLogicalDisplayMapper.getDisplayLocked(device2).isInTransitionLocked());
+        assertFalse(mLogicalDisplayMapper.getDisplayLocked(device3).isInTransitionLocked());
+    }
+
+    @Test
     public void testDeviceState_LaptopLidClosed_InternalDisplaysOnly() {
         initLogicalDisplayMapper();
         when(mIsDisplayAllowedInTopologyMock.test(any(DisplayInfo.class))).thenReturn(true);
@@ -2110,7 +2187,8 @@ public class LogicalDisplayMapperTest {
                 mDisplayDeviceRepo,
                 mListenerMock, new DisplayManagerService.SyncRoot(), mHandler,
                 mDeviceStateToLayoutMapSpy, mFlagsMock,
-                mDisplayGroupAllocatorSpy, mIsDisplayAllowedInTopologyMock, mDisplayInfoCacheMock,
+                mDisplayGroupAllocatorSpy, mIsDisplayAllowedInTopologyMock,
+                mUniqueIdOfDefaultSecondaryDisplaySupplierMock, mDisplayInfoCacheMock,
                 mModeRequestManager);
         mLogicalDisplayMapper.onWindowManagerReady();
     }

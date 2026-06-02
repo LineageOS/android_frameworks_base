@@ -56,6 +56,7 @@ class DisplayTopologyCoordinator {
     }
 
     // Persistent data store for display topologies.
+    @GuardedBy("mSyncRoot")
     private final DisplayTopologyStore mTopologyStore;
 
     // The default position provider must be lazy (IntSupplier) because the resource value
@@ -141,6 +142,7 @@ class DisplayTopologyCoordinator {
         if (!isDisplayAllowedInTopology(info, /* shouldLog= */ true)) {
             return;
         }
+        boolean isTopologySaved = false;
         synchronized (mSyncRoot) {
             addDisplayIdMappingLocked(info);
             int currentDefaultPosition = mDefaultPositionProvider.getAsInt();
@@ -157,9 +159,15 @@ class DisplayTopologyCoordinator {
                 onDisplayRemoved(Display.DEFAULT_DISPLAY);
                 // onDisplayRemoved will send the update, so no need to send it here.
             } else {
-                restoreTopologyLocked();
+                if (!restoreTopologyLocked()) {
+                    // Save this topology for consistent use in the future.
+                    isTopologySaved = mTopologyStore.saveTopology(mTopology);
+                }
                 sendTopologyUpdateLocked();
             }
+        }
+        if (isTopologySaved) {
+            mTopologySavedCallback.run();
         }
     }
 
@@ -171,22 +179,34 @@ class DisplayTopologyCoordinator {
         if (!isDisplayAllowedInTopology(info)) {
             return;
         }
+        boolean topologySaved = false;
         synchronized (mSyncRoot) {
             boolean topologyUpdated = mTopology.updateDisplay(info.displayId, info.logicalWidth,
                     info.logicalHeight, info.logicalDensityDpi);
 
+            boolean topologyRestored = false;
+            boolean mappingUpdated = false;
             String uniqueId = getUniqueId(info);
             String oldUniqueId = mDisplayIdToUniqueIdMapping.get(info.displayId);
             if (uniqueId != null && oldUniqueId != null && !uniqueId.equals(oldUniqueId)) {
                 addDisplayIdMappingLocked(info);
+                mappingUpdated = true;
 
                 // Restore the displays' positions by unique ID
-                topologyUpdated |= restoreTopologyLocked();
+                topologyRestored = restoreTopologyLocked();
             }
 
-            if (topologyUpdated) {
+            if ((topologyUpdated || mappingUpdated) && !topologyRestored) {
+                // Save this topology for consistent use in the future.
+                topologySaved = mTopologyStore.saveTopology(mTopology);
+            }
+
+            if (topologyUpdated || topologyRestored) {
                 sendTopologyUpdateLocked();
             }
+        }
+        if (topologySaved) {
+            mTopologySavedCallback.run();
         }
     }
 
@@ -195,6 +215,7 @@ class DisplayTopologyCoordinator {
      * @param displayId The logical display ID
      */
     void onDisplayRemoved(int displayId) {
+        boolean isTopologySaved = false;
         synchronized (mSyncRoot) {
             if (mTopology.removeDisplay(displayId)) {
                 Slog.i(TAG, "Display " + displayId + " removed, new topology: " + mTopology);
@@ -208,10 +229,16 @@ class DisplayTopologyCoordinator {
                     onDisplayAdded(mDisplayInfoProvider.get(Display.DEFAULT_DISPLAY));
                     // onDisplayAdded will send the update, so no need to send it here.
                 } else {
-                    restoreTopologyLocked();
+                    if (!restoreTopologyLocked()) {
+                        // Save this topology for consistent use in the future.
+                        isTopologySaved = mTopologyStore.saveTopology(mTopology);
+                    }
                     sendTopologyUpdateLocked();
                 }
             }
+        }
+        if (isTopologySaved) {
+            mTopologySavedCallback.run();
         }
     }
 
@@ -345,6 +372,24 @@ class DisplayTopologyCoordinator {
             return false;
         }
         return true;
+    }
+
+    /**
+     * Get the unique ID of the display that would become the default display, if the current
+     * default display was to be removed.
+     * The topology preserves the information which display is the default (it is always the root).
+     */
+    @Nullable
+    String lookUpUniqueIdOfDefaultSecondaryDisplay() {
+        synchronized (mSyncRoot) {
+            DisplayTopology topology = mTopology.copy();
+            topology.removeDisplay(Display.DEFAULT_DISPLAY);
+            DisplayTopology restoredTopology = mTopologyStore.restoreTopology(topology);
+            if (restoredTopology == null || restoredTopology.getRoot() == null) {
+                return null;
+            }
+            return mDisplayIdToUniqueIdMapping.get(restoredTopology.getRoot().getDisplayId());
+        }
     }
 
     /**

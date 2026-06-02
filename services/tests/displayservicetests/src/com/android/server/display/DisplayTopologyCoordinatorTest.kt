@@ -103,7 +103,11 @@ class DisplayTopologyCoordinatorTest {
 
     @Test
     fun addDisplay() {
+        whenever(mockTopologyStore.saveTopology(mockTopology)).thenReturn(true)
         displayInfos.forEachIndexed { i, displayInfo ->
+            // When adding the first two displays, there is a topology to restore.
+            whenever(mockTopologyStore.restoreTopology(mockTopology)).thenReturn(
+                if (i < 2) mockTopology else null)
             coordinator.onDisplayAdded(displayInfo)
 
             verify(mockTopology).addDisplay(displayInfo.displayId, displayInfo.logicalWidth,
@@ -123,11 +127,18 @@ class DisplayTopologyCoordinatorTest {
             )
         )
         verify(mockTopologyStore, times(displayInfos.size)).restoreTopology(mockTopology)
+        // For all displays apart from the first 2, there was no topology to restore, so it was
+        // saved for future use.
+        verify(mockTopologyStore, times(displayInfos.size - 2)).saveTopology(mockTopology)
+        verify(mockTopologySavedCallback, times(displayInfos.size - 2)).invoke()
 
         // Clear invocations for other tests that call this method
-        clearInvocations(mockTopologyCopy)
-        clearInvocations(mockTopologyChangedCallback)
-        clearInvocations(mockTopologyStore)
+        clearInvocations(
+            mockTopologyCopy,
+            mockTopologyChangedCallback,
+            mockTopologyStore,
+            mockTopologySavedCallback
+        )
     }
 
     @Test
@@ -320,7 +331,6 @@ class DisplayTopologyCoordinatorTest {
 
         displayInfo.logicalWidth += 100
         displayInfo.logicalHeight += 100
-        displayInfo.uniqueId = "newUniqueId"
         coordinator.onDisplayChanged(displayInfo)
 
         verify(mockTopology).updateDisplay(
@@ -334,13 +344,15 @@ class DisplayTopologyCoordinatorTest {
             .isEqualTo(displayInfo.displayId)
 
         verify(mockTopologyCopy).graph
-
         verify(mockTopologyChangedCallback).invoke(
             android.util.Pair(
                 mockTopologyCopy,
                 mockTopologyGraph
             )
         )
+        // The topology wasn't restored, so it should be saved for future use.
+        verify(mockTopologyStore).saveTopology(mockTopology)
+        verify(mockTopologySavedCallback).invoke()
     }
 
     @Test
@@ -349,7 +361,7 @@ class DisplayTopologyCoordinatorTest {
         displayInfo.displayId = Display.DEFAULT_DISPLAY
         addDisplay()
         val restoredTopology = mock<DisplayTopology>()
-        whenever(restoredTopology.copy()).thenReturn(mock<DisplayTopology>())
+        whenever(restoredTopology.copy()).thenReturn(restoredTopology)
         whenever(mockTopologyStore.restoreTopology(mockTopology)).thenReturn(restoredTopology)
 
         // Change to internal
@@ -359,9 +371,22 @@ class DisplayTopologyCoordinatorTest {
         assertThat(displayIdToUniqueIdMapping.get(displayInfo.displayId)).isEqualTo("internal")
         assertThat(uniqueIdToDisplayIdMapping["internal"]).isEqualTo(displayInfo.displayId)
         verify(mockTopologyStore).restoreTopology(mockTopology)
+        // The topology was restored, so an update was sent.
+        verify(restoredTopology).graph
+        verify(mockTopologyChangedCallback).invoke(
+            android.util.Pair(
+                restoredTopology,
+                restoredTopology.graph
+            )
+        )
+        // The topology was restored, so save was not called.
+        verify(mockTopologyStore, never()).saveTopology(any())
+
+        clearInvocations(mockTopologyStore, restoredTopology, mockTopologyChangedCallback)
 
         // Back to external
         displayInfo.type = Display.TYPE_EXTERNAL
+        whenever(mockTopologyStore.saveTopology(restoredTopology)).thenReturn(true)
         coordinator.onDisplayChanged(displayInfo)
 
         assertThat(displayIdToUniqueIdMapping.get(displayInfo.displayId))
@@ -369,6 +394,12 @@ class DisplayTopologyCoordinatorTest {
         assertThat(uniqueIdToDisplayIdMapping[displayInfo.uniqueId])
             .isEqualTo(displayInfo.displayId)
         verify(mockTopologyStore).restoreTopology(restoredTopology)
+        // This time, restoreTopology() returned null, and the topology itself hasn't changed, only
+        // the unique ID mapping, so no update was sent.
+        verify(mockTopologyChangedCallback, never()).invoke(any())
+        // This time, restoreTopology() returned null, so the topology was saved for future use.
+        verify(mockTopologyStore).saveTopology(restoredTopology)
+        verify(mockTopologySavedCallback).invoke()
     }
 
     @Test
@@ -421,6 +452,8 @@ class DisplayTopologyCoordinatorTest {
         verify(mockTopologyCopy, never()).graph
         verify(mockTopologyChangedCallback, never()).invoke(any())
         verify(mockTopologyStore, never()).restoreTopology(any())
+        verify(mockTopologyStore, never()).saveTopology(any())
+        verify(mockTopologySavedCallback, never()).invoke()
     }
 
     @Test
@@ -503,9 +536,14 @@ class DisplayTopologyCoordinatorTest {
 
     @Test
     fun removeDisplay() {
+        whenever(mockTopologyStore.saveTopology(mockTopology)).thenReturn(true)
         val displaysToRemove = listOf(0, 2, 3).map { displayInfos[it] }
         for (displayInfo in displaysToRemove) {
             whenever(mockTopology.removeDisplay(displayInfo.displayId)).thenReturn(true)
+
+            // When removing the first display, there is a topology to restore.
+            whenever(mockTopologyStore.restoreTopology(mockTopology)).thenReturn(
+                if (displayInfo == displayInfos[0]) mockTopology else null)
 
             coordinator.onDisplayRemoved(displayInfo.displayId)
         }
@@ -519,6 +557,9 @@ class DisplayTopologyCoordinatorTest {
             )
         )
         verify(mockTopologyStore, times(displaysToRemove.size)).restoreTopology(mockTopology)
+        // Called twice (out of 3 displays), when there was no topology to restore.
+        verify(mockTopologyStore, times(2)).saveTopology(mockTopology)
+        verify(mockTopologySavedCallback, times(2)).invoke()
     }
 
     @Test

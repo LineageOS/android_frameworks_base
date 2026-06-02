@@ -766,8 +766,9 @@ public final class DisplayManagerService extends SystemService {
                 });
         mLogicalDisplayMapper = new LogicalDisplayMapper(mContext, foldSettingProvider,
                 mDisplayDeviceRepo, new LogicalDisplayListener(), mSyncRoot, mHandler, mFlags,
-                isDisplayAllowedInTopoogy, mDisplayInfoCache,
-                mModeRequestManager);
+                isDisplayAllowedInTopoogy,
+                mDisplayTopologyCoordinator::lookUpUniqueIdOfDefaultSecondaryDisplay,
+                mDisplayInfoCache, mModeRequestManager);
         mDisplayModeDirector = new DisplayModeDirector(
                 context, mHandler, mFlags, mDisplayDeviceConfigProvider, mModeRequestManager);
         mBrightnessSynchronizer = new BrightnessSynchronizer(mContext, displayThreadLooper);
