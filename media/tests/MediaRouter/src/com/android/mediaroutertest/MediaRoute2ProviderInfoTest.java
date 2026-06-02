@@ -22,14 +22,10 @@ import android.annotation.NonNull;
 import android.media.MediaRoute2Info;
 import android.media.MediaRoute2ProviderInfo;
 import android.os.Parcel;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
-
-import com.android.media.flags.Flags;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -42,7 +38,6 @@ public class MediaRoute2ProviderInfoTest {
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MEDIA_ROUTE_2_PROVIDER_INFO_BUILDER_CACHING)
     public void addRoute_afterSetUniqueId_routeHasUniqueIdAndPackageName() {
         MediaRoute2ProviderInfo.Builder builder = createBuilder();
         MediaRoute2Info formerRoute = createTestRoute("id0", "name0");
@@ -64,7 +59,6 @@ public class MediaRoute2ProviderInfoTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MEDIA_ROUTE_2_PROVIDER_INFO_BUILDER_CACHING)
     public void addRoute_afterSetSystemRouteProvider_routeHasIsSystem() {
         MediaRoute2ProviderInfo.Builder builder = createBuilder();
         MediaRoute2Info formerRoute = createTestRoute("id0", "name0");
@@ -82,7 +76,6 @@ public class MediaRoute2ProviderInfoTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MEDIA_ROUTE_2_PROVIDER_INFO_BUILDER_CACHING)
     public void addRoute_afterBuilderFromInfoFlagEnabled_inheritsAndAppliesCachedValues() {
         MediaRoute2ProviderInfo originalInfo =
                 createProviderInfoWithRoute(
@@ -105,30 +98,6 @@ public class MediaRoute2ProviderInfoTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_MEDIA_ROUTE_2_PROVIDER_INFO_BUILDER_CACHING)
-    public void addRoute_afterBuilderFromInfoFlagDisabled_doesNotApplyNonUniqueIdCachedValues() {
-        MediaRoute2ProviderInfo originalInfo =
-                createProviderInfoWithRoute(
-                        "fake.package.name",
-                        "fake.package.name/fakeRouteProvider",
-                        true,
-                        "id0",
-                        "name0");
-        MediaRoute2ProviderInfo.Builder builder = new MediaRoute2ProviderInfo.Builder(originalInfo);
-        MediaRoute2Info newRoute = createTestRoute("id1", "name1");
-
-        builder.addRoute(newRoute);
-
-        MediaRoute2ProviderInfo newInfo = builder.build();
-        MediaRoute2Info resultNewRoute = newInfo.getRoute("id1");
-        assertThat(resultNewRoute.getProviderId())
-                .isEqualTo("fake.package.name/fakeRouteProvider");
-        assertThat(resultNewRoute.getProviderPackageName()).isNull();
-        assertThat(resultNewRoute.isSystemRoute()).isFalse();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MEDIA_ROUTE_2_PROVIDER_INFO_BUILDER_CACHING)
     public void addRoute_withExistingPropertiesFlagEnabled_isOverwritten() {
         MediaRoute2ProviderInfo.Builder builder =
                 createBuilder()
@@ -151,30 +120,6 @@ public class MediaRoute2ProviderInfoTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_MEDIA_ROUTE_2_PROVIDER_INFO_BUILDER_CACHING)
-    public void addRoute_withExistingPropertiesFlagDisabled_isNotOverwritten() {
-        MediaRoute2ProviderInfo.Builder builder =
-                createBuilder()
-                        .setUniqueId("fake.package.name", "fake.package.name/fakeRouteProvider")
-                        .setSystemRouteProvider(true);
-        MediaRoute2Info routeWithProps =
-                new MediaRoute2Info.Builder("id", "name")
-                        .setProviderPackageName("newFake.package.name")
-                        .setSystemRoute(false)
-                        .addFeature("feature")
-                        .build();
-
-        builder.addRoute(routeWithProps);
-
-        MediaRoute2ProviderInfo info = builder.build();
-        MediaRoute2Info resultRoute = info.getRoute("id");
-        assertThat(resultRoute.getProviderId()).isEqualTo("fake.package.name/fakeRouteProvider");
-        assertThat(resultRoute.getProviderPackageName()).isEqualTo("newFake.package.name");
-        assertThat(resultRoute.isSystemRoute()).isFalse();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MEDIA_ROUTE_2_PROVIDER_INFO_BUILDER_CACHING)
     public void addRoute_afterParcelRoundTripFlagEnabled_appliesCachedValues() {
         MediaRoute2ProviderInfo originalInfo =
                 createProviderInfoWithRoute(
@@ -203,36 +148,6 @@ public class MediaRoute2ProviderInfoTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_MEDIA_ROUTE_2_PROVIDER_INFO_BUILDER_CACHING)
-    public void addRoute_afterParcelRoundTripFlagDisabled_doesNotApplyCachedValues() {
-        MediaRoute2ProviderInfo originalInfo =
-                createProviderInfoWithRoute(
-                        "fake.package.name",
-                        "fake.package.name/fakeRouteProvider",
-                        true,
-                        "id0",
-                        "name0");
-        Parcel parcel = Parcel.obtain();
-        originalInfo.writeToParcel(parcel, 0);
-        parcel.setDataPosition(0);
-        MediaRoute2ProviderInfo restoredInfo =
-                MediaRoute2ProviderInfo.CREATOR.createFromParcel(parcel);
-        parcel.recycle();
-        MediaRoute2ProviderInfo.Builder builder = new MediaRoute2ProviderInfo.Builder(restoredInfo);
-        MediaRoute2Info newRoute = createTestRoute("id1", "name1");
-
-        builder.addRoute(newRoute);
-
-        MediaRoute2ProviderInfo newInfo = builder.build();
-        MediaRoute2Info resultNewRoute = newInfo.getRoute("id1");
-        assertThat(resultNewRoute.getProviderId())
-                .isEqualTo("fake.package.name/fakeRouteProvider");
-        assertThat(resultNewRoute.getProviderPackageName()).isNull();
-        assertThat(resultNewRoute.isSystemRoute()).isFalse();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MEDIA_ROUTE_2_PROVIDER_INFO_BUILDER_CACHING)
     public void addRoute_afterParcelRoundTripWithNullIsSystemFlagEnabled_appliesCachedValues() {
         MediaRoute2ProviderInfo originalInfo =
                 createProviderInfoWithRoute(
@@ -261,7 +176,6 @@ public class MediaRoute2ProviderInfoTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MEDIA_ROUTE_2_PROVIDER_INFO_BUILDER_CACHING)
     public void
         addRoute_afterParcelRoundTripWithNullProviderPackageNameFlagEnabled_appliesCachedValues() {
         MediaRoute2ProviderInfo originalInfo =

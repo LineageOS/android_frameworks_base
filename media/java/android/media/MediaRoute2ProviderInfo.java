@@ -22,7 +22,6 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.text.TextUtils;
 import android.util.ArrayMap;
-import com.android.media.flags.Flags;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -236,24 +235,15 @@ public final class MediaRoute2ProviderInfo implements Parcelable {
             if (mRoutes.containsKey(route.getOriginalId())) {
                 throw new IllegalArgumentException("A route with the same id is already added");
             }
-            if (Flags.enableMediaRoute2ProviderInfoBuilderCaching()) {
-                MediaRoute2Info.Builder routeBuilder = new MediaRoute2Info.Builder(route);
-                if (mUniqueId != null) {
-                    routeBuilder.setProviderId(mUniqueId);
-                }
-                if (mPackageName != null) {
-                    routeBuilder.setProviderPackageName(mPackageName);
-                }
-                routeBuilder.setSystemRoute(mIsSystem);
-                mRoutes.put(route.getOriginalId(), routeBuilder.build());
-            } else {
-                if (mUniqueId != null) {
-                    mRoutes.put(route.getOriginalId(),
-                            new MediaRoute2Info.Builder(route).setProviderId(mUniqueId).build());
-                } else {
-                    mRoutes.put(route.getOriginalId(), route);
-                }
+            MediaRoute2Info.Builder routeBuilder = new MediaRoute2Info.Builder(route);
+            if (mUniqueId != null) {
+                routeBuilder.setProviderId(mUniqueId);
             }
+            if (mPackageName != null) {
+                routeBuilder.setProviderPackageName(mPackageName);
+            }
+            routeBuilder.setSystemRoute(mIsSystem);
+            mRoutes.put(route.getOriginalId(), routeBuilder.build());
             return this;
         }
 
