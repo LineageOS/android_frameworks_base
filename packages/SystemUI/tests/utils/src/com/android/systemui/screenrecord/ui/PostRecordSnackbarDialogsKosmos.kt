@@ -20,21 +20,19 @@ import android.content.applicationContext
 import com.android.internal.logging.uiEventLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.plugins.activityStarter
-import com.android.systemui.screencapture.common.ui.viewmodel.drawableLoaderViewModel
+import com.android.systemui.screencapture.common.ui.screenCaptureSnackbarDialogFactory
 import com.android.systemui.screencapture.record.domain.interactor.screenCaptureRecordFeaturesInteractor
 import com.android.systemui.screenrecord.notification.screenRecordingServiceNotificationInteractor
-import com.android.systemui.statusbar.phone.systemUIDialogFactory
 
 val Kosmos.postRecordSnackbarDialogs by
     Kosmos.Fixture {
         PostRecordSnackbarDialogs(
             context = applicationContext,
-            dialogFactory = systemUIDialogFactory,
-            drawableViewModel = drawableLoaderViewModel,
             activityStarter = activityStarter,
             screenCaptureRecordFeaturesInteractor = screenCaptureRecordFeaturesInteractor,
             screenRecordingServiceNotificationInteractor =
                 screenRecordingServiceNotificationInteractor,
             uiEventLogger = uiEventLogger,
+            snackbarDialogFactory = screenCaptureSnackbarDialogFactory,
         )
     }

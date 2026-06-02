@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.screencapture.record.smallscreen.ui.compose
+package com.android.systemui.screencapture.common.ui.compose
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
@@ -39,25 +38,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.android.systemui.screencapture.common.ui.compose.LoadingIcon
-import com.android.systemui.screencapture.common.ui.compose.loadIcon
-import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
+import com.android.systemui.common.shared.model.Icon
 
-data class SnackbarVisualsWithIcon(
+data class ScreenCaptureSnackbarVisuals(
     override val message: String,
-    @DrawableRes val iconRes: Int,
+    @DrawableRes val iconRes: Int? = null,
     override val actionLabel: String? = null,
     override val withDismissAction: Boolean = true,
     override val duration: SnackbarDuration = SnackbarDuration.Short,
 ) : SnackbarVisuals
 
 @Composable
-fun PostRecordSnackbar(
-    viewModel: DrawableLoaderViewModel,
-    data: SnackbarData,
+fun ScreenCaptureSnackbar(
+    icon: Icon?,
+    message: String,
+    actionLabel: String?,
+    onAction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val visuals = data.visuals as? SnackbarVisualsWithIcon ?: return
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -70,35 +68,37 @@ fun PostRecordSnackbar(
                 .padding(start = 12.dp, end = 12.dp)
                 .height(48.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier =
-                Modifier.background(
-                        color = MaterialTheme.colorScheme.inverseOnSurface,
-                        shape = CircleShape,
-                    )
-                    .size(24.dp),
-        ) {
-            LoadingIcon(
-                icon = loadIcon(viewModel, visuals.iconRes, null).value,
-                tint = MaterialTheme.colorScheme.inverseSurface,
-                modifier = modifier.size(16.dp),
-            )
+        if (icon != null) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier.background(
+                            color = MaterialTheme.colorScheme.inverseOnSurface,
+                            shape = CircleShape,
+                        )
+                        .size(24.dp),
+            ) {
+                LoadingIcon(
+                    icon = icon,
+                    tint = MaterialTheme.colorScheme.inverseSurface,
+                    modifier = modifier.size(16.dp),
+                )
+            }
         }
         Text(
-            text = visuals.message,
+            text = message,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.inverseOnSurface,
             modifier = Modifier.padding(end = 6.dp).weight(weight = 1f, fill = false).basicMarquee(),
         )
-        if (visuals.actionLabel != null) {
+        if (actionLabel != null) {
             TextButton(
-                onClick = data::performAction,
+                onClick = onAction,
                 modifier = Modifier.width(58.dp),
                 contentPadding = PaddingValues(0.dp),
             ) {
                 Text(
-                    text = visuals.actionLabel,
+                    text = actionLabel,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.inverseOnSurface,
                     modifier = Modifier.basicMarquee(),
