@@ -109,8 +109,18 @@ class WindowDecorationGestureExclusionTracker(
         try {
             windowManager.registerSystemGestureExclusionListener(exclusionListener, displayId)
             exclusionRegions[displayId] = Region()
-        } catch (ex: RemoteException) {
-            Slog.e(TAG, "Failed to register window manager callbacks for display: $displayId", ex)
+        } catch (ex: Exception) {
+            when (ex) {
+                is IllegalArgumentException,
+                is RemoteException -> {
+                    Slog.e(
+                        TAG,
+                        "Failed to register window manager callbacks for display: $displayId",
+                        ex
+                    )
+                }
+                else -> throw ex
+            }
         }
     }
 
