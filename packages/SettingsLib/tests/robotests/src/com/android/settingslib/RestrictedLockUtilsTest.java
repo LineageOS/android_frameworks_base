@@ -571,6 +571,231 @@ public class RestrictedLockUtilsTest {
                 .isEqualTo(ENFORCING_ADMIN_USER_HANDLE);
     }
 
+    @Test
+    public void
+            checkIfAppCanBeCredManProvider_policyInfo_mumUc_returnsProfileOwner()
+                    throws PackageManager.NameNotFoundException {
+        // Setup MUM UC user (UserId = mUserId, e.g. 194)
+        when(mContext.getUserId()).thenReturn(mUserId);
+
+        // Mock the PackagePolicy to block our test package
+        android.app.admin.PackagePolicy packagePolicy =
+                new android.app.admin.PackagePolicy(
+                        android.app.admin.PackagePolicy.PACKAGE_POLICY_BLOCKLIST,
+                        new java.util.HashSet<>(Collections.singletonList(mPackage)));
+        when(mDevicePolicyManager.getCredentialManagerPolicy()).thenReturn(packagePolicy);
+
+        // Mock getProfiles to return only the MUM UC user (no managed profiles)
+        UserInfo userInfo = setUpUser(mUserId, new ComponentName[] {mAdmin1});
+        when(mUserManager.getProfiles(mUserId)).thenReturn(Collections.singletonList(userInfo));
+
+        // Mock context and DPM for getProfileOrDeviceOwner
+        when(mContext.createPackageContextAsUser(any(), eq(0), eq(UserHandle.of(mUserId))))
+                .thenReturn(mContext);
+        when(mDevicePolicyManager.getProfileOwner()).thenReturn(mAdmin1);
+        when(mDevicePolicyManager.getProfileOwnerAsUser(UserHandle.of(mUserId)))
+                .thenReturn(mAdmin1);
+
+        android.app.admin.PolicyEnforcementInfo info =
+                RestrictedLockUtilsInternal.checkIfApplicationCanBeCredentialManagerProvider(
+                        mContext, mPackage, mUserId);
+
+        assertThat(info).isNotNull();
+        android.app.admin.EnforcingAdmin admin = info.getMostImportantEnforcingAdmin();
+        assertThat(admin).isNotNull();
+        assertThat(admin.getComponentName()).isEqualTo(mAdmin1);
+        assertThat(admin.getUserHandle()).isEqualTo(UserHandle.of(mUserId));
+    }
+
+    @Test
+    public void
+            checkIfAppCanBeCredManProvider_policyInfo_managed_returnsWorkProfileOwner()
+                    throws PackageManager.NameNotFoundException {
+        // Setup Personal user (UserId = mUserId, e.g. 194)
+        when(mContext.getUserId()).thenReturn(mUserId);
+
+        // Mock the PackagePolicy to block our test package
+        android.app.admin.PackagePolicy packagePolicy =
+                new android.app.admin.PackagePolicy(
+                        android.app.admin.PackagePolicy.PACKAGE_POLICY_BLOCKLIST,
+                        new java.util.HashSet<>(Collections.singletonList(mPackage)));
+        when(mDevicePolicyManager.getCredentialManagerPolicy()).thenReturn(packagePolicy);
+
+        // Mock getProfiles to return both Personal user and Managed profile (UserId = mProfileId,
+        // e.g. 160)
+        UserInfo userInfo = setUpUser(mUserId, new ComponentName[] {mAdmin1});
+        UserInfo profileInfo = setUpManagedProfile(mProfileId, new ComponentName[] {mAdmin2});
+        when(mUserManager.getProfiles(mUserId)).thenReturn(Arrays.asList(userInfo, profileInfo));
+
+        // Mock context and DPM for getProfileOrDeviceOwner for the managed profile
+        Context workContext = org.mockito.Mockito.mock(Context.class);
+        DevicePolicyManager workDpm = org.mockito.Mockito.mock(DevicePolicyManager.class);
+        when(mContext.createPackageContextAsUser(any(), eq(0), eq(UserHandle.of(mUserId))))
+                .thenReturn(mContext);
+        when(mContext.createPackageContextAsUser(any(), eq(0), eq(UserHandle.of(mProfileId))))
+                .thenReturn(workContext);
+        when(workContext.getSystemService(DevicePolicyManager.class)).thenReturn(workDpm);
+        when(workDpm.getProfileOwner()).thenReturn(mAdmin2);
+        when(workDpm.getProfileOwnerAsUser(mProfileId)).thenReturn(mAdmin2);
+        when(workDpm.getProfileOwnerAsUser(UserHandle.of(mProfileId))).thenReturn(mAdmin2);
+        when(mDevicePolicyManager.getProfileOwnerAsUser(mProfileId)).thenReturn(mAdmin2);
+        when(mDevicePolicyManager.getProfileOwnerAsUser(UserHandle.of(mProfileId)))
+                .thenReturn(mAdmin2);
+
+        android.app.admin.PolicyEnforcementInfo info =
+                RestrictedLockUtilsInternal.checkIfApplicationCanBeCredentialManagerProvider(
+                        mContext, mPackage, mUserId);
+
+        assertThat(info).isNotNull();
+        android.app.admin.EnforcingAdmin admin = info.getMostImportantEnforcingAdmin();
+        assertThat(admin).isNotNull();
+        assertThat(admin.getComponentName()).isEqualTo(mAdmin2);
+        assertThat(admin.getUserHandle()).isEqualTo(UserHandle.of(mProfileId));
+    }
+
+    @Test
+    public void
+            checkIfAppCanBeCredManProvider_legacy_mumUc_returnsProfileOwner()
+                    throws PackageManager.NameNotFoundException {
+        // Setup MUM UC user (UserId = mUserId, e.g. 194)
+        when(mContext.getUserId()).thenReturn(mUserId);
+
+        // Mock the PackagePolicy to block our test package
+        android.app.admin.PackagePolicy packagePolicy =
+                new android.app.admin.PackagePolicy(
+                        android.app.admin.PackagePolicy.PACKAGE_POLICY_BLOCKLIST,
+                        new java.util.HashSet<>(Collections.singletonList(mPackage)));
+        when(mDevicePolicyManager.getCredentialManagerPolicy()).thenReturn(packagePolicy);
+
+        // Mock getProfiles to return only the MUM UC user (no managed profiles)
+        UserInfo userInfo = setUpUser(mUserId, new ComponentName[] {mAdmin1});
+        when(mUserManager.getProfiles(mUserId)).thenReturn(Collections.singletonList(userInfo));
+
+        // Mock context and DPM for getProfileOrDeviceOwner
+        when(mContext.createPackageContextAsUser(any(), eq(0), eq(UserHandle.of(mUserId))))
+                .thenReturn(mContext);
+        when(mDevicePolicyManager.getProfileOwner()).thenReturn(mAdmin1);
+        when(mDevicePolicyManager.getProfileOwnerAsUser(UserHandle.of(mUserId)))
+                .thenReturn(mAdmin1);
+
+        RestrictedLockUtils.EnforcedAdmin admin =
+                RestrictedLockUtilsInternal.checkIfApplicationCanBeCredentialManagerProvider(
+                        mContext, mPackage);
+
+        assertThat(admin).isNotNull();
+        assertThat(admin.component).isEqualTo(mAdmin1);
+        assertThat(admin.user).isEqualTo(UserHandle.of(mUserId));
+    }
+
+    @Test
+    public void
+            checkIfAppCanBeCredManProvider_legacy_managed_returnsWorkProfileOwner()
+                    throws PackageManager.NameNotFoundException {
+        // Setup Personal user (UserId = mUserId, e.g. 194)
+        when(mContext.getUserId()).thenReturn(mUserId);
+
+        // Mock the PackagePolicy to block our test package
+        android.app.admin.PackagePolicy packagePolicy =
+                new android.app.admin.PackagePolicy(
+                        android.app.admin.PackagePolicy.PACKAGE_POLICY_BLOCKLIST,
+                        new java.util.HashSet<>(Collections.singletonList(mPackage)));
+        when(mDevicePolicyManager.getCredentialManagerPolicy()).thenReturn(packagePolicy);
+
+        // Mock getProfiles to return both Personal user and Managed profile (UserId = mProfileId,
+        // e.g. 160)
+        UserInfo userInfo = setUpUser(mUserId, new ComponentName[] {mAdmin1});
+        UserInfo profileInfo = setUpManagedProfile(mProfileId, new ComponentName[] {mAdmin2});
+        when(mUserManager.getProfiles(mUserId)).thenReturn(Arrays.asList(userInfo, profileInfo));
+
+        // Mock context and DPM for getProfileOrDeviceOwner for the managed profile
+        Context workContext = org.mockito.Mockito.mock(Context.class);
+        DevicePolicyManager workDpm = org.mockito.Mockito.mock(DevicePolicyManager.class);
+        when(mContext.createPackageContextAsUser(any(), eq(0), eq(UserHandle.of(mUserId))))
+                .thenReturn(mContext);
+        when(mContext.createPackageContextAsUser(any(), eq(0), eq(UserHandle.of(mProfileId))))
+                .thenReturn(workContext);
+        when(workContext.getSystemService(DevicePolicyManager.class)).thenReturn(workDpm);
+        when(workDpm.getProfileOwner()).thenReturn(mAdmin2);
+        when(workDpm.getProfileOwnerAsUser(mProfileId)).thenReturn(mAdmin2);
+        when(workDpm.getProfileOwnerAsUser(UserHandle.of(mProfileId))).thenReturn(mAdmin2);
+        when(mDevicePolicyManager.getProfileOwnerAsUser(mProfileId)).thenReturn(mAdmin2);
+        when(mDevicePolicyManager.getProfileOwnerAsUser(UserHandle.of(mProfileId)))
+                .thenReturn(mAdmin2);
+
+        RestrictedLockUtils.EnforcedAdmin admin =
+                RestrictedLockUtilsInternal.checkIfApplicationCanBeCredentialManagerProvider(
+                        mContext, mPackage);
+
+        assertThat(admin).isNotNull();
+        assertThat(admin.component).isEqualTo(mAdmin2);
+        assertThat(admin.user).isEqualTo(UserHandle.of(mProfileId));
+    }
+
+    @Test
+    public void
+            checkIfAppCanBeCredManProvider_legacy_noOwner_returnsNull()
+                    throws PackageManager.NameNotFoundException {
+        // Setup user (UserId = mUserId)
+        when(mContext.getUserId()).thenReturn(mUserId);
+
+        // Mock the PackagePolicy to block our test package
+        android.app.admin.PackagePolicy packagePolicy =
+                new android.app.admin.PackagePolicy(
+                        android.app.admin.PackagePolicy.PACKAGE_POLICY_BLOCKLIST,
+                        new java.util.HashSet<>(Collections.singletonList(mPackage)));
+        when(mDevicePolicyManager.getCredentialManagerPolicy()).thenReturn(packagePolicy);
+
+        // Mock getProfiles to return only the user (no managed profiles)
+        UserInfo userInfo = setUpUser(mUserId, new ComponentName[] {}); // No admins
+        when(mUserManager.getProfiles(mUserId)).thenReturn(Collections.singletonList(userInfo));
+
+        // Mock context and DPM for getProfileOrDeviceOwner to return null
+        when(mContext.createPackageContextAsUser(any(), eq(0), eq(UserHandle.of(mUserId))))
+                .thenReturn(mContext);
+        when(mDevicePolicyManager.getProfileOwnerAsUser(UserHandle.of(mUserId)))
+                .thenReturn(null);
+        when(mDevicePolicyManager.getDeviceOwnerComponentOnAnyUser()).thenReturn(null);
+
+        RestrictedLockUtils.EnforcedAdmin admin =
+                RestrictedLockUtilsInternal.checkIfApplicationCanBeCredentialManagerProvider(
+                        mContext, mPackage);
+
+        assertThat(admin).isNull();
+    }
+
+    @Test
+    public void
+            checkIfAppCanBeCredManProvider_policyInfo_noOwner_returnsEmpty()
+                    throws PackageManager.NameNotFoundException {
+        // Setup user (UserId = mUserId)
+        when(mContext.getUserId()).thenReturn(mUserId);
+
+        // Mock the PackagePolicy to block our test package
+        android.app.admin.PackagePolicy packagePolicy =
+                new android.app.admin.PackagePolicy(
+                        android.app.admin.PackagePolicy.PACKAGE_POLICY_BLOCKLIST,
+                        new java.util.HashSet<>(Collections.singletonList(mPackage)));
+        when(mDevicePolicyManager.getCredentialManagerPolicy()).thenReturn(packagePolicy);
+
+        // Mock getProfiles to return only the user (no managed profiles)
+        UserInfo userInfo = setUpUser(mUserId, new ComponentName[] {});
+        when(mUserManager.getProfiles(mUserId)).thenReturn(Collections.singletonList(userInfo));
+
+        // Mock context and DPM for getProfileOrDeviceOwner to return null
+        when(mContext.createPackageContextAsUser(any(), eq(0), eq(UserHandle.of(mUserId))))
+                .thenReturn(mContext);
+        when(mDevicePolicyManager.getProfileOwnerAsUser(UserHandle.of(mUserId)))
+                .thenReturn(null);
+        when(mDevicePolicyManager.getDeviceOwnerComponentOnAnyUser()).thenReturn(null);
+
+        android.app.admin.PolicyEnforcementInfo info =
+                RestrictedLockUtilsInternal.checkIfApplicationCanBeCredentialManagerProvider(
+                        mContext, mPackage, mUserId);
+
+        assertThat(info).isNotNull();
+        assertThat(info.getAllAdmins()).isEmpty();
+    }
+
     private UserInfo setUpUser(int userId, ComponentName[] admins) {
         UserInfo userInfo = new UserInfo(userId, "primary", 0);
         when(mUserManager.getUserInfo(userId)).thenReturn(userInfo);
