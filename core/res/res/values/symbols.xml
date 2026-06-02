@@ -4801,6 +4801,7 @@
   <java-symbol type="array" name="config_ambientThresholdsOfPeakRefreshRate" />
   <java-symbol type="integer" name="config_defaultRefreshRateInHbmSunlight" />
   <java-symbol type="integer" name="config_defaultRefreshRateInHbmHdr" />
+  <java-symbol type="bool" name="config_cameraRefreshRateRangeEnabled" />
 
   <!-- For fixed refresh rate displays in high brightness-->
   <java-symbol type="integer" name="config_fixedRefreshRateInHighZone" />
