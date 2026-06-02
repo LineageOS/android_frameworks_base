@@ -26532,14 +26532,14 @@ package android.media {
   @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") public static final class MediaRoute2ProviderService.SessionCreationParams {
     method @NonNull public String getInitiallySelectedRouteId();
     method public long getRequestId();
-    method @NonNull public android.os.Bundle getSessionHints();
+    method @Nullable public android.os.Bundle getSessionHints();
     method @NonNull public String getTargetPackageName();
   }
 
   @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") public static final class MediaRoute2ProviderService.SessionCreationParams.Builder {
     ctor public MediaRoute2ProviderService.SessionCreationParams.Builder(long, @NonNull String, @NonNull String);
     method @NonNull public android.media.MediaRoute2ProviderService.SessionCreationParams build();
-    method @NonNull public android.media.MediaRoute2ProviderService.SessionCreationParams.Builder setSessionHints(@NonNull android.os.Bundle);
+    method @NonNull public android.media.MediaRoute2ProviderService.SessionCreationParams.Builder setSessionHints(@Nullable android.os.Bundle);
   }
 
   public class MediaRouter {

@@ -28,6 +28,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
+import android.annotation.SuppressLint;
 import android.app.Service;
 import android.content.Intent;
 import android.os.Binder;
@@ -183,13 +184,13 @@ public abstract class MediaRoute2ProviderService extends Service {
         private final long mRequestId;
         private final String mTargetPackageName;
         private final String mInitialRouteId;
-        private final Bundle mSessionHints;
+        private final @Nullable Bundle mSessionHints;
 
         private SessionCreationParams(
                 long requestId,
                 @NonNull String targetPackageName,
                 @NonNull String initialRouteId,
-                @NonNull Bundle sessionHints) {
+                @Nullable Bundle sessionHints) {
             mRequestId = requestId;
             mTargetPackageName = requireNonNull(targetPackageName);
             mInitialRouteId = requireNonNull(initialRouteId);
@@ -225,15 +226,28 @@ public abstract class MediaRoute2ProviderService extends Service {
         }
 
         /**
-         * Returns a bundle of opaque arguments.
+         * Returns an optional bundle of opaque arguments.
+         *
+         * <p>Populated by {@link MediaRouter2.OnGetControllerHintsListener}.
+         *
+         * <p>A null bundle means that either:
+         *
+         * <ul>
+         *   <li>The application does not implement {@link
+         *       MediaRouter2.OnGetControllerHintsListener}.
+         *   <li>The application passed a null bundle to {@link
+         *       MediaRouter2.OnGetControllerHintsListener}.
+         *   <li>The session to create doesn't involve session hints. For example, in the case of
+         *       privileged routing sessions. See {@link
+         *       MediaRoute2Info#getSupportedRoutingTypes()}.
+         * </ul>
          *
          * <p>This bundle can be used by AndroidX MediaRouter to implement backwards compatible
          * features, and it's also particularly useful for application-level message exchange, which
          * can be used to control media playback, for example.
-         *
-         * <p>Populated by {@link MediaRouter2.OnGetControllerHintsListener}.
          */
-        @NonNull
+        @Nullable
+        @SuppressLint("NullableCollection") // Null for consistency with older overload hints param.
         public Bundle getSessionHints() {
             return mSessionHints;
         }
@@ -244,7 +258,7 @@ public abstract class MediaRoute2ProviderService extends Service {
             private final long mRequestId;
             private final String mTargetPackageName;
             private final String mInitialRouteId;
-            private Bundle mSessionHints = new Bundle();
+            private @Nullable Bundle mSessionHints;
 
             /**
              * Constructor for {@link Builder}.
@@ -262,6 +276,7 @@ public abstract class MediaRoute2ProviderService extends Service {
                 mRequestId = requestId;
                 mTargetPackageName = requireNonNull(targetPackageName);
                 mInitialRouteId = requireNonNull(initiallySelectedRouteId);
+                mSessionHints = null;
             }
 
             /**
@@ -270,8 +285,8 @@ public abstract class MediaRoute2ProviderService extends Service {
              * @param sessionHints A bundle of opaque arguments. See {@link #getSessionHints()}.
              */
             @NonNull
-            public Builder setSessionHints(@NonNull Bundle sessionHints) {
-                mSessionHints = requireNonNull(sessionHints).deepCopy();
+            public Builder setSessionHints(@Nullable Bundle sessionHints) {
+                mSessionHints = sessionHints != null ? sessionHints.deepCopy() : null;
                 return this;
             }
 
@@ -860,8 +875,6 @@ public abstract class MediaRoute2ProviderService extends Service {
             addRequestId(requestId);
 
             if (Flags.enableMirroringInMediaRouter2()) {
-                sessionControlHints =
-                        sessionControlHints != null ? sessionControlHints : new Bundle();
                 // We use the constructor instead of the builder to avoid the sessionControlHints
                 // deep copy, which we know is not necessary because we are yielding all ownership
                 // over the sessionControlHints bundle.
