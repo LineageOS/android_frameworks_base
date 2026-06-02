@@ -105,7 +105,7 @@ class MotionEventHelper(
     /**
      * Drag from [startX], [startY] to [endX], [endY] without holding before moving.
      */
-    fun drag(startX: Int, startY: Int, endX: Int, endY: Int, steps: Int = 100) {
+    fun drag(startX: Int, startY: Int, endX: Int, endY: Int, steps: Int = 100, sleepTimeBeforeDrop: Long = REGULAR_CLICK_LENGTH) {
         val downTime = SystemClock.uptimeMillis()
         actionDown(startX, startY, time = downTime)
         actionMove(
@@ -115,8 +115,9 @@ class MotionEventHelper(
             endY,
             steps,
             downTime = downTime,
-            withMotionEventInjectDelay = false
+            withMotionEventInjectDelay = true
         )
+        SystemClock.sleep(sleepTimeBeforeDrop)
         actionUp(endX, endY, downTime = downTime)
     }
 
