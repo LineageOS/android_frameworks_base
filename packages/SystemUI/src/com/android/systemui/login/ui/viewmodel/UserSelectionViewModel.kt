@@ -16,16 +16,40 @@
 
 package com.android.systemui.login.ui.viewmodel
 
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
+import com.android.systemui.bouncer.ui.BouncerColors.surfaceColor
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.flow.map
 
 /**
  * Models the UI state for the user selection screen.
  *
  * TODO(b/491405729): Implement the basic logic in this file.
  */
-class UserSelectionViewModel @AssistedInject constructor() : HydratedActivatable() {
+class UserSelectionViewModel
+@AssistedInject
+constructor(
+    @Application private val applicationContext: Context,
+    private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
+) : HydratedActivatable() {
+
+    val backgroundColor by
+        windowRootViewBlurInteractor.isBlurCurrentlySupported
+            .map { Color(applicationContext.surfaceColor(it)) }
+            .hydratedStateOf(
+                "backgroundColor",
+                Color(
+                    applicationContext.surfaceColor(
+                        windowRootViewBlurInteractor.isBlurCurrentlySupported.value
+                    )
+                ),
+            )
 
     @AssistedFactory
     interface Factory {
