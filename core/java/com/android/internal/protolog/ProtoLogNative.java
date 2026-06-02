@@ -258,6 +258,17 @@ public final class ProtoLogNative {
     public static native void setThreadLocalTestDataSourceActive(boolean active);
 
     /**
+     * Returns an AutoCloseable scope that activates the test datasource on the current thread
+     * and automatically deactivates it when closed.
+     *
+     * @return An AutoCloseable scope wrapper.
+     */
+    public static AutoCloseable withTestDataSource() {
+        setThreadLocalTestDataSourceActive(true);
+        return () -> setThreadLocalTestDataSourceActive(false);
+    }
+
+    /**
      * Listener for native data source events.
      */
     public interface NativeDataSourceListener {

@@ -70,6 +70,7 @@ import org.junit.After;
 import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
@@ -96,6 +97,9 @@ import java.util.stream.Collectors;
 @Presubmit
 @RunWith(JUnit4.class)
 public class ProcessedPerfettoProtoLogImplTest {
+    @Rule
+    public final ProtoLogTestRule mProtoLogTestRule = new ProtoLogTestRule();
+
     private static final String TEST_PROTOLOG_DATASOURCE_NAME = getTestDsName();
     private static final String MOCK_VIEWER_CONFIG_FILE = "my/mock/viewer/config/file.pb";
     private final File mTracingDirectory = InstrumentationRegistry.getInstrumentation()
@@ -112,15 +116,15 @@ public class ProcessedPerfettoProtoLogImplTest {
     private static int sOriginalMaxInternedStringsSize;
 
     private static String getTestDsName() {
-        if (android.tracing.Flags.javaNativeProtolog()) {
-            return "android.protolog";
-        } else {
-            return "test.android.protolog";
-        }
+        return "test.android.protolog";
     }
 
     @BeforeClass
     public static void setUp() throws Exception {
+        if (android.tracing.Flags.javaNativeProtolog()) {
+            ProtoLogNative.init(ProtoLogNative.PERFETTO_BACKEND_IN_PROCESS
+                    | ProtoLogNative.PERFETTO_BACKEND_SYSTEM);
+        }
         sViewerConfigBuilder = Protolog.ProtoLogViewerConfig.newBuilder()
                 .addGroups(
                         Protolog.ProtoLogViewerConfig.Group.newBuilder()
