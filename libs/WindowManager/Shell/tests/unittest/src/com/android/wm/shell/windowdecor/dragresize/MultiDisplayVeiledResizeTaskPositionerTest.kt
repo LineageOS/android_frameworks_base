@@ -48,6 +48,7 @@ import com.android.wm.shell.common.MultiDisplayTestUtil.TestDisplay
 import com.android.wm.shell.desktopmode.DesktopScrimController
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.desktopmode.calculateInitialBounds
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.transition.Transitions
@@ -67,6 +68,7 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -202,7 +204,7 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
             INPUT_METHOD_TYPE_UNKNOWN,
         )
         verify(mockWindowDecoration, never()).showResizeVeil(STARTING_BOUNDS)
-        verify(spyDisplayLayout0).getStableBounds(any())
+        verify(spyDisplayLayout0, atLeastOnce()).getStableBounds(any())
 
         taskPositioner.onDragPositioningEnd(
             DISPLAY_ID_0,
@@ -1132,6 +1134,111 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
         taskPositioner.onDragPositioningMove(DISPLAY_ID_0, endX, endY)
 
         taskPositioner.onDragPositioningEnd(DISPLAY_ID_0, endX, endY)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
+    fun testDragMove_whenMaximized_noSavedBounds_fallsBackToInitialBounds() = runOnUiThread {
+        whenever(mockDesktopRepository.hasBoundsBeforeSnapOrMaximize(any())).thenReturn(false)
+        // Repository returns null for cached bounds
+        whenever(mockDesktopRepository.getBoundsBeforeSnapOrMaximize(TASK_ID)).thenReturn(null)
+
+        // Task is currently maximized in freeform mode
+        val stableBounds = Rect()
+        spyDisplayLayout0.getStableBounds(stableBounds)
+        val taskInfo = mockWindowDecoration.taskInfo
+        taskInfo.configuration.windowConfiguration.windowingMode =
+            WindowConfiguration.WINDOWING_MODE_FREEFORM
+        taskInfo.configuration.windowConfiguration.setBounds(stableBounds)
+
+        taskPositioner.onDragPositioningStart(
+            CTRL_TYPE_UNDEFINED,
+            DISPLAY_ID_0,
+            STARTING_BOUNDS.left.toFloat(),
+            STARTING_BOUNDS.top.toFloat(),
+            INPUT_METHOD_TYPE_UNKNOWN,
+        )
+
+        val returnedBounds =
+            taskPositioner
+                .onDragPositioningMove(
+                    DISPLAY_ID_0,
+                    STARTING_BOUNDS.left.toFloat() + 400f,
+                    STARTING_BOUNDS.top.toFloat(),
+                )
+                .repositionTaskBounds
+
+        val expectedInitialBounds =
+            calculateInitialBounds(spyDisplayLayout0, mockWindowDecoration.taskInfo)
+
+        val expectedRestoredBounds =
+            taskPositioner.calculateOnMoveRestoredBounds(
+                expectedInitialBounds,
+                stableBounds,
+                STARTING_BOUNDS.left.toFloat() + 400f,
+            )
+
+        Assert.assertEquals(expectedRestoredBounds, returnedBounds)
+        verify(mockTransitions).registerObserver(eq(taskPositioner))
+        verify(mockTransitions)
+            .startTransition(
+                eq(TRANSIT_CHANGE),
+                argThat { wct ->
+                    val change = wct.changes[taskBinder]
+                    change != null &&
+                        (change.windowSetMask and WindowConfiguration.WINDOW_CONFIG_BOUNDS) != 0 &&
+                        change.configuration.windowConfiguration.bounds == expectedRestoredBounds
+                },
+                eq(taskPositioner),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
+    fun testDragMove_whenSnapped_noSavedBounds_doesNotRestoreBounds() = runOnUiThread {
+        whenever(mockDesktopRepository.hasBoundsBeforeSnapOrMaximize(any())).thenReturn(false)
+        whenever(mockDesktopRepository.getBoundsBeforeSnapOrMaximize(TASK_ID)).thenReturn(null)
+
+        val stableBounds = Rect()
+        spyDisplayLayout0.getStableBounds(stableBounds)
+        val destinationWidth = stableBounds.width() / 2
+        val snappedBounds =
+            Rect(
+                stableBounds.left,
+                stableBounds.top,
+                stableBounds.left + destinationWidth,
+                stableBounds.bottom,
+            )
+
+        val taskInfo = mockWindowDecoration.taskInfo
+        taskInfo.isResizeable = true
+        taskInfo.configuration.windowConfiguration.windowingMode =
+            WindowConfiguration.WINDOWING_MODE_FREEFORM
+        taskInfo.configuration.windowConfiguration.setBounds(snappedBounds)
+
+        taskPositioner.onDragPositioningStart(
+            CTRL_TYPE_UNDEFINED,
+            DISPLAY_ID_0,
+            STARTING_BOUNDS.left.toFloat(),
+            STARTING_BOUNDS.top.toFloat(),
+            INPUT_METHOD_TYPE_UNKNOWN,
+        )
+
+        val returnedBounds =
+            taskPositioner
+                .onDragPositioningMove(
+                    DISPLAY_ID_0,
+                    STARTING_BOUNDS.left.toFloat() + 400f,
+                    STARTING_BOUNDS.top.toFloat(),
+                )
+                .repositionTaskBounds
+
+        val expectedBounds = Rect(snappedBounds).apply { offset(400, 0) }
+        Assert.assertEquals(expectedBounds, returnedBounds)
+
+        verify(mockTransitions, never()).registerObserver(eq(taskPositioner))
+        verify(mockTransitions, never())
+            .startTransition(eq(TRANSIT_CHANGE), any(), eq(taskPositioner))
     }
 
     companion object {

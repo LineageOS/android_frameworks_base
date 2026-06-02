@@ -22,11 +22,13 @@ import android.os.Handler
 import android.view.Choreographer
 import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
+import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.MultiDisplayDragMoveBoundsCalculator
 import com.android.wm.shell.common.MultiDisplayDragMoveIndicatorController
+import com.android.wm.shell.desktopmode.calculateInitialBounds
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.windowdecor.logD
 import java.util.concurrent.TimeUnit
@@ -92,16 +94,23 @@ class MultiDisplayTaskMover(
                 session.shouldRestoreBoundsOnMove
         ) {
             session.shouldRestoreBoundsOnMove = false
+
+            // Fetch cached bounds, or calculate standard initial bounds as a fallback
             val prevBounds =
                 session.desktopRepository?.getBoundsBeforeSnapOrMaximize(
                     session.windowDecoration.taskInfo.taskId
                 )
+                    ?: displayController
+                        .getDisplayLayout(session.windowDecoration.taskInfo.displayId)
+                        ?.let { dl ->
+                            calculateInitialBounds(dl, session.windowDecoration.taskInfo)
+                        }
 
             val wct =
                 prevBounds?.run {
                     val currentBounds =
                         session.windowDecoration.taskInfo.configuration.windowConfiguration.bounds
-                    val restoredBounds = calculateOnMoveRestoredBounds(prevBounds, currentBounds, x)
+                    val restoredBounds = calculateOnMoveRestoredBounds(this, currentBounds, x)
                     logD(
                         TAG,
                         session.windowDecoration.taskInfo.taskId,
@@ -261,7 +270,8 @@ class MultiDisplayTaskMover(
         )
     }
 
-    private fun calculateOnMoveRestoredBounds(
+    @VisibleForTesting
+    fun calculateOnMoveRestoredBounds(
         prevBounds: Rect,
         currentBounds: Rect,
         dragStartX: Float,

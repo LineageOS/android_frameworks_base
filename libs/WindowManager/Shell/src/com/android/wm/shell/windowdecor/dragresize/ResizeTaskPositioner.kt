@@ -35,6 +35,7 @@ import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeT
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.getInputMethodType
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.desktopmode.isTaskMaximized
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.WindowDecorationWrapper
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback.CTRL_TYPE_BOTTOM
@@ -140,8 +141,17 @@ class ResizeTaskPositioner(
                         val profile =
                             desktopUserRepositories.getProfile(windowDecoration.taskInfo.userId)
                         it.desktopRepository = profile
+
+                        val displayLayout =
+                            displayController.getDisplayLayout(windowDecoration.taskInfo.displayId)
+                        val isMaximized =
+                            displayLayout?.let { layout ->
+                                isTaskMaximized(windowDecoration.taskInfo, layout)
+                            } ?: false
+
                         it.shouldRestoreBoundsOnMove =
-                            profile.hasBoundsBeforeSnapOrMaximize(windowDecoration.taskInfo)
+                            profile.hasBoundsBeforeSnapOrMaximize(windowDecoration.taskInfo) ||
+                                isMaximized
                         logD(
                             TAG,
                             windowDecoration.taskInfo.taskId,

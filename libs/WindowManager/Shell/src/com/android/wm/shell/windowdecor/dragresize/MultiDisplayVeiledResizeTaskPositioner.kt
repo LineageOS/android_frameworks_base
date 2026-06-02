@@ -29,6 +29,7 @@ import android.window.DesktopExperienceFlags
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
+import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.window.flags.Flags
@@ -41,8 +42,10 @@ import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeT
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.getInputMethodType
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.desktopmode.calculateInitialBounds
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.freeformCaptionInsets
+import com.android.wm.shell.desktopmode.isTaskMaximized
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.transition.Transitions
@@ -164,8 +167,15 @@ class MultiDisplayVeiledResizeTaskPositioner(
 
         if (DesktopExperienceFlags.ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT.isTrue) {
             desktopRepository = desktopUserRepositories.getProfile(windowDecoration.taskInfo.userId)
+            val displayLayout =
+                displayController.getDisplayLayout(windowDecoration.taskInfo.displayId)
+            val isMaximized =
+                displayLayout?.let { layout -> isTaskMaximized(windowDecoration.taskInfo, layout) }
+                    ?: false
+
             shouldRestoreBoundsOnMove =
-                desktopRepository.hasBoundsBeforeSnapOrMaximize(windowDecoration.taskInfo)
+                desktopRepository.hasBoundsBeforeSnapOrMaximize(windowDecoration.taskInfo) ||
+                    isMaximized
             if (shouldRestoreBoundsOnMove) {
                 logD(
                     TAG,
@@ -338,6 +348,11 @@ class MultiDisplayVeiledResizeTaskPositioner(
                         desktopRepository.getBoundsBeforeSnapOrMaximize(
                             windowDecoration.taskInfo.taskId
                         )
+                            ?: displayController
+                                .getDisplayLayout(windowDecoration.taskInfo.displayId)
+                                ?.let { dl ->
+                                    calculateInitialBounds(dl, windowDecoration.taskInfo)
+                                }
 
                     if (prevBounds != null) {
                         val currentBounds =
@@ -578,7 +593,8 @@ class MultiDisplayVeiledResizeTaskPositioner(
         }
     }
 
-    private fun calculateOnMoveRestoredBounds(
+    @VisibleForTesting
+    fun calculateOnMoveRestoredBounds(
         prevBounds: Rect,
         currentBounds: Rect,
         dragStartX: Float,

@@ -588,6 +588,78 @@ class ResizeTaskPositionerTest : ShellTestCase() {
         verify(mockDesktopTasksController, never()).moveTaskToFront(any())
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
+    fun testMove_withBoundsRestoration_noSavedBounds_isMaximized() = runOnUiThread {
+        whenever(mockDesktopRepository.hasBoundsBeforeSnapOrMaximize(any())).thenReturn(false)
+
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        val displayLayout = mock<DisplayLayout>()
+        doAnswer { invocation ->
+                val rect = invocation.getArgument<Rect>(0)
+                rect.set(stableBounds)
+                Unit
+            }
+            .whenever(displayLayout)
+            .getStableBounds(any())
+        whenever(mockDisplayController.getDisplayLayout(any())).thenReturn(displayLayout)
+        mockWindowDecoration.taskInfo.configuration.windowConfiguration.windowingMode =
+            android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+        mockWindowDecoration.taskInfo.configuration.windowConfiguration.setBounds(stableBounds)
+
+        whenever(mockTaskMover.onMoveUpdate(any(), any(), any(), any()))
+            .thenReturn(mockWindowContainerTransaction)
+
+        taskPositioner.onDragPositioningStart(
+            DragPositioningCallback.CTRL_TYPE_UNDEFINED,
+            0,
+            150f,
+            150f,
+            DragPositioningCallback.INPUT_METHOD_TYPE_UNKNOWN,
+        )
+        taskPositioner.onDragPositioningMove(1, 250f, 250f)
+
+        verify(mockTransitions)
+            .startTransition(eq(android.view.WindowManager.TRANSIT_CHANGE), any(), any())
+        verify(mockTaskMover).onMoveUpdate(any(), eq(1), eq(250f), eq(250f))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
+    fun testMove_noSavedBounds_isTiled_doesNotRestoreBounds() = runOnUiThread {
+        whenever(mockDesktopRepository.hasBoundsBeforeSnapOrMaximize(any())).thenReturn(false)
+
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        val displayLayout = mock<DisplayLayout>()
+        doAnswer { invocation ->
+                val rect = invocation.getArgument<Rect>(0)
+                rect.set(stableBounds)
+                Unit
+            }
+            .whenever(displayLayout)
+            .getStableBounds(any())
+        whenever(mockDisplayController.getDisplayLayout(any())).thenReturn(displayLayout)
+
+        val snappedBounds = Rect(0, 0, 500, 1000)
+        mockWindowDecoration.taskInfo.isResizeable = true
+        mockWindowDecoration.taskInfo.configuration.windowConfiguration.windowingMode =
+            android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+        mockWindowDecoration.taskInfo.configuration.windowConfiguration.setBounds(snappedBounds)
+
+        taskPositioner.onDragPositioningStart(
+            DragPositioningCallback.CTRL_TYPE_UNDEFINED,
+            0,
+            150f,
+            150f,
+            DragPositioningCallback.INPUT_METHOD_TYPE_UNKNOWN,
+        )
+        taskPositioner.onDragPositioningMove(1, 250f, 250f)
+
+        verify(mockTransitions, never())
+            .startTransition(eq(android.view.WindowManager.TRANSIT_CHANGE), any(), any())
+        verify(mockTaskMover).onMoveUpdate(any(), eq(1), eq(250f), eq(250f))
+    }
+
     companion object {
         private const val TASK_ID = 5
         private val STARTING_BOUNDS = Rect(100, 100, 200, 200)
