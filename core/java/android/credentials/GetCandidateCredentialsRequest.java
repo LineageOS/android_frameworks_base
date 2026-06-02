@@ -34,8 +34,6 @@ import java.util.List;
 /**
  * A request to retrieve a list of candidate credentials against the list of credential
  * options
- *
- * @hide
  */
 @Hide
 public final class GetCandidateCredentialsRequest implements Parcelable {

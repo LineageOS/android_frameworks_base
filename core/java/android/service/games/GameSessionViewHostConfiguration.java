@@ -26,8 +26,6 @@ import java.util.Objects;
 /**
  * Represents the configuration of the {@link android.view.SurfaceControlViewHost} used to render
  * the overlay for a game session.
- *
- * @hide
  */
 @Hide
 public final class GameSessionViewHostConfiguration implements Parcelable {

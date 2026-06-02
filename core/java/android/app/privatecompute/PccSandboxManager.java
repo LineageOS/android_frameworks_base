@@ -77,7 +77,6 @@ public final class PccSandboxManager {
      * @param service An interface to the backing service.
      * @param context A {@link Context}.
      * @param injector An injector for testing.
-     * @hide
      */
     @Hide
     @VisibleForTesting
@@ -89,8 +88,6 @@ public final class PccSandboxManager {
 
     /**
      * Injector for testing.
-     *
-     * @hide
      */
     @Hide
     @VisibleForTesting

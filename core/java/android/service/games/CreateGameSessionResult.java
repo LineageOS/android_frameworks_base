@@ -28,7 +28,6 @@ import android.view.SurfaceControlViewHost;
  *
  * @see IGameSessionService#create(CreateGameSessionRequest, GameSessionViewHostConfiguration,
  * com.android.internal.infra.AndroidFuture)
- * @hide
  */
 @Hide
 public final class CreateGameSessionResult implements Parcelable {
