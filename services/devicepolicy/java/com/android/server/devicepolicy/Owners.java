@@ -116,6 +116,8 @@ class Owners {
             for (int userId : usersIds) {
                 mDeviceStateCache.setHasProfileOwner(userId, hasProfileOwner(userId));
             }
+            // TODO(b/451607072): Mark existing corporate-owned devices with a managed profile as
+            // managed as well.
             mDeviceStateCache.setDeviceManaged(mData.mDeviceManaged || hasDeviceOwner);
             mDeviceStateCache.setMultiuserManagedDeviceProvisioningState(
                     mData.mMultiuserManagedDeviceProvisioningState);

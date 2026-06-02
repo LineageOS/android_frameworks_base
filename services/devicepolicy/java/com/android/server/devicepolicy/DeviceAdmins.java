@@ -845,10 +845,6 @@ class DeviceAdmins {
         }
     }
 
-    public boolean isDeviceManaged() {
-        return mOwners.isDeviceManaged();
-    }
-
     public boolean isDeviceMultiuserUnmanaged() {
         return mOwners.getMultiuserManagedDeviceProvisioningState()
                 == MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
