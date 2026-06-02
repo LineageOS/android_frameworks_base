@@ -34,6 +34,8 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.desktopmode.DesktopWallpaperActivity
+import com.android.wm.shell.splitscreen.SplitScreenController
+import java.util.Optional
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
 import org.junit.Before
@@ -59,6 +61,7 @@ class FullscreenDisconnectHandlerTest : ShellTestCase() {
     private val rootTaskDisplayAreaOrganizer = mock(RootTaskDisplayAreaOrganizer::class.java)
     private val displayAreaInfo = DisplayAreaInfo(MockToken().token(), REPARENT_DISPLAY_ID, 0)
     private val fullscreenReconnectHandler = mock(FullscreenReconnectHandler::class.java)
+    private val splitScreenController = mock(SplitScreenController::class.java)
 
     private lateinit var handler: FullscreenDisconnectHandler
 
@@ -71,6 +74,7 @@ class FullscreenDisconnectHandlerTest : ShellTestCase() {
                 shellTaskOrganizer,
                 rootTaskDisplayAreaOrganizer,
                 fullscreenReconnectHandler,
+                Optional.of(splitScreenController),
             )
 
         whenever(rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(REPARENT_DISPLAY_ID))
@@ -155,6 +159,26 @@ class FullscreenDisconnectHandlerTest : ShellTestCase() {
             windowingMode = WINDOWING_MODE_FULLSCREEN,
             activityType = ACTIVITY_TYPE_HOME,
         )
+
+        val wct =
+            handler.onDisplayDisconnect(
+                disconnectedDisplayId = DISCONNECTED_DISPLAY_ID,
+                reparentDisplay = REPARENT_DISPLAY_ID,
+                focusedTaskId = 1,
+            )
+
+        assertThat(wct.isEmpty).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_FULLSCREEN)
+    fun onDisplayDisconnect_taskIsSplitScreenRoot_wctIsEmpty() {
+        setupTask(
+            taskId = 1,
+            windowingMode = WINDOWING_MODE_FULLSCREEN,
+            activityType = ACTIVITY_TYPE_STANDARD,
+        )
+        whenever(splitScreenController.isTaskRootOrStageRoot(1)).thenReturn(true)
 
         val wct =
             handler.onDisplayDisconnect(
