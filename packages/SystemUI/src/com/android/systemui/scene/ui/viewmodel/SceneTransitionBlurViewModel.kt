@@ -239,12 +239,17 @@ constructor(
 
     private fun updateEarlyWakeup(transitionState: TransitionState) {
         if (isBlurCurrentlySupported) {
-            val isTransitioningToShadeOrQuickSettings =
-                transitionState.isTransitioning(to = Scenes.Shade) ||
-                    transitionState.isTransitioning(to = Scenes.QuickSettings)
+            // check idle or isTransitioning to handle instant shade expansions.
+            val isShadeActive =
+                transitionState.isTransitioningOrIn(Scenes.Shade) ||
+                    transitionState.isTransitioningOrIn(Overlays.NotificationsShade)
+            val isQuickSettingsActive =
+                transitionState.isTransitioningOrIn(Scenes.QuickSettings) ||
+                    transitionState.isTransitioningOrIn(Overlays.QuickSettingsShade)
             if (
                 !deviceEntryInteractor.isDeviceEntered.value ||
-                    isTransitioningToShadeOrQuickSettings
+                    isShadeActive ||
+                    isQuickSettingsActive
             ) {
                 blurChoreographer.setPersistentEarlyWakeup(true)
             } else if (
@@ -525,4 +530,13 @@ private fun BlurConfig.ratioOfBlurRadius(blur: Float): Float {
     val range = maxBlurRadiusPx - minBlurRadiusPx
     if (range == 0f) return 0f
     return (blur - minBlurRadiusPx) / range
+}
+
+private fun TransitionState.isTransitioningOrIn(scene: SceneKey): Boolean {
+    return isTransitioning(to = scene) || (this is TransitionState.Idle && currentScene == scene)
+}
+
+private fun TransitionState.isTransitioningOrIn(overlay: OverlayKey): Boolean {
+    return isTransitioning(to = overlay) ||
+        (this is TransitionState.Idle && currentOverlays.contains(overlay))
 }
