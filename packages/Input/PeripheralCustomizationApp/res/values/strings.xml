@@ -49,6 +49,7 @@
     <string name="action_print_screen">Print Screen</string>
     <string name="action_screen_capture">Screen Capture</string>
     <string name="action_calculator">Calculator</string>
+    <string name="action_close_window">Close Window</string>
     <string name="action_emoji_menu">Emoji Menu</string>
     <string name="action_dictation">Dictation</string>
     <string name="action_assist">Assistant</string>

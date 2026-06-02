@@ -1596,10 +1596,11 @@ final class KeyGestureController {
                     invokeGesture(
                             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT,
                             displayId);
+            case SimpleCustomizationAction.TYPE_CLOSE_WINDOW ->
+                    invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_TASK, displayId);
             case SimpleCustomizationAction.TYPE_FORWARD,
                  SimpleCustomizationAction.TYPE_DICTATION,
-                 SimpleCustomizationAction.TYPE_EMOJI_MENU,
-                 SimpleCustomizationAction.TYPE_CLOSE_WINDOW -> {
+                 SimpleCustomizationAction.TYPE_EMOJI_MENU -> {
                 Slog.d(TAG, "Simple customization action type is currently unsupported: "
                         + actionType);
                 // TODO(b/515326047): Implement unsupported simple customization actions.

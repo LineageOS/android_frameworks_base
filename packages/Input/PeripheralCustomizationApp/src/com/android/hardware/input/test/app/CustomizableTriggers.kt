@@ -209,6 +209,10 @@ object CustomizableTriggers {
                 context.getString(R.string.action_calculator),
             ),
             ActionOption.System(
+                SimpleCustomizationAction.TYPE_CLOSE_WINDOW,
+                context.getString(R.string.action_close_window),
+            ),
+            ActionOption.System(
                 SimpleCustomizationAction.TYPE_EMOJI_MENU,
                 context.getString(R.string.action_emoji_menu),
             ),
