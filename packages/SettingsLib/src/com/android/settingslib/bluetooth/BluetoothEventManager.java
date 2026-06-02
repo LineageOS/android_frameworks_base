@@ -39,6 +39,7 @@ import androidx.annotation.VisibleForTesting;
 import androidx.collection.ArraySet;
 
 import com.android.settingslib.R;
+import com.android.settingslib.flags.Flags;
 import com.android.settingslib.utils.ThreadUtils;
 
 import java.util.Collection;
@@ -430,7 +431,14 @@ public class BluetoothEventManager {
                     BluetoothDevice.ERROR);
             cachedDevice.onBondingStateChanged(bondState, prevBondState, pairingContext);
 
-            if (bondState == BluetoothDevice.BOND_NONE) {
+            boolean proceedUnpair = bondState == BluetoothDevice.BOND_NONE;
+            if (Flags.skipBondNoneForRepairing()) {
+                proceedUnpair =
+                        proceedUnpair
+                                && (pairingContext != BluetoothDevice.PAIRING_CONTEXT_REPAIRING);
+            }
+
+            if (proceedUnpair) {
                 // Check if we need to remove other Coordinated set member devices / Hearing Aid
                 // devices
                 if (DEBUG) {
