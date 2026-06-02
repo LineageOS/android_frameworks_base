@@ -54,7 +54,6 @@ import android.view.View.TRANSLATION_Y
 import android.view.View.TRANSLATION_Z
 import android.view.WindowManager
 import android.view.WindowlessWindowManager
-import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.widget.Button
@@ -968,17 +967,53 @@ class LayoutMenu(
 
         /** Request that the accessibility service focus on the menu. */
         fun requestAccessibilityFocus() {
-            // Focus the first button in the menu by default.
-            if (immersiveToggleContainer.isVisible) {
-                immersiveToggleButton.post {
-                    immersiveToggleButton.sendAccessibilityEvent(
-                        AccessibilityEvent.TYPE_VIEW_FOCUSED
-                    )
+            when {
+                immersiveToggleContainer.isVisible -> {
+                    immersiveToggleButton.postIfNeeded {
+                        immersiveToggleButton.performAccessibilityAction(
+                            AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS,
+                            null,
+                        )
+                    }
                 }
-                return
+                sizeToggleContainer.isVisible -> {
+                    sizeToggleButton.postIfNeeded {
+                        sizeToggleButton.performAccessibilityAction(
+                            AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS,
+                            null,
+                        )
+                    }
+                }
+                snapContainer.isVisible -> {
+                    snapLeftButton.postIfNeeded {
+                        snapLeftButton.performAccessibilityAction(
+                            AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS,
+                            null,
+                        )
+                    }
+                }
+                Flags.enableConsolidatedWindowOptions() && windowingPillView?.isVisible == true -> {
+                    val pill = requireWindowingPillView()
+                    pill.postIfNeeded { pill.requestButtonAccessibilityFocus() }
+                }
             }
-            sizeToggleButton.post {
-                sizeToggleButton.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)
+        }
+
+        /**
+         * Runs the action on the main thread message queue if the view is attached, or
+         * synchronously if it is not.
+         *
+         * In production, the view is attached, and posting ensures the focus request runs on the
+         * next frame after the first layout pass completes.
+         *
+         * In tests, the view is not attached to a window, so we execute synchronously to allow
+         * testing without complex window lifecycle setup.
+         */
+        private fun View.postIfNeeded(action: () -> Unit) {
+            if (isAttachedToWindow) {
+                post(action)
+            } else {
+                action()
             }
         }
 
