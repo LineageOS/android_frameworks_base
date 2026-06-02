@@ -75,4 +75,9 @@ public final class KeyChainLocalService extends KeyChainManagerInternal {
     public boolean removeKeyPair(@NonNull KeyPairAlias keyPairAlias) {
         return mService.removeKeyPair(keyPairAlias);
     }
+
+    @Override
+    public boolean hasKeyPair(@NonNull KeyPairAlias keyPairAlias) {
+        return mService.hasKeyPair(keyPairAlias);
+    }
 }

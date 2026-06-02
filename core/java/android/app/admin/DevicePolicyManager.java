@@ -8073,7 +8073,57 @@ public class DevicePolicyManager {
     public boolean hasKeyPair(@NonNull String alias) {
         throwIfParentInstance("hasKeyPair");
         try {
-            return mService.hasKeyPair(mContext.getPackageName(), alias);
+            if (android.security.Flags.enableDeviceCertificates()) {
+                return mService.hasKeyPairWithScope(
+                    mContext.getPackageName(), alias, KeyChainManager.KEYPAIR_SCOPE_USER);
+            } else {
+                return mService.hasKeyPair(mContext.getPackageName(), alias);
+            }
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * This API can be called by the following to query whether a certificate and private key are
+     * installed under a given alias for the specified scope:
+     * <ul>
+     *    <li>Device owner</li>
+     *    <li>Profile owner</li>
+     *    <li>Delegated certificate installer</li>
+     *    <li>Credential management app (user-specific keychain only)</li>
+     *    <li>An app that holds the
+     *    {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_CERTIFICATES} permission</li>
+     * </ul>
+     *
+     * <p>This method extends {@link #hasKeyPair(ComponentName, String)}, adding the
+     * {@code scope} parameter to determine if the key pair exists in the
+     * user-specific or device-wide keychain. The calling application must hold the same
+     * permission requirements as the base method.
+     *
+     * <p>Key differences in this overload:
+     * <ul>
+     *   <li>Using {@link KeyChainManager#KEYPAIR_SCOPE_DEVICE}: The key pair will be searched
+     *       in the device-wide keychain. The caller MUST be running in an affiliated user
+     *       to manage device keys. See {@link #isAffiliatedUser}. Credential management apps
+     *       are not permitted to use this scope.
+     *   <li>Using {@link KeyChainManager#KEYPAIR_SCOPE_USER}: The key pair is searched in
+     *       the calling user's own keychain. This mirrors the behavior of the base
+     *       {@code hasKeyPair} method.
+     * </ul>
+     *
+     * @param alias The alias under which the key pair is installed.
+     * @param scope The scope of the key pair: {@link KeyChainManager#KEYPAIR_SCOPE_USER} or {@link
+     *     KeyChainManager#KEYPAIR_SCOPE_DEVICE}.
+     * @return {@code true} if a key pair with this alias exists, {@code false} otherwise.
+     * @see #hasKeyPair(String)
+     */
+    @RequiresPermission(value = MANAGE_DEVICE_POLICY_CERTIFICATES, conditional = true)
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public boolean hasKeyPair(@NonNull String alias, @KeyChainManager.KeyPairScope int scope) {
+        throwIfParentInstance("hasKeyPair");
+        try {
+            return mService.hasKeyPairWithScope(mContext.getPackageName(), alias, scope);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

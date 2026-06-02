@@ -5992,6 +5992,44 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         });
     }
 
+    @Override
+    public boolean hasKeyPairWithScope(
+            String callerPackage,
+            String alias,
+            @KeyChainManager.KeyPairScope int scope) {
+        if (!android.security.Flags.enableDeviceCertificates()) {
+            throw new UnsupportedOperationException("Scoped certificate APIs are disabled.");
+        }
+
+        final CallerIdentity caller = getCallerIdentity(callerPackage);
+        final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
+        Preconditions.checkCallAuthorization(canInstallCertificates(caller)
+                || isCredentialManagementApp);
+        if (isCredentialManagementApp) {
+            Preconditions.checkCallAuthorization(
+                    isAliasInCredentialManagementAppPolicy(caller, alias),
+                    CREDENTIAL_MANAGEMENT_APP_INVALID_ALIAS_MSG);
+            if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+                throw new SecurityException(
+                        "Credential management app cannot check device keys.");
+            }
+        }
+
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            if (!mDeviceAdmins.isUserAffiliatedWithDevice(caller.getUserId())) {
+                throw new SecurityException("Only affiliated users can check device keys.");
+            }
+        }
+
+        return mInjector.binderWithCleanCallingIdentity(() -> {
+            final KeyChainManagerInternal keyChainLocalService =
+                    LocalServices.getService(KeyChainManagerInternal.class);
+
+            KeyPairAlias keyPairAlias = new KeyPairAlias(alias, caller.getUserId(), scope);
+            return keyChainLocalService.hasKeyPair(keyPairAlias);
+        });
+    }
+
     private boolean canInstallCertificates(CallerIdentity caller) {
         return mDeviceAdmins.isProfileOwner(caller) || mDeviceAdmins.isDefaultDeviceOwner(caller)
                 || isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
