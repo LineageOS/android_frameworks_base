@@ -4751,6 +4751,10 @@ public final class InputMethodManager {
      * currently hidden. The param is unused if it is currently shown and should now be hidden.
      * @hide
      */
+    // This non-public API was added to support the workaround for visibility control of
+    // InputMethodPicker when opened via "IME" StatusBar QuickActions LaunchChip in SystemUI.
+    // TODO: b/518638459 - Migrate "IME" to PopupChip embedding InputMethodPicker (once the latter
+    // is embeddable) then dismantle this API, unless it's since also been used for other purposes.
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
     public void toggleInputMethodPickerFromSystem(boolean showAuxiliarySubtypes,
             @IMPickerEntryPoint int entryPoint, int displayId) {
@@ -4767,6 +4771,10 @@ public final class InputMethodManager {
      * @param displayId (legacy unused param)
      * @hide
      */
+    // This non-public API was added to support the workaround for visibility control of
+    // InputMethodPicker when opened via "IME" StatusBar QuickActions LaunchChip in SystemUI.
+    // TODO: b/518638459 - Migrate "IME" to PopupChip embedding InputMethodPicker (once the latter
+    // is embeddable) then dismantle this API, unless it's since also been used for other purposes.
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
     public void hideInputMethodPickerFromSystem(int displayId) {
         // TODO: b/496501764 - Remove unused "displayId" param.

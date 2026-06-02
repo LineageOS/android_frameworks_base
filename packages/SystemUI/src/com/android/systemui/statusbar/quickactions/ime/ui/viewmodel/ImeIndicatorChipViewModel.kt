@@ -61,6 +61,8 @@ constructor(
             // behaviour of StatusBar popups. In particular, to ensure mutually exclusive visibility
             // with StatusBar popups (NotificationsShade, QuickSettingsShade, QuickActions popups),
             // it needs to be hidden upon showing another popup.
+            // TODO: b/518638459 - Migrate ImeIndicator chip to become a PopupChip embedding
+            // InputMethodPicker, once the latter is embeddable, then dismantle this workaround.
             snapshotFlow {
                     sceneInteractor.currentOverlaysAsState.isNotEmpty() ||
                         quickActionsInteractor.activePanel?.chipId != null
@@ -118,6 +120,8 @@ constructor(
                 // API) that appears as if it were a StatusBar popup, thus is required to mimic the
                 // behaviour of StatusBar popups. In particular, clicks on ImeIndicator chip should
                 // toggle InputMethodPicker, like PopupChip clicks toggling their respective popups.
+                // TODO: b/518638459 - Migrate ImeIndicator chip to become a PopupChip embedding
+                // InputMethodPicker, once the latter is embeddable, then dismantle this workaround.
                 imeIndicatorChipInteractor.toggleInputMethodPicker(displayId)
             },
             contentDescription =
