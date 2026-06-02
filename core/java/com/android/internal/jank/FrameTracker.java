@@ -111,6 +111,9 @@ public class FrameTracker implements SurfaceControl.OnJankDataListener {
     @VisibleForTesting
     public final boolean mSurfaceOnly;
 
+    private static boolean sCopySurfaceControlEnabled;
+    private boolean mIsSurfaceControlCopied;
+
     private SurfaceControl mSurfaceControl;
     private SurfaceControl.OnJankDataListenerRegistration mJankDataListenerRegistration;
     private long mBeginVsyncId = INVALID_ID;
@@ -119,6 +122,15 @@ public class FrameTracker implements SurfaceControl.OnJankDataListener {
     private boolean mCancelled = false;
     private boolean mTracingStarted = false;
     private Runnable mWaitForFinishTimedOut;
+
+    /**
+     * Sets whether to copy the monitored {@link SurfaceControl} to prevent crashes if the owner
+     * releases the original surface before monitoring completes. This only takes effect when the
+     * tracker is initialized in surface-only mode.
+     */
+    public static void setCopySurfaceControlEnabled(boolean enabled) {
+        sCopySurfaceControlEnabled = enabled;
+    }
 
     private static class JankInfo {
         final long frameVsyncId;
@@ -209,7 +221,12 @@ public class FrameTracker implements SurfaceControl.OnJankDataListener {
         mDisplayId = config.getDisplayId();
 
         if (mSurfaceOnly) {
-            mSurfaceControl = config.getSurfaceControl();
+            if (sCopySurfaceControlEnabled) {
+                mSurfaceControl = new SurfaceControl(config.getSurfaceControl(), "FrameTracker");
+                mIsSurfaceControlCopied = true;
+            } else {
+                mSurfaceControl = config.getSurfaceControl();
+            }
             mSurfaceChangedCallback = null;
         } else {
             // HWUI instrumentation init.
@@ -678,6 +695,10 @@ public class FrameTracker implements SurfaceControl.OnJankDataListener {
             if (mSurfaceChangedCallback != null) {
                 mViewRoot.removeSurfaceChangedCallback(mSurfaceChangedCallback);
             }
+        }
+        if (mIsSurfaceControlCopied) {
+            mSurfaceControl.release();
+            mIsSurfaceControlCopied = false;
         }
     }
 
