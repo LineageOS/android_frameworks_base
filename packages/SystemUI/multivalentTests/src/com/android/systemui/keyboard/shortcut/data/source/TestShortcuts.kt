@@ -548,7 +548,7 @@ object TestShortcuts {
             simpleShortcutCategory(System, "System controls", "Go to home screen"),
             simpleShortcutCategory(System, "System apps", "Open settings"),
             simpleShortcutCategory(System, "System apps", "Contextual Search"),
-            simpleShortcutCategory(System, "System apps", "Contextual Cursor"),
+            simpleShortcutCategory(System, "System apps", "Magic Pointer"),
             simpleShortcutCategory(System, "System controls", "Lock screen"),
             simpleShortcutCategory(System, "System controls", "View notifications"),
             simpleShortcutCategory(System, "System controls", "View quick settings"),
