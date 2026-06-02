@@ -48,6 +48,7 @@ import android.annotation.UserIdInt;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.Flags;
 import android.content.pm.PackageInfoLite;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
@@ -1157,9 +1158,14 @@ public class PackageManagerServiceUtils {
             firstLevelDir = new File(targetDir, firstLevelDirName);
         } while (firstLevelDir.exists());
 
-        random.nextBytes(bytes);
-        String dirName = packageName + RANDOM_CODEPATH_PREFIX + Base64.encodeToString(bytes,
-                Base64.URL_SAFE | Base64.NO_WRAP);
+        final String dirName;
+        if (Flags.removeSecondUuidFromCodepath()) {
+            dirName = packageName;
+        } else {
+            random.nextBytes(bytes);
+            dirName = packageName + RANDOM_CODEPATH_PREFIX + Base64.encodeToString(bytes,
+                    Base64.URL_SAFE | Base64.NO_WRAP);
+        }
         final File result = new File(firstLevelDir, dirName);
         if (DEBUG && !Objects.equals(tryParsePackageName(result.getName()), packageName)) {
             throw new RuntimeException(
@@ -1169,6 +1175,11 @@ public class PackageManagerServiceUtils {
     }
 
     static String tryParsePackageName(@NonNull String codePath) throws IllegalArgumentException {
+        if (Flags.removeSecondUuidFromCodepath()) {
+            // With the flag enabled, the sub-directory under the first level
+            // directory is just the package name, so we don't need to parse it.
+            return codePath;
+        }
         int packageNameEnds = codePath.indexOf(RANDOM_CODEPATH_PREFIX);
         if (packageNameEnds == -1) {
             throw new IllegalArgumentException("Not a valid package folder name");
