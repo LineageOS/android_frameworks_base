@@ -273,3 +273,13 @@ flag {
     bug: "501483881"
     is_fixed_read_only: true
 }
+
+flag {
+    name: "skip_bond_none_for_repairing"
+    namespace: "bluetooth"
+    description: "Do not unpair devices on BOND_NONE for REPAIRING context"
+    bug: "519015464"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
