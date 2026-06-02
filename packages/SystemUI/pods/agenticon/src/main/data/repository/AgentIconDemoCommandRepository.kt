@@ -16,8 +16,11 @@
 
 package com.android.systemui.agenticon.data.repository
 
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.graphics.drawable.Icon
+import android.provider.AlarmClock
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +56,14 @@ constructor(
 ) : CoreStartable {
     var demoAgentIconState by mutableStateOf<AgentIconModel>(AgentIconModel.Gone)
         private set
+
+    private val fakeClickAction =
+        PendingIntent.getActivity(
+            applicationContext,
+            /* requestCode= */ 0,
+            Intent(AlarmClock.ACTION_SHOW_ALARMS),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
 
     override fun start() {
         if (!StatusBarAgentIcon.isEnabled) {
@@ -93,6 +104,7 @@ constructor(
                             } else {
                                 null
                             },
+                        clickAction = fakeClickAction,
                     )
                 } else {
                     null
@@ -114,6 +126,7 @@ constructor(
                                     appPackageName = PACKAGE_NAME,
                                 ),
                             animateIndefinitely = false,
+                            clickAction = fakeClickAction,
                         )
 
                     "bluetooth" ->
@@ -129,6 +142,7 @@ constructor(
                                     appPackageName = PACKAGE_NAME,
                                 ),
                             animateIndefinitely = false,
+                            clickAction = fakeClickAction,
                         )
 
                     "airplane" ->
@@ -144,6 +158,7 @@ constructor(
                                     appPackageName = PACKAGE_NAME,
                                 ),
                             animateIndefinitely = true,
+                            clickAction = fakeClickAction,
                         )
 
                     else -> null

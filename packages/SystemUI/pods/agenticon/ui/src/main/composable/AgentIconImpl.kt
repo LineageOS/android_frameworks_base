@@ -18,13 +18,13 @@ package com.android.systemui.agenticon.ui.composable
 
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -68,7 +68,7 @@ private fun IconOnly(
     model: AgentIconModel.IconOnly,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.minimumInteractiveComponentSize()) {
+    Box(modifier = modifier.clickable { viewModel.launchAgentIntent(model.clickAction) }) {
         // TODO: b/514310130 - Support all forms of icons, including animations.
         Image(
             painter = rememberIconDrawablePainter(icon = model.icon, viewModel = viewModel),
@@ -87,7 +87,7 @@ private fun Whisper(
     model: AgentIconModel.WhisperText,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.minimumInteractiveComponentSize()) {
+    Box(modifier = modifier.clickable { viewModel.launchAgentIntent(model.clickAction) }) {
         Box(modifier = Modifier.height(AgentIconDimensions.Height)) {
             val customBackground = model.background
             val (painter, textColor) =

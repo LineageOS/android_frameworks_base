@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 import com.android.systemui.agenticon.domain.interactor.realAgentIconInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundCoroutineContext
+import com.android.systemui.plugins.activityStarter
 
 val Kosmos.agentIconViewModelFactory: AgentIconViewModel.Factory by
     Kosmos.Fixture {
@@ -27,6 +28,7 @@ val Kosmos.agentIconViewModelFactory: AgentIconViewModel.Factory by
                 return AgentIconViewModelImpl(
                     realAgentIconInteractor,
                     uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                    activityStarter = activityStarter,
                 )
             }
         }

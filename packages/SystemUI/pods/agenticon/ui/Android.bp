@@ -32,6 +32,7 @@ java_library {
     static_libs: [
         // go/keep-sorted start
         "PlatformComposeCore",
+        "SystemUIPluginLib",
         "SystemUISharedLib",
         "androidx.compose.foundation_foundation",
         "androidx.compose.foundation_foundation-layout",
