@@ -1235,23 +1235,8 @@ class Task extends TaskFragment {
             cleanUpResourcesForDestroy(oldParent);
         }
 
-        if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
-            final TaskDisplayArea oldTda = (oldParent != null)
-                    ? oldParent.asTaskDisplayArea() : null;
-            if (oldTda != null) {
-                final int topLeafTaskUserId = getTopLeafTask().mUserId;
-                if (mRootWindowContainer.shouldTrackBgUserVisibleTasks(topLeafTaskUserId,
-                        oldTda.getDisplayId())) {
-                    // Prune the task from tracking if it is detached, no longer a root task
-                    // (e.g. reparented to an organized task), or moved to a different display.
-                    if (newParent == null || !isRootTask()
-                            || oldTda.getDisplayId() != getDisplayId()) {
-                        mRootWindowContainer.removeBgUserVisibleRootTask(topLeafTaskUserId,
-                                oldTda.getDisplayId(), mTaskId);
-                    }
-                }
-            }
-        }
+        mRootWindowContainer.mTaskRestorationController.onTaskParentChanged(
+                this, oldParent, newParent);
 
         if (display != null) {
             // TODO(b/168037178): Chat with the erosky@ of this code to see if this really makes
@@ -2336,13 +2321,11 @@ class Task extends TaskFragment {
             return;
         }
 
-        // 1. Remove from old user if it was tracked.
+        // Remove from old user if it was tracked.
         if (oldUserId != UserHandle.USER_NULL) {
-            mRootWindowContainer.removeBgUserVisibleRootTask(oldUserId, tda.getDisplayId(),
-                    mTaskId);
+            mRootWindowContainer.mTaskRestorationController.removeBgUserVisibleRootTask(
+                    oldUserId, tda.getDisplayId(), mTaskId);
         }
-
-
     }
 
     @Override
