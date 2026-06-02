@@ -23,6 +23,7 @@ import android.annotation.ArrayRes;
 import android.annotation.IntDef;
 import android.app.privatecompute.PccSandboxManager;
 import android.app.role.RoleManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
@@ -266,6 +267,8 @@ public class AccessController {
     private final EventListener mEventListener;
     private final SystemConfig mSystemConfig;
 
+    private final String mOemUnderstanderComponent;
+
     /**
      * Creates an {@link AccessController} from the given {@link Context}, which is used to
      * retrieve the configured allowlists for the device.
@@ -288,6 +291,10 @@ public class AccessController {
         mEventListener = injector.getEventListener();
         mSystemConfig = injector.getSystemConfig();
         mUser = user;
+
+        mOemUnderstanderComponent =
+                mResources.getString(
+                        R.string.config_oemPersonalContextUnderstanderComponentName);
     }
 
     /**
@@ -393,15 +400,16 @@ public class AccessController {
         }
 
         if ((accessFlags & ACCESS_RECEIVE_HINTS_ALLOWLIST) != 0) {
-            if (!checkAllowList(
-                    packageName, R.array.config_allowlistPersonalContextHintReceiving)) {
+            if (!checkAllowList(packageName, R.array.config_allowlistPersonalContextHintReceiving)
+                    && !checkOemUnderstander(packageName)) {
                 result = false;
             }
         }
 
         if ((accessFlags & ACCESS_PUBLISH_INSIGHTS_ALLOWLIST) != 0) {
             if (!checkAllowList(
-                    packageName, R.array.config_allowlistPersonalContextInsightPublishing)) {
+                    packageName, R.array.config_allowlistPersonalContextInsightPublishing)
+                    && !checkOemUnderstander(packageName)) {
                 result = false;
             }
         }
@@ -428,15 +436,16 @@ public class AccessController {
         }
 
         if ((accessFlags & ACCESS_RECEIVE_HINTS_PERMISSION) != 0) {
-            if (!checkPermission(
-                    packageName, Manifest.permission.PERSONAL_CONTEXT_RECEIVE_HINTS)) {
+            if (!checkPermission(packageName, Manifest.permission.PERSONAL_CONTEXT_RECEIVE_HINTS)
+                    && !checkOemUnderstander(packageName)) {
                 result = false;
             }
         }
 
         if ((accessFlags & ACCESS_PUBLISH_INSIGHTS_PERMISSION) != 0) {
             if (!checkPermission(
-                    packageName, Manifest.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS)) {
+                    packageName, Manifest.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS)
+                    && !checkOemUnderstander(packageName)) {
                 result = false;
             }
         }
@@ -613,6 +622,28 @@ public class AccessController {
                 packageName,
                 description,
                 mAllowLists.get(allowListResId).contains(packageName)
+                        ? RESULT_ALLOWED : RESULT_DENIED);
+    }
+
+    /** Checks if a given package is the OEM understander package. */
+    private boolean checkOemUnderstander(String packageName) {
+        if (!Flags.newUnderstanderRegistration()) {
+            return false;
+        }
+
+        if (TextUtils.isEmpty(mOemUnderstanderComponent)) {
+            return false;
+        }
+        ComponentName oemUnderstanderComponentName =
+                ComponentName.unflattenFromString(mOemUnderstanderComponent);
+        if (oemUnderstanderComponentName == null) {
+            return false;
+        }
+
+        return makeAccessDecision(
+                packageName,
+                "Config config_oemPersonalContextUnderstanderComponentName",
+                TextUtils.equals(packageName, oemUnderstanderComponentName.getPackageName())
                         ? RESULT_ALLOWED : RESULT_DENIED);
     }
 

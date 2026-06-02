@@ -115,3 +115,10 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "personal_context"
+    name: "new_understander_registration"
+    description: "Guards registration mechanisms for the new OEM and agent understanders"
+    bug: "517303005"
+}

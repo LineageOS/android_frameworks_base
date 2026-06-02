@@ -6654,6 +6654,8 @@
   <java-symbol type="array" name="config_allowlistPersonalContextVisualizers" />
   <!-- Packages allowed to filter for context insights -->
   <java-symbol type="array" name="config_allowlistPersonalContextInsightFiltering" />
+  <!-- Component name of the OEM understander component -->
+  <java-symbol type="string" name="config_oemPersonalContextUnderstanderComponentName" />
 
   <!-- PersonalContext TextClassifier configuration -->
   <java-symbol type="integer" name="config_textClassifierPersonalContextTimeoutMillis" />
