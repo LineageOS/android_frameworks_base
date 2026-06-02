@@ -178,7 +178,7 @@ import static android.app.admin.DevicePolicyManager.STATUS_HAS_PAIRED;
 import static android.app.admin.DevicePolicyManager.STATUS_HEADLESS_ONLY_SYSTEM_USER;
 import static android.app.admin.DevicePolicyManager.STATUS_HEADLESS_SINGLE_USER_MODE_ONLY_SUPPORTED_ON_FIRST_FULL_USER;
 import static android.app.admin.DevicePolicyManager.STATUS_HEADLESS_SYSTEM_USER_MODE_NOT_SUPPORTED;
-import static android.app.admin.DevicePolicyManager.STATUS_HEADLESS_SYSTEM_USER_MODE_REQUIRED;
+import static android.app.admin.DevicePolicyManager.STATUS_INCOMPATIBLE_OS_BUILD;
 import static android.app.admin.DevicePolicyManager.STATUS_MANAGED_USERS_NOT_SUPPORTED;
 import static android.app.admin.DevicePolicyManager.STATUS_MULTIUSER_MANAGEMENT_NOT_SUPPORTED;
 import static android.app.admin.DevicePolicyManager.STATUS_NONSYSTEM_USER_EXISTS;
@@ -10801,8 +10801,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         + "paired.";
             case STATUS_HEADLESS_SYSTEM_USER_MODE_NOT_SUPPORTED:
                 return "Cannot provision an unsupported DPC into DO on a headless device";
-            case STATUS_HEADLESS_SYSTEM_USER_MODE_REQUIRED:
-                return "Provisioning a multiuser device requires a headless user mode.";
+            case STATUS_INCOMPATIBLE_OS_BUILD:
+                return "Provisioning a multiuser device requires a compatible OS build.";
             case STATUS_HEADLESS_ONLY_SYSTEM_USER:
                 return "Cannot provision DPC on single user mode on headless device when only the "
                         + "system user exists in the device";
@@ -17316,7 +17316,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
         // Cannot provision non-HSUM.
         if (!mInjector.userManagerIsHeadlessSystemUserMode()) {
-            return STATUS_HEADLESS_SYSTEM_USER_MODE_REQUIRED;
+            return STATUS_INCOMPATIBLE_OS_BUILD;
+        }
+        // Cannot provision devices with main user.
+        if (mInjector.getUserManagerInternal().isMainUserPermanentAdmin()) {
+            return STATUS_INCOMPATIBLE_OS_BUILD;
+        }
+        // Cannot provision if we cannot switch to headless system user.
+        if (!mInjector
+                .getUserManagerInternal()
+                .getUserInfo(UserHandle.USER_SYSTEM)
+                .supportsSwitchTo()) {
+            return STATUS_INCOMPATIBLE_OS_BUILD;
         }
         // Cannot provision if there is a non-default DMRH, unless the package is test only.
         if (android.app.admin.flags.Flags.secureAdbRoleBypassing()
@@ -17324,9 +17335,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 && !isPackageTestOnly(packageName)) {
             return STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS;
         }
-        // TODO(b/496461901): Background users are disabled.
-        // TODO(b/496461901): There is no main user.
-        // TODO(b/496461901): HSUM is interactive.
+        // TODO(b/512835404): Can only run on a laptop form factor.
         return STATUS_OK;
     }
 

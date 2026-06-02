@@ -102,6 +102,7 @@ import static org.testng.Assert.assertTrue;
 import static java.util.Collections.emptyList;
 
 import android.Manifest.permission;
+import android.annotation.UserIdInt;
 import android.app.Activity;
 import android.app.AppOpsManager;
 import android.app.Notification;
@@ -3930,6 +3931,83 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         when(getServices().userManagerForMock.isHeadlessSystemUserMode()).thenReturn(true);
         assertCheckProvisioningPreCondition(DevicePolicyManager.ACTION_PROVISION_MANAGED_DEVICE,
                 DevicePolicyManager.STATUS_OK);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+            Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING,
+            Flags.FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING
+    })
+    public void testCheckMultiuserManagedProvisioningPreCondition_success() throws Exception {
+        mContext.callerPermissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
+        mockFullUser(CALLER_USER_HANDLE);
+        when(getServices().userManagerForMock.isHeadlessSystemUserMode()).thenReturn(true);
+        when(mServiceContext.resources.getBoolean(
+                        com.android.internal.R.bool.config_enableMultiuserManagement))
+                .thenReturn(true);
+        when(getServices().userManagerInternal.isMainUserPermanentAdmin()).thenReturn(false);
+        UserInfo su = mock(UserInfo.class);
+        when(su.supportsSwitchTo()).thenReturn(true);
+        when(getServices().userManagerInternal.getUserInfo(UserHandle.USER_SYSTEM)).thenReturn(su);
+
+        assertCheckProvisioningPreCondition(
+                DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE,
+                DevicePolicyManager.STATUS_OK);
+        assertCheckProvisioningPreCondition(
+                DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_USER,
+                DevicePolicyManager.STATUS_OK);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+            Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING,
+            Flags.FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING
+    })
+    public void testCheckMultiuserManagedProvisioningPreCondition_withMainUser_failure()
+            throws Exception {
+        mContext.callerPermissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
+        mockFullUser(CALLER_USER_HANDLE);
+        when(getServices().userManagerForMock.isHeadlessSystemUserMode()).thenReturn(true);
+        when(mServiceContext.resources.getBoolean(
+                        com.android.internal.R.bool.config_enableMultiuserManagement))
+                .thenReturn(true);
+        when(getServices().userManagerInternal.isMainUserPermanentAdmin()).thenReturn(true);
+        UserInfo su = mock(UserInfo.class);
+        when(su.supportsSwitchTo()).thenReturn(true);
+        when(getServices().userManagerInternal.getUserInfo(UserHandle.USER_SYSTEM)).thenReturn(su);
+
+        assertCheckProvisioningPreCondition(
+                DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE,
+                DevicePolicyManager.STATUS_INCOMPATIBLE_OS_BUILD);
+        assertCheckProvisioningPreCondition(
+                DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_USER,
+                DevicePolicyManager.STATUS_INCOMPATIBLE_OS_BUILD);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+            Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING,
+            Flags.FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING
+    })
+    public void testCheckMultiuserManagedProvisioningPreCondition_nonInteractiveHsum_failure()
+            throws Exception {
+        mContext.callerPermissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
+        mockFullUser(CALLER_USER_HANDLE);
+        when(getServices().userManagerForMock.isHeadlessSystemUserMode()).thenReturn(true);
+        when(mServiceContext.resources.getBoolean(
+                        com.android.internal.R.bool.config_enableMultiuserManagement))
+                .thenReturn(true);
+        when(getServices().userManagerInternal.isMainUserPermanentAdmin()).thenReturn(false);
+        UserInfo su = mock(UserInfo.class);
+        when(su.supportsSwitchTo()).thenReturn(false);
+        when(getServices().userManagerInternal.getUserInfo(UserHandle.USER_SYSTEM)).thenReturn(su);
+
+        assertCheckProvisioningPreCondition(
+                DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE,
+                DevicePolicyManager.STATUS_INCOMPATIBLE_OS_BUILD);
+        assertCheckProvisioningPreCondition(
+                DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_USER,
+                DevicePolicyManager.STATUS_INCOMPATIBLE_OS_BUILD);
     }
 
     private void setup_systemUserSetupComplete_systemUser() throws Exception {
@@ -9560,6 +9638,14 @@ public class DevicePolicyManagerTest extends DpmTestBase {
                 Settings.Secure.getUriFor(Settings.Secure.USER_SETUP_COMPLETE), userhandle);
     }
 
+    private void mockFullUser(@UserIdInt int userId) {
+        UserInfo userInfo = new UserInfo(userId, "full user", UserInfo.FLAG_FULL);
+        when(getServices().userManager.getUserInfo(userId)).thenReturn(userInfo);
+        when(getServices().userManagerInternal.getUserInfo(userId)).thenReturn(userInfo);
+        getServices().setUserRunning(userId, true);
+        setUserSetupCompleteForUser(false, userId);
+    }
+
     private void assertProvisioningAllowed(String action, boolean expected) {
         assertWithMessage("isProvisioningAllowed(%s) returning unexpected result", action)
                 .that(dpm.isProvisioningAllowed(action)).isEqualTo(expected);
@@ -9789,6 +9875,10 @@ public class DevicePolicyManagerTest extends DpmTestBase {
                         .ipackageManager
                         .getApplicationInfo(eq(adminPackage), anyLong(), anyInt()))
                 .thenReturn(pi.applicationInfo);
+        when(getServices().userManagerInternal.isMainUserPermanentAdmin()).thenReturn(false);
+        UserInfo su = mock(UserInfo.class);
+        when(su.supportsSwitchTo()).thenReturn(true);
+        when(getServices().userManagerInternal.getUserInfo(UserHandle.USER_SYSTEM)).thenReturn(su);
 
         dpms.provisionMultiuserManagedDevice(
                 params, callerPackage, mock(IDeviceProvisioningCallback.class));

@@ -1670,7 +1670,7 @@ package android.app.admin {
     field public static final int STATUS_HAS_PAIRED = 8; // 0x8
     field public static final int STATUS_HEADLESS_ONLY_SYSTEM_USER = 17; // 0x11
     field public static final int STATUS_HEADLESS_SYSTEM_USER_MODE_NOT_SUPPORTED = 16; // 0x10
-    field @FlaggedApi("android.app.admin.flags.multi_user_management_device_provisioning") public static final int STATUS_HEADLESS_SYSTEM_USER_MODE_REQUIRED = 19; // 0x13
+    field @FlaggedApi("android.app.admin.flags.multi_user_management_device_provisioning") public static final int STATUS_INCOMPATIBLE_OS_BUILD = 19; // 0x13
     field public static final int STATUS_MANAGED_USERS_NOT_SUPPORTED = 9; // 0x9
     field @FlaggedApi("android.app.admin.flags.multi_user_management_device_provisioning") public static final int STATUS_MULTIUSER_MANAGEMENT_NOT_SUPPORTED = 23; // 0x17
     field public static final int STATUS_NONSYSTEM_USER_EXISTS = 5; // 0x5

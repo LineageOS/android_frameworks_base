@@ -16,6 +16,7 @@
 package com.android.server.devicepolicy;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -326,8 +327,8 @@ public class MockSystemServices {
         when(userManager.isUserRunning(eq(new UserHandle(userId)))).thenReturn(true);
         when(userManager.getProfileParent(anyInt())).thenAnswer(
                 invocation -> {
-                    final int userId1 = (int) invocation.getArguments()[0];
-                    final UserInfo ui = getUserInfo(userId1);
+                    final int userIdArg = (int) invocation.getArguments()[0];
+                    final UserInfo ui = getUserInfo(userIdArg);
                     return ui == null ? null : getUserInfo(ui.profileGroupId);
                 }
         );
@@ -340,15 +341,26 @@ public class MockSystemServices {
         );
         when(userManager.getProfiles(anyInt())).thenAnswer(
                 invocation -> {
-                    final int userId12 = (int) invocation.getArguments()[0];
-                    return getProfiles(userId12);
+                    final int userIdArg = (int) invocation.getArguments()[0];
+                    return getProfiles(userIdArg);
                 }
         );
         when(userManager.getProfileIdsWithDisabled(anyInt())).thenAnswer(
                 invocation -> {
-                    final int userId13 = (int) invocation.getArguments()[0];
-                    List<UserInfo> profiles = getProfiles(userId13);
+                    final int userIdArg = (int) invocation.getArguments()[0];
+                    List<UserInfo> profiles = getProfiles(userIdArg);
                     return profiles.stream()
+                            .mapToInt(profile -> profile.id)
+                            .toArray();
+                }
+        );
+        when(userManager.getProfileIds(anyInt(), anyBoolean())).thenAnswer(
+                invocation -> {
+                    final int userIdArg = (int) invocation.getArguments()[0];
+                    final boolean enabledOnly = (boolean) invocation.getArguments()[1];
+                    List<UserInfo> profiles = getProfiles(userIdArg);
+                    return profiles.stream()
+                            .filter(profile -> !enabledOnly || profile.isEnabled())
                             .mapToInt(profile -> profile.id)
                             .toArray();
                 }
