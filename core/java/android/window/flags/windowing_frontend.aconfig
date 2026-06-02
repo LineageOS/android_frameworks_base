@@ -597,3 +597,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "resolve_embedded_window_display_id"
+  namespace: "windowing_frontend"
+  description: "Correctly resolve display ID and IME client focus for EmbeddedWindow across all displays"
+  bug: "510596745"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
