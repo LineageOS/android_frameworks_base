@@ -28,11 +28,13 @@ import android.location.Geofence;
 import android.location.LocationManager;
 import android.location.LocationRequest;
 import android.location.flags.Flags;
+import android.location.LocationDeviceConfig;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.stats.location.LocationStatsEnums;
+import android.provider.DeviceConfig;
 import android.util.Log;
 import android.util.LongArrayQueue;
 
@@ -43,6 +45,7 @@ import com.android.server.FgThread;
 
 import java.time.Instant;
 import java.util.ArrayDeque;
+import java.util.Random;
 
 /**
  * Logger for Location API usage logging.
@@ -50,6 +53,10 @@ import java.util.ArrayDeque;
 public class LocationUsageLogger {
 
     public static final int GRACE_PERIOD_MILLIS = 30_000;
+
+    private static final float DEFAULT_MLS_ON_SAMPLING_RATE = 0.00001f;
+    private static final float DEFAULT_MLS_OFF_EMERGENCY_ON_SAMPLING_RATE = 0.5f;
+    private static final float DEFAULT_MLS_OFF_EMERGENCY_OFF_SAMPLING_RATE = 1.0f;
 
     private static final int ONE_SEC_IN_MILLIS = 1000;
     private static final int ONE_MINUTE_IN_MILLIS = 60000;
@@ -72,6 +79,15 @@ public class LocationUsageLogger {
     @GuardedBy("this")
     private boolean mIsInEmergency = false;
 
+    @GuardedBy("this")
+    private boolean mSamplingRatesInitialized = false;
+    @GuardedBy("this")
+    private float mMlsOnSamplingRate = DEFAULT_MLS_ON_SAMPLING_RATE;
+    @GuardedBy("this")
+    private float mMlsOffEmergencyOnSamplingRate = DEFAULT_MLS_OFF_EMERGENCY_ON_SAMPLING_RATE;
+    @GuardedBy("this")
+    private float mMlsOffEmergencyOffSamplingRate = DEFAULT_MLS_OFF_EMERGENCY_OFF_SAMPLING_RATE;
+
     private final ActivityManager mActivityManager;
     private final PackageManager mPackageManager;
     private final Context mContext;
@@ -92,6 +108,7 @@ public class LocationUsageLogger {
         final boolean mHasBackgroundPermission;
         final boolean mHasBypassPermission;
         final boolean mIsInEmergency;
+        final boolean mIsMlsEnabled;
         final long mLastMlsTransitionTimeMillis;
         final long mLastEmergencyTransitionTimeMillis;
 
@@ -105,6 +122,7 @@ public class LocationUsageLogger {
                 boolean hasBackgroundPermission,
                 boolean hasBypassPermission,
                 boolean isInEmergency,
+                boolean isMlsEnabled,
                 long lastMlsTransition, long lastEmergencyTransition) {
             this.mElapsedRealtimeMillis = elapsedRealtimeMillis;
             this.mOpCode = opCode;
@@ -120,6 +138,7 @@ public class LocationUsageLogger {
             this.mHasBackgroundPermission = hasBackgroundPermission;
             this.mHasBypassPermission = hasBypassPermission;
             this.mIsInEmergency = isInEmergency;
+            this.mIsMlsEnabled = isMlsEnabled;
             this.mLastMlsTransitionTimeMillis = lastMlsTransition;
             this.mLastEmergencyTransitionTimeMillis = lastEmergencyTransition;
         }
@@ -143,6 +162,8 @@ public class LocationUsageLogger {
     private final MockableStatsLog mStatsLog;
 
     private final Handler mHandler;
+
+    private final Random mRandom;
 
     /** Interface for abstracting SystemClock for testability. */
     @VisibleForTesting
@@ -176,7 +197,8 @@ public class LocationUsageLogger {
                 boolean hasBypassPermission,
                 int gracePeriodMillis,
                 boolean inGraceWindow,
-                boolean isInEmergency);
+                boolean isInEmergency,
+                boolean isMlsEnabled);
     }
 
     /** Production implementation of MockableStatsLog. */
@@ -194,7 +216,8 @@ public class LocationUsageLogger {
                 boolean hasBackgroundPermission,
                 boolean hasBypassPermission,
                 int gracePeriodMillis,
-                boolean inGraceWindow, boolean isInEmergency) {
+                boolean inGraceWindow, boolean isInEmergency,
+                boolean isMlsEnabled) {
             FrameworkStatsLog.write(
                     FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED,
                     opCode,
@@ -211,30 +234,38 @@ public class LocationUsageLogger {
                     hasBypassPermission,
                     gracePeriodMillis,
                     inGraceWindow,
-                    isInEmergency);
+                    isInEmergency,
+                    isMlsEnabled);
         }
     }
 
     public LocationUsageLogger(Context context) {
         this(context, new SystemClockWrapper(), new FrameworkStatsLogWrapper(),
-                FgThread.getHandler());
+                FgThread.getHandler(), new Random());
     }
 
     @VisibleForTesting
     LocationUsageLogger(Context context, MockableSystemClock systemClock,
             MockableStatsLog statsLog) {
-        this(context, systemClock, statsLog, FgThread.getHandler());
+        this(context, systemClock, statsLog, FgThread.getHandler(), new Random());
     }
 
     @VisibleForTesting
     LocationUsageLogger(Context context, MockableSystemClock systemClock,
             MockableStatsLog statsLog, Handler handler) {
+        this(context, systemClock, statsLog, handler, new Random());
+    }
+
+    @VisibleForTesting
+    LocationUsageLogger(Context context, MockableSystemClock systemClock,
+            MockableStatsLog statsLog, Handler handler, Random random) {
         mContext = context;
         mActivityManager = context.getSystemService(ActivityManager.class);
         mPackageManager = context.getPackageManager();
         mSystemClock = systemClock;
         mStatsLog = statsLog;
         mHandler = handler;
+        mRandom = random;
     }
 
     /**
@@ -314,6 +345,29 @@ public class LocationUsageLogger {
         }
     }
 
+    private synchronized void initializeSamplingRates() {
+        if (mSamplingRatesInitialized) {
+            return;
+        }
+        try {
+            mMlsOnSamplingRate = DeviceConfig.getFloat(
+                    DeviceConfig.NAMESPACE_LOCATION,
+                    LocationDeviceConfig.MLS_ON_SAMPLING_RATE,
+                    DEFAULT_MLS_ON_SAMPLING_RATE);
+            mMlsOffEmergencyOnSamplingRate = DeviceConfig.getFloat(
+                    DeviceConfig.NAMESPACE_LOCATION,
+                    LocationDeviceConfig.MLS_OFF_EMERGENCY_ON_SAMPLING_RATE,
+                    DEFAULT_MLS_OFF_EMERGENCY_ON_SAMPLING_RATE);
+            mMlsOffEmergencyOffSamplingRate = DeviceConfig.getFloat(
+                    DeviceConfig.NAMESPACE_LOCATION,
+                    LocationDeviceConfig.MLS_OFF_EMERGENCY_OFF_SAMPLING_RATE,
+                    DEFAULT_MLS_OFF_EMERGENCY_OFF_SAMPLING_RATE);
+            mSamplingRatesInitialized = true;
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to initialize sampling rates from DeviceConfig, using defaults", e);
+        }
+    }
+
     /**
      * Logs a location op noted event if it is a potential MLS violation.
      *
@@ -352,9 +406,26 @@ public class LocationUsageLogger {
             return;
         }
 
-        // Only log when MLS is off
-        if (mIsLocationEnabled) {
-            return;
+        if (Flags.flushEventsForLocationAuditing()) {
+            // Determine sampling rate based on MLS and emergency state
+            initializeSamplingRates();
+            double samplingRate;
+            if (mIsLocationEnabled) {
+                samplingRate = mMlsOnSamplingRate;
+            } else if (mIsInEmergency) {
+                samplingRate = mMlsOffEmergencyOnSamplingRate;
+            } else {
+                samplingRate = mMlsOffEmergencyOffSamplingRate;
+            }
+
+            if (samplingRate < 1.0 && mRandom.nextDouble() >= samplingRate) {
+                return;
+            }
+        } else {
+            // Only log when MLS is off
+            if (mIsLocationEnabled) {
+                return;
+            }
         }
 
         final int appProcessState = mActivityManager.getUidProcessState(uid);
@@ -396,6 +467,7 @@ public class LocationUsageLogger {
                 hasBackgroundPermission,
                 hasBypassPermission,
                 mIsInEmergency,
+                mIsLocationEnabled,
                 mLastMlsTransitionTimeMillis,
                 mLastEmergencyTransitionTimeMillis));
 
@@ -479,7 +551,8 @@ public class LocationUsageLogger {
                 event.mHasBypassPermission,
                 GRACE_PERIOD_MILLIS,
                 inGraceWindow,
-                event.mIsInEmergency);
+                event.mIsInEmergency,
+                event.mIsMlsEnabled);
     }
 
 
