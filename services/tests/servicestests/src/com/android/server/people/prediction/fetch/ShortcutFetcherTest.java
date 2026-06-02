@@ -20,16 +20,12 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 import static org.mockito.Mockito.any;
-import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
-
 import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
@@ -42,30 +38,24 @@ import android.content.pm.ShortcutInfo;
 import android.content.pm.UserPackage;
 import android.os.UserHandle;
 import android.os.UserManager;
-import android.test.mock.MockContentProvider;
 import android.testing.TestableContext;
 import android.util.ArraySet;
-
 import com.android.server.people.prediction.core.EntityInternal;
 import com.android.server.people.prediction.core.EntityStore;
 import com.android.server.people.prediction.core.RequestContext;
-
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-
 import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
-
 
 @RunWith(AndroidJUnit4.class)
 public class ShortcutFetcherTest {
@@ -107,10 +97,12 @@ public class ShortcutFetcherTest {
         when(mMockUserManager.isQuietModeEnabled(any(UserHandle.class))).thenReturn(false);
 
         doReturn(PackageManager.PERMISSION_GRANTED)
-                .when(mContext).checkCallingOrSelfPermission("android.permission.ACCESS_SHORTCUTS");
+                .when(mContext)
+                .checkCallingOrSelfPermission("android.permission.ACCESS_SHORTCUTS");
 
         doReturn(Collections.singletonList(UserHandle.of(0)))
-                .when(mMockUserManager).getUserProfiles();
+                .when(mMockUserManager)
+                .getUserProfiles();
 
         // Mock user status to pass canQueryShortcuts
         when(mMockUserManager.isUserUnlocked(any(UserHandle.class))).thenReturn(true);
@@ -122,7 +114,8 @@ public class ShortcutFetcherTest {
         // Mock getPackageName for namespaced IDs
         doReturn(TEST_PKG).when(mContext).getPackageName();
 
-        mShortcutFetcher = new ShortcutFetcher(mContext);
+        ShortcutFetcher.resetInstance();
+        mShortcutFetcher = ShortcutFetcher.getInstance(mContext);
 
         // Request all shortcut features
         Set<Integer> requiredFeatures = new ArraySet<>();
@@ -131,7 +124,7 @@ public class ShortcutFetcherTest {
         requiredFeatures.add(Constants.SHORTCUT_IS_PINNED);
         requiredFeatures.add(Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS);
 
-        mRequestContext = new RequestContext(Instant.now(), requiredFeatures);
+        mRequestContext = new RequestContext(mContext, Instant.now(), requiredFeatures);
     }
 
     @Test
@@ -143,11 +136,12 @@ public class ShortcutFetcherTest {
     @Test
     public void testFetchAll_withData() {
         // Add category to make it a share target
-        ShortcutInfo shortcut = new ShortcutInfo.Builder(mContext, "shortcut_1")
-                .setShortLabel("Shortcut Label")
-                .setRank(5)
-                .setCategories(Collections.singleton("dummyCategory"))
-                .build();
+        ShortcutInfo shortcut =
+                new ShortcutInfo.Builder(mContext, "shortcut_1")
+                        .setShortLabel("Shortcut Label")
+                        .setRank(5)
+                        .setCategories(Collections.singleton("dummyCategory"))
+                        .build();
 
         List<ShortcutInfo> shortcuts = Collections.singletonList(shortcut);
         when(mMockLauncherApps.getShortcuts(any(), any())).thenReturn(shortcuts);
@@ -163,10 +157,11 @@ public class ShortcutFetcherTest {
         ShortcutId shortcutId = new ShortcutId(userPackage, "shortcut_1");
         EntityId expectedId = EntityId.shortcutId(shortcutId);
 
-        EntityInternal entity = entities.stream()
-                .filter(e -> e.getCore().build().getId().equals(expectedId))
-                .findFirst()
-                .orElse(null);
+        EntityInternal entity =
+                entities.stream()
+                        .filter(e -> e.getCore().build().getId().equals(expectedId))
+                        .findFirst()
+                        .orElse(null);
         assertNotNull(entity);
         assertEquals(expectedId, entity.getCore().build().getId());
 
@@ -186,12 +181,14 @@ public class ShortcutFetcherTest {
 
     @Test
     public void testFetchAll_ignoredIfFeaturesNotRequested() {
-        RequestContext emptyContext = new RequestContext(Instant.now(), Collections.emptySet());
+        RequestContext emptyContext =
+                new RequestContext(mContext, Instant.now(), Collections.emptySet());
 
-        ShortcutInfo shortcut = new ShortcutInfo.Builder(mContext, "shortcut_1")
-                .setShortLabel("Shortcut Label")
-                .setCategories(Collections.singleton("dummyCategory"))
-                .build();
+        ShortcutInfo shortcut =
+                new ShortcutInfo.Builder(mContext, "shortcut_1")
+                        .setShortLabel("Shortcut Label")
+                        .setCategories(Collections.singleton("dummyCategory"))
+                        .build();
 
         List<ShortcutInfo> shortcuts = Collections.singletonList(shortcut);
         when(mMockLauncherApps.getShortcuts(any(), any())).thenReturn(shortcuts);
@@ -210,11 +207,12 @@ public class ShortcutFetcherTest {
 
     @Test
     public void testFetchSpecific_withData() {
-        ShortcutInfo shortcut = new ShortcutInfo.Builder(mContext, "shortcut_1")
-                .setShortLabel("Shortcut Label")
-                .setRank(5)
-                .setCategories(Collections.singleton("dummyCategory"))
-                .build();
+        ShortcutInfo shortcut =
+                new ShortcutInfo.Builder(mContext, "shortcut_1")
+                        .setShortLabel("Shortcut Label")
+                        .setRank(5)
+                        .setCategories(Collections.singleton("dummyCategory"))
+                        .build();
 
         List<ShortcutInfo> shortcuts = Collections.singletonList(shortcut);
         when(mMockLauncherApps.getShortcuts(any(), any())).thenReturn(shortcuts);
@@ -231,10 +229,11 @@ public class ShortcutFetcherTest {
         List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
         assertFalse(entities.isEmpty());
 
-        EntityInternal entity = entities.stream()
-                .filter(e -> e.getCore().build().getId().equals(targetId))
-                .findFirst()
-                .orElse(null);
+        EntityInternal entity =
+                entities.stream()
+                        .filter(e -> e.getCore().build().getId().equals(targetId))
+                        .findFirst()
+                        .orElse(null);
         assertNotNull(entity);
         assertEquals(targetId, entity.getCore().build().getId());
 
@@ -249,18 +248,19 @@ public class ShortcutFetcherTest {
 
     @Test
     public void testFetchSpecific_withShareTargetData() {
-        ShortcutInfo shortcut = new ShortcutInfo.Builder(mContext, "shortcut_1")
-                .setShortLabel("Shortcut Label")
-                .setRank(5)
-                .setCategories(Collections.singleton("dummyCategory"))
-                .build();
+        ShortcutInfo shortcut =
+                new ShortcutInfo.Builder(mContext, "shortcut_1")
+                        .setShortLabel("Shortcut Label")
+                        .setRank(5)
+                        .setCategories(Collections.singleton("dummyCategory"))
+                        .build();
 
         List<ShortcutInfo> shortcuts = Collections.singletonList(shortcut);
         when(mMockLauncherApps.getShortcuts(any(), any())).thenReturn(shortcuts);
 
         UserPackage userPackage = UserPackage.of(0, TEST_PKG);
-        ShareTargetId shareTargetId = new ShareTargetId(
-                userPackage, "dummyClassName", "shortcut_1");
+        ShareTargetId shareTargetId =
+                new ShareTargetId(userPackage, "dummyClassName", "shortcut_1");
         EntityId targetId = EntityId.shareTargetId(shareTargetId);
         Set<EntityId> targets = Collections.singleton(targetId);
 
@@ -274,18 +274,19 @@ public class ShortcutFetcherTest {
         ShortcutId expectedShortcutId = new ShortcutId(userPackage, "shortcut_1");
         EntityId expectedEntityId = EntityId.shortcutId(expectedShortcutId);
 
-        EntityInternal entity = entities.stream()
-                .filter(e -> e.getCore().build().getId().equals(expectedEntityId))
-                .findFirst()
-                .orElse(null);
+        EntityInternal entity =
+                entities.stream()
+                        .filter(e -> e.getCore().build().getId().equals(expectedEntityId))
+                        .findFirst()
+                        .orElse(null);
         assertNotNull(entity);
         assertEquals(expectedEntityId, entity.getCore().build().getId());
     }
 
     @Test
     public void testFetchSpecific_emptyTargets() {
-        EntityStore.Builder builder = mShortcutFetcher.fetchSpecific(
-                mRequestContext, Collections.emptySet());
+        EntityStore.Builder builder =
+                mShortcutFetcher.fetchSpecific(mRequestContext, Collections.emptySet());
         assertNotNull(builder);
         EntityStore store = builder.build();
         assertEquals(0, store.getEntitiesStream().count());
@@ -294,7 +295,8 @@ public class ShortcutFetcherTest {
     @Test
     public void testFetchAll_permissionDenied() {
         doReturn(android.content.pm.PackageManager.PERMISSION_DENIED)
-                .when(mContext).checkCallingOrSelfPermission("android.permission.ACCESS_SHORTCUTS");
+                .when(mContext)
+                .checkCallingOrSelfPermission("android.permission.ACCESS_SHORTCUTS");
 
         EntityStore.Builder builder = mShortcutFetcher.fetchAll(mRequestContext);
         assertNotNull(builder);
@@ -305,12 +307,14 @@ public class ShortcutFetcherTest {
     @Test
     public void testFetchSpecific_permissionDenied_accessShortcuts() {
         doReturn(android.content.pm.PackageManager.PERMISSION_DENIED)
-                .when(mContext).checkCallingOrSelfPermission("android.permission.ACCESS_SHORTCUTS");
+                .when(mContext)
+                .checkCallingOrSelfPermission("android.permission.ACCESS_SHORTCUTS");
 
-        ShortcutInfo shortcut = new ShortcutInfo.Builder(mContext, "shortcut_1")
-                .setShortLabel("Shortcut Label")
-                .setCategories(Collections.singleton("dummyCategory"))
-                .build();
+        ShortcutInfo shortcut =
+                new ShortcutInfo.Builder(mContext, "shortcut_1")
+                        .setShortLabel("Shortcut Label")
+                        .setCategories(Collections.singleton("dummyCategory"))
+                        .build();
         List<ShortcutInfo> shortcuts = Collections.singletonList(shortcut);
         when(mMockLauncherApps.getShortcuts(any(), any())).thenReturn(shortcuts);
 
@@ -328,9 +332,11 @@ public class ShortcutFetcherTest {
     @Test
     public void testFetchSpecific_permissionDenied_interactAcrossUsers() {
         doReturn(android.content.pm.PackageManager.PERMISSION_GRANTED)
-                .when(mContext).checkCallingOrSelfPermission("android.permission.ACCESS_SHORTCUTS");
+                .when(mContext)
+                .checkCallingOrSelfPermission("android.permission.ACCESS_SHORTCUTS");
         doReturn(android.content.pm.PackageManager.PERMISSION_DENIED)
-                .when(mContext).checkCallingOrSelfPermission(
+                .when(mContext)
+                .checkCallingOrSelfPermission(
                         eq(android.Manifest.permission.INTERACT_ACROSS_USERS));
 
         UserHandle user0 = UserHandle.of(0);
@@ -339,10 +345,11 @@ public class ShortcutFetcherTest {
 
         String pkg0 = "com.example.app0";
         Context testContext1 = new TestContext(pkg0);
-        ShortcutInfo shortcut1 = new ShortcutInfo.Builder(testContext1, "shortcut_1")
-                .setShortLabel("Label 1")
-                .setCategories(Collections.singleton("dummyCategory"))
-                .build();
+        ShortcutInfo shortcut1 =
+                new ShortcutInfo.Builder(testContext1, "shortcut_1")
+                        .setShortLabel("Label 1")
+                        .setCategories(Collections.singleton("dummyCategory"))
+                        .build();
         when(mMockLauncherApps.getShortcuts(any(), eq(user1))).thenReturn(List.of(shortcut1));
 
         UserPackage userPackage1 = UserPackage.of(1, pkg0); // Target user is 1
@@ -365,16 +372,18 @@ public class ShortcutFetcherTest {
         String pkg1 = "com.example.app1";
 
         Context testContext0 = new TestContext(pkg0);
-        ShortcutInfo shortcut0 = new ShortcutInfo.Builder(testContext0, "shortcut_0")
-                .setShortLabel("Label 0")
-                .setCategories(Collections.singleton("dummyCategory"))
-                .build();
+        ShortcutInfo shortcut0 =
+                new ShortcutInfo.Builder(testContext0, "shortcut_0")
+                        .setShortLabel("Label 0")
+                        .setCategories(Collections.singleton("dummyCategory"))
+                        .build();
 
         Context testContext1 = new TestContext(pkg1);
-        ShortcutInfo shortcut1 = new ShortcutInfo.Builder(testContext1, "shortcut_1")
-                .setShortLabel("Label 1")
-                .setCategories(Collections.singleton("dummyCategory"))
-                .build();
+        ShortcutInfo shortcut1 =
+                new ShortcutInfo.Builder(testContext1, "shortcut_1")
+                        .setShortLabel("Label 1")
+                        .setCategories(Collections.singleton("dummyCategory"))
+                        .build();
 
         // Mock for user 0
         when(mMockLauncherApps.getShortcuts(any(), eq(user0))).thenReturn(List.of(shortcut0));
@@ -386,7 +395,7 @@ public class ShortcutFetcherTest {
         EntityStore store = builder.build();
 
         List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
-        // Expect 1 because cross-user support is disabled for now.
+        // Expect 1 because cross-user support is disabled.
         assertEquals(1, entities.size());
     }
 
@@ -400,23 +409,23 @@ public class ShortcutFetcherTest {
         String pkg1 = "com.example.app1";
 
         Context testContext0 = new TestContext(pkg0);
-        ShortcutInfo shortcut0 = new ShortcutInfo.Builder(testContext0, "shortcut_0")
-                .setShortLabel("Label 0")
-                .setCategories(Collections.singleton("dummyCategory"))
-                .build();
+        ShortcutInfo shortcut0 =
+                new ShortcutInfo.Builder(testContext0, "shortcut_0")
+                        .setShortLabel("Label 0")
+                        .setCategories(Collections.singleton("dummyCategory"))
+                        .build();
 
         Context testContext1 = new TestContext(pkg1);
-        ShortcutInfo shortcut1 = new ShortcutInfo.Builder(testContext1, "shortcut_1")
-                .setShortLabel("Label 1")
-                .setCategories(Collections.singleton("dummyCategory"))
-                .build();
+        ShortcutInfo shortcut1 =
+                new ShortcutInfo.Builder(testContext1, "shortcut_1")
+                        .setShortLabel("Label 1")
+                        .setCategories(Collections.singleton("dummyCategory"))
+                        .build();
 
         // Mock for user 0
-        when(mMockLauncherApps.getShortcuts(any(), eq(user0)))
-                .thenReturn(List.of(shortcut0));
+        when(mMockLauncherApps.getShortcuts(any(), eq(user0))).thenReturn(List.of(shortcut0));
         // Mock for user 1
-        when(mMockLauncherApps.getShortcuts(any(), eq(user1)))
-                .thenReturn(List.of(shortcut1));
+        when(mMockLauncherApps.getShortcuts(any(), eq(user1))).thenReturn(List.of(shortcut1));
 
         UserPackage userPackage0 = UserPackage.of(0, pkg0);
         ShortcutId shortcutId0 = new ShortcutId(userPackage0, "shortcut_0");
@@ -433,7 +442,7 @@ public class ShortcutFetcherTest {
         EntityStore store = builder.build();
 
         List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
-        // Expect 1 because cross-user support is disabled for now.
+        // Expect 1 because cross-user support is disabled.
         assertEquals(1, entities.size());
     }
 

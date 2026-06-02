@@ -23,7 +23,6 @@ import android.annotation.Nullable;
 import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -34,7 +33,6 @@ import android.provider.ContactsContract.CommonDataKinds.Phone;
 import android.provider.ContactsContract.CommonDataKinds.Relation;
 import android.provider.ContactsContract.CommonDataKinds.StructuredName;
 import android.provider.ContactsContract.CommonDataKinds.StructuredPostal;
-import android.provider.ContactsContract.Contacts;
 import android.provider.ContactsContract.Data;
 import android.provider.ContactsContract.RawContacts;
 import android.text.TextUtils;
@@ -47,16 +45,11 @@ import com.android.server.people.prediction.core.EntityStore;
 import com.android.server.people.prediction.core.RequestContext;
 import com.android.server.people.prediction.utils.CursorUtils;
 
-import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /** Fetches contact data from ContactsProvider (CP2). */
 public class ContactFetcher implements Fetcher {
@@ -401,16 +394,16 @@ public class ContactFetcher implements Fetcher {
                                             Email.TYPE)));
 
     private static ContactFetcher sInstance;
-    @NonNull private final Context mContext;
+    private final Context mSystemContext;
 
-    private ContactFetcher(@NonNull Context context) {
-        mContext = context;
+    private ContactFetcher(Context systemContext) {
+        mSystemContext = systemContext;
     }
 
     @NonNull
-    public static synchronized ContactFetcher getInstance(@NonNull Context context) {
+    public static synchronized ContactFetcher getInstance(Context systemContext) {
         if (sInstance == null) {
-            sInstance = new ContactFetcher(context);
+            sInstance = new ContactFetcher(systemContext);
         }
         return sInstance;
     }
@@ -461,7 +454,7 @@ public class ContactFetcher implements Fetcher {
      */
     private EntityStore.Builder fetchContacts(
             @NonNull RequestContext requestContext, @Nullable Set<Long> contactIds) {
-        if (mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS)
+        if (mSystemContext.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS)
                 != PackageManager.PERMISSION_GRANTED) {
             Log.w(TAG, "READ_CONTACTS permission not granted.");
             return new EntityStore.Builder();
@@ -517,7 +510,9 @@ public class ContactFetcher implements Fetcher {
         EntityStore.Builder storeBuilder = new EntityStore.Builder();
         LongSparseArray<EntityInternal.Builder> contactBuilders = new LongSparseArray<>();
         try (Cursor dataCursor =
-                mContext.getContentResolver()
+                requestContext
+                        .getCallingContext()
+                        .getContentResolver()
                         .query(
                                 Data.CONTENT_URI,
                                 projection,
@@ -588,7 +583,8 @@ public class ContactFetcher implements Fetcher {
             for (int i = 0; i < contactBuilders.size(); i++) {
                 activeContactIds.add(contactBuilders.keyAt(i));
             }
-            fetchAndMergeAccountInfo(contactBuilders, activeContactIds, requiredFeatures);
+            fetchAndMergeAccountInfo(
+                    requestContext, contactBuilders, activeContactIds, requiredFeatures);
         }
 
         for (int i = 0; i < contactBuilders.size(); i++) {
@@ -599,13 +595,16 @@ public class ContactFetcher implements Fetcher {
     }
 
     private void fetchAndMergeAccountInfo(
+            @NonNull RequestContext requestContext,
             @NonNull LongSparseArray<EntityInternal.Builder> contactBuilders,
             @NonNull Set<Long> contactIds,
             @NonNull Set<Integer> requiredFeatures) {
         String rawContactsSelection =
                 buildSelectionWithContactIds(null, contactIds, RawContacts.CONTACT_ID);
         try (Cursor rawContactsCursor =
-                mContext.getContentResolver()
+                requestContext
+                        .getCallingContext()
+                        .getContentResolver()
                         .query(
                                 RawContacts.CONTENT_URI,
                                 RAW_CONTACTS_PROJECTION,

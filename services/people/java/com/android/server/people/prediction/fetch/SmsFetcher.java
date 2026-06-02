@@ -46,9 +46,6 @@ import com.google.android.mms.pdu.PduHeaders;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -84,22 +81,23 @@ public class SmsFetcher implements Fetcher {
 
     private static SmsFetcher sInstance;
 
-    @NonNull private final Context mContext;
+    @VisibleForTesting private final Context mSystemContext;
 
-    @VisibleForTesting
-    SmsFetcher(@NonNull Context context) {
-        mContext = context;
+    private SmsFetcher(Context systemContext) {
+        mSystemContext = systemContext;
     }
 
-    /**
-     * Gets the singleton instance of {@link SmsFetcher}.
-     */
     @NonNull
-    public static synchronized SmsFetcher getInstance(@NonNull Context context) {
+    public static synchronized SmsFetcher getInstance(Context systemContext) {
         if (sInstance == null) {
-            sInstance = new SmsFetcher(context);
+            sInstance = new SmsFetcher(systemContext);
         }
         return sInstance;
+    }
+
+    @VisibleForTesting
+    static synchronized void resetInstance() {
+        sInstance = null;
     }
 
     @Override
@@ -114,12 +112,13 @@ public class SmsFetcher implements Fetcher {
     @RequiresPermission(Manifest.permission.READ_SMS)
     public EntityStore.Builder fetchSpecific(
             @NonNull RequestContext requestContext, @NonNull Set<EntityId> targetEntities) {
-        Normalizer normalizer = Normalizer.getInstance(mContext);
-        Set<String> targets = targetEntities.stream()
-                .filter(id -> id.getType() == EntityId.TYPE_PHONE_NUMBER)
-                .map(id -> normalizer.normalizePhoneNumberOrUseRaw(id.getPhoneNumber()))
-                .filter(java.util.Objects::nonNull)
-                .collect(Collectors.toSet());
+        Normalizer normalizer = Normalizer.getInstance(mSystemContext);
+        Set<String> targets =
+                targetEntities.stream()
+                        .filter(id -> id.getType() == EntityId.TYPE_PHONE_NUMBER)
+                        .map(id -> normalizer.normalizePhoneNumberOrUseRaw(id.getPhoneNumber()))
+                        .filter(java.util.Objects::nonNull)
+                        .collect(Collectors.toSet());
 
         if (targets.isEmpty()) {
             return new EntityStore.Builder();
@@ -133,7 +132,7 @@ public class SmsFetcher implements Fetcher {
             @NonNull RequestContext requestContext, @Nullable Set<String> targets) {
         EntityStore.Builder builder = new EntityStore.Builder();
 
-        if (mContext.checkCallingOrSelfPermission(Manifest.permission.READ_SMS)
+        if (mSystemContext.checkCallingOrSelfPermission(Manifest.permission.READ_SMS)
                 != PackageManager.PERMISSION_GRANTED) {
             Log.w(TAG, "READ_SMS permission not granted.");
             return builder;
@@ -151,15 +150,15 @@ public class SmsFetcher implements Fetcher {
 
         Instant startTime = requestContext.getRequestTime().minus(MESSAGE_RETRIEVAL_WINDOW);
 
-        QueryExecutor executor = new QueryExecutor(startTime, targets);
+        QueryExecutor executor =
+                new QueryExecutor(requestContext.getCallingContext(), startTime, targets);
         populateEntities(executor.execute(), builder);
 
         return builder;
     }
 
     private void populateEntities(
-            @NonNull Map<EntityId, LongArray> timestampsMap,
-            @NonNull EntityStore.Builder builder) {
+            @NonNull Map<EntityId, LongArray> timestampsMap, @NonNull EntityStore.Builder builder) {
         for (Map.Entry<EntityId, LongArray> entry : timestampsMap.entrySet()) {
             EntityId id = entry.getKey();
             LongArray timestamps = entry.getValue();
@@ -169,8 +168,8 @@ public class SmsFetcher implements Fetcher {
             for (int i = 0; i < timestamps.size(); i++) {
                 timestampsArray[i] = timestamps.get(i);
             }
-            entityBuilder.addOrMergeFeature(Constants.SMS_SENT_TIME_MILLIS,
-                Feature.longFeature(timestampsArray));
+            entityBuilder.addOrMergeFeature(
+                    Constants.SMS_SENT_TIME_MILLIS, Feature.longFeature(timestampsArray));
 
             builder.addOrMergeEntity(entityBuilder.build());
         }
@@ -180,18 +179,19 @@ public class SmsFetcher implements Fetcher {
      * Internal helper class for executing queries on SMS and MMS logs, mainly for holding structs
      * shared by functions to avoid passing them as arguments repeatedly.
      */
-    private final class QueryExecutor {
+    private static final class QueryExecutor {
+        private final Context mContext;
         private final Instant mStartTime;
         @Nullable private final Set<String> mTargetPhones;
         private final Normalizer mNormalizer;
         private final Map<EntityId, LongArray> mTimestampsMap = new ArrayMap<>();
-        private final LongSparseArray<Set<EntityId>> mCachedMmsPhones =
-                new LongSparseArray<>();
+        private final LongSparseArray<Set<EntityId>> mCachedMmsPhones = new LongSparseArray<>();
 
-        QueryExecutor(Instant startTime, @Nullable Set<String> targetPhones) {
+        QueryExecutor(Context context, Instant startTime, @Nullable Set<String> targetPhones) {
+            mContext = context;
             mStartTime = startTime;
             mTargetPhones = targetPhones;
-            mNormalizer = Normalizer.getInstance(mContext);
+            mNormalizer = Normalizer.getInstance(context);
         }
 
         @NonNull
