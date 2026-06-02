@@ -57,6 +57,7 @@ data class MediaDataModel(
     val state: MediaSessionState,
     val durationMs: Long,
     val positionMs: Long,
+    val seekbarContentDescription: String = "",
     val canShowSeekbar: Boolean,
     val canBeScrubbed: Boolean,
     val canBeDismissed: Boolean,
