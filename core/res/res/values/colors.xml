@@ -860,6 +860,8 @@
     <color name="system_surface_effect_2_light">#FFFFFF</color>
     <!-- Fourth layer color for blurred surface effects in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_effect_3_light">#4B5D8B</color>
+    <!-- Fifth layer color for blurred surface effects in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_4_light">#B3112650</color>
     <!-- Dynamic base container color for themed app icons in launcher in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_theme_app_light">#B9CBFF</color>
     <!-- Dynamic border color for themed app icons in launcher used to indicate a recently accessed application in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
@@ -914,6 +916,8 @@
     <color name="system_surface_effect_2_dark">#D9E2FF</color>
     <!-- Fourth layer color for blurred surface effects in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_effect_3_dark">#D9E2FF</color>
+    <!-- Fifth layer color for blurred surface effects in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_4_dark">#D9C6D4FC</color>
     <!-- Dynamic base container color for themed app icons in launcher in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_theme_app_dark">#2A3042</color>
     <!-- Dynamic border color for themed app icons in launcher used to indicate a recently accessed application in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->

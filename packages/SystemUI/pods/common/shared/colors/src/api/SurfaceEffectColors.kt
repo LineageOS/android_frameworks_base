@@ -50,4 +50,12 @@ public object SurfaceEffectColors {
             context.theme,
         )
     }
+
+    @JvmStatic
+    public fun surfaceEffect4(context: Context): Int {
+        return context.resources.getColor(
+            com.android.internal.R.color.customColorSurfaceEffect4,
+            context.theme,
+        )
+    }
 }
