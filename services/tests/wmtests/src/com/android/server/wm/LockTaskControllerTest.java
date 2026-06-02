@@ -74,7 +74,9 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.telecom.TelecomManager;
 import android.testing.DexmakerShareClassLoaderRule;
@@ -114,6 +116,9 @@ public class LockTaskControllerTest {
     @Rule
     public final DexmakerShareClassLoaderRule mDexmakerShareClassLoaderRule =
             new DexmakerShareClassLoaderRule();
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock private ActivityTaskSupervisor mSupervisor;
     @Mock private RootWindowContainer mRootWindowContainer;
@@ -317,6 +322,36 @@ public class LockTaskControllerTest {
 
         // THEN the cellbroadcast task should all be allowed
         assertFalse(mLockTaskController.isLockTaskModeViolation(cellbroadcastreceiver));
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_LOCK_TASK_BLOCK_FINISH_EMBEDDED)
+    public void testActivityBlockedFromFinish_embeddedCompanion() throws Exception {
+        // GIVEN a task in lock task mode
+        Task task = getTask(LOCK_TASK_AUTH_ALLOWLISTED);
+        mLockTaskController.startLockTaskMode(task, true, TEST_UID);
+
+        ActivityRecord activity = mock(ActivityRecord.class);
+        ActivityRecord taskRoot = mock(ActivityRecord.class);
+        TaskFragment taskFragment = mock(TaskFragment.class);
+        TaskFragment bottomTaskFragment = mock(TaskFragment.class);
+        when(activity.getTask()).thenReturn(task);
+        when(activity.getTaskFragment()).thenReturn(taskFragment);
+        when(task.getRootActivity()).thenReturn(taskRoot);
+        when(task.getTopNonFinishingActivity()).thenReturn(activity);
+
+        // Ensure reference equality check activity != taskRoot is true
+        // by letting them be different mock instances.
+        // Setup TaskFragments
+        when(taskRoot.getTaskFragment()).thenReturn(bottomTaskFragment);
+        when(taskFragment.getCompanionTaskFragment()).thenReturn(bottomTaskFragment);
+        when(bottomTaskFragment.shouldBeFinishedWithCompanionTaskFragment()).thenReturn(true);
+        // Ensure no other activities in the same TaskFragment
+        when(taskFragment.getActivity(any())).thenReturn(null);
+        // WHEN checking if activity is blocked from finish
+        boolean blocked = mLockTaskController.activityBlockedFromFinish(activity);
+        // THEN it should be blocked
+        assertTrue("Should be blocked from finish because it would empty the task", blocked);
     }
 
     @Test
