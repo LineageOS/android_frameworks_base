@@ -250,7 +250,9 @@ constructor(
     }
 
     fun onCloseClicked() {
-        shareScreenUiInteractor.onClose()
+        shareScreenUiInteractor.onClose(
+            ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_CLOSE_BUTTON
+        )
     }
 
     override suspend fun onActivated() {

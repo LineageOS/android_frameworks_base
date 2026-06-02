@@ -61,6 +61,7 @@ import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.sharescreen.ScreenCaptureShareScreenUiComponent
 import com.android.systemui.screencapture.sharescreen.domain.interactor.ShareScreenUiInteractor
+import com.android.systemui.screencapture.sharescreen.shared.model.ShareScreenEvent
 import javax.inject.Inject
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -144,7 +145,11 @@ constructor(
 
                 val shareScreenUiInteractor = uiComponent.shareScreenUiInteractor
                 interactor = shareScreenUiInteractor
-                BackHandler { shareScreenUiInteractor.onClose() }
+                BackHandler {
+                    shareScreenUiInteractor.onClose(
+                        ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_BACK_NAVIGATION
+                    )
+                }
                 LaunchedEffect(shareScreenUiInteractor) {
                     shareScreenUiInteractor.sharingState
                         .onEach { state ->
@@ -212,17 +217,21 @@ constructor(
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-        if (interactor?.sharingState?.value is ShareScreenUiInteractor.SharingState.Approved) {
-            return
-        }
+    override fun onDestroy() {
+        super.onDestroy()
 
         // With windowIsFloating = false in ShareScreenTranslucent, this activity behaves as a
         // standard task and persists in Overview. We only trigger cleanup if the activity is
         // actually finishing (e.g., swiped away from Recents or closed via the UI).
         if (isFinishing) {
-            interactor?.onClose()
+            if (
+                interactor?.sharingState?.value is ShareScreenUiInteractor.SharingState.Approved ||
+                    interactor?.sharingState?.value is ShareScreenUiInteractor.SharingState.Denied
+            ) {
+                return
+            }
+            Log.d(TAG, "onDestroy: activity is finishing without approval/denial, logging cancel")
+            interactor?.onClose(ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_ACTIVITY_FINISH)
             announceCancellationIfNeeded()
         }
     }

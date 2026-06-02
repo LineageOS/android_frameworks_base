@@ -633,6 +633,67 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun onCloseClicked_logsCloseEvent() =
+        kosmos.runTest {
+            setupViewModel(config = createConfig())
+            kosmos.uiEventLoggerFake.logs.clear()
+
+            viewModel.onCloseClicked()
+
+            assertThat(kosmos.uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(kosmos.uiEventLoggerFake.eventId(0))
+                .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_CLOSE_BUTTON.id)
+        }
+
+    @Test
+    fun onClose_backGesture_logsCloseEvent() =
+        kosmos.runTest {
+            kosmos.shareScreenUiInteractor.initialize(
+                projection = null,
+                reviewGrantedConsentRequired = true,
+                hostUserHandle = UserHandle.CURRENT,
+                uid = 100,
+                packageName = context.packageName,
+                hostTaskId = -1,
+                initialDisplayId = 0,
+                config = createConfig(),
+            )
+            kosmos.uiEventLoggerFake.logs.clear()
+
+            kosmos.shareScreenUiInteractor.onClose(
+                ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_BACK_NAVIGATION
+            )
+
+            assertThat(kosmos.uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(kosmos.uiEventLoggerFake.eventId(0))
+                .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_BACK_NAVIGATION.id)
+        }
+
+    @Test
+    fun onClose_activityFinish_logsCloseEvent() =
+        kosmos.runTest {
+            kosmos.shareScreenUiInteractor.initialize(
+                projection = null,
+                reviewGrantedConsentRequired = true,
+                hostUserHandle = UserHandle.CURRENT,
+                uid = 100,
+                packageName = context.packageName,
+                hostTaskId = -1,
+                initialDisplayId = 0,
+                config = createConfig(),
+            )
+            kosmos.uiEventLoggerFake.logs.clear()
+
+            kosmos.shareScreenUiInteractor.onClose(
+                ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_ACTIVITY_FINISH
+            )
+
+            assertThat(kosmos.uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(kosmos.uiEventLoggerFake.eventId(0))
+                .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_ACTIVITY_FINISH.id)
+        }
+
+    @Test
     fun onShareClicked_appContentTarget_sharingApprovedWithoutAudio() =
         verifyAppContentTargetSharingApproved(
             captureAudio = false,
