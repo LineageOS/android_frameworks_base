@@ -54,7 +54,7 @@ public final class HintFilter implements Parcelable {
     private static final String TAG = "HintFilter";
 
     /**
-     * A base class for {@link PublishedContextHint} filters to extend.
+     * A base class for {@link ContextHint} filters to extend.
      */
     private abstract static class FilterEntry implements Parcelable {
 
@@ -85,10 +85,10 @@ public final class HintFilter implements Parcelable {
 
         /**
          * Returns {@code true} if the supplied hint matches this filter.
-         * @param hint The {@link PublishedContextHint} to be chcked
+         * @param hint The {@link ContextHint} to be chcked
          * @return {@code true} if matches, {@code false} otherwise.
          */
-        public abstract boolean matches(PublishedContextHint hint);
+        public abstract boolean matches(ContextHint hint);
 
         /**
          * Passes self to visit.
@@ -107,7 +107,7 @@ public final class HintFilter implements Parcelable {
     }
 
     /**
-     * {@link PublishedContextHint} filter for package names.
+     * {@link ContextHint} filter for package names.
      */
     private static class PackageEntry extends FilterEntry {
         private final String mPackageName;
@@ -138,8 +138,8 @@ public final class HintFilter implements Parcelable {
         }
 
         @Override
-        public boolean matches(PublishedContextHint hint) {
-            return TextUtils.equals(hint.getOriginatingPackage(), mPackageName);
+        public boolean matches(ContextHint hint) {
+            return TextUtils.equals(hint.getPublishingPackage(), mPackageName);
         }
 
         public static final Creator<PackageEntry> CREATOR = new Creator<>() {
@@ -161,7 +161,7 @@ public final class HintFilter implements Parcelable {
     }
 
     /**
-     * {@link PublishedContextHint} filter for types specified on {@link BundleHint}.
+     * {@link ContextHint} filter for types specified on {@link BundleHint}.
      */
     private static class BundleHintTypeNameEntry extends FilterEntry {
         private final String mBundleHintTypeName;
@@ -204,8 +204,8 @@ public final class HintFilter implements Parcelable {
                 };
 
         @Override
-        public boolean matches(PublishedContextHint hint) {
-            return TextUtils.equals(hint.getContextHint().getHintTypeName(), mBundleHintTypeName);
+        public boolean matches(ContextHint hint) {
+            return TextUtils.equals(hint.getHintTypeName(), mBundleHintTypeName);
         }
 
         @Override
@@ -215,7 +215,7 @@ public final class HintFilter implements Parcelable {
     }
 
     /**
-     * {@link PublishedContextHint} filter for {@link ContextHint} subtypes.
+     * {@link ContextHint} filter for {@link ContextHint} subtypes.
      */
     private static class ContextHintClassEntry extends FilterEntry {
         final String mContextHintClassName;
@@ -237,10 +237,8 @@ public final class HintFilter implements Parcelable {
         }
 
         @Override
-        public boolean matches(PublishedContextHint hint) {
-            return TextUtils.equals(
-                    hint.getContextHint().getClass().getName(),
-                    mContextHintClassName);
+        public boolean matches(ContextHint hint) {
+            return TextUtils.equals(hint.getClass().getName(), mContextHintClassName);
         }
 
         @Override
@@ -416,11 +414,10 @@ public final class HintFilter implements Parcelable {
         return matchingFilters;
     }
 
-    private Set<FilterEntry> findMatchingFilters(PublishedContextHint hintWithSignature,
-            Set<FilterEntry> entries) {
+    private Set<FilterEntry> findMatchingFilters(ContextHint hint, Set<FilterEntry> entries) {
         final HashSet<FilterEntry> matches = new HashSet<>();
         for (FilterEntry entry : entries) {
-            if (entry.matches(hintWithSignature)) {
+            if (entry.matches(hint)) {
                 matches.add(entry);
             }
         }
@@ -434,30 +431,33 @@ public final class HintFilter implements Parcelable {
     public Set<PublishedContextHint> getInterestedHintClusters(
             @NonNull Set<PublishedContextHint> allContextHints,
             @NonNull Set<UUID> unusedSeenIDs) {
-        return getInterestedHintClusters(allContextHints);
+        final Set<PublishedContextHint> result = new HashSet<>();
+        for (ContextHint hint : getInterestedHintClusters(
+                PublishedContextHint.unwrapInto(allContextHints, new HashSet<>()))) {
+            result.add(new PublishedContextHint(hint));
+        }
+        return result;
     }
 
     /** @hide */
     @NonNull
-    public Set<PublishedContextHint> getInterestedHintClusters(
-            @NonNull Set<PublishedContextHint> allContextHints) {
+    public Set<ContextHint> getInterestedHintClusters(
+            @NonNull Set<ContextHint> allContextHints) {
         final ArraySet<FilterEntry> requiredFilters = getFilterEntries(FILTER_TYPE_REQUIRED);
         final ArraySet<FilterEntry> allowedFilters = getFilterEntries(FILTER_TYPE_ALLOWED);
 
-        final Set<PublishedContextHint> interestingHints = new HashSet<>();
-        for (PublishedContextHint hintWithSignature : allContextHints) {
-            final ContextHint hint = hintWithSignature.getContextHint();
-
+        final Set<ContextHint> interestingHints = new HashSet<>();
+        for (ContextHint hint : allContextHints) {
             // Filter out hints that don't match at least one filter.
             Set<FilterEntry> matchingFilters =
-                    findMatchingFilters(hintWithSignature, allowedFilters);
+                    findMatchingFilters(hint, allowedFilters);
             if (!allowedFilters.isEmpty() && matchingFilters.isEmpty()) {
                 continue;
             }
 
             // Add the hint to the results and remove any matching filters that are satisfied.
             requiredFilters.removeAll(matchingFilters);
-            interestingHints.add(hintWithSignature);
+            interestingHints.add(hint);
         }
 
         // If we're missing any required filters then we haven't met requirements, return nothing.

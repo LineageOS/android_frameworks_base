@@ -58,6 +58,7 @@ public interface Renderer extends Component {
     }
 
     /** Gets the insights this renderer is interested in. */
+    // TODO(b/517960687): Once CatchAllRenderer handles this, remove this method.
     boolean isInterestedInInsight(ContextInsight insight);
 
     /** Renders an insight. */

@@ -18,6 +18,7 @@ package com.android.server.personalcontext;
 
 import android.os.UserHandle;
 import android.service.personalcontext.RenderToken;
+import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.text.TextUtils;
@@ -59,8 +60,7 @@ public class ContextLogger implements
 
     /** Called when a workflow is started. */
     @Override
-    public void onHintProcessingWorkflowStarted(
-            long flowId, Collection<PublishedContextHint> hints) {
+    public void onHintProcessingWorkflowStarted(long flowId, Collection<ContextHint> hints) {
         mExecutor.execute(() -> {
             final Timeline flowTimeline = new Timeline();
 
@@ -77,7 +77,7 @@ public class ContextLogger implements
     /** Called when a set of hints is sent to a component. */
     @Override
     public void onHintsSentToComponent(
-            long flowId, Collection<PublishedContextHint> hints, Component component) {
+            long flowId, Collection<ContextHint> hints, Component component) {
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
@@ -93,7 +93,7 @@ public class ContextLogger implements
     /** Called when a set of hints is received from a refiner. */
     @Override
     public void onHintsReceivedFromRefiner(
-            long flowId, Collection<PublishedContextHint> hints, Refiner refiner) {
+            long flowId, Collection<ContextHint> hints, Refiner refiner) {
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
@@ -269,9 +269,18 @@ public class ContextLogger implements
             mDetails.add(TextUtils.formatSimple(pattern, args));
         }
 
-        public void addRenderTokenListDetail(Collection<PublishedContextHint> hints) {
-            final Set<RenderToken> renderTokens = new HashSet<>();
+        private void addRenderTokenListDetailFromPublishedHints(
+                Collection<PublishedContextHint> hints) {
+            Set<ContextHint> unwrappedHints = new HashSet<>();
             for (PublishedContextHint hint : hints) {
+                unwrappedHints.add(hint.getContextHint());
+            }
+            addRenderTokenListDetail(unwrappedHints);
+        }
+
+        public void addRenderTokenListDetail(Collection<ContextHint> hints) {
+            final Set<RenderToken> renderTokens = new HashSet<>();
+            for (ContextHint hint : hints) {
                 renderTokens.addAll(hint.getRenderTokens());
             }
 
@@ -283,13 +292,13 @@ public class ContextLogger implements
             }
         }
 
-        public void addHintListDetail(Collection<PublishedContextHint> hints) {
-            for (PublishedContextHint hint : hints) {
+        public void addHintListDetail(Collection<ContextHint> hints) {
+            for (ContextHint hint : hints) {
                 addStringDetail(
                         "  Hint: %s - %s (from %s)",
-                        hint.getContextHint().getClass().getSimpleName(),
-                        hint.getContextHint().getHintId(),
-                        hint.getOriginatingPackage());
+                        hint.getClass().getSimpleName(),
+                        hint.getHintId(),
+                        hint.getPublishingPackage());
             }
         }
 
@@ -305,8 +314,8 @@ public class ContextLogger implements
             // TODO(b/517603485): Include publisher
             addStringDetail("  Insight: %s", insight);
 
-            addHintListDetail(insight.getOriginHints());
-            addRenderTokenListDetail(insight.getOriginHints());
+            addHintListDetail(PublishedContextHint.unwrapList(insight.getOriginHints()));
+            addRenderTokenListDetailFromPublishedHints(insight.getOriginHints());
         }
 
         public void dump(PrintWriter fout) {

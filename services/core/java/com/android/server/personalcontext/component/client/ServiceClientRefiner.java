@@ -29,7 +29,6 @@ import android.os.UserHandle;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
-import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.refiner.IRefineCallback;
 import android.service.personalcontext.refiner.IRefiner;
@@ -106,8 +105,7 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
     }
 
     @Override
-    public Set<PublishedContextHint> getInterestedHintClusters(
-            Set<PublishedContextHint> allContextHints) {
+    public Set<ContextHint> getInterestedHintClusters(Set<ContextHint> allContextHints) {
         if (mFilter == null) {
             return null;
         } else {
@@ -122,7 +120,7 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
 
     @Override
     public void refine(
-            @NonNull Set<PublishedContextHint> inputHints,
+            @NonNull Set<ContextHint> inputHints,
             @NonNull Consumer<Set<ContextHint>> callback) {
         if (!isAllowed(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION)) {
             Slog.w(TAG, getComponentName() + " is not allowed to receive hints.");
@@ -144,8 +142,7 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
                     }
                 };
 
-        final List<ContextHintWrapper> hints = ContextHintWrapper.wrapList(
-                PublishedContextHint.unwrapList(inputHints));
+        final List<ContextHintWrapper> hints = ContextHintWrapper.wrapList(inputHints);
 
         runWithScopedBinder((binder, opCallback) -> {
             try {

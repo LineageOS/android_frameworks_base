@@ -78,6 +78,8 @@ import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
+import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
+import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstander;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.notifications.ContextActionResolver;
 import com.android.server.personalcontext.notifications.NotificationActionFactory;
@@ -184,6 +186,7 @@ public class PersonalContextManagerService extends SystemService {
             @NonNull NotificationActionRenderer notificationActionRenderer,
             @NonNull EmbeddedInsightRenderer embeddedInsightRenderer,
             @Nullable TextClassificationActionRenderer textClassificationActionRenderer,
+            @NonNull CatchAllRenderer catchAllRenderer,
             @NonNull SettingObserver observer,
             @NonNull AccessController accessController) {
         /** Unregisters the monitor and setting observer, cleaning up the user state. */
@@ -335,6 +338,8 @@ public class PersonalContextManagerService extends SystemService {
                             operatingModeProvider,
                             accessController,
                             Executors.newSingleThreadExecutor());
+            final CatchAllRenderer catchAllRenderer = new CatchAllRenderer(
+                    componentManager, mLogger, mExecutor);
 
             TextClassificationActionRenderer textClassificationActionRenderer;
             PersonalContextBridge tcPersonalContextBridge =
@@ -360,6 +365,7 @@ public class PersonalContextManagerService extends SystemService {
                             notificationActionRenderer,
                             embeddedInsightRenderer,
                             textClassificationActionRenderer,
+                            catchAllRenderer,
                             observer,
                             accessController));
         }
@@ -535,34 +541,37 @@ public class PersonalContextManagerService extends SystemService {
                 AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
                         | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
 
-        try {
-            final Set<PublishedContextHint> signedAttributionHints = new HashSet<>();
-            if (attributionHints != null) {
-                for (ContextHint hint : attributionHints) {
-                    signedAttributionHints.add(signHint(
-                            hint, originatingPackageName, emptySet(), emptySet()));
-                }
+        final Set<ContextHint> publishedAttributionHints = new HashSet<>();
+        if (attributionHints != null) {
+            for (ContextHint hint : attributionHints) {
+                publishedAttributionHints.add(hint.convertToPublishedHint(
+                        originatingPackageName, emptySet(), emptySet()));
             }
-
-            final Set<PublishedContextHint> signedHints = new HashSet<>();
-            for (ContextHint hint : hints) {
-                signedHints.add(signHint(
-                        hint, originatingPackageName, renderTokens, signedAttributionHints));
-            }
-
-            HintProcessingWorkflow.start(
-                    userState.componentManager,
-                    signedHints,
-                    renderTokens,
-                    surfaces,
-                    HINT_SIGNING_KEY,
-                    mLogger,
-                    mExecutor,
-                    (componentId, insights)
-                            -> startPublishedInsightWorkflow(userId, componentId, insights));
-        } catch (GeneralSecurityException e) {
-            throw new RuntimeException(e);
         }
+
+        final Set<ContextHint> publishedHints = new HashSet<>();
+        for (ContextHint hint : hints) {
+            publishedHints.add(hint.convertToPublishedHint(
+                    originatingPackageName, publishedAttributionHints, renderTokens));
+        }
+
+        final Set<ContextSurface> allSurfaces = new HashSet<>(surfaces);
+        for (RenderToken renderToken : renderTokens) {
+            allSurfaces.add(new ContextSurface.RenderTokenContextSurface(renderToken));
+        }
+
+        if (allSurfaces.isEmpty()) {
+            allSurfaces.add(userState.catchAllRenderer().getSurface());
+        }
+
+        HintProcessingWorkflow.start(
+                userState.componentManager,
+                publishedHints,
+                allSurfaces,
+                mLogger,
+                mExecutor,
+                (componentId, insights)
+                        -> startPublishedInsightWorkflow(userId, componentId, insights));
     }
 
     @VisibleForTesting

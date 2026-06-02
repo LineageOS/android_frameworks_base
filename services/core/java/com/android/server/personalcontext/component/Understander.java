@@ -19,7 +19,7 @@ package com.android.server.personalcontext.component;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.os.Bundle;
-import android.service.personalcontext.hint.PublishedContextHint;
+import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.destination.ContextDestination;
@@ -45,12 +45,12 @@ public interface Understander extends Component {
 
     /** Gets a grouping of hints the refiner is interested in. */
     @Nullable
-    Set<PublishedContextHint> getInterestedHintClusters(
-            @NonNull Set<PublishedContextHint> allContextHints);
+    Set<ContextHint> getInterestedHintClusters(
+            @NonNull Set<ContextHint> allContextHints);
 
     /** Refines hints into more hints. */
     void understand(
-            @NonNull Set<PublishedContextHint> inputHints,
+            @NonNull Set<ContextHint> inputHints,
             @NonNull Set<ContextDestination> destinations,
             @NonNull UnderstandCallback callback);
 
