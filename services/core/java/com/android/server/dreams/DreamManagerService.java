@@ -21,6 +21,7 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
 import static android.service.dreams.Flags.allowDreamWithChargeLimit;
+import static android.service.dreams.Flags.dreamPolicyEnabled;
 import static android.service.dreams.Flags.dreamsSwitcher;
 import static android.service.dreams.Flags.dreamsV2;
 import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_PLAYLIST_CHANGED;
@@ -82,6 +83,7 @@ import android.service.dreams.DreamManagerInternal.DreamManagerPolicyListener;
 import android.service.dreams.DreamManagerInternal.DreamManagerStateListener;
 import android.service.dreams.DreamManagerInternal.DreamStartReason;
 import android.service.dreams.DreamManagerInternal.DreamStopReason;
+import android.service.dreams.DreamPolicy;
 import android.service.dreams.DreamPlaylist;
 import android.service.dreams.DreamService;
 import android.service.dreams.IDreamManager;
@@ -257,8 +259,7 @@ public final class DreamManagerService extends SystemService {
                 int dockState = intent.getIntExtra(Intent.EXTRA_DOCK_STATE,
                         Intent.EXTRA_DOCK_STATE_UNDOCKED);
                 synchronized (mLock) {
-                    mPolicyState.updateDockStatus(
-                            dockState != Intent.EXTRA_DOCK_STATE_UNDOCKED);
+                    mPolicyState.updateDockStatus(dockState != Intent.EXTRA_DOCK_STATE_UNDOCKED);
                 }
             }
         }
@@ -378,7 +379,8 @@ public final class DreamManagerService extends SystemService {
         mContext = injector.getContext();
         mHandler = injector.getHandler();
         mController = injector.getDreamController(mControllerListener);
-        mPolicyState = new DreamPolicyState(mContext.getResources());
+        mPolicyState = new DreamPolicyState(mContext.getResources(),
+                this::reportDreamPolicyChanged);
         mInjector = injector;
 
         mPowerManager = mContext.getSystemService(PowerManager.class);
@@ -681,6 +683,14 @@ public final class DreamManagerService extends SystemService {
                 mDreamManagerPolicyListeners);
     }
 
+    private void reportDreamPolicyChanged(DreamPolicy newPolicy) {
+        if (dreamPolicyEnabled()) {
+            notifyDreamListeners(
+                    listener -> listener.onDreamPolicyChanged(newPolicy),
+                    mDreamManagerPolicyListeners);
+        }
+    }
+
     private void reportDreamingStarted() {
         notifyDreamListeners(listener -> listener.onDreamingStarted(), mDreamManagerStateListeners);
     }
@@ -735,7 +745,10 @@ public final class DreamManagerService extends SystemService {
 
     @GuardedBy("mLock")
     private boolean dreamConditionActiveInternalLocked() {
-        return mPolicyState.isDreamConditionActive();
+        if (dreamPolicyEnabled()) {
+            return mPolicyState.isDreamConditionActive();
+        }
+        return mPolicyState.isDreamConditionActiveLegacy();
     }
 
     @VisibleForTesting
@@ -1962,11 +1975,16 @@ public final class DreamManagerService extends SystemService {
         public void registerDreamManagerPolicyListener(DreamManagerPolicyListener listener) {
             mDreamManagerPolicyListeners.add(listener);
             // Initialize the listener's state.
+            DreamPolicy dreamPolicy;
             boolean shouldKeepDreaming;
             synchronized (mLock) {
                 shouldKeepDreaming = mPolicyState.shouldKeepDreamingWhenUnplugging();
+                dreamPolicy = dreamPolicyEnabled() ? mPolicyState.getDreamPolicy() : null;
             }
             listener.onKeepDreamingWhenUnpluggingChanged(shouldKeepDreaming);
+            if (dreamPolicyEnabled()) {
+                listener.onDreamPolicyChanged(dreamPolicy);
+            }
         }
 
         @Override

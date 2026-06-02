@@ -18,6 +18,7 @@ package android.service.dreams;
 
 import android.annotation.IntDef;
 
+import android.annotation.NonNull;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
@@ -238,6 +239,14 @@ public abstract class DreamManagerInternal {
          * @param keepDreaming True if the current dream should continue when undocking.
          */
         default void onKeepDreamingWhenUnpluggingChanged(boolean keepDreaming) {
+        }
+
+        /**
+         * Called when the dream policy has changed by user settings or device state.
+         *
+         * @param newPolicy The new {@link DreamPolicy} to be applied to all dream requests.
+         */
+        default void onDreamPolicyChanged(@NonNull DreamPolicy newPolicy) {
         }
     }
 }
