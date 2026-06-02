@@ -22,6 +22,7 @@ java_library {
     static_libs: ["androidx.compose.runtime_runtime"],
     libs: [
         "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
         "com.android.systemui.agenticon_api",
     ],
 }
