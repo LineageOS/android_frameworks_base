@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -40,20 +40,48 @@ sealed class MediaItem {
         val isSelected: Boolean = false,
         /** Whether or not the item is currently connected. */
         val isConnected: Boolean = false,
+        /** Whether this item is an input device (rather than an output device). */
+        val isInputDevice: Boolean = false,
+        /** Whether this output device is expected to be muted during a transition. */
+        val isMutingExpectedDevice: Boolean = false,
+
+        // TODO: b/522589810 - Re-add ongoing session properties using an Enum
+        //  to accurately represent the UI state. It should be the UI side of
+        //  HasOngoingSession and isHostOngoingSession etc.
+
+        // Volume
+        /** Current volume level of the device. */
+        val currentVolume: Int = 0,
+        /** Maximum volume level of the device. */
+        val maxVolume: Int = 0,
+        /** Whether volume control is allowed for this device. */
+        val isVolumeControlAllowed: Boolean = false,
     ) : MediaItem()
 
     /**
-     * Represents a media device group. This can be either a Cast device group or a Bluetooth
-     * Personal Audio Sharing session.
+     * Represents the coalesced active device group master row (visible only when collapsed).
+     * Provides a single master volume slider to control all grouped devices together.
      */
-    data object DeviceGroupMediaItem : MediaItem()
+    data class DeviceGroupMediaItem(
+        /**
+         * The dynamic name of the group (e.g. "Kitchen + Living Room"), or null to use the View's
+         * default fallback.
+         */
+        val title: String?,
+        /** Current master volume progress of the active group session. */
+        val currentVolume: Int,
+        /** Maximum volume limit of the active group session. */
+        val maxVolume: Int,
+    ) : MediaItem()
 
     /** Represents the section title in the Output Switcher list. */
     data class SectionTitleMediaItem(
-        /** Text of the title */
-        val title: String,
+        /** The string resource ID for the title of this section header. */
+        val titleResId: Int,
         /** Whether a group divider has a button that expands group device list */
         val hasGroupExpandButton: Boolean = false,
+        /** Whether the group is currently collapsed. */
+        val isGroupCollapsed: Boolean = false,
         /** Whether a group divider has a border at the top */
         val hasTopSeparator: Boolean = false,
     ) : MediaItem()

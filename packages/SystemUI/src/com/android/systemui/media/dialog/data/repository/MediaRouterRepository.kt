@@ -16,6 +16,7 @@
 
 package com.android.systemui.media.dialog.data.repository
 
+import android.content.Context
 import android.media.AudioManager
 import android.media.RoutingChangeInfo
 import android.os.UserHandle
@@ -24,6 +25,7 @@ import android.util.Log
 import com.android.settingslib.media.LocalMediaManager
 import com.android.settingslib.media.MediaDevice
 import com.android.settingslib.media.MissingPermissionsInfo
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.media.dialog.data.model.MediaDeviceModel
 import com.android.systemui.media.dialog.data.model.MediaRouterState
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 
 /**
  * Repository for media routing logic. Provides a stream of media routing updates to ensure
@@ -47,6 +50,7 @@ import kotlinx.coroutines.flow.stateIn
 class MediaRouterRepository
 @AssistedInject
 constructor(
+    @Application private val context: Context,
     @Assisted private val userHandle: UserHandle,
     @Assisted private val localMediaManager: LocalMediaManager,
     private val audioManager: AudioManager,
@@ -130,56 +134,64 @@ constructor(
      *
      * @param deviceId The ID of the target device to connect to.
      */
-    fun connectDevice(deviceId: String) {
-        val device = localMediaManager.getMediaDeviceById(deviceId) ?: return
+    suspend fun connectDevice(deviceId: String) {
+        withContext(backgroundDispatcher) {
+            val device = localMediaManager.getMediaDeviceById(deviceId) ?: return@withContext
 
-        localMediaManager.connectDevice(
-            device,
-            RoutingChangeInfo(
-                RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER,
-                device.isSuggestedDevice(),
-            ),
-        )
+            localMediaManager.connectDevice(
+                device,
+                RoutingChangeInfo(
+                    RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER,
+                    device.isSuggestedDevice(),
+                ),
+            )
+        }
     }
 
     /** Adjusts the volume of the entire active routing session. */
-    fun adjustSessionVolume(volume: Int) {
-        localMediaManager.adjustSessionVolume(volume)
+    suspend fun adjustSessionVolume(volume: Int) {
+        withContext(backgroundDispatcher) { localMediaManager.adjustSessionVolume(volume) }
     }
 
     /** Adjusts the volume for a specific device. */
-    fun adjustDeviceVolume(deviceId: String, volume: Int) {
-        val device = localMediaManager.getMediaDeviceById(deviceId) ?: return
-        localMediaManager.adjustDeviceVolume(device, volume)
+    suspend fun adjustDeviceVolume(deviceId: String, volume: Int) {
+        withContext(backgroundDispatcher) {
+            val device = localMediaManager.getMediaDeviceById(deviceId) ?: return@withContext
+            localMediaManager.adjustDeviceVolume(device, volume)
+        }
     }
 
     /** Adds a device to the current routing session (Grouping). */
-    fun addDeviceToSession(deviceId: String) {
-        val device = localMediaManager.getMediaDeviceById(deviceId) ?: return
-        localMediaManager.addDeviceToPlayMedia(
-            device,
-            RoutingChangeInfo(
-                RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER,
-                device.isSuggestedDevice(),
-            ),
-        )
+    suspend fun addDeviceToSession(deviceId: String) {
+        withContext(backgroundDispatcher) {
+            val device = localMediaManager.getMediaDeviceById(deviceId) ?: return@withContext
+            localMediaManager.addDeviceToPlayMedia(
+                device,
+                RoutingChangeInfo(
+                    RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER,
+                    device.isSuggestedDevice(),
+                ),
+            )
+        }
     }
 
     /** Removes a device from the current routing session. */
-    fun removeDeviceFromSession(deviceId: String) {
-        val device = localMediaManager.getMediaDeviceById(deviceId) ?: return
-        localMediaManager.removeDeviceFromPlayMedia(
-            device,
-            RoutingChangeInfo(
-                RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER,
-                device.isSuggestedDevice(),
-            ),
-        )
+    suspend fun removeDeviceFromSession(deviceId: String) {
+        withContext(backgroundDispatcher) {
+            val device = localMediaManager.getMediaDeviceById(deviceId) ?: return@withContext
+            localMediaManager.removeDeviceFromPlayMedia(
+                device,
+                RoutingChangeInfo(
+                    RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER,
+                    device.isSuggestedDevice(),
+                ),
+            )
+        }
     }
 
     /** Stops the current routing session and releases all associated resources. */
-    fun releaseSession() {
-        localMediaManager.releaseSession()
+    suspend fun releaseSession() {
+        withContext(backgroundDispatcher) { localMediaManager.releaseSession() }
     }
 
     /** Starts scanning for media devices. */
@@ -192,22 +204,20 @@ constructor(
         localMediaManager.stopScan()
     }
 
-    /** Returns whether volume adjustment is restricted for the current user. */
-    fun isVolumeAdjustmentRestricted(): Boolean =
-        userManager.hasUserRestrictionForUser(UserManager.DISALLOW_ADJUST_VOLUME, userHandle)
-
     /**
      * Cancels a pending switch to a new device and restores audio to the current one.
      *
      * This is triggered when a user clicks the active device during a "Mute-Await" handshake to
      * abort a transfer. It tells [AudioManager] to stop muting and stay on the current output.
      */
-    fun cancelMuteAwaitConnection() {
-        val mutingExpectedDevice = audioManager.mutingExpectedDevice ?: return
-        try {
-            audioManager.cancelMuteAwaitConnection(mutingExpectedDevice)
-        } catch (e: Exception) {
-            Log.e(TAG, "Unable to cancel mute await connection", e)
+    suspend fun cancelMuteAwaitConnection() {
+        withContext(backgroundDispatcher) {
+            val mutingExpectedDevice = audioManager.mutingExpectedDevice ?: return@withContext
+            try {
+                audioManager.cancelMuteAwaitConnection(mutingExpectedDevice)
+            } catch (e: Exception) {
+                Log.e(TAG, "Unable to cancel mute await connection", e)
+            }
         }
     }
 

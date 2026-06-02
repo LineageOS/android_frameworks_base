@@ -38,5 +38,4 @@ data class MediaOutputUiState(
     /** The current state of the stop button. */
     val stopActionState: StopActionState,
     /** True if the media session is stopped or terminated. */
-    val isStopped: Boolean = false,
 )
