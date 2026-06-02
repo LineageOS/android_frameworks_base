@@ -490,6 +490,75 @@ TEST(LoadedArscTest, LoadArscWithEntryComplexValidationMismatch) {
   ASSERT_THAT(loaded_arsc, IsNull())
       << "Expected to fail loading due to entry size/complex mismatch";
 }
+
+TEST(LoadedArscTest, LoadArscWithSparseAndOffset16ValidationMismatch) {
+  struct {
+    ResTable_header table_header;
+    ResTable_package package_header;
+    ResTable_type type_header;
+    uint16_t offsets[2];
+  } __attribute__((packed)) data = {};
+
+  data.table_header.header.type = htods(RES_TABLE_TYPE);
+  data.table_header.header.headerSize = htods(sizeof(data.table_header));
+  data.table_header.header.size = htodl(sizeof(data));
+  data.table_header.packageCount = htodl(1);
+
+  data.package_header.header.type = htods(RES_TABLE_PACKAGE_TYPE);
+  data.package_header.header.headerSize = htods(sizeof(data.package_header));
+  data.package_header.header.size = htodl(sizeof(data.package_header) +
+                                          sizeof(data.type_header) +
+                                          sizeof(data.offsets));
+  data.package_header.id = htodl(127);
+  data.package_header.typeStrings = htodl(sizeof(data.package_header));
+  data.package_header.keyStrings = htodl(sizeof(data.package_header));
+
+  data.type_header.header.type = htods(RES_TABLE_TYPE_TYPE);
+  data.type_header.header.headerSize = htods(sizeof(data.type_header));
+  data.type_header.header.size = htodl(sizeof(data.type_header) + sizeof(data.offsets));
+  data.type_header.id = 1;
+  data.type_header.entryCount = htodl(2);
+  data.type_header.entriesStart = htodl(sizeof(data.type_header) + sizeof(data.offsets));
+  data.type_header.flags = ResTable_type::FLAG_SPARSE | ResTable_type::FLAG_OFFSET16;
+
+  auto loaded_arsc = LoadedArsc::Load(&data, sizeof(data));
+  ASSERT_THAT(loaded_arsc, IsNull())
+      << "Expected to fail loading due to sparse/offset16 size mismatch";
+}
+
+TEST(LoadedArscTest, LoadArscWithSparseAndOffset16BothSetFails) {
+  struct {
+    ResTable_header table_header;
+    ResTable_package package_header;
+    ResTable_type type_header;
+  } __attribute__((packed)) data = {};
+
+  data.table_header.header.type = htods(RES_TABLE_TYPE);
+  data.table_header.header.headerSize = htods(sizeof(data.table_header));
+  data.table_header.header.size = htodl(sizeof(data));
+  data.table_header.packageCount = htodl(1);
+
+  data.package_header.header.type = htods(RES_TABLE_PACKAGE_TYPE);
+  data.package_header.header.headerSize = htods(sizeof(data.package_header));
+  data.package_header.header.size = htodl(sizeof(data.package_header) +
+                                          sizeof(data.type_header));
+  data.package_header.id = htodl(127);
+  data.package_header.typeStrings = htodl(sizeof(data.package_header));
+  data.package_header.keyStrings = htodl(sizeof(data.package_header));
+
+  data.type_header.header.type = htods(RES_TABLE_TYPE_TYPE);
+  data.type_header.header.headerSize = htods(sizeof(data.type_header));
+  data.type_header.header.size = htodl(sizeof(data.type_header));
+  data.type_header.id = 1;
+  data.type_header.entryCount = htodl(0);
+  data.type_header.entriesStart = htodl(sizeof(data.type_header));
+  data.type_header.flags = ResTable_type::FLAG_SPARSE | ResTable_type::FLAG_OFFSET16;
+
+  auto loaded_arsc = LoadedArsc::Load(&data, sizeof(data));
+  ASSERT_THAT(loaded_arsc, IsNull())
+      << "Expected to fail loading because both FLAG_SPARSE and FLAG_OFFSET16 are set";
+}
+
 INSTANTIATE_TEST_SUITE_P(
         FrameWorkResourcesLoadedArscTests,
         LoadedArscParameterizedTest,

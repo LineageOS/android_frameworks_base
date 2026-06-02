@@ -1592,6 +1592,17 @@ static inline uint32_t offset_from16(uint16_t off16) {
     return dtohs(off16) == 0xffffu ? ResTable_type::NO_ENTRY : dtohs(off16) * 4u;
 }
 
+// Returns the size of an offset/index in the type's index array based on its flags
+static inline size_t type_offset_size(uint8_t res_table_type_flags) {
+    if (res_table_type_flags & ResTable_type::FLAG_SPARSE) {
+        return sizeof(uint32_t);
+    }
+    if (res_table_type_flags & ResTable_type::FLAG_OFFSET16) {
+        return sizeof(uint16_t);
+    }
+    return sizeof(uint32_t);
+}
+
 // The minimum size required to read any version of ResTable_type.
 constexpr size_t kResTableTypeMinSize =
     sizeof(ResTable_type) - sizeof(ResTable_config) + sizeof(ResTable_config::size);
