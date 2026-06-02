@@ -10,31 +10,28 @@ package {
 android_ravenwood_test {
     name: "RavenwoodMockitoTest",
 
-    srcs: [
-        "src/**/*.java",
-    ],
-    static_libs: [
-        "junit",
-        "truth",
-
-        // Add this library as static_libs to simulate device tests.
-        // This is used at build time, but will be removed by `strip_mockito: true`,
-        // so it's effectively used as a `libs`.
-        // At runtime, we use the "extended-mockito-wrapper" wrapper in
-        // ravenwood-runtime.
-        "mockito-target-extended-minus-junit4",
-    ],
-    ravenizer: {
-        strip_mockito: true,
+    // Use the same "srcs" as the device test.
+    import: {
+        name: "RavenwoodMockitoTest_device",
     },
-    libs: [
-        "android.test.mock.stubs.system",
-        "android.test.base.stubs.system",
-        "android.test.runner.stubs.system",
+
+    // Also add extra tests that run only on Ravenwood. (Optional)
+    srcs: [
+        "src/**/*RavenwoodOnly*.java",
     ],
+
+    // Read android properties from ravenwood.sysprop. (optional)
+    // For now (as of 2026-06), ExtrededMockito support on Ravenwood is
+    // experimental, and need to be explicitly enabled with this.
     data: [
         "ravenwood.sysprop",
     ],
+
+    // If you do _not_ use "import" and use "srcs" instead, and if you use
+    // Mockito, you need it.
+    //ravenizer: {
+    //    strip_mockito: true,
+    //},
 }
 
 android_test {
