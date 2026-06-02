@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -113,12 +114,15 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
                     onDismissed = { /* TODO(449675584): Support dismissal */ },
                     location = Media.Location.STATUS_BAR_POPUP,
                     expansion = { 1f },
-                    modifier =
-                        Modifier.onPlaced { coords: LayoutCoordinates ->
-                                val rawBounds = coords.rawBoundsInWindow()
-                                umoHunVm.setBounds(rawBounds)
-                            }
-                            .onUnplaced { umoHunVm.setBounds(null) },
+                    // TODO(b/515404864) Use generalized padding once available.
+                    modifier = Modifier
+                        .padding(horizontal = dimensionResource(
+                            id = R.dimen.notification_side_paddings_single))
+                        .onPlaced { coords: LayoutCoordinates ->
+                            val rawBounds = coords.rawBoundsInWindow()
+                            umoHunVm.setBounds(rawBounds)
+                        }
+                        .onUnplaced { umoHunVm.setBounds(null) },
                 )
             }
             Box(
