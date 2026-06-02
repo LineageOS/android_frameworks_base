@@ -20,7 +20,6 @@ import static android.hardware.input.InputGestureData.createKeyTrigger;
 import static android.view.flags.Flags.enableGlobalKeyboardWindowNavigation;
 
 import static com.android.hardware.input.Flags.enableContextualInputTrigger;
-import static com.android.hardware.input.Flags.enableColorInversionKeyGestures;
 import static com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints;
 import static com.android.hardware.input.Flags.enableNotesRoleBookmarksKbShortcut;
 import static com.android.hardware.input.Flags.enableContextualSearchDesktopEntrypoints;
@@ -255,15 +254,13 @@ final class InputGestureManager {
                             /* allowCaptureByFocusedWindow = */true
                     ));
         }
-        if (enableColorInversionKeyGestures()) {
-            systemShortcuts.add(
-                    createKeyGesture(
-                            KeyEvent.KEYCODE_I,
-                            KeyEvent.META_META_ON | KeyEvent.META_ALT_ON,
-                            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION,
-                            /* allowCaptureByFocusedWindow = */true
-                    ));
-        }
+        systemShortcuts.add(
+                createKeyGesture(
+                        KeyEvent.KEYCODE_I,
+                        KeyEvent.META_META_ON | KeyEvent.META_ALT_ON,
+                        KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION,
+                        /* allowCaptureByFocusedWindow = */true
+                ));
         systemShortcuts.add(
                 createKeyGesture(KeyEvent.KEYCODE_M,
                         KeyEvent.META_META_ON | KeyEvent.META_ALT_ON,
