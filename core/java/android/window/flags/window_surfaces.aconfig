@@ -154,3 +154,10 @@ flag {
     description: "Allows embedded windows to receive trusted presentation callbacks for both Z-above and Z-below rendering modes."
     bug: "443209946"
 }
+
+flag {
+    name: "enable_client_rounded_corner_graphite_opaque_hint"
+    namespace: "window_surfaces"
+    description: "Gates the client rounded corner graphite opaque hint optimization in ViewRootImpl"
+    bug: "458059842"
+}
