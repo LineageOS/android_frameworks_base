@@ -146,7 +146,21 @@ void AnnotationProcessor::Print(Printer* printer, bool strip_api_annotations) co
   if (strip_api_annotations) {
     return;
   }
+
+  // If a resource is annotated with @SystemApi or @TestApi, we do not want to emit
+  // the @android.annotation.Hide annotation. Now that Metalava uses API surface
+  // configurations, it automatically hides these items from the public API, making
+  // the explicit Hide annotation redundant and unnecessary.
+  const bool has_system_api =
+      annotation_parameter_map_.find(AnnotationRule::kSystemApi) != annotation_parameter_map_.end();
+  const bool has_test_api =
+      annotation_parameter_map_.find(AnnotationRule::kTestApi) != annotation_parameter_map_.end();
+
   for (const AnnotationRule& rule : sAnnotationRules) {
+    // Skip emitting @android.annotation.Hide if the API is exposed as a @SystemApi or @TestApi.
+    if (rule.bit_mask == AnnotationRule::kHide && (has_system_api || has_test_api)) {
+      continue;
+    }
     const auto& it = annotation_parameter_map_.find(rule.bit_mask);
     if (it != annotation_parameter_map_.end()) {
       printer->Print(rule.annotation);

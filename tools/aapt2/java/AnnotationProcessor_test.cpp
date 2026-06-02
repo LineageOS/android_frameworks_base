@@ -136,7 +136,7 @@ TEST(AnnotationProcessorTest, EmitsHideAnnotationAndRemovesFromComment) {
   EXPECT_THAT(annotations, HasSubstr("This is an internal API"));
 }
 
-TEST(AnnotationProcessorTest, EmitsSystemApiAndHideAnnotationAndRemovesFromComment) {
+TEST(AnnotationProcessorTest, EmitsSystemApiRemovesFromComment) {
   AnnotationProcessor processor;
   processor.AppendComment("@SystemApi @hide This is a system API");
 
@@ -148,12 +148,12 @@ TEST(AnnotationProcessorTest, EmitsSystemApiAndHideAnnotationAndRemovesFromComme
 
   EXPECT_THAT(annotations, HasSubstr("@android.annotation.SystemApi"));
   EXPECT_THAT(annotations, Not(HasSubstr("@SystemApi")));
-  EXPECT_THAT(annotations, HasSubstr("@android.annotation.Hide"));
+  EXPECT_THAT(annotations, Not(HasSubstr("@android.annotation.Hide")));
   EXPECT_THAT(annotations, Not(HasSubstr("@hide")));
   EXPECT_THAT(annotations, HasSubstr("This is a system API"));
 }
 
-TEST(AnnotationProcessorTest, EmitsTestApiAndHideAnnotationAndRemovesFromComment) {
+TEST(AnnotationProcessorTest, EmitsTestApiRemovesFromComment) {
   AnnotationProcessor processor;
   processor.AppendComment("@TestApi @hide This is a test API");
 
@@ -165,7 +165,7 @@ TEST(AnnotationProcessorTest, EmitsTestApiAndHideAnnotationAndRemovesFromComment
 
   EXPECT_THAT(annotations, HasSubstr("@android.annotation.TestApi"));
   EXPECT_THAT(annotations, Not(HasSubstr("@TestApi")));
-  EXPECT_THAT(annotations, HasSubstr("@android.annotation.Hide"));
+  EXPECT_THAT(annotations, Not(HasSubstr("@android.annotation.Hide")));
   EXPECT_THAT(annotations, Not(HasSubstr("@hide")));
   EXPECT_THAT(annotations, HasSubstr("This is a test API"));
 }
