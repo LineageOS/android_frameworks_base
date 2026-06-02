@@ -255,8 +255,11 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 assertThat(lastSetReviewedConsentResult)
                     .isEqualTo(ReviewGrantedConsentResult.RECORD_CONTENT_TASK)
             }
-            assertThat(kosmos.uiEventLoggerFake.eventId(0))
+            val log = kosmos.uiEventLoggerFake.get(0)
+            assertThat(log.eventId)
                 .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SHARING_APPROVED.id)
+            assertThat(log.uid).isEqualTo(100)
+            assertThat(log.packageName).isEqualTo(context.packageName)
         }
 
     @Test
@@ -321,8 +324,11 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .verify(kosmos.mockAsyncActivityLauncher, org.mockito.kotlin.never())
                 .startActivityAsUser(any(), any(), any(), any())
 
-            assertThat(kosmos.uiEventLoggerFake.eventId(0))
+            val log = kosmos.uiEventLoggerFake.get(0)
+            assertThat(log.eventId)
                 .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SHARING_APPROVED.id)
+            assertThat(log.uid).isEqualTo(100)
+            assertThat(log.packageName).isEqualTo(context.packageName)
         }
 
     @Test
@@ -433,8 +439,11 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .verify(kosmos.mockAsyncActivityLauncher, org.mockito.kotlin.atLeastOnce())
                 .startActivityAsUser(any(), any(), any(), any())
 
-            assertThat(kosmos.uiEventLoggerFake.eventId(0))
+            val log = kosmos.uiEventLoggerFake.get(0)
+            assertThat(log.eventId)
                 .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SHARING_APPROVED.id)
+            assertThat(log.uid).isEqualTo(100)
+            assertThat(log.packageName).isEqualTo(context.packageName)
         }
 
     @Test
@@ -563,8 +572,11 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .verify(kosmos.mockAsyncActivityLauncher, org.mockito.kotlin.atLeastOnce())
                 .startActivityAsUser(any(), any(), any(), any())
 
-            assertThat(kosmos.uiEventLoggerFake.eventId(0))
+            val log = kosmos.uiEventLoggerFake.get(0)
+            assertThat(log.eventId)
                 .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_APP_SHARING_APPROVED.id)
+            assertThat(log.uid).isEqualTo(100)
+            assertThat(log.packageName).isEqualTo(context.packageName)
         }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -604,8 +616,11 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 assertThat(lastSetReviewedConsentResult)
                     .isEqualTo(ReviewGrantedConsentResult.RECORD_CONTENT_DISPLAY)
             }
-            assertThat(kosmos.uiEventLoggerFake.eventId(0))
+            val log = kosmos.uiEventLoggerFake.get(0)
+            assertThat(log.eventId)
                 .isEqualTo(ShareScreenEvent.LARGE_SCREEN_SHARING_DISPLAY_SHARING_APPROVED.id)
+            assertThat(log.uid).isEqualTo(100)
+            assertThat(log.packageName).isEqualTo(context.packageName)
         }
 
     @Test
@@ -735,6 +750,9 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 assertThat(lastSetReviewedConsentResult)
                     .isEqualTo(ReviewGrantedConsentResult.RECORD_CONTENT_APP_CONTENT)
             }
-            assertThat(kosmos.uiEventLoggerFake.eventId(0)).isEqualTo(expectedEvent.id)
+            val log = kosmos.uiEventLoggerFake.get(0)
+            assertThat(log.eventId).isEqualTo(expectedEvent.id)
+            assertThat(log.uid).isEqualTo(100)
+            assertThat(log.packageName).isEqualTo(context.packageName)
         }
 }
