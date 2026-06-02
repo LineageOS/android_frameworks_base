@@ -94,11 +94,17 @@ constructor(
     }
 
     fun view() {
-        viewIntent?.let { startVideoActivity(it) }
+        viewIntent?.let {
+            uiEventLogger.log(ScreenRecordEvent.SCREEN_RECORD_POST_RECORDING_PREVIEW)
+            startVideoActivity(it)
+        }
     }
 
     fun openInFolder() {
-        openInParentIntent?.let { startVideoActivity(it) }
+        openInParentIntent?.let {
+            uiEventLogger.log(ScreenRecordEvent.SCREEN_RECORD_POST_RECORDING_OPEN_IN_FOLDER)
+            startVideoActivity(it)
+        }
     }
 
     fun share() {
