@@ -90,4 +90,12 @@ public abstract class KeyChainManagerInternal {
      * @return true on success, false otherwise.
      */
     public abstract boolean removeKeyPair(@NonNull KeyPairAlias keyPairAlias);
+
+    /**
+     * Checks whether a key pair exists in the keychain for the specified scope.
+     *
+     * @param keyPairAlias The identity and scope of the key pair.
+     * @return true if the key pair exists, false otherwise.
+     */
+    public abstract boolean hasKeyPair(@NonNull KeyPairAlias keyPairAlias);
 }

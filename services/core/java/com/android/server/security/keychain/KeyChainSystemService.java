@@ -676,4 +676,54 @@ public class KeyChainSystemService extends SystemService {
             throw new KeyChainException("While retrieving certificate chain.", e);
         }
     }
+
+    /**
+     * Checks whether a key pair exists in the keychain for the specified scope.
+     *
+     * @return {@code true} if the key pair exists.
+     */
+    public boolean hasKeyPair(@NonNull KeyPairAlias keyPairAlias) {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return hasDeviceKeyPair(keyPairAlias.alias);
+        } else {
+            return hasUserKeyPair(keyPairAlias.alias, keyPairAlias.userId);
+        }
+    }
+
+    private boolean hasUserKeyPair(@NonNull String alias, int userId) {
+        try {
+            return withKeyChainService(
+                    userId,
+                    (keyChainService) -> {
+                        return keyChainService.containsKeyPair(alias);
+                    });
+        } catch (KeyChainException e) {
+            if (e.getCause() instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            } else if (e.getCause() instanceof RemoteException) {
+                Slog.e(TAG, "Remote exception while querying keypair for alias:" + alias, e);
+            } else if (e.getCause() instanceof AssertionError) {
+                Slog.e(TAG, "Assertion error while querying keypair", e);
+            } else {
+                Slog.e(TAG, "Error checking user key pair existence for alias: " + alias, e);
+            }
+            return false;
+        }
+    }
+
+    private boolean hasDeviceKeyPair(@NonNull String alias) {
+        if (!Flags.enableDeviceCertificates()) {
+            Slog.w(TAG, "Device-scoped certificate checks require "
+                    + "enable_device_certificates flag.");
+            return false;
+        }
+        try {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
+            return keyStore.containsAlias(alias);
+        } catch (Exception e) {
+            Slog.e(TAG, "Error checking device key pair existence for alias: " + alias, e);
+            return false;
+        }
+    }
 }
