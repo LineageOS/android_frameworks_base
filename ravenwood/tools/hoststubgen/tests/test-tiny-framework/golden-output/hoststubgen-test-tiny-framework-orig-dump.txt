@@ -533,7 +533,7 @@ class com.android.hoststubgen.test.tinyframework.ThrowClassTest
   flags: (0x0020) ACC_SUPER
   this_class: #x                          // com/android/hoststubgen/test/tinyframework/ThrowClassTest
   super_class: #x                         // java/lang/Object
-  interfaces: 0, fields: 1, methods: 3, attributes: 1
+  interfaces: 0, fields: 1, methods: 4, attributes: 1
 Constant pool:
 {
   public int mValue;
@@ -567,6 +567,10 @@ Constant pool:
       LocalVariableTable:
         Start  Length  Slot  Name   Signature
             0       2     0  this   Lcom/android/hoststubgen/test/tinyframework/ThrowClassTest;
+
+  public native void bar();
+    descriptor: ()V
+    flags: (0x0101) ACC_PUBLIC, ACC_NATIVE
 
   static {};
     descriptor: ()V

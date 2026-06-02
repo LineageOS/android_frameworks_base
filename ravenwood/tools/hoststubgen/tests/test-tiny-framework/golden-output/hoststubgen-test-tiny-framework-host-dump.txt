@@ -714,7 +714,7 @@ class com.android.hoststubgen.test.tinyframework.ThrowClassTest
   flags: (0x0020) ACC_SUPER
   this_class: #x                          // com/android/hoststubgen/test/tinyframework/ThrowClassTest
   super_class: #x                         // java/lang/Object
-  interfaces: 0, fields: 1, methods: 3, attributes: 2
+  interfaces: 0, fields: 1, methods: 4, attributes: 2
 Constant pool:
 {
   public int mValue;
@@ -768,6 +768,15 @@ Constant pool:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsThrow(
           reason="class-wide in com/android/hoststubgen/test/tinyframework/ThrowClassTest [inner-reason: file-override [class - \'throw\']]"
+        )
+
+  public native void bar();
+    descriptor: ()V
+    flags: (0x0101) ACC_PUBLIC, ACC_NATIVE
+    RuntimeVisibleAnnotations:
+      x: #x(#x=s#x)
+        com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
+          reason="native-preserve"
         )
 
   static {};
@@ -4514,7 +4523,7 @@ Constant pool:
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsKeep(
-          reason="class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkNative [inner-reason: class-annotation]"
+          reason="native-preserve"
         )
 
   public static void nativeStillNotSupported_should_be_like_this();
@@ -4571,7 +4580,7 @@ Constant pool:
          x: ldc           #x                 // String ()V
          x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)V
          x: aload_0
-        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host.notNativeRedirected:(Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative;)V
+        x: invokestatic  #x                // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkNative_host.notNativeRedirected:(Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkNative;)V
         x: return
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x,#x=s#x,#x=s#x,#x=s#x)

@@ -145,6 +145,17 @@ com.android.hoststubgen.test.tinyframework
   ThrowClassTest
   0
   com.android.hoststubgen.test.tinyframework.ThrowClassTest
+  bar
+  bar()V
+  0
+  Keep
+  native-preserve
+  0
+  0
+com.android.hoststubgen.test.tinyframework
+  ThrowClassTest
+  0
+  com.android.hoststubgen.test.tinyframework.ThrowClassTest
   foo
   foo()I
   0
@@ -1181,11 +1192,11 @@ com.android.hoststubgen.test.tinyframework
   com.android.hoststubgen.test.tinyframework.TinyFrameworkNative
   nativeStillKeep
   nativeStillKeep()V
-  1
-  Keep
-  class-wide in com/android/hoststubgen/test/tinyframework/TinyFrameworkNative [inner-reason: class-annotation]
   0
-  2
+  Keep
+  native-preserve
+  0
+  0
 com.android.hoststubgen.test.tinyframework
   TinyFrameworkNative
   0

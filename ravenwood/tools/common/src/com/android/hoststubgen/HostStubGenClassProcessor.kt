@@ -198,14 +198,14 @@ open class HostStubGenClassProcessor(
             // The first filter is for the default policy from the command line options.
             filter = ConstantFilter(options.defaultPolicy.get)
 
-            // Next, we build a filter that preserves all native methods by default
-            filter = KeepNativeFilter(allClasses, filter)
-
             // Next, we need a filter that resolves "class-wide" policies.
             // This is used when a member (methods, fields, nested classes) don't get any policies
             // from upper filters. e.g. when a method has no annotations, then this filter will apply
             // the class-wide policy, if any. (if not, we'll fall back to the above filter.)
             filter = ClassWidePolicyPropagatingFilter(allClasses, filter)
+
+            // Next, we build a filter that preserves all native methods by default
+            filter = KeepNativeFilter(allClasses, filter)
 
             // Inject default hooks from options.
             filter = DefaultHookInjectingFilter(
