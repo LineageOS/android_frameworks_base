@@ -16,13 +16,13 @@
 
 package com.android.server.input.data
 
-import android.hardware.input.AidlUriSystemAction
+import android.hardware.input.AidlUriAction
 import android.hardware.input.ButtonCustomizationTrigger
 import android.hardware.input.CustomizationAction
 import android.hardware.input.CustomizationTrigger
 import android.hardware.input.KeyCustomizationTrigger
-import android.hardware.input.SystemAction
-import android.hardware.input.UriSystemAction
+import android.hardware.input.SimpleCustomizationAction
+import android.hardware.input.UriCustomizationAction
 import android.net.Uri
 import android.platform.test.annotations.Presubmit
 import android.util.Xml
@@ -66,8 +66,8 @@ class PeripheralCustomizationPersistedDataTest {
         val testOemPkg = "com.oem.peripheral"
         val testOemUid = 10123
         val aidlAction =
-            AidlUriSystemAction().apply {
-                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL
+            AidlUriAction().apply {
+                actionType = UriCustomizationAction.TYPE_OPEN_URL
                 uri = testUri
                 oemPackageName = testOemPkg
                 oemUid = testOemUid
@@ -79,13 +79,14 @@ class PeripheralCustomizationPersistedDataTest {
                 TEST_PKG_NAME,
                 mapOf<CustomizationTrigger, CustomizationAction>(
                     KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1) to
-                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
+                        SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_UP),
                     KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2) to
-                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN),
+                        SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_DOWN),
                     ButtonCustomizationTrigger(
                         ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_BACK
-                    ) to SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
-                    KeyCustomizationTrigger(KeyEvent.KEYCODE_F3) to UriSystemAction(aidlAction),
+                    ) to SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK),
+                    KeyCustomizationTrigger(KeyEvent.KEYCODE_F3) to
+                        UriCustomizationAction(aidlAction),
                 ),
             )
 
@@ -105,19 +106,19 @@ class PeripheralCustomizationPersistedDataTest {
                 <peripheral vendorId="$TEST_VENDOR_ID" productId="$TEST_PRODUCT_ID" packageName="$TEST_PKG_NAME">
                     <customization>
                         <key-trigger keycode="${KeyEvent.KEYCODE_F1}" />
-                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP}" />
+                        <simple-action type="${SimpleCustomizationAction.TYPE_VOLUME_UP}" />
                     </customization>
                     <customization>
                         <key-trigger keycode="${KeyEvent.KEYCODE_F2}" />
-                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN}" />
+                        <simple-action type="${SimpleCustomizationAction.TYPE_VOLUME_DOWN}" />
                     </customization>
                     <customization>
                         <button-trigger button="${ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_BACK}" />
-                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_BACK}" />
+                        <simple-action type="${SimpleCustomizationAction.TYPE_BACK}" />
                     </customization>
                     <customization>
                         <key-trigger keycode="${KeyEvent.KEYCODE_F3}" />
-                        <uri-system-action type="${UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL}"
+                        <uri-action type="${UriCustomizationAction.TYPE_OPEN_URL}"
                             uri="$testUri" oemPackage="$testOemPkg" oemUid="$testOemUid" />
                     </customization>
                 </peripheral>
@@ -134,8 +135,8 @@ class PeripheralCustomizationPersistedDataTest {
         val testOemPkg = "com.oem.peripheral"
         val testOemUid = 10123
         val aidlAction =
-            AidlUriSystemAction().apply {
-                actionType = UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER
+            AidlUriAction().apply {
+                actionType = UriCustomizationAction.TYPE_OPEN_FOLDER
                 uri = Uri.parse(testUri)
                 oemPackageName = testOemPkg
                 oemUid = testOemUid
@@ -148,15 +149,15 @@ class PeripheralCustomizationPersistedDataTest {
                 <peripheral vendorId="$TEST_VENDOR_ID" productId="$TEST_PRODUCT_ID">
                     <customization>
                         <key-trigger keycode="${KeyEvent.KEYCODE_F1}" />
-                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP}" />
+                        <simple-action type="${SimpleCustomizationAction.TYPE_VOLUME_UP}" />
                     </customization>
                     <customization>
                         <button-trigger button="${ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD}" />
-                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_BACK}" />
+                        <simple-action type="${SimpleCustomizationAction.TYPE_BACK}" />
                     </customization>
                     <customization>
                         <key-trigger keycode="${KeyEvent.KEYCODE_F4}" />
-                        <uri-system-action type="${UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER}"
+                        <uri-action type="${UriCustomizationAction.TYPE_OPEN_FOLDER}"
                             uri="$testUri" oemPackage="$testOemPkg" oemUid="$testOemUid" />
                     </customization>
                 </peripheral>
@@ -178,11 +179,11 @@ class PeripheralCustomizationPersistedDataTest {
         assertThat(record.keyRemappingMap())
             .containsExactly(
                 KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1),
-                SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
+                SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_UP),
                 ButtonCustomizationTrigger(ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_FORWARD),
-                SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK),
+                SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK),
                 KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F4),
-                UriSystemAction(aidlAction),
+                UriCustomizationAction(aidlAction),
             )
     }
 
@@ -202,7 +203,7 @@ class PeripheralCustomizationPersistedDataTest {
                 <peripheral vendorId="$TEST_VENDOR_ID" productId="$TEST_PRODUCT_ID">
                     <customization>
                         <future-trigger type="42" />
-                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_BACK}" />
+                        <simple-action type="${SimpleCustomizationAction.TYPE_BACK}" />
                     </customization>
                     <customization>
                         <key-trigger keycode="${KeyEvent.KEYCODE_F1}" />
@@ -212,7 +213,7 @@ class PeripheralCustomizationPersistedDataTest {
                         <unknown-trigger />
                         <key-trigger keycode="${KeyEvent.KEYCODE_F2}" />
                         <unknown-action />
-                        <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN}" />
+                        <simple-action type="${SimpleCustomizationAction.TYPE_VOLUME_DOWN}" />
                     </customization>
                 </peripheral>
             </peripheral-device-customizations>
@@ -231,7 +232,7 @@ class PeripheralCustomizationPersistedDataTest {
         assertThat(record.keyRemappingMap())
             .containsExactly(
                 KeyCustomizationTrigger(KeyEvent.KEYCODE_F2),
-                SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN),
+                SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_DOWN),
             )
     }
 
@@ -244,12 +245,12 @@ class PeripheralCustomizationPersistedDataTest {
                 TEST_PKG_NAME,
                 mapOf<CustomizationTrigger, CustomizationAction>(
                     KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1) to
-                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP),
+                        SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_UP),
                     KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2) to
-                        SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN),
+                        SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_DOWN),
                     ButtonCustomizationTrigger(
                         ButtonCustomizationTrigger.CUSTOMIZABLE_BUTTON_TERTIARY
-                    ) to SystemAction(SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE),
+                    ) to SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOLUME_MUTE),
                 ),
             )
 

@@ -17,11 +17,11 @@
 package android.hardware.input;
 
 /**
- * The type of system action to be performed.
+ * The type of action to be performed.
  * @hide
  */
 @Backing(type="int")
-enum SystemActionType {
+enum SimpleActionType {
     BACK = 1,
     BRIGHTNESS_DOWN = 2,
     BRIGHTNESS_UP = 3,

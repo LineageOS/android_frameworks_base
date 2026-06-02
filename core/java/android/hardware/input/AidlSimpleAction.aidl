@@ -16,18 +16,14 @@
 
 package android.hardware.input;
 
-import android.net.Uri;
+import android.hardware.input.SimpleActionType;
 
-/**
- * @hide
- */
+/** @hide */
 @JavaDerive(equals=true, toString=true)
-parcelable AidlUriSystemAction {
-    int actionType;
-    Uri uri;
-    // oemPackagename and oemUid are actually populated on the serverside. We should
-    // only use the aidl for transport and security.
-    // TODO(b/516873984): REfactor oemPackageName and oemUid out of AidlUriSystemAction.
-    @nullable String oemPackageName;
-    int oemUid;
+parcelable AidlSimpleAction {
+    /**
+     * The type of simple customization action to be performed.
+     * @see SimpleActionType
+     */
+    SimpleActionType actionType;
 }

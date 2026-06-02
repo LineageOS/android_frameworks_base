@@ -22,7 +22,7 @@ import android.hardware.input.CustomizationTrigger
 import android.hardware.input.InputGestureData
 import android.hardware.input.InputManager
 import android.hardware.input.KeyGestureEvent
-import android.hardware.input.SystemAction
+import android.hardware.input.SimpleCustomizationAction
 import android.platform.test.annotations.Presubmit
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -199,7 +199,7 @@ class InputGestureManagerTests {
         val deviceId = 10
         val button = MotionEvent.BUTTON_BACK
         val trigger = ButtonCustomizationTrigger(button)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK)
+        val action = SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK)
 
         inputGestureManager.setPeripheralCustomization(USER_ID, deviceId, trigger, action)
         assertEquals(
@@ -213,7 +213,7 @@ class InputGestureManagerTests {
         val deviceId = 10
         val button = MotionEvent.BUTTON_BACK
         val trigger = ButtonCustomizationTrigger(button)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK)
+        val action = SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK)
 
         inputGestureManager.setPeripheralCustomization(USER_ID, deviceId, trigger, action)
         inputGestureManager.clearPeripheralCustomization(USER_ID, deviceId, trigger)
@@ -225,7 +225,7 @@ class InputGestureManagerTests {
         val deviceId = 10
         val button = MotionEvent.BUTTON_BACK
         val trigger = ButtonCustomizationTrigger(button)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK)
+        val action = SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK)
         val customizations: Map<CustomizationTrigger, CustomizationAction> =
             mapOf(trigger to action)
 
@@ -241,7 +241,7 @@ class InputGestureManagerTests {
         val deviceId = 10
         val button = MotionEvent.BUTTON_BACK
         val trigger = ButtonCustomizationTrigger(button)
-        val action = SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK)
+        val action = SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK)
 
         inputGestureManager.setPeripheralCustomization(USER_ID, deviceId, trigger, action)
         inputGestureManager.clearPeripheralCustomizations(USER_ID, deviceId)

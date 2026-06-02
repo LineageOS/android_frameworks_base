@@ -35,10 +35,10 @@ import java.util.Objects;
  */
 @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
-public final class AppAction extends CustomizationAction {
+public final class AppCustomizationAction extends CustomizationAction {
     @NonNull private final AidlAppAction mAidlAppAction;
 
-    private AppAction(Builder builder) {
+    private AppCustomizationAction(Builder builder) {
         this.mAidlAppAction = new AidlAppAction();
         this.mAidlAppAction.component = Objects.requireNonNull(builder.mComponent,
                 "component must not be null");
@@ -48,11 +48,11 @@ public final class AppAction extends CustomizationAction {
     }
 
     /**
-     * Creates a new {@link AppAction} wrapping the specified AIDL object.
+     * Creates a new {@link AppCustomizationAction} wrapping the specified AIDL object.
      *
      * @hide
      */
-    public AppAction(@NonNull AidlAppAction aidlAppAction) {
+    public AppCustomizationAction(@NonNull AidlAppAction aidlAppAction) {
         Objects.requireNonNull(aidlAppAction, "aidlAppAction must not be null");
         this.mAidlAppAction = new AidlAppAction();
         this.mAidlAppAction.component = Objects.requireNonNull(aidlAppAction.component,
@@ -105,7 +105,7 @@ public final class AppAction extends CustomizationAction {
      * @hide
      */
     @NonNull
-    public AidlAppAction getAidlAppAction() {
+    public AidlAppAction getAidl() {
         AidlAppAction copy = new AidlAppAction();
         copy.component = mAidlAppAction.component;
         copy.action = mAidlAppAction.action;
@@ -119,7 +119,7 @@ public final class AppAction extends CustomizationAction {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        AppAction that = (AppAction) o;
+        AppCustomizationAction that = (AppCustomizationAction) o;
         // AidlAppAction contains internal system server tracking metadata (oemPackageName and
         // oemUid). Since these fields are not part of the public API and track internal state
         // including them in equals will violate value object equality semantics for the public
@@ -138,15 +138,15 @@ public final class AppAction extends CustomizationAction {
         return Objects.hash(mAidlAppAction.component, mAidlAppAction.action, mAidlAppAction.data);
     }
 
-    /** Builder for {@link AppAction}. */
+    /** Builder for {@link AppCustomizationAction}. */
     public static final class Builder {
         private final ComponentName mComponent;
         private String mComponentAction;
         private Uri mData;
 
         /**
-         * Creates a new Builder for an {@link AppAction} targeting the specified component and
-         * action.
+         * Creates a new Builder for an {@link AppCustomizationAction} targeting the
+         * specified component and action.
          *
          * @param component The target {@link ComponentName} to be launched. Must not be
          * {@code null}.
@@ -177,13 +177,13 @@ public final class AppAction extends CustomizationAction {
         }
 
         /**
-         * Builds the {@link AppAction}.
+         * Builds the {@link AppCustomizationAction}.
          *
-         * @return The built AppAction.
+         * @return The built AppCustomizationAction.
          */
         @NonNull
-        public AppAction build() {
-            return new AppAction(this);
+        public AppCustomizationAction build() {
+            return new AppCustomizationAction(this);
         }
     }
 }

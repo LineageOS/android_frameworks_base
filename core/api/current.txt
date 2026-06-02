@@ -22084,16 +22084,16 @@ package android.hardware.hid {
 
 package android.hardware.input {
 
-  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class AppAction extends android.hardware.input.CustomizationAction {
+  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class AppCustomizationAction extends android.hardware.input.CustomizationAction {
     method @NonNull public android.content.ComponentName getComponent();
     method @Nullable public android.net.Uri getData();
     method @NonNull public String getIntentAction();
   }
 
-  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public static final class AppAction.Builder {
-    ctor public AppAction.Builder(@NonNull android.content.ComponentName, @NonNull String);
-    method @NonNull public android.hardware.input.AppAction build();
-    method @NonNull public android.hardware.input.AppAction.Builder setData(@Nullable android.net.Uri);
+  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public static final class AppCustomizationAction.Builder {
+    ctor public AppCustomizationAction.Builder(@NonNull android.content.ComponentName, @NonNull String);
+    method @NonNull public android.hardware.input.AppCustomizationAction build();
+    method @NonNull public android.hardware.input.AppCustomizationAction.Builder setData(@Nullable android.net.Uri);
   }
 
   @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class ButtonCustomizationTrigger extends android.hardware.input.CustomizationTrigger {
@@ -22206,43 +22206,43 @@ package android.hardware.input {
     field public static final int CUSTOMIZABLE_KEYCODE_VOLUME_UP = 24; // 0x18
   }
 
-  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class SystemAction extends android.hardware.input.CustomizationAction {
-    ctor public SystemAction(int);
-    method public int getSystemActionType();
-    field public static final int SYSTEM_ACTION_TYPE_ASSIST = 21; // 0x15
-    field public static final int SYSTEM_ACTION_TYPE_BACK = 1; // 0x1
-    field public static final int SYSTEM_ACTION_TYPE_BRIGHTNESS_DOWN = 2; // 0x2
-    field public static final int SYSTEM_ACTION_TYPE_BRIGHTNESS_UP = 3; // 0x3
-    field public static final int SYSTEM_ACTION_TYPE_CALCULATOR = 4; // 0x4
-    field public static final int SYSTEM_ACTION_TYPE_CLOSE_WINDOW = 19; // 0x13
-    field public static final int SYSTEM_ACTION_TYPE_CONTEXTUAL_INSERT = 22; // 0x16
-    field public static final int SYSTEM_ACTION_TYPE_CONTEXTUAL_QUERY = 24; // 0x18
-    field public static final int SYSTEM_ACTION_TYPE_CONTEXTUAL_SEARCH = 23; // 0x17
-    field public static final int SYSTEM_ACTION_TYPE_DICTATION = 5; // 0x5
-    field public static final int SYSTEM_ACTION_TYPE_DO_NOTHING = 18; // 0x12
-    field public static final int SYSTEM_ACTION_TYPE_EMOJI_MENU = 6; // 0x6
-    field public static final int SYSTEM_ACTION_TYPE_FORWARD = 7; // 0x7
-    field public static final int SYSTEM_ACTION_TYPE_LOCK = 8; // 0x8
-    field public static final int SYSTEM_ACTION_TYPE_MEDIA_NEXT = 9; // 0x9
-    field public static final int SYSTEM_ACTION_TYPE_MEDIA_PLAY_PAUSE = 10; // 0xa
-    field public static final int SYSTEM_ACTION_TYPE_MEDIA_PREVIOUS = 11; // 0xb
-    field public static final int SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT = 20; // 0x14
-    field public static final int SYSTEM_ACTION_TYPE_PRINT_SCREEN = 12; // 0xc
-    field public static final int SYSTEM_ACTION_TYPE_SCREEN_CAPTURE = 13; // 0xd
-    field public static final int SYSTEM_ACTION_TYPE_SHOW_DESKTOP = 14; // 0xe
-    field public static final int SYSTEM_ACTION_TYPE_VOICE_ASSIST = 25; // 0x19
-    field public static final int SYSTEM_ACTION_TYPE_VOLUME_DOWN = 15; // 0xf
-    field public static final int SYSTEM_ACTION_TYPE_VOLUME_MUTE = 16; // 0x10
-    field public static final int SYSTEM_ACTION_TYPE_VOLUME_UP = 17; // 0x11
+  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class SimpleCustomizationAction extends android.hardware.input.CustomizationAction {
+    ctor public SimpleCustomizationAction(int);
+    method public int getType();
+    field public static final int TYPE_ASSIST = 21; // 0x15
+    field public static final int TYPE_BACK = 1; // 0x1
+    field public static final int TYPE_BRIGHTNESS_DOWN = 2; // 0x2
+    field public static final int TYPE_BRIGHTNESS_UP = 3; // 0x3
+    field public static final int TYPE_CALCULATOR = 4; // 0x4
+    field public static final int TYPE_CLOSE_WINDOW = 19; // 0x13
+    field public static final int TYPE_CONTEXTUAL_INSERT = 22; // 0x16
+    field public static final int TYPE_CONTEXTUAL_QUERY = 24; // 0x18
+    field public static final int TYPE_CONTEXTUAL_SEARCH = 23; // 0x17
+    field public static final int TYPE_DICTATION = 5; // 0x5
+    field public static final int TYPE_DO_NOTHING = 18; // 0x12
+    field public static final int TYPE_EMOJI_MENU = 6; // 0x6
+    field public static final int TYPE_FORWARD = 7; // 0x7
+    field public static final int TYPE_LOCK = 8; // 0x8
+    field public static final int TYPE_MEDIA_NEXT = 9; // 0x9
+    field public static final int TYPE_MEDIA_PLAY_PAUSE = 10; // 0xa
+    field public static final int TYPE_MEDIA_PREVIOUS = 11; // 0xb
+    field public static final int TYPE_PARTIAL_SCREENSHOT = 20; // 0x14
+    field public static final int TYPE_PRINT_SCREEN = 12; // 0xc
+    field public static final int TYPE_SCREEN_CAPTURE = 13; // 0xd
+    field public static final int TYPE_SHOW_DESKTOP = 14; // 0xe
+    field public static final int TYPE_VOICE_ASSIST = 25; // 0x19
+    field public static final int TYPE_VOLUME_DOWN = 15; // 0xf
+    field public static final int TYPE_VOLUME_MUTE = 16; // 0x10
+    field public static final int TYPE_VOLUME_UP = 17; // 0x11
   }
 
-  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class UriSystemAction extends android.hardware.input.CustomizationAction {
-    ctor public UriSystemAction(int, @NonNull android.net.Uri);
+  @FlaggedApi("com.android.hardware.input.enable_poem_input_customization") public final class UriCustomizationAction extends android.hardware.input.CustomizationAction {
+    ctor public UriCustomizationAction(int, @NonNull android.net.Uri);
     method public int getType();
     method @NonNull public android.net.Uri getUri();
-    field public static final int URI_SYSTEM_ACTION_TYPE_OPEN_FILE = 1; // 0x1
-    field public static final int URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER = 2; // 0x2
-    field public static final int URI_SYSTEM_ACTION_TYPE_OPEN_URL = 3; // 0x3
+    field public static final int TYPE_OPEN_FILE = 1; // 0x1
+    field public static final int TYPE_OPEN_FOLDER = 2; // 0x2
+    field public static final int TYPE_OPEN_URL = 3; // 0x3
   }
 
 }

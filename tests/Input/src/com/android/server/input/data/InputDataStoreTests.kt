@@ -27,7 +27,7 @@ import android.hardware.input.InputDeviceIdentifier
 import android.hardware.input.InputGestureData
 import android.hardware.input.KeyCustomizationTrigger
 import android.hardware.input.KeyGestureEvent
-import android.hardware.input.SystemAction
+import android.hardware.input.SimpleCustomizationAction
 import android.platform.test.annotations.Presubmit
 import android.util.ArrayMap
 import android.util.Xml
@@ -85,9 +85,9 @@ class InputDataStoreTests {
     ): PeripheralCustomizationRecord {
         val keyRemappingMap = ArrayMap<CustomizationTrigger, CustomizationAction>()
         keyRemappingMap[KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F1)] =
-            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP)
+            SimpleCustomizationAction(SimpleCustomizationAction.TYPE_SHOW_DESKTOP)
         keyRemappingMap[KeyCustomizationTrigger(KeyCustomizationTrigger.CUSTOMIZABLE_KEYCODE_F2)] =
-            SystemAction(SystemAction.SYSTEM_ACTION_TYPE_BACK)
+            SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK)
         return PeripheralCustomizationRecord(
             vendorId,
             productId,
@@ -569,7 +569,7 @@ class InputDataStoreTests {
         val actualXml = outputStream.toString(StandardCharsets.UTF_8.name())
         assertTrue(actualXml.contains("keycode=\"${KeyEvent.KEYCODE_F1}\""))
         assertTrue(actualXml.contains("keycode=\"${KeyEvent.KEYCODE_F2}\""))
-        assertTrue(actualXml.contains("type=\"${SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP}\""))
+        assertTrue(actualXml.contains("type=\"${SimpleCustomizationAction.TYPE_SHOW_DESKTOP}\""))
     }
 
     @Test
@@ -583,7 +583,7 @@ class InputDataStoreTests {
               <peripheral vendorId="$vendorId" productId="$productId">
                 <customization>
                     <key-trigger keycode="${KeyEvent.KEYCODE_F1}" />
-                    <system-action type="${SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP}" />
+                    <simple-action type="${SimpleCustomizationAction.TYPE_SHOW_DESKTOP}" />
                 </customization>
               </peripheral>
             </peripheral-device-customizations>

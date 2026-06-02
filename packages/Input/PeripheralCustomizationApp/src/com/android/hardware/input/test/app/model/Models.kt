@@ -51,7 +51,7 @@ data class TriggerOption(val label: String, val keyCode: Int, val type: TriggerT
 /** Data class representing a saved mapping between a device, a trigger, and an action. */
 data class Mapping(val device: InputDeviceInfo, val triggerLabel: String, val actionLabel: String)
 
-/** Represents the parameters required to configure a custom AppAction. */
+/** Represents the parameters required to configure a custom AppCustomizationAction. */
 data class AppActionConfig(
     val packageName: String,
     val activityName: String,

@@ -58,8 +58,8 @@ import android.hardware.input.AidlAppAction;
 import android.hardware.input.AidlCustomizationAction;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlKeyGestureEvent;
-import android.hardware.input.AidlUriSystemAction;
-import android.hardware.input.AppAction;
+import android.hardware.input.AidlUriAction;
+import android.hardware.input.AppCustomizationAction;
 import android.hardware.input.AppLaunchData;
 import android.hardware.input.CustomizationAction;
 import android.hardware.input.CustomizationTrigger;
@@ -69,8 +69,8 @@ import android.hardware.input.InputGestureData;
 import android.hardware.input.InputManager;
 import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.KeyGestureEvent;
-import android.hardware.input.SystemAction;
-import android.hardware.input.UriSystemAction;
+import android.hardware.input.SimpleCustomizationAction;
+import android.hardware.input.UriCustomizationAction;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Handler;
@@ -1501,14 +1501,14 @@ final class KeyGestureController {
                 mInputGestureManager.getActionForPeripheralButton(
                     userId, deviceId, button);
         switch (mappedAction) {
-            case SystemAction systemAction ->
-                    executeCustomSystemAction(systemAction, displayId);
-            case AppAction appAction ->
-                    executeCustomAppAction(deviceId, appAction, displayId);
-            case UriSystemAction uriSystemAction -> {
+            case SimpleCustomizationAction simpleAction ->
+                    executeSimpleAction(simpleAction, displayId);
+            case AppCustomizationAction appAction ->
+                    executeAppAction(deviceId, appAction, displayId);
+            case UriCustomizationAction uriAction -> {
                 // TODO(b/517731440): Support button codes instead of KEYCODE_UNKNOWN.
-                executeCustomUriSystemAction(deviceId, KeyEvent.KEYCODE_UNKNOWN,
-                        uriSystemAction, displayId);
+                executeUriAction(deviceId, KeyEvent.KEYCODE_UNKNOWN,
+                        uriAction, displayId);
             }
             case null ->
                     throw new IllegalStateException("Mapped action is null for button " + button
@@ -1519,7 +1519,7 @@ final class KeyGestureController {
         }
     }
 
-    private void executeCustomAppAction(int deviceId, AppAction appAction,
+    private void executeAppAction(int deviceId, AppCustomizationAction appAction,
             int displayId) {
         handleKeyGesture(deviceId, /* keycodes= */new int[0],
                 /* modifierState= */0,
@@ -1528,7 +1528,7 @@ final class KeyGestureController {
                 /* flags = */0, /* appLaunchData= */null, appAction);
     }
 
-    private void executeCustomUriSystemAction(int deviceId, int keyCode, UriSystemAction uriAction,
+    private void executeUriAction(int deviceId, int keyCode, UriCustomizationAction uriAction,
             int displayId) {
         handleKeyGesture(deviceId, new int[]{keyCode},
                 /* modifierState= */0,
@@ -1537,70 +1537,72 @@ final class KeyGestureController {
                 /* flags = */0, /* appLaunchData= */null, uriAction);
     }
 
-    private void executeCustomSystemAction(SystemAction action, int displayId) {
-        int actionType = action.getSystemActionType();
+    private void executeSimpleAction(SimpleCustomizationAction action, int displayId) {
+        int actionType = action.getType();
         switch (actionType) {
-            case SystemAction.SYSTEM_ACTION_TYPE_BACK ->
+            case SimpleCustomizationAction.TYPE_BACK ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_BACK, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_DOWN ->
+            case SimpleCustomizationAction.TYPE_BRIGHTNESS_DOWN ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_DOWN, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_BRIGHTNESS_UP ->
+            case SimpleCustomizationAction.TYPE_BRIGHTNESS_UP ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_UP, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_CALCULATOR -> {
-                Slog.d(TAG, "System action type is currently unsupported: " + actionType);
+            case SimpleCustomizationAction.TYPE_CALCULATOR -> {
+                Slog.d(TAG, "Simple customization action type is currently unsupported: "
+                        + actionType);
                 // TODO(b/515326047): Implement once app action landed
             }
-            case SystemAction.SYSTEM_ACTION_TYPE_LOCK ->
+            case SimpleCustomizationAction.TYPE_LOCK ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_LOCK_SCREEN, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PLAY_PAUSE -> {
+            case SimpleCustomizationAction.TYPE_MEDIA_PLAY_PAUSE -> {
                 // Call dispatch directly till we address unification in b/516641593.
                 dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
             }
-            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_NEXT -> {
+            case SimpleCustomizationAction.TYPE_MEDIA_NEXT -> {
                 // Call dispatch directly till we address unification in b/516641593.
                 dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT);
             }
-            case SystemAction.SYSTEM_ACTION_TYPE_MEDIA_PREVIOUS -> {
+            case SimpleCustomizationAction.TYPE_MEDIA_PREVIOUS -> {
                 // Call dispatch directly till we address unification in b/516641593.
                 dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS);
             }
-            case SystemAction.SYSTEM_ACTION_TYPE_PRINT_SCREEN ->
+            case SimpleCustomizationAction.TYPE_PRINT_SCREEN ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_SCREENSHOT, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_PARTIAL_SCREENSHOT,
-                 SystemAction.SYSTEM_ACTION_TYPE_SCREEN_CAPTURE -> invokeGesture(
+            case SimpleCustomizationAction.TYPE_PARTIAL_SCREENSHOT,
+                 SimpleCustomizationAction.TYPE_SCREEN_CAPTURE -> invokeGesture(
                     KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_PARTIAL_SCREENSHOT, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_SHOW_DESKTOP ->
+            case SimpleCustomizationAction.TYPE_SHOW_DESKTOP ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_HOME, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_DOWN ->
+            case SimpleCustomizationAction.TYPE_VOLUME_DOWN ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_DOWN, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_MUTE ->
+            case SimpleCustomizationAction.TYPE_VOLUME_MUTE ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_MUTE, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_VOLUME_UP ->
+            case SimpleCustomizationAction.TYPE_VOLUME_UP ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_UP, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_DO_NOTHING ->
-                Slog.d(TAG, "Consuming key event for DO_NOTHING action.");
-            case SystemAction.SYSTEM_ACTION_TYPE_ASSIST ->
+            case SimpleCustomizationAction.TYPE_DO_NOTHING ->
+                    Slog.d(TAG, "Consuming key event for DO_NOTHING action.");
+            case SimpleCustomizationAction.TYPE_ASSIST ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_ASSISTANT, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_INSERT ->
+            case SimpleCustomizationAction.TYPE_CONTEXTUAL_INSERT ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_CONTEXTUAL_INPUT, displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_SEARCH ->
+            case SimpleCustomizationAction.TYPE_CONTEXTUAL_SEARCH ->
                     invokeGesture(
                             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH,
                             displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_CONTEXTUAL_QUERY ->
+            case SimpleCustomizationAction.TYPE_CONTEXTUAL_QUERY ->
                     invokeGesture(
                             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR,
                             displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_VOICE_ASSIST ->
+            case SimpleCustomizationAction.TYPE_VOICE_ASSIST ->
                     invokeGesture(
                             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT,
                             displayId);
-            case SystemAction.SYSTEM_ACTION_TYPE_FORWARD,
-                 SystemAction.SYSTEM_ACTION_TYPE_DICTATION,
-                 SystemAction.SYSTEM_ACTION_TYPE_EMOJI_MENU,
-                 SystemAction.SYSTEM_ACTION_TYPE_CLOSE_WINDOW -> {
-                Slog.d(TAG, "System action type is currently unsupported: " + actionType);
-                // TODO(b/515326047): Implement unsupported system actions.
+            case SimpleCustomizationAction.TYPE_FORWARD,
+                 SimpleCustomizationAction.TYPE_DICTATION,
+                 SimpleCustomizationAction.TYPE_EMOJI_MENU,
+                 SimpleCustomizationAction.TYPE_CLOSE_WINDOW -> {
+                Slog.d(TAG, "Simple customization action type is currently unsupported: "
+                        + actionType);
+                // TODO(b/515326047): Implement unsupported simple customization actions.
             }
         }
     }
@@ -2099,10 +2101,10 @@ final class KeyGestureController {
         }
         if (customizationAction != null) {
             event.customizationAction = switch (customizationAction) {
-                case AppAction appAction ->
-                    AidlCustomizationAction.appAction(appAction.getAidlAppAction());
-                case UriSystemAction uriAction ->
-                    AidlCustomizationAction.uriSystemAction(uriAction.getAidlUriSystemAction());
+                case AppCustomizationAction appAction ->
+                    AidlCustomizationAction.appAction(appAction.getAidl());
+                case UriCustomizationAction uriAction ->
+                    AidlCustomizationAction.uriAction(uriAction.getAidl());
                 default -> throw new IllegalArgumentException(
                         "Unsupported CustomizationAction type: "
                         + customizationAction.getClass().getName());
@@ -2277,9 +2279,9 @@ final class KeyGestureController {
         });
     }
 
-    private void executeUriSystemAction(@NonNull UriSystemAction action, int displayId) {
+    private void executeUriAction(@NonNull UriCustomizationAction action, int displayId) {
         int actionType = action.getType();
-        final AidlUriSystemAction aidlAction = action.getAidlUriSystemAction();
+        final AidlUriAction aidlAction = action.getAidl();
         final int currentUserId = getCurrentUserId();
         final int baseAppId = UserHandle.getAppId(aidlAction.oemUid);
         final int oemUid = UserHandle.getUid(currentUserId, baseAppId);
@@ -2290,13 +2292,13 @@ final class KeyGestureController {
         String reason = null;
 
         switch (actionType) {
-            case UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FILE -> {
-                reason = "executeUriSystemAction:OPEN_FILE";
+            case UriCustomizationAction.TYPE_OPEN_FILE -> {
+                reason = "executeUriAction:OPEN_FILE";
                 intent.setDataAndNormalize(uri);
             }
 
-            case UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_FOLDER -> {
-                reason = "executeUriSystemAction:OPEN_FOLDER";
+            case UriCustomizationAction.TYPE_OPEN_FOLDER -> {
+                reason = "executeUriAction:OPEN_FOLDER";
                 // Explicitly set the mime type to directory to guarantee the right type is used
                 // and we get predictable behavior.
                 intent.setDataAndTypeAndNormalize(uri, DocumentsContract.Document.MIME_TYPE_DIR);
@@ -2306,9 +2308,9 @@ final class KeyGestureController {
                 intent.setSelector(selectorIntent);
             }
 
-            case UriSystemAction.URI_SYSTEM_ACTION_TYPE_OPEN_URL -> {
-                reason = "executeUriSystemAction:OPEN_URL";
-                // TODO(b/503220746): Move scheme validation to UriSystemAction constructor.
+            case UriCustomizationAction.TYPE_OPEN_URL -> {
+                reason = "executeUriAction:OPEN_URL";
+                // TODO(b/503220746): Move scheme validation to UriCustomizationAction constructor.
                 // For now, we rely on the system resolver to handle invalid URIs.
                 // Selector Intent: Forces resolution to target the browser category.
                 Intent selectorIntent = Intent.makeMainSelectorActivity(
@@ -2420,12 +2422,12 @@ final class KeyGestureController {
                 case KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM:
                     if (complete) {
                         switch (event.getCustomizationAction()) {
-                            case AppAction appAction ->
-                                executeAppAction(appAction.getAidlAppAction(),
+                            case AppCustomizationAction appAction ->
+                                executeAppAction(appAction.getAidl(),
                                         event.getDisplayId());
                             case null, default ->
                                 throw new IllegalStateException(
-                                        "Expected AppAction payload for gesture, got: "
+                                        "Expected AppCustomizationAction payload for gesture, got: "
                                         + event.getCustomizationAction());
                         }
                     }
@@ -2433,11 +2435,11 @@ final class KeyGestureController {
                 case KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM:
                     if (complete) {
                         switch (event.getCustomizationAction()) {
-                            case UriSystemAction uriAction ->
-                                executeUriSystemAction(uriAction, event.getDisplayId());
+                            case UriCustomizationAction uriAction ->
+                                executeUriAction(uriAction, event.getDisplayId());
                             case null, default ->
                                 throw new IllegalArgumentException(
-                                        "Expected UriSystemAction payload for gesture, got: "
+                                        "Expected UriCustomizationAction payload for gesture, got: "
                                         + event.getCustomizationAction());
                         }
                     }
@@ -2503,11 +2505,12 @@ final class KeyGestureController {
     private void executePeripheralKeyAction(int deviceId, int keyCode,
             CustomizationAction mappedAction, int displayId) {
         switch (mappedAction) {
-            case SystemAction systemAction -> executeCustomSystemAction(systemAction, displayId);
-            case AppAction appAction ->
-                executeCustomAppAction(deviceId, appAction, displayId);
-            case UriSystemAction uriSystemAction ->
-                    executeCustomUriSystemAction(deviceId, keyCode, uriSystemAction, displayId);
+            case SimpleCustomizationAction simpleAction ->
+                    executeSimpleAction(simpleAction, displayId);
+            case AppCustomizationAction appAction ->
+                    executeAppAction(deviceId, appAction, displayId);
+            case UriCustomizationAction uriAction ->
+                    executeUriAction(deviceId, keyCode, uriAction, displayId);
             case null ->
                 throw new IllegalStateException("Mapped action is null for keycode " + keyCode
                     + " on device " + deviceId);
