@@ -35,7 +35,8 @@ static jmethodID gOnTracingInstanceStartMethod = nullptr;
 static jmethodID gOnTracingInstanceStopMethod = nullptr;
 static bool gInitialized = false;
 
-static void OnTracingInstanceStart(int inst_id, const void* config, size_t config_size) {
+static void OnTracingInstanceStart(const std::string& ds_name, int inst_id, const void* config,
+                                   size_t config_size) {
     JNIEnv* env = nullptr;
     bool attached = false;
     switch (gVm->GetEnv((void**)&env, JNI_VERSION_1_6)) {
@@ -53,10 +54,30 @@ static void OnTracingInstanceStart(int inst_id, const void* config, size_t confi
             return;
     }
 
+    jstring jDsName = env->NewStringUTF(ds_name.c_str());
+    if (jDsName == nullptr) {
+        ALOGE("Failed to allocate jstring for dsName in OnTracingInstanceStart");
+        env->ExceptionClear();
+        if (attached) {
+            gVm->DetachCurrentThread();
+        }
+        return;
+    }
+
     jbyteArray configArray = env->NewByteArray(config_size);
+    if (configArray == nullptr) {
+        ALOGE("Failed to allocate jbyteArray for config in OnTracingInstanceStart");
+        env->ExceptionClear();
+        env->DeleteLocalRef(jDsName);
+        if (attached) {
+            gVm->DetachCurrentThread();
+        }
+        return;
+    }
+
     env->SetByteArrayRegion(configArray, 0, config_size, (const jbyte*)config);
 
-    env->CallStaticVoidMethod(gProtoLogNativeClass, gOnTracingInstanceStartMethod, inst_id,
+    env->CallStaticVoidMethod(gProtoLogNativeClass, gOnTracingInstanceStartMethod, jDsName, inst_id,
                               configArray);
 
     if (env->ExceptionCheck()) {
@@ -65,6 +86,7 @@ static void OnTracingInstanceStart(int inst_id, const void* config, size_t confi
         env->ExceptionClear();
     }
 
+    env->DeleteLocalRef(jDsName);
     env->DeleteLocalRef(configArray);
 
     if (attached) {
@@ -72,7 +94,8 @@ static void OnTracingInstanceStart(int inst_id, const void* config, size_t confi
     }
 }
 
-static void OnTracingInstanceStop(int inst_id, const void* config, size_t config_size) {
+static void OnTracingInstanceStop(const std::string& ds_name, int inst_id, const void* config,
+                                  size_t config_size) {
     JNIEnv* env = nullptr;
     bool attached = false;
     switch (gVm->GetEnv((void**)&env, JNI_VERSION_1_6)) {
@@ -90,10 +113,30 @@ static void OnTracingInstanceStop(int inst_id, const void* config, size_t config
             return;
     }
 
+    jstring jDsName = env->NewStringUTF(ds_name.c_str());
+    if (jDsName == nullptr) {
+        ALOGE("Failed to allocate jstring for dsName in OnTracingInstanceStop");
+        env->ExceptionClear();
+        if (attached) {
+            gVm->DetachCurrentThread();
+        }
+        return;
+    }
+
     jbyteArray configArray = env->NewByteArray(config_size);
+    if (configArray == nullptr) {
+        ALOGE("Failed to allocate jbyteArray for config in OnTracingInstanceStop");
+        env->ExceptionClear();
+        env->DeleteLocalRef(jDsName);
+        if (attached) {
+            gVm->DetachCurrentThread();
+        }
+        return;
+    }
+
     env->SetByteArrayRegion(configArray, 0, config_size, (const jbyte*)config);
 
-    env->CallStaticVoidMethod(gProtoLogNativeClass, gOnTracingInstanceStopMethod, inst_id,
+    env->CallStaticVoidMethod(gProtoLogNativeClass, gOnTracingInstanceStopMethod, jDsName, inst_id,
                               configArray);
 
     if (env->ExceptionCheck()) {
@@ -102,6 +145,7 @@ static void OnTracingInstanceStop(int inst_id, const void* config, size_t config
         env->ExceptionClear();
     }
 
+    env->DeleteLocalRef(jDsName);
     env->DeleteLocalRef(configArray);
 
     if (attached) {
@@ -109,20 +153,27 @@ static void OnTracingInstanceStop(int inst_id, const void* config, size_t config
     }
 }
 
-static void com_android_internal_protolog_init(JNIEnv* env, jclass clazz) {
+static void com_android_internal_protolog_setThreadLocalTestDataSourceActive(JNIEnv* env,
+                                                                             jclass clazz,
+                                                                             jboolean active) {
+    SetThreadLocalTestDataSourceActive(active);
+}
+
+static void com_android_internal_protolog_init(JNIEnv* env, jclass clazz, jint backends) {
     if (gInitialized) {
         ALOGW("ProtoLog native library already initialized in this process.");
         return;
     }
     gInitialized = true;
 
-    Initialize();
+    Initialize(static_cast<uint32_t>(backends));
 
     env->GetJavaVM(&gVm);
     gProtoLogNativeClass = (jclass)env->NewGlobalRef(clazz);
     gOnTracingInstanceStartMethod =
-            env->GetStaticMethodID(clazz, "onTracingInstanceStart", "(I[B)V");
-    gOnTracingInstanceStopMethod = env->GetStaticMethodID(clazz, "onTracingInstanceStop", "(I[B)V");
+            env->GetStaticMethodID(clazz, "onTracingInstanceStart", "(Ljava/lang/String;I[B)V");
+    gOnTracingInstanceStopMethod =
+            env->GetStaticMethodID(clazz, "onTracingInstanceStop", "(Ljava/lang/String;I[B)V");
 
     RegisterOnTracingInstanceStartCallback(OnTracingInstanceStart);
     RegisterOnTracingInstanceStopCallback(OnTracingInstanceStop);
@@ -324,11 +375,13 @@ static void com_android_internal_protolog_log_hash(JNIEnv* env, jclass clazz, ji
 }
 
 static const JNINativeMethod gMethods[] = {
-        {"nativeInit", "()V", (void*)com_android_internal_protolog_init},
+        {"nativeInit", "(I)V", (void*)com_android_internal_protolog_init},
         {"log", "(ILjava/lang/String;Ljava/lang/String;JI[J[Ljava/lang/Object;)V",
          (void*)com_android_internal_protolog_log_string},
         {"log", "(ILjava/lang/String;JJI[J[Ljava/lang/Object;)V",
          (void*)com_android_internal_protolog_log_hash},
+        {"setThreadLocalTestDataSourceActive", "(Z)V",
+         (void*)com_android_internal_protolog_setThreadLocalTestDataSourceActive},
 };
 
 } // namespace android::protolog

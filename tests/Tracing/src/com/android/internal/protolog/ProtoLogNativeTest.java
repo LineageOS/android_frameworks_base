@@ -696,19 +696,22 @@ public class ProtoLogNativeTest {
             int mStopCount = 0;
             int mLastInstanceIdx = -1;
             byte[] mLastConfig = null;
+            String mLastDsName = null;
 
             @Override
-            public void onTracingInstanceStart(int instanceIdx, byte[] config) {
+            public void onTracingInstanceStart(String dsName, int instanceIdx, byte[] config) {
                 mStartCount++;
                 mLastInstanceIdx = instanceIdx;
                 mLastConfig = config;
+                mLastDsName = dsName;
             }
 
             @Override
-            public void onTracingInstanceStop(int instanceIdx, byte[] config) {
+            public void onTracingInstanceStop(String dsName, int instanceIdx, byte[] config) {
                 mStopCount++;
                 mLastInstanceIdx = instanceIdx;
                 mLastConfig = config;
+                mLastDsName = dsName;
             }
         }
 
@@ -719,24 +722,28 @@ public class ProtoLogNativeTest {
         ProtoLogNative.registerListener(listener2);
 
         byte[] config = new byte[]{1, 2, 3};
-        ProtoLogNative.onTracingInstanceStart(1, config);
+        ProtoLogNative.onTracingInstanceStart("android.protolog", 1, config);
 
         Truth.assertThat(listener1.mStartCount).isEqualTo(1);
         Truth.assertThat(listener1.mLastInstanceIdx).isEqualTo(1);
         Truth.assertThat(listener1.mLastConfig).isEqualTo(config);
+        Truth.assertThat(listener1.mLastDsName).isEqualTo("android.protolog");
         Truth.assertThat(listener2.mStartCount).isEqualTo(1);
         Truth.assertThat(listener2.mLastInstanceIdx).isEqualTo(1);
         Truth.assertThat(listener2.mLastConfig).isEqualTo(config);
+        Truth.assertThat(listener2.mLastDsName).isEqualTo("android.protolog");
 
-        ProtoLogNative.onTracingInstanceStop(2, config);
+        ProtoLogNative.onTracingInstanceStop("android.protolog", 2, config);
 
         Truth.assertThat(listener1.mStopCount).isEqualTo(1);
         Truth.assertThat(listener1.mLastInstanceIdx).isEqualTo(2);
+        Truth.assertThat(listener1.mLastDsName).isEqualTo("android.protolog");
         Truth.assertThat(listener2.mStopCount).isEqualTo(1);
         Truth.assertThat(listener2.mLastInstanceIdx).isEqualTo(2);
+        Truth.assertThat(listener2.mLastDsName).isEqualTo("android.protolog");
 
         ProtoLogNative.unregisterListener(listener1);
-        ProtoLogNative.onTracingInstanceStart(3, config);
+        ProtoLogNative.onTracingInstanceStart("android.protolog", 3, config);
 
         Truth.assertThat(listener1.mStartCount).isEqualTo(1); // No increase
         Truth.assertThat(listener2.mStartCount).isEqualTo(2); // Increased

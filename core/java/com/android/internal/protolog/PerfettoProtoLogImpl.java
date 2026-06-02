@@ -1066,7 +1066,13 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     }
 
     @Override
-    public void onTracingInstanceStart(int instanceIdx, byte[] config) {
+    public void onTracingInstanceStart(String dsName, int instanceIdx, byte[] config) {
+        if (!Objects.equals(dsName, mDataSource.name)) {
+            Log.d(LOG_TAG, "Discarding start callback. Expected: "
+                    + mDataSource.name + ", got: " + dsName);
+            return;
+        }
+
         try {
             final ProtoLogDataSource.ProtoLogConfig parsedConfig =
                     ProtoLogDataSource.ProtoLogConfig.parseFrom(config);
@@ -1148,7 +1154,13 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     }
 
     @Override
-    public void onTracingInstanceStop(int instanceIdx, byte[] config) {
+    public void onTracingInstanceStop(String dsName, int instanceIdx, byte[] config) {
+        if (!Objects.equals(dsName, mDataSource.name)) {
+            Log.d(LOG_TAG,
+                    "Discarding stop callback. Expected: " + mDataSource.name + ", got: " + dsName);
+            return;
+        }
+
         try {
             final ProtoLogDataSource.ProtoLogConfig parsedConfig =
                     ProtoLogDataSource.ProtoLogConfig.parseFrom(config);
