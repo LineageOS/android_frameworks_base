@@ -6331,6 +6331,7 @@
 
   <java-symbol type="string" name="unarchival_session_app_label" />
 
+  <java-symbol type="bool" name="config_appExternalDisplayBaseModeRefreshRateVoteEnabled" />
   <java-symbol type="bool" name="config_appResolutionSwitchVoteDisabled" />
 
   <java-symbol type="bool" name="config_highBrightnessModeControllerOverridden" />
