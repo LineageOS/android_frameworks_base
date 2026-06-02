@@ -75,6 +75,7 @@ import androidx.test.filters.SmallTest;
 import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
+import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 
 import org.junit.Before;
@@ -248,6 +249,12 @@ public class PersonalContextManagerServiceTest {
                 mService.getComponentManagerForUser(UserHandle.USER_SYSTEM);
         assertThat(systemManager).isNotNull();
         assertThat(systemManager.getRenderers()).isNotEmpty();
+
+        // Catch all renderer is registered.
+        assertThat(
+                systemManager.getRenderers().stream()
+                        .anyMatch(renderer -> renderer instanceof CatchAllRenderer))
+                .isTrue();
     }
 
     @Test
