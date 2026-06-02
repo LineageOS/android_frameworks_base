@@ -136,3 +136,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "haptics"
+    name: "haptics_fallback_support"
+    description: "Provides fallback support for haptics."
+    bug: "519066033"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
