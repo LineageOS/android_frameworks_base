@@ -162,12 +162,19 @@ constructor(
     }
 
     private fun postNotification(device: CachedBluetoothDevice) {
+        val batteryMessage = getBatteryMessage(device)
+        val statusMessage = getStatusMessage(device)
+        val textMessage =
+            if (batteryMessage.isEmpty()) {
+                statusMessage
+            } else {
+                "$batteryMessage • $statusMessage"
+            }
         val builder =
             Notification.Builder(context, CHANNEL_ID)
                 .setSmallIcon(com.android.internal.R.drawable.ic_bt_hearing_aid)
                 .setContentTitle(device.name)
-                .setContentText(getBatteryMessage(device))
-                .setSubText(getStatusMessage(device))
+                .setContentText(textMessage)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setCategory(Notification.CATEGORY_SYSTEM)
                 .setOnlyAlertOnce(true)
@@ -182,6 +189,7 @@ constructor(
                             Notification.EXTRA_SUBSTITUTE_APP_NAME,
                             context.getString(com.android.internal.R.string.android_system_label),
                         )
+                        putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true)
                     }
                 )
 
@@ -280,6 +288,9 @@ constructor(
                         R.string.accessibility_hearing_device_right_battery_level,
                         Utils.formatPercentage(rightLevel),
                     )
+                else -> {
+                    // Do nothing, return the message from fallback
+                }
             }
         }
 

@@ -5197,15 +5197,15 @@
     <string name="av_drill_in_return_to_main">Back</string>
 
     <!-- Notification title for hearing device battery [CHAR LIMIT=NONE] -->
-    <string name="accessibility_hearing_device_battery_level">Battery %s</string>
+    <string name="accessibility_hearing_device_battery_level">Battery: %s</string>
     <!-- Notification message for hearing device battery left and right sides [CHAR LIMIT=NONE] -->
-    <string name="accessibility_hearing_device_left_right_battery_level">"L battery %1$s    R battery %2$s"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level">"Left: %1$s • Right: %2$s"</string>
     <!-- Notification message for hearing device battery left side [CHAR LIMIT=NONE] -->
-    <string name="accessibility_hearing_device_left_battery_level">L battery %1$s</string>
+    <string name="accessibility_hearing_device_left_battery_level">Left battery: %s</string>
     <!-- Notification message for hearing device battery right side [CHAR LIMIT=NONE] -->
-    <string name="accessibility_hearing_device_right_battery_level">R battery %1$s</string>
+    <string name="accessibility_hearing_device_right_battery_level">Right battery: %s</string>
     <!-- Notification channel name for hearing device status [CHAR LIMIT=NONE] -->
-    <string name="accessibility_hearing_device_notification_channel_name">Hearing Device Status</string>
+    <string name="accessibility_hearing_device_notification_channel_name">Hearing Device Control</string>
 
     <!-- Label for the 'Edit' action in the more options menu. Tapping this takes you to the edit accessibility shortcuts page. [CHAR LIMIT=NONE] -->
     <string name="more_options_edit">Edit</string>
