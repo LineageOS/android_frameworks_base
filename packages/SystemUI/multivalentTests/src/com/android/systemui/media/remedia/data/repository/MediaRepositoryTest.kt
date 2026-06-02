@@ -721,6 +721,7 @@ class MediaRepositoryTest : SysuiTestCase() {
             state = mediaModel.state,
             durationMs = mediaModel.durationMs,
             positionMs = mediaModel.positionMs,
+            seekbarContentDescription = mediaModel.seekbarContentDescription,
             canShowSeekbar = mediaModel.canShowSeekbar,
             canBeScrubbed = mediaModel.canBeScrubbed,
             canBeDismissed = isClearable,

@@ -17,9 +17,6 @@
 package com.android.systemui.media.remedia.ui.viewmodel
 
 import android.content.Context
-import android.icu.text.MeasureFormat
-import android.icu.util.Measure
-import android.icu.util.MeasureUnit
 import android.text.format.DateUtils
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -45,10 +42,8 @@ import com.android.systemui.res.R
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
-import kotlin.time.Duration.Companion.milliseconds
 
 /** Models UI state for a media element. */
 class MediaViewModel
@@ -176,12 +171,7 @@ constructor(
                                         if (session.canBeScrubbed) onScrubChange else null,
                                     onScrubFinished =
                                         if (session.canBeScrubbed) onScrubFinished else null,
-                                    contentDescription =
-                                        context.getString(
-                                            R.string.controls_media_seekbar_description,
-                                            formatTimeContentDescription(session.positionMs),
-                                            formatTimeContentDescription(session.durationMs),
-                                        ),
+                                    contentDescription = session.seekbarContentDescription,
                                     progressText =
                                         if (isCurrentSessionAndScrubbing) {
                                             formatTimeLabel(
@@ -521,43 +511,6 @@ constructor(
         }
     }
 
-    /**
-     * Returns a time string suitable for content description, e.g. "12 minutes 34 seconds"
-     *
-     * Follows same logic as Chronometer#formatDuration
-     */
-    private fun formatTimeContentDescription(milliseconds: Long): String {
-        var seconds = milliseconds.milliseconds.inWholeSeconds
-
-        val hours =
-            if (seconds >= OneHourInSec) {
-                seconds / OneHourInSec
-            } else {
-                0
-            }
-        seconds -= hours * OneHourInSec
-
-        val minutes =
-            if (seconds >= OneMinuteInSec) {
-                seconds / OneMinuteInSec
-            } else {
-                0
-            }
-        seconds -= minutes * OneMinuteInSec
-
-        val measures = arrayListOf<Measure>()
-        if (hours > 0) {
-            measures.add(Measure(hours, MeasureUnit.HOUR))
-        }
-        if (minutes > 0) {
-            measures.add(Measure(minutes, MeasureUnit.MINUTE))
-        }
-        measures.add(Measure(seconds, MeasureUnit.SECOND))
-
-        return MeasureFormat.getInstance(Locale.getDefault(), MeasureFormat.FormatWidth.WIDE)
-            .formatMeasures(*measures.toTypedArray())
-    }
-
     /** Returns a time string suitable for display, e.g. "12:34" */
     private fun formatTimeLabel(milliseconds: Long): String {
         return DateUtils.formatElapsedTime(milliseconds / DateUtils.SECOND_IN_MILLIS)
@@ -581,8 +534,6 @@ constructor(
     }
 
     companion object {
-        private const val OneMinuteInSec = 60
-        private const val OneHourInSec = OneMinuteInSec * 60
         private const val MEDIA_PLAYER_ANIMATION_DELAY_MS = 334L
     }
 }

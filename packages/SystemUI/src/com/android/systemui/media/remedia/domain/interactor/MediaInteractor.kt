@@ -363,6 +363,9 @@ constructor(
             override val durationMs: Long
                 get() = dataModel.durationMs
 
+            override val seekbarContentDescription: String
+                get() = dataModel.seekbarContentDescription
+
             override val outputDevice: MediaOutputDeviceModel
                 get() =
                     with(dataModel.outputDevice) {

@@ -22,6 +22,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.theming.ThemeStyle
 import android.graphics.drawable.Drawable
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.PlaybackState
@@ -56,8 +59,10 @@ import com.android.systemui.res.R
 import com.android.systemui.util.Utils
 import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.time.SystemClock
+import java.util.Locale
 import java.util.TreeMap
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -159,6 +164,9 @@ constructor(
 
     private var _isReorderingAllowed by mutableStateOf(true)
 
+    private var cachedLocale: Locale? = null
+    private var cachedMeasureFormat: MeasureFormat? = null
+
     override val allowMediaOnLockscreen: Boolean
         get() = _allowMediaOnLockscreen
 
@@ -217,12 +225,18 @@ constructor(
     override fun seek(sessionKey: InstanceId, to: Long) {
         activeControllerModels[sessionKey]?.controller?.let { controller ->
             controller.transportControls.seekTo(to)
-            applicationScope.launch {
+            applicationScope.launch(backgroundDispatcher) {
                 mediaMutex.withLock {
                     currentMedia
                         .find { it.instanceId == sessionKey }
                         ?.let { latestModel ->
-                            updateMediaModelInStateLocked(latestModel) { it.copy(positionMs = to) }
+                            updateMediaModelInStateLocked(latestModel) {
+                                it.copy(
+                                    positionMs = to,
+                                    seekbarContentDescription =
+                                        getSeekbarContentDescription(to, latestModel.durationMs),
+                                )
+                            }
                         }
                 }
             }
@@ -381,6 +395,7 @@ constructor(
                     },
                 durationMs = duration,
                 positionMs = position,
+                seekbarContentDescription = getSeekbarContentDescription(position, duration),
                 canShowSeekbar = canShowSeekbar(currentPlaybackState, metadata),
                 canBeScrubbed = isSeekAvailable(currentPlaybackState),
                 canBeDismissed = isClearable,
@@ -525,7 +540,7 @@ constructor(
                 }
 
                 override fun onMetadataChanged(metadata: MediaMetadata?) {
-                    applicationScope.launch {
+                    applicationScope.launch(backgroundDispatcher) {
                         mediaMutex.withLock {
                             val duration =
                                 metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
@@ -539,6 +554,11 @@ constructor(
                                             canShowSeekbar =
                                                 canShowSeekbar(playbackState, metadata),
                                             durationMs = duration,
+                                            seekbarContentDescription =
+                                                getSeekbarContentDescription(
+                                                    latestModel.positionMs,
+                                                    duration,
+                                                ),
                                         )
                                     }
                                 }
@@ -608,7 +628,7 @@ constructor(
     }
 
     private fun checkPlaybackPosition(instanceId: InstanceId, playbackState: PlaybackState?) {
-        applicationScope.launch {
+        applicationScope.launch(backgroundDispatcher) {
             mediaMutex.withLock {
                 currentMedia
                     .find { it.instanceId == instanceId }
@@ -617,7 +637,14 @@ constructor(
                             playbackState?.computeActualPosition(latestModel.durationMs)
                         updateMediaModelInStateLocked(latestModel) {
                             if (newPosition != null && newPosition <= latestModel.durationMs) {
-                                it.copy(positionMs = newPosition)
+                                it.copy(
+                                    positionMs = newPosition,
+                                    seekbarContentDescription =
+                                        getSeekbarContentDescription(
+                                            newPosition,
+                                            latestModel.durationMs,
+                                        ),
+                                )
                             } else {
                                 it
                             }
@@ -684,8 +711,65 @@ constructor(
             secureSettings.getInt(Settings.Secure.MEDIA_CONTROLS_RESUME, 1) > 0
     }
 
+    private fun getSeekbarContentDescription(positionMs: Long, durationMs: Long): String {
+        return applicationContext.getString(
+            R.string.controls_media_seekbar_description,
+            formatTimeContentDescription(positionMs),
+            formatTimeContentDescription(durationMs),
+        )
+    }
+
+    private fun getMeasureFormat(): MeasureFormat {
+        val currentLocale = Locale.getDefault()
+        if (cachedLocale != currentLocale) {
+            cachedLocale = currentLocale
+            cachedMeasureFormat =
+                MeasureFormat.getInstance(currentLocale, MeasureFormat.FormatWidth.WIDE)
+        }
+        return cachedMeasureFormat
+            ?: MeasureFormat.getInstance(currentLocale, MeasureFormat.FormatWidth.WIDE)
+    }
+
+    /**
+     * Returns a time string suitable for content description, e.g. "12 minutes 34 seconds"
+     *
+     * Follows same logic as Chronometer#formatDuration
+     */
+    private fun formatTimeContentDescription(milliseconds: Long): String {
+        var seconds = milliseconds.milliseconds.inWholeSeconds
+
+        val hours =
+            if (seconds >= OneHourInSec) {
+                seconds / OneHourInSec
+            } else {
+                0
+            }
+        seconds -= hours * OneHourInSec
+
+        val minutes =
+            if (seconds >= OneMinuteInSec) {
+                seconds / OneMinuteInSec
+            } else {
+                0
+            }
+        seconds -= minutes * OneMinuteInSec
+
+        val measures = arrayListOf<Measure>()
+        if (hours > 0) {
+            measures.add(Measure(hours, MeasureUnit.HOUR))
+        }
+        if (minutes > 0) {
+            measures.add(Measure(minutes, MeasureUnit.MINUTE))
+        }
+        measures.add(Measure(seconds, MeasureUnit.SECOND))
+
+        return getMeasureFormat().formatMeasures(*measures.toTypedArray())
+    }
+
     companion object {
         private const val TAG = "MediaRepository"
+        private const val OneMinuteInSec = 60
+        private const val OneHourInSec = OneMinuteInSec * 60
         private const val POSITION_UPDATE_INTERVAL_MILLIS = 500L
     }
 }

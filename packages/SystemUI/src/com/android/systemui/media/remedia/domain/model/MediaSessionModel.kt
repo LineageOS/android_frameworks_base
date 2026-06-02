@@ -78,6 +78,8 @@ interface MediaSessionModel {
     /** The total duration of the current track. */
     val durationMs: Long
 
+    val seekbarContentDescription: String
+
     val outputDevice: MediaOutputDeviceModel
 
     val suggestedOutputDevice: MediaOutputDeviceModel?
