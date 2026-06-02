@@ -128,6 +128,12 @@ public class TinyFrameworkTextPolicyTest {
         o.foo();
     }
 
+    @Test(expected = UnsatisfiedLinkError.class)
+    public void testThrowClass_native_method() {
+        var o = new ThrowClassTest();
+        o.bar();
+    }
+
     @Test
     public void testIgnoreClass() {
         // All the method bodies are removed, so all the fields are 0.

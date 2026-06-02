@@ -32,6 +32,9 @@ class ThrowClassTest {
     public int foo() {
         return 2;
     }
+
+    // This method should be kept
+    public native void bar();
 }
 
 class IgnoreClassTest {
