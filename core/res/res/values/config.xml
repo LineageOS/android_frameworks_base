@@ -541,6 +541,9 @@
          RESULT_FAILED_NOT_SUPPORTED. -->
     <bool name="config_fullscreenRequestSupported">true</bool>
 
+    <!-- Whether the agent task status icon feature is supported by this device configuration. -->
+    <bool name="config_isAgentTaskFeatureSupported">true</bool>
+
     <!-- If this is true, the message that USB is only being used for charging will be shown. -->
     <bool name="config_usbChargingMessage">true</bool>
 

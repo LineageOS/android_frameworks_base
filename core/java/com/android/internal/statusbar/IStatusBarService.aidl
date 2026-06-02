@@ -272,4 +272,7 @@ interface IStatusBarService
 
     /** Returns whether the calling app can show in agent task space for the specified user */
     boolean canSetAgentTask(String packageName, int userId);
+
+    /** Returns whether the agent task status icon feature is supported by this device configuration */
+    boolean isAgentTaskFeatureSupported();
 }
