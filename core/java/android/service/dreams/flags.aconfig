@@ -112,3 +112,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "dream_policy_enabled"
+    namespace: "power"
+    description: "Enables the new unified DreamPolicy in DreamManagerInternal."
+    bug: "458631623"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

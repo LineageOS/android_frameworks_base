@@ -17,6 +17,7 @@
 package com.android.server.dreams;
 
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
+import static android.service.dreams.Flags.FLAG_NAP_WHEN_DREAM_ENABLED;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 import static com.google.common.truth.Truth.assertThat;
 
@@ -24,6 +25,7 @@ import android.os.UserHandle;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
+import android.service.dreams.DreamPolicy;
 import android.testing.TestableContext;
 import android.testing.TestableResources;
 
@@ -32,6 +34,8 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.R;
 
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -46,11 +50,32 @@ public class DreamPolicyStateTest {
     @Rule
     public final TestableContext mContext = new TestableContext(getInstrumentation().getContext());
 
+    /** Test implementation of {@link DreamPolicyState.DreamPolicyCallback}. */
+    private final static class TestDreamPolicyCallback
+            implements DreamPolicyState.DreamPolicyCallback {
+        private final List<DreamPolicy> mDreamPolicies = new ArrayList<>();
+
+        List<DreamPolicy> reportedPolicies() {
+            return mDreamPolicies;
+        }
+
+        void clearReportedPolicies() {
+            mDreamPolicies.clear();
+        }
+
+        @Override
+        public void onDreamPolicyChanged(DreamPolicy dreamPolicy) {
+            mDreamPolicies.add(dreamPolicy);
+        }
+    }
+
     private TestableResources mResources;
+    private TestDreamPolicyCallback mDreamPolicyCallback;
 
     @Before
     public void setUp() {
         mResources = mContext.getOrCreateTestableResources();
+        mDreamPolicyCallback = new TestDreamPolicyCallback();
     }
 
     @Test
@@ -252,6 +277,8 @@ public class DreamPolicyStateTest {
 
     @Test
     public void isDreamConditionActive_dreamOnDockEnabled_returnsTrueWhenDocked() {
+        mResources.addOverride(R.bool.config_supportDreamWirelessChargingRestriction, true);
+        putSecureSetting(Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING, 1); // ignored
         putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK, 1);
         putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 0);
         putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 0);
@@ -280,15 +307,15 @@ public class DreamPolicyStateTest {
     }
 
     @Test
-    public void isDreamConditionActive_allEnabled_activatesOnSleepTakesPrecedence() {
+    public void isDreamConditionActive_allEnabled_activatesOnAnyCondition() {
         mResources.addOverride(R.bool.config_supportDreamWirelessChargingRestriction, false);
         putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
         putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 1);
         putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK, 1);
         DreamPolicyState policyState = createDreamPolicyState();
+
         setNotPostured(policyState);
         setUndocked(policyState);
-
         setNotCharging(policyState);
         assertThat(policyState.isDreamConditionActive()).isFalse();
 
@@ -297,21 +324,12 @@ public class DreamPolicyStateTest {
 
         setWirelessCharging(policyState);
         assertThat(policyState.isDreamConditionActive()).isTrue();
-    }
 
-    @Test
-    public void isDreamConditionActive_dockAndPosturedEnabled_activatesOnDockTakesPrecedence() {
-        mResources.addOverride(R.bool.config_supportDreamWirelessChargingRestriction, false);
-        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 0);
-        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 1);
-        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK, 1);
-        DreamPolicyState policyState = createDreamPolicyState();
-        setNotPostured(policyState);
         setNotCharging(policyState);
+        setPostured(policyState);
+        assertThat(policyState.isDreamConditionActive()).isTrue();
 
-        setUndocked(policyState);
-        assertThat(policyState.isDreamConditionActive()).isFalse();
-
+        setNotPostured(policyState);
         setDocked(policyState);
         assertThat(policyState.isDreamConditionActive()).isTrue();
     }
@@ -328,6 +346,141 @@ public class DreamPolicyStateTest {
         setWiredCharging(policyState);
 
         assertThat(policyState.isDreamConditionActive()).isFalse();
+    }
+
+    @EnableFlags({FLAG_NAP_WHEN_DREAM_ENABLED, FLAG_DREAMS_V2})
+    @Test
+    public void dreamPolicyCallback_settingsChanged_onlyNotifiesWhenPolicyChanged() {
+        putSecureSetting(Settings.Secure.SCREENSAVER_ENABLED, 1);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 0);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 0);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK, 0);
+        DreamPolicyState policyState = createDreamPolicyState();
+
+        setNotCharging(policyState);
+        setUndocked(policyState);
+        setNotPostured(policyState);
+        policyState.updateSettings(mContext.getContentResolver());
+        mDreamPolicyCallback.clearReportedPolicies();
+
+        // Device not docked, so no change to dream policy.
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK, 1);
+        policyState.updateSettings(mContext.getContentResolver());
+        assertThat(mDreamPolicyCallback.reportedPolicies()).isEmpty();
+
+        // Device charging but settings disabled, so no change to dream policy.
+        setWiredCharging(policyState);
+        assertThat(mDreamPolicyCallback.reportedPolicies()).isEmpty();
+
+        // Device is charging and setting enabled, dream policy is notified.
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
+        policyState.updateSettings(mContext.getContentResolver());
+        assertThat(mDreamPolicyCallback.reportedPolicies())
+                .containsExactly(new DreamPolicy(/* shouldRequestOnScreenTimeout= */ true));
+        mDreamPolicyCallback.clearReportedPolicies();
+
+        // Device not postured but still charging, so no change to dream policy.
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 1);
+        policyState.updateSettings(mContext.getContentResolver());
+        assertThat(mDreamPolicyCallback.reportedPolicies()).isEmpty();
+    }
+
+    @EnableFlags(FLAG_NAP_WHEN_DREAM_ENABLED)
+    @Test
+    public void getDreamPolicy_shouldRequestOnScreenTimeout_disabledByDreamsSetting() {
+        putSecureSetting(Settings.Secure.SCREENSAVER_ENABLED, 0);
+        DreamPolicyState policyState = createDreamPolicyState();
+        setWiredCharging(policyState);
+        assertThat(policyState.getDreamPolicy().shouldRequestOnScreenTimeout()).isFalse();
+    }
+
+    @EnableFlags({FLAG_NAP_WHEN_DREAM_ENABLED, FLAG_DREAMS_V2})
+    @Test
+    public void getDreamPolicy_shouldRequestOnScreenTimeout_screenTimeoutDisabledBySettings() {
+        putSecureSetting(Settings.Secure.SCREENSAVER_ENABLED, 1);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 0);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK, 0);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 0);
+        DreamPolicyState policyState = createDreamPolicyState();
+        setWiredCharging(policyState);
+        assertThat(policyState.getDreamPolicy().shouldRequestOnScreenTimeout()).isFalse();
+    }
+
+    @EnableFlags({FLAG_NAP_WHEN_DREAM_ENABLED, FLAG_DREAMS_V2})
+    @Test
+    public void getDreamPolicy_shouldRequestOnScreenTimeout_restrictedToWirelessCharging() {
+        mResources.addOverride(R.bool.config_supportDreamWirelessChargingRestriction, true);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ENABLED, 1);
+        putSecureSetting(Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING, 1);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK, 0);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 0);
+        DreamPolicyState policyState = createDreamPolicyState();
+
+        setWiredCharging(policyState);
+        assertThat(policyState.getDreamPolicy().shouldRequestOnScreenTimeout()).isFalse();
+
+        setWirelessCharging(policyState);
+        assertThat(policyState.getDreamPolicy().shouldRequestOnScreenTimeout()).isTrue();
+    }
+
+    @EnableFlags({FLAG_NAP_WHEN_DREAM_ENABLED, FLAG_DREAMS_V2})
+    @Test
+    public void getDreamPolicy_shouldRequestOnScreenTimeout_enabledForWiredCharging() {
+        mResources.addOverride(R.bool.config_supportDreamWirelessChargingRestriction, false);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ENABLED, 1);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK, 0);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 0);
+        DreamPolicyState policyState = createDreamPolicyState();
+        setWiredCharging(policyState);
+        assertThat(policyState.getDreamPolicy().shouldRequestOnScreenTimeout()).isTrue();
+    }
+
+    @EnableFlags({FLAG_NAP_WHEN_DREAM_ENABLED, FLAG_DREAMS_V2})
+    @Test
+    public void getDreamPolicy_shouldRequestOnScreenTimeout_enabledForDocked() {
+        mResources.addOverride(R.bool.config_supportDreamWirelessChargingRestriction, true);
+        putSecureSetting(Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING, 1); // ignored
+        putSecureSetting(Settings.Secure.SCREENSAVER_ENABLED, 1);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 0);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK, 1);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 0);
+        DreamPolicyState policyState = createDreamPolicyState();
+        setDocked(policyState);
+        assertThat(policyState.getDreamPolicy().shouldRequestOnScreenTimeout()).isTrue();
+    }
+
+    @EnableFlags({FLAG_NAP_WHEN_DREAM_ENABLED, FLAG_DREAMS_V2})
+    @Test
+    public void getDreamPolicy_shouldRequestOnScreenTimeout_enabledForPostured() {
+        mResources.addOverride(R.bool.config_supportDreamWirelessChargingRestriction, false);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ENABLED, 1);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 0);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK, 0);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 1);
+        DreamPolicyState policyState = createDreamPolicyState();
+        setPostured(policyState);
+        assertThat(policyState.getDreamPolicy().shouldRequestOnScreenTimeout()).isTrue();
+    }
+
+    @EnableFlags({FLAG_NAP_WHEN_DREAM_ENABLED, FLAG_DREAMS_V2})
+    @Test
+    public void getDreamPolicy_shouldRequestOnScreenTimeout_restrictedToWirelessForPostured() {
+        mResources.addOverride(R.bool.config_supportDreamWirelessChargingRestriction, true);
+        putSecureSetting(Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING, 1);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ENABLED, 1);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 0);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK, 0);
+        putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 1);
+        DreamPolicyState policyState = createDreamPolicyState();
+        setPostured(policyState);
+
+        setWiredCharging(policyState);
+        assertThat(policyState.getDreamPolicy().shouldRequestOnScreenTimeout()).isFalse();
+
+        setWirelessCharging(policyState);
+        assertThat(policyState.getDreamPolicy().shouldRequestOnScreenTimeout()).isTrue();
     }
 
     private static void setWiredCharging(DreamPolicyState policyState) {
@@ -369,7 +522,8 @@ public class DreamPolicyStateTest {
     }
 
     private DreamPolicyState createDreamPolicyState() {
-        DreamPolicyState policyState = new DreamPolicyState(mResources.getResources());
+        DreamPolicyState policyState = new DreamPolicyState(mResources.getResources(),
+                mDreamPolicyCallback);
         policyState.updateSettings(mContext.getContentResolver());
         return policyState;
     }

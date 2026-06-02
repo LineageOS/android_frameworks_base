@@ -19,6 +19,7 @@ package com.android.server.dreams;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
 import static android.service.dreams.Flags.FLAG_ALLOW_DREAM_WITH_CHARGE_LIMIT;
+import static android.service.dreams.Flags.FLAG_DREAM_POLICY_ENABLED;
 import static android.service.dreams.Flags.FLAG_DREAMS_SWITCHER;
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
 import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_TEST_REQUESTED;
@@ -45,6 +46,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
@@ -71,6 +73,7 @@ import android.os.PowerManagerInternal;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.test.TestLooper;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -101,6 +104,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
 import java.util.Arrays;
@@ -844,6 +848,107 @@ public class DreamManagerServiceTest {
         service.setSystemDreamComponentInternal(systemDream, token);
         mTestLooper.dispatchAll();
         verify(listener).onKeepDreamingWhenUnpluggingChanged(eq(false));
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testRegisterPolicyListener_policyFlagDisabled_noPolicyUpdate() {
+        enableDreaming();
+        final DreamManagerService service = createService();
+        service.publishLocalService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+
+        DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
+        DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
+        localService.registerDreamManagerPolicyListener(listener);
+
+        setupDreamPreconditions();
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll();
+        verify(listener, never()).onDreamPolicyChanged(any());
+    }
+
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testNotifyDreamPolicy_onBatteryChanged_policyChanged() throws Exception {
+        enableDreaming();
+        final DreamManagerService service = createService();
+        service.publishLocalService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        mTestLooper.dispatchAll(); // Dispatch pending events before registering listener.
+
+        DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
+        DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
+
+        // First policy notified on registration.
+        localService.registerDreamManagerPolicyListener(listener);
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamPolicyChanged(any());
+
+        // Battery changed event updates policy.
+        setupDreamPreconditions();
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll();
+        verify(listener, times(2)).onDreamPolicyChanged(any());
+    }
+
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testNotifyDreamPolicy_onSettingsChanged_policyChanged() throws Exception {
+        enableDreaming();
+        setupDreamPreconditions();
+        final DreamManagerService service = createService();
+        service.publishLocalService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll(); // Dispatch pending events before registering listener.
+
+        DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
+        DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
+
+        // First policy notified on registration.
+        localService.registerDreamManagerPolicyListener(listener);
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamPolicyChanged(any());
+
+        // Disable dream settings updates policy.
+        Settings.Secure.putIntForUser(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ENABLED, 0, UserHandle.USER_CURRENT);
+        Settings.Secure.putIntForUser(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 0, UserHandle.USER_CURRENT);
+        service.onUserSwitching(null, null);
+        mTestLooper.dispatchAll();
+        verify(listener, times(2)).onDreamPolicyChanged(any());
+    }
+
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testNotifyDreamPolicy_onChangeWithoutPolicyChange_noEvent() throws Exception {
+        Settings.Secure.putIntForUser(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ENABLED, 0, UserHandle.USER_CURRENT);
+        Settings.Secure.putIntForUser(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 0, UserHandle.USER_CURRENT);
+        final DreamManagerService service = createService();
+        service.publishLocalService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll(); // Dispatch pending events before registering listener.
+
+        DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
+        DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
+
+        // First policy notified on registration.
+        localService.registerDreamManagerPolicyListener(listener);
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamPolicyChanged(any());
+        clearInvocations(listener);
+
+        // Enable dreams on sleep still keeps dreams disabled, no policy update.
+        Settings.Secure.putIntForUser(mContextSpy.getContentResolver(),
+            Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1, UserHandle.USER_CURRENT);
+        service.onUserSwitching(null, null);
+        mTestLooper.dispatchAll();
+        verify(listener, never()).onDreamPolicyChanged(any());
     }
 
     @Test

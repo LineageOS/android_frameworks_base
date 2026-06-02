@@ -17,13 +17,17 @@
 package com.android.server.dreams;
 
 import static android.service.dreams.Flags.dreamsV2;
+import static android.service.dreams.Flags.napWhenDreamEnabled;
 
 import android.annotation.IntDef;
+import android.annotation.NonNull;
 import android.content.ContentResolver;
 import android.content.res.Resources;
 import android.os.UserHandle;
 import android.provider.Settings;
+import android.service.dreams.DreamPolicy;
 
+import android.util.Slog;
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -34,6 +38,9 @@ import java.lang.annotation.RetentionPolicy;
  * Assumes all operations are called from the same thread or with a lock held.
  */
 final class DreamPolicyState {
+    private static final boolean DEBUG = false;
+    private static final String TAG = "DreamPolicyState";
+
     private static final int DREAM_DISABLED = 0;
     private static final int DREAM_ON_DOCK = 1 << 0;
     private static final int DREAM_ON_CHARGE = 1 << 1;
@@ -43,6 +50,13 @@ final class DreamPolicyState {
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({DREAM_DISABLED, DREAM_ON_DOCK, DREAM_ON_CHARGE, DREAM_ON_POSTURED})
     public @interface WhenToDream {}
+
+    interface DreamPolicyCallback {
+        void onDreamPolicyChanged(DreamPolicy dreamPolicy);
+    }
+
+    @NonNull
+    private final DreamPolicyCallback mDreamPolicyCallback;
 
     private final boolean mDreamsDisabledByAmbientModeSuppressionConfig;
     private final boolean mSupportDreamWirelessChargingRestrictionConfig;
@@ -66,7 +80,12 @@ final class DreamPolicyState {
     private boolean mIsPostured;
     private boolean mHasSystemDreamComponent;
 
-    DreamPolicyState(Resources resources) {
+    @NonNull
+    private DreamPolicy mDreamPolicy;
+
+    DreamPolicyState(Resources resources, DreamPolicyCallback dreamPolicyCallback) {
+        mDreamPolicyCallback = dreamPolicyCallback;
+        mDreamPolicy = new DreamPolicy();
         mDreamsDisabledByAmbientModeSuppressionConfig = resources.getBoolean(
                 com.android.internal.R.bool.config_dreamsDisabledByAmbientModeSuppressionConfig);
         mSupportDreamWirelessChargingRestrictionConfig = resources.getBoolean(
@@ -83,6 +102,12 @@ final class DreamPolicyState {
                 com.android.internal.R.bool.config_onlyDreamWhenWirelessChargingDefault);
         mKeepDreamingWhenUnpluggingConfig = resources.getBoolean(
                 com.android.internal.R.bool.config_keepDreamingWhenUnplugging);
+        updateDreamPolicy();
+    }
+
+    @NonNull
+    DreamPolicy getDreamPolicy() {
+        return mDreamPolicy;
     }
 
     boolean areDreamsEnabled() {
@@ -98,6 +123,24 @@ final class DreamPolicyState {
     }
 
     boolean isDreamConditionActive() {
+        if (((mWhenToDream & DREAM_ON_DOCK) == DREAM_ON_DOCK) && mIsDocked) {
+            // Don't check wireless charging on dock as it is mutually exclusive with docking.
+            return true;
+        }
+        if (dreamsV2() && isWirelessRestrictionEnabled() && !mIsWirelessCharging) {
+            return false;
+        }
+        if (((mWhenToDream & DREAM_ON_CHARGE) == DREAM_ON_CHARGE) && mIsCharging) {
+            return true;
+        }
+        if (((mWhenToDream & DREAM_ON_POSTURED) == DREAM_ON_POSTURED) && mIsPostured) {
+            return true;
+        }
+        return false;
+    }
+
+    // TODO(b/458631623): remove this once the flag_dream_policy_enabled is removed.
+    boolean isDreamConditionActiveLegacy() {
         if ((mWhenToDream & DREAM_ON_CHARGE) == DREAM_ON_CHARGE) {
             if (dreamsV2() && isWirelessRestrictionEnabled()) {
                 return mIsWirelessCharging;
@@ -139,23 +182,28 @@ final class DreamPolicyState {
                 Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED,
                 mDreamsActivateOnPosturedByDefaultConfig);
         updateWhenToDream();
+        updateDreamPolicy();
     }
 
     void updateBatteryStatus(boolean isCharging, boolean isWirelessCharging) {
         mIsCharging = isCharging;
         mIsWirelessCharging = isWirelessCharging;
+        updateDreamPolicy();
     }
 
     void updateDockStatus(boolean isDocked) {
         mIsDocked = isDocked;
+        updateDreamPolicy();
     }
 
     void updatePosturedStatus(boolean isPostured) {
         mIsPostured = isPostured;
+        updateDreamPolicy();
     }
 
     void updateSystemComponentStatus(boolean hasSystemDreamComponent) {
         mHasSystemDreamComponent = hasSystemDreamComponent;
+        updateDreamPolicy();
     }
 
     void dump(PrintWriter pw) {
@@ -182,6 +230,8 @@ final class DreamPolicyState {
         pw.println("    mDreamsActivateOnPosturedSetting=" + mDreamsActivateOnPosturedSetting);
         pw.println("    mDreamsOnlyWhileWirelessChargingSetting="
                 + mDreamsOnlyWhileWirelessChargingSetting);
+        pw.println("  Dream Policy:");
+        pw.println("    mDreamPolicy=" + mDreamPolicy);
         pw.println("  Device State:");
         pw.println("    mWhenToDream=" + mWhenToDream);
         pw.println("    mIsDocked=" + mIsDocked);
@@ -196,7 +246,12 @@ final class DreamPolicyState {
                 && mDreamsOnlyWhileWirelessChargingSetting;
     }
 
+    private boolean isNapEnabled() {
+        return !napWhenDreamEnabled() || mDreamsEnabledSetting;
+    }
+
     private void updateWhenToDream() {
+        int oldWhenToDream = mWhenToDream;
         mWhenToDream = DREAM_DISABLED;
         if (mDreamsActivateOnSleepSetting) {
             mWhenToDream |= DREAM_ON_CHARGE;
@@ -207,6 +262,25 @@ final class DreamPolicyState {
         if (mDreamsActivateOnPosturedSetting) {
             mWhenToDream |= DREAM_ON_POSTURED;
         }
+        if (DEBUG) {
+            if (oldWhenToDream != mWhenToDream) {
+                Slog.d(TAG, "When to dream changed from " + oldWhenToDream + " to " + mWhenToDream);
+            }
+        }
+    }
+
+    private void updateDreamPolicy() {
+        boolean newShouldRequestOnScreenTimeout = isNapEnabled() && isDreamConditionActive();
+        if (newShouldRequestOnScreenTimeout == mDreamPolicy.shouldRequestOnScreenTimeout()) {
+            // No change in dream policy.
+            return;
+        }
+        DreamPolicy newDreamPolicy = new DreamPolicy(newShouldRequestOnScreenTimeout);
+        if (DEBUG) {
+            Slog.d(TAG, "Dream policy changed from " + mDreamPolicy + " to " + newDreamPolicy);
+        }
+        mDreamPolicy = newDreamPolicy;
+        mDreamPolicyCallback.onDreamPolicyChanged(newDreamPolicy);
     }
 
     private boolean getSecureSetting(ContentResolver resolver, String name, boolean defaultValue) {
