@@ -54,6 +54,7 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.modifiers.onUnplaced
 import com.android.compose.modifiers.thenIf
 import com.android.compose.modifiers.width
+import com.android.systemui.Flags
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
@@ -80,50 +81,111 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
     modifier: Modifier = Modifier,
 ) {
     val umoHunVm = viewModel.umoHunViewModel
-    if (umoHunVm != null) {
-        Media(
-            viewModelFactory = umoHunVm.mediaViewModelFactory,
-            presentationStyle = MediaPresentationStyle.Default,
-            behavior =
-                MediaUiBehavior(isCarouselDismissible = false, isCarouselScrollingEnabled = false),
-            onDismissed = { /* TODO(449675584): Support dismissal */ },
-            location = Media.Location.STATUS_BAR_POPUP,
-            expansion = { 1f },
+    if (Flags.umoHeadsUp()) {
+        // TODO(b/516870353) Rename elementKey and composable to HeadsUpContent
+        Box(
             modifier =
-                Modifier.onPlaced { coords: LayoutCoordinates ->
-                        val rawBounds = coords.rawBoundsInWindow()
-                        umoHunVm.setBounds(rawBounds)
+                modifier
+                    .element(Notifications.Elements.HeadsUpNotificationPlaceholder)
+                    .onPlaced { coordinates ->
+                        // Note: [boundsInWindow] doesn't scroll off the screen, so use
+                        // [rawYSpaceInWindow], which can scroll off-screen while snoozing.
+                        val rawBounds = coordinates.rawYSpaceInWindow()
+                        viewModel.setHeadsUpBounds(rawBounds)
+                        debugLog(viewModel) {
+                            "$tag.HUNS onPlaced: size=${coordinates.size} bounds=$rawBounds"
+                        }
                     }
-                    .onUnplaced { umoHunVm.setBounds(null) },
-        )
-    }
-    Box(
-        modifier =
-            modifier
-                .element(Notifications.Elements.HeadsUpNotificationPlaceholder)
-                .fillMaxWidth()
-                .notificationHeadsUpHeight(stackScrollView)
-                .debugBackground(viewModel, DEBUG_HUN_COLOR)
-                .onPlaced { coordinates: LayoutCoordinates ->
-                    // Note: [boundsInWindow] doesn't scroll off the screen, so use
-                    // [rawYSpaceInWindow], which can scroll off-screen while snoozing.
-                    val rawBounds = coordinates.rawYSpaceInWindow()
-                    viewModel.setHeadsUpBounds(rawBounds)
-                    debugLog(viewModel) {
-                        "$tag.HUNS onPlaced: size=${coordinates.size} bounds=$rawBounds"
+                    .onUnplaced {
+                        debugLog(viewModel) { "$tag.HUNS onUnplaced" }
+                        viewModel.resetHeadsUpBounds()
                     }
+        ) {
+            if (umoHunVm != null) {
+                Media(
+                    viewModelFactory = umoHunVm.mediaViewModelFactory,
+                    presentationStyle = MediaPresentationStyle.Default,
+                    behavior =
+                        MediaUiBehavior(
+                            isCarouselDismissible = false,
+                            isCarouselScrollingEnabled = false,
+                        ),
+                    onDismissed = { /* TODO(449675584): Support dismissal */ },
+                    location = Media.Location.STATUS_BAR_POPUP,
+                    expansion = { 1f },
+                    modifier =
+                        Modifier.onPlaced { coords: LayoutCoordinates ->
+                                val rawBounds = coords.rawBoundsInWindow()
+                                umoHunVm.setBounds(rawBounds)
+                            }
+                            .onUnplaced { umoHunVm.setBounds(null) },
+                )
+            }
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .notificationHeadsUpHeight(stackScrollView)
+                        .debugBackground(viewModel, DEBUG_HUN_COLOR)
+            ) {
+                if (viewModel.isVisualDebuggingEnabled) {
+                    Text(
+                        text = "$tag.HUNPlaceholder",
+                        color = DEBUG_HUN_COLOR.copy(alpha = 0.7f),
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
                 }
-                .onUnplaced {
-                    debugLog(viewModel) { "$tag.HUNS onUnplaced" }
-                    viewModel.resetHeadsUpBounds()
-                }
-    ) {
-        if (viewModel.isVisualDebuggingEnabled) {
-            Text(
-                text = "$tag.HUNPlaceholder",
-                color = DEBUG_HUN_COLOR.copy(alpha = 0.7f),
-                modifier = Modifier.align(Alignment.TopCenter),
+            }
+        }
+    } else { // Flags.umoHeadsUp() is false
+        if (umoHunVm != null) {
+            // TODO(b/515404864): Remove Media composable if unneeded when flag is false.
+            Media(
+                viewModelFactory = umoHunVm.mediaViewModelFactory,
+                presentationStyle = MediaPresentationStyle.Default,
+                behavior =
+                    MediaUiBehavior(
+                        isCarouselDismissible = false,
+                        isCarouselScrollingEnabled = false,
+                    ),
+                onDismissed = { /* TODO(449675584): Support dismissal */ },
+                location = Media.Location.STATUS_BAR_POPUP,
+                expansion = { 1f },
+                modifier =
+                    Modifier.onPlaced { coords: LayoutCoordinates ->
+                            val rawBounds = coords.rawBoundsInWindow()
+                            umoHunVm.setBounds(rawBounds)
+                        }
+                        .onUnplaced { umoHunVm.setBounds(null) },
             )
+        }
+        Box(
+            modifier =
+                modifier
+                    .element(Notifications.Elements.HeadsUpNotificationPlaceholder)
+                    .fillMaxWidth()
+                    .notificationHeadsUpHeight(stackScrollView)
+                    .debugBackground(viewModel, DEBUG_HUN_COLOR)
+                    .onPlaced { coordinates: LayoutCoordinates ->
+                        // Note: [boundsInWindow] doesn't scroll off the screen, so use
+                        // [rawYSpaceInWindow], which can scroll off-screen while snoozing.
+                        val rawBounds = coordinates.rawYSpaceInWindow()
+                        viewModel.setHeadsUpBounds(rawBounds)
+                        debugLog(viewModel) {
+                            "$tag.HUNS onPlaced: size=${coordinates.size} bounds=$rawBounds"
+                        }
+                    }
+                    .onUnplaced {
+                        debugLog(viewModel) { "$tag.HUNS onUnplaced" }
+                        viewModel.resetHeadsUpBounds()
+                    }
+        ) {
+            if (viewModel.isVisualDebuggingEnabled) {
+                Text(
+                    text = "$tag.HUNPlaceholder",
+                    color = DEBUG_HUN_COLOR.copy(alpha = 0.7f),
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            }
         }
     }
 }
