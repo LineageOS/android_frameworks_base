@@ -107,14 +107,6 @@ class PreferenceGraphBuilderTest {
     private fun setCatalystUseKeyParameters(value: Boolean) {
         CatalystFlagProviderFactory.setProvider(object : CatalystFlagProvider {
             override fun catalystUseKeyParameters() = value
-            override fun settingsCatalystInfraUpdate26q4() = false
-        })
-    }
-
-    private fun setCatalystInfraUpdate26q4(value: Boolean) {
-        CatalystFlagProviderFactory.setProvider(object : CatalystFlagProvider {
-            override fun catalystUseKeyParameters() = true
-            override fun settingsCatalystInfraUpdate26q4() = value
         })
     }
 
@@ -830,8 +822,7 @@ class PreferenceGraphBuilderTest {
     }
 
     @Test
-    fun toProto_listPreference_infraFlagEnabled_serializesAsJsonArray() {
-        setCatalystInfraUpdate26q4(true)
+    fun toProto_listPreference_serializesAsJsonArray() {
         val originalList = listOf("Home-WiFi", "Office,WiFi", "Guest\\WiFi")
         val preference = TestListApiPreference(GetConfig(execute = { originalList }))
 
@@ -848,25 +839,6 @@ class PreferenceGraphBuilderTest {
         assertThat(proto.hasValue()).isTrue()
         assertThat(proto.value.hasStringValue()).isTrue()
         assertThat(proto.value.stringValue).isEqualTo("[\"Home-WiFi\",\"Office,WiFi\",\"Guest\\\\WiFi\"]")
-    }
-
-    @Test
-    fun toProto_listPreference_infraFlagDisabled_doesNotSerializeValue() {
-        setCatalystInfraUpdate26q4(false)
-        val originalList = listOf("Home-WiFi", "Office,WiFi", "Guest\\WiFi")
-        val preference = TestListApiPreference(GetConfig(execute = { originalList }))
-
-        val proto = preference.toProto(
-            context,
-            apiContext,
-            0,
-            0,
-            screenMetadata,
-            false,
-            PreferenceGetterFlags.VALUE
-        )
-
-        assertThat(proto.value.hasStringValue()).isFalse()
     }
 
     companion object {

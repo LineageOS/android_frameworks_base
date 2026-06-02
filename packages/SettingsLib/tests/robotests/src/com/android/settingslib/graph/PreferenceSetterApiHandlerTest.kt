@@ -49,8 +49,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.spy
 import org.robolectric.RobolectricTestRunner
-import com.android.settingslib.metadata.CatalystFlagProvider
-import com.android.settingslib.metadata.CatalystFlagProviderFactory
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import com.android.settingslib.metadata.preferencesapi.category.Category
 import com.android.settingslib.metadata.preferencesapi.types.ListType
@@ -1334,11 +1332,7 @@ class PreferenceSetterApiHandlerTest {
     }
 
     @Test
-    fun invoke_onListPreference_infraFlagEnabled_succeeds() {
-        CatalystFlagProviderFactory.setProvider(object : CatalystFlagProvider {
-            override fun catalystUseKeyParameters() = true
-            override fun settingsCatalystInfraUpdate26q4() = true
-        })
+    fun invoke_onListPreference_succeeds() {
         var storedValue = listOf("hello")
         val listPreferenceScreen = object : PreferencesApiScreen(
             key = "screen_key",
@@ -1364,38 +1358,5 @@ class PreferenceSetterApiHandlerTest {
 
         assertThat(response.errorCode).isEqualTo(PreferenceSetterResult.OK)
         assertThat(storedValue).containsExactly("there", "world").inOrder()
-    }
-
-    @Test
-    fun invoke_onListPreference_infraFlagDisabled_returnsInvalid() {
-        CatalystFlagProviderFactory.setProvider(object : CatalystFlagProvider {
-            override fun catalystUseKeyParameters() = true
-            override fun settingsCatalystInfraUpdate26q4() = false
-        })
-        var storedValue = listOf("hello")
-        val listPreferenceScreen = object : PreferencesApiScreen(
-            key = "screen_key",
-            topLevelSettingsCategory = Category.SYSTEM,
-            fragment = Fragment::class,
-            purpose = R.string.preference_screen_purpose,
-        ) {
-            init {
-                preference(
-                    key = "preference_key",
-                    purpose = R.string.preference_purpose,
-                    type = ListType.withString
-                ) {
-                    sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
-                    get { execute { storedValue } }
-                    set { execute { value -> storedValue = value } }
-                }
-            }
-        }
-        setRegistryFactories(listPreferenceScreen)
-
-        val response = invokeWithRequest("screen_key", "preference_key", "[\"there\",\"world\"]")
-
-        assertThat(response.errorCode).isEqualTo(PreferenceSetterResult.INVALID_REQUEST)
-        assertThat(storedValue).containsExactly("hello").inOrder()
     }
 }
