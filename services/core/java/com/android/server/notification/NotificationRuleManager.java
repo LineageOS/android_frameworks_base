@@ -1051,6 +1051,7 @@ public class NotificationRuleManager {
                 RESERVED_ID_IMPORTANT_NOTIFICATIONS,
                 new NotificationRule.Action.Builder(PRIMARY_ACTION_HIGHLIGHT).build())
                 .setCanBeDisabled(true)
+                .setEditIntentAction("android.settings.NOTIFICATION_INTELLIGENCE_HIGHLIGHTS")
                 .build();
         rules.add(important);
 
