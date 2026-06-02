@@ -62,6 +62,7 @@ public class ModeRequestManagerTest {
     private ModeRequestManager.ModeSetter mModeSetter;
 
     private Runnable mDowngradeRunnable = mock(Runnable.class);
+    private Runnable mPerformTraversalScheduler = mock(Runnable.class);
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -71,7 +72,8 @@ public class ModeRequestManagerTest {
         mClock = new OffsettableClock();
         mHandler = new TestHandler(null, mClock);
         mModeSetter = mock(ModeRequestManager.ModeSetter.class);
-        mManager = new ModeRequestManager(mHandler, mModeSetter, mDowngradeRunnable);
+        mManager = new ModeRequestManager(mHandler, mModeSetter, mDowngradeRunnable,
+                mPerformTraversalScheduler);
         mManager.setLogicalDisplayGetter((device) -> null);
     }
 
@@ -897,6 +899,36 @@ public class ModeRequestManagerTest {
 
         assertThat(result).isEmpty();
 
+    }
+
+    @Test
+    public void testPendingDisplay_OnSpecsSet_DuringDelay() {
+        String uniqueId = "unique_id";
+        int displayId = 1;
+        DisplayInfo info = new DisplayInfo();
+        info.displayId = displayId;
+
+        // 1. Add pending display with info
+        mManager.onDisplayConnected(uniqueId);
+        mManager.mapAddedLogicalDisplay(uniqueId, info);
+
+        // Status should be IDLE
+        assertThat(mManager.getStatus(displayId)).isEqualTo(RequestStatus.IDLE);
+
+        // 2. Call onSpecsSet while it is still pending
+        DisplayModeDirector.DesiredDisplayModeSpecs specs =
+                new DisplayModeDirector.DesiredDisplayModeSpecs();
+        specs.baseModeId = 1; // Valid mode id
+
+        // This should return true because it updates mPendingStates
+        assertThat(mManager.onSpecsSet(displayId, specs)).isTrue();
+
+        // 3. Trigger the timeout for the pending batch (2500ms)
+        mClock.fastForward(2500);
+        mHandler.timeAdvance();
+
+        // 4. Verify it moved to MODE_SPECS_SET directly (because it was in mPendingStates)
+        assertThat(mManager.getStatus(displayId)).isEqualTo(RequestStatus.MODE_SPECS_SET);
     }
 
     private LogicalDisplay mockLogicalDisplay(int displayId, int modeId) {

@@ -65,6 +65,9 @@ public class ModeRequestManager {
     @GuardedBy("mLock")
     private final SparseArray<RequestStatus> mStates = new SparseArray<>();
 
+    @GuardedBy("mLock")
+    private final SparseArray<RequestStatus> mPendingStates = new SparseArray<>();
+
     // Modes requested per displayId
     @GuardedBy("mLock")
     private final SparseArray<Display.Mode> mModes = new SparseArray<>();
@@ -92,6 +95,7 @@ public class ModeRequestManager {
     private static final long MODE_REQUEST_TIMEOUT_MS = 5000;
     private static final long PENDING_REQUESTS_TIMEOUT_MS = 2500;
     private final ModeSetter mModeSetter;
+    private final Runnable mPerformTraversalScheduler;
 
     @GuardedBy("mLock")
     private IBinder mActiveApplyToken;
@@ -141,8 +145,9 @@ public class ModeRequestManager {
         void setModes(UserPreferredModeRequest[] requests);
     }
 
-    ModeRequestManager(Looper looper, ModeSetter modeSetter, Runnable downgradeRunnable) {
-        this(new Handler(looper), modeSetter, downgradeRunnable);
+    ModeRequestManager(Looper looper, ModeSetter modeSetter, Runnable downgradeRunnable,
+                       Runnable performTraversalScheduler) {
+        this(new Handler(looper), modeSetter, downgradeRunnable, performTraversalScheduler);
     }
 
     public void setLogicalDisplayGetter(LogicalDisplayGetter getter) {
@@ -150,13 +155,15 @@ public class ModeRequestManager {
     }
 
     @VisibleForTesting
-    ModeRequestManager(Handler dmsHandler, ModeSetter modeSetter, Runnable downgradeRunnable) {
+    ModeRequestManager(Handler dmsHandler, ModeSetter modeSetter, Runnable downgradeRunnable,
+                       Runnable performTraversalScheduler) {
         mHandlerWrapper = new HandlerWrapper(dmsHandler, modeSetter, this);
         mModeSetter = modeSetter;
         if (!isDisabled()) {
             SurfaceControl.addDisplayEventListener(mDisplayEventListener);
         }
         mDowngradeRunnable = downgradeRunnable;
+        mPerformTraversalScheduler = performTraversalScheduler;
     }
 
     /**
@@ -514,6 +521,7 @@ public class ModeRequestManager {
                 mPendingRequests.put(info.displayId, new PotentialModeRequest(info.displayId,
                         /* mode= */ null, /* storeMode= */ false, info));
                 mHandlerWrapper.scheduleInfoAddition(PENDING_REQUESTS_TIMEOUT_MS);
+                mPendingStates.put(info.displayId, RequestStatus.WAITING_FOR_MODE_SPECS);
             }
         }
     }
@@ -532,6 +540,7 @@ public class ModeRequestManager {
                 mPendingRequests.put(displayId, new PotentialModeRequest(displayId,
                         /* mode= */ null, /* storeMode= */ false, info));
                 mHandlerWrapper.scheduleInfoAddition(PENDING_REQUESTS_TIMEOUT_MS);
+                mPendingStates.put(displayId, RequestStatus.WAITING_FOR_MODE_SPECS);
             }
         }
     }
@@ -655,6 +664,10 @@ public class ModeRequestManager {
         synchronized (mLock) {
             if (getStatus(displayId) == RequestStatus.WAITING_FOR_MODE_SPECS) {
                 updateStatus(displayId, RequestStatus.MODE_SPECS_SET);
+                return true;
+            }
+            if (mPendingStates.get(displayId) == RequestStatus.WAITING_FOR_MODE_SPECS) {
+                mPendingStates.put(displayId, RequestStatus.MODE_SPECS_SET);
                 return true;
             }
         }
@@ -897,6 +910,9 @@ public class ModeRequestManager {
             mPendingRequests.clear();
             mPendingDisplayDevices.clear();
             mDowngradedModes.clear();
+            if (requestsWithInfo.size() == 0) {
+                mPendingStates.clear();
+            }
         }
         if (!newRequests.isEmpty()) {
             mModeSetter.setModes(newRequests.toArray(UserPreferredModeRequest[]::new));
@@ -904,18 +920,25 @@ public class ModeRequestManager {
         if (requestsWithInfo.size() > 0) {
             addDisplaysWithInfoToFlow(requestsWithInfo);
         }
+        // triggering perform traversal in case specs were sent and ignored in pending state
+        mPerformTraversalScheduler.run();
     }
 
     private void addDisplaysWithInfoToFlow(SparseArray<PotentialModeRequest> requests) {
         synchronized (mLock) {
             for (int i = 0; i < requests.size(); i++) {
                 PotentialModeRequest modeRequest = requests.valueAt(i);
-                mStates.put(modeRequest.mDisplayId, RequestStatus.WAITING_FOR_MODE_SPECS);
+                mStates.put(modeRequest.mDisplayId,
+                        mPendingStates.contains(modeRequest.mDisplayId)
+                                ? mPendingStates.get(modeRequest.mDisplayId)
+                                : RequestStatus.WAITING_FOR_MODE_SPECS);
+                mPendingStates.remove(modeRequest.mDisplayId);
                 mCachedDisplayInfos.put(modeRequest.mDisplayId, modeRequest.mInfo);
             }
             if (mActiveApplyToken == null) {
                 mActiveApplyToken = new Binder();
             }
+            mPendingStates.clear();
             mHandlerWrapper.scheduleTimeout(MODE_REQUEST_TIMEOUT_MS);
         }
     }
@@ -956,7 +979,6 @@ public class ModeRequestManager {
         private final ModeRequestManager mModeRequestManager;
 
         private final Runnable mInfoAdditionRunner;
-
 
         // Executes the onTimeoutAction provided by DMS.
         private final Runnable mTimeoutRunner;
@@ -1004,7 +1026,6 @@ public class ModeRequestManager {
             mModeRequestManager.clearRequests();
         }
     }
-
 
     static class UserPreferredModeRequest {
         int mDisplayId;
