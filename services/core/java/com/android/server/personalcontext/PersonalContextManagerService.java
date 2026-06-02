@@ -33,6 +33,7 @@ import android.content.pm.PackageManagerInternal;
 import android.database.ContentObserver;
 import android.os.Binder;
 import android.os.ParcelUuid;
+import android.os.ParcelableException;
 import android.os.PermissionEnforcer;
 import android.os.Process;
 import android.os.RemoteException;
@@ -717,18 +718,33 @@ public class PersonalContextManagerService extends SystemService {
 
     private boolean isPersonalContextModeEnabled(
             String packageName, int callingUid, @UserIdInt int userId) {
-        // Manifest.permission.QUERY_ALL_PACKAGES permission is enforced inside package manager.
-        int personalContextMode = mPackageManager.getPersonalContextMode(
-                packageName, callingUid, userId);
-        if (personalContextMode == PackageManager.PERSONAL_CONTEXT_MODE_UNSET) {
-            // Mode is unset for this app, check the default value.
-            return Settings.Secure.getIntForUser(
-                    getContext().getContentResolver(),
-                    Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
-                    PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT_VALUE,
-                    userId) == 1;
-        } else {
-            return personalContextMode == PackageManager.PERSONAL_CONTEXT_MODE_USER_ON;
+        try {
+            // Manifest.permission.QUERY_ALL_PACKAGES permission is enforced inside package manager.
+            int personalContextMode = mPackageManager.getPersonalContextMode(
+                    packageName, callingUid, userId);
+            if (personalContextMode == PackageManager.PERSONAL_CONTEXT_MODE_UNSET) {
+                // Mode is unset for this app, check the default value.
+                return Settings.Secure.getIntForUser(
+                        getContext().getContentResolver(),
+                        Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
+                        PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT_VALUE,
+                        userId) == 1;
+            } else {
+                return personalContextMode == PackageManager.PERSONAL_CONTEXT_MODE_USER_ON;
+            }
+        } catch (ParcelableException e) {
+            if (e.getCause() instanceof PackageManager.NameNotFoundException) {
+                Slog.w(
+                        TAG,
+                        "Package not found when checking personal context mode for " + packageName);
+            } else {
+                Slog.w(
+                        TAG,
+                        TextUtils.formatSimple(
+                                "Exception %s when checking personal context mode for %s",
+                                e.getCause(), packageName));
+            }
+            return false;
         }
     }
 
