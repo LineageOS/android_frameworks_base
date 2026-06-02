@@ -87,14 +87,15 @@ class DesktopBackNavTransitionObserver(
     private fun handleBackNavigation(transition: IBinder, info: TransitionInfo) {
         val taskToMinimize = findTaskToMinimize(info) ?: return
         logD("handleBackNavigation taskToMinimize=%s", taskToMinimize)
-        desktopUserRepositories
-            .getProfile(taskToMinimize.taskInfo.userId)
-            .minimizeTaskInDesk(
-                displayId = taskToMinimize.displayId,
-                deskId = taskToMinimize.deskId,
-                taskId = taskToMinimize.taskId,
-                isTaskRemoval = taskToMinimize.isClosing && Flags.backnavMinimizeOnClose(),
-            )
+        val repository = desktopUserRepositories.getProfile(taskToMinimize.taskInfo.userId)
+        repository.minimizeTaskInDesk(
+            displayId = taskToMinimize.displayId,
+            deskId = taskToMinimize.deskId,
+            taskId = taskToMinimize.taskId,
+        )
+        if (taskToMinimize.isClosing && Flags.backnavMinimizeOnClose()) {
+            repository.setShouldTaskIgnoreNextRemoval(taskToMinimize.taskId, true)
+        }
         desktopMixedTransitionHandler.addPendingMixedTransition(
             DesktopMixedTransitionHandler.PendingMixedTransition.Minimize(
                 transition,

@@ -23,8 +23,6 @@ import android.graphics.Rect
 import android.platform.test.annotations.DesktopTest
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.annotations.RequiresFlagsDisabled
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.filters.SmallTest
@@ -522,6 +520,8 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
         val task = createFreeformTask().apply { isVisible = true }
         whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(true)
         whenever(desktopUserRepositories.current.isMinimizedTask(task.taskId)).thenReturn(true)
+        whenever(desktopUserRepositories.current.shouldTaskIgnoreNextRemoval(task.taskId))
+            .thenReturn(true)
 
         desktopTaskChangeListener.onTaskClosing(task)
 
@@ -580,12 +580,14 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
 
         whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(true)
         whenever(desktopUserRepositories.current.isMinimizedTask(task.taskId)).thenReturn(true)
+        whenever(desktopUserRepositories.current.shouldTaskIgnoreNextRemoval(task.taskId))
+            .thenReturn(true)
         desktopTaskChangeListener.onTaskClosing(task)
         assertThat(desktopTaskChangeListener.isTaskPerceptible(task.taskId)).isTrue()
     }
 
     @Test
-    @RequiresFlagsDisabled(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    @DisableFlags(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
     fun onNonTransitionTaskClosing_invisibleFreeformTask_removesTaskFromRepo() {
         val task = createFreeformTask().apply { isVisible = false }
         desktopTaskChangeListener.onTaskOpening(task)
@@ -598,7 +600,7 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    @EnableFlags(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
     fun onInvisibleTransitionTaskClosing_removesTaskFromRepo() {
         val task = createFreeformTask().apply { isVisible = false }
         desktopTaskChangeListener.onTaskOpening(task)
@@ -617,7 +619,7 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
         val task = createFreeformTask().apply { isVisible = false }
         desktopTaskChangeListener.onTaskOpening(task)
         whenever(desktopUserRepositories.current.isVisibleTask(task.taskId)).thenReturn(false)
-        whenever(desktopUserRepositories.current.isNonTransitionRemovalMinimizedTask(task.taskId))
+        whenever(desktopUserRepositories.current.shouldTaskIgnoreNextRemoval(task.taskId))
             .thenReturn(true)
 
         desktopTaskChangeListener.onNonTransitionTaskClosing(task)
@@ -633,13 +635,13 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
         val task = createFreeformTask().apply { isVisible = false }
         desktopTaskChangeListener.onTaskOpening(task)
         whenever(desktopUserRepositories.current.isVisibleTask(task.taskId)).thenReturn(false)
-        whenever(desktopUserRepositories.current.isNonTransitionRemovalMinimizedTask(task.taskId))
+        whenever(desktopUserRepositories.current.shouldTaskIgnoreNextRemoval(task.taskId))
             .thenReturn(true)
 
         desktopTaskChangeListener.onNonTransitionTaskClosing(task)
 
         verify(desktopUserRepositories.current, times(1))
-            .markNonTransitionRemovalDoneForTask(task.taskId)
+            .setShouldTaskIgnoreNextRemoval(task.taskId, false)
         verify(desktopUserRepositories.current, never()).removeClosingTask(task.taskId)
         verify(desktopUserRepositories.current, never()).removeTask(task.taskId)
     }
