@@ -76,7 +76,7 @@ public class AutofillInlineRequestHint extends ContextHint {
     private final Instant mRequestTimestamp;
     private final ComponentName mActivityComponent;
     private final AutofillId mFocusedId;
-    private final AutofillValue mAutofillValue;
+    @Nullable private final AutofillValue mAutofillValue;
     private final InlineSuggestionsRequest mInlineSuggestionsRequest;
     private final AugmentedAutofillProxy mAugmentedAutofillProxy;
 
@@ -222,7 +222,8 @@ public class AutofillInlineRequestHint extends ContextHint {
     }
 
     /** Returns the {@link AutofillValue} associated with the view to be filled. */
-    @NonNull
+    @FlaggedApi(Flags.FLAG_AUTOFILL_VALUE_NULLABLE)
+    @Nullable
     public AutofillValue getAutofillValue() {
         return mAutofillValue;
     }
@@ -414,10 +415,10 @@ public class AutofillInlineRequestHint extends ContextHint {
         private final Instant mRequestTimestamp;
         private final ComponentName mActivityComponent;
         private final AutofillId mFocusedId;
-        private final AutofillValue mAutofillValue;
+        @Nullable private AutofillValue mAutofillValue;
         private final InlineSuggestionsRequest mInlineSuggestionsRequest;
         private final AugmentedAutofillProxy mAugmentedAutofillProxy;
-        private FillEventHistory mFillEventHistory;
+        @Nullable private FillEventHistory mFillEventHistory;
 
         /**
          * Creates an instance of {@link AutofillInlineRequestHint.Builder}.
@@ -426,17 +427,16 @@ public class AutofillInlineRequestHint extends ContextHint {
          * @param requestTimestamp the timestamp of the request
          * @param activityComponent component name of the activity involved in autofill
          * @param focusedId ID for the node focused by autofill
-         * @param autofillValue information on the view to be filled
          * @param inlineSuggestionsRequest request data for this hint
          * @param augmentedAutofillProxy the {@link IBinder} used for requesting information from
          *                               the augmented autofill service.
          */
+        @FlaggedApi(Flags.FLAG_AUTOFILL_VALUE_NULLABLE)
         public Builder(int sessionId,
                 int taskId,
                 @NonNull Instant requestTimestamp,
                 @NonNull ComponentName activityComponent,
                 @NonNull AutofillId focusedId,
-                @NonNull AutofillValue autofillValue,
                 @NonNull InlineSuggestionsRequest inlineSuggestionsRequest,
                 @NonNull IBinder augmentedAutofillProxy) {
             this(sessionId,
@@ -444,7 +444,6 @@ public class AutofillInlineRequestHint extends ContextHint {
                     requestTimestamp,
                     activityComponent,
                     focusedId,
-                    autofillValue,
                     inlineSuggestionsRequest,
                     new AugmentedAutofillProxyImpl(requireNonNull(augmentedAutofillProxy)));
         }
@@ -457,18 +456,17 @@ public class AutofillInlineRequestHint extends ContextHint {
          * @param requestTimestamp the timestamp of the request
          * @param activityComponent component name of the activity involved in autofill
          * @param focusedId ID for the node focused by autofill
-         * @param autofillValue information on the view to be filled
          * @param inlineSuggestionsRequest request data for this hint
          * @param augmentedAutofillProxy the {@link IAugmentedAutofillManagerClient} used for
          *                               requesting information from the augmented autofill service.
          */
         @TestApi
+        @FlaggedApi(Flags.FLAG_AUTOFILL_VALUE_NULLABLE)
         public Builder(int sessionId,
                 int taskId,
                 @NonNull Instant requestTimestamp,
                 @NonNull ComponentName activityComponent,
                 @NonNull AutofillId focusedId,
-                @NonNull AutofillValue autofillValue,
                 @NonNull InlineSuggestionsRequest inlineSuggestionsRequest,
                 @NonNull AugmentedAutofillProxy augmentedAutofillProxy) {
             mSessionId = sessionId;
@@ -476,12 +474,20 @@ public class AutofillInlineRequestHint extends ContextHint {
             mRequestTimestamp = requireNonNull(requestTimestamp);
             mActivityComponent = requireNonNull(activityComponent);
             mFocusedId = requireNonNull(focusedId);
-            if (!Flags.allowNullAutofillValueInHint()) {
-                requireNonNull(autofillValue);
-            }
-            mAutofillValue = autofillValue;
             mInlineSuggestionsRequest = requireNonNull(inlineSuggestionsRequest);
             mAugmentedAutofillProxy  = requireNonNull(augmentedAutofillProxy);
+        }
+
+        /**
+         * Sets the {@link AutofillValue} associated with the view to be filled.
+         *
+         * @param autofillValue information on the view to be filled
+         */
+        @NonNull
+        @FlaggedApi(Flags.FLAG_AUTOFILL_VALUE_NULLABLE)
+        public Builder setAutofillValue(@Nullable AutofillValue autofillValue) {
+            mAutofillValue = autofillValue;
+            return this;
         }
 
         /**
