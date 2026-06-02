@@ -668,7 +668,11 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    @EnableFlags(
+        Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION,
+        android.app.Flags.FLAG_API_NOTIFICATION_ACTION_CUSTOM,
+        android.app.Flags.FLAG_OPT_IN_RICH_ONGOING,
+    )
     fun updateNotification_supportsPresetAndAmbient_showPrestAndAmbientButtons() =
         kosmos.runTest {
             stubPresetSupported(true)
@@ -681,14 +685,24 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             assertThat(notification.actions).hasLength(3)
             assertThat(notification.actions[0].title.toString())
                 .isEqualTo(context.getString(R.string.accessibility_hearing_device_preset_change))
+            assertThat(notification.actions[0].getStyleHint())
+                .isEqualTo(Notification.Action.STYLE_ICON_ONLY)
             assertThat(notification.actions[1].title.toString())
                 .isEqualTo(context.getString(R.string.accessibility_hearing_device_ambient_down))
+            assertThat(notification.actions[1].getStyleHint())
+                .isEqualTo(Notification.Action.STYLE_ICON_ONLY)
             assertThat(notification.actions[2].title.toString())
                 .isEqualTo(context.getString(R.string.accessibility_hearing_device_ambient_up))
+            assertThat(notification.actions[2].getStyleHint())
+                .isEqualTo(Notification.Action.STYLE_ICON_ONLY)
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    @EnableFlags(
+        Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION,
+        android.app.Flags.FLAG_API_NOTIFICATION_ACTION_CUSTOM,
+        android.app.Flags.FLAG_OPT_IN_RICH_ONGOING,
+    )
     fun updateNotification_supportsPresetAndAmbient_differentPreset_showAmbientButtons() =
         kosmos.runTest {
             stubPresetSupported(true)
@@ -705,8 +719,12 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             assertThat(notification.actions).hasLength(2)
             assertThat(notification.actions[0].title.toString())
                 .isEqualTo(context.getString(R.string.accessibility_hearing_device_ambient_down))
+            assertThat(notification.actions[0].getStyleHint())
+                .isEqualTo(Notification.Action.STYLE_ICON_ONLY)
             assertThat(notification.actions[1].title.toString())
                 .isEqualTo(context.getString(R.string.accessibility_hearing_device_ambient_up))
+            assertThat(notification.actions[1].getStyleHint())
+                .isEqualTo(Notification.Action.STYLE_ICON_ONLY)
         }
 
     @Test
@@ -715,11 +733,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
         kosmos.runTest {
             stubPresetSupported(true)
             stubAmbientSupported(true)
-            ambientVolumeController.stub {
-                on { getAmbientMin(leftDevice) } doReturn 10
-                on { getAmbientMax(leftDevice) } doReturn 50
-                on { getAmbient(leftDevice) } doReturn 30
-            }
+            stubAmbient(leftDevice, 30, 10, 50)
 
             underTest.start()
             runAllReady()
@@ -750,11 +764,11 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun ambientAdjustment_clicksAmbientDown_decreasesGainLevelBy5Percent() =
         kosmos.runTest {
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, 50)
+            stubAmbient(rightDevice, 50)
             var mutableVolume = 50
             ambientVolumeController.stub {
-                on { isAmbientControlAvailable(leftDevice) } doReturn true
-                on { getAmbientMin(leftDevice) } doReturn 0
-                on { getAmbientMax(leftDevice) } doReturn 100
                 on { getAmbient(leftDevice) } doAnswer { mutableVolume }
                 on { setAmbient(eq(leftDevice), any()) } doAnswer
                     { invocation ->
@@ -777,11 +791,11 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
     fun ambientAdjustment_clicksAmbientDown_showsPercentageFeedbackString() =
         kosmos.runTest {
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, 50)
+            stubAmbient(rightDevice, 50)
             var mutableVolume = 50
             ambientVolumeController.stub {
-                on { isAmbientControlAvailable(leftDevice) } doReturn true
-                on { getAmbientMin(leftDevice) } doReturn 0
-                on { getAmbientMax(leftDevice) } doReturn 100
                 on { getAmbient(leftDevice) } doAnswer { mutableVolume }
                 on { setAmbient(eq(leftDevice), any()) } doAnswer
                     { invocation ->
@@ -804,10 +818,8 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
     fun ambientToggle_clicksAmbientToggle_cyclesTargetDeviceSides() =
         kosmos.runTest {
             stubAmbientSupported(true)
-            ambientVolumeController.stub {
-                on { getAmbient(leftDevice) } doReturn 50
-                on { getAmbient(rightDevice) } doReturn 60
-            }
+            stubAmbient(leftDevice, 50)
+            stubAmbient(rightDevice, 60)
             val batteryInfo = BatteryLevelsInfo(50, 60, -1, -1)
             leftCachedDevice.stub { on { batteryLevelsInfo } doReturn batteryInfo }
 
@@ -851,11 +863,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
     fun onAmbientChangedFromRemote_updatesNotification() =
         kosmos.runTest {
             stubAmbientSupported(true)
-            ambientVolumeController.stub {
-                on { getAmbientMin(leftDevice) } doReturn 0
-                on { getAmbientMax(leftDevice) } doReturn 100
-                on { getAmbient(leftDevice) } doReturn 30
-            }
+            stubAmbient(leftDevice, 30)
 
             underTest.start()
             runAllReady()
@@ -863,7 +871,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             var notification = verifyAndCaptureNotification(1)
             assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(30)
 
-            ambientVolumeController.stub { on { getAmbient(leftDevice) } doReturn 50 }
+            stubAmbient(leftDevice, 50)
 
             underTest.onAmbientChanged(leftDevice, 50)
             advanceToRefresh()
@@ -931,6 +939,19 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
         presetController.stub { on { isConnectedToHap(any()) } doReturn supported }
     }
 
+    private fun stubAmbient(
+        device: BluetoothDevice,
+        ambient: Int,
+        ambientMin: Int = 0,
+        ambientMax: Int = 100,
+    ) {
+        ambientVolumeController.stub {
+            on { getAmbientMin(device) } doReturn ambientMin
+            on { getAmbientMax(device) } doReturn ambientMax
+            on { getAmbient(device) } doReturn ambient
+        }
+    }
+
     private fun stubAmbientSupported(supported: Boolean) {
         ambientVolumeController.stub { on { isAmbientControlAvailable(any()) } doReturn supported }
     }
@@ -947,7 +968,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             assertThat(notification.actions[0].title.toString())
                 .isEqualTo(context.getString(R.string.accessibility_hearing_device_ambient_left))
             assertThat(notification.actions[0].getIcon().getResId())
-                .isEqualTo(R.drawable.ic_hearing_aid_left)
+                .isEqualTo(R.drawable.ic_hearing_aid)
         } else {
             assertThat(notification.actions[0].title.toString())
                 .isEqualTo(context.getString(R.string.accessibility_hearing_device_ambient_right))

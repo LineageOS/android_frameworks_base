@@ -263,6 +263,8 @@ constructor(
 
     private fun postNotification(device: CachedBluetoothDevice) {
         val cachedDevices = trackedDevices
+
+        // Checks preset feature status
         val presetCachedDevices =
             cachedDevices.filter { presetController?.isConnectedToHap(it.device) == true }
         val supportsPreset = presetCachedDevices.isNotEmpty()
@@ -271,6 +273,7 @@ constructor(
             presetCachedDevices.any { it.getDeviceSide() == SIDE_LEFT } &&
                 presetCachedDevices.any { it.getDeviceSide() == SIDE_RIGHT }
 
+        // Checks ambient volume feature status
         val ambientCachedDevices =
             cachedDevices.filter {
                 ambientVolumeController?.isAmbientControlAvailable(it.device) == true
@@ -285,6 +288,29 @@ constructor(
             ambientTargetDevice = TargetDevice.UNIFIED
         } else if (ambientTargetDevice == TargetDevice.UNIFIED) {
             ambientTargetDevice = TargetDevice.LEFT
+        }
+
+        // Compose the action buttons according to current feature statuses
+        val actionList = mutableListOf<String>()
+        if (supportsAmbient) {
+            if (isAmbientBilateral && !isAmbientIdentical) {
+                actionList.add(ACTION_AMBIENT_TOGGLE)
+            } else if (supportsPreset && isPresetIdentical) {
+                actionList.add(ACTION_PRESET_NEXT)
+            }
+            actionList.add(ACTION_AMBIENT_DOWN)
+            actionList.add(ACTION_AMBIENT_UP)
+        } else if (supportsPreset) {
+            if (isPresetIdentical) {
+                actionList.add(ACTION_PRESET_NEXT)
+            } else if (isPresetBilateral) {
+                actionList.add(ACTION_PRESET_NEXT_LEFT)
+                actionList.add(ACTION_PRESET_NEXT_RIGHT)
+            }
+        }
+        if (actionList.isEmpty()) {
+            cancelNotification()
+            return
         }
 
         val textMessage =
@@ -302,10 +328,9 @@ constructor(
                     }
                 }
             }
-
         val builder =
             Notification.Builder(context, CHANNEL_ID)
-                .setSmallIcon(com.android.internal.R.drawable.ic_bt_hearing_aid)
+                .setSmallIcon(R.drawable.ic_hearing_aid)
                 .setContentTitle(device.name)
                 .setContentText(textMessage)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
@@ -327,6 +352,7 @@ constructor(
                     }
                 )
 
+        // Setup the progress bar if ambient volume control available
         if (supportsAmbient) {
             ambientVolumeController?.let { controller ->
                 val targetDevice =
@@ -343,34 +369,28 @@ constructor(
                 val max = controller.getAmbientMax(targetDevice)
                 val current = controller.getAmbient(targetDevice)
                 val percentage = if (max > min) ((current - min) * 100) / (max - min) else 0
-                builder.setProgress(100, percentage, false)
-            }
-
-            if (isAmbientBilateral && !isAmbientIdentical) {
-                builder.addAction(device, ACTION_AMBIENT_TOGGLE)
-            } else if (supportsPreset && isPresetIdentical) {
-                builder.addAction(device, ACTION_PRESET_NEXT)
-            }
-            builder.addAction(device, ACTION_AMBIENT_DOWN)
-            builder.addAction(device, ACTION_AMBIENT_UP)
-        } else if (supportsPreset) {
-            if (isPresetIdentical) {
-                builder.addAction(device, ACTION_PRESET_NEXT)
-            } else if (isPresetBilateral) {
-                builder.addAction(device, ACTION_PRESET_NEXT_LEFT)
-                builder.addAction(device, ACTION_PRESET_NEXT_RIGHT)
+                val accentColor = Utils.getColorAccentDefaultColor(context)
+                val startIcon =
+                    Icon.createWithResource(context, R.drawable.ic_speaker_mute)
+                        .setTint(accentColor)
+                val endIcon =
+                    Icon.createWithResource(context, R.drawable.ic_speaker_on).setTint(accentColor)
+                builder.setStyle(
+                    Notification.ProgressStyle()
+                        .setProgress(percentage)
+                        .setProgressStartIcon(startIcon)
+                        .setProgressEndIcon(endIcon)
+                )
             }
         }
+
+        // Setup the buttons layout according to how many action buttons added
+        actionList.forEach { action -> builder.addAction(device, action, actionList.size) }
 
         val notification =
             builder.build().apply {
                 flags = flags or (Notification.FLAG_NO_CLEAR or Notification.FLAG_ONGOING_EVENT)
             }
-        if (notification.actions.isNullOrEmpty()) {
-            cancelNotification()
-            return
-        }
-
         notificationManager.notify(TAG, NOTIFICATION_ID, notification)
     }
 
@@ -540,7 +560,11 @@ constructor(
         refreshNotification()
     }
 
-    private fun Notification.Builder.addAction(device: CachedBluetoothDevice, action: String) {
+    private fun Notification.Builder.addAction(
+        device: CachedBluetoothDevice,
+        action: String,
+        actionsCount: Int,
+    ) {
         val titleResId =
             when (action) {
                 ACTION_PRESET_NEXT -> R.string.accessibility_hearing_device_preset_change
@@ -563,12 +587,25 @@ constructor(
                 ACTION_AMBIENT_UP -> R.drawable.ic_add
                 ACTION_AMBIENT_TOGGLE -> {
                     if (ambientTargetDevice == TargetDevice.LEFT) {
-                        R.drawable.ic_hearing_aid_left
+                        R.drawable.ic_hearing_aid
                     } else {
                         R.drawable.ic_hearing_aid_right
                     }
                 }
                 else -> R.drawable.ic_hearing_device_preset
+            }
+        val styleHint =
+            when (action) {
+                ACTION_AMBIENT_DOWN,
+                ACTION_AMBIENT_UP,
+                ACTION_AMBIENT_TOGGLE -> Notification.Action.STYLE_ICON_ONLY
+                else -> {
+                    if (actionsCount < 3) {
+                        Notification.Action.STYLE_ICON_AND_TEXT
+                    } else {
+                        Notification.Action.STYLE_ICON_ONLY
+                    }
+                }
             }
         addAction(
             Notification.Action.Builder(
@@ -576,6 +613,7 @@ constructor(
                     context.getString(titleResId),
                     getPendingBroadcastIntent(device, action),
                 )
+                .setStyleHint(styleHint)
                 .build()
         )
     }
