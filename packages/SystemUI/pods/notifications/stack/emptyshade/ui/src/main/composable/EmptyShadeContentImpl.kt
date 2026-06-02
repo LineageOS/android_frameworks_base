@@ -49,7 +49,7 @@ class EmptyShadeContentImpl @Inject constructor() : EmptyShadeContent {
         val uiState = viewModel.uiState
 
         EmptyShadeContent(
-            text = remember { uiState.message.loadText(context) ?: "" },
+            text = remember(uiState.message, context) { uiState.message.loadText(context) ?: "" },
             icon = uiState.icon,
             onClick = { target -> viewModel.onEmptyShadeClicked(target) },
             modifier = modifier,
