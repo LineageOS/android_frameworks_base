@@ -98,6 +98,7 @@ class BatterySaverTileTest : SysuiTestCase() {
             )
 
         tile.initialize()
+        tile.setTileSpec(BatterySaverTile.TILE_SPEC)
         testableLooper.processAllMessages()
     }
 

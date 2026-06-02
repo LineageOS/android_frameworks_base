@@ -190,6 +190,7 @@ class ModesTileTest(flags: FlagsParameterization) : SysuiTestCase() {
             )
 
         underTest.initialize()
+        underTest.setTileSpec(ModesTile.TILE_SPEC)
         underTest.setListening(Object(), true)
 
         testableLooper.processAllMessages()

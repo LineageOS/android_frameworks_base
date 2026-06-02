@@ -111,6 +111,7 @@ public class ColorInversionTileTest extends SysuiTestCase {
         );
 
         mTile.initialize();
+        mTile.setTileSpec(ColorInversionTile.TILE_SPEC);
         mTestableLooper.processAllMessages();
     }
 

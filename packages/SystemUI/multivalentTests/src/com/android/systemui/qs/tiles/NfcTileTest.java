@@ -99,6 +99,7 @@ public class NfcTileTest extends SysuiTestCase {
         );
 
         mNfcTile.initialize();
+        mNfcTile.setTileSpec(NfcTile.TILE_SPEC);
         mTestableLooper.processAllMessages();
     }
 

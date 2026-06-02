@@ -17,6 +17,7 @@
 package com.android.systemui.qs.tiles
 
 import android.os.Handler
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.service.quicksettings.Tile
 import android.testing.TestableLooper
@@ -116,6 +117,7 @@ class FlashlightTileWithLevelTest : SysuiTestCase() {
             )
 
         underTest.initialize()
+        underTest.setTileSpec(FlashlightTile.TILE_SPEC)
         underTest.setListening(Object(), true)
 
         testableLooper.processAllMessages()
@@ -248,7 +250,26 @@ class FlashlightTileWithLevelTest : SysuiTestCase() {
         }
 
     @Test
-    fun longClick_delegatesToUserActionInteractorLongClick() =
+    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    fun longClick_delegatesToUserActionInteractorLongClick_flagEnabled() =
+        kosmos.runTest {
+            runCurrent()
+            testableLooper.processAllMessages()
+
+            underTest.longClick(null)
+            runCurrent()
+            testableLooper.processAllMessages()
+
+            verify(mockUserActionInteractor).handleInput(capture(inputCaptor))
+
+            val action = inputCaptor.value.action
+
+            assertThat(action).isInstanceOf(QSTileUserAction.LongClick::class.java)
+        }
+
+    @Test
+    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    fun longClick_delegatesToUserActionInteractorLongClick_flagDisabled() =
         kosmos.runTest {
             runCurrent()
             testableLooper.processAllMessages()

@@ -121,6 +121,7 @@ class DeviceControlsTileTest : SysuiTestCase() {
         setupControlsComponent()
 
         tile = createTile()
+        tile.setTileSpec(DeviceControlsTile.TILE_SPEC)
     }
 
     @After

@@ -94,6 +94,7 @@ public class OneHandedModeTileTest extends SysuiTestCase {
 
         mTestableLooper.processAllMessages();
         mTile.initialize();
+        mTile.setTileSpec(OneHandedModeTile.TILE_SPEC);
     }
 
     @After

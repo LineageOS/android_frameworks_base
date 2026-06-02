@@ -131,6 +131,7 @@ public class RotationLockTileTest extends SysuiTestCase {
         );
 
         mLockTile.initialize();
+        mLockTile.setTileSpec(RotationLockTile.TILE_SPEC);
 
         // We are not setting the mocks to listening, so we trigger a first refresh state to
         // set the initial state

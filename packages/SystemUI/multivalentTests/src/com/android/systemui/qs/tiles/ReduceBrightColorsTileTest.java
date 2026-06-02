@@ -118,6 +118,7 @@ public class ReduceBrightColorsTileTest extends SysuiTestCase {
         );
 
         mTile.initialize();
+        mTile.setTileSpec(ReduceBrightColorsTile.TILE_SPEC);
         mTestableLooper.processAllMessages();
     }
 
