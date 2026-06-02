@@ -782,21 +782,21 @@ class DevicePolicyAnnotationProcessorTest {
 
         val expectedProtoText =
             """
-                policy_group {
+                policy_groups {
                   class_name {
                     class_name: "SomeGroup.NestedClass"
                     package_name: "android.app.admin.policy"
                   }
                   documentation: "Documenting the nested class."
                 }
-                policy_group {
+                policy_groups {
                   class_name {
                     class_name: "SomeGroup"
                     package_name: "android.app.admin.policy"
                   }
                   documentation: "Documenting the file in SomeGroup."
                 }
-                policy_group {
+                policy_groups {
                   class_name {
                     class_name: "OtherGroup"
                     package_name: "android.app.admin.policy"
@@ -805,8 +805,8 @@ class DevicePolicyAnnotationProcessorTest {
                 }
             """
 
-        assertThat(outputProto.policyGroupList)
-            .isEqualTo(expectedProtoText.parseProto(PolicyMetadataList::class).policyGroupList)
+        assertThat(outputProto.policyGroupsList)
+            .isEqualTo(expectedProtoText.parseProto(PolicyMetadataList::class).policyGroupsList)
     }
 
     private fun <T : Message> CharSequence.parseProto(kClass: KClass<T>) =

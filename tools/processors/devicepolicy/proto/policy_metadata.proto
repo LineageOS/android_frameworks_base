@@ -223,5 +223,5 @@ message TypeSpecificPolicyMetadata {
 
 message PolicyMetadataList {
   repeated PolicyMetadata policy_metadata = 1;
-  repeated PolicyGroup policy_group = 2;
+  repeated PolicyGroup policy_groups = 2;
 }
