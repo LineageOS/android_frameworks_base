@@ -139,7 +139,8 @@ internal fun ContentScope.PasswordBouncer(
                     modifier =
                         modifier
                             .width(dimensionResource(id = R.dimen.keyguard_password_field_width))
-                            .sysuiResTag("bouncer_text_entry")
+                            // The tag is relevant for tests and some a11y tools.
+                            .sysuiResTag("passwordEntry")
                             .focusRequester(focusRequester)
                             .onFocusChanged { viewModel.onTextFieldFocusChanged(it.isFocused) }
                             .onInterceptKeyBeforeSoftKeyboard { keyEvent ->
