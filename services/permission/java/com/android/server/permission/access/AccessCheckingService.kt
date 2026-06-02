@@ -120,7 +120,7 @@ class AccessCheckingService(context: Context) : SystemService(context) {
 
         appOpService.initialize()
         permissionService.initialize()
-        if (Flags.appFunctionAccessServiceEnabled()) {
+        if (Flags.appInteractionAccessControlEnabled()) {
             appInteractionAccessService.initialize()
         }
     }

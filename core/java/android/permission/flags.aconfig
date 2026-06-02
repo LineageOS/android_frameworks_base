@@ -443,22 +443,6 @@ flag {
 }
 
 flag {
-    name: "app_function_access_api_enabled"
-    is_fixed_read_only: true
-    is_exported: true
-    namespace: "permissions"
-    description: "This flag gates the API for the App Function Access Control APIs"
-    bug: "413087113"
-}
-
-flag {
-    name: "app_function_access_service_enabled"
-    namespace: "permissions"
-    description: "This flag gates the behavior for the App Function Access Control APIs"
-    bug: "413087113"
-}
-
-flag {
     name: "app_interaction_access_control_enabled"
     is_exported: true
     namespace: "permissions"
@@ -505,14 +489,6 @@ flag {
     namespace: "permissions"
     description: "This flag is used to enable the parsing and system API fields in PackageInfo related to purposes for permission purpose declaration in Android Manifest."
     bug: "438463457"
-}
-
-flag {
-    name: "app_function_access_ui_enabled"
-    is_exported: true
-    namespace: "permissions"
-    description: "This flag gates the UI for the App Function Access. This includes settings screens, request dialogs and related intents"
-    bug: "413087113"
 }
 
 flag {

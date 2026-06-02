@@ -19,16 +19,16 @@
 package com.android.server.permission.access.appinteraction
 
 import android.Manifest.permission.EXECUTE_APP_FUNCTIONS
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_MASK_ALL
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_MASK_OTHER
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_MASK_USER
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_OTHER_GRANTED
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_PREGRANTED
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_UPGRADE_GRANTED
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_USER_GRANTED
-import android.app.appfunctions.AppFunctionManager.ACCESS_REQUEST_STATE_DENIED
-import android.app.appfunctions.AppFunctionManager.ACCESS_REQUEST_STATE_GRANTED
-import android.app.appfunctions.AppFunctionManager.ACCESS_REQUEST_STATE_UNREQUESTABLE
+import android.app.AppInteractionManager.ACCESS_FLAG_MASK_ALL
+import android.app.AppInteractionManager.ACCESS_FLAG_MASK_OTHER
+import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
+import android.app.AppInteractionManager.ACCESS_FLAG_OTHER_GRANTED
+import android.app.AppInteractionManager.ACCESS_FLAG_PREGRANTED
+import android.app.AppInteractionManager.ACCESS_FLAG_UPGRADE_GRANTED
+import android.app.AppInteractionManager.ACCESS_FLAG_USER_GRANTED
+import android.app.AppInteractionManager.ACCESS_REQUEST_STATE_DENIED
+import android.app.AppInteractionManager.ACCESS_REQUEST_STATE_GRANTED
+import android.app.AppInteractionManager.ACCESS_REQUEST_STATE_UNREQUESTABLE
 import android.app.appfunctions.AppFunctionService
 import android.content.pm.SignedPackage
 import android.os.UserHandle
@@ -401,7 +401,8 @@ class AppIdAppInteractionAccessPolicy : SchemePolicy() {
         userId: Int,
         version: Int,
     ) {
-        with(upgrade) { upgradePackageState(packageState, userId, version) }
+        // TODO(b/522802210): re-enable once upgrade strategy finalized
+        // with(upgrade) { upgradePackageState(packageState, userId, version) }
     }
 
     override fun BinaryXmlPullParser.parseUserState(state: MutableAccessState, userId: Int) {

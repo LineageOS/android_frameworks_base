@@ -18,8 +18,6 @@ package com.android.server.appfunctions;
 
 import static android.app.appfunctions.AppFunctionException.ERROR_FUNCTION_NOT_FOUND;
 import static android.app.appfunctions.AppFunctionException.ERROR_SYSTEM_ERROR;
-import static android.app.appfunctions.AppFunctionManager.ACCESS_REQUEST_STATE_UNREQUESTABLE;
-import static android.app.appfunctions.AppFunctionManager.ACTION_REQUEST_APP_FUNCTION_ACCESS;
 import static android.app.appfunctions.AppFunctionManager.APP_FUNCTION_STATE_DEFAULT;
 import static android.app.appfunctions.AppFunctionManager.APP_FUNCTION_STATE_ENABLED;
 import static android.app.appfunctions.AppFunctionRuntimeMetadata.APP_FUNCTION_RUNTIME_METADATA_DB;
@@ -33,8 +31,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.WorkerThread;
 import android.app.IUriGrantsManager;
-import android.app.AppInteractionAccessServiceInterface;
-import android.app.IOnAppInteractionAccessChangeListener;
+
 import android.app.appfunctions.AppFunctionActivityId;
 import android.app.appfunctions.AppFunctionActivityStateList;
 import android.app.appfunctions.AppFunctionAidlSearchSpec;
@@ -96,7 +93,6 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.text.TextUtils;
 import android.util.ArrayMap;
-import android.util.ArraySet;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -154,7 +150,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
     // Not Guarded by lock since this is only accessed in main thread.
     private final SparseArray<PackageMonitor> mPackageMonitors = new SparseArray<>();
 
-    @Nullable private final AppInteractionAccessServiceInterface mAppInteractionAccessService;
 
     private final IUriGrantsManager mUriGrantsManager;
 
@@ -184,7 +179,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
     public AppFunctionManagerServiceImpl(
             @NonNull Context context,
             @NonNull PackageManagerInternal packageManagerInternal,
-            @Nullable AppInteractionAccessServiceInterface appInteractionAccessServiceInterface,
             @NonNull IUriGrantsManager uriGrantsManager,
             @NonNull UriGrantsManagerInternal uriGrantsManagerInternal,
             @NonNull AppFunctionsLoggerWrapper loggerWrapper,
@@ -205,7 +199,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                 new ServiceConfigImpl(),
                 loggerWrapper,
                 packageManagerInternal,
-                appInteractionAccessServiceInterface,
                 uriGrantsManager,
                 uriGrantsManagerInternal,
                 dynamicAppFunctionRegistry,
@@ -224,7 +217,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             ServiceConfig serviceConfig,
             AppFunctionsLoggerWrapper loggerWrapper,
             PackageManagerInternal packageManagerInternal,
-            AppInteractionAccessServiceInterface appInteractionAccessServiceInterface,
             IUriGrantsManager uriGrantsManager,
             UriGrantsManagerInternal uriGrantsManagerInternal,
             MultiUserDynamicAppFunctionRegistry dynamicAppFunctionRegistry,
@@ -240,7 +232,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         mServiceConfig = Objects.requireNonNull(serviceConfig);
         mLoggerWrapper = Objects.requireNonNull(loggerWrapper);
         mPackageManagerInternal = Objects.requireNonNull(packageManagerInternal);
-        mAppInteractionAccessService = appInteractionAccessServiceInterface;
         mUriGrantsManager = Objects.requireNonNull(uriGrantsManager);
         mUriGrantsManagerInternal = Objects.requireNonNull(uriGrantsManagerInternal);
         mPermissionOwner =
@@ -334,13 +325,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         }
     }
 
-    /** Called when a the user is starting. */
-    public void onUserStarting(@NonNull TargetUser user) {
-        if (accessCheckFlagsEnabled()) {
-            Objects.requireNonNull(mAppInteractionAccessService)
-                    .onUserStarting(user.getUserIdentifier());
-        }
-    }
 
     /** Called when the user is stopping. */
     public void onUserStopping(@NonNull TargetUser user) {
@@ -1159,38 +1143,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         }
     }
 
-    @Override
-    public int getAccessFlags(
-            String agentPackageName, int agentUserId, String targetPackageName, int targetUserId)
-            throws RemoteException {
-        if (!accessCheckFlagsEnabled()) {
-            return 0;
-        }
-        return Objects.requireNonNull(mAppInteractionAccessService)
-                .getAccessFlags(agentPackageName, agentUserId, targetPackageName, targetUserId);
-    }
-
-    @Override
-    public boolean updateAccessFlags(
-            String agentPackageName,
-            int agentUserId,
-            String targetPackageName,
-            int targetUserId,
-            int flagMask,
-            int flags)
-            throws RemoteException {
-        if (!accessCheckFlagsEnabled()) {
-            return false;
-        }
-        return Objects.requireNonNull(mAppInteractionAccessService)
-                .updateAccessFlags(
-                        agentPackageName,
-                        agentUserId,
-                        targetPackageName,
-                        targetUserId,
-                        flagMask,
-                        flags);
-    }
 
     @Override
     public void registerAppFunctions(
@@ -1266,86 +1218,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         return new AppFunctionActivityId(assistToken);
     }
 
-    @Override
-    public void revokeSelfAccess(String targetPackageName) {
-        if (!accessCheckFlagsEnabled()) {
-            return;
-        }
-        Objects.requireNonNull(mAppInteractionAccessService).revokeSelfAccess(targetPackageName);
-    }
-
-    @Override
-    public int getAccessRequestState(
-            String agentPackageName, int agentUserId, String targetPackageName, int targetUserId)
-            throws RemoteException {
-        if (!accessCheckFlagsEnabled()) {
-            return ACCESS_REQUEST_STATE_UNREQUESTABLE;
-        }
-        return Objects.requireNonNull(mAppInteractionAccessService)
-                .getAccessRequestState(
-                        agentPackageName, agentUserId, targetPackageName, targetUserId);
-    }
-
-    @Override
-    public List<String> getValidAgents(int userId) throws RemoteException {
-        if (!accessCheckFlagsEnabled()) {
-            return List.of();
-        }
-        return Objects.requireNonNull(mAppInteractionAccessService).getValidAgents(userId);
-    }
-
-    @Override
-    public List<String> getValidTargets(int userId) throws RemoteException {
-        if (!accessCheckFlagsEnabled()) {
-            return List.of();
-        }
-        final List<String> validTargets =
-                Objects.requireNonNull(mAppInteractionAccessService).getValidTargets(userId);
-        final ArraySet<String> validPermissionOwnerTargets = new ArraySet<>();
-
-        final int validTargetSize = validTargets.size();
-        for (int i = 0; i < validTargetSize; i++) {
-            final String target = validTargets.get(i);
-            validPermissionOwnerTargets.add(target);
-        }
-
-        return List.copyOf(validPermissionOwnerTargets);
-    }
-
-    @Override
-    public void addOnAccessChangedListener(
-            @NonNull IOnAppInteractionAccessChangeListener listener, int userId) {
-        if (!accessCheckFlagsEnabled()) {
-            return;
-        }
-        Objects.requireNonNull(mAppInteractionAccessService)
-                .addOnAccessChangedListener(listener, userId);
-    }
-
-    @Override
-    public void removeOnAccessChangedListener(
-            @NonNull IOnAppInteractionAccessChangeListener listener, int userId) {
-        if (!accessCheckFlagsEnabled()) {
-            return;
-        }
-        Objects.requireNonNull(mAppInteractionAccessService)
-                .removeOnAccessChangedListener(listener, userId);
-    }
-
-    @Override
-    @NonNull
-    public Intent createRequestAccessIntent(@NonNull String targetPackageName) {
-        Objects.requireNonNull(targetPackageName);
-        Intent intent = new Intent(ACTION_REQUEST_APP_FUNCTION_ACCESS);
-        intent.putExtra(Intent.EXTRA_PACKAGE_NAME, targetPackageName);
-        intent.setPackage(mContext.getPackageManager().getPermissionControllerPackageName());
-        return intent;
-    }
-
-    private boolean accessCheckFlagsEnabled() {
-        return android.permission.flags.Flags.appFunctionAccessApiEnabled()
-                && android.permission.flags.Flags.appFunctionAccessServiceEnabled();
-    }
 
     /**
      * Grants temporary uri permission on behalf of the app that returns the response to the caller

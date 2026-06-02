@@ -16,9 +16,6 @@
 
 package com.android.server.appfunctions;
 
-import static android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_MASK_OTHER;
-import static android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_OTHER_DENIED;
-import static android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_OTHER_GRANTED;
 
 import static com.android.server.appfunctions.AppSearchDataJsonConverter.convertGenericDocumentToJson;
 import static com.android.server.appfunctions.AppSearchDataJsonConverter.convertJsonToGenericDocument;
@@ -43,7 +40,6 @@ import android.app.appfunctions.AppFunctionStateList;
 import android.app.appfunctions.AppFunctionState;
 import android.app.appfunctions.AppFunctionActivityId;
 import android.app.appfunctions.AppFunctionName;
-import android.app.appfunctions.AppFunctionStaticMetadataHelper;
 import android.app.appfunctions.IIsAppFunctionEnabledCallback;
 import android.app.appfunctions.ISetAppFunctionEnabledCallback;
 import android.app.appsearch.GenericDocument;
@@ -51,7 +47,6 @@ import android.app.appsearch.SearchResult;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.SignedPackage;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
 import android.os.Binder;
@@ -62,7 +57,6 @@ import android.os.Process;
 import android.os.ShellCommand;
 import android.os.SystemClock;
 import android.os.UserHandle;
-import android.provider.Settings;
 import android.util.Log;
 
 import com.android.server.appfunctions.allowlist.SystemAppFunctionAllowlistReader;
@@ -72,7 +66,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.PrintWriter;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -175,67 +168,6 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
         pw.println("    Purges the allowlist cache.");
 
         pw.println();
-
-        if (accessCheckFlagsEnabled()) {
-            // grant-app-function-access
-            pw.println(
-                    "  grant-app-function-access --agent-package <AGENT_PACKAGE_NAME> "
-                            + "--target-package <TARGET_PACKAGE_NAME> [--agent-user <USER_ID>] "
-                            + "[--target-user <USER_ID>]");
-            pw.println("    Grants an agent package access to an app's functions.");
-            pw.println(
-                    "    --agent-package <AGENT_PACKAGE_NAME>: The agent package to grant access.");
-            pw.println("    --target-package <TARGET_PACKAGE_NAME>: The target package.");
-            pw.println(
-                    "    --agent-user <USER_ID> (optional): The user ID for the agent package. "
-                            + "Defaults to the current user.");
-            pw.println(
-                    "    --target-user <USER_ID> (optional): The user ID for the target package. "
-                            + "Defaults to the current user.");
-            pw.println();
-
-            // revoke-app-function-access
-            pw.println(
-                    "  revoke-app-function-access --agent-package <AGENT_PACKAGE_NAME> "
-                            + "--target-package <TARGET_PACKAGE_NAME> [--agent-user <USER_ID>] "
-                            + "[--target-user <USER_ID>]");
-            pw.println("    Revokes an agent package's access to an app's functions.");
-            pw.println(
-                    "    --agent-package <AGENT_PACKAGE_NAME>: The agent package to revoke access "
-                            + "from.");
-            pw.println("    --target-package <TARGET_PACKAGE_NAME>: The target package.");
-            pw.println(
-                    "    --agent-user <USER_ID> (optional): The user ID for the agent package. "
-                            + "Defaults to the current user.");
-            pw.println(
-                    "    --target-user <USER_ID> (optional): The user ID for the target package. "
-                            + "Defaults to the current user.");
-            pw.println();
-
-            // list-valid-agents
-            pw.println("  list-valid-agents [--user <USER_ID>]");
-            pw.println("    Lists all valid agents.");
-            pw.println(
-                    "    --user <USER_ID> (optional): The user ID to list valid agents for. "
-                            + "Defaults to the current user.");
-            pw.println();
-
-            // list-valid-targets
-            pw.println("  list-valid-targets [--user <USER_ID>]");
-            pw.println("    Lists all valid targets.");
-            pw.println(
-                    "    --user <USER_ID> (optional): The user ID to list valid targets for. "
-                            + "Defaults to the current user.");
-            pw.println();
-            pw.println();
-            pw.println("  set-additional-allowlisted-agents <PACKAGE_NAME_1> <PACKAGE_NAME_2> ...");
-            pw.println(
-                    "    Sets the agents that are allowlisted, in addition to the device allowlist."
-                            + " Value is a space-separated list of package names. Will override any"
-                            + " agents set by previous calls to this command.");
-            pw.println("  clear-additional-allowlisted-agents");
-            pw.println("    Clears any agents set by set-additional-allowlisted-agents");
-        }
     }
 
     @Override
@@ -259,36 +191,6 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     return runSetAppFunctionEnabled();
                 case "is-enabled":
                     return runIsAppFunctionEnabled();
-                case "grant-app-function-access":
-                    if (!accessCheckFlagsEnabled()) {
-                        return -1;
-                    }
-                    return runGrantAppFunctionAccess();
-                case "revoke-app-function-access":
-                    if (!accessCheckFlagsEnabled()) {
-                        return -1;
-                    }
-                    return runRevokeAppFunctionAccess();
-                case "list-valid-agents":
-                    if (!accessCheckFlagsEnabled()) {
-                        return -1;
-                    }
-                    return listValidAgents();
-                case "list-valid-targets":
-                    if (!accessCheckFlagsEnabled()) {
-                        return -1;
-                    }
-                    return listValidTargets();
-                case "set-additional-allowlisted-agents":
-                    if (!accessCheckFlagsEnabled()) {
-                        return -1;
-                    }
-                    return setAdditionalAgents();
-                case "clear-additional-allowlisted-agents":
-                    if (!accessCheckFlagsEnabled()) {
-                        return -1;
-                    }
-                    return clearAdditionalAgents();
                 case "set-test-page-size":
                     if (!android.app.appfunctions.flags.Flags.enableDynamicAppFunctions()) {
                         return -1;
@@ -758,176 +660,6 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
         }
     }
 
-    private int setAdditionalAgents() {
-        List<String> packages = new ArrayList<>();
-        packages.add(getNextArgRequired());
-        String packageName;
-        while ((packageName = getNextArg()) != null) {
-            packages.add(packageName);
-        }
-        return setAdditionalAgents(packages);
-    }
-
-    private int clearAdditionalAgents() {
-        return setAdditionalAgents(new ArrayList<>());
-    }
-
-    private int setAdditionalAgents(List<String> agents) {
-        final long token = Binder.clearCallingIdentity();
-        try {
-            Settings.Secure.putString(
-                    mContext.getContentResolver(),
-                    Settings.Secure.APP_FUNCTION_ADDITIONAL_AGENT_ALLOWLIST,
-                    SignedPackageParser.serializePackagesOnly(agents));
-        } finally {
-            Binder.restoreCallingIdentity(token);
-        }
-        return 0;
-    }
-
-    private int runGrantAppFunctionAccess() throws Exception {
-        final PrintWriter pw = getOutPrintWriter();
-        String agentPackage = null;
-        String targetPackage = null;
-        int agentUserId = ActivityManager.getCurrentUser();
-        int targetUserId = ActivityManager.getCurrentUser();
-        String opt;
-
-        while ((opt = getNextOption()) != null) {
-            switch (opt) {
-                case "--agent-package":
-                    agentPackage = getNextArgRequired();
-                    break;
-                case "--target-package":
-                    targetPackage = getNextArgRequired();
-                    break;
-                case "--agent-user":
-                    agentUserId = parseUserId(getNextArgRequired());
-                    break;
-                case "--target-user":
-                    targetUserId = parseUserId(getNextArgRequired());
-                    break;
-                default:
-                    pw.println("Unknown option: " + opt);
-                    return -1;
-            }
-        }
-
-        if (agentPackage == null) {
-            pw.println("Error: --agent-package must be specified.");
-            return -1;
-        }
-        if (targetPackage == null) {
-            pw.println("Error: --target-package must be specified.");
-            return -1;
-        }
-
-        boolean result =
-                mService.updateAccessFlags(
-                        agentPackage,
-                        agentUserId,
-                        targetPackage,
-                        targetUserId,
-                        ACCESS_FLAG_MASK_OTHER,
-                        ACCESS_FLAG_OTHER_GRANTED);
-        if (!result) {
-            pw.println("Error: Failed to grant the app function access.");
-            return -1;
-        }
-        pw.println("Access granted successfully.");
-        return 0;
-    }
-
-    private int runRevokeAppFunctionAccess() throws Exception {
-        final PrintWriter pw = getOutPrintWriter();
-        String agentPackage = null;
-        String targetPackage = null;
-        int agentUserId = ActivityManager.getCurrentUser();
-        int targetUserId = ActivityManager.getCurrentUser();
-        String opt;
-
-        while ((opt = getNextOption()) != null) {
-            switch (opt) {
-                case "--agent-package":
-                    agentPackage = getNextArgRequired();
-                    break;
-                case "--target-package":
-                    targetPackage = getNextArgRequired();
-                    break;
-                case "--agent-user":
-                    agentUserId = parseUserId(getNextArgRequired());
-                    break;
-                case "--target-user":
-                    targetUserId = parseUserId(getNextArgRequired());
-                    break;
-                default:
-                    pw.println("Unknown option: " + opt);
-                    return -1;
-            }
-        }
-
-        if (agentPackage == null) {
-            pw.println("Error: --agent-package must be specified.");
-            return -1;
-        }
-        if (targetPackage == null) {
-            pw.println("Error: --target-package must be specified.");
-            return -1;
-        }
-        boolean result =
-                mService.updateAccessFlags(
-                        agentPackage,
-                        agentUserId,
-                        targetPackage,
-                        targetUserId,
-                        ACCESS_FLAG_MASK_OTHER,
-                        ACCESS_FLAG_OTHER_DENIED);
-        if (!result) {
-            pw.println("Error: Failed to revoke the app function access.");
-            return -1;
-        }
-        pw.println("Access revoked successfully.");
-        return 0;
-    }
-
-    private int listValidAgents() throws Exception {
-        final PrintWriter pw = getOutPrintWriter();
-        int userId = ActivityManager.getCurrentUser();
-        String opt;
-
-        while ((opt = getNextOption()) != null) {
-            if (opt.equals("--user")) {
-                userId = parseUserId(getNextArgRequired());
-            } else {
-                pw.println("Unknown option: " + opt);
-                return -1;
-            }
-        }
-
-        final List<String> validAgents = mService.getValidAgents(userId);
-        pw.println("Valid agents: " + validAgents.toString());
-        return 0;
-    }
-
-    private int listValidTargets() throws Exception {
-        final PrintWriter pw = getOutPrintWriter();
-        int userId = ActivityManager.getCurrentUser();
-        String opt;
-
-        while ((opt = getNextOption()) != null) {
-            if (opt.equals("--user")) {
-                userId = parseUserId(getNextArgRequired());
-            } else {
-                pw.println("Unknown option: " + opt);
-                return -1;
-            }
-        }
-
-        final List<String> validTargets = mService.getValidTargets(userId);
-        pw.println("Valid targets: " + validTargets.toString());
-        return 0;
-    }
-
     private int setTestPageSize() {
         final PrintWriter pw = getOutPrintWriter();
         int pageSize = -1;
@@ -1124,11 +856,6 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
             case Process.SHELL_UID -> "com.android.shell";
             default -> throw new IllegalAccessError("Only allow shell or root");
         };
-    }
-
-    private boolean accessCheckFlagsEnabled() {
-        return android.permission.flags.Flags.appFunctionAccessApiEnabled()
-                && android.permission.flags.Flags.appFunctionAccessServiceEnabled();
     }
 
     private int parseUserId(String userArg) {

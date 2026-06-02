@@ -19,7 +19,7 @@ package com.android.server.appfunctions;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.UriGrantsManager;
-import android.app.AppInteractionAccessServiceInterface;
+
 import android.app.appfunctions.AppFunctionManagerConfiguration;
 import android.app.appfunctions.flags.Flags;
 import android.content.Context;
@@ -47,11 +47,7 @@ public class AppFunctionManagerService extends SystemService {
 
     public AppFunctionManagerService(Context context) {
         super(context);
-        AppInteractionAccessServiceInterface appInteractionAccessService = null;
-        if (accessCheckFlagsEnabled()) {
-            appInteractionAccessService =
-                    LocalServices.getService(AppInteractionAccessServiceInterface.class);
-        }
+
         if (Flags.enableAppInteractionApi()) {
             mAppInteractionService = new AppInteractionServiceImpl(context);
         }
@@ -61,7 +57,6 @@ public class AppFunctionManagerService extends SystemService {
                 new AppFunctionManagerServiceImpl(
                         context,
                         LocalServices.getService(PackageManagerInternal.class),
-                        appInteractionAccessService,
                         UriGrantsManager.getService(),
                         LocalServices.getService(UriGrantsManagerInternal.class),
                         new AppFunctionsLoggerWrapper(context),
@@ -108,13 +103,5 @@ public class AppFunctionManagerService extends SystemService {
         mServiceImpl.onUserStopped(user);
     }
 
-    @Override
-    public void onUserStarting(@NonNull TargetUser user) {
-        mServiceImpl.onUserStarting(user);
-    }
 
-    private boolean accessCheckFlagsEnabled() {
-        return android.permission.flags.Flags.appFunctionAccessApiEnabled()
-                && android.permission.flags.Flags.appFunctionAccessServiceEnabled();
-    }
 }
