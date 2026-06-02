@@ -1615,6 +1615,16 @@ flag {
 }
 
 flag {
+    name: "scroll_shade_on_bottom_notif_expand"
+    namespace: "systemui"
+    description: "Enables scrolling the shade/stack when expanding the bottom-most notification."
+    bug: "492154283"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "scroll_to_top_feature"
     namespace: "systemui"
     description: "Enables the scroll to top feature when tapping the status bar"

@@ -543,7 +543,8 @@ constructor(
     val shadeScrollState: Flow<ShadeScrollState> = stackAppearanceInteractor.shadeScrollState
 
     /** Receives the amount (px) that the stack should scroll due to internal expansion. */
-    val syntheticScrollConsumer: (Float) -> Unit = stackAppearanceInteractor::setSyntheticScroll
+    val syntheticScrollEventConsumer: (Float) -> Unit =
+        stackAppearanceInteractor::scrollSyntheticallyBy
 
     /** Receives an event to scroll the stack up or down. */
     val accessibilityScrollEventConsumer: (AccessibilityScrollEvent) -> Unit =

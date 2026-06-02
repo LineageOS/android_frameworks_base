@@ -115,6 +115,7 @@ import com.android.systemui.scene.session.ui.composable.sessionCoroutineScope
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix
+import com.android.systemui.statusbar.notification.shared.ScrollShadeOnBottomNotifExpand
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimRounding
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState
@@ -401,6 +402,19 @@ fun ContentScope.NestedScrollingNotificationPanel(
                 viewModel.setAccessibilityScrollEventConsumer(null)
             }
         }
+
+        // When expanding the bottom-most notification row, NSSL emits the overflow scroll deltas
+        // in syntheticScroll. We collect these events here to synchronously scroll the Compose
+        // Column down during the drag gesture and spring animations.
+        if (ScrollShadeOnBottomNotifExpand.isEnabled) {
+            LaunchedEffect(viewModel) {
+                viewModel.syntheticScroll.collect { delta ->
+                    if (delta > 0f) {
+                        contentScrollState.dispatchRawDelta(delta)
+                    }
+                }
+            }
+        }
     }
 
     val density = LocalDensity.current
@@ -455,6 +469,34 @@ fun ContentScope.NestedScrollingNotificationPanel(
                     }
                 },
             )
+        }
+
+    // A NestedScrollConnection that locks scrolling while expanding a notification.
+    // It consumes all vertical scroll deltas to prevent the parent Scene Container
+    // from scrolling the shade or Quick Settings panel down during the downward swipe.
+    val swipeToExpandNotificationScrollLockConnection =
+        remember(viewModel) {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    return if (viewModel.isCurrentGestureExpandingNotification) {
+                        Offset(x = 0f, y = available.y)
+                    } else {
+                        Offset.Zero
+                    }
+                }
+
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    return if (viewModel.isCurrentGestureExpandingNotification) {
+                        Offset(x = 0f, y = available.y)
+                    } else {
+                        Offset.Zero
+                    }
+                }
+            }
         }
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -518,8 +560,16 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 layoutCoordinates = null
                             }
                             .debugBackground(viewModel, DEBUG_BOX_COLOR)
+                            // TODO(b/492154283): When NsslTouchDispatchFix is permanently enabled
+                            //  and the legacy touch path is removed, we can remove both scroll lock
+                            //  connections (also swipeToExpandNotificationScrollLockConnection).
+                            //  We can instead rely entirely on pointer consumption in
+                            //  SwipeToExpandNotificationModifier to lock parent scrolling.
                             .thenIf(!NsslTouchDispatchFix.isEnabled) {
                                 Modifier.nestedScroll(swipeToExpandNotificationScrollConnection)
+                            }
+                            .thenIf(ScrollShadeOnBottomNotifExpand.isEnabled) {
+                                Modifier.nestedScroll(swipeToExpandNotificationScrollLockConnection)
                             }
                             .nestedScroll(
                                 connection = remember { object : NestedScrollConnection {} },
@@ -546,12 +596,14 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 Modifier.swipeToExpandNotification(
                                     callback = stackScrollView.getExpandHelperCallback(),
                                     onGestureStarted = {
+                                        viewModel.setCurrentGestureExpandingNotif(true)
                                         jankMonitor.begin(
                                             composeViewRoot,
                                             CUJ_NOTIFICATION_SHADE_ROW_EXPAND,
                                         )
                                     },
                                     onGestureFinished = {
+                                        viewModel.setCurrentGestureExpandingNotif(false)
                                         jankMonitor.end(CUJ_NOTIFICATION_SHADE_ROW_EXPAND)
                                     },
                                     overscrollEffect = expansionOverscrollEffect,

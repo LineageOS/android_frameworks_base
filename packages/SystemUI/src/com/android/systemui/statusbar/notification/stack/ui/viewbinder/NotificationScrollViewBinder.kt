@@ -155,7 +155,9 @@ constructor(
 
             launchAndDispose {
                 buildDisposableHandle {
-                    bind(viewModel.syntheticScrollConsumer) { view.setSyntheticScrollConsumer(it) }
+                    bind(viewModel.syntheticScrollEventConsumer) {
+                        view.setSyntheticScrollEventConsumer(it)
+                    }
                     if (!NsslTouchDispatchFix.isEnabled) {
                         bind(viewModel.currentGestureExpandingNotifConsumer) {
                             view.setCurrentGestureExpandingNotificationConsumer(it)
