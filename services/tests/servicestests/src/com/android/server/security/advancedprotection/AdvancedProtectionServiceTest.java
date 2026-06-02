@@ -44,6 +44,7 @@ import android.security.advancedprotection.AdvancedProtectionFeature;
 import android.security.advancedprotection.AdvancedProtectionFeature.ProvisioningMode;
 import android.security.advancedprotection.AdvancedProtectionManager;
 import android.security.advancedprotection.AdvancedProtectionManager.FeatureId;
+import android.security.advancedprotection.AdvancedProtectionProtoEnums;
 import android.security.advancedprotection.IAdvancedProtectionCallback;
 import android.security.advancedprotection.IAdvancedProtectionFeatureCallback;
 
@@ -504,6 +505,10 @@ public class AdvancedProtectionServiceTest {
             new Object[] {
                 AdvancedProtectionManager.FEATURE_ID_ENABLE_MTE,
                 AdvancedProtectionFeature.PROVISIONING_MODE_PROVISIONED_BY_DEFAULT
+            },
+            new Object[] {
+                AdvancedProtectionManager.FEATURE_ID_DISALLOW_DEBUGGING_FEATURES,
+                AdvancedProtectionFeature.PROVISIONING_MODE_DEPROVISIONED_BY_DEFAULT
             }
         };
     }

@@ -17,11 +17,13 @@
 package android.security.advancedprotection;
 
 import static android.os.UserManager.DISALLOW_CELLULAR_2G;
+import static android.os.UserManager.DISALLOW_DEBUGGING_FEATURES;
 import static android.os.UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY;
 import static android.security.advancedprotection.AdvancedProtectionManager.ACTION_SHOW_ADVANCED_PROTECTION_SUPPORT_DIALOG;
 import static android.security.advancedprotection.AdvancedProtectionManager.EXTRA_SUPPORT_DIALOG_FEATURE;
 import static android.security.advancedprotection.AdvancedProtectionManager.EXTRA_SUPPORT_DIALOG_TYPE;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_CELLULAR_2G;
+import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_DEBUGGING_FEATURES;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_INSECURE_WIFI_AUTOJOIN;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_INSTALL_UNKNOWN_SOURCES;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_USB;
@@ -140,6 +142,42 @@ public class AdvancedProtectionManagerTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_AAPM_FEATURE_DISABLE_DEBUGGING_FEATURES)
+    public void testCreateSupportIntentForPolicy_typeUnknown_createsIntentForDisabledSetting() {
+        Intent intent = AdvancedProtectionManager
+                .createSupportIntentForPolicyIdentifierOrRestriction(
+                        DISALLOW_DEBUGGING_FEATURES, SUPPORT_DIALOG_TYPE_UNKNOWN);
+
+        assertEquals(ACTION_SHOW_ADVANCED_PROTECTION_SUPPORT_DIALOG, intent.getAction());
+        assertEquals(FEATURE_ID_DISALLOW_DEBUGGING_FEATURES, intent.getIntExtra(
+                EXTRA_SUPPORT_DIALOG_FEATURE, FEATURE_ID_INVALID));
+        assertEquals(SUPPORT_DIALOG_TYPE_DISABLED_SETTING, intent.getIntExtra(
+                EXTRA_SUPPORT_DIALOG_TYPE, SUPPORT_DIALOG_TYPE_INVALID));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AAPM_FEATURE_DISABLE_DEBUGGING_FEATURES)
+    public void testCreateSupportIntentForPolicy_debug_typeBlockedInteraction_createsIntent() {
+        Intent intent = AdvancedProtectionManager
+                .createSupportIntentForPolicyIdentifierOrRestriction(
+                        DISALLOW_DEBUGGING_FEATURES, SUPPORT_DIALOG_TYPE_BLOCKED_INTERACTION);
+
+        assertEquals(ACTION_SHOW_ADVANCED_PROTECTION_SUPPORT_DIALOG, intent.getAction());
+        assertEquals(FEATURE_ID_DISALLOW_DEBUGGING_FEATURES, intent.getIntExtra(
+                EXTRA_SUPPORT_DIALOG_FEATURE, FEATURE_ID_INVALID));
+        assertEquals(SUPPORT_DIALOG_TYPE_BLOCKED_INTERACTION, intent.getIntExtra(
+                EXTRA_SUPPORT_DIALOG_TYPE, SUPPORT_DIALOG_TYPE_INVALID));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_AAPM_FEATURE_DISABLE_DEBUGGING_FEATURES)
+    public void testCreateSupportIntentForPolicy_disableDebuggingFlagDisabled_throwsIllegalArg() {
+        assertThrows(IllegalArgumentException.class, () ->
+                AdvancedProtectionManager.createSupportIntentForPolicyIdentifierOrRestriction(
+                        DISALLOW_DEBUGGING_FEATURES, SUPPORT_DIALOG_TYPE_UNKNOWN));
+    }
+
+    @Test
     public void
             testCreateSupportIntentForPolicy_unknownSources_typeUnknown_createsIntentForUnknown() {
         Intent intent = AdvancedProtectionManager
@@ -226,6 +264,22 @@ public class AdvancedProtectionManagerTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_AAPM_FEATURE_DISABLE_DEBUGGING_FEATURES)
+    public void featureIdToString_disableDebuggingFeaturesFlagEnabled_returnsCorrectString() {
+        assertEquals("DISALLOW_DEBUGGING_FEATURES",
+                AdvancedProtectionManager.featureIdToString(
+                        FEATURE_ID_DISALLOW_DEBUGGING_FEATURES));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_AAPM_FEATURE_DISABLE_DEBUGGING_FEATURES)
+    public void featureIdToString_disableDebuggingFeaturesFlagDisabled_throwsIllegalArgument() {
+        assertThrows(IllegalArgumentException.class,
+                () -> AdvancedProtectionManager.featureIdToString(
+                        FEATURE_ID_DISALLOW_DEBUGGING_FEATURES));
+    }
+
+    @Test
     public void featureIdToString_invalidId_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class,
                 () -> AdvancedProtectionManager.featureIdToString(FEATURE_ID_INVALID));
@@ -261,6 +315,21 @@ public class AdvancedProtectionManagerTest {
         assertThrows(IllegalArgumentException.class,
                 () -> AdvancedProtectionManager.featureStringToId(
                         "DISALLOW_INSECURE_WIFI_AUTOJOIN"));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AAPM_FEATURE_DISABLE_DEBUGGING_FEATURES)
+    public void featureStringToId_disableDebuggingFeaturesFlagEnabled_returnsCorrectId() {
+        assertEquals(FEATURE_ID_DISALLOW_DEBUGGING_FEATURES,
+                AdvancedProtectionManager.featureStringToId("DISALLOW_DEBUGGING_FEATURES"));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_AAPM_FEATURE_DISABLE_DEBUGGING_FEATURES)
+    public void featureStringToId_disableDebuggingFeaturesFlagDisabled_throwsIllegalArgument() {
+        assertThrows(IllegalArgumentException.class,
+                () -> AdvancedProtectionManager.featureStringToId(
+                        "DISALLOW_DEBUGGING_FEATURES"));
     }
 
     @Test
