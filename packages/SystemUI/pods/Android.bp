@@ -60,8 +60,9 @@ java_library {
         "com.android.systemui.notifications.visualalerts.briefs.domain_testlib",
         "com.android.systemui.packagemanager_testlib",
         "com.android.systemui.qs.panels.ui_testlib",
-        "com.android.systemui.screencapture.record.control_testlib",
         "com.android.systemui.retail_testlib",
+        "com.android.systemui.screencapture.record.control_testlib",
+        "com.android.systemui.screencapture.record.markup_testlib",
         "com.android.systemui.statusbar.chips.ui_testlib",
         "com.android.systemui.statusbar.commandline_testlib",
         "com.android.systemui.statusbar.pipeline.airplane_testlib",
@@ -98,6 +99,7 @@ filegroup {
         ":com.android.systemui.notifications.visualalerts.headsup_fixtureFiles",
         ":com.android.systemui.qs.panels.data_fixtureFiles",
         ":com.android.systemui.qs.panels.ui_fixtureFiles",
+        ":com.android.systemui.screencapture.record.markup_fixtureFiles",
         ":com.android.systemui.util.policy_fixtureFiles",
         ":com.android.systemui.wallpaper_fixtureFiles",
         // go/keep-sorted end
