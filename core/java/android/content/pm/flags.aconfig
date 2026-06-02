@@ -382,10 +382,18 @@ flag {
 }
 
 flag {
-     name: "memory_budget_manifest"
-     namespace: "system_performance"
-     description: "Allow memory budget specifications in the Android manifest."
-     bug: "511272004"
+    name: "memory_budget_manifest"
+    namespace: "system_performance"
+    description: "Allow memory budget specifications in the Android manifest."
+    bug: "511272004"
+}
+
+flag {
+    name: "shortcut_prefix_matching"
+    is_exported: true
+    namespace: "launcher"
+    description: "Enable prefix-based matching for shortcuts in LauncherApps.ShortcutQuery."
+    bug: "510641283"
 }
 
 flag {

@@ -6,6 +6,7 @@ package android {
     field public static final String ACCESS_AMBIENT_CONTEXT_EVENT = "android.permission.ACCESS_AMBIENT_CONTEXT_EVENT";
     field public static final String ACCESS_AMBIENT_LIGHT_STATS = "android.permission.ACCESS_AMBIENT_LIGHT_STATS";
     field @FlaggedApi("com.android.input.flags.enable_attention_service_apis") public static final String ACCESS_ATTENTION_LISTENER = "android.permission.ACCESS_ATTENTION_LISTENER";
+    field @FlaggedApi("android.content.pm.shortcut_prefix_matching") public static final String ACCESS_BASIC_SHORTCUT_INFO = "android.permission.ACCESS_BASIC_SHORTCUT_INFO";
     field public static final String ACCESS_BROADCAST_RADIO = "android.permission.ACCESS_BROADCAST_RADIO";
     field public static final String ACCESS_BROADCAST_RESPONSE_STATS = "android.permission.ACCESS_BROADCAST_RESPONSE_STATS";
     field public static final String ACCESS_CACHE_FILESYSTEM = "android.permission.ACCESS_CACHE_FILESYSTEM";
