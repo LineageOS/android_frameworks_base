@@ -700,7 +700,14 @@ public class DateFormat {
          * @param inMinDigits the minimum number of digits to output
          * @return the formatted string
          */
-        private StringBuilder zeroPad999(int inValue, int inMinDigits) {
+        private CharSequence zeroPad999(int inValue, int inMinDigits) {
+            // Special cases for 1 and 2 digits strings avoiding a StringBuilder object.
+            if (inMinDigits < 2 && inValue < 10) {
+                return mDigits[inValue];
+            } else if (inMinDigits < 3 && inValue < 100) {
+                return mDigits[inValue / 10] + mDigits[inValue % 10];
+            }
+
             int stringSize = inValue >= 100 ? 3 : (inValue >= 10 ? 2 : 1);
             int totalDigits = Math.max(inMinDigits, stringSize);
 
