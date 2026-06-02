@@ -486,12 +486,15 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
 
         verify(mockDesktopTasksController)
             .toggleDesktopTaskSize(
-                decor.taskInfo,
-                ToggleTaskSizeInteraction(
-                    ToggleTaskSizeInteraction.Direction.MAXIMIZE,
-                    ToggleTaskSizeInteraction.Source.HEADER_BUTTON_TO_MAXIMIZE,
-                    InputMethod.UNKNOWN_INPUT_METHOD,
+                eq(decor.taskInfo),
+                eq(
+                    ToggleTaskSizeInteraction(
+                        ToggleTaskSizeInteraction.Direction.MAXIMIZE,
+                        ToggleTaskSizeInteraction.Source.HEADER_BUTTON_TO_MAXIMIZE,
+                        InputMethod.UNKNOWN_INPUT_METHOD,
+                    )
                 ),
+                anyOrNull(),
             )
     }
 
@@ -507,7 +510,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
             InputMethod.UNKNOWN_INPUT_METHOD,
         )
 
-        verify(mockDesktopTasksController, never()).toggleDesktopTaskSize(any(), any())
+        verify(mockDesktopTasksController, never()).toggleDesktopTaskSize(any(), any(), anyOrNull())
     }
 
     @Test
@@ -526,12 +529,15 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
 
         verify(mockDesktopTasksController)
             .toggleDesktopTaskSize(
-                decor.taskInfo,
-                ToggleTaskSizeInteraction(
-                    ToggleTaskSizeInteraction.Direction.MAXIMIZE,
-                    ToggleTaskSizeInteraction.Source.HEADER_BUTTON_TO_MAXIMIZE,
-                    InputMethod.UNKNOWN_INPUT_METHOD,
+                eq(decor.taskInfo),
+                eq(
+                    ToggleTaskSizeInteraction(
+                        ToggleTaskSizeInteraction.Direction.MAXIMIZE,
+                        ToggleTaskSizeInteraction.Source.HEADER_BUTTON_TO_MAXIMIZE,
+                        InputMethod.UNKNOWN_INPUT_METHOD,
+                    )
                 ),
+                anyOrNull(),
             )
     }
 
@@ -549,12 +555,15 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
 
         verify(mockDesktopTasksController)
             .toggleDesktopTaskSize(
-                decor.taskInfo,
-                ToggleTaskSizeInteraction(
-                    ToggleTaskSizeInteraction.Direction.RESTORE,
-                    ToggleTaskSizeInteraction.Source.HEADER_BUTTON_TO_RESTORE,
-                    InputMethod.UNKNOWN_INPUT_METHOD,
+                eq(decor.taskInfo),
+                eq(
+                    ToggleTaskSizeInteraction(
+                        ToggleTaskSizeInteraction.Direction.RESTORE,
+                        ToggleTaskSizeInteraction.Source.HEADER_BUTTON_TO_RESTORE,
+                        InputMethod.UNKNOWN_INPUT_METHOD,
+                    )
                 ),
+                anyOrNull(),
             )
     }
 
@@ -1217,12 +1226,15 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
 
         verify(mockDesktopTasksController)
             .toggleDesktopTaskSize(
-                decor.taskInfo,
-                ToggleTaskSizeInteraction(
-                    ToggleTaskSizeInteraction.Direction.MAXIMIZE,
-                    ToggleTaskSizeInteraction.Source.HEADER_BUTTON_TO_MAXIMIZE,
-                    InputMethod.UNKNOWN_INPUT_METHOD,
+                eq(decor.taskInfo),
+                eq(
+                    ToggleTaskSizeInteraction(
+                        ToggleTaskSizeInteraction.Direction.MAXIMIZE,
+                        ToggleTaskSizeInteraction.Source.HEADER_BUTTON_TO_MAXIMIZE,
+                        InputMethod.UNKNOWN_INPUT_METHOD,
+                    )
                 ),
+                anyOrNull(),
             )
     }
 

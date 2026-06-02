@@ -910,7 +910,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                     decoration.getTaskSurface(), mContext, mMainHandler,
                     interaction.getCujTracing(), interaction.getJankTag());
         }
-        mDesktopTasksController.toggleDesktopTaskSize(decoration.getTaskInfo(), interaction);
+        mDesktopTasksController.toggleDesktopTaskSize(decoration.getTaskInfo(), interaction, null);
     }
 
     @Nullable

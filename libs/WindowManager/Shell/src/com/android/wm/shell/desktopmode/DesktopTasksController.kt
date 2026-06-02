@@ -3594,7 +3594,11 @@ class DesktopTasksController(
      * bounds) and a free floating state (either the last saved bounds if available or the default
      * bounds otherwise).
      */
-    fun toggleDesktopTaskSize(taskInfo: RunningTaskInfo, interaction: ToggleTaskSizeInteraction) {
+    fun toggleDesktopTaskSize(
+        taskInfo: RunningTaskInfo,
+        interaction: ToggleTaskSizeInteraction,
+        onAnimationStart: OnAnimationStartListener? = null,
+    ) {
         val repository = userRepositories.getProfile(taskInfo.userId)
         val currentTaskBounds = taskInfo.configuration.windowConfiguration.bounds
         val deskId = repository.getDeskIdForTask(taskInfo.taskId)
@@ -3659,6 +3663,7 @@ class DesktopTasksController(
             wct,
             interaction.animationStartBounds,
             isUserResize = true,
+            onAnimationStartCallback = onAnimationStart,
         )
     }
 
@@ -3698,6 +3703,7 @@ class DesktopTasksController(
                 inputMethod = DesktopModeEventLogger.getInputMethodFromMotionEvent(motionEvent),
                 animationStartBounds = currentDragBounds,
             ),
+            onAnimationStart = { taskId, tx -> indicatorController.onDragEnd(taskId, tx) },
         )
     }
 
