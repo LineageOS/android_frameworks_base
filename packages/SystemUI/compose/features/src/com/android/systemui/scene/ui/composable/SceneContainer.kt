@@ -38,7 +38,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
@@ -50,6 +53,7 @@ import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.PassthroughSwipeDetector
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.SceneTransitionLayout
+import com.android.compose.animation.scene.SwipeDetector
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.content.state.TransitionState
@@ -63,6 +67,7 @@ import com.android.systemui.Flags.blackScreenOnSceneContainerStartFix
 import com.android.systemui.keyguard.ui.composable.modifier.burnInAware
 import com.android.systemui.lifecycle.rememberActivated
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.res.R
 import com.android.systemui.ribbon.ui.composable.BottomRightCornerRibbon
 import com.android.systemui.scene.shared.flag.DepthControllerCleanupFlag
 import com.android.systemui.scene.shared.model.Overlays
@@ -149,6 +154,7 @@ private fun InternalSceneContainer(
     val coroutineScope = rememberCoroutineScope()
 
     val view = LocalView.current
+    val localContext = LocalContext.current
     val sceneJankMonitor =
         rememberActivated(traceName = "sceneJankMonitor") { sceneJankMonitorFactory.create() }
 
@@ -370,7 +376,27 @@ private fun InternalSceneContainer(
             modifier = Modifier.fillMaxSize(),
             swipeSourceDetector = viewModel.swipeSourceDetector,
             swipeDetector =
-                remember { PassthroughSwipeDetector(velocityThreshold = swipeVelocityThreshold) },
+                remember {
+                    object : SwipeDetector {
+                        val delegate =
+                            PassthroughSwipeDetector(velocityThreshold = swipeVelocityThreshold)
+                        override val velocityThreshold: Dp
+                            get() = delegate.velocityThreshold
+
+                        override fun detectSwipe(change: PointerInputChange): Boolean {
+                            // Ignore mouse-initiated swipe gestures as they are not expected in
+                            // the desktop environment.
+                            if (
+                                localContext.resources.getBoolean(
+                                    R.bool.config_ignoreMouseSwipeInSceneContainer
+                                ) && change.type == PointerType.Mouse
+                            ) {
+                                return false
+                            }
+                            return delegate.detectSwipe(change)
+                        }
+                    }
+                },
             implicitTestTags = isRunningMotionTest,
             debugName = "SceneContainer",
         ) {
