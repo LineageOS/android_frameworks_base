@@ -20,6 +20,7 @@ import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
+import android.util.Slog;
 import android.util.IntArray;
 import android.view.IDisplayWindowListener;
 
@@ -34,6 +35,8 @@ class DisplayWindowListenerController {
     RemoteCallbackList<IDisplayWindowListener> mDisplayListeners = new RemoteCallbackList<>();
 
     private final WindowManagerService mService;
+
+    private static final String TAG = "DisplayWindowListenerController";
 
     DisplayWindowListenerController(WindowManagerService service) {
         mService = service;
@@ -135,6 +138,7 @@ class DisplayWindowListenerController {
     }
 
     void dispatchDesktopModeEligibleChanged(int displayId) {
+        Slog.d(TAG, "dispatchDesktopModeEligibleChanged: displayId=" + displayId);
         int count = mDisplayListeners.beginBroadcast();
         for (int i = 0; i < count; ++i) {
             try {
@@ -146,6 +150,7 @@ class DisplayWindowListenerController {
     }
 
     void dispatchDisplayAddSystemDecorations(int displayId) {
+        Slog.d(TAG, "dispatchDisplayAddSystemDecorations: displayId=" + displayId);
         int count = mDisplayListeners.beginBroadcast();
         for (int i = 0; i < count; ++i) {
             try {
@@ -157,6 +162,7 @@ class DisplayWindowListenerController {
     }
 
     void dispatchDisplayRemoveSystemDecorations(int displayId) {
+        Slog.d(TAG, "dispatchDisplayRemoveSystemDecorations: displayId=" + displayId);
         int count = mDisplayListeners.beginBroadcast();
         for (int i = 0; i < count; ++i) {
             try {
