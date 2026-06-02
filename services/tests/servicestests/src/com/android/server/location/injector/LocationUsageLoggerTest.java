@@ -42,6 +42,8 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.util.FrameworkStatsLog;
 
+import java.util.Random;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -77,6 +79,8 @@ public class LocationUsageLoggerTest {
     private LocationUsageLogger.MockableStatsLog mStatsLog;
     @Mock
     private Handler mHandler;
+    @Mock
+    private Random mRandom;
 
     private LocationUsageLogger mLogger;
 
@@ -92,7 +96,10 @@ public class LocationUsageLoggerTest {
         // Default clock start
         when(mSystemClock.elapsedRealtime()).thenReturn(0L);
 
-        mLogger = new LocationUsageLogger(mContext, mSystemClock, mStatsLog, mHandler);
+        // Default random value to 1.0 to mimic original behavior by default
+        when(mRandom.nextDouble()).thenReturn(1.0);
+
+        mLogger = new LocationUsageLogger(mContext, mSystemClock, mStatsLog, mHandler, mRandom);
     }
 
     @After
@@ -118,7 +125,8 @@ public class LocationUsageLoggerTest {
                 anyString(), anyString(), anyString(), anyInt(), anyInt(),
                 anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyBoolean(), anyInt(), anyBoolean(), anyBoolean());
+                anyBoolean(), anyInt(), anyBoolean(), anyBoolean(),
+                anyBoolean());
     }
 
     @Test
@@ -141,7 +149,8 @@ public class LocationUsageLoggerTest {
                 anyString(), anyString(), anyString(), anyInt(), anyInt(),
                 anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyBoolean(), anyInt(), anyBoolean(), anyBoolean());
+                anyBoolean(), anyInt(), anyBoolean(), anyBoolean(),
+                anyBoolean());
     }
 
     @Test
@@ -161,7 +170,7 @@ public class LocationUsageLoggerTest {
         verify(mStatsLog, never()).write(eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyInt(), anyBoolean(), anyBoolean());
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
 
         // Triggers a log
         when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1);
@@ -175,7 +184,7 @@ public class LocationUsageLoggerTest {
                 eq(true) /* isForeground */, anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(),
                 anyBoolean(), eq(GRACE_PERIOD_MILLIS), eq(false) /* inGraceWindow */,
-                eq(false) /* isInEmergency */);
+                eq(false) /* isInEmergency */, eq(false) /* isMlsEnabled */);
     }
 
     @Test
@@ -201,7 +210,7 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean());
+                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean(), anyBoolean());
     }
 
     @Test
@@ -226,7 +235,7 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean());
+                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean(), anyBoolean());
     }
 
     @Test
@@ -252,7 +261,7 @@ public class LocationUsageLoggerTest {
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */,
-                eq(true) /* isInEmergency */);
+                eq(true) /* isInEmergency */, anyBoolean());
     }
 
     @Test
@@ -280,7 +289,7 @@ public class LocationUsageLoggerTest {
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */,
-                eq(false) /* isInEmergency */);
+                eq(false) /* isInEmergency */, anyBoolean());
     }
 
     @Test
@@ -305,7 +314,7 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean());
+                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean(), anyBoolean());
     }
 
     @Test
@@ -329,7 +338,7 @@ public class LocationUsageLoggerTest {
         verify(mStatsLog, never()).write(eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyInt(), anyBoolean(), anyBoolean());
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
 
         // Advance time to simulate grace period passing, then run the captured runnable callback
         when(mSystemClock.elapsedRealtime())
@@ -344,7 +353,203 @@ public class LocationUsageLoggerTest {
                 eq(true) /* isForeground */, anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(),
                 anyBoolean(), eq(GRACE_PERIOD_MILLIS), eq(false) /* inGraceWindow */,
-                eq(false) /* isInEmergency */);
+                eq(false) /* isInEmergency */, eq(false) /* isMlsEnabled */);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FLUSH_EVENTS_FOR_LOCATION_AUDITING)
+    public void testLogLocationOpNoted_EmergencyTrue_SampledIn() {
+        mLogger.logLocationEnabledStateChanged(false);
+        mLogger.logEmergencyStateChanged(true);
+        when(mActivityManager.getUidProcessState(UID)).thenReturn(
+                ActivityManager.PROCESS_STATE_TOP);
+
+        // Sample in (0.4 < 0.5)
+        when(mRandom.nextDouble()).thenReturn(0.4);
+
+        long eventTime = GRACE_PERIOD_MILLIS + 100_000L;
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime);
+
+        mLogger.logLocationOpNoted(OP_CODE, UID, PACKAGE_NAME, ATTRIBUTION_TAG, 0,
+                AppOpsManager.MODE_ALLOWED);
+
+        // Trigger log maturation
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1);
+        mLogger.logLocationEnabledStateChanged(true);
+
+        verify(mStatsLog).write(
+                eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
+                anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                anyInt(), anyBoolean(), eq(true) /* isInEmergency */, anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FLUSH_EVENTS_FOR_LOCATION_AUDITING)
+    public void testLogLocationOpNoted_EmergencyTrue_SampledOut() {
+        mLogger.logLocationEnabledStateChanged(false);
+        mLogger.logEmergencyStateChanged(true);
+        when(mActivityManager.getUidProcessState(UID)).thenReturn(
+                ActivityManager.PROCESS_STATE_TOP);
+
+        // Sample out (0.6 >= 0.5)
+        when(mRandom.nextDouble()).thenReturn(0.6);
+
+        long eventTime = GRACE_PERIOD_MILLIS + 100_000L;
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime);
+
+        mLogger.logLocationOpNoted(OP_CODE, UID, PACKAGE_NAME, ATTRIBUTION_TAG, 0,
+                AppOpsManager.MODE_ALLOWED);
+
+        // Trigger log maturation
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1);
+        mLogger.logLocationEnabledStateChanged(true);
+
+        // Verify no violation log is written
+        verify(mStatsLog, never()).write(
+                eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
+                anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FLUSH_EVENTS_FOR_LOCATION_AUDITING)
+    public void testLogLocationOpNoted_EmergencyFalse_AlwaysLogged() {
+        mLogger.logLocationEnabledStateChanged(false);
+        mLogger.logEmergencyStateChanged(false);
+        when(mActivityManager.getUidProcessState(UID)).thenReturn(
+                ActivityManager.PROCESS_STATE_TOP);
+
+        // Even with high random value, should still sample in because it's 100% rate
+        when(mRandom.nextDouble()).thenReturn(0.99);
+
+        long eventTime = GRACE_PERIOD_MILLIS + 100_000L;
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime);
+
+        mLogger.logLocationOpNoted(OP_CODE, UID, PACKAGE_NAME, ATTRIBUTION_TAG, 0,
+                AppOpsManager.MODE_ALLOWED);
+
+        // Trigger log maturation
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1);
+        mLogger.logLocationEnabledStateChanged(true);
+
+        verify(mStatsLog).write(
+                eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
+                anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                anyInt(), anyBoolean(), eq(false) /* isInEmergency */, anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FLUSH_EVENTS_FOR_LOCATION_AUDITING)
+    public void testLogLocationOpNoted_MlsOn_SampledIn() {
+        // MLS is enabled
+        mLogger.logLocationEnabledStateChanged(true);
+        when(mActivityManager.getUidProcessState(UID)).thenReturn(
+                ActivityManager.PROCESS_STATE_TOP);
+
+        // Sample in (0.000005 < 0.00001)
+        when(mRandom.nextDouble()).thenReturn(0.000005);
+
+        long eventTime = GRACE_PERIOD_MILLIS + 100_000L;
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime);
+
+        mLogger.logLocationOpNoted(OP_CODE, UID, PACKAGE_NAME, ATTRIBUTION_TAG, 0,
+                AppOpsManager.MODE_ALLOWED);
+
+        // Trigger log maturation
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1);
+        mLogger.logLocationEnabledStateChanged(false);
+
+        verify(mStatsLog).write(
+                eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
+                anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FLUSH_EVENTS_FOR_LOCATION_AUDITING)
+    public void testLogLocationOpNoted_MlsOn_SampledOut() {
+        // MLS is enabled
+        mLogger.logLocationEnabledStateChanged(true);
+        when(mActivityManager.getUidProcessState(UID)).thenReturn(
+                ActivityManager.PROCESS_STATE_TOP);
+
+        // Sample out (0.00002 >= 0.00001)
+        when(mRandom.nextDouble()).thenReturn(0.00002);
+
+        long eventTime = GRACE_PERIOD_MILLIS + 100_000L;
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime);
+
+        mLogger.logLocationOpNoted(OP_CODE, UID, PACKAGE_NAME, ATTRIBUTION_TAG, 0,
+                AppOpsManager.MODE_ALLOWED);
+
+        // Trigger log maturation
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1);
+        mLogger.logLocationEnabledStateChanged(false);
+
+        verify(mStatsLog, never()).write(
+                eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
+                anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
+    }
+
+    @Test
+    public void testLogLocationOpNoted_FlagDisabled_MlsOn_NotLogged() {
+        // MLS is enabled but flush flag is disabled, should never log MLS=on
+        mLogger.logLocationEnabledStateChanged(true);
+        when(mActivityManager.getUidProcessState(UID)).thenReturn(
+                ActivityManager.PROCESS_STATE_TOP);
+
+        // Extremely low random value that would normally sample in
+        when(mRandom.nextDouble()).thenReturn(0.0);
+
+        long eventTime = GRACE_PERIOD_MILLIS + 100_000L;
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime);
+
+        mLogger.logLocationOpNoted(OP_CODE, UID, PACKAGE_NAME, ATTRIBUTION_TAG, 0,
+                AppOpsManager.MODE_ALLOWED);
+
+        // Trigger log maturation
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1);
+        mLogger.logLocationEnabledStateChanged(false);
+
+        verify(mStatsLog, never()).write(
+                eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
+                anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
+    }
+
+    @Test
+    public void testLogLocationOpNoted_FlagDisabled_EmergencyTrue_Logged() {
+        // MLS is disabled, emergency is true, but flush flag is disabled. Legacy behavior: log 100%
+        mLogger.logLocationEnabledStateChanged(false);
+        mLogger.logEmergencyStateChanged(true);
+        when(mActivityManager.getUidProcessState(UID)).thenReturn(
+                ActivityManager.PROCESS_STATE_TOP);
+
+        // High random value that would normally sample out
+        when(mRandom.nextDouble()).thenReturn(1.0);
+
+        long eventTime = GRACE_PERIOD_MILLIS + 100_000L;
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime);
+
+        mLogger.logLocationOpNoted(OP_CODE, UID, PACKAGE_NAME, ATTRIBUTION_TAG, 0,
+                AppOpsManager.MODE_ALLOWED);
+
+        // Trigger log maturation
+        when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1);
+        mLogger.logLocationEnabledStateChanged(true);
+
+        verify(mStatsLog).write(
+                eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
+                anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                anyInt(), anyBoolean(), eq(true) /* isInEmergency */, anyBoolean());
     }
 
 }
