@@ -18,6 +18,7 @@ package android.security.advancedprotection;
 
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static android.os.UserManager.DISALLOW_CELLULAR_2G;
+import static android.os.UserManager.DISALLOW_DEBUGGING_FEATURES;
 import static android.os.UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY;
 import static android.os.UserManager.DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICE;
 
@@ -129,6 +130,16 @@ public final class AdvancedProtectionManager {
     public static final int FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES = 6;
 
     /**
+     * Feature identifier for disabling debugging features when Advanced Protection Mode (AAPM) is
+     * enabled.
+     *
+     * <p>When this protection is active, debugging features such as {@code adb} are disabled.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_AAPM_FEATURE_DISABLE_DEBUGGING_FEATURES)
+    public static final int FEATURE_ID_DISALLOW_DEBUGGING_FEATURES = 7;
+
+    /**
      * Defines the set of integer identifiers for Advanced Protection features.
      *
      * <p>When adding a new feature, its identifier must also be added to {@link
@@ -150,6 +161,7 @@ public final class AdvancedProtectionManager {
                 FEATURE_ID_ENABLE_MTE,
                 FEATURE_ID_DISALLOW_INSECURE_WIFI_AUTOJOIN,
                 FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES,
+                FEATURE_ID_DISALLOW_DEBUGGING_FEATURES,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface FeatureId {}
@@ -173,6 +185,9 @@ public final class AdvancedProtectionManager {
             map.put(
                     FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES,
                     "DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICES");
+        }
+        if (Flags.aapmFeatureDisableDebuggingFeatures()) {
+            map.put(FEATURE_ID_DISALLOW_DEBUGGING_FEATURES, "DISALLOW_DEBUGGING_FEATURES");
         }
         return map;
     }
@@ -625,6 +640,12 @@ public final class AdvancedProtectionManager {
                             : dialogType;
         } else if (MEMORY_TAGGING_POLICY.equals(identifier)) {
             featureId = FEATURE_ID_ENABLE_MTE;
+            dialogType =
+                    (dialogType == SUPPORT_DIALOG_TYPE_UNKNOWN)
+                            ? SUPPORT_DIALOG_TYPE_DISABLED_SETTING
+                            : dialogType;
+        } else if (DISALLOW_DEBUGGING_FEATURES.equals(identifier)) {
+            featureId = FEATURE_ID_DISALLOW_DEBUGGING_FEATURES;
             dialogType =
                     (dialogType == SUPPORT_DIALOG_TYPE_UNKNOWN)
                             ? SUPPORT_DIALOG_TYPE_DISABLED_SETTING

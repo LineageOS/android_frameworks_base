@@ -20,6 +20,14 @@ flag {
 }
 
 flag {
+    name: "aapm_feature_disable_debugging_features"
+    namespace: "responsible_apis"
+    description: "Android Advanced Protection Mode Feature: Disable Debugging Features"
+    is_exported: true
+    bug: "485599943"
+}
+
+flag {
     name: "aapm_feature_disable_insecure_wifi_autojoin"
     namespace: "responsible_apis"
     description: "Android Advanced Protection Mode Feature: Disable Insecure Wifi Autojoin"

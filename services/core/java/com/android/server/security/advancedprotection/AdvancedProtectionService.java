@@ -17,6 +17,7 @@
 package com.android.server.security.advancedprotection;
 
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_CELLULAR_2G;
+import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_DEBUGGING_FEATURES;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_INSTALL_UNKNOWN_SOURCES;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_USB;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_ENABLE_MTE;
@@ -69,6 +70,7 @@ import com.android.server.security.advancedprotection.AdvancedProtectionConfigLo
 import com.android.server.security.advancedprotection.features.AdvancedProtectionHook;
 import com.android.server.security.advancedprotection.features.AdvancedProtectionProvider;
 import com.android.server.security.advancedprotection.features.DisallowCellular2GAdvancedProtectionHook;
+import com.android.server.security.advancedprotection.features.DisallowDebuggingFeaturesAdvancedProtectionHook;
 import com.android.server.security.advancedprotection.features.DisallowInstallUnknownSourcesAdvancedProtectionHook;
 import com.android.server.security.advancedprotection.features.MemoryTaggingExtensionHook;
 import com.android.server.security.advancedprotection.features.UsbDataAdvancedProtectionHook;
@@ -154,6 +156,15 @@ public class AdvancedProtectionService extends IAdvancedProtectionService.Stub {
                 mHooks.add(new DisallowCellular2GAdvancedProtectionHook(mContext, enabled));
             } catch (Exception e) {
                 Slog.e(TAG, "Failed to add hook for DisallowCellular2G", e);
+            }
+        }
+        if (canAddHook(
+                FEATURE_ID_DISALLOW_DEBUGGING_FEATURES,
+                android.security.Flags.aapmFeatureDisableDebuggingFeatures())) {
+            try {
+                mHooks.add(new DisallowDebuggingFeaturesAdvancedProtectionHook(mContext, enabled));
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to add hook for DisallowDebuggingFeatures", e);
             }
         }
 
@@ -469,6 +480,8 @@ public class AdvancedProtectionService extends IAdvancedProtectionService.Stub {
                 return AdvancedProtectionProtoEnums.FEATURE_ID_DISALLOW_INSECURE_WIFI_AUTOJOIN;
             case AdvancedProtectionManager.FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES:
                 return AdvancedProtectionProtoEnums.FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES;
+            case AdvancedProtectionManager.FEATURE_ID_DISALLOW_DEBUGGING_FEATURES:
+                return AdvancedProtectionProtoEnums.FEATURE_ID_DISALLOW_DEBUGGING_FEATURES;
             default:
                 return AdvancedProtectionProtoEnums.FEATURE_ID_UNKNOWN;
         }
