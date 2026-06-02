@@ -22,13 +22,20 @@ import android.graphics.Rect;
 import android.view.WindowManager;
 
 import com.android.wm.shell.R;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig;
 
 public class TestableBubblePositioner extends BubblePositioner {
     private int mMaxBubbles;
 
     public TestableBubblePositioner(Context context,
             WindowManager windowManager) {
-        super(context, windowManager);
+        this(context, windowManager, new FakeBubbleFeatureConfig());
+    }
+
+    public TestableBubblePositioner(Context context,
+            WindowManager windowManager, BubbleFeatureConfig featureConfig) {
+        super(context, windowManager, featureConfig);
 
         updateInternal(Insets.of(0, 0, 0, 0),
                 new Rect(0, 0, 500, 1000));

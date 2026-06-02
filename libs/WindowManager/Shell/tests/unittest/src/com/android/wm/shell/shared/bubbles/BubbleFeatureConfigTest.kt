@@ -157,4 +157,34 @@ class BubbleFeatureConfigTest : ShellTestCase() {
         desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = false
         assertThat(bubbleFeatureConfig.isScrimEnabled(DEFAULT_DISPLAY)).isTrue()
     }
+
+    @DisableFlags(Flags.FLAG_ENABLE_BUBBLE_FOCUS_OUTLINE)
+    @EnableFlags(Flags.FLAG_NO_BUBBLE_SCRIM)
+    @Test
+    fun isFocusOutlineEnabled_focusOutlineDisabled_scrimRemovalEnabled_returnsFalse() {
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        assertThat(bubbleFeatureConfig.isFocusOutlineEnabled(DEFAULT_DISPLAY)).isFalse()
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_FOCUS_OUTLINE)
+    @DisableFlags(Flags.FLAG_NO_BUBBLE_SCRIM)
+    @Test
+    fun isFocusOutlineEnabled_focusOutlineEnabled_scrimRemovalDisabled_returnsFalse() {
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        assertThat(bubbleFeatureConfig.isFocusOutlineEnabled(DEFAULT_DISPLAY)).isFalse()
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_FOCUS_OUTLINE, Flags.FLAG_NO_BUBBLE_SCRIM)
+    @Test
+    fun isFocusOutlineEnabled_bothFlagsEnabled_desktopSupported_returnsTrue() {
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        assertThat(bubbleFeatureConfig.isFocusOutlineEnabled(DEFAULT_DISPLAY)).isTrue()
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_FOCUS_OUTLINE, Flags.FLAG_NO_BUBBLE_SCRIM)
+    @Test
+    fun isFocusOutlineEnabled_bothFlagsEnabled_desktopNotSupported_returnsFalse() {
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = false
+        assertThat(bubbleFeatureConfig.isFocusOutlineEnabled(DEFAULT_DISPLAY)).isFalse()
+    }
 }

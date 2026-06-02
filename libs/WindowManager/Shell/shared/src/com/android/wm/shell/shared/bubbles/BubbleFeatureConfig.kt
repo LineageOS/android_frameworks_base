@@ -37,4 +37,11 @@ interface BubbleFeatureConfig {
 
     /** Returns {@code true} if the scrim can be shown when the bubble is expanded. */
     fun isScrimEnabled(displayId: Int): Boolean
+
+    /**
+     * Returns {@code true} if the bubble bar expanded view should have a focus outline. The focus
+     * outline should be applied if the display supports desktop windowing and the scrim is not
+     * present.
+     */
+    fun isFocusOutlineEnabled(displayId: Int): Boolean
 }

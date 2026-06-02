@@ -36,6 +36,7 @@ import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 import com.android.wm.shell.shared.bubbles.BubbleDropTargetBoundsProvider;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.bubbles.DeviceConfig;
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
 
@@ -112,6 +113,10 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
     // The landscape width of a device for it to be considered large screen in the bubble bar
     // expanded view.
     private int mLargeScreenBubbleBarLandscapeScreenWidthThreshold;
+    // The width of the focus outline around a bubble. The focus outline is applied around the
+    // bubble's calculated width & size. The focus outline is applied even when the bubble is
+    // expanded but not focused, so the bubble dimensions do not jump on the screen.
+    private int mLargeScreenBubbleBarFocusOutlineWidth;
 
     private int mOverflowWidth;
     private int mExpandedViewPadding;
@@ -136,14 +141,18 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
     private BubbleBarLocation mBubbleBarLocation = BubbleBarLocation.DEFAULT;
     private int mBubbleBarTopOnScreen;
     private boolean mPendingBubbleBarTopOnScreenUpdate = false;
+    private final BubbleFeatureConfig mFeatureConfig;
 
-    public BubblePositioner(Context context, WindowManager windowManager) {
-        this(context, DeviceConfig.create(context, windowManager));
+    public BubblePositioner(Context context, WindowManager windowManager,
+            BubbleFeatureConfig featureConfig) {
+        this(context, DeviceConfig.create(context, windowManager), featureConfig);
     }
 
-    public BubblePositioner(Context context, DeviceConfig deviceConfig) {
+    public BubblePositioner(Context context, DeviceConfig deviceConfig,
+            BubbleFeatureConfig featureConfig) {
         mContext = context;
         mDeviceConfig = deviceConfig;
+        mFeatureConfig = featureConfig;
         update(deviceConfig);
     }
 
@@ -225,6 +234,8 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
                 com.android.wm.shell.shared.R.dimen.drop_target_expanded_view_padding_bottom);
         mBarDropTargetWidth = res.getDimensionPixelSize(R.dimen.bubble_bar_drop_target_width);
         mBarDropTargetHeight = res.getDimensionPixelSize(R.dimen.bubble_bar_drop_target_height);
+        mLargeScreenBubbleBarFocusOutlineWidth = res.getDimensionPixelSize(
+                R.dimen.bubble_bar_expanded_view_border_width);
 
         if (mShowingInBubbleBar) {
             mExpandedViewLargeScreenWidth = mExpandedViewBubbleBarWidth;
@@ -1139,6 +1150,15 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
         }
         int top = getExpandedViewBottomForBubbleBar() - height;
         out.offsetTo(left, top);
+
+        // Natively include the focus outline outset bounds at the layout coordinator source!
+        boolean isFocusOutlineEnabled = mFeatureConfig != null
+                && mFeatureConfig.isFocusOutlineEnabled(mContext.getDisplayId());
+        if (isFocusOutlineEnabled) {
+            // Outset symmetrically on all sides to keep child views perfectly stationary
+            out.inset(-mLargeScreenBubbleBarFocusOutlineWidth,
+                    -mLargeScreenBubbleBarFocusOutlineWidth);
+        }
     }
 
     @NonNull

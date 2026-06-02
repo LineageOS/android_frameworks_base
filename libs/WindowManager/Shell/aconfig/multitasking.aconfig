@@ -452,3 +452,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_bubble_focus_outline"
+    namespace: "multitasking"
+    description: "Enables focus outline for bubble bar expanded view"
+    bug: "502281487"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
