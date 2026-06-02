@@ -74,6 +74,8 @@ public class CameraSessionStats implements Parcelable {
     private int mErrorState;
     private CameraExtensionSessionStats mCameraExtensionSessionStats;
     private boolean mSharedMode;
+    private int mExtensionNightModeIndicator;
+    private int mAeMode;
 
     public CameraSessionStats() {
         mFacing = -1;
@@ -98,6 +100,8 @@ public class CameraSessionStats implements Parcelable {
         mErrorState = 0;
         mCameraExtensionSessionStats = new CameraExtensionSessionStats();
         mSharedMode = false;
+        mExtensionNightModeIndicator = 0;
+        mAeMode = -1;
     }
 
     public CameraSessionStats(String cameraId, int facing, int newCameraState,
@@ -125,6 +129,8 @@ public class CameraSessionStats implements Parcelable {
         mErrorState = errorState;
         mCameraExtensionSessionStats = new CameraExtensionSessionStats();
         mSharedMode = sharedMode;
+        mExtensionNightModeIndicator = 0;
+        mAeMode = -1;
     }
 
     public static final @android.annotation.NonNull Parcelable.Creator<CameraSessionStats> CREATOR =
@@ -177,6 +183,8 @@ public class CameraSessionStats implements Parcelable {
         dest.writeInt(mMostRequestedFpsRange.getLower());
         dest.writeInt(mMostRequestedFpsRange.getUpper());
         dest.writeBoolean(mSharedMode);
+        dest.writeInt(mExtensionNightModeIndicator);
+        dest.writeInt(mAeMode);
     }
 
     public void readFromParcel(Parcel in) {
@@ -213,6 +221,8 @@ public class CameraSessionStats implements Parcelable {
         int maxFps = in.readInt();
         mMostRequestedFpsRange = new Range<Integer>(minFps, maxFps);
         mSharedMode = in.readBoolean();
+        mExtensionNightModeIndicator = in.readInt();
+        mAeMode = in.readInt();
     }
 
     public boolean getSharedMode() {
@@ -313,5 +323,13 @@ public class CameraSessionStats implements Parcelable {
 
     public Range<Integer> getMostRequestedFpsRange() {
         return mMostRequestedFpsRange;
+    }
+
+    public int getExtensionNightModeIndicator() {
+        return mExtensionNightModeIndicator;
+    }
+
+    public int getAeMode() {
+        return mAeMode;
     }
 }
