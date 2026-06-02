@@ -24,6 +24,7 @@ import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
 import android.os.UserHandle
 import android.provider.Settings
 import android.view.WindowManager
+import android.view.WindowManager.LayoutParams.PRIVATE_FLAG_ALLOW_ACTION_KEY_EVENTS
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
@@ -47,7 +48,6 @@ import com.android.systemui.res.R
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.createBottomSheet
-import com.android.systemui.user.useraware.ui.compose.SelectedUserAwareInputConnection
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -96,27 +96,21 @@ constructor(
                         rememberActivated(traceName = "shortcutCustomizationDialogStarter") {
                             shortcutCustomizationDialogStarterFactory.create(displayContext)
                         }
-                    SelectedUserAwareInputConnection(selectedUserId = userTracker.userId) {
-                        ShortcutHelper(
-                            modifier =
-                                Modifier.width(getWidth()).thenIf(hasExpandedWindowHeight()) {
-                                    Modifier.fillMaxHeight(0.72f)
-                                },
-                            shortcutsUiState = shortcutsUiState,
-                            onKeyboardSettingsClicked = { onKeyboardSettingsClicked(dialog) },
-                            onSearchQueryChanged = {
-                                shortcutHelperViewModel.onSearchQueryChanged(it)
+                    ShortcutHelper(
+                        modifier =
+                            Modifier.width(getWidth()).thenIf(hasExpandedWindowHeight()) {
+                                Modifier.fillMaxHeight(0.72f)
                             },
-                            onShortcutCustomizationRequested = {
-                                shortcutCustomizationDialogStarter.onShortcutCustomizationRequested(
-                                    it
-                                )
-                            },
-                            onCustomizationModeToggled = { isCustomizing ->
-                                shortcutHelperViewModel.toggleCustomizationMode(isCustomizing)
-                            },
-                        )
-                    }
+                        shortcutsUiState = shortcutsUiState,
+                        onKeyboardSettingsClicked = { onKeyboardSettingsClicked(dialog) },
+                        onSearchQueryChanged = { shortcutHelperViewModel.onSearchQueryChanged(it) },
+                        onShortcutCustomizationRequested = {
+                            shortcutCustomizationDialogStarter.onShortcutCustomizationRequested(it)
+                        },
+                        onCustomizationModeToggled = { isCustomizing ->
+                            shortcutHelperViewModel.toggleCustomizationMode(isCustomizing)
+                        },
+                    )
                     dialog.setOnDismissListener { shortcutHelperViewModel.onViewClosed() }
                     dialog.setTitle(stringResource(R.string.shortcut_helper_title))
                 },
@@ -127,6 +121,7 @@ constructor(
             .apply {
                 val window = window ?: return@apply
                 window.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+                window.addPrivateFlags(PRIVATE_FLAG_ALLOW_ACTION_KEY_EVENTS)
             }
     }
 
