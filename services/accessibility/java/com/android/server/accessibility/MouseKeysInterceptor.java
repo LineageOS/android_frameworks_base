@@ -450,16 +450,13 @@ public class MouseKeysInterceptor extends BaseEventStreamTransformation
      * Performs a mouse scroll action based on the provided key code.
      * The scroll action will only be performed if the scroll toggle is on.
      * This method interprets the key code as a mouse scroll and sends
-     * the corresponding {@code VirtualMouseScrollEvent#mXAxisMovement}
-     * or {@code VirtualMouseScrollEvent#mYAxisMovement}.
-     *
+     * the corresponding {@code VirtualMouseScrollEvent#mYAxisMovement}.
+
      * @param keyCode The key code representing the mouse scroll action.
      *                Supported keys are:
      *                <ul>
      *                  <li>{@link MouseKeysInterceptor.MouseKeyEvent#UP_MOVE_OR_SCROLL}
      *                  <li>{@link MouseKeysInterceptor.MouseKeyEvent#DOWN_MOVE_OR_SCROLL}
-     *                  <li>{@link MouseKeysInterceptor.MouseKeyEvent#LEFT_MOVE_OR_SCROLL}
-     *                  <li>{@link MouseKeysInterceptor.MouseKeyEvent#RIGHT_MOVE_OR_SCROLL}
      *                </ul>
      */
     private void performMouseScrollAction(int keyCode) {
@@ -482,16 +479,10 @@ public class MouseKeysInterceptor extends BaseEventStreamTransformation
                 y = -MOUSE_SCROLL_STEP;
             }
             case LEFT_MOVE_OR_SCROLL -> {
-                x =
-                        android.view.accessibility.Flags.fixMouseKeysScrollDirection()
-                                ? -MOUSE_SCROLL_STEP
-                                : MOUSE_SCROLL_STEP;
+                x = MOUSE_SCROLL_STEP;
             }
             case RIGHT_MOVE_OR_SCROLL -> {
-                x =
-                        android.view.accessibility.Flags.fixMouseKeysScrollDirection()
-                                ? MOUSE_SCROLL_STEP
-                                : -MOUSE_SCROLL_STEP;
+                x = -MOUSE_SCROLL_STEP;
             }
             default -> {
                 x = 0.0f;

@@ -747,7 +747,7 @@ class MouseKeysInterceptorTest {
                 ),
             deviceId = DEVICE_ID,
             metaState = 0,
-            xAxisMultiplier = if (android.view.accessibility.Flags.fixMouseKeysScrollDirection()) -1f else 1f,
+            xAxisMultiplier = 1f,
             yAxisMultiplier = 0f,
         )
 
@@ -761,7 +761,7 @@ class MouseKeysInterceptorTest {
                 ),
             deviceId = DEVICE_ID,
             metaState = 0,
-            xAxisMultiplier = if (android.view.accessibility.Flags.fixMouseKeysScrollDirection()) 1f else -1f,
+            xAxisMultiplier = -1f,
             yAxisMultiplier = 0f,
         )
     }
@@ -809,7 +809,7 @@ class MouseKeysInterceptorTest {
                 ),
             deviceId = NUMPAD_DEVICE_ID,
             metaState = KeyEvent.META_NUM_LOCK_ON,
-            xAxisMultiplier = if (android.view.accessibility.Flags.fixMouseKeysScrollDirection()) -1f else 1f,
+            xAxisMultiplier = 1f,
             yAxisMultiplier = 0f,
         )
 
@@ -823,7 +823,7 @@ class MouseKeysInterceptorTest {
                 ),
             deviceId = NUMPAD_DEVICE_ID,
             metaState = KeyEvent.META_NUM_LOCK_ON,
-            xAxisMultiplier = if (android.view.accessibility.Flags.fixMouseKeysScrollDirection()) 1f else -1f,
+            xAxisMultiplier = -1f,
             yAxisMultiplier = 0f,
         )
     }
@@ -872,7 +872,7 @@ class MouseKeysInterceptorTest {
                 ),
             deviceId = NUMPAD_DEVICE_ID,
             metaState = KeyEvent.META_NUM_LOCK_ON,
-            xAxisMultiplier = if (android.view.accessibility.Flags.fixMouseKeysScrollDirection()) -1f else 1f,
+            xAxisMultiplier = 1f,
             yAxisMultiplier = 0f,
         )
 
@@ -886,7 +886,7 @@ class MouseKeysInterceptorTest {
                 ),
             deviceId = NUMPAD_DEVICE_ID,
             metaState = KeyEvent.META_NUM_LOCK_ON,
-            xAxisMultiplier = if (android.view.accessibility.Flags.fixMouseKeysScrollDirection()) 1f else -1f,
+            xAxisMultiplier = -1f,
             yAxisMultiplier = 0f,
         )
     }

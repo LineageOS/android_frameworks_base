@@ -218,16 +218,6 @@ flag {
 }
 
 flag {
-    name: "fix_mouse_keys_scroll_direction"
-    namespace: "accessibility"
-    description: "Fixes the scroll direction for left/right mouse keys."
-    bug: "483158394"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "fix_take_screenshot_of_window_bounds"
     namespace: "accessibility"
     description: "Fix takeScreenshotOfWindow returning inflated buffer with surface insets for floating windows."
