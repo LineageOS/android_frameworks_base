@@ -537,10 +537,12 @@ java_defaults {
         // TODO(b/458084212): Refine implicit framework lib deps injection for framework targets.
         ignore_library_extends_program: true,
     },
-    dxflags: select(release_flag("RELEASE_R8_FRAMEWORK_BASIC"), {
-        // `--debug` is the default when using D8, so preserve for basic R8.
-        true: ["--debug"],
-        default: [],
+    // With RELEASE_R8_FRAMEWORK_BASIC, we want R8 to match the default D8 release vs debug setting.
+    // This is normally `--debug` *unless* RELEASE_R8_FRAMEWORK_BASIC is enabled.
+    dxflags: select((release_flag("RELEASE_R8_FRAMEWORK_BASIC"), release_flag("RELEASE_D8_RELEASE_MODE_BY_DEFAULT")), {
+        (true, true): [],
+        (true, default): ["--debug"],
+        (default, default): [],
     }),
     defaults_visibility: framework_non_updatable_visibility,
 }
