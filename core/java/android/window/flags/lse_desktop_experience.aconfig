@@ -683,13 +683,6 @@ flag {
 }
 
 flag {
-    name: "enable_enhanced_app_to_web_transition"
-    namespace: "lse_desktop_experience"
-    description: "Enables the enhanced app-to-web transition feature."
-    bug: "448269346"
-}
-
-flag {
     name: "enable_exclude_tiled_tasks_from_remembered_bounds"
     namespace: "lse_desktop_experience"
     description: "Excludes tiled tasks from floating remembered bounds in Desktop Mode."

@@ -16,7 +16,6 @@
 
 package com.android.wm.shell.apptoweb
 
-import com.android.window.flags.Flags
 import com.android.wm.shell.sysui.ShellCommandHandler
 import com.android.wm.shell.sysui.ShellController
 import java.io.PrintWriter
@@ -37,10 +36,6 @@ class AppToWebShellCommandHandler(
         }
 
     private fun runClearAppToWebFirstRunPromptAcked(args: Array<String>, pw: PrintWriter): Boolean {
-        if (!Flags.enableEnhancedAppToWebTransition()) {
-            pw.println("Not supported.")
-            return false
-        }
         if (args.size < 2) {
             pw.println("Error: package name should be provided as arguments")
             return false
@@ -62,12 +57,10 @@ class AppToWebShellCommandHandler(
     }
 
     override fun printShellCommandHelp(pw: PrintWriter, prefix: String) {
-        if (Flags.enableEnhancedAppToWebTransition()) {
-            pw.println("$prefix clearAppToWebFirstRunPromptAcked <packageName|all>")
-            pw.println(
-                "$prefix  Clears the remembered first run prompt acked packages for the current" +
-                    " user."
-            )
-        }
+        pw.println("$prefix clearAppToWebFirstRunPromptAcked <packageName|all>")
+        pw.println(
+            "$prefix  Clears the remembered first run prompt acked packages for the current" +
+                " user."
+        )
     }
 }
