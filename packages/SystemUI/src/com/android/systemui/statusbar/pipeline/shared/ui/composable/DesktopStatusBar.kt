@@ -232,7 +232,11 @@ private fun DateTimeChip(
             modifier =
                 modifier
                     .height(DesktopStatusBar.Dimensions.chipHeight())
-                    .widthIn(min = DesktopStatusBar.Dimensions.chipHeight())
+                    .widthIn(min = DesktopStatusBar.Dimensions.chipHeight()),
+            onClick = { largeScreenViewModel.onDateTimeChipClicked(RectF(boundsCache)) },
+            clickTargetModifier =
+                Modifier.fillMaxHeight()
+                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
                     .onGloballyPositioned { coordinates ->
                         val boundsInWindow = coordinates.boundsInWindow()
                         boundsCache.set(
@@ -241,11 +245,7 @@ private fun DateTimeChip(
                             boundsInWindow.right,
                             boundsInWindow.bottom,
                         )
-                    },
-            onClick = { largeScreenViewModel.onDateTimeChipClicked(RectF(boundsCache)) },
-            clickTargetModifier =
-                Modifier.fillMaxHeight()
-                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
+                    }
                     .sysuiResTag("dateTimeChip")
                     .focusable(interactionSource = interactionSource)
                     .semantics(mergeDescendants = true) {},
