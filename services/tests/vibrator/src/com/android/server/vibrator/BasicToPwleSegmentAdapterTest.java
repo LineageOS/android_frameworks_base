@@ -19,6 +19,7 @@ package com.android.server.vibrator;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.hardware.vibrator.IVibrator;
+import android.os.VibrationEffect;
 import android.os.VibratorInfo;
 import android.os.vibrator.BasicPwleSegment;
 import android.os.vibrator.Flags;
@@ -220,8 +221,8 @@ public class BasicToPwleSegmentAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
-    public void testBasicPwleSegments_withSharpnessF0_mapsToResonantFrequency() {
+    @EnableFlags({Flags.FLAG_NORMALIZED_PWLE_EFFECTS, Flags.FLAG_BEATING_EFFECT_API})
+    public void testBasicPwleSegments_withResonantFrequencySharpness_mapsToResonantFrequency() {
         // Frequencies: 100, 150, 200
         // Resonant: 150
         float[] frequencies = new float[]{100f, 150f, 200f};
@@ -233,12 +234,14 @@ public class BasicToPwleSegmentAdapterTest {
         List<VibrationEffectSegment> segments =
                 new ArrayList<>(
                         Arrays.asList(
-                                // Sharpness 0.7 should map to resonant frequency 150Hz
+                                // Sharpness VibrationEffect.RESONANT_FREQUENCY_SHARPNESS (0.7)
+                                // should map to resonant frequency 150Hz
                                 // Sharpness 0.35 (half of 0.7) should map to 125Hz (halfway between
                                 // 100 and 150)
                                 // Sharpness 0.85 (halfway between 0.7 and 1.0) should map to 175Hz
                                 // (halfway between 150 and 200)
-                                new BasicPwleSegment(0.0f, 1.0f, 0.7f, 0.35f, 100),
+                                new BasicPwleSegment(0.0f, 1.0f,
+                                        VibrationEffect.RESONANT_FREQUENCY_SHARPNESS, 0.35f, 100),
                                 new BasicPwleSegment(0.0f, 1.0f, 0.85f, 1.0f, 100)));
 
         mAdapter.adaptToVibrator(info, segments, -1);

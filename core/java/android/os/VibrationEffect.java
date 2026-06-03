@@ -164,6 +164,12 @@ public abstract class VibrationEffect implements Parcelable {
     @TestApi
     public static final int[] RINGTONES = IntStream.rangeClosed(6, 20).toArray();
 
+    /**
+     * The sharpness value that is mapped to the resonant frequency of the device.
+     */
+    @FlaggedApi(Flags.FLAG_BEATING_EFFECT_API)
+    public static final float RESONANT_FREQUENCY_SHARPNESS = 0.7f;
+
     /** @hide */
     @IntDef(prefix = { "EFFECT_" }, value = {
             EFFECT_TICK,
@@ -2655,7 +2661,9 @@ public abstract class VibrationEffect implements Parcelable {
      * <p><b>Sharpness:</b> Defines the crispness of the vibration, ranging from 0 to 1.
      * Lower values produce smoother vibrations, while higher values create a sharper,
      * more snappy sensation. Sharpness is mapped to its equivalent frequency within
-     * the device's supported frequency range.
+     * the device's supported frequency range.{@if (flag(Flags.FLAG_BEATING_EFFECT_API)) {
+     * A value of {@link #RESONANT_FREQUENCY_SHARPNESS} is mapped to the device's resonant
+     * frequency.}}
      *
      * <p>While this builder handles most of the adaptation logic, it does come with some
      * limitations:
@@ -3101,6 +3109,8 @@ public abstract class VibrationEffect implements Parcelable {
          *
          * <p><b>Sharpness:</b> Defines the crispness of the vibration, maps to the carrier
          * frequency of the vibration, ranging from 0 (smoothest) to 1 (sharpest), inclusive.
+         * A value of {@link #RESONANT_FREQUENCY_SHARPNESS} is mapped to the device's resonant
+         * frequency.
          *
          * <p><b>Beats Per Second:</b> The beating frequency in Hz, i.e., how many beats per second.
          * It must be greater than zero. It is recommended to keep this value within the range of

@@ -19,6 +19,7 @@ package com.android.server.vibrator;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.vibrator.IVibrator;
+import android.os.VibrationEffect;
 import android.os.VibratorInfo;
 import android.os.vibrator.BasicPwleSegment;
 import android.os.vibrator.Flags;
@@ -45,7 +46,6 @@ import java.util.Objects;
 final class BasicToPwleSegmentAdapter implements VibrationSegmentsAdapter {
     private static final String TAG = "BasicToPwleSegmentAdapter";
     private static final int MIN_REQUIRED_SENSITIVITY_DB_SL = 10;
-    private static final float SHARPNESS_F0 = 0.7f;
     /**
      * An array of (frequency in Hz, minimum perceptible acceleration in dB) pairs.
      * Each pair represents the minimum output level (in dB) required for a human to perceive the
@@ -279,13 +279,23 @@ final class BasicToPwleSegmentAdapter implements VibrationSegmentsAdapter {
             return MathUtils.constrainedMap(minFrequencyHz, maxFrequencyHz, 0, 1, sharpness);
         }
 
-        if (sharpness < SHARPNESS_F0) {
-            return MathUtils.constrainedMap(minFrequencyHz, resonantFrequencyHz, 0, SHARPNESS_F0,
-                    sharpness);
-        }
+        if (Flags.beatingEffectApi()) {
+            if (sharpness < VibrationEffect.RESONANT_FREQUENCY_SHARPNESS) {
+                return MathUtils.constrainedMap(minFrequencyHz, resonantFrequencyHz, 0,
+                        VibrationEffect.RESONANT_FREQUENCY_SHARPNESS, sharpness);
+            }
 
-        return MathUtils.constrainedMap(resonantFrequencyHz, maxFrequencyHz, SHARPNESS_F0, 1,
-                sharpness);
+            return MathUtils.constrainedMap(resonantFrequencyHz, maxFrequencyHz,
+                    VibrationEffect.RESONANT_FREQUENCY_SHARPNESS, 1, sharpness);
+        } else {
+            if (sharpness < 0.7f) {
+                return MathUtils.constrainedMap(minFrequencyHz, resonantFrequencyHz, 0,
+                        0.7f, sharpness);
+            }
+
+            return MathUtils.constrainedMap(resonantFrequencyHz, maxFrequencyHz,
+                    0.7f, 1, sharpness);
+        }
     }
 
     private static float convertIntensityToAccelerationGs(float intensity, float frequencyHz,
