@@ -64,7 +64,6 @@ import static com.android.server.wm.TaskFragment.EMBEDDING_DISALLOWED_UNTRUSTED_
 import static com.android.server.wm.WindowContainer.POSITION_BOTTOM;
 import static com.android.server.wm.WindowContainer.POSITION_TOP;
 import static com.android.server.wm.WindowTestsBase.ActivityBuilder.DEFAULT_FAKE_UID;
-import static com.android.window.flags.Flags.FLAG_TRACK_LAUNCH_ORIGINATOR;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -99,7 +98,6 @@ import android.graphics.Rect;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.RemoteException;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
@@ -2057,7 +2055,6 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
     }
 
     @Test
-    @EnableFlags(FLAG_TRACK_LAUNCH_ORIGINATOR)
     public void launchActivity_homeCallingUid_setsOriginalCallerUid() {
         final int homeUid = 51121;
         final Task homeTask = mRootWindowContainer.getDefaultTaskDisplayArea().getRootHomeTask();

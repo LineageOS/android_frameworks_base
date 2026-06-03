@@ -116,15 +116,6 @@ flag {
     bug: "444439703"
 }
 
-
-flag {
-    name: "track_launch_originator"
-    namespace: "windowing_sdk"
-    description: "Track origination for the consecutive launch among trampoline activities"
-    bug: "456621541"
-}
-
-
 flag {
     namespace: "windowing_sdk"
     name: "fix_multi_window_task_focus_change"
