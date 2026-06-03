@@ -16,6 +16,7 @@
 
 package com.android.systemui.qs.tiles.dialog
 
+import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -29,6 +30,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.qs.tiles.impl.mediaroute.mediaRouteChooserContentManager
 import com.android.systemui.qs.tiles.impl.mediaroute.mediaRouteControllerContentManager
 import com.android.systemui.testKosmos
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,8 +59,15 @@ class CastDetailsContentTest : SysuiTestCase() {
     fun shouldShowChooserDialogTrue_showChooserUI() {
         viewModel.stub { on { shouldShowChooserDialog() } doReturn true }
 
-        composeRule.setContent { CastDetailsContent(viewModel) }
-        composeRule.waitForIdle()
+        val contentReady = CompletableDeferred<Unit>()
+        composeRule.setContent {
+            LookaheadScope {
+                CastDetailsContent(viewModel, onContentReady = { contentReady.complete(Unit) })
+            }
+        }
+        while (!contentReady.isCompleted) {
+            composeRule.waitForIdle()
+        }
 
         composeRule.onNodeWithTag(CastDetailsViewModel.CHOOSER_VIEW_TEST_TAG).assertExists()
         composeRule
@@ -74,8 +83,15 @@ class CastDetailsContentTest : SysuiTestCase() {
     fun shouldShowChooserDialogFalse_showControllerUI() {
         viewModel.stub { on { shouldShowChooserDialog() } doReturn false }
 
-        composeRule.setContent { CastDetailsContent(viewModel) }
-        composeRule.waitForIdle()
+        val contentReady = CompletableDeferred<Unit>()
+        composeRule.setContent {
+            LookaheadScope {
+                CastDetailsContent(viewModel, onContentReady = { contentReady.complete(Unit) })
+            }
+        }
+        while (!contentReady.isCompleted) {
+            composeRule.waitForIdle()
+        }
 
         composeRule.onNodeWithTag(CastDetailsViewModel.CONTROLLER_VIEW_TEST_TAG).assertExists()
         composeRule.onNodeWithText("Disconnect").assertExists()
