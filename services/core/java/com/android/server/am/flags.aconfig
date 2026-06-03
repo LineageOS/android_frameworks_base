@@ -175,14 +175,6 @@ flag {
 }
 
 flag {
-    name: "use_memcg_for_compaction"
-    namespace: "system_performance"
-    description: "Update CachedAppOptimizer to use memcg reclaim for compaction"
-    bug: "377479218"
-}
-
-
-flag {
     name: "set_initial_oom_score_adj"
     namespace: "backstage_power"
     description: "Set inital oom_score_adj for a process being started"

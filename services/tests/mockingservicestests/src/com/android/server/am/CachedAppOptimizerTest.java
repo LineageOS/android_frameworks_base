@@ -1393,8 +1393,6 @@ public final class CachedAppOptimizerTest {
     @SuppressWarnings("GuardedBy")
     @Test
     public void testCompactionFlagsValidForMemcg_fullCompaction() throws Exception {
-        mSetFlagsRule.enableFlags("com.android.server.am.use_memcg_for_compaction");
-
         // Configure CAO
         setFlag(CachedAppOptimizer.KEY_USE_COMPACTION, "true", true);
         mCachedAppOptimizerUnderTest.init();
@@ -1419,8 +1417,6 @@ public final class CachedAppOptimizerTest {
     @SuppressWarnings("GuardedBy")
     @Test
     public void testCompactionFlagsValidForMemcg_allProfiles() throws Exception {
-        mSetFlagsRule.enableFlags("com.android.server.am.use_memcg_for_compaction");
-
         // Configure CAO
         setFlag(CachedAppOptimizer.KEY_USE_COMPACTION, "true", true);
         mCachedAppOptimizerUnderTest.init();
