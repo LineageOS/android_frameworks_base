@@ -74,6 +74,16 @@ flag {
 }
 
 flag {
+  name: "determine_previous_visibility_of_display_ime_from_insets"
+  namespace: "input_method"
+  description: "When DisplayImeController receives an insets change and tries to restart the animation, use the previous InsetsSource instead of mImeShowing to determine whether the IME was previously visible"
+  bug: "517447877"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "disable_ime_restore_on_activity_create"
   namespace: "input_method"
   description: "Disables restoring the IME visibility after activity recreation (e.g. rotation), without an explicit show request."

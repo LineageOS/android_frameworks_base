@@ -39,7 +39,6 @@ import android.text.TextUtils;
 import android.util.EventLog;
 import android.util.Slog;
 import android.util.SparseArray;
-import android.view.IDisplayWindowInsetsController;
 import android.view.IWindowManager;
 import android.view.InsetsSource;
 import android.view.InsetsSourceControl;
@@ -50,6 +49,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsets.Type.InsetsType;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
+import android.view.inputmethod.Flags;
 import android.view.inputmethod.ImeTracker;
 
 import androidx.annotation.VisibleForTesting;
@@ -327,12 +327,18 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
             final boolean newSourceVisible = newSource != null && newSource.isVisible();
             final InsetsSource oldSource = mInsetsState.peekSource(InsetsSource.ID_IME);
             final Rect oldFrame = oldSource != null ? oldSource.getFrame() : null;
+            final boolean oldSourceVisible =
+                    Flags.determinePreviousVisibilityOfDisplayImeFromInsets()
+                            ? oldSource != null && oldSource.isVisible()
+                            : mImeShowing;
 
             mInsetsState.set(insetsState, true /* copySources */);
-            if (mImeShowing && !Objects.equals(oldFrame, newFrame) && newSourceVisible) {
+            if (oldSourceVisible && !Objects.equals(oldFrame, newFrame) && newSourceVisible) {
                 ProtoLog.d(WM_SHELL_IME_CONTROLLER,
                         "insetsChanged when IME showing, restart animation");
-                startAnimation(mImeShowing, true /* forceRestart */,
+                startAnimation(
+                        /* show= */ true,
+                        /* forceRestart= */ true,
                         SoftInputShowHideReason.DISPLAY_INSETS_CHANGED);
             }
         }
