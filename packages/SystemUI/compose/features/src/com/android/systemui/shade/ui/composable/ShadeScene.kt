@@ -248,15 +248,9 @@ private fun ContentScope.ShadeScene(
     modifier: Modifier = Modifier,
     shadeSession: SaveableSession,
 ) {
-    val onEmptySpaceClick by
+    val isEmptySpaceClickable: Boolean by
         remember(viewModel) {
-            derivedStateOf {
-                if (viewModel.isEmptySpaceClickable(layoutState.transitionState)) {
-                    { viewModel.onEmptySpaceClicked(layoutState.transitionState) }
-                } else {
-                    null
-                }
-            }
+            derivedStateOf { viewModel.isEmptySpaceClickable(layoutState.transitionState) }
         }
 
     if (viewModel.shadeMode is ShadeMode.Split) {
@@ -270,7 +264,7 @@ private fun ContentScope.ShadeScene(
             modifier = modifier,
             shadeSession = shadeSession,
             jankMonitor = jankMonitor,
-            onEmptySpaceClick = onEmptySpaceClick,
+            isEmptySpaceClickable = isEmptySpaceClickable,
         )
     } else {
         // Compose SingleShade even if we're in Dual shade mode; the view-model will take care of
@@ -285,7 +279,7 @@ private fun ContentScope.ShadeScene(
             modifier = modifier,
             shadeSession = shadeSession,
             jankMonitor = jankMonitor,
-            onEmptySpaceClick = onEmptySpaceClick,
+            isEmptySpaceClickable = isEmptySpaceClickable,
         )
     }
 }
@@ -301,7 +295,7 @@ private fun ContentScope.SingleShade(
     jankMonitor: InteractionJankMonitor,
     modifier: Modifier = Modifier,
     shadeSession: SaveableSession,
-    onEmptySpaceClick: (() -> Unit)?,
+    isEmptySpaceClickable: Boolean,
 ) {
 
     val cutoutLocation = LocalDisplayCutout.current().location
@@ -377,10 +371,12 @@ private fun ContentScope.SingleShade(
         ShadePanelScrim(viewModel.isTransparencyEnabled)
         SingleShadeNestedScrollLayout(
             modifier =
-                Modifier.thenIf(onEmptySpaceClick != null) {
-                    Modifier.clickable(interactionSource = null, indication = null) {
-                        onEmptySpaceClick?.invoke()
-                    }
+                Modifier.clickable(
+                    enabled = isEmptySpaceClickable,
+                    interactionSource = null,
+                    indication = null,
+                ) {
+                    viewModel.onEmptySpaceClicked(layoutState.transitionState)
                 },
             shadeSession = shadeSession,
             viewModel = notificationsPlaceholderViewModel,
@@ -534,7 +530,6 @@ private fun ContentScope.SingleShade(
                     contentScrollState = scrollState,
                     scrollingContentOverscrollEffect = scrollingContentOverscrollEffect,
                     shortContentOverscrollEffect = shortContentOverscrollEffect,
-                    onEmptySpaceClick = onEmptySpaceClick,
                     modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
                     allowSwipeToExpandChildren = isScrimAtRest,
                     animatedScrimCornerRadius = { animatedScrimCornerRadius },
@@ -562,6 +557,8 @@ private fun ContentScope.SingleShade(
                             stackTopPadding = notificationStackPadding,
                         )
                     },
+                    isEmptySpaceClickable = isEmptySpaceClickable,
+                    onEmptySpaceClick = viewModel::onEmptySpaceClicked,
                 )
             },
             cutoutInsetsProvider = {
@@ -638,7 +635,7 @@ private fun ContentScope.SplitShade(
     modifier: Modifier = Modifier,
     shadeSession: SaveableSession,
     jankMonitor: InteractionJankMonitor,
-    onEmptySpaceClick: (() -> Unit)?,
+    isEmptySpaceClickable: Boolean,
 ) {
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -814,7 +811,8 @@ private fun ContentScope.SplitShade(
                     stackBottomPadding = { notificationStackPadding },
                     shouldFillMaxHeight = true,
                     useVerticalOverscrollEffect = false,
-                    onEmptySpaceClick = onEmptySpaceClick,
+                    isEmptySpaceClickable = isEmptySpaceClickable,
+                    onEmptySpaceClick = viewModel::onEmptySpaceClicked,
                     modifier =
                         Modifier.weight(weight = 1f)
                             .fillMaxHeight()

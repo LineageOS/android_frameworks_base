@@ -279,6 +279,8 @@ constructor(
                             stackTopPadding = notificationStackPadding,
                         )
                     },
+                    isEmptySpaceClickable = false,
+                    onEmptySpaceClick = {},
                 )
             }
         }
