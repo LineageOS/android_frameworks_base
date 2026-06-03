@@ -58,13 +58,20 @@ data class ChipIcon(
     val isHighlighted: Boolean = false,
 )
 
-/** Content displayed to the right of the popup chip icons */
-sealed class ChipContent {
-    data class Text(val text: String) : ChipContent()
+/** Content displayed in the LaunchChip. */
+sealed class LaunchChipContent {
+    data class Text(val text: String) : LaunchChipContent()
 
-    data class IconOnly(val icon: Icon) : ChipContent()
+    data class IconOnly(val icon: Icon) : LaunchChipContent()
+}
 
-    data class Timer(val chronometer: Chronometer, val timeSource: SystemClock) : ChipContent()
+/** Content displayed to the right of the PopupChip icons. */
+sealed class PopupChipContent {
+    data class Text(val text: String) : PopupChipContent()
+
+    data class IconOnly(val icon: Icon) : PopupChipContent()
+
+    data class Timer(val chronometer: Chronometer, val timeSource: SystemClock) : PopupChipContent()
 }
 
 /** Model for individual status bar quick action chips. */
@@ -79,7 +86,7 @@ sealed class QuickActionChipModel {
 
     data class LaunchChip(
         override val chipId: QuickActionChipId,
-        val chipContent: ChipContent,
+        val chipContent: LaunchChipContent,
         val onClick: (Context?) -> Unit = {},
         val isSelected: Boolean = false,
         val contentDescription: ContentDescription? = null,
@@ -91,7 +98,7 @@ sealed class QuickActionChipModel {
         override val chipId: QuickActionChipId,
         /** Icons shown on the chip when no specific hover behavior. */
         val icons: List<ChipIcon>,
-        val chipContent: ChipContent? = null,
+        val chipContent: PopupChipContent? = null,
         /** Determines the colors used for the chip. Defaults to system themed colors. */
         val colors: ChipColors = ChipColors.SystemTheme,
         val isPopupShown: Boolean = false,

@@ -31,7 +31,7 @@ import com.android.systemui.statusbar.quickactions.domain.interactor.QuickAction
 import com.android.systemui.statusbar.quickactions.ime.domain.interactor.ImeIndicatorChipInteractor
 import com.android.systemui.statusbar.quickactions.ime.shared.model.ImeIndicatorChipModel
 import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupChipViewModel
-import com.android.systemui.statusbar.quickactions.shared.model.ChipContent
+import com.android.systemui.statusbar.quickactions.shared.model.LaunchChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import dagger.assisted.Assisted
@@ -96,10 +96,10 @@ constructor(
 
         val content =
             when {
-                subtypeIcon != null -> ChipContent.IconOnly(subtypeIcon)
-                !subtype?.shortLabel.isNullOrBlank() -> ChipContent.Text(subtype!!.shortLabel!!)
+                subtypeIcon != null -> LaunchChipContent.IconOnly(subtypeIcon)
+                !subtype?.shortLabel.isNullOrBlank() -> LaunchChipContent.Text(subtype!!.shortLabel!!)
                 else ->
-                    ChipContent.IconOnly(
+                    LaunchChipContent.IconOnly(
                         Icon.Resource(
                             R.drawable.ic_keyboard,
                             ContentDescription.Resource(

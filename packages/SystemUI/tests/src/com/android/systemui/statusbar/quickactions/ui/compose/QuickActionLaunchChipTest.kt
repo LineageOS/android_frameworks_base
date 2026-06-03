@@ -28,7 +28,7 @@ import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.quickactions.shared.model.ChipContent
+import com.android.systemui.statusbar.quickactions.shared.model.LaunchChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import org.junit.Rule
 import org.junit.Test
@@ -44,7 +44,7 @@ class QuickActionLaunchChipTest : SysuiTestCase() {
         val chipId = QuickActionChipId.AssistantIcon
         val contentDescriptionText = "Test Assistant"
         val chipContent =
-            ChipContent.IconOnly(
+            LaunchChipContent.IconOnly(
                 Icon.Resource(resId = R.drawable.ic_assistant_icon, contentDescription = null)
             )
 

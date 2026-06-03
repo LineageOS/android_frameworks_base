@@ -30,7 +30,7 @@ import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.assistant.domain.interactor.fakeAssistantIconInteractor
 import com.android.systemui.statusbar.quickactions.assistant.shared.model.AssistantIconSharedModel
-import com.android.systemui.statusbar.quickactions.shared.model.ChipContent
+import com.android.systemui.statusbar.quickactions.shared.model.LaunchChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import com.android.systemui.testKosmosNew
@@ -117,5 +117,7 @@ private fun QuickActionChipModel.assertIsShown(): QuickActionChipModel.LaunchChi
 
 private fun QuickActionChipModel.LaunchChip.verifyIcon(res: Int) {
     assertThat(this.chipContent)
-        .isEqualTo(ChipContent.IconOnly(Icon.Resource(resId = res, contentDescription = null)))
+        .isEqualTo(
+            LaunchChipContent.IconOnly(Icon.Resource(resId = res, contentDescription = null))
+        )
 }

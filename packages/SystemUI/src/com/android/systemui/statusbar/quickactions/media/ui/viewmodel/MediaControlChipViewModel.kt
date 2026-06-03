@@ -25,8 +25,8 @@ import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.media.domain.interactor.MediaControlChipInteractor
 import com.android.systemui.statusbar.quickactions.media.shared.model.MediaControlChipModel
 import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupChipViewModel
-import com.android.systemui.statusbar.quickactions.shared.model.ChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.ChipIcon
+import com.android.systemui.statusbar.quickactions.shared.model.PopupChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import dagger.assisted.AssistedFactory
@@ -73,7 +73,7 @@ constructor(
         return QuickActionChipModel.PopupChip(
             chipId = QuickActionChipId.MediaControl,
             icons = listOf(model.createIcon()),
-            chipContent = ChipContent.IconOnly(waveformIcon),
+            chipContent = PopupChipContent.IconOnly(waveformIcon),
             popupViewModelFactory = popupViewModelFactory,
         )
     }

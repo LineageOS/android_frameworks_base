@@ -44,7 +44,7 @@ import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.avControlsPop
 import com.android.systemui.statusbar.quickactions.domain.interactor.quickActionsInteractor
 import com.android.systemui.statusbar.quickactions.media.ui.viewmodel.mediaControlPopupViewModelFactory
 import com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel.largeScreenStopRecordingPopupViewModelFactory
-import com.android.systemui.statusbar.quickactions.shared.model.ChipContent
+import com.android.systemui.statusbar.quickactions.shared.model.LaunchChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionPanelModel
@@ -119,7 +119,7 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
             fakeInputMethodRepository.setSelectedInputMethodSubtypeId(subtype.subtypeId)
 
             val chip = assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
-            val content = assertIs<ChipContent.IconOnly>(chip.chipContent)
+            val content = assertIs<LaunchChipContent.IconOnly>(chip.chipContent)
             val loadedIcon = assertIs<Icon.Loaded>(content.icon)
 
             assertThat(loadedIcon.resId).isEqualTo(subtypeIcon.resId)
@@ -148,7 +148,7 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
             fakeInputMethodRepository.setSelectedInputMethodSubtypeId(subtype.subtypeId)
 
             val chip = assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
-            val content = assertIs<ChipContent.Text>(chip.chipContent)
+            val content = assertIs<LaunchChipContent.Text>(chip.chipContent)
 
             assertThat(content.text).isEqualTo("EN")
         }
@@ -169,7 +169,7 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
             fakeInputMethodRepository.setSelectedInputMethodSubtypeId(subtype.subtypeId)
 
             val chip = assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
-            val content = assertIs<ChipContent.IconOnly>(chip.chipContent)
+            val content = assertIs<LaunchChipContent.IconOnly>(chip.chipContent)
 
             assertThat(content.icon)
                 .isEqualTo(
@@ -189,7 +189,7 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
             fakeInputMethodRepository.selectedInputMethodSubtypes = INPUT_METHOD_SUBTYPES
 
             val chip = assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
-            val content = assertIs<ChipContent.IconOnly>(chip.chipContent)
+            val content = assertIs<LaunchChipContent.IconOnly>(chip.chipContent)
 
             assertThat(content.icon)
                 .isEqualTo(
