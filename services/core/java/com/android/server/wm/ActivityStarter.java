@@ -95,7 +95,6 @@ import static com.android.server.wm.WindowContainer.POSITION_TOP;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 import static com.android.window.flags.Flags.balDontBringExistingBackgroundTaskStackToFg;
 import static com.android.window.flags.Flags.balReportAbortedActivityStarts;
-import static com.android.window.flags.Flags.trackLaunchOriginator;
 
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -885,13 +884,11 @@ class ActivityStarter {
                 mRequest.resolveActivity(mSupervisor);
             }
 
-            if (trackLaunchOriginator()) {
-                synchronized (mService.mGlobalLock) {
-                    final IntSupplier origUidSupplier = () -> mSupervisor.getActivityMetricsLogger()
-                            .getOriginatorForConsecutiveLaunch(caller, mRequest.activityInfo,
-                                    callingUid);
-                    mRequest.mOriginalCallerUid = launchingState.tracksOriginator(origUidSupplier);
-                }
+            synchronized (mService.mGlobalLock) {
+                final IntSupplier origUidSupplier = () -> mSupervisor.getActivityMetricsLogger()
+                        .getOriginatorForConsecutiveLaunch(caller, mRequest.activityInfo,
+                                callingUid);
+                mRequest.mOriginalCallerUid = launchingState.tracksOriginator(origUidSupplier);
             }
 
             // Add checkpoint for this shutdown or reboot attempt, so we can record the original
