@@ -16,7 +16,9 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.agenticon.data.repository.AgentIconDemoCommandRepository
+import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentIconModel
 import com.android.systemui.dagger.SysUISingleton
@@ -29,6 +31,7 @@ class AgentIconInteractorImpl
 constructor(
     private val demoModeInteractor: DemoModeInteractor,
     private val agentIconDemoCommandRepository: AgentIconDemoCommandRepository,
+    private val agentIconRepository: AgentIconRepository,
 ) : AgentIconInteractor {
     override val agentIconState: AgentIconModel
         get() {
@@ -41,4 +44,7 @@ constructor(
                 AgentIconModel.Gone
             }
         }
+
+    override val stlState: HoistedSceneTransitionLayoutState
+        get() = agentIconRepository.stlState
 }

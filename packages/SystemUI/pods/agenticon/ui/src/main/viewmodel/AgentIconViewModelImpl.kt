@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 import android.app.PendingIntent
 import android.content.Context
 import android.graphics.drawable.Drawable
+import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.model.AgentIconModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
@@ -39,6 +40,9 @@ constructor(
 ) : AgentIconViewModel, HydratedActivatable() {
     override val agentIconState: AgentIconModel
         get() = interactor.agentIconState
+
+    override val stlState: HoistedSceneTransitionLayoutState
+        get() = interactor.stlState
 
     override suspend fun loadDrawable(icon: UntrustedIconModel, context: Context): Drawable? {
         return withContext(uiBackgroundCoroutineContext) {

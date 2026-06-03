@@ -16,15 +16,18 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.agentIconDemoCommandRepository
-import com.android.systemui.demomode.domain.interactor.demoModeInteractor
 import com.android.systemui.demomode.domain.interactor.fakeDemoModeInteractor
 import com.android.systemui.kosmos.Kosmos
+
+val Kosmos.agentIconRepository by Kosmos.Fixture { AgentIconRepository() }
 
 val Kosmos.realAgentIconInteractor by
     Kosmos.Fixture {
         AgentIconInteractorImpl(
             demoModeInteractor = fakeDemoModeInteractor,
             agentIconDemoCommandRepository = agentIconDemoCommandRepository,
+            agentIconRepository = agentIconRepository,
         )
     }

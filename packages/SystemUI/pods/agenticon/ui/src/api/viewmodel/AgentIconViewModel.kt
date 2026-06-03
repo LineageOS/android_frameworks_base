@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 import android.app.PendingIntent
 import android.content.Context
 import android.graphics.drawable.Drawable
+import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.agenticon.shared.model.AgentIconModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 
@@ -29,6 +30,9 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 interface AgentIconViewModel {
     /** The current state of the agent icon. */
     val agentIconState: AgentIconModel
+
+    /** State for the SceneTransitionLayout of the agent icon. */
+    val stlState: HoistedSceneTransitionLayoutState
 
     /** Loads the given icon on the correct CoroutineContext & Android Context. */
     suspend fun loadDrawable(icon: UntrustedIconModel, context: Context): Drawable?

@@ -22,8 +22,10 @@ java_library {
     defaults: ["sysui_api"],
     libs: [
         // go/keep-sorted start
+        "PlatformComposeSceneTransitionLayout",
         "com.android.systemui.flags_api",
         "com_android_systemui_flags_lib",
+        "kotlinx_coroutines",
         // go/keep-sorted end
     ],
 }
@@ -34,8 +36,10 @@ android_library {
     manifest: "AndroidManifest.xml",
     static_libs: [
         // go/keep-sorted start
+        "PlatformComposeSceneTransitionLayout",
         "SystemUI-res",
         "SystemUILogLib",
+        "SystemUIPluginLib",
         "SystemUISharedLib",
         "androidx.annotation_annotation",
         "androidx.compose.runtime_runtime",
@@ -43,6 +47,7 @@ android_library {
         "com.android.systemui.demomode_api",
         "com.android.systemui.statusbar.commandline_api",
         "com.android.systemui_api",
+        "kotlinx_coroutines",
         // go/keep-sorted end
     ],
 }
@@ -70,6 +75,7 @@ android_library {
     defaults: ["sysui_testlib"],
     static_libs: [
         // go/keep-sorted start
+        "PlatformComposeSceneTransitionLayout",
         "SystemUI-res",
         "SystemUILogLib",
         "androidx.compose.runtime_runtime",
