@@ -48,7 +48,6 @@ import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.observableTransitionState
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
 import com.android.compose.animation.scene.transitions
-import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags
 import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.communal.shared.model.CommunalBackgroundType
@@ -330,7 +329,13 @@ fun ContentScope.CommunalScene(
         modifier =
             Modifier.element(Communal.Elements.Scrim)
                 .fillMaxSize()
-                .thenIf(isBlurred) { Modifier.blur("communal") { viewModel.blurRadiusPx } }
+                .then(
+                    if (isBlurred) {
+                        Modifier.blur("communal") { viewModel.blurRadiusPx }
+                    } else {
+                        Modifier
+                    }
+                )
                 .then(
                     if (isFocusable) {
                         Modifier.focusable()
