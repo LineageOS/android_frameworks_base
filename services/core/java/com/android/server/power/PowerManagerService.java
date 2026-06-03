@@ -8130,6 +8130,7 @@ public final class PowerManagerService extends SystemService
                 final WakeLock wakeLock = mWakeLocks.get(i);
                 if ((wakeLock.mFlags & PowerManager.WAKE_LOCK_LEVEL_MASK)
                         == PowerManager.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK) {
+                    removeFrozenStateChangeCallbacksLocked(wakeLock);
                     removeWakeLockNoUpdateLocked(wakeLock, i, releaseReason);
                     change = true;
                 }
