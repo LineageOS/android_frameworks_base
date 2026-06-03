@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +61,12 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
@@ -84,6 +91,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.Easings
 import com.android.compose.grid.VerticalGrid
 import com.android.compose.modifiers.thenIf
+import com.android.server.accessibility.Flags.enableMagnificationSkipTripleTapOnKeyguard
 import com.android.systemui.Flags.composeFocusRingsOnLockScreen
 import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.bouncer.shared.constants.PinBouncerConstants
@@ -99,6 +107,7 @@ import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.kairos.internal.util.fastForEach
 import com.android.systemui.res.R
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 import kotlinx.coroutines.Job
@@ -144,6 +153,9 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
                         .focusRequester(legacyFocusRequester)
                 }
                 .sysuiResTag("pin_pad_grid")
+                .thenIf(enableMagnificationSkipTripleTapOnKeyguard()) {
+                    Modifier.pinBouncerMagnificationExclusion(accessibilityManager, view)
+                }
                 .semantics { isTraversalGroup = true },
     ) {
         repeat(9) { index ->
@@ -735,6 +747,110 @@ private fun sendAccessibilityEvent(
 /** Returns the amount of horizontal spacing between columns, in dips. */
 private fun calculateHorizontalSpacingBetweenColumns(gridWidth: Dp): Dp {
     return (gridWidth - (pinButtonMaxSize * columns)) / (columns - 1)
+}
+
+/**
+ * Registers the physical screen bounds of the modified composable as a magnification gesture
+ * exclusion zone for the provided [AccessibilityManager].
+ *
+ * This modifier tracks the global position of the content on screen and updates the framework
+ * dynamically. When this modifier is detached from the composition, it automatically unregisters
+ * the exclusion bounds to prevent memory leaks and racy behaviors.
+ *
+ * Note: This modifier is intentionally localized to the PIN bouncer as the underlying framework API
+ * only supports a single active exclusion bounds limit per display.
+ *
+ * @param accessibilityManager The system accessibility manager to register bounds with.
+ * @param view The current Android View hosting the composition, used to determine the display ID.
+ * @param exclusionType The gesture exclusion type, defaulting to KEYGUARD_PIN.
+ */
+private fun Modifier.pinBouncerMagnificationExclusion(
+    accessibilityManager: AccessibilityManager,
+    view: View,
+    exclusionType: Int = AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN,
+): Modifier =
+    this then PinBouncerMagnificationExclusionElement(accessibilityManager, view, exclusionType)
+
+private data class PinBouncerMagnificationExclusionElement(
+    val accessibilityManager: AccessibilityManager,
+    val view: View,
+    val exclusionType: Int,
+) : ModifierNodeElement<PinBouncerMagnificationExclusionNode>() {
+    override fun create(): PinBouncerMagnificationExclusionNode =
+        PinBouncerMagnificationExclusionNode(accessibilityManager, view, exclusionType)
+
+    override fun update(node: PinBouncerMagnificationExclusionNode) {
+        node.accessibilityManager = accessibilityManager
+        node.view = view
+        node.exclusionType = exclusionType
+    }
+}
+
+private class PinBouncerMagnificationExclusionNode(
+    var accessibilityManager: AccessibilityManager,
+    var view: View,
+    var exclusionType: Int,
+) : Modifier.Node(), GlobalPositionAwareModifierNode {
+    private val token = android.os.Binder()
+    private var lastReportedDisplayId = -1
+    private var lastReportedBounds: android.graphics.Rect? = null
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        val positionOnScreen = coordinates.positionOnScreen()
+        val positionInWindow = coordinates.positionInWindow()
+        val boundsInWindow = coordinates.boundsInWindow()
+
+        // Calculate absolute physical screen coordinates
+        val windowOffsetX = (positionOnScreen.x - positionInWindow.x).roundToInt()
+        val windowOffsetY = (positionOnScreen.y - positionInWindow.y).roundToInt()
+
+        val newRect =
+            android.graphics.Rect(
+                (boundsInWindow.left + windowOffsetX).roundToInt(),
+                (boundsInWindow.top + windowOffsetY).roundToInt(),
+                (boundsInWindow.right + windowOffsetX).roundToInt(),
+                (boundsInWindow.bottom + windowOffsetY).roundToInt(),
+            )
+
+        val currentDisplayId = view.display?.displayId ?: android.view.Display.DEFAULT_DISPLAY
+
+        if (currentDisplayId != lastReportedDisplayId || newRect != lastReportedBounds) {
+            // When the Bouncer moves out of its previous display (e.g. dragging across
+            // screens or foldable un/fold), we must explicitly clear the exclusion bounds
+            // on the old display. Otherwise, a phantom exclusion region will remain permanently.
+            if (lastReportedDisplayId != -1 && lastReportedDisplayId != currentDisplayId) {
+                accessibilityManager.setMagnificationGestureExclusionBounds(
+                    token,
+                    lastReportedDisplayId,
+                    android.graphics.Rect(),
+                    exclusionType,
+                )
+            }
+
+            lastReportedDisplayId = currentDisplayId
+            lastReportedBounds = newRect
+
+            accessibilityManager.setMagnificationGestureExclusionBounds(
+                token,
+                currentDisplayId,
+                newRect,
+                exclusionType,
+            )
+        }
+    }
+
+    override fun onDetach() {
+        if (lastReportedDisplayId != -1) {
+            accessibilityManager.setMagnificationGestureExclusionBounds(
+                token,
+                lastReportedDisplayId,
+                android.graphics.Rect(),
+                exclusionType,
+            )
+            lastReportedDisplayId = -1
+            lastReportedBounds = null
+        }
+    }
 }
 
 /** Number of columns in the PIN pad grid. */

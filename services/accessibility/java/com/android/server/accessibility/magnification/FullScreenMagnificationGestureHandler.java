@@ -63,6 +63,7 @@ import android.view.ScaleGestureDetector;
 import android.view.ScaleGestureDetector.OnScaleGestureListener;
 import android.view.VelocityTracker;
 import android.view.ViewConfiguration;
+import android.view.accessibility.AccessibilityManager;
 
 import com.android.internal.R;
 import com.android.internal.accessibility.util.AccessibilityStatsLogUtils;
@@ -390,6 +391,14 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
             mPromptController.showNotificationIfNeeded();
             zoomToScale(1.0f, Float.NaN, Float.NaN);
         }
+    }
+
+    @Override
+    protected boolean tripleTapExclusionRegionContains(float x, float y) {
+        return mFullScreenMagnificationController.magnificationGestureExclusionRegionContains(
+                mDisplayId,
+                AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN,
+                x, y);
     }
 
     @Override
@@ -916,6 +925,12 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                         // Delegate new taps performed over the IME while unmagnified. This removes
                         // any observable delay while typing on an unmagnified keyboard.
                         transitionToDelegatingStateAndClear();
+                    } else if (Flags.enableMagnificationSkipTripleTapOnKeyguard()
+                            && !isActivated() && !mShortcutTriggered
+                            && tripleTapExclusionRegionContains(event.getX(), event.getY())) {
+                        // Delegate taps performed over the PIN pad to avoid delay and
+                        // ignore triple-tap.
+                        transitionToDelegatingStateAndClear();
                     } else if (isMultiTapTriggered(/* taps */ 2)) {
                         // 3tap and hold
                         afterLongTapTimeoutTransitionToDraggingState(event);
@@ -1007,6 +1022,12 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                         //   triple-tap shortcut and deactivate magnification.
                         transitionToDelegatingStateAndClear();
 
+                    } else if (Flags.enableMagnificationSkipTripleTapOnKeyguard()
+                            && isActivated() && !mShortcutTriggered
+                            && tripleTapExclusionRegionContains(event.getX(), event.getY())) {
+                        // Delegate completed taps performed over the PIN pad while magnified to
+                        // avoid delay and zoom-out.
+                        transitionToDelegatingStateAndClear();
                     } else if (isMultiTapTriggered(3 /* taps */)) {
                         onTripleTap(/* up */ event);
 

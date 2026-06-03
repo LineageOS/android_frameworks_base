@@ -51,6 +51,7 @@ import android.util.SparseLongArray;
 import android.util.TypedValue;
 import android.view.Display;
 import android.view.ViewConfiguration;
+import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.MagnificationAnimationCallback;
 
 import com.android.internal.accessibility.util.AccessibilityStatsLogUtils;
@@ -1023,6 +1024,24 @@ public class MagnificationController implements MagnificationConnectionManager.C
     @Override
     public void onNavBarPanelRegionChanged(int displayId, @NonNull Region navBaregion) {
         getMagnificationConnectionManager().onNavBarPanelRegionChanged(displayId, navBaregion);
+    }
+
+    /**
+     * Sets the magnification gesture exclusion bounds.
+     *
+     * @param displayId The logical display id.
+     * @param type The type of the exclusion bounds.
+     * @param bounds The bounds of the exclusion area.
+     */
+    public void setMagnificationGestureExclusionBounds(int displayId,
+            @AccessibilityManager.MagnificationGestureExclusionType int type,
+            @Nullable Rect bounds) {
+        if (mFullScreenMagnificationController != null) {
+            mFullScreenMagnificationController.setMagnificationGestureExclusionBounds(
+                    displayId, type, bounds);
+        }
+        getMagnificationConnectionManager().setMagnificationGestureExclusionBounds(
+                displayId, type, bounds);
     }
 
     @Override

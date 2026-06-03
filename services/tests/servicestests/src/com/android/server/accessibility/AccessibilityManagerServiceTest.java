@@ -99,6 +99,7 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.pm.UserInfo;
 import android.content.res.XmlResourceParser;
+import android.graphics.Rect;
 import android.graphics.drawable.Icon;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerGlobal;
@@ -841,6 +842,44 @@ public class AccessibilityManagerServiceTest {
         mA11yms.readAlwaysOnMagnificationLocked(userState);
 
         verify(mMockMagnificationController, never()).setAlwaysOnMagnificationEnabled(anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_KEYGUARD)
+    public void testSetMagnificationGestureExclusionBounds_typeKeyguard_delegatesToController() {
+        mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
+        Rect bounds = new Rect(0, 0, 100, 100);
+        mA11yms.setMagnificationGestureExclusionBounds(new Binder(), Display.DEFAULT_DISPLAY,
+                bounds, AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN);
+
+        verify(mMockMagnificationController).setMagnificationGestureExclusionBounds(
+                Display.DEFAULT_DISPLAY,
+                AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN,
+                bounds);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_KEYGUARD)
+    public void testSetMagnificationGestureExclusionBounds_typeUnknown_throwsException() {
+        mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
+        Rect bounds = new Rect(0, 0, 100, 100);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mA11yms.setMagnificationGestureExclusionBounds(new Binder(),
+                        Display.DEFAULT_DISPLAY,
+                        bounds, AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_UNKNOWN));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_KEYGUARD)
+    public void testSetMagnificationGestureExclusionBounds_flagOff_doesNothing() {
+        mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
+        Rect bounds = new Rect(0, 0, 100, 100);
+        mA11yms.setMagnificationGestureExclusionBounds(new Binder(), Display.DEFAULT_DISPLAY,
+                bounds, AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN);
+
+        verify(mMockMagnificationController, never()).setMagnificationGestureExclusionBounds(
+                anyInt(), anyInt(), any(Rect.class));
     }
 
     @Test

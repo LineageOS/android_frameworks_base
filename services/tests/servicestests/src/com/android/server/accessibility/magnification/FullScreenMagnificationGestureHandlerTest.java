@@ -83,6 +83,7 @@ import android.util.DebugUtils;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.Scroller;
 
 import androidx.test.filters.FlakyTest;
@@ -238,6 +239,7 @@ public class FullScreenMagnificationGestureHandlerTest {
     private static final Rect IME_BOUNDS = new Rect(
             INITIAL_MAGNIFICATION_BOUNDS.left, INITIAL_MAGNIFICATION_BOUNDS.bottom / 2,
             INITIAL_MAGNIFICATION_BOUNDS.right, INITIAL_MAGNIFICATION_BOUNDS.bottom);
+    private static final Rect PIN_BOUNDS = new Rect(300, 300, 500, 500);
 
     @Before
     public void setUp() {
@@ -811,6 +813,95 @@ public class FullScreenMagnificationGestureHandlerTest {
         assertActionsInOrder(eventCaptor.mEvents, expectedActions);
     }
 
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_KEYGUARD)
+    public void testTripleTap_tapPerformedOverPin_flagOff_activatesMagnification() {
+        mFullScreenMagnificationController.setMagnificationGestureExclusionBounds(
+                DISPLAY_0, AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN,
+                new Rect(PIN_BOUNDS));
+        goFromStateIdleTo(STATE_IDLE);
+        final int centerX = PIN_BOUNDS.centerX(), centerY = PIN_BOUNDS.centerY();
+
+        tap(centerX, centerY);
+        tap(centerX, centerY);
+        tap(centerX, centerY);
+
+        assertIn(STATE_ACTIVATED);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_KEYGUARD)
+    public void testTripleTap_tapPerformedOverPin_alreadyMagnified_flagOff_deactivates() {
+        mFullScreenMagnificationController.setMagnificationGestureExclusionBounds(
+                DISPLAY_0, AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN,
+                new Rect(PIN_BOUNDS));
+        goFromStateIdleTo(STATE_ACTIVATED);
+        final int centerX = PIN_BOUNDS.centerX(), centerY = PIN_BOUNDS.centerY();
+        mFullScreenMagnificationController
+                .setScaleAndCenter(DISPLAY_0, 8, centerX, centerY, false, false, 1);
+
+        tap(centerX, centerY);
+        tap(centerX, centerY);
+        tap(centerX, centerY);
+
+        assertIn(STATE_IDLE);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_KEYGUARD)
+    public void testTripleTap_tapPerformedOverPin_doesNotActivateMagnification() {
+        mFullScreenMagnificationController.setMagnificationGestureExclusionBounds(
+                DISPLAY_0, AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN,
+                new Rect(PIN_BOUNDS));
+        goFromStateIdleTo(STATE_IDLE);
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+        final int centerX = PIN_BOUNDS.centerX(), centerY = PIN_BOUNDS.centerY();
+
+        tap(centerX, centerY);
+        tap(centerX, centerY);
+        tap(centerX, centerY);
+        // no fast forward
+
+        // Events are immediately delegated
+        assertIn(STATE_IDLE);
+        final List<Integer> expectedActions = List.of(
+                ACTION_DOWN, ACTION_UP,
+                ACTION_DOWN, ACTION_UP,
+                ACTION_DOWN, ACTION_UP
+        );
+        assertActionsInOrder(eventCaptor.mEvents, expectedActions);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_KEYGUARD)
+    public void testTripleTap_tapPerformedOverPin_alreadyMagnified_doesNotDeactivate() {
+        mFullScreenMagnificationController.setMagnificationGestureExclusionBounds(
+                DISPLAY_0, AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN,
+                new Rect(PIN_BOUNDS));
+        goFromStateIdleTo(STATE_ACTIVATED);
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+        final int centerX = PIN_BOUNDS.centerX(), centerY = PIN_BOUNDS.centerY();
+        // Zoom into the center of the PIN to ensure that these taps are performed over its
+        // magnified bounds.
+        mFullScreenMagnificationController
+                .setScaleAndCenter(DISPLAY_0, 8, centerX, centerY, false, false, 1);
+
+        tap(centerX, centerY);
+        tap(centerX, centerY);
+        tap(centerX, centerY);
+        // no fast forward
+
+        // Events are immediately delegated
+        assertIn(STATE_ACTIVATED);
+        final List<Integer> expectedActions = List.of(
+                ACTION_DOWN, ACTION_UP,
+                ACTION_DOWN, ACTION_UP,
+                ACTION_DOWN, ACTION_UP
+        );
+        assertActionsInOrder(eventCaptor.mEvents, expectedActions);
+    }
     @Test
     public void testSingleTapAfterTriggeringShortcut_tapPerformedOverIme_activatesMagnification() {
         showIme(new Region(IME_BOUNDS));

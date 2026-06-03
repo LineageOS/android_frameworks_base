@@ -42,6 +42,7 @@ import android.util.DebugUtils;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
+import android.view.accessibility.AccessibilityManager;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
@@ -288,6 +289,38 @@ public class WindowMagnificationGestureHandlerTest {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
         assertIn(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_KEYGUARD)
+    public void testTripleTap_isIgnoredKeyguardRegion_featureDisabled_isMagnified() {
+        mMagnificationConnectionManager.setMagnificationGestureExclusionBounds(
+                DISPLAY_0, AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN,
+                new Rect(0, 0, (int) DEFAULT_TAP_X + 1, (int) DEFAULT_TAP_Y + 1));
+
+        tap();
+        tap();
+        tap();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        assertIn(STATE_SHOW_MAGNIFIER_TRIPLE_TAP);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_KEYGUARD)
+    public void testTripleTap_isIgnoredKeyguardRegion_isIgnoredAndDelegated() {
+        doNothing().when(mWindowMagnificationGestureHandler.getNext())
+                .onMotionEvent(any(), any(), anyInt());
+        mMagnificationConnectionManager.setMagnificationGestureExclusionBounds(
+                DISPLAY_0, AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN,
+                new Rect(0, 0, (int) DEFAULT_TAP_X + 1, (int) DEFAULT_TAP_Y + 1));
+
+        tap();
+        tap();
+        tap();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        assertIn(STATE_IDLE);
     }
 
     private void forEachState(IntConsumer action, int lastState) {
