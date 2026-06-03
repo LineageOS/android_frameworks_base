@@ -463,9 +463,6 @@ framework_non_updatable_unbundled_impl_libs = [
 }) + select(release_flag("RELEASE_ONDEVICE_INTELLIGENCE_MODULE"), {
     true: [],
     default: ["framework-ondeviceintelligence-platform.impl"],
-}) + select(release_flag("RELEASE_TELEPHONY_MODULE"), {
-    true: [],
-    default: ["framework-platformtelephony.impl"],
 }) + select(release_flag("RELEASE_CONSCRYPT_NSC"), {
     true: [],
     default: ["framework-network-security-config.impl"],
@@ -543,8 +540,6 @@ java_library {
     visibility: [
         "//frameworks/base:__subpackages__",
         "//packages/modules/NeuralNetworks:__subpackages__",
-        // TODO(b/429127828): Clean this up along with RELEASE_TELEPHONY_MODULE
-        "//packages/modules/Telephony:__subpackages__",
         "//packages/modules/Virtualization:__subpackages__",
     ],
     libs: select(release_flag("RELEASE_TELECOM_MAINLINE_MODULE"), {
@@ -683,9 +678,6 @@ java_library {
     ] + select(release_flag("RELEASE_ONDEVICE_INTELLIGENCE_MODULE"), {
         true: [],
         default: ["framework-ondeviceintelligence-platform-compat-config"],
-    }) + select(release_flag("RELEASE_TELEPHONY_MODULE"), {
-        true: [],
-        default: ["framework-platformtelephony-compat-config"],
     }) + select(release_flag("RELEASE_CONSCRYPT_NSC"), {
         true: [],
         default: ["framework-network-security-config-compat-config"],
