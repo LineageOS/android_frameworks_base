@@ -9191,7 +9191,7 @@ public class WindowManagerService extends IWindowManager.Stub
         @Override
         public int getDisplayIdForWindow(IBinder windowToken) {
             synchronized (mGlobalLock) {
-                if (Flags.resolveEmbeddedWindowDisplayId()) {
+                if (Flags.resolveEmbeddedWindowDisplay()) {
                     final InputTarget target = getInputTargetFromWindowTokenLocked(windowToken);
                     if (target != null) {
                         return target.getDisplayContent().getDisplayId();

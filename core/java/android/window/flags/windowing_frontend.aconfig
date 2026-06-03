@@ -599,8 +599,8 @@ flag {
 }
 
 flag {
-  name: "resolve_embedded_window_display_id"
-  namespace: "windowing_frontend"
+  name: "resolve_embedded_window_display"
+  namespace: "aaos_core_contrib"
   description: "Correctly resolve display ID and IME client focus for EmbeddedWindow across all displays"
   bug: "510596745"
   metadata {
