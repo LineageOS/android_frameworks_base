@@ -1279,8 +1279,7 @@ public class VoiceInteractionManagerService extends SystemService {
             // If this is a self trigger which is not deemed allowed, then strip all assist data
             // flags to prevent the VIS service from acquiring any assist data for this restricted
             // session.
-            if (com.android.server.voiceinteraction.flags.Flags.enableRestrictVisSelfTrigger()
-                    && !isSelfTriggerAllowed(callingUid)) {
+            if (!isSelfTriggerAllowed(callingUid)) {
                 modifiedFlags &= ~VoiceInteractionSession.SHOW_WITH_ASSIST;
                 modifiedFlags &= ~VoiceInteractionSession.SHOW_WITH_SCREENSHOT;
                 modifiedFlags &= ~VoiceInteractionSession.SHOW_WITH_ASSIST_STRUCTURE_SCREEN_CONTENT;
