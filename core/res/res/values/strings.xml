@@ -6073,6 +6073,14 @@
     <string name="app_lock_permission_review_continue_button">
         Continue
     </string>
+    <!-- Title for the App Lock settings promotion dialog [CHAR LIMIT=80] -->
+    <string name="app_lock_settings_promo_dialog_title">
+        You can now add app lock to multiple apps at once in Settings
+    </string>
+    <!-- Description for the App Lock settings promotion dialog [CHAR LIMIT=NONE] -->
+    <string name="app_lock_settings_promo_dialog_description">
+        Quickly add and manage app lock anytime. For extra security, you can also limit access to your apps by requiring only biometrics.
+    </string>
 
     <!-- Title of a dialog. This text is confirming that the user wants to turn on access to their work apps, which the user had previously paused. "Work" is an adjective. [CHAR LIMIT=30] -->
     <string name="work_mode_off_title">Unpause work apps?</string>

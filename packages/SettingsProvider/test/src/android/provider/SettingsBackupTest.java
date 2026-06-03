@@ -651,6 +651,7 @@ public class SettingsBackupTest {
                  Settings.Secure.ALWAYS_ON_VPN_LOCKDOWN_WHITELIST,
                  Settings.Secure.ANDROID_ID,
                  Settings.Secure.ANR_SHOW_BACKGROUND,
+                 Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
                  Settings.Secure.ASSISTANT,
                  Settings.Secure.ASSIST_DISCLOSURE_ENABLED,
                  Settings.Secure.ASSIST_GESTURE_ENABLED,

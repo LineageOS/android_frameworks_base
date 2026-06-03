@@ -3746,12 +3746,18 @@
   <java-symbol type="id" name="app_lock_permission_review_list_app_icon" />
   <java-symbol type="id" name="app_lock_permission_review_list_app_name" />
   <java-symbol type="id" name="app_lock_permission_review_scroll_view" />
+  <java-symbol type="id" name="app_lock_promo_dialog_bottom_sheet_divider" />
+  <java-symbol type="id" name="app_lock_promo_dialog_scroll_view" />
+  <java-symbol type="id" name="app_lock_promo_activity_layout" />
+  <java-symbol type="id" name="app_lock_settings_promo_dialog_positive_button" />
+  <java-symbol type="id" name="app_lock_settings_promo_dialog_negative_button" />
   <java-symbol type="id" name="locked_app_activity_external_display_message_id" />
 
   <java-symbol type="layout" name="app_lock_add_screen_lock_dialog" />
   <java-symbol type="layout" name="app_lock_edu_activity" />
   <java-symbol type="layout" name="app_lock_permission_app_item" />
   <java-symbol type="layout" name="app_lock_permission_review_sheet" />
+  <java-symbol type="layout" name="app_lock_settings_promo_dialog" />
   <java-symbol type="layout" name="locked_app_activity_layout" />
 
   <java-symbol type="string" name="app_lock_add_screen_lock_button_text" />
@@ -3775,6 +3781,8 @@
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_photos" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_title_files" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_title_photos" />
+  <java-symbol type="string" name="app_lock_settings_promo_dialog_description" />
+  <java-symbol type="string" name="app_lock_settings_promo_dialog_title" />
   <java-symbol type="string" name="config_appLockHelpLink" />
   <java-symbol type="string" name="disable_app_lock_biometric_prompt_subtitle" />
   <java-symbol type="string" name="disable_app_lock_success_toast_message" />
