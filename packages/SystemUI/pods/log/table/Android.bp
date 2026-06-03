@@ -19,17 +19,12 @@ package {
 }
 
 java_library {
-    name: "com.android.systemui.log.table-api",
-    srcs: [
-        "src/api/**/*.kt",
-    ],
-    libs: ["kotlinx_coroutines"],
-    static_libs: [
+    name: "com.android.systemui.log.table_api",
+    defaults: ["sysui_api"],
+    libs: [
+        "kotlinx_coroutines",
         "com.android.systemui.util.kotlin_api",
         "SystemUILogLib",
         "SystemUISharedLib",
-    ],
-    defaults: [
-        "SystemUI_pod_defaults_api",
     ],
 }

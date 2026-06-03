@@ -22,8 +22,8 @@ java_library {
     name: "com.android.systemui.dump_api",
     defaults: ["sysui_api"],
     libs: [
-        "com.android.systemui.log-api",
-        "com.android.systemui.log.table-api",
+        "com.android.systemui.log_api",
+        "com.android.systemui.log.table_api",
         "SystemUILogCoreLib",
         "SystemUILogLib",
         "SystemUISharedLib",

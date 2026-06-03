@@ -54,9 +54,9 @@ android_library {
     ],
 }
 
+// Only place APIs here if they need to be accessed by the monolith
 phone_api_modules = [
     // go/keep-sorted start
-    "com.android.systemui-api",
     "com.android.systemui.agenticon.ui_api",
     "com.android.systemui.agenticon_api",
     "com.android.systemui.apps.data_api",
@@ -76,8 +76,8 @@ phone_api_modules = [
     "com.android.systemui.headline.shared_api",
     "com.android.systemui.headline.ui_api",
     "com.android.systemui.lifecycle_api",
-    "com.android.systemui.log-api",
-    "com.android.systemui.log.table-api",
+    "com.android.systemui.log.table_api",
+    "com.android.systemui.log_api",
     "com.android.systemui.media.controls_api",
     "com.android.systemui.notifications.content.icon_api",
     "com.android.systemui.notifications.content.shared_api",
@@ -104,21 +104,22 @@ phone_api_modules = [
     "com.android.systemui.statusbar.chips.ui_api",
     "com.android.systemui.statusbar.commandline_api",
     "com.android.systemui.statusbar.pipeline.airplane_api",
-    "com.android.systemui.user.data-api",
+    "com.android.systemui.user.data_api",
     "com.android.systemui.user.domain_api",
     "com.android.systemui.user.useraware.ui_api",
     "com.android.systemui.util.kotlin_api",
     "com.android.systemui.util.policy_api",
     "com.android.systemui.util.settings_api",
     "com.android.systemui.util.time_api",
+    "com.android.systemui_api",
     // go/keep-sorted end
 ]
 
 java_library {
     name: "com.android.systemui.bundle.phone_api",
 
-    // Only place APIs here if they need to be accessed by the monolith
     static_libs: phone_api_modules,
     exported_static_libs: phone_api_modules,
+
     visibility: ["//frameworks/base/packages/SystemUI:__pkg__"],
 }
