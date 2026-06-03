@@ -32,8 +32,9 @@ class AnimatedImageThread : private ThreadBase {
 public:
     static AnimatedImageThread& getInstance();
 
-    std::future<Snapshot> decodeNextFrame(const sk_sp<AnimatedImageDrawable>&);
-    std::future<Snapshot> reset(const sk_sp<AnimatedImageDrawable>&);
+    std::future<AnimatedImageDrawable::Snapshot> decodeNextFrame(
+            const sk_sp<AnimatedImageDrawable>&);
+    std::future<AnimatedImageDrawable::Snapshot> reset(const sk_sp<AnimatedImageDrawable>&);
 
 private:
     friend sp<AnimatedImageThread>;
