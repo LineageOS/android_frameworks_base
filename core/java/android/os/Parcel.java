@@ -69,6 +69,7 @@ import java.io.ObjectStreamClass;
 import java.io.Serializable;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -5403,6 +5404,7 @@ public final class Parcel {
                         + "Parcelable.Creator object called "
                         + "CREATOR on class " + name);
             }
+            makeAccessible(f);
             creator = (Parcelable.Creator<?>) f.get(null);
         } catch (IllegalAccessException e) {
             Log.e(TAG, "Illegal access when unmarshalling: " + name, e);
@@ -5429,6 +5431,17 @@ public final class Parcel {
         }
 
         return (Parcelable.Creator<T>) creator;
+    }
+
+    @RavenwoodReplace
+    private static void makeAccessible(AccessibleObject member) {
+        // Calling member.setAccessible(true) *should* be fine on a real device too,
+        // but in order to avoid possibly impacting the device side behavior, we only do it
+        // on Ravenwood for now.
+    }
+
+    private static void makeAccessible$ravenwood(AccessibleObject member) {
+        member.setAccessible(true);
     }
 
     /**
