@@ -26,18 +26,15 @@ import android.Manifest;
 import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
-import android.app.people.flags.Flags;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.os.Bundle;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.CallLog.Calls;
-
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
@@ -54,8 +51,6 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -76,7 +71,8 @@ public class CallFetcherTest {
         MockitoAnnotations.initMocks(this);
         ContentResolver wrappedResolver = ContentResolver.wrap(mMockProvider);
         when(mContext.getContentResolver()).thenReturn(wrappedResolver);
-        mCallFetcher = new CallFetcher(mContext);
+        CallFetcher.resetInstance();
+        mCallFetcher = CallFetcher.getInstance(mContext);
     }
 
     private MatrixCursor setupCallCursor() {
@@ -126,35 +122,33 @@ public class CallFetcherTest {
         return cursor;
     }
 
-
     @Test
     public void testFetchAll_noPermission() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CALL_LOG))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CALL_LOG))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
 
         RequestContext requestContext =
-                new RequestContext(Instant.now(), Set.of(Constants.CALL_DIALED_TIME_MILLIS));
+                new RequestContext(
+                        mContext, Instant.now(), Set.of(Constants.CALL_DIALED_TIME_MILLIS));
         EntityStore store = mCallFetcher.fetchAll(requestContext).build();
 
         assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
     }
-
 
     @Test
     public void testFetchAll_noRequiredFeatures() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CALL_LOG))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CALL_LOG))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
-        RequestContext requestContext = new RequestContext(Instant.now(), Set.of());
+        RequestContext requestContext = new RequestContext(mContext, Instant.now(), Set.of());
         EntityStore store = mCallFetcher.fetchAll(requestContext).build();
 
         assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
     }
 
-
     @Test
     public void testFetchAll_success() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CALL_LOG))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CALL_LOG))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         MatrixCursor cursor = setupCallCursor();
@@ -163,6 +157,7 @@ public class CallFetcherTest {
 
         RequestContext requestContext =
                 new RequestContext(
+                        mContext,
                         Instant.ofEpochMilli(10000),
                         Set.of(
                                 Constants.CALL_DIALED_TIME_MILLIS,
@@ -221,10 +216,9 @@ public class CallFetcherTest {
         assertThat(dialedNorm.getLongValues()).containsExactly(5000L, 6000L).inOrder();
     }
 
-
     @Test
     public void testFetchSpecific_success() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CALL_LOG))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CALL_LOG))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         MatrixCursor cursor =
@@ -251,6 +245,7 @@ public class CallFetcherTest {
 
         RequestContext requestContext =
                 new RequestContext(
+                        mContext,
                         Instant.ofEpochMilli(10000),
                         Set.of(
                                 Constants.CALL_DIALED_TIME_MILLIS,
@@ -294,10 +289,9 @@ public class CallFetcherTest {
         assertThat(storeBuilder.getEntity(EntityId.phoneNumber("33333"))).isNull();
     }
 
-
     @Test
     public void testFetchSpecific_queryParameters() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CALL_LOG))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CALL_LOG))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         MatrixCursor cursor =
@@ -314,7 +308,8 @@ public class CallFetcherTest {
 
         Instant requestTime = Instant.ofEpochMilli(10000);
         RequestContext requestContext =
-                new RequestContext(requestTime, Set.of(Constants.CALL_DIALED_TIME_MILLIS));
+                new RequestContext(
+                        mContext, requestTime, Set.of(Constants.CALL_DIALED_TIME_MILLIS));
 
         EntityId targetId = EntityId.phoneNumber("11111");
         mCallFetcher.fetchSpecific(requestContext, Set.of(targetId));

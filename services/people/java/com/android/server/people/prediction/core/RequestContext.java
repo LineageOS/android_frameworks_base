@@ -17,27 +17,37 @@
 package com.android.server.people.prediction.core;
 
 import android.annotation.NonNull;
+import android.content.Context;
 
 import java.time.Instant;
-import java.util.Collections;
 import java.util.Set;
 
-/**
- * Encapsulates the parameters and context required for fetching or predicting entities.
- */
+/** Encapsulates the parameters and context required for fetching or predicting entities. */
 public final class RequestContext {
+    @NonNull private final Context mCallingContext;
     @NonNull private final Instant mRequestTime;
     @NonNull private final Set<Integer> mRequiredFeatures;
 
     /**
-     * Constructs a request context with the given request time and required features.
+     * Constructs a request context with the given context, request time and required features.
      *
+     * @param context The context associated with the calling user.
      * @param requestTime The instant when the fetch or prediction was requested.
      * @param requiredFeatures The set of features that need to be fetched.
      */
-    public RequestContext(@NonNull Instant requestTime, @NonNull Set<Integer> requiredFeatures) {
+    public RequestContext(
+            @NonNull Context callingContext,
+            @NonNull Instant requestTime,
+            @NonNull Set<Integer> requiredFeatures) {
+        mCallingContext = callingContext;
         mRequestTime = requestTime;
         mRequiredFeatures = requiredFeatures;
+    }
+
+    /** Returns the context associated with the calling user. */
+    @NonNull
+    public Context getCallingContext() {
+        return mCallingContext;
     }
 
     /** Returns the instant when the fetch or prediction was requested. */

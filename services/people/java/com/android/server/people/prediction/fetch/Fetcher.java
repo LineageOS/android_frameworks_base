@@ -19,7 +19,6 @@ package com.android.server.people.prediction.fetch;
 import android.annotation.NonNull;
 import android.app.people.EntityId;
 
-import com.android.server.people.prediction.core.EntityInternal;
 import com.android.server.people.prediction.core.EntityStore;
 import com.android.server.people.prediction.core.RequestContext;
 

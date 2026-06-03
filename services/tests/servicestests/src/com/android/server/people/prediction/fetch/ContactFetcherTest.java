@@ -17,20 +17,18 @@
 package com.android.server.people.prediction.fetch;
 
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.people.Constants;
 import android.app.people.EntityId;
-import android.app.people.Feature;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.res.Resources;
@@ -39,11 +37,9 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.database.MatrixCursor;
-import android.provider.ContactsContract;
 import android.provider.ContactsContract.CommonDataKinds.Email;
 import android.provider.ContactsContract.CommonDataKinds.Event;
 import android.provider.ContactsContract.CommonDataKinds.Nickname;
-import android.test.mock.MockContentResolver;
 import android.provider.ContactsContract.CommonDataKinds.Phone;
 import android.provider.ContactsContract.CommonDataKinds.Relation;
 import android.provider.ContactsContract.CommonDataKinds.StructuredName;
@@ -89,22 +85,35 @@ public final class ContactFetcherTest {
         when(mContext.getResources()).thenReturn(Resources.getSystem());
         ContactFetcher.resetInstance();
         mContactFetcher = ContactFetcher.getInstance(mContext);
-        mRequestContext = new RequestContext(Instant.now(), Collections.emptySet());
+        mRequestContext = new RequestContext(mContext, Instant.now(), Collections.emptySet());
     }
 
     private MatrixCursor setupContactCursor() {
-        String[] columns = new String[] {
-                Data.CONTACT_ID, Data.DISPLAY_NAME, Data.MIMETYPE,
-                StructuredName.GIVEN_NAME, StructuredName.FAMILY_NAME,
-                Phone.NUMBER, Phone.TYPE,
-                Email.ADDRESS, Email.TYPE,
-                Event.START_DATE, Event.TYPE,
-                Nickname.NAME,
-                StructuredPostal.FORMATTED_ADDRESS, StructuredPostal.TYPE,
-                Relation.NAME, Relation.TYPE,
-                Data.IS_PRIMARY, Data.STARRED,
-                Data.PHOTO_THUMBNAIL_URI, Data.CUSTOM_RINGTONE, Data.SEND_TO_VOICEMAIL, Data.PINNED
-        };
+        String[] columns =
+                new String[] {
+                    Data.CONTACT_ID,
+                    Data.DISPLAY_NAME,
+                    Data.MIMETYPE,
+                    StructuredName.GIVEN_NAME,
+                    StructuredName.FAMILY_NAME,
+                    Phone.NUMBER,
+                    Phone.TYPE,
+                    Email.ADDRESS,
+                    Email.TYPE,
+                    Event.START_DATE,
+                    Event.TYPE,
+                    Nickname.NAME,
+                    StructuredPostal.FORMATTED_ADDRESS,
+                    StructuredPostal.TYPE,
+                    Relation.NAME,
+                    Relation.TYPE,
+                    Data.IS_PRIMARY,
+                    Data.STARRED,
+                    Data.PHOTO_THUMBNAIL_URI,
+                    Data.CUSTOM_RINGTONE,
+                    Data.SEND_TO_VOICEMAIL,
+                    Data.PINNED
+                };
         MatrixCursor cursor = new MatrixCursor(columns);
 
         // Contact 1: Comprehensive
@@ -209,25 +218,25 @@ public final class ContactFetcherTest {
 
     @Test
     public void testFetchSpecific_validatesQueryParameters() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CONTACTS))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
-        MatrixCursor emptyCursor = new MatrixCursor(new String[]{Data.CONTACT_ID});
+        MatrixCursor emptyCursor = new MatrixCursor(new String[] {Data.CONTACT_ID});
         when(mMockProvider.query(eq(Data.CONTENT_URI), any(), any(Bundle.class), any()))
                 .thenReturn(emptyCursor);
 
-        mContactFetcher
-        .fetchSpecific(mRequestContext, Set.of(EntityId.contactId(1L), EntityId.contactId(2L)));
+        mContactFetcher.fetchSpecific(
+                mRequestContext, Set.of(EntityId.contactId(1L), EntityId.contactId(2L)));
 
         ArgumentCaptor<String[]> projectionCaptor = ArgumentCaptor.forClass(String[].class);
         ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
 
-        verify(mMockProvider).query(
-                eq(Data.CONTENT_URI),
-                projectionCaptor.capture(),
-                bundleCaptor.capture(),
-                any()
-        );
+        verify(mMockProvider)
+                .query(
+                        eq(Data.CONTENT_URI),
+                        projectionCaptor.capture(),
+                        bundleCaptor.capture(),
+                        any());
 
         Bundle bundle = bundleCaptor.getValue();
         String selection = bundle.getString(ContentResolver.QUERY_ARG_SQL_SELECTION);
@@ -249,7 +258,7 @@ public final class ContactFetcherTest {
 
     @Test
     public void testFetchAll_comprehensive() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CONTACTS))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         MatrixCursor dataCursor = setupContactCursor();
@@ -263,12 +272,13 @@ public final class ContactFetcherTest {
                             RawContacts.ACCOUNT_NAME,
                             RawContacts.ACCOUNT_TYPE
                         });
-        rawContactsCursor.addRow(new Object[] { 1L, "account@gmail.com", "com.google" });
+        rawContactsCursor.addRow(new Object[] {1L, "account@gmail.com", "com.google"});
         when(mMockProvider.query(eq(RawContacts.CONTENT_URI), any(), any(Bundle.class), any()))
                 .thenReturn(rawContactsCursor);
 
         RequestContext requestContext =
                 new RequestContext(
+                        mContext,
                         Instant.now(),
                         Set.of(
                                 Constants.CONTACT_PHONE_NUMBERS,
@@ -299,20 +309,20 @@ public final class ContactFetcherTest {
         // Verify Contact 1
         EntityInternal contactEntity1 = storeBuilder.getEntity(EntityId.contactId(1L)).build();
         assertNotNull(contactEntity1);
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_EMAIL_ADDRESSES)
-        .getStringValues()).containsExactly("john.doe@example.com");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_PHONE_NUMBERS)
-        .getStringValues()).containsExactly("1234567890");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_BIRTHDAY)
-        .getStringValues()).containsExactly("2000-01-01");
+        assertThat(contactEntity1.getFeature(Constants.CONTACT_EMAIL_ADDRESSES).getStringValues())
+                .containsExactly("john.doe@example.com");
+        assertThat(contactEntity1.getFeature(Constants.CONTACT_PHONE_NUMBERS).getStringValues())
+                .containsExactly("1234567890");
+        assertThat(contactEntity1.getFeature(Constants.CONTACT_BIRTHDAY).getStringValues())
+                .containsExactly("2000-01-01");
         assertThat(contactEntity1.getFeature(Constants.CONTACT_ANNIVERSARIES).getStringValues())
                 .containsExactly("2020-01-01");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_NICKNAME)
-                .getStringValues()).containsExactly("Johnny");
+        assertThat(contactEntity1.getFeature(Constants.CONTACT_NICKNAME).getStringValues())
+                .containsExactly("Johnny");
         assertThat(contactEntity1.getFeature(Constants.CONTACT_POSTAL_ADDRESSES).getStringValues())
                 .containsExactly("1600 Amphitheatre Pkwy");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_RELATIONS)
-        .getStringValues()).containsExactly("Jane Doe");
+        assertThat(contactEntity1.getFeature(Constants.CONTACT_RELATIONS).getStringValues())
+                .containsExactly("Jane Doe");
 
         // Verify labels
         assertThat(contactEntity1.getFeature(Constants.CONTACT_PHONE_LABELS).getLongValues())
@@ -328,34 +338,37 @@ public final class ContactFetcherTest {
                 .containsExactly("photo_uri");
         assertThat(contactEntity1.getFeature(Constants.CONTACT_CUSTOM_RINGTONE).getStringValues())
                 .containsExactly("ringtone_uri");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_SENT_TO_VOICEMAIL)
-        .getBooleanValues()).containsExactly(true);
+        assertThat(
+                        contactEntity1
+                                .getFeature(Constants.CONTACT_SENT_TO_VOICEMAIL)
+                                .getBooleanValues())
+                .containsExactly(true);
         assertThat(contactEntity1.getFeature(Constants.CONTACT_PINNED_POSITION).getDoubleValues())
                 .containsExactly(2.0);
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_IS_VIP)
-        .getBooleanValues()).containsExactly(true);
+        assertThat(contactEntity1.getFeature(Constants.CONTACT_IS_VIP).getBooleanValues())
+                .containsExactly(true);
 
         // Verify account info
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_ACCOUNT_NAMES)
-        .getStringValues()).containsExactly("account@gmail.com");
-        assertThat(contactEntity1.getFeature(Constants.CONTACT_ACCOUNT_TYPES)
-        .getStringValues()).containsExactly("com.google");
+        assertThat(contactEntity1.getFeature(Constants.CONTACT_ACCOUNT_NAMES).getStringValues())
+                .containsExactly("account@gmail.com");
+        assertThat(contactEntity1.getFeature(Constants.CONTACT_ACCOUNT_TYPES).getStringValues())
+                .containsExactly("com.google");
 
         // Verify Contact 2
         EntityInternal contactEntity2 = storeBuilder.getEntity(EntityId.contactId(2L)).build();
         assertNotNull(contactEntity2);
-        assertThat(contactEntity2.getFeature(Constants.CONTACT_PHONE_NUMBERS)
-        .getStringValues()).containsExactly("9876543210");
+        assertThat(contactEntity2.getFeature(Constants.CONTACT_PHONE_NUMBERS).getStringValues())
+                .containsExactly("9876543210");
 
         // Verify Contact 3
         EntityInternal contactEntity3 = storeBuilder.getEntity(EntityId.contactId(3L)).build();
         assertNotNull(contactEntity3);
-        assertThat(contactEntity3.getFeature(Constants.CONTACT_EMAIL_ADDRESSES)
-        .getStringValues()).containsExactly("bob.johnson@example.com");
+        assertThat(contactEntity3.getFeature(Constants.CONTACT_EMAIL_ADDRESSES).getStringValues())
+                .containsExactly("bob.johnson@example.com");
 
         // Verify separate Phone entities are created
-        EntityInternal phoneEntity1 = storeBuilder.getEntity(
-                EntityId.phoneNumber("1234567890")).build();
+        EntityInternal phoneEntity1 =
+                storeBuilder.getEntity(EntityId.phoneNumber("1234567890")).build();
         assertNotNull(phoneEntity1);
         assertThat(phoneEntity1.getFeature(Constants.CONTACT_METHOD_IS_PRIMARY).getBooleanValues())
                 .containsExactly(true);
@@ -376,10 +389,9 @@ public final class ContactFetcherTest {
         assertNotNull(storeBuilder.getEntity(EntityId.emailAddress("bob.johnson@example.com")));
     }
 
-
     @Test
     public void testFetchAll_permissionDenied() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CONTACTS))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
 
         EntityStore.Builder builder = mContactFetcher.fetchAll(mRequestContext);
@@ -388,30 +400,35 @@ public final class ContactFetcherTest {
         assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
     }
 
-
     @Test
     public void testFetchSpecific_successful() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CONTACTS))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         // Mock Data table query
-        MatrixCursor dataCursor = new MatrixCursor(new String[] {
-                Data.CONTACT_ID, Data.DISPLAY_NAME, Data.MIMETYPE, Data.DATA1
-        });
+        MatrixCursor dataCursor =
+                new MatrixCursor(
+                        new String[] {
+                            Data.CONTACT_ID, Data.DISPLAY_NAME, Data.MIMETYPE, Data.DATA1
+                        });
         dataCursor.addRow(new Object[] {1L, "John Doe", StructuredName.CONTENT_ITEM_TYPE, "John"});
         when(mMockProvider.query(eq(Data.CONTENT_URI), any(), any(Bundle.class), any()))
                 .thenReturn(dataCursor);
 
         // Mock RawContacts table query
-        MatrixCursor rawContactsCursor = new MatrixCursor(new String[] {
-                RawContacts.CONTACT_ID, RawContacts.ACCOUNT_NAME, RawContacts.ACCOUNT_TYPE
-        });
-        rawContactsCursor.addRow(new Object[] { 1L, "account@gmail.com", "com.google" });
+        MatrixCursor rawContactsCursor =
+                new MatrixCursor(
+                        new String[] {
+                            RawContacts.CONTACT_ID,
+                            RawContacts.ACCOUNT_NAME,
+                            RawContacts.ACCOUNT_TYPE
+                        });
+        rawContactsCursor.addRow(new Object[] {1L, "account@gmail.com", "com.google"});
         when(mMockProvider.query(eq(RawContacts.CONTENT_URI), any(), any(Bundle.class), any()))
                 .thenReturn(rawContactsCursor);
 
-        EntityStore.Builder builder = mContactFetcher.fetchSpecific(
-                mRequestContext, Set.of(EntityId.contactId(1L)));
+        EntityStore.Builder builder =
+                mContactFetcher.fetchSpecific(mRequestContext, Set.of(EntityId.contactId(1L)));
         assertNotNull(builder);
         EntityStore store = builder.build();
         List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
@@ -421,8 +438,8 @@ public final class ContactFetcherTest {
 
     @Test
     public void testFetchSpecific_emptyTargetList() {
-        EntityStore.Builder builder = mContactFetcher.fetchSpecific(
-                mRequestContext, Collections.emptySet());
+        EntityStore.Builder builder =
+                mContactFetcher.fetchSpecific(mRequestContext, Collections.emptySet());
         assertNotNull(builder);
         EntityStore store = builder.build();
         assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
@@ -430,12 +447,14 @@ public final class ContactFetcherTest {
 
     @Test
     public void testFetchAll_onlyPhoneFeatures() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CONTACTS))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         RequestContext requestContext =
-                new RequestContext(Instant.now(), Set.of(
-                        Constants.CONTACT_PHONE_NUMBERS, Constants.CONTACT_PHONE_LABELS));
+                new RequestContext(
+                        mContext,
+                        Instant.now(),
+                        Set.of(Constants.CONTACT_PHONE_NUMBERS, Constants.CONTACT_PHONE_LABELS));
 
         MatrixCursor dataCursor = setupContactCursor();
         when(mMockProvider.query(eq(Data.CONTENT_URI), any(), any(Bundle.class), any()))
@@ -446,18 +465,13 @@ public final class ContactFetcherTest {
 
         ArgumentCaptor<String[]> projectionCaptor = ArgumentCaptor.forClass(String[].class);
 
-        verify(mMockProvider).query(
-                eq(Data.CONTENT_URI),
-                projectionCaptor.capture(),
-                any(Bundle.class),
-                any()
-        );
+        verify(mMockProvider)
+                .query(eq(Data.CONTENT_URI), projectionCaptor.capture(), any(Bundle.class), any());
 
         String[] projection = projectionCaptor.getValue();
         assertThat(projection)
                 .asList()
-                .containsExactly(
-                        Data.CONTACT_ID, Data.MIMETYPE, Phone.NUMBER, Phone.TYPE);
+                .containsExactly(Data.CONTACT_ID, Data.MIMETYPE, Phone.NUMBER, Phone.TYPE);
 
         // Verify Contact 1 has ONLY phone features
         EntityInternal contactEntity1 = storeBuilder.getEntity(EntityId.contactId(1L)).build();
@@ -477,12 +491,14 @@ public final class ContactFetcherTest {
 
     @Test
     public void testFetchAll_onlyEmailFeatures() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CONTACTS))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         RequestContext requestContext =
-                new RequestContext(Instant.now(), Set.of(
-                        Constants.CONTACT_EMAIL_ADDRESSES, Constants.CONTACT_EMAIL_LABELS));
+                new RequestContext(
+                        mContext,
+                        Instant.now(),
+                        Set.of(Constants.CONTACT_EMAIL_ADDRESSES, Constants.CONTACT_EMAIL_LABELS));
 
         MatrixCursor dataCursor = setupContactCursor();
         when(mMockProvider.query(eq(Data.CONTENT_URI), any(), any(Bundle.class), any()))
@@ -493,18 +509,13 @@ public final class ContactFetcherTest {
 
         ArgumentCaptor<String[]> projectionCaptor = ArgumentCaptor.forClass(String[].class);
 
-        verify(mMockProvider).query(
-                eq(Data.CONTENT_URI),
-                projectionCaptor.capture(),
-                any(Bundle.class),
-                any()
-        );
+        verify(mMockProvider)
+                .query(eq(Data.CONTENT_URI), projectionCaptor.capture(), any(Bundle.class), any());
 
         String[] projection = projectionCaptor.getValue();
         assertThat(projection)
                 .asList()
-                .containsExactly(
-                        Data.CONTACT_ID, Data.MIMETYPE, Email.ADDRESS, Email.TYPE);
+                .containsExactly(Data.CONTACT_ID, Data.MIMETYPE, Email.ADDRESS, Email.TYPE);
 
         // Verify Contact 1 has ONLY email features
         EntityInternal contactEntity1 = storeBuilder.getEntity(EntityId.contactId(1L)).build();
@@ -522,11 +533,9 @@ public final class ContactFetcherTest {
         assertThat(storeBuilder.getEntity(EntityId.phoneNumber("1234567890"))).isNull();
     }
 
-
-
     @Test
     public void testFetchAll_queryThrowsException() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CONTACTS))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
         when(mMockProvider.query(eq(Data.CONTENT_URI), any(), any(Bundle.class), any()))
                 .thenThrow(new IllegalArgumentException("Test exception"));
@@ -539,7 +548,7 @@ public final class ContactFetcherTest {
 
     @Test
     public void testFetchAll_nullCursor() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CONTACTS))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
         when(mMockProvider.query(eq(Data.CONTENT_URI), any(), any(Bundle.class), any()))
                 .thenReturn(null);
@@ -550,10 +559,9 @@ public final class ContactFetcherTest {
         assertThat(store.getEntitiesStream().collect(Collectors.toList())).isEmpty();
     }
 
-
     @Test
     public void testFetchAll_rawContactsQueryFails() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CONTACTS))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         // Data table succeeds
@@ -584,7 +592,7 @@ public final class ContactFetcherTest {
 
     @Test
     public void testFetchAll_capsAtMaxContacts() {
-        when(mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS))
+        when(mContext.checkCallingPermission(Manifest.permission.READ_CONTACTS))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         MatrixCursor dataCursor =
@@ -600,7 +608,7 @@ public final class ContactFetcherTest {
                 .thenReturn(dataCursor);
 
         RequestContext requestContext =
-                new RequestContext(Instant.now(), Set.of(Constants.CONTACT_FIRST_NAME));
+                new RequestContext(mContext, Instant.now(), Set.of(Constants.CONTACT_FIRST_NAME));
         EntityStore.Builder builder = mContactFetcher.fetchAll(requestContext);
         EntityStore store = builder.build();
 

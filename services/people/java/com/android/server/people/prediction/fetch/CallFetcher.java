@@ -33,6 +33,7 @@ import android.util.Log;
 import android.util.LongArray;
 import android.util.SparseArray;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.people.prediction.core.EntityInternal;
 import com.android.server.people.prediction.core.EntityStore;
 import com.android.server.people.prediction.core.RequestContext;
@@ -56,12 +57,24 @@ public class CallFetcher implements Fetcher {
     private static final String[] PROJECTION =
             new String[] {Calls.NUMBER, Calls.DATE, Calls.DURATION, Calls.TYPE};
 
-    private final Context mContext;
-    private final Normalizer mNormalizer;
+    private static CallFetcher sInstance;
+    private final Context mSystemContext;
 
-    public CallFetcher(Context context) {
-        mContext = context;
-        mNormalizer = Normalizer.getInstance(context);
+    private CallFetcher(Context systemContext) {
+        mSystemContext = systemContext;
+    }
+
+    @NonNull
+    public static synchronized CallFetcher getInstance(Context systemContext) {
+        if (sInstance == null) {
+            sInstance = new CallFetcher(systemContext);
+        }
+        return sInstance;
+    }
+
+    @VisibleForTesting
+    static synchronized void resetInstance() {
+        sInstance = null;
     }
 
     @NonNull
@@ -93,7 +106,7 @@ public class CallFetcher implements Fetcher {
      */
     private EntityStore.Builder fetchCalls(
             @NonNull RequestContext requestContext, @Nullable Set<String> phoneNumbers) {
-        if (mContext.checkCallingOrSelfPermission(Manifest.permission.READ_CALL_LOG)
+        if (mSystemContext.checkCallingOrSelfPermission(Manifest.permission.READ_CALL_LOG)
                 != PackageManager.PERMISSION_GRANTED) {
             Log.w(TAG, "No permission to read call logs.");
             return new EntityStore.Builder();
@@ -116,8 +129,6 @@ public class CallFetcher implements Fetcher {
             return new EntityStore.Builder();
         }
 
-
-
         long endTime = requestContext.getRequestTime().toEpochMilli();
         long startTime = endTime - DEFAULT_WINDOW.toMillis();
         StringBuilder selection = new StringBuilder();
@@ -133,6 +144,7 @@ public class CallFetcher implements Fetcher {
             selectionArgs.add(String.valueOf(type));
         }
         return queryAndProcess(
+                requestContext,
                 selection.toString(),
                 selectionArgs.toArray(new String[0]),
                 requiredFeatures,
@@ -145,12 +157,18 @@ public class CallFetcher implements Fetcher {
      * duration.
      */
     private EntityStore.Builder queryAndProcess(
-            String selection, String[] selectionArgs, Set<Integer> requiredFeatures,
+            @NonNull RequestContext requestContext,
+            String selection,
+            String[] selectionArgs,
+            Set<Integer> requiredFeatures,
             @Nullable Set<String> targetPhones) {
         EntityStore.Builder storeBuilder = new EntityStore.Builder();
+        Normalizer normalizer = Normalizer.getInstance(mSystemContext);
 
         try (Cursor cursor =
-                mContext.getContentResolver()
+                requestContext
+                        .getCallingContext()
+                        .getContentResolver()
                         .query(
                                 Calls.CONTENT_URI,
                                 PROJECTION,
@@ -180,7 +198,7 @@ public class CallFetcher implements Fetcher {
                             normalizedNumberCache.computeIfAbsent(
                                     number,
                                     k -> {
-                                        String norm = mNormalizer.normalizePhoneNumber(k);
+                                        String norm = normalizer.normalizePhoneNumber(k);
                                         return norm != null ? norm : k;
                                     });
                     if (!targetPhones.contains(normalizedNumber)) {
