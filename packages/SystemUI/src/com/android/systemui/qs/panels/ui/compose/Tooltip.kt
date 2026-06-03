@@ -16,6 +16,7 @@
 
 package com.android.systemui.qs.panels.ui.compose
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -41,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import com.android.systemui.res.R
 import kotlinx.coroutines.delay
 
+@VisibleForTesting const val SHOW_DELAY = 500L
+
 @Composable
 fun Tooltip(
     text: String,
@@ -63,7 +66,7 @@ fun Tooltip(
 
     LaunchedEffect(isHovered) {
         if (isHovered) {
-            delay(2000L)
+            delay(SHOW_DELAY)
             tooltipState.show()
         } else {
             tooltipState.dismiss()
