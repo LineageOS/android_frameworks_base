@@ -75,7 +75,9 @@ import android.security.authenticationpolicy.DisableSecureLockDeviceParams;
 import android.security.authenticationpolicy.EnableSecureLockDeviceParams;
 import android.security.authenticationpolicy.IAuthenticationPolicyService;
 import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
-import android.security.authenticationpolicy.ICrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
+import android.security.authenticationpolicy.IDeserializeCrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.IParseCrossDeviceAuthenticationCallback;
 import android.security.authenticationpolicy.ISecureLockDeviceStatusListener;
 import android.util.Slog;
 import android.util.SparseIntArray;
@@ -687,68 +689,15 @@ public class AuthenticationPolicyService extends SystemService {
                 ICreateCrossDeviceAuthenticationCallback callback) {
             createCrossDeviceAuthenticationRequest_enforcePermission();
 
-            try {
-                // Fetch info about package & user that system is orchestrating request for
-                final int userId = ActivityManager.getCurrentUser();
-                Signature[] signatures = new Signature[0];
+            if (mAgentAuthService != null) {
+                mAgentAuthService.createCrossDeviceAuthenticationRequest(
+                        deviceId, requestingPackageName, callback);
+            } else {
                 try {
-                    final PackageInfo packageInfo = getContext().getPackageManager().getPackageInfo(
-                            requestingPackageName, PackageManager.PackageInfoFlags.of(
-                                    PackageManager.GET_SIGNING_CERTIFICATES));
-                    if (packageInfo.signingInfo != null) {
-                        if (packageInfo.signingInfo.hasMultipleSigners()) {
-                            signatures = packageInfo.signingInfo.getApkContentsSigners();
-                        } else {
-                            signatures = packageInfo.signingInfo.getSigningCertificateHistory();
-                        }
-                    }
-                } catch (PackageManager.NameNotFoundException e) {
-                    Slog.e(TAG, "Package not found: " + requestingPackageName, e);
-                }
-
-                // create request
-                CrossDeviceAuthenticatedMessage message =
-                        new CrossDeviceAuthenticatedMessage.Builder()
-                                .setDeviceSecure(mKeyguardManager.isDeviceSecure(userId))
-                                .setDeviceLocked(mKeyguardManager.isDeviceLocked(userId))
-                                .setTimestamp(Instant.now())
-                                .setCallingPackage(
-                                        new CrossDeviceAuthenticatedMessage.CallingPackage(
-                                                requestingPackageName,
-                                                Arrays.asList(signatures)))
-                                .setWasCallingPackageInForeground(
-                                        true) // TODO: implement foreground check
-                                .build();
-
-                // TODO: Implement real encryption using CompanionDeviceManager.
-                // For now, return the raw payload as a dummy "encrypted" payload.
-                byte[] payload;
-                try {
-                    Parcel parcel = Parcel.obtain();
-                    message.writeToParcel(parcel, 0);
-                    payload = parcel.marshall();
-                    parcel.recycle();
-                } catch (Exception e) {
-                    throw new CrossDeviceAuthenticationException(
-                            CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
-                            "Failed to serialize request", e);
-                }
-
-                callback.onSuccess(payload);
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to call callback", e);
-            } catch (CrossDeviceAuthenticationException e) {
-                try {
-                    callback.onError(e);
-                } catch (RemoteException re) {
-                    Slog.e(TAG, "Failed to call callback onError", re);
-                }
-            } catch (Throwable t) {
-                try {
-                    callback.onError(new CrossDeviceAuthenticationException(
-                            CrossDeviceAuthenticationException.ERROR_UNKNOWN, "Unknown error", t));
-                } catch (RemoteException re) {
-                    Slog.e(TAG, "Failed to call callback onError", re);
+                    callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,
+                            "AgentAuthService is not available");
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to call callback onError", e);
                 }
             }
         }
@@ -757,60 +706,60 @@ public class AuthenticationPolicyService extends SystemService {
         @EnforcePermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
         public void parseCrossDeviceAuthenticationRequest(
                 byte[] encryptedRequest, String originatingPackage,
-                ICrossDeviceAuthenticationCallback callback) {
+                IParseCrossDeviceAuthenticationCallback callback) {
             parseCrossDeviceAuthenticationRequest_enforcePermission();
 
-            CrossDeviceAuthenticatedMessage message = null;
-            try {
-                message = unpackCrossDeviceAuthenticationRequest(
-                        encryptedRequest, originatingPackage);
-            } catch (CrossDeviceAuthenticationException e) {
+            if (mAgentAuthService != null) {
+                mAgentAuthService.parseCrossDeviceAuthenticationRequest(
+                        encryptedRequest, originatingPackage, callback);
+            } else {
                 try {
-                    callback.onError(e);
-                } catch (RemoteException re) {
-                    Slog.e(TAG, "Failed to call callback onError", re);
-                }
-            } catch (Throwable t) {
-                try {
-                    callback.onError(new CrossDeviceAuthenticationException(
-                            CrossDeviceAuthenticationException.ERROR_UNKNOWN, "Unknown error", t));
-                } catch (RemoteException re) {
-                    Slog.e(TAG, "Failed to call callback onError", re);
-                }
-            }
-
-            if (message != null) {
-                try {
-                    callback.onSuccess(message);
-                } catch (RemoteException re) {
-                    Slog.e(TAG, "Failed to call callback onSuccess", re);
+                    callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,
+                            "AgentAuthService is not available");
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to call callback onError", e);
                 }
             }
         }
 
-        @NonNull
-        private CrossDeviceAuthenticatedMessage unpackCrossDeviceAuthenticationRequest(
-                byte[] encryptedRequest, String originatingPackage)
-                throws CrossDeviceAuthenticationException {
-            // TODO: Implement real decryption using CompanionDeviceManager.
-            // For now, assume the request is the raw payload (dummy "decrypted" payload).
-            final byte[] decrypted = encryptedRequest;
+        @Override
+        @EnforcePermission(allOf = {"MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES", "TEST_BIOMETRIC"})
+        public void createTestCrossDeviceAuthenticationRequest(
+                CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
+                DeviceId deviceId,
+                String requestingPackageName,
+                ICreateCrossDeviceAuthenticationCallback callback) {
+            createTestCrossDeviceAuthenticationRequest_enforcePermission();
 
-            try {
-                // TODO: Implement versioning as this message may come from a different OS version
-                Parcel parcel = Parcel.obtain();
-                parcel.unmarshall(decrypted, 0, decrypted.length);
-                parcel.setDataPosition(0);
-                CrossDeviceAuthenticatedMessage message =
-                        CrossDeviceAuthenticatedMessage.CREATOR.createFromParcel(parcel);
-                parcel.recycle();
+            if (mAgentAuthService != null) {
+                mAgentAuthService.createTestCrossDeviceAuthenticationRequest(
+                        deviceProps, deviceId, requestingPackageName, callback);
+            } else {
+                try {
+                    callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,
+                            "AgentAuthService is not available");
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to call callback onError", e);
+                }
+            }
+        }
 
-                // TODO: Perform common verification checks as per doc
-                return message;
-            } catch (Exception e) {
-                throw new CrossDeviceAuthenticationException(
-                        CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
-                        "Failed to deserialize request", e);
+        @Override
+        @EnforcePermission(allOf = {"MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES", "TEST_BIOMETRIC"})
+        public void deserializeTestCrossDeviceAuthenticationRequest(
+                byte[] encryptedRequest, IDeserializeCrossDeviceAuthenticationCallback callback) {
+            deserializeTestCrossDeviceAuthenticationRequest_enforcePermission();
+
+            if (mAgentAuthService != null) {
+                mAgentAuthService.deserializeTestCrossDeviceAuthenticationRequest(
+                        encryptedRequest, callback);
+            } else {
+                try {
+                    callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,
+                            "AgentAuthService is not available");
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to call callback onError", e);
+                }
             }
         }
 

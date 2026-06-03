@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,13 +16,12 @@
 
 package android.security.authenticationpolicy;
 
-import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
-import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
 
 /**
  * @hide
  */
-oneway interface ICrossDeviceAuthenticationCallback {
-    void onSuccess(in CrossDeviceAuthenticatedMessage result);
-    void onError(in CrossDeviceAuthenticationException exception);
+oneway interface IDeserializeCrossDeviceAuthenticationCallback {
+    void onSuccess(in CrossDeviceAuthenticationSourceDeviceInfo result);
+    void onError(in int errorCode, in String errorMessage);
 }

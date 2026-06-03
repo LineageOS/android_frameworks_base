@@ -16,12 +16,10 @@
 
 package android.security.authenticationpolicy;
 
-import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
-
 /**
  * @hide
  */
 oneway interface ICreateCrossDeviceAuthenticationCallback {
     void onSuccess(in byte[] result);
-    void onError(in CrossDeviceAuthenticationException exception);
+    void onError(in int errorCode, in String errorMessage);
 }

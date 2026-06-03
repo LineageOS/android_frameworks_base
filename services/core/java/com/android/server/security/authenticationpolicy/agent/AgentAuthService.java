@@ -34,6 +34,16 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.os.RemoteException;
+import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
+import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
+import android.security.authenticationpolicy.IDeserializeCrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.IParseCrossDeviceAuthenticationCallback;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -44,6 +54,7 @@ import com.android.server.locksettings.LockSettingsInternal;
 import com.android.server.security.authenticationpolicy.StrongAuthListener;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
@@ -63,6 +74,8 @@ import java.util.concurrent.TimeUnit;
 public class AgentAuthService implements AgentAuthServiceInternal {
     private static final String TAG = "AgentAuthService";
 
+    private static final long MESSAGE_VALIDITY_INTERVAL_MILLIS = TimeUnit.MINUTES.toMillis(5);
+
     private final Context mContext;
     private final Handler mHandler;
     private final StrongAuthListener mStrongAuthListener;
@@ -79,6 +92,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
 
     // session list, writes must be done on the Handler
     private AgentSessionMap mAgentSessionList;
+    private CrossDeviceAuthenticatedMessageParser mPayloadHelper;
 
     AgentAuthService(@NonNull Context context, @NonNull Handler handler,
             @NonNull Clock clock, @IntRange(from = 0) long lastAuthTimeIntervalMillis) {
@@ -93,10 +107,14 @@ public class AgentAuthService implements AgentAuthServiceInternal {
     /** Start the service start monitoring for connected agents and init for current user. */
     void start() {
         mHandler.post(() -> {
+            final KeyguardManager keyguardManager =
+                Objects.requireNonNull(mContext.getSystemService(KeyguardManager.class));
             start(Objects.requireNonNull(LocalServices.getService(LockSettingsInternal.class)),
                     Objects.requireNonNull(mContext.getSystemService(BiometricManager.class)),
-                    Objects.requireNonNull(mContext.getSystemService(KeyguardManager.class)),
+                    keyguardManager,
                     Objects.requireNonNull(mContext.getSystemService(CompanionDeviceManager.class)),
+                    new CrossDeviceAuthenticatedMessageParser(
+                        mContext.getPackageManager(), keyguardManager, mClock),
                     ActivityManager.getCurrentUser());
         });
     }
@@ -106,11 +124,13 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             @NonNull BiometricManager biometricManager,
             @NonNull KeyguardManager keyguardManager,
             @NonNull CompanionDeviceManager companionDeviceManager,
+            @NonNull CrossDeviceAuthenticatedMessageParser payloadHelper,
             @UserIdInt int initialUserId) {
         mLockSettings = lockSettings;
         mBiometricManager = biometricManager;
         mKeyguardManager = keyguardManager;
         mCompanionDeviceManager = companionDeviceManager;
+        mPayloadHelper = payloadHelper;
 
         mLockSettings.registerLockSettingsStateListener(
                 mStrongAuthListener.asLockSettingsStateListener());
@@ -151,7 +171,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         Slog.d(TAG, "Reset sessions / dropped all pending updates");
 
         // subscribe to events for this new user
-        if (userId >= 0) {
+        if (userId >= 0 && mCompanionDeviceManager != null) {
             Slog.d(TAG, "Start listening for associated agents with user: " + mCurrentUserId);
 
             mAgentMonitor = new CDMAgentMonitor(mHandler, userId,
@@ -211,6 +231,199 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         }
 
         return false;
+    }
+
+    @Override
+    public void createCrossDeviceAuthenticationRequest(
+            DeviceId deviceId,
+            String requestingPackageName,
+            ICreateCrossDeviceAuthenticationCallback callback) {
+        try {
+            // TODO: Implement real encryption using CompanionDeviceManager.
+            // For now, return the raw payload as a dummy "encrypted" payload.
+            final int userId = ActivityManager.getCurrentUser();
+            final byte[] payload = mPayloadHelper.serializeDeviceState(
+                    UserHandle.of(userId), requestingPackageName);
+
+            callback.onSuccess(payload);
+        } catch (CrossDeviceAuthenticationException e) {
+            try {
+                callback.onError(e.getErrorCode(), e.getMessage());
+            } catch (RemoteException re) {
+                Slog.e(TAG, "Failed to call callback onError", re);
+            }
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to call callback", e);
+        } catch (Throwable t) {
+            Slog.e(TAG, "Unexpected error in createCrossDeviceAuthenticationRequest", t);
+            try {
+                callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN, "Unknown error");
+            } catch (RemoteException re) {
+                Slog.e(TAG, "Failed to call callback onError", re);
+            }
+        }
+    }
+
+    @Override
+    public void createTestCrossDeviceAuthenticationRequest(
+            CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
+            DeviceId deviceId,
+            String requestingPackageName,
+            ICreateCrossDeviceAuthenticationCallback callback) {
+        try {
+            final byte[] payload = mPayloadHelper.serializeSimulatedDeviceState(deviceProps);
+
+            callback.onSuccess(payload);
+        } catch (CrossDeviceAuthenticationException e) {
+            try {
+                callback.onError(e.getErrorCode(), e.getMessage());
+            } catch (RemoteException re) {
+                Slog.e(TAG, "Failed to call callback onError", re);
+            }
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to call callback", e);
+        } catch (Throwable t) {
+            Slog.e(TAG, "Unexpected error in createTestCrossDeviceAuthenticationRequest", t);
+            try {
+                callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN, "Unknown error");
+            } catch (RemoteException re) {
+                Slog.e(TAG, "Failed to call callback onError", re);
+            }
+        }
+    }
+
+    @Override
+    public void deserializeTestCrossDeviceAuthenticationRequest(
+            byte[] encryptedRequest,
+            IDeserializeCrossDeviceAuthenticationCallback callback) {
+        try {
+            final CrossDeviceAuthenticationSourceDeviceInfo result =
+                    mPayloadHelper.deserialize(encryptedRequest);
+
+            callback.onSuccess(result);
+        } catch (CrossDeviceAuthenticationException e) {
+            Slog.e(TAG, "Failed to deserialize test request", e);
+            try {
+                callback.onError(e.getErrorCode(), e.getMessage());
+            } catch (RemoteException re) {
+                Slog.e(TAG, "Failed to call callback onError", re);
+            }
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to call callback onSuccess", e);
+        } catch (Throwable t) {
+            Slog.e(TAG, "Unexpected error in deserializeTestCrossDeviceAuthenticationRequest", t);
+            try {
+                callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN, "Unknown error");
+            } catch (RemoteException re) {
+                Slog.e(TAG, "Failed to call callback onError", re);
+            }
+        }
+    }
+
+    @Override
+    public void parseCrossDeviceAuthenticationRequest(
+            byte[] encryptedRequest,
+            String originatingPackage,
+            IParseCrossDeviceAuthenticationCallback callback) {
+        try {
+            final CrossDeviceAuthenticatedMessage message =
+                    unpackCrossDeviceAuthenticationRequest(encryptedRequest, originatingPackage);
+
+            callback.onSuccess(message);
+        } catch (CrossDeviceAuthenticationException e) {
+            try {
+                callback.onError(e.getErrorCode(), e.getMessage());
+            } catch (RemoteException re) {
+                Slog.e(TAG, "Failed to call callback onError", re);
+            }
+        } catch (RemoteException re) {
+            Slog.e(TAG, "Failed to call callback onSuccess", re);
+        } catch (Throwable t) {
+            Slog.e(TAG, "Unexpected error in parseCrossDeviceAuthenticationRequest", t);
+            try {
+                callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN, "Unknown error");
+            } catch (RemoteException re) {
+                Slog.e(TAG, "Failed to call callback onError", re);
+            }
+        }
+    }
+
+    @NonNull
+    private CrossDeviceAuthenticatedMessage unpackCrossDeviceAuthenticationRequest(
+            byte[] encryptedRequest, String originatingPackage)
+            throws CrossDeviceAuthenticationException {
+        // TODO: Implement real decryption using CompanionDeviceManager.
+        // For now, assume the request is the raw payload (dummy "decrypted" payload).
+        final byte[] decrypted = encryptedRequest;
+
+        final CrossDeviceAuthenticationSourceDeviceInfo internalPayload =
+                mPayloadHelper.deserialize(decrypted);
+
+        // timestamp check
+        final long now = Instant.now(mClock).toEpochMilli();
+        final long messageTime = internalPayload.getTimestamp().toEpochMilli();
+        if (Math.abs(now - messageTime) > MESSAGE_VALIDITY_INTERVAL_MILLIS) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_INVALID_TIMESTAMP,
+                    "Message timestamp is expired: " + messageTime);
+        }
+
+        // package checks
+        // TODO: expand this check with manifest info & signatures
+        if (!originatingPackage.equals(internalPayload.getPackageName())) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
+                    "Originating package does not match payload: " +
+                    internalPayload.getPackageName() + " vs " + originatingPackage);
+        }
+
+        // foreground check
+        if (!internalPayload.wasCallingPackageInForeground()) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_NOT_IN_FOREGROUND,
+                    "Calling package was not in foreground at request time");
+        }
+
+        // device specific checks
+        checkDeviceState(internalPayload);
+
+        return mPayloadHelper.toMessage(internalPayload);
+    }
+
+    private void checkDeviceState(CrossDeviceAuthenticationSourceDeviceInfo message)
+            throws CrossDeviceAuthenticationException {
+        if (message.isDeviceWatch()) {
+            final boolean authPassed = message.isDeviceSecure() && !message.isDeviceLocked();
+            if (!authPassed) {
+                throw new CrossDeviceAuthenticationException(
+                        CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED,
+                        "Watch must be secure and unlocked");
+            }
+        } else if (message.isDevicePc()) {
+            final boolean authPassed = message.isDeviceSecure() && !message.isDeviceLocked();
+            if (!authPassed) {
+                throw new CrossDeviceAuthenticationException(
+                        CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED,
+                        "Desktop must be secure and unlocked");
+            }
+        } else if (message.isDeviceAutomotive()) {
+            boolean autoUnlocked = message.isDeviceSecure() && !message.isDeviceLocked();
+            // TODO: this isn't right - needs to check time of connection vs. at request and factor in auth's on phone since connection...
+            // this should be replace by isAgentAuthorizedByDeviceId(...) where deviceId is returned from decrypt API.
+            // (cannot be implemented until that API is implemented in CDM)
+            boolean phoneUnlockedRecently = hasRecentStrongAuth(0);
+
+            final boolean authPassed = autoUnlocked || phoneUnlockedRecently;
+            if (!authPassed) {
+                throw new CrossDeviceAuthenticationException(
+                        CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED,
+                        "Automotive must be secure and unlocked, or phone must be unlocked recently");
+            }
+        } else {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED,
+                    "Unsupported device type");
+        }
     }
 
     /** System service lifecycle for {@link AgentAuthService}. */

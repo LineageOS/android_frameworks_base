@@ -31,6 +31,8 @@ import static android.hardware.biometrics.BiometricAuthenticator.TYPE_NONE;
 import static android.hardware.biometrics.BiometricConstants.BIOMETRIC_ERROR_CANCELED;
 import static android.hardware.biometrics.BiometricManager.Authenticators;
 
+import android.annotation.ElapsedRealtimeLong;
+import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
 import android.app.AppOpsManager;
 import android.content.Context;
@@ -236,7 +238,9 @@ public class AuthService extends SystemService {
     }
 
     private final class AuthServiceImpl extends IAuthService.Stub {
-        @android.annotation.EnforcePermission(android.Manifest.permission.TEST_BIOMETRIC)
+        private @ElapsedRealtimeLong long mTestLastAuthenticationTime = -1;
+
+        @EnforcePermission(TEST_BIOMETRIC)
         @Override
         public ITestSession createTestSession(int sensorId, @NonNull ITestSessionCallback callback,
                 @NonNull String opPackageName) throws RemoteException {
@@ -252,7 +256,7 @@ public class AuthService extends SystemService {
             }
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.TEST_BIOMETRIC)
+        @EnforcePermission(TEST_BIOMETRIC)
         @Override
         public void setIdentityCheckTestStatus(@NonNull IdentityCheckStatus identityCheckStatus)
                 throws RemoteException {
@@ -267,7 +271,16 @@ public class AuthService extends SystemService {
             }
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.TEST_BIOMETRIC)
+        @EnforcePermission(TEST_BIOMETRIC)
+        @Override
+        public void setLastAuthenticationTimeForTest(
+                @ElapsedRealtimeLong long timeMillis) throws RemoteException {
+            super.setLastAuthenticationTimeForTest_enforcePermission();
+
+            mTestLastAuthenticationTime = timeMillis;
+        }
+
+        @EnforcePermission(TEST_BIOMETRIC)
         @Override
         public List<SensorPropertiesInternal> getSensorProperties(String opPackageName)
                 throws RemoteException {
@@ -285,7 +298,7 @@ public class AuthService extends SystemService {
             }
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.TEST_BIOMETRIC)
+        @EnforcePermission(TEST_BIOMETRIC)
         @Override
         public String getUiPackage() {
 
@@ -419,6 +432,12 @@ public class AuthService extends SystemService {
                 checkInternalPermission();
             } else {
                 checkPermission();
+            }
+
+            if (mTestLastAuthenticationTime >= 0) {
+                getContext().enforceCallingOrSelfPermission(TEST_BIOMETRIC,
+                        "Must have " + TEST_BIOMETRIC + " permission to mock last auth time.");
+                return mTestLastAuthenticationTime;
             }
 
             final long identity = Binder.clearCallingIdentity();

@@ -22,8 +22,6 @@ import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
-import android.os.Parcel;
-import android.os.Parcelable;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -31,15 +29,18 @@ import java.lang.annotation.RetentionPolicy;
 /** Exception thrown when cross-device authentication fails. */
 @SystemApi
 @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
-public final class CrossDeviceAuthenticationException extends Exception implements Parcelable {
+public final class CrossDeviceAuthenticationException extends Exception {
 
     /** @hide */
     @IntDef(prefix = {"ERROR_"}, value = {
             ERROR_UNKNOWN,
+            ERROR_UNAUTHORIZED,
             ERROR_DECRYPTION_FAILED,
             ERROR_INVALID_PACKAGE,
             ERROR_INVALID_TIMESTAMP,
-            ERROR_SERIALIZATION_FAILED
+            ERROR_SERIALIZATION_FAILED,
+            ERROR_NOT_IN_FOREGROUND,
+
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ErrorCode {
@@ -48,17 +49,38 @@ public final class CrossDeviceAuthenticationException extends Exception implemen
     /** Unknown error occurred. */
     public static final int ERROR_UNKNOWN = 0;
 
+    /**
+     * The request is not authorized.
+     *
+     * This error indicates that the user must take some action on the source device before
+     * the request can be fulfilled. The required conditions vary by form factor, but typically
+     * require that the has either unlocked the source device directly or has an an active
+     * connection to another trusted device. See the associated message for more details.
+     *
+     * A more specific error code from this class will be returned instead this error for
+     * common error conditions that do not vary.
+     */
+    public static final int ERROR_UNAUTHORIZED = 1;
+
     /** Decryption of the payload failed. */
-    public static final int ERROR_DECRYPTION_FAILED = 1;
+    public static final int ERROR_DECRYPTION_FAILED = 2;
 
     /** The calling package is invalid or not allowlisted. */
-    public static final int ERROR_INVALID_PACKAGE = 2;
+    public static final int ERROR_INVALID_PACKAGE = 3;
 
     /** The request timestamp is invalid. */
-    public static final int ERROR_INVALID_TIMESTAMP = 3;
+    public static final int ERROR_INVALID_TIMESTAMP = 4;
 
     /** Serialization or deserialization of the request failed. */
-    public static final int ERROR_SERIALIZATION_FAILED = 4;
+    public static final int ERROR_SERIALIZATION_FAILED = 5;
+
+    /**
+     * The calling package was not visible in the foreground.
+     *
+     * Some form of foreground visibility is always required, but the exact definition of
+     * varies based on the device's form factor.
+     */
+    public static final int ERROR_NOT_IN_FOREGROUND = 6;
 
     @ErrorCode
     private final int mErrorCode;
@@ -79,40 +101,9 @@ public final class CrossDeviceAuthenticationException extends Exception implemen
         mErrorCode = errorCode;
     }
 
-    private CrossDeviceAuthenticationException(Parcel in) {
-        super(in.readString());
-        mErrorCode = in.readInt();
-    }
-
     /** Returns the error code associated with this exception. */
     @ErrorCode
     public int getErrorCode() {
         return mErrorCode;
     }
-
-    @Override
-    public int describeContents() {
-        return 0;
-    }
-
-    @Override
-    public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeString8(getMessage());
-        dest.writeInt(mErrorCode);
-    }
-
-    @NonNull
-    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
-    public static final Creator<CrossDeviceAuthenticationException> CREATOR =
-            new Creator<CrossDeviceAuthenticationException>() {
-                @Override
-                public CrossDeviceAuthenticationException createFromParcel(Parcel in) {
-                    return new CrossDeviceAuthenticationException(in);
-                }
-
-                @Override
-                public CrossDeviceAuthenticationException[] newArray(int size) {
-                    return new CrossDeviceAuthenticationException[size];
-                }
-            };
 }
