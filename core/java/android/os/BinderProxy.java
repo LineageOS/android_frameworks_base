@@ -19,7 +19,6 @@ package android.os;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
-import android.app.ActivityThread;
 import android.app.AppOpsManager;
 import android.ravenwood.annotation.RavenwoodIgnore;
 import android.ravenwood.annotation.RavenwoodKeep;
@@ -552,45 +551,22 @@ public final class BinderProxy implements IBinder {
     @RavenwoodKeep
     public native @Nullable IBinder getExtension() throws RemoteException;
 
-    /**
-     *  Checks if the strict mode Thread policy Mask is up to date with the
-     *  current Proc States and updates if needed.
-     *  @hide
-     */
     @RavenwoodIgnore
-    public void updateStrictModeBinderHintsIfNeeded() {
-        final ActivityThread at = ActivityThread.currentActivityThread();
-        final int procState =
-                (at != null) ? at.getProcessState() : ActivityManager.PROCESS_STATE_UNKNOWN;
+    void updateStrictModeBinderHintsIfNeeded() {
         final int oldMask = StrictMode.getThreadPolicyMask();
         final boolean newIsMainThread = sMainThreadCache.get();
-        int expectedBinderHints = 0;
-        if (newIsMainThread) {
-            expectedBinderHints |= StrictMode.BINDER_HINT_BLOCKING_MAIN_THREAD;
-        }
+        boolean oldIsMainThread = (oldMask & StrictMode.BINDER_HINT_BLOCKING_MAIN_THREAD) != 0;
+        if (oldIsMainThread != newIsMainThread) {
+            int newMask = oldMask;
+            if (newIsMainThread) {
+                newMask |= StrictMode.BINDER_HINT_BLOCKING_MAIN_THREAD;
+            } else {
+                newMask &= ~StrictMode.BINDER_HINT_BLOCKING_MAIN_THREAD;
+            }
 
-        if (ActivityManager.isProcStateCached(procState)) {
-            expectedBinderHints |= StrictMode.BINDER_HINT_PROC_STATE_CACHED;
-        } else if (ActivityManager.isProcStateJankPerceptible(procState)) {
-            expectedBinderHints |= StrictMode.BINDER_HINT_PROC_STATE_FOREGROUND;
-        } else if (procState == ActivityManager.PROCESS_STATE_PERSISTENT) {
-            expectedBinderHints |= StrictMode.BINDER_HINT_PROC_STATE_PERSISTENT;
-        } else if (procState == ActivityManager.PROCESS_STATE_BOUND_TOP
-                || procState == ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE
-                || (procState >= ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND
-                        && procState <= ActivityManager.PROCESS_STATE_LAST_ACTIVITY)) {
-            // BOUND_TOP and FOREGROUND_SERVICE are elevated background/service states but
-            // do not have UI, meaning they are not jank-perceptible.
-            // Therefore, they are considered background.
-            expectedBinderHints |= StrictMode.BINDER_HINT_PROC_STATE_BACKGROUND;
-        } else {
-            expectedBinderHints |= StrictMode.BINDER_HINT_PROC_STATE_UNKNOWN;
-        }
-
-        int currentBinderHints = oldMask & StrictMode.BINDER_HINT_ALL_MASK;
-        if (currentBinderHints != expectedBinderHints) {
-            int newMask = (oldMask & ~StrictMode.BINDER_HINT_ALL_MASK) | expectedBinderHints;
-            StrictMode.setThreadPolicyMask(newMask);
+            if (newMask != oldMask) {
+                StrictMode.setThreadPolicyMask(newMask);
+            }
         }
     }
 
