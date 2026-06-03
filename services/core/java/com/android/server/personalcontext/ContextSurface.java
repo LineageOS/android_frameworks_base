@@ -19,7 +19,7 @@ package com.android.server.personalcontext;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.destination.DestinationSpec;
-import android.service.personalcontext.insight.destination.UnknownDestinationSpec;
+import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
 
 import java.util.UUID;
 
@@ -58,7 +58,8 @@ public class ContextSurface  {
         private final RenderToken mRenderToken;
 
         public RenderTokenContextSurface(RenderToken renderToken) {
-            super(renderToken.getRendererComponentId(), UnknownDestinationSpec.class);
+            // TODO(b/519711854): Make sure this is checked in CTS tests.
+            super(renderToken.getRendererComponentId(), LegacyRenderTokenDestinationSpec.class);
             mRenderToken = renderToken;
         }
 

@@ -21,7 +21,7 @@ import static com.google.common.truth.Truth.assertThat;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.destination.DestinationSpec;
-import android.service.personalcontext.insight.destination.UnknownDestinationSpec;
+import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -61,7 +61,8 @@ public class ContextSurfaceTest {
 
         assertThat(surface.getRenderToken()).isEqualTo(renderToken);
         assertThat(surface.getComponentId()).isEqualTo(componentId);
-        assertThat(destination.getDestinationSpecClass()).isEqualTo(UnknownDestinationSpec.class);
+        assertThat(destination.getDestinationSpecClass()).isEqualTo(
+                LegacyRenderTokenDestinationSpec.class);
     }
 
     @Test
