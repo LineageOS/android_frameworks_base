@@ -24,6 +24,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.FileUtils;
 import android.os.SystemProperties;
+import android.os.UserManager.ContextIssueType;
 import android.platform.test.ravenwood.RavenwoodExperimentalApiChecker;
 import android.view.Display;
 
@@ -57,7 +58,7 @@ public class ContextImpl_ravenwood {
     }
 
     static File ensurePrivateDirExists(ContextImpl ctx, File file, int mode, int gid,
-            String xattr) {
+            String xattr, @ContextIssueType int issueType) {
         if (!file.exists()) {
             final String path = file.getAbsolutePath();
             file.mkdirs();

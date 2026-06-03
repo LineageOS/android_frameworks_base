@@ -19,7 +19,14 @@ package android.app;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.StrictMode.vmIncorrectContextUseEnabled;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CACHE;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CRATES;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_FILES;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_PREFS;
 import static android.os.UserManager.CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM;
+import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_LOCKED;
 import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNKNOWN;
 import static android.os.UserManager.userLockLoggingStatusToString;
 import static android.permission.flags.Flags.shouldRegisterAttributionSource;
@@ -89,6 +96,7 @@ import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.os.UserManager.ContextIssueType;
 import android.os.storage.StorageManager;
 import android.permission.PermissionControllerManager;
 import android.permission.PermissionManager;
@@ -676,7 +684,7 @@ class ContextImpl extends Context {
             sp = cache.get(file);
             if (sp == null) {
                 checkMode(mode);
-                credentialProtectedStorageCheck();
+                credentialProtectedSharedPrefsCheck();
                 sp = new SharedPreferencesImpl(file, mode);
                 cache.put(file, sp);
                 return sp;
@@ -694,7 +702,7 @@ class ContextImpl extends Context {
 
     @RavenwoodIgnore(blockedBy = UserManager.class)
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
-    private void credentialProtectedStorageCheck() {
+    private void credentialProtectedSharedPrefsCheck() {
         if (getApplicationInfo().targetSdkVersion >= android.os.Build.VERSION_CODES.O) {
             if (isCredentialProtectedStorage()) {
                 final UserManager um = getSystemService(UserManager.class);
@@ -707,9 +715,9 @@ class ContextImpl extends Context {
                         ? getUserId()
                         : UserHandle.myUserId();
                 if (!um.isUserUnlockingOrUnlocked(userId)) {
-                    // TODO(b/414326600): for now it's only throwing, but ideally it should also
-                    // log / report to UserManager (similar to what's done on logStorageError) so
-                    // it's shown on bugreports and statsd) - that will be done in a separate CL.
+                    um.logContextIssue(CONTEXT_ISSUE_STORAGE_ACCESS_PREFS,
+                            USER_LOCK_LOGGING_STATUS_LOCKED,
+                            getUserId(), getPackageName(), getNonContextCaller());
                     throw new IllegalStateException("SharedPreferences in "
                             + "credential encrypted storage are not available until after "
                             + "user (id " + userId + ") is unlocked");
@@ -839,7 +847,7 @@ class ContextImpl extends Context {
             if (mPreferencesDir == null) {
                 mPreferencesDir = new File(getDataDir(), "shared_prefs");
             }
-            return ensurePrivateDirExists(mPreferencesDir);
+            return ensurePrivateDirExists(mPreferencesDir, CONTEXT_ISSUE_STORAGE_ACCESS_PREFS);
         }
     }
 
@@ -886,18 +894,21 @@ class ContextImpl extends Context {
      * Common-path handling of app data dir creation
      */
     @RavenwoodKeep
-    private File ensurePrivateDirExists(File file) {
-        return ensurePrivateDirExists(file, 0771, -1, null);
+    private File ensurePrivateDirExists(File file, @ContextIssueType int issueType) {
+        return ensurePrivateDirExists(file, /* mode= */ 0771, /* gid= */ -1, /* xattr= */ null,
+                issueType);
     }
 
     @RavenwoodKeep(comment = "xattr is ignored")
     private File ensurePrivateCacheDirExists(File file, String xattr) {
         final int gid = UserHandle.getCacheAppGid(Process.myUid());
-        return ensurePrivateDirExists(file, 02771, gid, xattr);
+        return ensurePrivateDirExists(file, /* mode= */ 02771, gid, xattr,
+                CONTEXT_ISSUE_STORAGE_ACCESS_CACHE);
     }
 
     @RavenwoodRedirect(comment = "gid, xattr are ignored")
-    private File ensurePrivateDirExists(File file, int mode, int gid, String xattr) {
+    private File ensurePrivateDirExists(File file, int mode, int gid, String xattr,
+            @ContextIssueType int issueType) {
         if (!file.exists()) {
             final String path = file.getAbsolutePath();
             try {
@@ -911,7 +922,7 @@ class ContextImpl extends Context {
                     // We must have raced with someone; that's okay
                 } else {
                     if (DEBUG || android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
-                        logStorageError(file, e);
+                        logStorageError(file, issueType, e);
                     } else {
                         // NOTE: if you change call below, you'll need to update ContextImplTest as
                         // well (and run atest FrameworksMockingCoreTests:ContextImplTest to verify)
@@ -943,7 +954,7 @@ class ContextImpl extends Context {
     // this call for logging purposes it, we can ignore it.
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
     @RavenwoodIgnore(comment = "No storage encryption on Ravenwood")
-    private void logStorageError(File file, Exception e) {
+    private void logStorageError(File file, @ContextIssueType int issueType, Exception e) {
         if (!(DEBUG || android.app.Flags.improveMessageOnInvalidContextStorageAccess())) {
             // NOTE: caller should have already checked, but it doesn't hurt to check again...
             Log.wtf(TAG, "logStorageError() called when flag is not set");
@@ -953,19 +964,21 @@ class ContextImpl extends Context {
         // well (and run atest FrameworksMockingCoreTests:ContextImplTest to verify)
 
         UserManager um = getSystemService(UserManager.class);
+        int procUid = Process.myUid();
+        int procUserId = Process.myUserHandle().getIdentifier();
+        int ctxUserId = getUserId();
         if (um == null) {
-            logException(e, "Failed to ensure %s (package:%s, uid:%d, contextUser: %d - "
-                    + "can't check if user is unlocked because UserManager is not set yet)",
-                    file, getPackageName(), Process.myUid(), getUserId());
+            logException(e, "Failed to ensure %s (package:%s, procUid:%d, procUserId:%d, "
+                    + "ctxUserId: %d - can't check if user is unlocked because UserManager is not"
+                    + "set yet)", file, getPackageName(), procUid, procUserId, ctxUserId);
             return;
         }
         int userLockStatus = um.getUserLockLoggingStatus();
-        logException(e, "Failed to ensure %s (package:%s, uid:%d, contextUser:%d, lockState: %s)",
-                file, getPackageName(), Process.myUid(), getUserId(),
-                userLockLoggingStatusToString(userLockStatus));
-        // TODO(b/414326600): for now it's only logging (on logcat), but it should also report the
-        // error to UserManager (so it's shown on bugreports and statsd) - that will be done in a
-        // separate CL
+        logException(e, "Failed to ensure %s (package:%s, procUid:%d, procUserId:%d, ctxUser:%d, "
+                + "lockState: %s)", file, getPackageName(), procUid, procUserId,
+                ctxUserId, userLockLoggingStatusToString(userLockStatus));
+        um.logContextIssue(issueType, userLockStatus, ctxUserId, getPackageName(),
+                getNonContextCaller());
     }
 
     // NOTE: this method costs an extra object allocation (the Object[] with
@@ -989,7 +1002,7 @@ class ContextImpl extends Context {
             if (mFilesDir == null) {
                 mFilesDir = new File(getDataDir(), "files");
             }
-            return ensurePrivateDirExists(mFilesDir);
+            return ensurePrivateDirExists(mFilesDir, CONTEXT_ISSUE_STORAGE_ACCESS_FILES);
         }
     }
 
@@ -1004,11 +1017,11 @@ class ContextImpl extends Context {
             if (mCratesDir == null) {
                 mCratesDir = cratesRootPath.toFile();
             }
-            ensurePrivateDirExists(mCratesDir);
+            ensurePrivateDirExists(mCratesDir, CONTEXT_ISSUE_STORAGE_ACCESS_CRATES);
         }
 
         File cratedDir = absoluteNormalizedCratePath.toFile();
-        return ensurePrivateDirExists(cratedDir);
+        return ensurePrivateDirExists(cratedDir, CONTEXT_ISSUE_STORAGE_ACCESS_CRATES);
     }
 
     @Override
@@ -1018,7 +1031,7 @@ class ContextImpl extends Context {
             if (mNoBackupFilesDir == null) {
                 mNoBackupFilesDir = new File(getDataDir(), "no_backup");
             }
-            return ensurePrivateDirExists(mNoBackupFilesDir);
+            return ensurePrivateDirExists(mNoBackupFilesDir, CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP);
         }
     }
 
@@ -1218,7 +1231,7 @@ class ContextImpl extends Context {
                     mDatabasesDir = new File(getDataDir(), "databases");
                 }
             }
-            return ensurePrivateDirExists(mDatabasesDir);
+            return ensurePrivateDirExists(mDatabasesDir, CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE);
         }
     }
 
@@ -2966,6 +2979,22 @@ class ContextImpl extends Context {
             return;
         }
 
+        String caller = getNonContextCaller();
+        Slog.w(TAG, CALLED_FROM_SYSTEM_PROCESS_MESSAGE_PREFIX + caller);
+
+        UserManager um = getSystemService(UserManager.class);
+        if (um != null) {
+            um.logContextIssue(CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM,
+                    USER_LOCK_LOGGING_STATUS_UNKNOWN, getUserId(), getPackageName(), caller);
+        }
+    }
+
+    /**
+     * Gets the "caller" of the current method.
+     *
+     * @return caller in the format of "FQCN:line" (or last few stack trace lines in case of error)
+     */
+    private static String getNonContextCaller() {
         boolean foundContextImpl = false;
         String caller = null;
         StackTraceElement[] callStack = Thread.currentThread().getStackTrace();
@@ -3001,13 +3030,7 @@ class ContextImpl extends Context {
             // Shouldn't happen, but if it does, falls back to old behavior
             caller = Debug.getCallers(5);
         }
-        Slog.w(TAG, CALLED_FROM_SYSTEM_PROCESS_MESSAGE_PREFIX + caller);
-
-        UserManager um = getSystemService(UserManager.class);
-        if (um != null) {
-            um.logContextIssue(CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM,
-                    USER_LOCK_LOGGING_STATUS_UNKNOWN, getUserId(), getPackageName(), caller);
-        }
+        return caller;
     }
 
     @RavenwoodKeep

@@ -5226,37 +5226,33 @@ public class UserManagerService extends IUserManager.Stub {
     }
 
     @Override
-    @SuppressWarnings("StatementSwitchToExpressionSwitch")
     public void logContextIssue(@ContextIssueType int issueType,
             @UserLockLoggingStatus int userLockLoggingStatus, @UserIdInt int userId,
             String packageName, String caller) {
         if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
             return;
         }
-        switch (issueType) {
-            case CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM:
-                final int callingUid = Binder.getCallingUid();
-                if (callingUid != Process.SYSTEM_UID) {
-                    // This method is only used to log calls from SYSTEM_UID (and ContextImpl checks
-                    // that but given that any app could call the binder transaction, this extra
-                    // check prevents malicious apps from spamming the metrics.
-                    // Ideally it should throw a SecurityException instead of logging, but that
-                    // might break unit tests (and it cannot be logged with wtf() as it's
-                    // resource-intensive and a malicious app could use it to DDoS the system).
-                    Slogf.e(LOG_TAG,
-                            "logContextIssue(CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM, %s, "
-                            + "%s) called from app (uid %d); ignoring it", packageName, caller,
-                            callingUid);
-                    return;
-                }
-                mComplianceLogger.logUserlessContextCallFromSystemProcess(packageName, caller);
-                break;
-            default:
-                // TODO(b/494608516): handle all scenarios above and add a unit test to make sure
-                // the compliance logger is not called on invalid ones. Also, we'll need to add some
-                // other "permission check" (like only logging system apps), or remove the
-                // SYSTEM_UID above (as apps could abuse the other types)
-                Slogf.e(LOG_TAG, "logContextIssue(): invalid issue type (%d)", issueType);
+
+        // TODO(b/494608516): call mComplianceLogger() directly and check it there
+        if (issueType == CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM) {
+            final int callingUid = Binder.getCallingUid();
+            if (callingUid != Process.SYSTEM_UID) {
+                // This method is only used to log calls from SYSTEM_UID (and ContextImpl checks
+                // that but given that any app could call the binder transaction, this extra
+                // check prevents malicious apps from spamming the metrics.
+                // Ideally it should throw a SecurityException instead of logging, but that
+                // might break unit tests (and it cannot be logged with wtf() as it's
+                // resource-intensive and a malicious app could use it to DDoS the system).
+                Slogf.e(LOG_TAG,
+                        "logContextIssue(CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM, %s, "
+                        + "%s) called from app (uid %d); ignoring it", packageName, caller,
+                        callingUid);
+                return;
+            }
+            mComplianceLogger.logUserlessContextCallFromSystemProcess(packageName, caller);
+        } else {
+            Slogf.v(LOG_TAG, "logContextIssue(%d, %s, %d, %s, %s)", issueType,
+                    userLockLoggingStatus, userId, packageName, caller);
         }
     }
 
