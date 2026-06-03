@@ -32,7 +32,10 @@ import android.annotation.Nullable;
 import android.annotation.Px;
 import android.annotation.TestApi;
 import android.annotation.WorkerThread;
+import android.app.Application;
 import android.content.ContentResolver;
+import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.AssetManager;
 import android.content.res.AssetManager.AssetInputStream;
@@ -2860,12 +2863,51 @@ public final class ImageDecoder implements AutoCloseable {
         }
     }
 
+    private static Boolean sIsSystemApp = null; // null == unknown
+
+    private static boolean isSystemApp() {
+        synchronized (sSandboxLock) {
+            if (sIsSystemApp != null) {
+                return sIsSystemApp;
+            }
+
+            Application app = android.app.ActivityThread.currentApplication();
+            if (app == null) {
+                // leave sandboxing off, leave status UNKNOWN to retry next time
+                return false;
+            }
+            Context context = app.getApplicationContext();
+            if (context == null) {
+                return false;
+            }
+            ApplicationInfo appInfo = context.getApplicationInfo();
+
+            int systemFlags = ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP;
+            if ((appInfo.flags & systemFlags) != 0) {
+                sIsSystemApp = true;
+            } else {
+                sIsSystemApp = false;
+            }
+            return sIsSystemApp;
+        }
+    }
+
+
     private static boolean shouldSandbox(@Nullable Source source) throws IOException {
         if (source != null && source.isTrusted()) {
             return false;
         }
 
         synchronized (sSandboxLock) {
+            if (sSandboxEnabled) {
+                return true;
+            }
+
+            // sandboxing is enabled by default for system apps, launch here if not already online
+            if (Flags.imageDecoderSandbox() && isSystemApp()) {
+                enableSandboxing();
+                getSandboxServiceOrWait();
+            }
             return sSandboxEnabled;
         }
     }
