@@ -391,7 +391,6 @@ private:
             GUARDED_BY(mLastFrameMetricsInfosMutex);
     std::mutex mLastFrameMetricsInfosMutex;
 
-    std::string mName;
     JankTracker mJankTracker;
     FrameInfoVisualizer mProfiler;
     std::unique_ptr<FrameMetricsReporter> mFrameMetricsReporter GUARDED_BY(mFrameInfoMutex);
