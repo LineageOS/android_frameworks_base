@@ -29,7 +29,8 @@ class PreferenceGraphCompressorTest {
 
     private val testFiles = mapOf(
         "test_graph.pb" to TestFileParams(originalSize = 1676126, shrunkenSize = 752510),
-        "test_graph_2.pb" to TestFileParams(originalSize = 4244674, shrunkenSize = 1363610)
+        "test_graph_2.pb" to TestFileParams(originalSize = 4244674, shrunkenSize = 1363610),
+        "test_graph_3.pb" to TestFileParams(originalSize = 7680882, shrunkenSize = 591625)
     )
 
     @Test
