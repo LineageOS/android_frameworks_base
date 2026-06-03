@@ -29,6 +29,7 @@ import android.tools.device.apphelpers.MessagingAppHelper
 import android.tools.device.apphelpers.StandardAppHelper
 import android.tools.traces.ConditionsFactory
 import android.tools.traces.component.IComponentMatcher
+import android.tools.traces.component.IWindowMatcher
 import android.tools.traces.parsers.WindowManagerStateHelper
 import android.tools.traces.parsers.WindowManagerStateHelper.StateSyncBuilder
 import android.view.Display

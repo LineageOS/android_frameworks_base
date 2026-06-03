@@ -16,31 +16,14 @@
 
 package com.android.wm.shell.flicker.bubbles.utils
 
-import android.tools.traces.component.IComponentMatcher
+import android.tools.traces.component.ILayerMatcher
 import android.tools.traces.surfaceflinger.Layer
-import android.tools.traces.wm.Activity
-import android.tools.traces.wm.WindowContainer
 import java.util.function.Predicate
 
 /** Base class for layer matchers. */
-abstract class LayerMatcher : IComponentMatcher {
-    override fun windowMatchesAnyOf(windows: Collection<WindowContainer>): Boolean {
-        error("Unimplemented - only for layer")
-    }
-
-    override fun activityMatchesAnyOf(activities: Collection<Activity>): Boolean {
-        error("Unimplemented - only for layer")
-    }
+abstract class LayerMatcher : ILayerMatcher {
 
     abstract override fun layerMatchesAnyOf(layers: Collection<Layer>): Boolean
-
-    override fun toActivityIdentifier(): String {
-        error("Unimplemented - only for layer")
-    }
-
-    override fun toWindowIdentifier(): String {
-        error("Unimplemented - only for layer")
-    }
 
     abstract override fun toLayerIdentifier(): String
 
