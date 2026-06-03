@@ -7320,7 +7320,7 @@
     <!-- Title of the app suspension dialog displayed when an app is suspended due to supervision [CHAR LIMIT=50] -->
     <string name="supervision_suspended_app_dialog_title">App Paused</string>
     <!-- Message of the app suspension dialog displayed when an app reaches screen time limits [CHAR LIMIT=NONE] -->
-    <string name="supervision_suspended_app_time_limits_dialog_message">You reached your screen time limit for <xliff:g id="app_name" example="Gmail">%1$s</xliff:g>. This time limit is managed by app limits and will start again tomorrow.</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message">You reached the time limit for <xliff:g id="app_name" example="Gmail">%1$s</xliff:g> today on this device. This limit was set by your parent and will start again tomorrow.</string>
     <!-- Button text of the app suspension dialog displayed when an app reaches screen time limits [CHAR LIMIT=50] -->
     <string name="supervision_suspended_app_time_limits_dialog_button">View app limits</string>
 
