@@ -1564,6 +1564,7 @@ public final class Choreographer {
         public FrameData(long frameTimeNanos) {
             this();
             mFrameTimeNanos = frameTimeNanos;
+            mFrameTimeNanosForInput = frameTimeNanos;
             setInCallback(true);
         }
 
