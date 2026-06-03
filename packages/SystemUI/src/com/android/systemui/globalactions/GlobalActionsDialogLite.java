@@ -1720,16 +1720,19 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                 }
             });
 
-            view.setOnClickListener(v -> onClickItem(position));
+            view.setOnClickListener(v -> onClickItem(action));
             if (action instanceof LongPressAction) {
-                view.setOnLongClickListener(v -> onLongClickItem(position));
+                view.setOnLongClickListener(v -> onLongClickItem(action));
             }
             return view;
         }
 
         @Override
         public boolean onLongClickItem(int position) {
-            final Action action = mAdapter.getItem(position);
+            return onLongClickItem(getItem(position));
+        }
+
+        private boolean onLongClickItem(Action action) {
             if (action instanceof LongPressAction) {
                 if (mDelegate != null) {
                     // Usually clicking an item shuts down the phone, locks, or starts an activity.
@@ -1746,7 +1749,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         @Override
         public void onClickItem(int position) {
-            Action item = mAdapter.getItem(position);
+            onClickItem(getItem(position));
+        }
+
+        private void onClickItem(Action item) {
             if (!(item instanceof SilentModeTriStateAction)) {
                 if (mDelegate != null) {
                     // don't dismiss the dialog if we're opening the power options menu
@@ -1798,9 +1804,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             int viewLayoutResource = com.android.systemui.res.R.layout.global_actions_power_item;
             View view = convertView != null ? convertView
                     : LayoutInflater.from(mContext).inflate(viewLayoutResource, parent, false);
-            view.setOnClickListener(v -> onClickItem(position));
+            view.setOnClickListener(v -> onClickItem(action));
             if (action instanceof LongPressAction) {
-                view.setOnLongClickListener(v -> onLongClickItem(position));
+                view.setOnLongClickListener(v -> onLongClickItem(action));
             }
             ImageView icon = view.findViewById(R.id.icon);
             TextView messageView = view.findViewById(R.id.message);
@@ -1819,8 +1825,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             return view;
         }
 
-        private boolean onLongClickItem(int position) {
-            final Action action = getItem(position);
+        private boolean onLongClickItem(Action action) {
             if (action instanceof LongPressAction) {
                 if (mDelegate != null) {
                     // Usually clicking an item shuts down the phone, locks, or starts an activity.
@@ -1835,8 +1840,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             return false;
         }
 
-        private void onClickItem(int position) {
-            Action item = getItem(position);
+        private void onClickItem(Action item) {
             if (!(item instanceof SilentModeTriStateAction)) {
                 if (mDelegate != null) {
                     // Usually clicking an item shuts down the phone, locks, or starts an activity.
