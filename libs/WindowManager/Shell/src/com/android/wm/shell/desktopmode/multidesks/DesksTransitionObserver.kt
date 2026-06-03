@@ -405,68 +405,63 @@ class DesksTransitionObserver(
             change.isToBack() -> {
                 // The desktop wallpaper is moving to back without seeing a desk first.
                 val repository = desktopUserRepositories.getProfile(userId)
-                val activeDeskId = repository.getActiveDeskId(change.endDisplayId)
-                if (activeDeskId != null) {
-                    val hasFullImmersiveTask =
-                        fullImmersiveDesktopTaskChanges.any { c ->
-                            desksOrganizer.getDeskAtEnd(c) == activeDeskId
-                        }
+                val activeDeskId = repository.getActiveDeskId(change.endDisplayId) ?: return
+                val hasFullImmersiveTask =
+                    fullImmersiveDesktopTaskChanges.any { c ->
+                        desksOrganizer.getDeskAtEnd(c) == activeDeskId
+                    }
 
-                    // Even though the desk/wallpaper was moved to the back, we'd like it
-                    // to remain active sometimes.
-                    val deactivateDeskInRepo =
-                        when {
-                            // (1) When keyguard is appearing, so that we return to the
-                            // active desk when it unlocks.
-                            isKeyguardAppearing(info) -> false
-                            // (2) When a task is going full-immersive, this task is
-                            // considered "in" the desk, it just happens to occlude/stop
-                            // everything behind it.
-                            hasFullImmersiveTask -> false
-                            // When peeking the home screen, do not leave the active desk.
-                            desktopHomeScreenPeekController.isPeeking(
-                                change.endDisplayId
-                            ) -> false
-                            // Otherwise deactivate.
-                            else -> true
-                        }
-                    // Usually the we make the organizer deactivate the desk when we're
-                    // deactivating it in the repository, but there are some cases where we
-                    // want to make the organizer deactivate it (move to back and disable
-                    // the launch root) despite wanting it to keep it active from the
-                    // repository pov.
-                    val deactivateDeskInOrganizer =
-                        when {
-                            // Always disable on deactivation.
-                            deactivateDeskInRepo -> true
-                            // Disable if keyguard is appearing, the desk remains active so
-                            // that we can return to it, but we also don't want things
-                            // to launch in it while the keyguard is showing.
-                            isKeyguardAppearing(info) -> true
-                            else -> false
-                        }
+                // Even though the desk/wallpaper was moved to the back, we'd like it
+                // to remain active sometimes.
+                val deactivateDeskInRepo =
+                    when {
+                        // (1) When keyguard is appearing, so that we return to the
+                        // active desk when it unlocks.
+                        isKeyguardAppearing(info) -> false
+                        // (2) When a task is going full-immersive, this task is
+                        // considered "in" the desk, it just happens to occlude/stop
+                        // everything behind it.
+                        hasFullImmersiveTask -> false
+                        // When peeking the home screen, do not leave the active desk.
+                        desktopHomeScreenPeekController.isPeeking(change.endDisplayId) -> false
+                        // Otherwise deactivate.
+                        else -> true
+                    }
+                // Usually the we make the organizer deactivate the desk when we're
+                // deactivating it in the repository, but there are some cases where we
+                // want to make the organizer deactivate it (move to back and disable
+                // the launch root) despite wanting it to keep it active from the
+                // repository pov.
+                val deactivateDeskInOrganizer =
+                    when {
+                        // Always disable on deactivation.
+                        deactivateDeskInRepo -> true
+                        // Disable if keyguard is appearing, the desk remains active so
+                        // that we can return to it, but we also don't want things
+                        // to launch in it while the keyguard is showing.
+                        isKeyguardAppearing(info) -> true
+                        else -> false
+                    }
+                logD(
+                    "Desktop wallpaper of user=%d moved to back without a visible " +
+                        "desk (hasFullImmersiveTask=%b isKeyguardAppearing=%b) - " +
+                        "deactivateDeskInRepo=%b deactivateDeskInOrganizer=%b",
+                    userId,
+                    hasFullImmersiveTask,
+                    isKeyguardAppearing(info),
+                    deactivateDeskInRepo,
+                    deactivateDeskInOrganizer,
+                )
 
-                    logD(
-                        "Desktop wallpaper of user=%d moved to back without a visible " +
-                            "desk (hasFullImmersiveTask=%b isKeyguardAppearing=%b) - " +
-                            "deactivateDeskInRepo=%b deactivateDeskInOrganizer=%b",
-                        userId,
-                        hasFullImmersiveTask,
-                        isKeyguardAppearing(info),
-                        deactivateDeskInRepo,
-                        deactivateDeskInOrganizer,
+                if (deactivateDeskInOrganizer) {
+                    desksOrganizer.deactivateDesk(wct, activeDeskId, skipReorder = true)
+                }
+                if (deactivateDeskInRepo) {
+                    desktopModeEventLogger.logPendingSessionExit(
+                        activeDeskId,
+                        ExitReason.UNKNOWN_EXIT,
                     )
-
-                    if (deactivateDeskInOrganizer) {
-                        desksOrganizer.deactivateDesk(wct, activeDeskId, skipReorder = true)
-                    }
-                    if (deactivateDeskInRepo) {
-                        desktopModeEventLogger.logPendingSessionExit(
-                            activeDeskId,
-                            ExitReason.UNKNOWN_EXIT,
-                        )
-                        repository.setDeskInactive(activeDeskId)
-                    }
+                    repository.setDeskInactive(activeDeskId)
                 }
             }
             change.isToTop() -> {
