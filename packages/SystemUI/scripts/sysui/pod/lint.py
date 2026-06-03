@@ -24,7 +24,7 @@ from .lint_rules import (
     AlphabetizeListRule, ApiNameRule, BpOrderRule, ModuleTypeRule, ApiManifestNameRule,
     ApiNoMainDependenciesRule, MainNameRule,
     MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
-    DaggerNameRule, AllowedPropertiesRule
+    DaggerNameRule, AllowedPropertiesRule, PropertyOrderRule
 )
 
 def initialize_cmd(subparsers):
@@ -206,6 +206,7 @@ def _check_api(pod_base_dir, android_bp_path, parsed, lint_collector):
         ApiNameRule(expected_api_name),
         ApiNoMainDependenciesRule(),
         ModuleTypeRule(),
+        PropertyOrderRule(),
     ]
 
     for module in _module_iterator(parsed, "_api"):
@@ -225,6 +226,7 @@ def _check_dagger(pod_base_dir, android_bp_path, parsed, lint_collector):
         AlphabetizeListRule(["libs", "static_libs"]),
         DaggerNameRule(expected_dagger_name),
         ModuleTypeRule(),
+        PropertyOrderRule(),
     ]
 
     for module in _module_iterator(parsed, "_dagger"):
@@ -245,6 +247,7 @@ def _check_main(pod_base_dir, android_bp_path, parsed, lint_collector):
         MainNameRule(expected_main_name),
         MainOtherMainDependencyRule(),
         ModuleTypeRule(),
+        PropertyOrderRule(),
     ]
 
     for module in _module_iterator(parsed, "_main"):

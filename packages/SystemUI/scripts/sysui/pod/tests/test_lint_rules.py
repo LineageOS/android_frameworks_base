@@ -6,7 +6,7 @@ from ..lint_rules import (
     AlphabetizeListRule, ApiNameRule, BpOrderRule, ModuleTypeRule,
     ApiManifestNameRule, ApiNoMainDependenciesRule, MainNameRule,
     MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
-    DaggerNameRule, AllowedPropertiesRule
+    DaggerNameRule, AllowedPropertiesRule, PropertyOrderRule
 )
 from bp.parser import BlankLine, EndComment, Module, Property, String, List
 
@@ -447,6 +447,82 @@ class TestLintRules(unittest.TestCase):
             blank_line,
             unknown_module
         ]
+        self.assertEqual(fixed, expected)
+
+    def test_PropertyOrderRule_passes_correct_order(self):
+        rule = PropertyOrderRule()
+        module = Module("java_library", [
+            Property("name", String("foo_main")),
+            Property("defaults", List([])),
+            Property("package_name", String("com.android")),
+            Property("manifest", String("AndroidManifest.xml")),
+            Property("libs", List([])),
+            Property("static_libs", List([])),
+            Property("resource_dirs", List([])),
+            Property("aaa_custom", String("value")),
+            Property("bbb_custom", String("value")),
+        ])
+        rule._check_inner(module, [module], self.collector, self.result_factory)
+        self.assertNoErrors()
+
+    def test_PropertyOrderRule_fails_incorrect_order(self):
+        rule = PropertyOrderRule()
+        module = Module("java_library", [
+            Property("name", String("foo_main")),
+            Property("static_libs", List([])),
+            Property("defaults", List([])),
+        ])
+        rule._check_inner(module, [module], self.collector, self.result_factory)
+        self.assertEqual(len(self.collector.errors), 1)
+
+    def test_PropertyOrderRule_fails_alphabetical_incorrect(self):
+        rule = PropertyOrderRule()
+        module = Module("java_library", [
+            Property("name", String("foo_main")),
+            Property("bbb_custom", String("value")),
+            Property("aaa_custom", String("value")),
+        ])
+        rule._check_inner(module, [module], self.collector, self.result_factory)
+        self.assertEqual(len(self.collector.errors), 1)
+
+    def test_PropertyOrderRule_fix(self):
+        rule = PropertyOrderRule()
+
+        comment_defaults = EndComment("defaults comment")
+        prop_defaults = Property("defaults", List([]))
+        comment_name = EndComment("name comment")
+        prop_name = Property("name", String("foo_main"))
+        prop_static_libs = Property("static_libs", List([]))
+        prop_custom_b = Property("bbb_custom", String("value"))
+        prop_custom_a = Property("aaa_custom", String("value"))
+        blank_line = BlankLine()
+
+        module = Module("java_library", [
+            blank_line,
+            comment_defaults,
+            prop_defaults,
+            comment_name,
+            prop_name,
+            prop_static_libs,
+            prop_custom_b,
+            prop_custom_a,
+            blank_line,
+        ])
+
+        self.assertTrue(rule.has_fix())
+        fixed = rule.fix(module)
+
+        expected = Module("java_library", [
+            comment_name,
+            prop_name,
+            blank_line,
+            comment_defaults,
+            prop_defaults,
+            prop_static_libs,
+            prop_custom_a,
+            prop_custom_b,
+            blank_line,
+        ])
         self.assertEqual(fixed, expected)
 
 if __name__ == "__main__":
