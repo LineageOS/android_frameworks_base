@@ -16,7 +16,9 @@
 
 package com.android.systemui.dreams.ui.viewmodel
 
+import android.view.accessibility.AccessibilityManager
 import com.android.app.tracing.coroutines.coroutineScopeTraced
+import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
 import com.android.systemui.dreams.domain.interactor.DreamOcclusionInteractor
 import com.android.systemui.dreams.shared.DreamOcclusionRefactor
 import com.android.systemui.dreams.shared.model.AccessibilityActionModel
@@ -29,6 +31,7 @@ import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialog.registerDismissListener
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -45,11 +48,20 @@ constructor(
     private val dialogDelegateFactory: DreamSwitcherDialogDelegate.Factory,
     edgeSwipeViewModelFactory: DreamEdgeSwipeViewModel.Factory,
     private val powerInteractor: PowerInteractor,
+    private val accessibilityInteractor: AccessibilityInteractor,
 ) : HydratedActivatable(enableEnqueuedActivations = true), DreamDialogController {
     companion object {
         private const val TAG = "DreamOverlayContainerViewModel"
-        val OCCLUSION_TIMEOUT = 15.seconds
+        val DEFAULT_OCCLUSION_TIMEOUT = 15.seconds
     }
+
+    private val occlusionTimeout: Duration
+        get() =
+            accessibilityInteractor.getRecommendedTimeout(
+                DEFAULT_OCCLUSION_TIMEOUT,
+                AccessibilityManager.FLAG_CONTENT_CONTROLS or
+                    AccessibilityManager.FLAG_CONTENT_ICONS,
+            )
 
     private val dialogDelegate: DreamSwitcherDialogDelegate by lazy {
         dialogDelegateFactory.create(this)
@@ -116,7 +128,7 @@ constructor(
             .distinctUntilChanged()
             .flatMapLatest { isOccluded ->
                 if (isOccluded) {
-                    powerInteractor.lastUserTouchTime.debounce(OCCLUSION_TIMEOUT)
+                    powerInteractor.lastUserTouchTime.debounce(occlusionTimeout)
                 } else {
                     flowOf()
                 }
