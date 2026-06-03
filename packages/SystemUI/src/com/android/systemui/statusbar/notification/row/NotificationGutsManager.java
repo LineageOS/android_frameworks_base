@@ -19,6 +19,7 @@ import static android.app.AppOpsManager.OP_CAMERA;
 import static android.app.AppOpsManager.OP_RECORD_AUDIO;
 import static android.app.AppOpsManager.OP_SYSTEM_ALERT_WINDOW;
 import static android.app.Flags.nmContextualDisplayLaunch;
+import static com.android.systemui.util.kotlin.JavaAdapterKt.combineFlows;
 
 import android.app.INotificationManager;
 import android.app.NotificationChannel;
@@ -229,11 +230,11 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
     @Override
     public void start() {
         mJavaAdapter.alwaysCollectFlow(
-                mWindowRootViewVisibilityInteractor.isLockscreenOrShadeVisible(),
-                this::onLockscreenShadeVisibilityChanged);
+            mWindowRootViewVisibilityInteractor.isShadeOrHunVisible(),
+            this::onShadeVisibilityChanged);
     }
 
-    private void onLockscreenShadeVisibilityChanged(boolean visible) {
+    private void onShadeVisibilityChanged(boolean visible) {
         if (!visible) {
             closeAndSaveGuts(
                     /* removeLeavebehind= */ true ,

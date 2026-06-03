@@ -32,12 +32,12 @@ import android.os.Binder
 import android.os.fakeExecutorHandler
 import android.os.userManager
 import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import android.provider.Settings
 import android.testing.TestableLooper.RunWithLooper
 import android.util.ArraySet
 import android.view.View
 import android.view.accessibility.accessibilityManager
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.internal.logging.MetricsLogger
@@ -47,7 +47,7 @@ import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.internal.statusbar.statusBarService
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.concurrency.fakeExecutor
-import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.keyguard.data.repository.FakeKeyguardRepository
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.notifications.content.icon.appIconProvider
@@ -65,6 +65,7 @@ import com.android.systemui.scene.domain.interactor.WindowRootViewVisibilityInte
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.settings.UserContextProvider
+import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.shadeControllerSceneImpl
 import com.android.systemui.shared.system.activityManagerWrapper
 import com.android.systemui.statusbar.NotificationPresenter
@@ -78,6 +79,7 @@ import com.android.systemui.statusbar.notification.headsup.mockHeadsUpManager
 import com.android.systemui.statusbar.notification.people.PeopleNotificationIdentifier
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.PackageDemotionInteractor
 import com.android.systemui.statusbar.notification.stack.NotificationListContainer
+import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.notificationLockscreenUserManager
 import com.android.systemui.statusbar.policy.deviceProvisionedController
 import com.android.systemui.testKosmos
@@ -101,6 +103,7 @@ import org.mockito.invocation.InvocationOnMock
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -109,13 +112,17 @@ import org.mockito.kotlin.spy
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
-/** Tests for [NotificationGutsManager] with the scene container enabled. */
 @SmallTest
-@RunWith(AndroidJUnit4::class)
+@RunWith(ParameterizedAndroidJunit4::class)
 @RunWithLooper
-@EnableSceneContainer
-class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
+class NotificationGutsManagerWithScenesTest(flags: FlagsParameterization) : SysuiTestCase() {
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
+
     private val testNotificationChannel =
         NotificationChannel(
             TEST_CHANNEL_ID,
@@ -130,22 +137,24 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
     private lateinit var gutsManager: NotificationGutsManager
     private lateinit var windowRootViewVisibilityInteractor: WindowRootViewVisibilityInteractor
 
-    private val metricsLogger = kosmos.metricsLogger
-    private val deviceProvisionedController = kosmos.deviceProvisionedController
-    private val accessibilityManager = kosmos.accessibilityManager
-    private val statusBarService = kosmos.statusBarService
-    private val launcherApps = kosmos.launcherApps
-    private val shadeController = kosmos.shadeControllerSceneImpl
-    private val notificationLockscreenUserManager = kosmos.notificationLockscreenUserManager
-    private val statusBarStateController = kosmos.statusBarStateController
-    private val headsUpManager = kosmos.mockHeadsUpManager
-    private val activityStarter = kosmos.activityStarter
-    private val appIconProvider = kosmos.appIconProvider
+    private val metricsLogger by lazy { kosmos.metricsLogger }
+    private val deviceProvisionedController by lazy { kosmos.deviceProvisionedController }
+    private val accessibilityManager by lazy { kosmos.accessibilityManager }
+    private val statusBarService by lazy { kosmos.statusBarService }
+    private val launcherApps by lazy { kosmos.launcherApps }
+    private val shadeController by lazy { kosmos.shadeControllerSceneImpl }
+    private val notificationLockscreenUserManager by lazy {
+        kosmos.notificationLockscreenUserManager
+    }
+    private val statusBarStateController by lazy { kosmos.statusBarStateController }
+    private val headsUpManager by lazy { kosmos.mockHeadsUpManager }
+    private val activityStarter by lazy { kosmos.activityStarter }
+    private val appIconProvider by lazy { kosmos.appIconProvider }
     private val bridgedIconProvider = kosmos.bridgedIconProvider
-    private val iconStyleProvider = kosmos.notificationIconStyleProvider
-    private val userManager = kosmos.userManager
-    private val activeNotificationsInteractor = kosmos.activeNotificationsInteractor
-    private val sceneInteractor = kosmos.sceneInteractor
+    private val iconStyleProvider by lazy { kosmos.notificationIconStyleProvider }
+    private val userManager by lazy { kosmos.userManager }
+    private val activeNotificationsInteractor by lazy { kosmos.activeNotificationsInteractor }
+    private val sceneInteractor by lazy { kosmos.sceneInteractor }
 
     @Mock private lateinit var onUserInteractionCallback: OnUserInteractionCallback
     @Mock private lateinit var presenter: NotificationPresenter
@@ -175,8 +184,10 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
                 WindowRootViewVisibilityRepository(statusBarService, executor),
                 FakeKeyguardRepository(),
                 headsUpManager,
+                kosmos.shadeInteractor,
                 create().powerInteractor,
                 activeNotificationsInteractor,
+                kosmos.headsUpNotificationInteractor,
             ) {
                 sceneInteractor
             }
@@ -256,15 +267,15 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
     }
 
     @Test
-    fun testLockscreenShadeVisible_visible_gutsNotClosed() {
-        // First, start out lockscreen or shade as not visible
-        setIsLockscreenOrShadeVisible(false)
+    fun testShadeVisible_visible_gutsNotClosed() {
+        // First, start out shade as not visible
+        setIsShadeVisible(false)
         testScope.testScheduler.runCurrent()
         val guts = mock<NotificationGuts>()
         gutsManager.exposedGuts = guts
 
-        // WHEN the lockscreen or shade becomes visible
-        setIsLockscreenOrShadeVisible(true)
+        // WHEN the shade becomes visible
+        setIsShadeVisible(true)
         testScope.testScheduler.runCurrent()
 
         // THEN the guts are not closed
@@ -274,15 +285,15 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
     }
 
     @Test
-    fun testLockscreenShadeVisible_notVisible_gutsClosed() {
-        // First, start out lockscreen or shade as visible
-        setIsLockscreenOrShadeVisible(true)
+    fun testShadeVisible_notVisible_gutsClosed() {
+        // First, start out shade as visible
+        setIsShadeVisible(true)
         testScope.testScheduler.runCurrent()
         val guts = mock<NotificationGuts>()
         gutsManager.exposedGuts = guts
 
-        // WHEN the lockscreen or shade is no longer visible
-        setIsLockscreenOrShadeVisible(false)
+        // WHEN the shade is no longer visible
+        setIsShadeVisible(false)
         testScope.testScheduler.runCurrent()
 
         // THEN the guts are closed
@@ -298,13 +309,14 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
     }
 
     @Test
-    fun testLockscreenShadeVisible_notVisible_listContainerReset() {
-        // First, start out lockscreen or shade as visible
-        setIsLockscreenOrShadeVisible(true)
+    fun testShadeVisible_notVisible_listContainerReset() {
+        // First, start out shade as visible
+        setIsShadeVisible(true)
         testScope.testScheduler.runCurrent()
+        clearInvocations(notificationListContainer)
 
-        // WHEN the lockscreen or shade is no longer visible
-        setIsLockscreenOrShadeVisible(false)
+        // WHEN the shade is no longer visible
+        setIsShadeVisible(false)
         testScope.testScheduler.runCurrent()
 
         // THEN the list container is reset
@@ -668,17 +680,21 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
         return kosmos.createRowWithEntry(entry)
     }
 
-    private fun setIsLockscreenOrShadeVisible(isVisible: Boolean) {
-        val key =
-            if (isVisible) {
-                Scenes.Lockscreen
-            } else {
-                Scenes.Communal
-            }
-        sceneInteractor.changeScene(key, "test")
-        sceneInteractor.setTransitionState(
-            MutableStateFlow<ObservableTransitionState>(ObservableTransitionState.Idle(key))
-        )
+    private fun setIsShadeVisible(isVisible: Boolean) {
+        if (com.android.systemui.scene.shared.flag.SceneContainerFlag.isEnabled) {
+            val key =
+                if (isVisible) {
+                    Scenes.Shade
+                } else {
+                    Scenes.Communal
+                }
+            sceneInteractor.changeScene(key, "test")
+            sceneInteractor.setTransitionState(
+                MutableStateFlow<ObservableTransitionState>(ObservableTransitionState.Idle(key))
+            )
+        } else {
+            windowRootViewVisibilityInteractor.setIsLockscreenOrShadeVisible(isVisible)
+        }
         testScope.runCurrent()
     }
 
@@ -695,5 +711,11 @@ class NotificationGutsManagerWithScenesTest : SysuiTestCase() {
 
     companion object {
         private const val TEST_CHANNEL_ID = "NotificationManagerServiceTestChannelId"
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf().andSceneContainer()
+        }
     }
 }
