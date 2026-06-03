@@ -230,7 +230,6 @@ public class LongScreenshotActivity extends Activity {
     }
 
     private void onLongScreenshotReceived(LongScreenshot longScreenshot) {
-        Log.i(TAG, "Completed: " + longScreenshot);
         mLongScreenshot = longScreenshot;
         Drawable drawable = mLongScreenshot.getDrawable();
         mPreview.setImageDrawable(drawable);
@@ -245,8 +244,7 @@ public class LongScreenshotActivity extends Activity {
                 1 - (mLongScreenshot.getBottom() - mLongScreenshot.getPageHeight())
                         / (float) mLongScreenshot.getHeight());
 
-        Log.i(TAG, "topFraction: " + topFraction);
-        Log.i(TAG, "bottomFraction: " + bottomFraction);
+        Log.i(TAG, "topFraction: " + topFraction + ", bottomFraction: " + bottomFraction);
 
         mEnterTransitionView.setImageDrawable(drawable);
         OneShotPreDrawListener.add(mEnterTransitionView, () -> {

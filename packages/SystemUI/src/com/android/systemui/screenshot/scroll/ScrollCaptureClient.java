@@ -16,8 +16,6 @@
 
 package com.android.systemui.screenshot.scroll;
 
-import static com.android.systemui.screenshot.LogConfig.DEBUG_SCROLL;
-
 import static java.lang.Math.min;
 import static java.util.Objects.requireNonNull;
 
@@ -299,15 +297,11 @@ public class ScrollCaptureClient {
             mTargetHeight = (int) (mBoundsInWindow.height() * maxPages);
             mBgExecutor = bgExecutor;
             mHandler = handler;
-            if (DEBUG_SCROLL) {
-                Log.d(TAG, "boundsInWindow: " + mBoundsInWindow);
-                Log.d(TAG, "tile size: " + mTileWidth + "x" + mTileHeight);
-            }
         }
 
         @Override
         public void binderDied() {
-            Log.d(TAG, "binderDied! The target process just crashed :-(");
+            Log.w(TAG, "binderDied! The target process just crashed :-(");
             // Clean up
             mConnection = null;
             if (Flags.screenshotScrollCaptureTimeout()) {
@@ -435,7 +429,6 @@ public class ScrollCaptureClient {
 
         @Override
         public ListenableFuture<Void> end() {
-            Log.d(TAG, "end()");
             return CallbackToFutureAdapter.getFuture(completer -> {
                 if (!mStarted) {
                     try {
@@ -508,6 +501,15 @@ public class ScrollCaptureClient {
         @Override
         public int getMaxTiles() {
             return MAX_TILES;
+        }
+
+        @Override
+        public String toString() {
+            return "SessionWrapper{"
+                    + "mWindowBounds=" + mWindowBounds
+                    + ", mBoundsInWindow=" + mBoundsInWindow
+                    + ", tileSize=" + mTileWidth + "x" + mTileHeight
+                    + '}';
         }
     }
 }
