@@ -17,6 +17,7 @@
 package com.android.server.alarm;
 
 import static android.app.AlarmManager.ELAPSED_REALTIME;
+import static android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP;
 import static android.app.AlarmManager.FLAG_ALLOW_WHILE_IDLE;
 import static android.app.AlarmManager.FLAG_ALLOW_WHILE_IDLE_COMPAT;
 import static android.app.AlarmManager.FLAG_ALLOW_WHILE_IDLE_UNRESTRICTED;
@@ -27,6 +28,7 @@ import static android.app.AlarmManager.RTC_WAKEUP;
 import static com.android.server.alarm.Alarm.APP_STANDBY_POLICY_INDEX;
 import static com.android.server.alarm.Alarm.NUM_POLICIES;
 import static com.android.server.alarm.Alarm.REQUESTER_POLICY_INDEX;
+import static com.android.server.alarm.Alarm.makeTag;
 import static com.android.server.alarm.AlarmManagerService.isExemptFromAppStandby;
 import static com.android.server.alarm.Constants.TEST_CALLING_PACKAGE;
 import static com.android.server.alarm.Constants.TEST_CALLING_UID;
@@ -35,6 +37,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.AlarmManager;
@@ -54,15 +57,15 @@ public class AlarmTest {
 
     private Alarm createDefaultAlarm(long requestedElapsed, long windowLength, int flags) {
         return new Alarm(ELAPSED_REALTIME, 0, requestedElapsed, windowLength, 0,
-                createAlarmSender(), null, null, null, flags, null, TEST_CALLING_UID,
-                TEST_CALLING_PACKAGE, null, 0);
+                createAlarmSender(), null, null, "statsTag", null, flags, null,
+                TEST_CALLING_UID, TEST_CALLING_PACKAGE, null, 0);
     }
 
     private Alarm createAlarmClock(long requestedRtc) {
         final AlarmManager.AlarmClockInfo info = mock(AlarmManager.AlarmClockInfo.class);
         return new Alarm(RTC_WAKEUP, requestedRtc, requestedRtc, 0, 0, createAlarmSender(),
-                null, null, null, FLAG_WAKE_FROM_IDLE | FLAG_STANDALONE, info, TEST_CALLING_UID,
-                TEST_CALLING_PACKAGE, null, 0);
+                null, null, "statsTag", null, FLAG_WAKE_FROM_IDLE | FLAG_STANDALONE, info,
+                TEST_CALLING_UID, TEST_CALLING_PACKAGE, null, 0);
     }
 
     private PendingIntent createAlarmSender() {
@@ -214,5 +217,39 @@ public class AlarmTest {
             a.setPolicyElapsed(i, policyElapsed[i] + 5 + i);
             assertEquals(policyElapsed[i], snapshot.mPolicyWhenElapsed[i]);
         }
+    }
+
+    @Test
+    public void makeTag_listener_wakeup() {
+        final String tag = "my_tag";
+        final String resolvedTag = makeTag(null, tag, ELAPSED_REALTIME_WAKEUP);
+        assertEquals("*walarm*:" + tag, resolvedTag);
+    }
+
+    @Test
+    public void makeTag_listener_nonWakeup() {
+        final String tag = "my_tag";
+        final String resolvedTag = makeTag(null, tag, ELAPSED_REALTIME);
+        assertEquals("*alarm*:" + tag, resolvedTag);
+    }
+
+    @Test
+    public void makeTag_pendingIntent_wakeup() {
+        final PendingIntent pi = mock(PendingIntent.class);
+        final String prefix = "*walarm*:";
+        when(pi.getTag(prefix)).thenReturn(prefix + "mocked_pi_tag");
+
+        assertEquals(prefix + "mocked_pi_tag", makeTag(pi, "my_tag", ELAPSED_REALTIME_WAKEUP));
+        verify(pi).getTag(prefix);
+    }
+
+    @Test
+    public void makeTag_pendingIntent_nonWakeup() {
+        final PendingIntent pi = mock(PendingIntent.class);
+        final String prefix = "*alarm*:";
+        when(pi.getTag(prefix)).thenReturn(prefix + "mocked_pi_tag");
+
+        assertEquals(prefix + "mocked_pi_tag", makeTag(pi, "my_tag", ELAPSED_REALTIME));
+        verify(pi).getTag(prefix);
     }
 }
