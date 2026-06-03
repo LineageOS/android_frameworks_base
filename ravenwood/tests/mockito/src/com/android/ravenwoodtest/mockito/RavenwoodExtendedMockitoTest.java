@@ -312,4 +312,24 @@ public class RavenwoodExtendedMockitoTest {
             session.finishMocking();
         }
     }
+
+    @Test
+    public void testSpyOn_twice() {
+        TestClass val = new TestClass();
+        com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn(val);
+        com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn("mocked")
+                .when(val).instanceMethod("foo");
+        assertThat(val.instanceMethod("foo")).isEqualTo("mocked");
+
+        // Spy on it again. This should reset the mock.
+        com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn(val);
+        // It should call real method now because stubs are reset.
+        assertThat(val.instanceMethod("foo")).isEqualTo("real: foo");
+
+        // We should be able to stub it again.
+        com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn("mocked2")
+                .when(val).instanceMethod("foo");
+        assertThat(val.instanceMethod("foo")).isEqualTo("mocked2");
+    }
 }
+

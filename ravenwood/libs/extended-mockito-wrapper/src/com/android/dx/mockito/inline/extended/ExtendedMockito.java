@@ -171,7 +171,11 @@ public class ExtendedMockito extends Mockito {
         }
         sSpyInProgressInstance.set(toSpy);
         try {
-            Mockito.spy(toSpy);
+            Mockito.mock(
+                    toSpy.getClass(),
+                    Mockito.withSettings()
+                            .spiedInstance(toSpy)
+                            .defaultAnswer(Mockito.CALLS_REAL_METHODS));
         } finally {
             sSpyInProgressInstance.remove();
         }
