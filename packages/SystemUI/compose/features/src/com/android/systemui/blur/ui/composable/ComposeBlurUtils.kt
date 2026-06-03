@@ -16,6 +16,8 @@
 
 package com.android.systemui.blur.ui.composable
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -28,16 +30,23 @@ import com.android.systemui.blur.RenderEffect
  *
  * @param trackName used to log the changes to the blur radius on perfetto traces.
  */
+@Composable
 fun Modifier.blur(trackName: String, radiusProvider: () -> Float): Modifier {
-    return graphicsLayer {
-        val radius = radiusProvider()
-        TrackTracer.instantForGroup(RenderEffect.RenderEffectTrackPrefix, trackName, radius.toInt())
-        this.renderEffect =
-            // Only non-zero blur radii are valid BlurEffect parameters
-            if (radius > 0f) {
-                BlurEffect(radius, radius)
-            } else {
-                null
-            }
+    return remember(trackName, radiusProvider) {
+        this.graphicsLayer {
+            val radius = radiusProvider()
+            TrackTracer.instantForGroup(
+                RenderEffect.RenderEffectTrackPrefix,
+                trackName,
+                radius.toInt(),
+            )
+            this.renderEffect =
+                // Only non-zero blur radii are valid BlurEffect parameters
+                if (radius > 0f) {
+                    BlurEffect(radius, radius)
+                } else {
+                    null
+                }
+        }
     }
 }
