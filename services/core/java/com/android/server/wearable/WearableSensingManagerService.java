@@ -27,7 +27,6 @@ import android.app.ActivityOptions;
 import android.app.BroadcastOptions;
 import android.app.PendingIntent;
 import android.app.ambientcontext.AmbientContextEvent;
-import android.app.wearable.Flags;
 import android.app.wearable.IWearableSensingCallback;
 import android.app.wearable.IWearableSensingManager;
 import android.app.wearable.WearableSensingDataRequest;
@@ -718,10 +717,6 @@ public class WearableSensingManagerService
 
         @Override
         protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
-            if (!Flags.enableWearableSensingManagerServiceDump()) {
-                return;
-            }
-
             if (!DumpUtils.checkDumpPermission(mContext, TAG, pw)) {
                 return;
             }
