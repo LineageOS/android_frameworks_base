@@ -1779,7 +1779,7 @@ public abstract class WMShellModule {
                     new DesksTransitionObserver(desktopUserRepositories, desksOrganizer,
                             transitions, desktopWallpaperActivityTokenProvider, mainScope,
                             desktopModeEventLogger, shellController, displayController,
-                            desktopHomeScreenPeekController));
+                            desktopHomeScreenPeekController, desktopState));
         }
         return Optional.empty();
     }

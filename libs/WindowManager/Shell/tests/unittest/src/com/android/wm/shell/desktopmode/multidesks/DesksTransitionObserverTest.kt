@@ -22,6 +22,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
 import android.graphics.Rect
 import android.os.Binder
 import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
@@ -69,6 +70,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
@@ -136,6 +138,7 @@ class DesksTransitionObserverTest : ShellTestCase() {
                 shellController = mockShellController,
                 displayController = mockDisplayController,
                 desktopHomeScreenPeekController = mockDesktopHomeScreenPeekController,
+                desktopState = desktopState,
             )
         whenever(mockDesksOrganizer.activateDesk(wct = any(), deskId = any(), skipReorder = any()))
             .thenAnswer { invocationOnMock ->
@@ -1215,15 +1218,127 @@ class DesksTransitionObserverTest : ShellTestCase() {
             runCurrent()
 
             // The desk root must be deactivated (without order) to clear the launch root.
-            val wctCaptor = argumentCaptor<WindowContainerTransaction>()
-            verify(mockDesksOrganizer)
-                .deactivateDesk(wctCaptor.capture(), deskId = eq(5), skipReorder = eq(true))
-            verify(mockTransitions)
-                .startTransition(TRANSIT_CHANGE, wctCaptor.firstValue, /* handler= */ null)
-            // Also mark it inactive in the repository
-            assertThat(repository.getActiveDeskId(displayId)).isNull()
-            verify(mockDesktopModeEventLogger)
-                .logPendingSessionExit(eq(5), eq(ExitReason.UNKNOWN_EXIT))
+            assertDeskDeactivatedWithoutReorder(repository, deskId = 5, displayId = displayId)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEACTIVATE_DESK_ON_HOME_TOBACK)
+    fun independentDeskTransition_homeToBackWithoutDesk_deactivatesDeskWithoutOrder() =
+        testScope.runTest {
+            desktopState.shouldShowHomeBehindDesktop = true
+            val displayId = DEFAULT_DISPLAY
+            val repository = desktopUserRepositories.getProfile(USER_ID_1)
+            repository.addDesk(displayId, DESK_ID_1)
+            repository.setActiveDesk(displayId, DESK_ID_1)
+
+            observer.onTransitionReady(
+                transition = Binder(),
+                info =
+                    buildTransitionInfo()
+                        .addHomeChange(
+                            mode = TRANSIT_TO_BACK,
+                            userId = repository.userId,
+                            displayId = displayId,
+                        ),
+                // No desk change, as seen when the desk is empty.
+            )
+            runCurrent()
+
+            // The desk root must be deactivated (without order) to clear the launch root.
+            assertDeskDeactivatedWithoutReorder(
+                repository,
+                deskId = DESK_ID_1,
+                displayId = displayId,
+            )
+        }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DEACTIVATE_DESK_ON_HOME_TOBACK)
+    fun independentDeskTransition_homeToBackWithoutDesk_flagDisabled_doesNotDeactivateDesk() =
+        testScope.runTest {
+            desktopState.shouldShowHomeBehindDesktop = true
+            val displayId = DEFAULT_DISPLAY
+            val repository = desktopUserRepositories.getProfile(USER_ID_1)
+            repository.addDesk(displayId, DESK_ID_1)
+            repository.setActiveDesk(displayId, DESK_ID_1)
+
+            observer.onTransitionReady(
+                transition = Binder(),
+                info =
+                    buildTransitionInfo()
+                        .addHomeChange(
+                            mode = TRANSIT_TO_BACK,
+                            userId = repository.userId,
+                            displayId = displayId,
+                        ),
+                // No desk change, as seen when the desk is empty.
+            )
+            runCurrent()
+
+            // The desk root must be deactivated (without order) to clear the launch root.
+            assertDeskNotDeactivated(repository, deskId = DESK_ID_1, displayId = displayId)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEACTIVATE_DESK_ON_HOME_TOBACK)
+    fun independentDeskTransition_homeToBackWithoutDesk_shouldShowHomeFalse_doesNotDeactivateDesk() =
+        testScope.runTest {
+            desktopState.shouldShowHomeBehindDesktop = false
+            val displayId = DEFAULT_DISPLAY
+            val repository = desktopUserRepositories.getProfile(USER_ID_1)
+            repository.addDesk(displayId, DESK_ID_1)
+            repository.setActiveDesk(displayId, DESK_ID_1)
+
+            observer.onTransitionReady(
+                transition = Binder(),
+                info =
+                    buildTransitionInfo()
+                        .addHomeChange(
+                            mode = TRANSIT_TO_BACK,
+                            userId = repository.userId,
+                            displayId = displayId,
+                        ),
+                // No desk change, as seen when the desk is empty.
+            )
+            runCurrent()
+
+            assertDeskNotDeactivated(repository, deskId = DESK_ID_1, displayId = displayId)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEACTIVATE_DESK_ON_HOME_TOBACK)
+    fun independentDeskTransition_homeAndWallpaperToBackWithoutDesk_deactivatesDeskWithoutOrder() =
+        testScope.runTest {
+            desktopState.shouldShowHomeBehindDesktop = true
+            val displayId = DEFAULT_DISPLAY
+            val repository = desktopUserRepositories.getProfile(USER_ID_1)
+            repository.addDesk(displayId, DESK_ID_1)
+            repository.setActiveDesk(displayId, DESK_ID_1)
+
+            observer.onTransitionReady(
+                transition = Binder(),
+                info =
+                    buildTransitionInfo()
+                        .addDesktopWallpaperChange(
+                            mode = TRANSIT_TO_BACK,
+                            userId = repository.userId,
+                            displayId = displayId,
+                        )
+                        .addHomeChange(
+                            mode = TRANSIT_TO_BACK,
+                            userId = repository.userId,
+                            displayId = displayId,
+                        ),
+                // No desk change, as seen when the desk is empty.
+            )
+            runCurrent()
+
+            // The desk root must be deactivated (without order) to clear the launch root.
+            assertDeskDeactivatedWithoutReorder(
+                repository,
+                deskId = DESK_ID_1,
+                displayId = displayId,
+            )
         }
 
     @Test
@@ -1729,6 +1844,32 @@ class DesksTransitionObserverTest : ShellTestCase() {
         assertThat(result?.toDeskId).isEqualTo(2)
     }
 
+    private fun assertDeskNotDeactivated(repo: DesktopRepository, deskId: Int, displayId: Int) {
+        verify(mockDesksOrganizer, never())
+            .deactivateDesk(any(), deskId = eq(deskId), skipReorder = any())
+        verify(mockTransitions, never())
+            .startTransition(eq(TRANSIT_CHANGE), /* wct= */ any(), /* handler= */ anyOrNull())
+        assertThat(repo.getActiveDeskId(displayId)).isNotNull()
+        verify(mockDesktopModeEventLogger, never())
+            .logPendingSessionExit(eq(deskId), eq(ExitReason.UNKNOWN_EXIT))
+    }
+
+    private fun assertDeskDeactivatedWithoutReorder(
+        repo: DesktopRepository,
+        deskId: Int,
+        displayId: Int,
+    ) {
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        verify(mockDesksOrganizer)
+            .deactivateDesk(wctCaptor.capture(), deskId = eq(deskId), skipReorder = eq(true))
+        verify(mockTransitions)
+            .startTransition(TRANSIT_CHANGE, wctCaptor.firstValue, /* handler= */ null)
+        // Also mark it inactive in the repository
+        assertThat(repo.getActiveDeskId(displayId)).isNull()
+        verify(mockDesktopModeEventLogger)
+            .logPendingSessionExit(eq(deskId), eq(ExitReason.UNKNOWN_EXIT))
+    }
+
     private fun buildTransitionInfo(flags: Int = 0) = TransitionInfo(TRANSIT_CHANGE, flags)
 
     private fun TransitionInfo.addDeskChange(
@@ -1834,6 +1975,7 @@ class DesksTransitionObserverTest : ShellTestCase() {
         private const val DEFAULT_DISPLAY_UNIQUE_ID = "unique_id"
         private const val USER_ID_1 = 6
         private const val USER_ID_2 = 7
+        private const val DESK_ID_1 = 101
         private val DISPLAY_BOUNDS = Rect(0, 0, 1200, 1800)
     }
 }
