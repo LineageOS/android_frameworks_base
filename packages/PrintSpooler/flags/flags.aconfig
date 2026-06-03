@@ -2,13 +2,6 @@ package: "com.android.printspooler.flags"
 container: "system"
 
 flag {
-    name: "skip_service_warning"
-    namespace: "printing"
-    description: "Skip displaying the first-use print service warning."
-    bug: "455021653"
-}
-
-flag {
     name: "grayscale_preview"
     namespace: "printing"
     description: "Display preview images in grayscale when B&W is selected."
