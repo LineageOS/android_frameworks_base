@@ -91,4 +91,8 @@ constructor(context: Context, public val wrappedMock: AnimatedNotificationBackgr
     open override fun setRadii(top: Float, bottom: Float) {
         wrappedMock?.setRadii(top, bottom)
     }
+
+    open override fun getBackgroundHeight(): Int {
+        return wrappedMock?.getBackgroundHeight() ?: 0
+    }
 }
