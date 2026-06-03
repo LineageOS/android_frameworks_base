@@ -16,8 +16,6 @@
 
 package com.android.settingslib.display;
 
-import static com.android.settingslib.flags.Flags.addExtraExternalDisplayDensityStops;
-
 import android.content.Context;
 import android.content.res.Resources;
 import android.hardware.display.DisplayManager;
@@ -321,8 +319,7 @@ public class DisplayDensityUtils {
 
         // For external displays, add specific large-density stops (200%, 300%). This doesn't follow
         // the fixed interval set up to 150% density. This should still be within `maxDensity`
-        if (addExtraExternalDisplayDensityStops()
-                && currentDisplayInfo.type != Display.TYPE_INTERNAL) {
+        if (currentDisplayInfo.type != Display.TYPE_INTERNAL) {
             final float[] extraScales = {2.0f, 3.0f};
             for (float scale : extraScales) {
                 // Save the float density value before rounding to be used to set the density ratio
