@@ -18,6 +18,17 @@ package com.android.server.pm;
 
 import static android.os.Process.ROOT_UID;
 import static android.os.Process.SHELL_UID;
+import static android.os.Process.SYSTEM_UID;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CACHE;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CRATES;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_FILES;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_PREFS;
+import static android.os.UserManager.CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM;
+import static android.os.UserManager.ContextIssueType;
+import static android.os.UserManager.UserLockLoggingStatus;
+import static android.os.UserManager.userLockLoggingStatusToString;
 
 import android.annotation.Nullable;
 import android.annotation.SpecialUsers.CanBeALL;
@@ -25,6 +36,7 @@ import android.annotation.UserIdInt;
 import android.app.Notification;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.multiuser.Flags;
 import android.os.Binder;
 import android.os.Build;
@@ -38,7 +50,9 @@ import android.os.UserManager;
 import android.service.notification.StatusBarNotification;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.DebugUtils;
 import android.util.IndentingPrintWriter;
+import android.util.SparseArray;
 import android.util.SparseIntArray;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -48,7 +62,9 @@ import com.android.server.utils.Slogf;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -108,6 +124,10 @@ final class MultiuserComplianceLogger extends Binder {
     @Nullable
     private final ArrayMap<String, ArraySet<String>> mContextUserlessCalls;
 
+    /** Key is canonical UID (appId), value is a List of issues for that UID. */
+    @Nullable
+    private final SparseArray<List<ContextStorageIssue>> mContextStorageIssues;
+
     /**
      * Activities launched while the current user is the headless system user.
      *
@@ -139,6 +159,8 @@ final class MultiuserComplianceLogger extends Binder {
      */
     @Nullable
     private final Map<HsuNotification, Integer> mBlockedHsuNotifications;
+
+    private final int mMaxEntriesPerUid;
 
     @VisibleForTesting
     record HsuNotification(
@@ -209,6 +231,24 @@ final class MultiuserComplianceLogger extends Binder {
         }
     }
 
+    @VisibleForTesting
+    static record ContextStorageIssue(
+            @ContextIssueType int issueType,
+            @UserLockLoggingStatus int userLockLoggingStatus,
+            int userId,
+            String packageName,
+            String caller) {
+
+        void dump(IndentingPrintWriter pw) {
+            pw.print("[pkg="); pw.print(packageName);
+            pw.print(", userId="); pw.print(userId);
+            pw.print(", lockState="); pw.print(userLockLoggingStatusToString(userLockLoggingStatus));
+            pw.print(", issueType="); pw.print(contextStorageIssueToString(issueType));
+            pw.print(", caller="); pw.print(caller);
+            pw.print("]");
+        }
+    }
+
     MultiuserComplianceLogger(Context context) {
         this(context, BackgroundThread.getHandler(), new Injector() {});
     }
@@ -227,6 +267,7 @@ final class MultiuserComplianceLogger extends Binder {
             mPostedHsuNotifications = new LinkedHashMap<>();
             mBlockedHsuNotifications = new LinkedHashMap<>();
             mContextUserlessCalls = new ArrayMap<>();
+            mContextStorageIssues = new SparseArray<>();
         } else {
             mGetMainUserCalls = null;
             mIsMainUserCalls = null;
@@ -235,7 +276,9 @@ final class MultiuserComplianceLogger extends Binder {
             mPostedHsuNotifications = null;
             mBlockedHsuNotifications = null;
             mContextUserlessCalls = null;
+            mContextStorageIssues = null;
         }
+        mMaxEntriesPerUid = SystemProperties.getInt("fw.user.max_compliance_entries", 10);
     }
 
     void logGetMainUserCall(int callingUid) {
@@ -258,9 +301,44 @@ final class MultiuserComplianceLogger extends Binder {
         });
     }
 
+    void logContextIssue(@ContextIssueType int issueType,
+            @UserLockLoggingStatus int userLockLoggingStatus, int userId,
+            String packageName, String caller) {
+        switch (issueType) {
+            case CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM -> {
+                final int callingUid = mInjector.getBinderCallingUid();
+                if (callingUid != SYSTEM_UID) {
+                    // This method is only used to log calls from SYSTEM_UID (and ContextImpl checks
+                    // that but given that any app could call the binder transaction, this extra
+                    // check prevents malicious apps from spamming the metrics.
+                    // Ideally it should throw a SecurityException instead of logging, but that
+                    // might break unit tests (and it cannot be logged with wtf() as it's
+                    // resource-intensive and a malicious app could use it to DDoS the system).
+                    Slogf.e(TAG,
+                            "logContextIssue(CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM, %s, "
+                            + "%s) called from app (uid %d); ignoring it", packageName, caller,
+                            callingUid);
+                    return;
+                }
+                logUserlessContextCallFromSystemProcess(packageName, caller);
+            }
+            case CONTEXT_ISSUE_STORAGE_ACCESS_FILES,
+                 CONTEXT_ISSUE_STORAGE_ACCESS_PREFS,
+                 CONTEXT_ISSUE_STORAGE_ACCESS_CACHE,
+                 CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE,
+                 CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP,
+                 CONTEXT_ISSUE_STORAGE_ACCESS_CRATES -> {
+                // Note: other methods don't need to check callingUid due to max entries limitations.
+                logContextStorageIssue(issueType, userLockLoggingStatus, userId, packageName, caller);
+            }
+            default -> Slogf.e(TAG, "logContextIssue(): invalid issue type %d", issueType);
+        }
+    }
+
     // NOTE: we cannot infer the package from the calling uid, as the calling uid should be
     // the system in the "legitimated" usage, and hence the package resolved to "shared", so
     // it's passed as an argument.
+    @VisibleForTesting
     void logUserlessContextCallFromSystemProcess(String pkgName, String caller) {
         if (mContextUserlessCalls == null) {
             return;
@@ -274,6 +352,48 @@ final class MultiuserComplianceLogger extends Binder {
             return;
         }
         issues.add(caller);
+    }
+
+    // TODO(b/414326600): we need to resolve the uid -> package when saving the metrics, otherwise
+    // dump() would show it as "unknown" if the package is removed
+    @VisibleForTesting
+    void logContextStorageIssue(@ContextIssueType int issueType,
+            @UserLockLoggingStatus int userLockLoggingStatus, int userId,
+            String packageName, String caller) {
+        if (mContextStorageIssues == null) {
+            return;
+        }
+        mHandler.post(() -> {
+            int uid;
+            try {
+                uid = mContext.getPackageManager().getPackageUidAsUser(packageName, userId);
+            } catch (PackageManager.NameNotFoundException e) {
+                Slogf.e(TAG,
+                        "logContextStorageIssue(): package %s not found for user %d",
+                        packageName, userId);
+                return;
+            }
+            int canonicalUid = UserHandle.getAppId(uid);
+
+            List<ContextStorageIssue> uidIssues = mContextStorageIssues.get(canonicalUid);
+            if (uidIssues == null) {
+                uidIssues = new ArrayList<>();
+                mContextStorageIssues.put(canonicalUid, uidIssues);
+            }
+
+            if (uidIssues.size() >= mMaxEntriesPerUid) {
+                return;
+            }
+
+            ContextStorageIssue issue = new ContextStorageIssue(
+                    issueType, userLockLoggingStatus, userId, packageName, caller);
+
+            if (uidIssues.contains(issue)) {
+                return;
+            }
+
+            uidIssues.add(issue);
+        });
     }
 
     void logLaunchedHsuActivity(ComponentName activity) {
@@ -347,6 +467,8 @@ final class MultiuserComplianceLogger extends Binder {
         dumpDeprecatedCalls(pw, "isMainUser", mIsMainUserCalls);
         pw.println();
         dumpContextUserlessCalls(pw);
+        pw.println();
+        dumpContextStorageIssues(pw);
 
         // Sections below would be no-op when not HSUM, so there's no point on dumping them...
         if (!UserManager.isHeadlessSystemUserMode()) {
@@ -420,6 +542,40 @@ final class MultiuserComplianceLogger extends Binder {
         pw.decreaseIndent();
     }
 
+    private void dumpContextStorageIssues(IndentingPrintWriter pw) {
+        if (mContextStorageIssues == null) {
+            pw.printf("Not logging context storage issues");
+            return;
+        }
+        // TODO(b/414326600): should dump in the mHandler thread (as its state is written in that
+        // thread), but it would require blocking the caller until it's done
+
+        // TODO(b/414326600): should also dump on proto, but we need to wait until the format is
+        // properly defined (for example, we might want to log a generic "user violation" that would
+        // include other metrics such as stuff that shouldn't be called when the current user is the
+        // headless system user)
+
+        int numberApps = mContextStorageIssues.size();
+        pw.printf("%d apps had context storage issues (limit %d/UID):\n",
+                numberApps, mMaxEntriesPerUid);
+        pw.increaseIndent();
+        for (int i = 0; i < numberApps; i++) {
+            int canonicalUid = mContextStorageIssues.keyAt(i);
+            List<ContextStorageIssue> issues = mContextStorageIssues.valueAt(i);
+            int numberIssues = issues.size();
+            String pkgName = getPackageNameForLoggingPurposes(canonicalUid);
+            pw.printf("UID %d (%s) (%d issues):\n",
+                    canonicalUid, pkgName, numberIssues);
+            pw.increaseIndent();
+            for (int j = 0; j < numberIssues; j++) {
+                issues.get(j).dump(pw);
+                pw.println();
+            }
+            pw.decreaseIndent();
+        }
+        pw.decreaseIndent();
+    }
+
     // NOTE: we could squash / refactor the 2 dump() methods below into one, but it would require
     // another String arg for the element ("activities", "notifications") and a lambda to dump the
     // keys, so it's not worth it.
@@ -474,6 +630,7 @@ final class MultiuserComplianceLogger extends Binder {
         clear(mBlockedHsuNotifications);
         clear(mPostedHsuNotifications);
         clear(mContextUserlessCalls);
+        clear(mContextStorageIssues);
     }
 
     private static void clear(@Nullable SparseIntArray array) {
@@ -485,6 +642,12 @@ final class MultiuserComplianceLogger extends Binder {
     private static void clear(@Nullable Map<?, ?> map) {
         if (map != null) {
             map.clear();
+        }
+    }
+
+    private static void clear(@Nullable SparseArray<?> array) {
+        if (array != null) {
+            array.clear();
         }
     }
 
@@ -515,6 +678,10 @@ final class MultiuserComplianceLogger extends Binder {
         default int getBinderCallingUid() {
             return Binder.getCallingUid();
         }
+    }
+
+    private static String contextStorageIssueToString(int issueType) {
+        return DebugUtils.constantToString(UserManager.class, "CONTEXT_ISSUE_", issueType);
     }
 
     @VisibleForTesting
