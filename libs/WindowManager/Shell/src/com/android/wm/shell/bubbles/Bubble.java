@@ -641,6 +641,11 @@ public class Bubble implements BubbleViewProvider {
         cleanupExpandedView(true);
     }
 
+    @VisibleForTesting
+    public void setExpandedView(BubbleExpandedView view) {
+        mExpandedView = view;
+    }
+
     private void cleanupExpandedView(boolean cleanupTaskView) {
         setIsCleanupDeferred(false);
         if (mExpandedView != null) {
