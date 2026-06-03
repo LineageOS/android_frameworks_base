@@ -30,19 +30,12 @@ class A11yMenuApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        if (Flags.catalystA11yMenu()) {
-            val storage =
-                SharedPreferencesStorage.getDefault(
-                    context = this,
-                    name = "a11y_menu_settings_backup",
-                )
-            PreferenceScreenRegistry.apiContextGenerator = { context ->
-                A11yMenuApiContext(context)
-            }
-            PreferenceScreenRegistry.setKeyValueStoreProvider { context, preference -> storage }
-            PreferenceScreenRegistry.preferenceScreenMetadataFactories =
-                FixedArrayMap(1) { it.put(TopLevelSettingsScreen.KEY) { TopLevelSettingsScreen() } }
-        }
+        val storage =
+            SharedPreferencesStorage.getDefault(context = this, name = "a11y_menu_settings_backup")
+        PreferenceScreenRegistry.apiContextGenerator = { context -> A11yMenuApiContext(context) }
+        PreferenceScreenRegistry.setKeyValueStoreProvider { context, preference -> storage }
+        PreferenceScreenRegistry.preferenceScreenMetadataFactories =
+            FixedArrayMap(1) { it.put(TopLevelSettingsScreen.KEY) { TopLevelSettingsScreen() } }
     }
 }
 

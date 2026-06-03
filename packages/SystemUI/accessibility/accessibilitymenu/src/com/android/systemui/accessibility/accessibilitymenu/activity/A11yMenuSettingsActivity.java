@@ -17,22 +17,15 @@
 package com.android.systemui.accessibility.accessibilitymenu.activity;
 
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Bundle;
-import android.provider.Browser;
-import android.provider.Settings;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.preference.Preference;
 import androidx.preference.PreferenceManager;
 
 import com.android.settingslib.collapsingtoolbar.CollapsingToolbarBaseActivity;
 import com.android.settingslib.preference.PreferenceFragment;
-import com.android.systemui.accessibility.accessibilitymenu.Flags;
 import com.android.systemui.accessibility.accessibilitymenu.R;
 import com.android.systemui.accessibility.accessibilitymenu.settings.TopLevelSettingsScreen;
 
@@ -56,19 +49,6 @@ public class A11yMenuSettingsActivity extends CollapsingToolbarBaseActivity {
      * Settings/preferences fragment for AccessibilityMenu.
      */
     public static class A11yMenuPreferenceFragment extends PreferenceFragment {
-        @Override
-        public void onCreatePreferences(
-                @Nullable Bundle savedInstanceState, @Nullable String rootKey) {
-            super.onCreatePreferences(savedInstanceState, rootKey);
-            if (!Flags.catalystA11yMenu()) {
-                initializeHelpAndFeedbackPreference();
-            }
-        }
-
-        @Override
-        protected int getPreferenceScreenResId(@NonNull Context context) {
-            return R.xml.accessibilitymenu_preferences;
-        }
 
         /**
          * Returns large buttons settings state.
@@ -80,31 +60,6 @@ public class A11yMenuSettingsActivity extends CollapsingToolbarBaseActivity {
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
             String key = context.getResources().getString(R.string.pref_large_buttons);
             return prefs.getBoolean(key, false);
-        }
-
-        private void initializeHelpAndFeedbackPreference() {
-            final Preference prefHelp = findPreference(getString(R.string.pref_help));
-            if (prefHelp != null) {
-                // Do not allow access to web during setup.
-                if (Settings.Secure.getInt(
-                        getContext().getContentResolver(),
-                        Settings.Secure.USER_SETUP_COMPLETE, 0) != 1) {
-                    prefHelp.setVisible(false);
-                    return;
-                }
-
-                // Configure preference to open the help page in the default web browser.
-                // If the system has no browser, hide the preference.
-                Uri uri = Uri.parse(getResources().getString(R.string.help_url));
-                Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-                intent.putExtra(Browser.EXTRA_APPLICATION_ID, getContext().getPackageName());
-                if (getActivity().getPackageManager().queryIntentActivities(
-                        intent, PackageManager.ResolveInfoFlags.of(0)).isEmpty()) {
-                    prefHelp.setVisible(false);
-                    return;
-                }
-                prefHelp.setIntent(intent);
-            }
         }
 
         @Override
