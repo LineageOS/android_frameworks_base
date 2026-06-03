@@ -4971,6 +4971,38 @@ public class PowerManagerServiceTest {
     }
 
     @Test
+    @RequiresFlagsEnabled({
+            Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS,
+            Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR
+    })
+    public void testReleaseAllOverrideWakeLocks_unregistersFrozenCallbacks()
+            throws RemoteException {
+        setAttentiveTimeout(30000);
+        setScreenTimeoutOverrideConfig(10000);
+        createService();
+        startSystem();
+
+        IBinder mockBinder = mock(IBinder.class);
+        doNothing().when(mockBinder).addFrozenStateChangeCallback(any());
+        when(mockBinder.removeFrozenStateChangeCallback(any())).thenReturn(true);
+
+        WakeLock wakeLock = acquireWakeLock("overrideWakeLock",
+                PowerManager.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK, mockBinder,
+                Display.INVALID_DISPLAY);
+
+        verify(mockBinder).addFrozenStateChangeCallback(wakeLock);
+        assertThat(wakeLock.mFrozenStateCallbackRegistered).isTrue();
+
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_TOUCH, 0);
+
+        advanceTime(11000);
+
+        verify(mockBinder).removeFrozenStateChangeCallback(wakeLock);
+        assertThat(wakeLock.mFrozenStateCallbackRegistered).isFalse();
+    }
+
+    @Test
     public void testDisableWakelocksInLightDeviceIdle_FlagDisabled_FgApp() {
         mSetFlagsRule.disableFlags(FLAG_DISABLE_WAKELOCKS_IN_LIGHT_IDLE);
         createService();
