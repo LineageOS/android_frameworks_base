@@ -94,6 +94,7 @@ import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.apptoweb.AppToWebGenericLinksParser;
 import com.android.wm.shell.apptoweb.AppToWebRepository;
 import com.android.wm.shell.apptoweb.AssistContentRequester;
+import com.android.wm.shell.bubbles.BubbleController;
 import com.android.wm.shell.common.ComponentUtils;
 import com.android.wm.shell.common.DisplayChangeController;
 import com.android.wm.shell.common.DisplayController;
@@ -301,6 +302,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final UserProfileContexts mUserProfileContexts;
     private CaptionTouchStatusListener mCaptionTouchStatusListener;
     private final WindowDecorations mWindowDecorations;
+    private Optional<BubbleController> mBubbleController;
 
     private final LockTaskChangeListener mLockTaskChangeListener;
 
@@ -361,6 +363,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             MultiDisplayTaskMover multiDisplayTaskMover,
             SnapController snapController,
             DecorThemeUtil.Factory decorThemeUtilFactory,
+            Optional<BubbleController> bubbleController,
             BubbleFeatureConfig bubbleFeatureConfig) {
         this(
                 context,
@@ -424,6 +427,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 multiDisplayTaskMover,
                 snapController,
                 decorThemeUtilFactory,
+                bubbleController,
                 bubbleFeatureConfig);
     }
 
@@ -490,6 +494,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             MultiDisplayTaskMover multiDisplayTaskMover,
             SnapController snapController,
             DecorThemeUtil.Factory decorThemeUtilFactory,
+            Optional<BubbleController> bubbleController,
             BubbleFeatureConfig bubbleFeatureConfig) {
         mContext = context;
         mMainExecutor = shellExecutor;
@@ -595,6 +600,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         mRecentTasksController = recentTasksController;
         mRecentsTransitionStateListener = perDisplayRecentsTransitionStateListener;
         mWindowDecorations = new WindowDecorationsImpl(this, mMainImmediateScope);
+        mBubbleController = bubbleController;
         shellInit.addInitCallback(this::onInit, this);
     }
 
@@ -679,9 +685,20 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             SurfaceControl taskSurface,
             SurfaceControl.Transaction startT,
             SurfaceControl.Transaction finishT) {
-        if (!shouldCreateWindowDecor(taskInfo)) return false;
-        createWindowDecoration(taskInfo, taskSurface, startT, finishT);
-        return true;
+        final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskInfo.taskId);
+        if (!shouldCreateWindowDecor(taskInfo)) {
+            if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue()
+                    && decoration != null) {
+                destroyWindowDecoration(taskInfo);
+            }
+            return false;
+        }
+        if (!DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue()
+                || decoration == null) {
+            createWindowDecoration(taskInfo, taskSurface, startT, finishT);
+            return true;
+        }
+        return false;
     }
 
     @Override
@@ -1922,10 +1939,25 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private boolean shouldCreateWindowDecor(RunningTaskInfo taskInfo) {
         if (DesktopExperienceFlags.ENABLE_WINDOW_DECORATION_REFACTOR.isTrue()
                 && DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue()) {
-            return true;
+            // TODO b/515173357 - Enable window decoration on bubbles
+            return !isBubblesTask(taskInfo);
         }
         return mCaptionVisibilityHelper.shouldCreateCaption(taskInfo,
                 /* isKeyguardVisAndOccluded */ false);
+    }
+
+    private boolean isBubblesTask(ActivityManager.RunningTaskInfo taskInfo) {
+        if (mBubbleController.isEmpty() || !BubbleFlagHelper.enableCreateAnyBubble()) {
+            return false;
+        }
+        // The app bubbles that are organized by the bubble root task are not alwaysOnTop, and
+        // the other bubble tasks (e.g. chat bubbles) reset alwaysOnTop when reordering its task
+        // to the bottom to hide its task view. So, we need to explicitly check here to prevent
+        // showing app handles for bubbles.
+        final BubbleController controller = mBubbleController.get();
+        return controller.hasStableBubbleForTask(taskInfo.taskId)
+                || (BubbleFlagHelper.enableRootTaskForBubble()
+                && controller.getBubbleHelper().isAppBubbleTask(taskInfo));
     }
 
     private void createWindowDecoration(

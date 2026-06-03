@@ -491,8 +491,7 @@ public abstract class WMShellModule {
                 desksOrganizer,
                 desktopState,
                 desktopInOrderTransitionObserver,
-                freeformFallbackTransitionObserver,
-                bubbleController);
+                freeformFallbackTransitionObserver);
     }
 
     @WMSingleton
@@ -1454,6 +1453,7 @@ public abstract class WMShellModule {
             MultiDisplayTaskMover multiDisplayTaskMover,
             SnapController snapController,
             DecorThemeUtil.Factory decorThemeUtilFactory,
+            Optional<BubbleController> bubbleController,
             BubbleFeatureConfig bubbleFeatureConfig
     ) {
         if (!shelldesktopState.canEnterDesktopModeOrShowAppHandle()) {
@@ -1477,7 +1477,8 @@ public abstract class WMShellModule {
                 desksOrganizer, shelldesktopState, desktopConfig, userProfileContexts,
                 lockTaskChangeListener, pinnedLayerController.orElse(null),
                 pinnedLayerUiState.orElse(null), fluidTaskResizer, veiledTaskResizer,
-                multiDisplayTaskMover, snapController, decorThemeUtilFactory, bubbleFeatureConfig));
+                multiDisplayTaskMover, snapController, decorThemeUtilFactory, bubbleController,
+                bubbleFeatureConfig));
     }
 
     @WMSingleton

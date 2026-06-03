@@ -53,8 +53,6 @@ import com.android.testing.wm.util.StubTransaction;
 import com.android.testing.wm.util.TransitionInfoBuilder;
 import com.android.window.flags.Flags;
 import com.android.wm.shell.ShellTestCase;
-import com.android.wm.shell.bubbles.BubbleController;
-import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.desktopmode.DesktopInOrderTransitionObserver;
 import com.android.wm.shell.desktopmode.FreeformFallbackTransitionObserver;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
@@ -84,8 +82,6 @@ public class FreeformTaskTransitionObserverTest extends ShellTestCase {
     @Mock private DesksOrganizer mDesksOrganizer;
     @Mock private DesktopInOrderTransitionObserver mDesktopInOrderTransitionObserver;
     @Mock private FreeformFallbackTransitionObserver mFreeformFallbackTransitionObserver;
-    @Mock private BubbleController mBubbleController;
-    @Mock private BubbleHelper mBubbleHelper;
 
     private FakeDesktopState mDesktopState;
     private FreeformTaskTransitionObserver mTransitionObserver;
@@ -103,8 +99,6 @@ public class FreeformTaskTransitionObserverTest extends ShellTestCase {
         doReturn(false).when(mDesksOrganizer).isDeskChange(any());
         final Context context = mock(Context.class);
         doReturn(pm).when(context).getPackageManager();
-        doReturn(false).when(mBubbleHelper).isBubbleTask(any());
-        doReturn(mBubbleHelper).when(mBubbleController).getBubbleHelper();
 
         mTransitionObserver =
                 new FreeformTaskTransitionObserver(
@@ -115,8 +109,7 @@ public class FreeformTaskTransitionObserverTest extends ShellTestCase {
                         mDesksOrganizer,
                         mDesktopState,
                         Optional.of(mDesktopInOrderTransitionObserver),
-                        Optional.of(mFreeformFallbackTransitionObserver),
-                        Optional.of(mBubbleController));
+                        Optional.of(mFreeformFallbackTransitionObserver));
 
         final ArgumentCaptor<Runnable> initRunnableCaptor = ArgumentCaptor.forClass(Runnable.class);
         verify(mShellInit).addInitCallback(initRunnableCaptor.capture(), same(mTransitionObserver));

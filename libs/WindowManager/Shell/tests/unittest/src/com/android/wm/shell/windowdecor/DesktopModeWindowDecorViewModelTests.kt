@@ -1828,6 +1828,26 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
             )
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    fun testOnTaskOpening_convertTaskToBubble_destroysWindowDecoration() {
+        assumeTrue(BubbleFlagHelper.enableCreateAnyBubble())
+
+        val taskInfo = createTask(windowingMode = WINDOWING_MODE_MULTI_WINDOW)
+        bubbleController.stub { on { hasStableBubbleForTask(taskInfo.taskId) } doReturn true }
+        val mockDecoration = mock<WindowDecorationWrapper>()
+        windowDecorByTaskIdSpy.put(taskInfo.taskId, mockDecoration)
+
+        desktopModeWindowDecorViewModel.onTaskOpening(
+            taskInfo,
+            SurfaceControl(), /* taskSurface */
+            StubTransaction(), /* startT */
+            StubTransaction(), /* finishT */
+        )
+
+        verify(mockDecoration).close()
+    }
+
     private fun createOpenTaskDecoration(
         @WindowingMode windowingMode: Int,
         taskSurface: SurfaceControl = SurfaceControl(),
