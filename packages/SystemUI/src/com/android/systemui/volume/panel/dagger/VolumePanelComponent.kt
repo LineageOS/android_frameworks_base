@@ -25,6 +25,7 @@ import com.android.systemui.volume.panel.component.mediainput.MediaInputModule
 import com.android.systemui.volume.panel.component.mediaoutput.MediaOutputModule
 import com.android.systemui.volume.panel.component.mnc.MncModule
 import com.android.systemui.volume.panel.component.spatialaudio.SpatialAudioModule
+import com.android.systemui.volume.panel.component.studioqualitymic.StudioQualityMicModule
 import com.android.systemui.volume.panel.component.volume.VolumeSlidersModule
 import com.android.systemui.volume.panel.dagger.factory.VolumePanelComponentFactory
 import com.android.systemui.volume.panel.dagger.scope.VolumePanelScope
@@ -61,6 +62,7 @@ import kotlinx.coroutines.CoroutineScope
             CaptioningModule::class,
             MediaOutputModule::class,
             MediaInputModule::class,
+            StudioQualityMicModule::class,
             DirectionalAudioIsolationModule::class,
         ]
 )

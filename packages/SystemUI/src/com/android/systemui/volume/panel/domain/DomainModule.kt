@@ -58,6 +58,7 @@ interface DomainModule {
                 VolumePanelComponents.MEDIA_OUTPUT,
                 VolumePanelComponents.MEDIA_INPUT,
                 VolumePanelComponents.BOTTOM_BAR,
+                VolumePanelComponents.STUDIO_QUALITY_MIC,
                 VolumePanelComponents.DIRECTIONAL_AUDIO_ISOLATION,
             )
         }
