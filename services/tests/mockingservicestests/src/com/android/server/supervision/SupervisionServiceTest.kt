@@ -1795,10 +1795,9 @@ class SupervisionServiceTest {
 
     private fun addDefaultAndTestUsersHsum() {
         whenever(mockUserManagerInternal.isHeadlessSystemUserMode()).thenReturn(true)
-        val userInfos =
-            userData.map { (userId, flags) ->
-                UserInfo(userId, "user$userId", USER_ICON, flags, USER_TYPE)
-            }
+        val userInfos = userData.map { (userId, flags) ->
+            UserInfo(userId, "user$userId", USER_ICON, flags, USER_TYPE)
+        }
         whenever(mockUserManagerInternal.getUsers(any<Boolean>())).thenReturn(userInfos)
     }
 
@@ -1989,30 +1988,73 @@ class SupervisionServiceTest {
 
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun onBootCompleted_upgradeNeeded_performsUpgrade() {
-        // Setup settings file with old version
+    fun onBootCompleted_upgradeFromVersion0_clearsHiddenApplications() {
+        // Setup settings file with version 0
         val settings = loadSupervisionSettings(ServicestestsR.xml.supervision_settings_v0, 0)
         val userInfo = UserInfo(USER_ID, "testuser", 0)
         whenever(mockUserManagerInternal.getUsers(false)).thenReturn(listOf(userInfo))
 
-        // Trigger boot phase
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SUPERVISION), any()))
+            .thenReturn(emptyList())
+        whenever(
+                mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SYSTEM_SUPERVISION), any())
+            )
+            .thenReturn(emptyList())
+
         triggerBootCompleted()
 
-        // Verify upgrade happened
         verify(mockDpmInternal)
             .clearHiddenApplicationsForRole(RoleManager.ROLE_SUPERVISION, USER_ID)
         verify(mockDpmInternal)
             .clearHiddenApplicationsForRole(RoleManager.ROLE_SYSTEM_SUPERVISION, USER_ID)
-        assertThat(settings.version).isEqualTo(SupervisionSettings.VERSION)
+        assertThat(settings.version).isEqualTo(SupervisionSettings.getTargetVersion())
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onBootCompleted_upgradeFromVersion2_unsuspendsApps() {
+        // Setup settings file with version 2
+        val settings = loadSupervisionSettings(ServicestestsR.xml.supervision_settings_v2, 2)
+        val userInfo = UserInfo(USER_ID, "testuser", 0)
+        whenever(mockUserManagerInternal.getUsers(false)).thenReturn(listOf(userInfo))
+
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SUPERVISION), any()))
+            .thenReturn(listOf("com.example.supervisionapp1"))
+        whenever(
+                mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SYSTEM_SUPERVISION), any())
+            )
+            .thenReturn(listOf("com.example.supervisionapp2"))
+
+        triggerBootCompleted()
+
+        verify(mockPackageManagerInternal)
+            .unsuspendForSuspendingPackage(
+                eq("com.example.supervisionapp1"),
+                eq(USER_ID),
+                eq(USER_ID),
+            )
+        verify(mockPackageManagerInternal)
+            .unsuspendForSuspendingPackage(
+                eq("com.example.supervisionapp2"),
+                eq(USER_ID),
+                eq(USER_ID),
+            )
+        assertThat(settings.version).isEqualTo(SupervisionSettings.getTargetVersion())
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
     fun onBootCompleted_sameVersion_doesNotUpgrade() {
         val settings =
             loadSupervisionSettings(
                 ServicestestsR.xml.supervision_settings_current_version,
-                SupervisionSettings.VERSION,
+                SupervisionSettings.getTargetVersion(),
             )
 
         // Trigger boot phase
