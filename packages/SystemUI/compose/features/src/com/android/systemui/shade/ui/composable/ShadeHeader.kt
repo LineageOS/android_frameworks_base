@@ -611,7 +611,6 @@ private fun ContentScope.Clock(
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val view = LocalView.current
-    val isTransitioning = layoutState.transitionState is TransitionState.Transition
 
     ElementWithValues(
         key = ShadeHeader.Elements.Clock,
@@ -638,7 +637,7 @@ private fun ContentScope.Clock(
                             0.5f,
                         )
                 }
-                .thenIf(!isTransitioning && onClick != null) {
+                .thenIf(onClick != null) {
                     Modifier.clickable {
                         if (onClick != null) {
                             onClickWithSound(view, "clock", onClick)
@@ -664,7 +663,7 @@ private fun ContentScope.Clock(
                                 gravity = Gravity.START or Gravity.CENTER_VERTICAL
                                 layoutParams = ViewGroup.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
                                 tag = "shadeHeaderClock"
-                                if (!isTransitioning && onClick != null) {
+                                if (onClick != null) {
                                     isClickable = true
                                     isFocusable = true
                                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
