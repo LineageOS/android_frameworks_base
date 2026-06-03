@@ -42,6 +42,7 @@ import android.view.KeyEvent.META_META_ON
 import android.view.KeyEvent.META_SHIFT_ON
 import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
+import android.view.flags.Flags.enableGlobalKeyboardWindowNavigation
 import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
 import com.android.hardware.input.Flags.enableContextualSearchDesktopEntrypoints
 import com.android.hardware.input.Flags.enableNoteTakingKeyboardShortcut
@@ -179,6 +180,15 @@ constructor(
                 command(META_META_ON, KEYCODE_DPAD_LEFT)
             }
         )
+        // Cycle focus between sysui windows:
+        //  - Meta + Back
+        if (enableGlobalKeyboardWindowNavigation()) {
+            add(
+                shortcutInfo(resources.getString(R.string.group_system_cycle_sysui_focus)) {
+                    command(META_META_ON, KEYCODE_BACK)
+                }
+            )
+        }
         // Take a full screenshot:
         //  - Meta + S
         add(
