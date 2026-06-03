@@ -18,7 +18,6 @@ package com.android.server.audio;
 
 import static android.media.AudioManager.DEVICE_OUT_SPEAKER;
 import static android.media.AudioManager.STREAM_MUSIC;
-import static android.media.audio.Flags.FLAG_TV_VOLUME_KEY_BATCHING_DURING_LONG_PRESS;
 
 import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.doReturn;
@@ -40,10 +39,7 @@ import android.media.AudioSystem;
 import android.os.IpcDataCache;
 import android.os.PermissionEnforcer;
 import android.os.test.TestLooper;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.KeyEvent;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -60,8 +56,6 @@ import org.junit.rules.TestRule;
 @Presubmit
 public class TvVolumeKeyBatchingTest {
     @Rule public TestRule compatChangeRule = new CoreCompatChangeRule();
-
-    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private static final String TAG = "VolumeKeyBatchingTest";
 
@@ -136,44 +130,6 @@ public class TvVolumeKeyBatchingTest {
     }
 
     @Test
-    @DisableFlags({FLAG_TV_VOLUME_KEY_BATCHING_DURING_LONG_PRESS})
-    public void flagDisabled_longPressBehaviorNotAffected() {
-        // Halved frequency of long press volume adjustments; 5x magnitude
-        prepareAudioService(2, 5.0f);
-
-        // Set initial volume level
-        mAudioService.setStreamVolume(STREAM_MUSIC, 0, 0, mPackageName);
-        mTestLooper.dispatchAll();
-
-        // 1. First key in long press triggers 1x volume adjustment
-        mAudioService.handleVolumeKey(
-                new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP),
-                true, mPackageName, "test");
-        mTestLooper.dispatchAll();
-        verify(mSpyAudioSystem).setStreamVolumeIndexAS(
-                eq(STREAM_MUSIC), eq(1), eq(false), eq(DEVICE_OUT_SPEAKER));
-
-        // 2. Second key in long press triggers 1x volume adjustment
-        reset(mSpyAudioSystem);
-        mAudioService.handleVolumeKey(
-                new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP),
-                true, mPackageName, "test");
-        mTestLooper.dispatchAll();
-        verify(mSpyAudioSystem).setStreamVolumeIndexAS(
-                eq(STREAM_MUSIC), eq(2), eq(false), eq(DEVICE_OUT_SPEAKER));
-
-        // 3. Third key in long press triggers 1x volume adjustment
-        reset(mSpyAudioSystem);
-        mAudioService.handleVolumeKey(
-                new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP),
-                true, mPackageName, "test");
-        mTestLooper.dispatchAll();
-        verify(mSpyAudioSystem).setStreamVolumeIndexAS(
-                eq(STREAM_MUSIC), eq(3), eq(false), eq(DEVICE_OUT_SPEAKER));
-    }
-
-    @Test
-    @EnableFlags({FLAG_TV_VOLUME_KEY_BATCHING_DURING_LONG_PRESS})
     public void defaultConfig_longPressBehaviorNotAffected() {
         // Default config: does not change volume adjustment logic
         prepareAudioService(1, 1.0f);
@@ -210,7 +166,6 @@ public class TvVolumeKeyBatchingTest {
     }
 
     @Test
-    @EnableFlags({FLAG_TV_VOLUME_KEY_BATCHING_DURING_LONG_PRESS})
     public void adjustedConfig_batchesAndScalesLongPresses() {
         // Halved frequency of long press volume adjustments; 5x magnitude
         prepareAudioService(2, 5.0f);
@@ -302,7 +257,6 @@ public class TvVolumeKeyBatchingTest {
     }
 
     @Test
-    @EnableFlags({FLAG_TV_VOLUME_KEY_BATCHING_DURING_LONG_PRESS})
     public void longPressVolumeUp_doesNotOvershootMaxVolume() {
         // Halved frequency of long press volume adjustments; 5x magnitude
         prepareAudioService(2, 5.0f);
@@ -341,7 +295,6 @@ public class TvVolumeKeyBatchingTest {
 
 
     @Test
-    @EnableFlags({FLAG_TV_VOLUME_KEY_BATCHING_DURING_LONG_PRESS})
     public void longPressVolumeDown_doesNotOvershootMinVolume() {
         // Halved frequency of long press volume adjustments; 5x magnitude
         prepareAudioService(2, 5.0f);
@@ -382,7 +335,6 @@ public class TvVolumeKeyBatchingTest {
      * If we call handleVolumeKy with isOnTv == false, the config should have no effect.
      */
     @Test
-    @EnableFlags({FLAG_TV_VOLUME_KEY_BATCHING_DURING_LONG_PRESS})
     public void configOnlyAffectsTv() {
         // Halved frequency of long press volume adjustments; 5x magnitude
         prepareAudioService(2, 5.0f);
@@ -420,7 +372,6 @@ public class TvVolumeKeyBatchingTest {
     }
 
     @Test
-    @EnableFlags({FLAG_TV_VOLUME_KEY_BATCHING_DURING_LONG_PRESS})
     public void configDoesNotAffectShortPresses() {
         // Halved frequency of long press volume adjustments; 5x magnitude
         prepareAudioService(2, 5.0f);
@@ -463,7 +414,6 @@ public class TvVolumeKeyBatchingTest {
      * restart the batching logic for the new volume adjustment direction.
      */
     @Test
-    @EnableFlags({FLAG_TV_VOLUME_KEY_BATCHING_DURING_LONG_PRESS})
     public void directionSwitchDuringLongPress_restartsBatchingLogic() {
         // Halved frequency of long press volume adjustments; 5x magnitude
         prepareAudioService(2, 5.0f);

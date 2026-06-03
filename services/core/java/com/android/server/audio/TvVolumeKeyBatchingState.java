@@ -16,8 +16,6 @@
 
 package com.android.server.audio;
 
-import static android.media.audio.Flags.tvVolumeKeyBatchingDuringLongPress;
-
 import android.media.AudioDeviceVolumeManager;
 import android.media.AudioManager;
 
@@ -86,10 +84,6 @@ public class TvVolumeKeyBatchingState {
      */
     public synchronized VolumeAdjustmentModifiers processVolumeKey(
             int direction, int keyEventMode) {
-        if (!tvVolumeKeyBatchingDuringLongPress()) {
-            return REGULAR_VOLUME_ADJUSTMENT;
-        }
-
         // Batching only applies when there are multiple consecutive keys with the same direction
         if (direction != mPreviousDirection) {
             mBatchingStarted = false;
