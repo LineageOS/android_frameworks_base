@@ -18,7 +18,6 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.drawable.GradientDrawable
-import android.location.flags.Flags.locationIndicatorsEnabled
 import android.util.AttributeSet
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -51,14 +50,14 @@ constructor(
         set(value) {
             field = value
             updateView(PrivacyChipBuilder(context, field))
-            if (locationIndicatorsEnabled()) {
+            if (PrivacyConfig.isLocationIndicatorEnabled(context)) {
                 updateResources()
             }
         }
 
     private val locationOnly: Boolean
         private get() =
-            if (locationIndicatorsEnabled()) {
+            if (PrivacyConfig.isLocationIndicatorEnabled(context)) {
                 PrivacyConfig.Companion.privacyItemsAreLocationOnly(privacyList)
             } else {
                 false
@@ -141,7 +140,7 @@ constructor(
         iconsContainer.setPaddingRelative(padding, 0, padding, 0)
         iconsContainer.minimumWidth =
             context.resources.getDimensionPixelSize(R.dimen.ongoing_appops_chip_min_width)
-        if (locationIndicatorsEnabled()) {
+        if (PrivacyConfig.isLocationIndicatorEnabled(context)) {
             if (chipDrawable == null) {
                 chipDrawable =
                     context.getDrawable(R.drawable.statusbar_privacy_chip_bg)?.mutate()
@@ -149,7 +148,8 @@ constructor(
                 iconsContainer.background = chipDrawable
             }
             chipDrawable?.let { drawable ->
-                val color = context.getColor(PrivacyConfig.Companion.getPrivacyColor(locationOnly))
+                val color =
+                    context.getColor(PrivacyConfig.Companion.getPrivacyColor(context, locationOnly))
                 drawable.setColor(color)
             }
         } else {

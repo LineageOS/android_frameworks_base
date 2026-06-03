@@ -46,12 +46,10 @@ import static org.mockito.Mockito.when;
 import android.app.AppOpsManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.location.flags.Flags;
 import android.media.AudioManager;
 import android.media.AudioRecordingConfiguration;
 import android.os.Looper;
 import android.os.UserHandle;
-import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -61,7 +59,9 @@ import com.android.internal.R;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.dump.DumpManager;
+import com.android.systemui.privacy.PrivacyConfig;
 import com.android.systemui.statusbar.policy.IndividualSensorPrivacyController;
+import com.android.systemui.util.DeviceConfigProxyFake;
 import com.android.systemui.util.concurrency.FakeExecutor;
 import com.android.systemui.util.time.FakeSystemClock;
 
@@ -108,6 +108,7 @@ public class AppOpsControllerTest extends SysuiTestCase {
     private BroadcastDispatcher mDispatcher;
     @Mock(stubOnly = true)
     private AudioRecordingConfiguration mPausedMockRecording;
+    private PrivacyConfig mPrivacyConfig;
 
     private AppOpsControllerImpl mController;
     private AudioManager.AudioRecordingCallback mRecordingCallback;
@@ -141,6 +142,12 @@ public class AppOpsControllerTest extends SysuiTestCase {
         when(mSensorPrivacyController.isSensorBlocked(CAMERA))
                 .thenReturn(false);
 
+        mPrivacyConfig = new PrivacyConfig(
+                mContext,
+                mBgExecutor,
+                new DeviceConfigProxyFake(),
+                mDumpManager
+        );
         mController = new AppOpsControllerImpl(
                 mContext,
                 mTestableLooper.getLooper(),
@@ -149,7 +156,8 @@ public class AppOpsControllerTest extends SysuiTestCase {
                 mAudioManager,
                 mSensorPrivacyController,
                 mDispatcher,
-                new FakeSystemClock()
+                new FakeSystemClock(),
+                mPrivacyConfig
         );
     }
 
@@ -543,18 +551,36 @@ public class AppOpsControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LOCATION_INDICATORS_ENABLED)
-    public void opNotedScheduledForRemoval_delayIsCorrect() {
-        mController.setBGHandler(mMockHandler);
+    public void opNotedScheduledForRemoval_delayIsCorrect_configSupportsLocation() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.systemui.res.R.bool.config_isLocationIndicatorEnabled, true);
+        PrivacyConfig privacyConfig = new PrivacyConfig(
+                mContext,
+                mBgExecutor,
+                new DeviceConfigProxyFake(),
+                mDumpManager
+        );
+        AppOpsControllerImpl controller = new AppOpsControllerImpl(
+                mContext,
+                mTestableLooper.getLooper(),
+                mBgExecutor,
+                mDumpManager,
+                mAudioManager,
+                mSensorPrivacyController,
+                mDispatcher,
+                new FakeSystemClock(),
+                privacyConfig
+        );
+        controller.setBGHandler(mMockHandler);
         ArgumentCaptor<AppOpItem> itemCaptor = ArgumentCaptor.forClass(AppOpItem.class);
         ArgumentCaptor<Long> delayCaptor = ArgumentCaptor.forClass(Long.class);
 
         // Location op is noted
-        mController.onOpNoted(AppOpsManager.OP_FINE_LOCATION, TEST_UID, TEST_PACKAGE_NAME,
+        controller.onOpNoted(AppOpsManager.OP_FINE_LOCATION, TEST_UID, TEST_PACKAGE_NAME,
                 TEST_ATTRIBUTION_NAME, AppOpsManager.OP_FLAG_SELF, AppOpsManager.MODE_ALLOWED);
 
         // Non-location op is noted
-        mController.onOpNoted(AppOpsManager.OP_RECORD_AUDIO, TEST_UID, TEST_PACKAGE_NAME,
+        controller.onOpNoted(AppOpsManager.OP_RECORD_AUDIO, TEST_UID, TEST_PACKAGE_NAME,
                 TEST_ATTRIBUTION_NAME, AppOpsManager.OP_FLAG_SELF, AppOpsManager.MODE_ALLOWED);
 
         // Check they are both scheduled for removal with the correct delays
@@ -565,7 +591,55 @@ public class AppOpsControllerTest extends SysuiTestCase {
         List<Long> delays = delayCaptor.getAllValues();
 
         assertEquals(AppOpsManager.OP_FINE_LOCATION, items.get(0).getCode());
-        assertEquals(10000L, delays.get(0).longValue());
+        assertEquals(10000L, delays.get(0).longValue()); // Has 10s location delay
+
+        assertEquals(AppOpsManager.OP_RECORD_AUDIO, items.get(1).getCode());
+        assertEquals(5000L, delays.get(1).longValue());
+    }
+
+    @Test
+    public void opNotedScheduledForRemoval_delayIsCorrect_configDoesNotSupportLocation() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.systemui.res.R.bool.config_isLocationIndicatorEnabled, false);
+        PrivacyConfig privacyConfig = new PrivacyConfig(
+                mContext,
+                mBgExecutor,
+                new DeviceConfigProxyFake(),
+                mDumpManager
+        );
+        AppOpsControllerImpl controller = new AppOpsControllerImpl(
+                mContext,
+                mTestableLooper.getLooper(),
+                mBgExecutor,
+                mDumpManager,
+                mAudioManager,
+                mSensorPrivacyController,
+                mDispatcher,
+                new FakeSystemClock(),
+                privacyConfig
+        );
+        controller.setBGHandler(mMockHandler);
+        ArgumentCaptor<AppOpItem> itemCaptor = ArgumentCaptor.forClass(AppOpItem.class);
+        ArgumentCaptor<Long> delayCaptor = ArgumentCaptor.forClass(Long.class);
+
+        // Location op is noted
+        controller.onOpNoted(AppOpsManager.OP_FINE_LOCATION, TEST_UID, TEST_PACKAGE_NAME,
+                TEST_ATTRIBUTION_NAME, AppOpsManager.OP_FLAG_SELF, AppOpsManager.MODE_ALLOWED);
+
+        // Non-location op is noted
+        controller.onOpNoted(AppOpsManager.OP_RECORD_AUDIO, TEST_UID, TEST_PACKAGE_NAME,
+                TEST_ATTRIBUTION_NAME, AppOpsManager.OP_FLAG_SELF, AppOpsManager.MODE_ALLOWED);
+
+        // Check they are both scheduled for removal with the correct delays
+        verify(mMockHandler, times(2)).scheduleRemoval(itemCaptor.capture(),
+                delayCaptor.capture());
+
+        List<AppOpItem> items = itemCaptor.getAllValues();
+        List<Long> delays = delayCaptor.getAllValues();
+
+        assertEquals(AppOpsManager.OP_FINE_LOCATION, items.get(0).getCode());
+        // Only has 5s delay when location indicators are disabled!
+        assertEquals(5000L, delays.get(0).longValue());
 
         assertEquals(AppOpsManager.OP_RECORD_AUDIO, items.get(1).getCode());
         assertEquals(5000L, delays.get(1).longValue());

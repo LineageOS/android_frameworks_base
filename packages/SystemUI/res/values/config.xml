@@ -944,6 +944,9 @@
     <!-- Flag to enable connected display chip, true by default -->
     <bool name="config_isStatusBarConnectedDisplayChipEnabled">true</bool>
 
+    <!-- Flag to enable location indicator, true by default -->
+    <bool name="config_isLocationIndicatorEnabled">true</bool>
+
     <!-- How often in milliseconds to jitter the dream overlay in order to avoid burn-in. -->
     <integer name="config_dreamOverlayBurnInProtectionUpdateIntervalMillis">1000</integer>
 

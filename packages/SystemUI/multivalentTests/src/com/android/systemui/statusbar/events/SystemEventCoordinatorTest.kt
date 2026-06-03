@@ -17,6 +17,7 @@ package com.android.systemui.statusbar.events
 
 import android.location.flags.Flags.FLAG_LOCATION_INDICATORS_ANIMATION
 import android.location.flags.Flags.FLAG_LOCATION_INDICATORS_ENABLED
+import android.location.flags.Flags.locationIndicatorsEnabled
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.UsesFlags
@@ -54,6 +55,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.never
+import org.mockito.kotlin.whenever
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 
@@ -108,6 +110,7 @@ class SystemEventCoordinatorTest(flags: FlagsParameterization) : SysuiTestCase()
     @Before
     fun setup() {
         MockitoAnnotations.initMocks(this)
+        whenever(privacyController.locationAvailable).thenReturn(locationIndicatorsEnabled())
         overrideResource(R.string.config_cameraGesturePackage, DEFAULT_CAMERA_PACKAGE_NAME)
     }
 
