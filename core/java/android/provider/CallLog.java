@@ -991,6 +991,13 @@ public class CallLog {
          */
         public static final long AUTO_MISSED_MAXIMUM_DIALING = 1 << 2;
         /**
+         * Value for {@link CallLog.Calls#MISSED_REASON}, set when {@link CallLog.Calls#TYPE} is
+         * {@link CallLog.Calls#MISSED_TYPE} to indicate that a call was automatically rejected by
+         * system because the call was marked as unwanted by the network.
+         */
+        @FlaggedApi(android.telecom.flags.Flags.FLAG_UNWANTED_CALL_INDICATION)
+        public static final long AUTO_MISSED_UNWANTED = 1 << 3;
+        /**
          * When {@link CallLog.Calls#TYPE} is {@link CallLog.Calls#MISSED_TYPE}, set this bit when
          * the call was missed just because user didn't answer it.
          */

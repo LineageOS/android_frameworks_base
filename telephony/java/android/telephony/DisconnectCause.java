@@ -21,8 +21,6 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 
-import com.android.internal.telephony.flags.Flags;
-
 /**
  * Describes the cause of a disconnected call. Those disconnect causes can be converted into a more
  * generic {@link android.telecom.DisconnectCause} object.
@@ -370,6 +368,12 @@ public final class DisconnectCause {
      */
     public static final int SATELLITE_ENABLED = 82;
 
+    /**
+     * The call was missed or rejected because it was marked as unwanted.
+     */
+    @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_UNWANTED_CALL_INDICATION)
+    public static final int UNWANTED = 83;
+
     //*********************************************************************************************
     // When adding a disconnect type:
     // 1) Update toString() with the newly added disconnect type.
@@ -550,6 +554,8 @@ public final class DisconnectCause {
                 return "INCOMING_AUTO_REJECTED";
             case SATELLITE_ENABLED:
                 return "SATELLITE_ENABLED";
+            case UNWANTED:
+                return "UNWANTED";
             default:
                 return "INVALID: " + cause;
         }
