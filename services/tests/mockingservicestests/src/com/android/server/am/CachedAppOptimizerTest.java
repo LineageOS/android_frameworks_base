@@ -1384,8 +1384,63 @@ public final class CachedAppOptimizerTest {
                     // Wait with a timeout of 10s.
                     wait(10000);
                 } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
                 }
             }
+        }
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testCompactionFlagsValidForMemcg_fullCompaction() throws Exception {
+        mSetFlagsRule.enableFlags("com.android.server.am.use_memcg_for_compaction");
+
+        // Configure CAO
+        setFlag(CachedAppOptimizer.KEY_USE_COMPACTION, "true", true);
+        mCachedAppOptimizerUnderTest.init();
+        initActivityManagerService();
+
+        // Create a dummy app record
+        int pid = 9999;
+        int uid = 10001;
+        ProcessRecord app = makeProcessRecord(pid, uid, uid, "test_proc", "pkg1");
+
+        // This should call compactionFlagsValidForMemcg(3) internally.
+        // With the bug fixed, it should run fine. If JNI fails, it will throw
+        // IllegalArgumentException.
+        synchronized (mAms.mProcLock) {
+            mCachedAppOptimizerUnderTest.compactApp(app,
+                    CachedAppOptimizer.CompactProfile.FULL, CachedAppOptimizer.CompactSource.APP,
+                    true);
+        }
+        waitForHandler();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testCompactionFlagsValidForMemcg_allProfiles() throws Exception {
+        mSetFlagsRule.enableFlags("com.android.server.am.use_memcg_for_compaction");
+
+        // Configure CAO
+        setFlag(CachedAppOptimizer.KEY_USE_COMPACTION, "true", true);
+        mCachedAppOptimizerUnderTest.init();
+        initActivityManagerService();
+
+        // Call compactionFlagsValidForMemcg for all defined CompactProfile values
+        // and ensure no native out-of-bounds exception is thrown.
+        for (CachedAppOptimizer.CompactProfile profile :
+                CachedAppOptimizer.CompactProfile.values()) {
+            int pid = 9999;
+            int uid = 10001;
+            ProcessRecord app = makeProcessRecord(pid, uid, uid,
+                    "test_proc_" + profile.name(), "pkg1");
+
+            synchronized (mAms.mProcLock) {
+                mCachedAppOptimizerUnderTest.compactApp(app,
+                        profile, CachedAppOptimizer.CompactSource.APP,
+                        true);
+            }
+            waitForHandler();
         }
     }
 
