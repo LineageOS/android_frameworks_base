@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.screencapture.record.smallscreen.ui.viewmodel
+package com.android.systemui.screencapture.record.ui.viewmodel
 
 import android.content.pm.ResolveInfo
 import android.net.Uri
@@ -93,5 +93,14 @@ class PostRecordingActionsViewModelTest : SysuiTestCase() {
 
             assertThat(uiEventLoggerFake.eventId(0))
                 .isEqualTo(ScreenRecordEvent.SCREEN_RECORD_POST_RECORDING_OPEN_IN_FOLDER.id)
+        }
+
+    @Test
+    fun delete_logsEvent() =
+        kosmos.runTest {
+            underTest.delete()
+
+            assertThat(uiEventLoggerFake.eventId(0))
+                .isEqualTo(ScreenRecordEvent.SCREEN_RECORD_POST_RECORDING_DELETE_BUTTON_TAPPED.id)
         }
 }

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.screencapture.record.smallscreen.ui.viewmodel
+package com.android.systemui.screencapture.record.ui.viewmodel
 
 import android.app.ActivityOptions
 import android.content.Context
@@ -112,6 +112,10 @@ constructor(
             uiEventLogger.log(ScreenRecordEvent.SCREEN_RECORD_POST_RECORDING_SHARE)
             startVideoActivity(it)
         }
+    }
+
+    fun delete() {
+        uiEventLogger.log(ScreenRecordEvent.SCREEN_RECORD_POST_RECORDING_DELETE_BUTTON_TAPPED)
     }
 
     /** Executes a [runnable] after the keyguard is dismissed. */
