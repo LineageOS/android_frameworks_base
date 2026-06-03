@@ -774,9 +774,9 @@ public final class UsbPortStatus implements Parcelable {
     }
 
     /**
-     * Returns the DisplayPortInfo of the USB Port, if applicable.
+     * Returns the DisplayPortAltModeInfo of the USB Port, if applicable.
      *
-     * @return an instance of type DisplayPortInfo
+     * @return an instance of type DisplayPortAltModeInfo
      *         or null if not applicable.
      */
     @Nullable
@@ -1181,7 +1181,7 @@ public final class UsbPortStatus implements Parcelable {
         }
 
         /**
-         * Sets the plug orientation of {@link UsbPortStatus}
+         * Sets the DisplayPort Alt Mode info of {@link UsbPortStatus}
          *
          * @return Instance of {@link Builder}
          */
