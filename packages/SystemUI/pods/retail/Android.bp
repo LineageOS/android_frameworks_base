@@ -19,20 +19,46 @@ package {
 }
 
 java_library {
-    name: "com.android.systemui.retail-impl",
-    srcs: ["src/main/**/*.kt"],
-    libs: [
-        "dagger2",
-        "SystemUICommon",
+    name: "com.android.systemui.retail_api",
+    defaults: ["sysui_api"],
+    static_libs: [
         "kotlinx_coroutines",
     ],
-    defaults: [
-        "SystemUI_pod_defaults_impl",
-    ],
+}
+
+java_library {
+    name: "com.android.systemui.retail_main",
+    defaults: ["sysui_main"],
     static_libs: [
-        "com.android.systemui.retail.data-api",
-        "com.android.systemui.retail.data-impl",
-        "com.android.systemui.retail.domain-api",
-        "com.android.systemui.retail.domain-impl",
+        "com.android.systemui.retail_api",
+        "com.android.systemui.util.settings_api",
+        "kotlinx_coroutines",
+        "SystemUISharedLib",
+        "SystemUI-shared-utils",
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.retail_dagger",
+    defaults: ["sysui_dagger"],
+    static_libs: [
+        "com.android.systemui.retail_api",
+        "com.android.systemui.retail_main",
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.retail_testlib",
+    defaults: ["sysui_testlib"],
+    static_libs: [
+        "com.android.systemui.retail_api",
+        "com.android.systemui.retail_main",
+        "com.android.systemui.util.settings_api",
+        "kairos",
+
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.runner-nodeps",
+        "junit",
+        "kotlinx_coroutines",
     ],
 }
