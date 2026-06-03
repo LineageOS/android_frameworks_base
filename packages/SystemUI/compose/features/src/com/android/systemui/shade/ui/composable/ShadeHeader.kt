@@ -88,7 +88,9 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
+import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ContentScope
+import com.android.compose.animation.scene.ElementContentPicker
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.LowestZIndexContentPicker
 import com.android.compose.animation.scene.SceneTransitionLayoutState
@@ -143,7 +145,21 @@ object ShadeHeader {
         val CollapsedContentStart = ElementKey("ShadeHeaderCollapsedContentStart")
         val CollapsedContentEnd = ElementKey("ShadeHeaderCollapsedContentEnd")
         val PrivacyChip = ElementKey("PrivacyChip", contentPicker = LowestZIndexContentPicker)
-        val Clock = ElementKey("ShadeHeaderClock", contentPicker = LowestZIndexContentPicker)
+        val Clock =
+            ElementKey(
+                "ShadeHeaderClock",
+                contentPicker =
+                    object : ElementContentPicker {
+                        override fun contentDuringTransition(
+                            element: ElementKey,
+                            transition: TransitionState.Transition,
+                            fromContentZIndex: Long,
+                            toContentZIndex: Long,
+                        ): ContentKey {
+                            return Scenes.Shade
+                        }
+                    },
+            )
         val ShadeCarrierGroup = ElementKey("ShadeCarrierGroup")
     }
 
