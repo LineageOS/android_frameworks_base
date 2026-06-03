@@ -56,6 +56,7 @@ import com.android.systemui.statusbar.pipeline.mobile.util.SubscriptionManagerPr
 import com.android.systemui.statusbar.pipeline.shared.data.repository.ConnectivityRepository
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.WifiRepository
 import com.android.systemui.statusbar.pipeline.wifi.shared.model.WifiNetworkModel
+import com.android.systemui.util.kotlin.mapDirectFlagGuarded
 import com.android.systemui.util.kotlin.pairwise
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import java.io.PrintWriter
@@ -193,14 +194,14 @@ constructor(
     /** Eager flow to determine the device-based emergency calls only state */
     override val isDeviceEmergencyCallCapable: StateFlow<Boolean> =
         serviceStateChangedEvent
-            .mapLatest {
+            .mapDirectFlagGuarded {
                 // TODO(b/400460777): check for hasSystemFeature only once
                 val hasRadioAccess: Boolean =
                     context.packageManager.hasSystemFeature(
                         PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS
                     )
                 if (!hasRadioAccess) {
-                    return@mapLatest false
+                    return@mapDirectFlagGuarded false
                 }
 
                 val modems = telephonyManager.activeModemCount
@@ -308,7 +309,7 @@ constructor(
     override val defaultDataSubRatConfig: StateFlow<Config?> =
         merge(defaultDataSubId, carrierConfigChangedEvent)
             .onStart { emit(Unit) }
-            .mapLatest { Config.readConfig(context) }
+            .mapDirectFlagGuarded { Config.readConfig(context) }
             .distinctUntilChanged()
             .onEach { logger.logDefaultDataSubRatConfig(it) }
             .stateIn(scope, SharingStarted.WhileSubscribed(), initialValue = null)

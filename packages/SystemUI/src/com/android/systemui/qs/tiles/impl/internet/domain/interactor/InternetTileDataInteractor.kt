@@ -41,7 +41,7 @@ import com.android.systemui.statusbar.pipeline.shared.ui.model.InternetTileIconM
 import com.android.systemui.statusbar.pipeline.wifi.domain.interactor.WifiInteractor
 import com.android.systemui.statusbar.pipeline.wifi.shared.model.WifiNetworkModel
 import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiIcon
-import com.android.systemui.utils.coroutines.flow.mapLatestConflated
+import com.android.systemui.util.kotlin.mapLatestConflatedFlagGuarded
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -155,7 +155,7 @@ constructor(
                         dataContentDescription ->
                         Triple(networkNameModel, signalIcon, dataContentDescription)
                     }
-                    .mapLatestConflated { (networkNameModel, signalIcon, dataContentDescription) ->
+                    .mapLatestConflatedFlagGuarded { (networkNameModel, signalIcon, dataContentDescription) ->
                         when (signalIcon) {
                             is SignalIconModel.CellularTypeIconModel -> {
                                 val secondary =

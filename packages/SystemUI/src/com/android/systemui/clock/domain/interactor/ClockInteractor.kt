@@ -29,10 +29,10 @@ import com.android.systemui.shade.ShadeDisplayAware
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
+import com.android.systemui.util.kotlin.mapDirectFlagGuarded
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.mapLatest
 
 @SysUISingleton
 class ClockInteractor
@@ -50,11 +50,11 @@ constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val longerDateFormat: Flow<DateFormat> =
-        onTimeFormatChange.mapLatest { getFormatFromPattern(longerPattern) }
+        onTimeFormatChange.mapDirectFlagGuarded { getFormatFromPattern(longerPattern) }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val shorterDateFormat: Flow<DateFormat> =
-        onTimeFormatChange.mapLatest { getFormatFromPattern(shorterPattern) }
+        onTimeFormatChange.mapDirectFlagGuarded { getFormatFromPattern(shorterPattern) }
 
     fun launchClockActivity() {
         val nextAlarmIntentValue = clockRepository.nextAlarmIntent.value
