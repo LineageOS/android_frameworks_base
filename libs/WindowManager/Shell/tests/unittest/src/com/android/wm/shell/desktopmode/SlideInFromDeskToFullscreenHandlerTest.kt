@@ -270,6 +270,44 @@ class SlideInFromDeskToFullscreenHandlerTest : ShellTestCase() {
         verify(mockFinishTransaction).setAlpha(fullscreenChange.leash, 1f)
     }
 
+    @Test
+    fun testStartAnimation_homeActivityTypeFullscreen_returnsFalse() {
+        val homeTask = DesktopTestHelpers.createHomeTask()
+        val change = createChange(homeTask, TRANSIT_TO_FRONT)
+
+        val info = TransitionInfo(TRANSIT_TO_FRONT, 0).apply { addChange(change) }
+
+        val result =
+            handler.startAnimation(
+                mockToken.asBinder(),
+                info,
+                startTransaction = mockStartTransaction,
+                finishTransaction = mockFinishTransaction,
+                finishCallback = {},
+            )
+
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun testStartAnimation_wallpaperActivityFullscreen_returnsFalse() {
+        val wallpaperTask = DesktopTestHelpers.createDesktopWallpaperActivityTask()
+        val change = createChange(wallpaperTask, TRANSIT_TO_FRONT)
+
+        val info = TransitionInfo(TRANSIT_TO_FRONT, 0).apply { addChange(change) }
+
+        val result =
+            handler.startAnimation(
+                mockToken.asBinder(),
+                info,
+                startTransaction = mockStartTransaction,
+                finishTransaction = mockFinishTransaction,
+                finishCallback = {},
+            )
+
+        assertThat(result).isFalse()
+    }
+
     private fun createFullscreenTask(windowingMode: Int): RunningTaskInfo {
         return DesktopTestHelpers.createFullscreenTaskBuilder(displayId = DEFAULT_DISPLAY)
             .setWindowingMode(windowingMode)

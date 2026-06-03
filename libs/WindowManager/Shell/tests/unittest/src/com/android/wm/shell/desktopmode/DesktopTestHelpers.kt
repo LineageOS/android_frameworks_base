@@ -26,6 +26,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.app.WindowConfiguration.WINDOWING_MODE_PINNED
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Point
 import android.graphics.Rect
@@ -107,9 +108,12 @@ object DesktopTestHelpers {
 
     /** Create a task with the desktop wallpaper activity in it. */
     fun createDesktopWallpaperActivityTask(displayId: Int = DEFAULT_DISPLAY): RunningTaskInfo =
-        createFullscreenTaskBuilder(displayId).build().apply {
-            baseActivity = DesktopWallpaperActivity.wallpaperActivityComponent
-        }
+        createFullscreenTaskBuilder(displayId)
+            .setBaseIntent(
+                Intent().apply { component = DesktopWallpaperActivity.wallpaperActivityComponent }
+            )
+            .build()
+            .apply { baseActivity = DesktopWallpaperActivity.wallpaperActivityComponent }
 
     fun createRecentTaskInfo(taskId: Int, displayId: Int = DEFAULT_DISPLAY): RecentTaskInfo =
         RecentTaskInfo().apply {
