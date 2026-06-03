@@ -1074,6 +1074,7 @@ public class SettingsProvider extends ContentProvider {
         IntentFilter userFilter = new IntentFilter();
         userFilter.addAction(Intent.ACTION_USER_ADDED);
         userFilter.addAction(Intent.ACTION_USER_REMOVED);
+        userFilter.addAction(Intent.ACTION_USER_STOPPED);
 
         getContext().registerReceiver(new BroadcastReceiver() {
             @Override
@@ -1110,6 +1111,11 @@ public class SettingsProvider extends ContentProvider {
                             }
                         }
                         // The single fallback job will pick up the user removal on its next run.
+                    }
+                    case Intent.ACTION_USER_STOPPED -> {
+                        synchronized (mLock) {
+                            mSettingsRegistry.getGenerationRegistry().onUserStopped(userId);
+                        }
                     }
                 }
             }
@@ -3496,8 +3502,9 @@ public class SettingsProvider extends ContentProvider {
 
         SettingsRegistry(Looper looper) {
             mHandler = new MyHandler(looper);
-            // TODO(b/434038260): getMaxSupportedUsers() no longer really exists. Revisit this.
-            mGenerationRegistry = new GenerationRegistry(UserManager.getMaxSupportedUsers());
+            final int maxRunningUsers = Resources.getSystem().getInteger(
+                    com.android.internal.R.integer.config_multiuserMaxRunningUsers);
+            mGenerationRegistry = new GenerationRegistry(maxRunningUsers);
             mBackupManager = new BackupManager(getContext());
         }
 
