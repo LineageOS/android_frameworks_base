@@ -10481,6 +10481,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_PRESERVE_DESKTOP_Z_ORDER_ON_EXIT)
+    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_SOURCE_AWARE_LAUNCH_ROOT_BUGFIX)
     fun onRecentsInDesktopAnimationFinishing_enteringSplit_deactivatesDeskWithSkipReorder() {
         val deskId = 0
         taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId)

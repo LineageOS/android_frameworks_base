@@ -2257,6 +2257,7 @@ class DesktopTasksController(
                 userId = shellController.currentUserId,
                 skipWallpaperAndHomeOrdering = true,
                 exitReason = ExitReason.ENTER_SPLIT,
+                skipReorder = Flags.enablePreserveDesktopZOrderOnExit(),
             )
         }
     }
@@ -6302,6 +6303,7 @@ class DesktopTasksController(
         userId: Int,
         skipWallpaperAndHomeOrdering: Boolean,
         exitReason: ExitReason,
+        skipReorder: Boolean = false,
     ) {
         val repository = userRepositories.getProfile(userId)
         if (deskId !in repository.getAllDeskIds()) {
@@ -6321,6 +6323,7 @@ class DesktopTasksController(
                 removingLastTaskId = null,
                 skipWallpaperAndHomeOrdering = skipWallpaperAndHomeOrdering,
                 exitReason = exitReason,
+                skipReorder = skipReorder,
             )
         val transition = transitions.startTransition(TRANSIT_TO_BACK, wct, /* handler= */ null)
         runOnTransitStart?.invoke(transition)
