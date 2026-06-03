@@ -522,68 +522,66 @@ public class GraphicsEnvironment {
             }
         }
 
-        if (android.os.Flags.enableAngleDenyList()) {
-            // check the per-device denylist
-            final String[] deviceDenylist =
-                    contextResource.getStringArray(R.array.config_angleDenyList);
-            if (DEBUG) {
-                Log.v(TAG, "ANGLE device denylist: " + Arrays.toString(deviceDenylist));
+        // check the per-device denylist
+        final String[] deviceDenylist =
+                contextResource.getStringArray(R.array.config_angleDenyList);
+        if (DEBUG) {
+            Log.v(TAG, "ANGLE device denylist: " + Arrays.toString(deviceDenylist));
+        }
+        for (final String deniedPackage : deviceDenylist) {
+            if (deniedPackage.equals(packageName)) {
+                Log.v(TAG,
+                        packageName + " is listed in device ANGLE denylist, disabling ANGLE");
+                return ANGLE_GL_DRIVER_CHOICE_NATIVE;
             }
-            for (final String deniedPackage : deviceDenylist) {
-                if (deniedPackage.equals(packageName)) {
-                    Log.v(TAG,
-                            packageName + " is listed in device ANGLE denylist, disabling ANGLE");
-                    return ANGLE_GL_DRIVER_CHOICE_NATIVE;
-                }
-            }
+        }
 
-            final String[] globalDenylist =
-                    contextResource.getStringArray(R.array.config_angleGlobalDenyList);
-            if (DEBUG) {
-                Log.v(TAG, "ANGLE global denylist: " + Arrays.toString(globalDenylist));
+        final String[] globalDenylist =
+                contextResource.getStringArray(R.array.config_angleGlobalDenyList);
+        if (DEBUG) {
+            Log.v(TAG, "ANGLE global denylist: " + Arrays.toString(globalDenylist));
+        }
+        for (final String deniedPackage : globalDenylist) {
+            if (deniedPackage.equals(packageName)) {
+                Log.v(TAG,
+                        packageName + " is listed in global ANGLE denylist, disabling ANGLE");
+                return ANGLE_GL_DRIVER_CHOICE_NATIVE;
             }
-            for (final String deniedPackage : globalDenylist) {
-                if (deniedPackage.equals(packageName)) {
-                    Log.v(TAG,
-                            packageName + " is listed in global ANGLE denylist, disabling ANGLE");
-                    return ANGLE_GL_DRIVER_CHOICE_NATIVE;
-                }
-            }
+        }
 
-            final List<String> dynamicDenylist = getGlobalSettingsString(
-                    contentResolver, bundle, Settings.Global.ANGLE_DYNAMIC_DENYLIST);
-            if (DEBUG) {
-                Log.v(TAG, "ANGLE dynamic denylist: " + dynamicDenylist);
+        final List<String> dynamicDenylist = getGlobalSettingsString(
+                contentResolver, bundle, Settings.Global.ANGLE_DYNAMIC_DENYLIST);
+        if (DEBUG) {
+            Log.v(TAG, "ANGLE dynamic denylist: " + dynamicDenylist);
+        }
+        for (final String deniedPackage : dynamicDenylist) {
+            if (deniedPackage.equals(packageName)) {
+                Log.v(TAG, packageName
+                        + " is listed in dynamic ANGLE denylist, disabling ANGLE");
+                return ANGLE_GL_DRIVER_CHOICE_NATIVE;
             }
-            for (final String deniedPackage : dynamicDenylist) {
-                if (deniedPackage.equals(packageName)) {
-                    Log.v(TAG, packageName
-                            + " is listed in dynamic ANGLE denylist, disabling ANGLE");
-                    return ANGLE_GL_DRIVER_CHOICE_NATIVE;
+        }
+        if (applicationInfoWithMetaData.category == ApplicationInfo.CATEGORY_GAME) {
+            if (SystemProperties.getInt("debug.graphics.angle.force_enable_angle_for_games",
+                    0)
+                    == 1) {
+                // Force-enable ANGLE for games through local adb commands
+                if (DEBUG) {
+                    Log.v(TAG, "Force enabling ANGLE for game " + packageName
+                            + " on debug.graphics.angle.force_enable_angle_for_games = 1");
                 }
+                return ANGLE_GL_DRIVER_CHOICE_ANGLE;
             }
-            if (applicationInfoWithMetaData.category == ApplicationInfo.CATEGORY_GAME) {
-                if (SystemProperties.getInt("debug.graphics.angle.force_enable_angle_for_games",
-                        0)
-                        == 1) {
-                    // Force-enable ANGLE for games through local adb commands
+            try {
+                if (contextResource.getBoolean(R.bool.config_angleForGamesEnabled)) {
                     if (DEBUG) {
-                        Log.v(TAG, "Force enabling ANGLE for game " + packageName
-                                + " on debug.graphics.angle.force_enable_angle_for_games = 1");
+                        Log.v(TAG, "Enable ANGLE for game on config_angleForGamesEnabled=true");
                     }
                     return ANGLE_GL_DRIVER_CHOICE_ANGLE;
                 }
-                try {
-                    if (contextResource.getBoolean(R.bool.config_angleForGamesEnabled)) {
-                        if (DEBUG) {
-                            Log.v(TAG, "Enable ANGLE for game on config_angleForGamesEnabled=true");
-                        }
-                        return ANGLE_GL_DRIVER_CHOICE_ANGLE;
-                    }
-                } catch (Resources.NotFoundException e) {
-                    if (DEBUG) {
-                        Log.v(TAG, "config_angleForGamesEnabled not set");
-                    }
+            } catch (Resources.NotFoundException e) {
+                if (DEBUG) {
+                    Log.v(TAG, "config_angleForGamesEnabled not set");
                 }
             }
         }
