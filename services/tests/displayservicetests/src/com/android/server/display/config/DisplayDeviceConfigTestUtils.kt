@@ -64,6 +64,7 @@ fun createHdrBrightnessData(
     minimumHdrPercentOfScreenForNbm: Float = HDR_PERCENT_OF_SCREEN_REQUIRED_DEFAULT,
     minimumHdrPercentOfScreenForHbm: Float = HDR_PERCENT_OF_SCREEN_REQUIRED_DEFAULT,
     allowInLowPowerMode: Boolean = false,
+    allowInMaxThermalStatus: Int = android.os.PowerManager.THERMAL_STATUS_SHUTDOWN,
     sdrToHdrRatioSpline: Spline? = null,
     highestHdrSdrRatio: Float = 1f
 ): HdrBrightnessData {
@@ -77,6 +78,7 @@ fun createHdrBrightnessData(
         minimumHdrPercentOfScreenForNbm,
         minimumHdrPercentOfScreenForHbm,
         allowInLowPowerMode,
+        allowInMaxThermalStatus,
         sdrToHdrRatioSpline,
         highestHdrSdrRatio
     )
@@ -119,6 +121,7 @@ fun XmlSerializer.hdrBrightnessConfig(
     minimumHdrPercentOfScreenForNbm: String? = null,
     minimumHdrPercentOfScreenForHbm: String? = null,
     allowInLowPowerMode: String? = null,
+    allowInMaxThermalStatus: String? = null,
     sdrHdrRatioMap: List<Pair<String, String>>? = null,
 ) {
     element("hdrBrightnessConfig") {
@@ -130,6 +133,7 @@ fun XmlSerializer.hdrBrightnessConfig(
         element("minimumHdrPercentOfScreenForNbm", minimumHdrPercentOfScreenForNbm)
         element("minimumHdrPercentOfScreenForHbm", minimumHdrPercentOfScreenForHbm)
         element("allowInLowPowerMode", allowInLowPowerMode)
+        element("allowInMaxThermalStatus", allowInMaxThermalStatus)
         map("sdrHdrRatioMap", "point", "first", "second", sdrHdrRatioMap)
     }
 }

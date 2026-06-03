@@ -63,6 +63,7 @@ class HdrBrightnessDataTest {
             HDR_PERCENT_OF_SCREEN_REQUIRED_DEFAULT
         )
         assertThat(hdrBrightnessData.allowInLowPowerMode).isFalse()
+        assertThat(hdrBrightnessData.allowInMaxThermalStatus).isEqualTo(PowerManager.THERMAL_STATUS_SHUTDOWN)
         assertThat(hdrBrightnessData.sdrToHdrRatioSpline).isNull()
         assertThat(hdrBrightnessData.highestHdrSdrRatio).isEqualTo(1)
     }
@@ -91,6 +92,7 @@ class HdrBrightnessDataTest {
         assertThat(hdrBrightnessData.minimumHdrPercentOfScreenForNbm).isEqualTo(0.2f)
         assertThat(hdrBrightnessData.minimumHdrPercentOfScreenForHbm).isEqualTo(0.2f)
         assertThat(hdrBrightnessData.allowInLowPowerMode).isFalse()
+        assertThat(hdrBrightnessData.allowInMaxThermalStatus).isEqualTo(PowerManager.THERMAL_STATUS_SHUTDOWN)
 
         val expectedSpline = createSpline(floatArrayOf(2.0f, 5.0f), floatArrayOf(4.0f, 7.0f))
         assertThat(hdrBrightnessData.sdrToHdrRatioSpline.toString())
@@ -125,6 +127,7 @@ class HdrBrightnessDataTest {
         assertThat(hdrBrightnessData.minimumHdrPercentOfScreenForNbm).isEqualTo(0.2f)
         assertThat(hdrBrightnessData.minimumHdrPercentOfScreenForHbm).isEqualTo(0.2f)
         assertThat(hdrBrightnessData.allowInLowPowerMode).isFalse()
+        assertThat(hdrBrightnessData.allowInMaxThermalStatus).isEqualTo(PowerManager.THERMAL_STATUS_SHUTDOWN)
 
         val expectedSpline = createSpline(floatArrayOf(2.0f, 5.0f), floatArrayOf(4.0f, 7.0f))
         assertThat(hdrBrightnessData.sdrToHdrRatioSpline.toString())
@@ -147,6 +150,7 @@ class HdrBrightnessDataTest {
                 minimumHdrPercentOfScreenForNbm = "0.3",
                 minimumHdrPercentOfScreenForHbm = "0.6",
                 allowInLowPowerMode = "true",
+                allowInMaxThermalStatus = "moderate",
                 sdrHdrRatioMap = listOf(Pair("3.0", "5.0"), Pair("6.0", "7.0"))
             )
             highBrightnessMode(
@@ -164,6 +168,7 @@ class HdrBrightnessDataTest {
         assertThat(hdrBrightnessData.minimumHdrPercentOfScreenForNbm).isEqualTo(0.3f)
         assertThat(hdrBrightnessData.minimumHdrPercentOfScreenForHbm).isEqualTo(0.6f)
         assertThat(hdrBrightnessData.allowInLowPowerMode).isTrue()
+        assertThat(hdrBrightnessData.allowInMaxThermalStatus).isEqualTo(PowerManager.THERMAL_STATUS_MODERATE)
 
         val expectedSpline = createSpline(floatArrayOf(3.0f, 6.0f), floatArrayOf(5.0f, 7.0f))
         assertThat(hdrBrightnessData.sdrToHdrRatioSpline.toString())

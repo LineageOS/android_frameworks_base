@@ -4604,6 +4604,7 @@ public class DisplayManagerServiceTest {
                 /* brightnessDecreaseDebounceMillis= */ 0, /* screenBrightnessRampDecrease= */ 0,
                 /* hbmTransitionPoint= */ 0, /* minimumHdrPercentOfScreenForNbm= */ 0,
                 /* minimumHdrPercentOfScreenForHbm= */ 0, /* allowInLowPowerMode= */ false,
+                /* allowInMaxThermalStatus= */ PowerManager.THERMAL_STATUS_SHUTDOWN,
                 mock(Spline.class), highestRatio);
         when(mMockDisplayDeviceConfig.getHdrBrightnessData()).thenReturn(hdrData);
 

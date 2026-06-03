@@ -121,6 +121,12 @@ public class HdrBrightnessData {
     public final boolean allowInLowPowerMode;
 
     /**
+     * Maximum thermal status (inclusive) allowed for HDR brightness boost
+     */
+    @PowerManager.ThermalStatus
+    public final int allowInMaxThermalStatus;
+
+    /**
      * brightness to boost ratio spline
      */
     @Nullable
@@ -134,8 +140,8 @@ public class HdrBrightnessData {
             long brightnessDecreaseDebounceMillis, float screenBrightnessRampDecrease,
             float hbmTransitionPoint,
             float minimumHdrPercentOfScreenForNbm, float minimumHdrPercentOfScreenForHbm,
-            boolean allowInLowPowerMode, @Nullable Spline sdrToHdrRatioSpline,
-            float highestHdrSdrRatio) {
+            boolean allowInLowPowerMode, @PowerManager.ThermalStatus int allowInMaxThermalStatus,
+            @Nullable Spline sdrToHdrRatioSpline, float highestHdrSdrRatio) {
         this.maxBrightnessLimits = maxBrightnessLimits;
         this.brightnessIncreaseDebounceMillis = brightnessIncreaseDebounceMillis;
         this.screenBrightnessRampIncrease = screenBrightnessRampIncrease;
@@ -145,6 +151,7 @@ public class HdrBrightnessData {
         this.minimumHdrPercentOfScreenForNbm = minimumHdrPercentOfScreenForNbm;
         this.minimumHdrPercentOfScreenForHbm = minimumHdrPercentOfScreenForHbm;
         this.allowInLowPowerMode = allowInLowPowerMode;
+        this.allowInMaxThermalStatus = allowInMaxThermalStatus;
         this.sdrToHdrRatioSpline = sdrToHdrRatioSpline;
         this.highestHdrSdrRatio = highestHdrSdrRatio;
     }
@@ -161,6 +168,7 @@ public class HdrBrightnessData {
                 + ", minimumHdrPercentOfScreenForNbm: " + minimumHdrPercentOfScreenForNbm
                 + ", minimumHdrPercentOfScreenForHbm: " + minimumHdrPercentOfScreenForHbm
                 + ", allowInLowPowerMode: " + allowInLowPowerMode
+                + ", allowInMaxThermalStatus: " + allowInMaxThermalStatus
                 + ", sdrToHdrRatioSpline: " + sdrToHdrRatioSpline
                 + ", highestHdrSdrRatio: " + highestHdrSdrRatio
                 + "} ";
@@ -196,6 +204,11 @@ public class HdrBrightnessData {
                     "minHdrPercentForHbm should be >= minHdrPercentForNbm");
         }
 
+        int allowInMaxThermalStatus = hdrConfig.getAllowInMaxThermalStatus() != null
+                ? DisplayDeviceConfigUtils.convertValidThermalStatus(
+                        hdrConfig.getAllowInMaxThermalStatus())
+                : PowerManager.THERMAL_STATUS_SHUTDOWN;
+
         return new HdrBrightnessData(brightnessLimits,
                 hdrConfig.getBrightnessIncreaseDebounceMillis().longValue(),
                 hdrConfig.getScreenBrightnessRampIncrease().floatValue(),
@@ -203,6 +216,7 @@ public class HdrBrightnessData {
                 hdrConfig.getScreenBrightnessRampDecrease().floatValue(),
                 getTransitionPoint(hbmConfig, transitionPointProvider),
                 minHdrPercentForNbm, minHdrPercentForHbm, hdrConfig.getAllowInLowPowerMode(),
+                allowInMaxThermalStatus,
                 getSdrHdrRatioSpline(hdrConfig, config.getHighBrightnessMode()),
                 getHighestSdrHdrRatio(hdrConfig, config.getHighBrightnessMode())
                 );
@@ -229,7 +243,8 @@ public class HdrBrightnessData {
                 0, DisplayBrightnessState.CUSTOM_ANIMATION_RATE_NOT_SET,
                 0, DisplayBrightnessState.CUSTOM_ANIMATION_RATE_NOT_SET,
                 getTransitionPoint(hbm, transitionPointProvider),
-                fallbackPercent, fallbackPercent, false, fallbackSpline,
+                fallbackPercent, fallbackPercent, false, PowerManager.THERMAL_STATUS_SHUTDOWN,
+                fallbackSpline,
                 getFallbackHighestSdrHdrRatio(hbm));
     }
 
