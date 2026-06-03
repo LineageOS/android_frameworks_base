@@ -17,6 +17,9 @@
 
 package com.android.server.power;
 
+import static com.android.server.power.feature.flags.Flags.allowExtendedShutdownBroadcastTimeout;
+import static com.android.server.power.feature.flags.Flags.safeBootInOobeDisabled;
+
 import android.app.ActivityManagerInternal;
 import android.app.AlertDialog;
 import android.app.BroadcastOptions;
@@ -63,13 +66,16 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.PackageWatchdog;
 import com.android.server.statusbar.StatusBarManagerInternal;
-import static com.android.server.power.feature.flags.Flags.allowExtendedShutdownBroadcastTimeout;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
+
 
 public final class ShutdownThread extends Thread {
     // constants
@@ -129,7 +135,7 @@ public final class ShutdownThread extends Thread {
     private static String METRIC_RADIO = "shutdown_radio";
     private static String METRIC_SHUTDOWN_TIME_START = "begin_shutdown";
 
-    private final Injector mInjector;
+    private Injector mInjector;
 
     private final Object mActionDoneSync = new Object();
     private boolean mActionDone;
@@ -153,6 +159,11 @@ public final class ShutdownThread extends Thread {
     @VisibleForTesting
     ShutdownThread(Injector injector) {
         mInjector = injector;
+    }
+
+    @VisibleForTesting
+    static void setInjector(Injector injector) {
+        sInstance.mInjector = injector;
     }
 
     /**
@@ -306,8 +317,13 @@ public final class ShutdownThread extends Thread {
      * @param confirm true if user confirmation is needed before shutting down.
      */
     public static void rebootSafeMode(final Context context, boolean confirm) {
+        boolean setupComplete = Settings.Global.getInt(
+                context.getContentResolver(),
+                Settings.Global.DEVICE_PROVISIONED, 0) == 1;
         UserManager um = (UserManager) context.getSystemService(Context.USER_SERVICE);
-        if (um.hasUserRestriction(UserManager.DISALLOW_SAFE_BOOT)) {
+        if ((safeBootInOobeDisabled() && !setupComplete
+                && sInstance.mInjector.isFwmpDevModeBlocked())
+                || um.hasUserRestriction(UserManager.DISALLOW_SAFE_BOOT)) {
             return;
         }
 
@@ -976,6 +992,16 @@ public final class ShutdownThread extends Thread {
                 DEFAULT_SHUTDOWN_VIBRATE_MS, VibrationEffect.DEFAULT_AMPLITUDE);
     }
 
+    @VisibleForTesting
+    static boolean isSafeModeEnabled() {
+        return mRebootSafeMode;
+    }
+
+    @VisibleForTesting
+    static void resetSafeMode() {
+        mRebootSafeMode = false;
+    }
+
     /** Utility class to inject instances, for easy testing. */
     @VisibleForTesting
     static class Injector {
@@ -1003,6 +1029,71 @@ public final class ShutdownThread extends Thread {
                     Settings.Global.ZEN_MODE, Settings.Global.ZEN_MODE_OFF)
                     != Settings.Global.ZEN_MODE_OFF;
             return disabledInConfig && isZenMode;
+        }
+
+        public boolean isFwmpDevModeBlocked() {
+            if (!new File("/system/bin/gscutil").exists()) {
+                Slog.i(TAG, "gscutil not present, skipping FWMP check");
+                return false;
+            }
+            try {
+                // Read FWMP from GSC NVMEM index 0x0100100a.
+                // The data format at this index is 'struct vb2_secdata_fwmp' (40 bytes total):
+                //   - offset 0: crc8 (1 byte)
+                //   - offset 1: struct_size (1 byte)
+                //   - offset 2: struct_version (1 byte)
+                //   - offset 3: reserved0 (1 byte)
+                //   - offset 4: flags (4 bytes, uint32_t) -> hex chars 8-15 (substring 8-16)
+                //   - offset 8: dev_key_hash (32 bytes)
+                //
+                // The flag we need is VB2_SECDATA_FWMP_DEV_DISABLE_BOOT = (1 << 0)
+                // (bit 0 of flags).
+                // Since the GSC and system are little-endian, the least significant byte of 'flags'
+                // (containing bit 0) is stored at the lowest address (offset 4, hex chars 8-9).
+                // We only extract and parse this first byte to avoid complex byte-swapping
+                // that would be needed if we parsed the entire 32-bit integer.
+                Process process = new ProcessBuilder(
+                        "/system/bin/gscutil", "nvmem-read", "--index", "0x0100100a")
+                        .redirectErrorStream(true)
+                        .start();
+
+                BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(process.getInputStream()));
+                StringBuilder output = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    output.append(line);
+                }
+
+                if (!process.waitFor(5, TimeUnit.SECONDS)) {
+                    Slog.e(TAG, "gscutil timed out");
+                    process.destroyForcibly();
+                    return false;
+                }
+                int exitCode = process.exitValue();
+                if (exitCode != 0) {
+                    Slog.e(TAG, "gscutil exited with code " + exitCode + ", output: " + output);
+                    return false;
+                }
+
+                String hexResult = output.toString().trim();
+                if (hexResult.length() < 10) {
+                    Slog.e(TAG, "gscutil output too short: " + hexResult);
+                    return false;
+                }
+
+                String flagsByteHex = hexResult.substring(8, 10);
+                int flagsByte = Integer.parseInt(flagsByteHex, 16);
+                boolean devDisableBoot = (flagsByte & 0x01) != 0;
+
+                Slog.i(TAG, "FWMP flags byte: " + flagsByteHex
+                        + ", devDisableBoot: " + devDisableBoot);
+                return devDisableBoot;
+
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to read FWMP", e);
+                return false;
+            }
         }
     }
 }

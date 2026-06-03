@@ -25,16 +25,24 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.content.ContentResolver;
 import android.content.Context;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorInfo;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.Settings;
 import android.util.AtomicFile;
 
 import androidx.test.InstrumentationRegistry;
 
+import com.android.server.power.feature.flags.Flags;
+
+import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -46,6 +54,9 @@ import java.io.FileOutputStream;
  * Tests for {@link com.android.server.power.ShutdownThread}
  */
 public class ShutdownThreadTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private static final String WAVEFORM_VIB_10MS_SERIALIZATION =
             """
@@ -88,6 +99,7 @@ public class ShutdownThreadTest {
     private String mDefaultShutdownVibrationFilePath;
     private boolean mShutdownVibrationDisabled;
     private long mLastSleepDurationMs;
+    private boolean mFwmpDevModeBlocked = true;
 
     private ShutdownThread mShutdownThread;
 
@@ -99,7 +111,15 @@ public class ShutdownThreadTest {
 
         when(mVibratorInfoMock.areVibrationFeaturesSupported(any())).thenReturn(true);
 
-        mShutdownThread = new ShutdownThread(new TestInjector());
+        TestInjector injector = new TestInjector();
+        mShutdownThread = new ShutdownThread(injector);
+        ShutdownThread.setInjector(injector);
+    }
+
+    @After
+    public void tearDown() {
+        ShutdownThread.setInjector(new ShutdownThread.Injector());
+        ShutdownThread.resetSafeMode();
     }
 
     @Test
@@ -228,6 +248,58 @@ public class ShutdownThreadTest {
         @Override
         public boolean isShutdownVibrationDisabled(Context context) {
             return mShutdownVibrationDisabled;
+        }
+
+        @Override
+        public boolean isFwmpDevModeBlocked() {
+            return mFwmpDevModeBlocked;
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SAFE_BOOT_IN_OOBE_DISABLED)
+    public void testSafeBootBeforeDeviceProvisioned_fwmpBlocked() throws Exception {
+        Context context = InstrumentationRegistry.getContext();
+        ContentResolver contentResolver = context.getContentResolver();
+        int originalProvisioned = Settings.Global.getInt(
+                contentResolver, Settings.Global.DEVICE_PROVISIONED, 1);
+        try {
+            Settings.Global.putInt(
+                    contentResolver, Settings.Global.DEVICE_PROVISIONED, 0);
+            mFwmpDevModeBlocked = true;
+
+            ShutdownThread.rebootSafeMode(context, /* confirm= */ true);
+
+            assertEquals(ShutdownThread.isSafeModeEnabled(), false);
+        } finally {
+            Settings.Global.putInt(
+                    contentResolver, Settings.Global.DEVICE_PROVISIONED, originalProvisioned);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SAFE_BOOT_IN_OOBE_DISABLED)
+    public void testSafeBootBeforeDeviceProvisioned_fwmpNotBlocked() throws Exception {
+        Context context = InstrumentationRegistry.getContext();
+        ContentResolver contentResolver = context.getContentResolver();
+        int originalProvisioned = Settings.Global.getInt(
+                contentResolver, Settings.Global.DEVICE_PROVISIONED, 1);
+        try {
+            Settings.Global.putInt(
+                    contentResolver, Settings.Global.DEVICE_PROVISIONED, 0);
+            mFwmpDevModeBlocked = false;
+
+            try {
+                ShutdownThread.rebootSafeMode(context, /* confirm= */ true);
+            } catch (RuntimeException e) {
+                // Expected crash when trying to show the dialog on a non-Looper thread.
+                // We catch it to verify that the method proceeded past the early-return block.
+            }
+
+            assertEquals(ShutdownThread.isSafeModeEnabled(), true);
+        } finally {
+            Settings.Global.putInt(
+                    contentResolver, Settings.Global.DEVICE_PROVISIONED, originalProvisioned);
         }
     }
 }
