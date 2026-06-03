@@ -16,6 +16,7 @@
 
 package com.android.systemui.volume.panel.component.mnc.domain
 
+import com.android.systemui.Flags
 import com.android.systemui.volume.dialog.domain.interactor.ExpandedAudioTileDetailsFeatureInteractor
 import com.android.systemui.volume.panel.dagger.scope.VolumePanelScope
 import com.android.systemui.volume.panel.domain.ComponentAvailabilityCriteria
@@ -31,5 +32,9 @@ constructor(
 ) : ComponentAvailabilityCriteria {
 
     override fun isAvailable(): Flow<Boolean> =
-        flowOf(expandedAudioTileDetailsFeatureInteractor.isEnabled())
+        if (Flags.desktopAvControlsStudioMicDrillIn()) {
+            flowOf(false)
+        } else {
+            flowOf(expandedAudioTileDetailsFeatureInteractor.isEnabled())
+        }
 }

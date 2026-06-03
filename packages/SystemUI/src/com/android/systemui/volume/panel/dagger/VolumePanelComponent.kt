@@ -24,6 +24,7 @@ import com.android.systemui.volume.panel.component.directionalaudioisolation.Dir
 import com.android.systemui.volume.panel.component.mediainput.MediaInputModule
 import com.android.systemui.volume.panel.component.mediaoutput.MediaOutputModule
 import com.android.systemui.volume.panel.component.mnc.MncModule
+import com.android.systemui.volume.panel.component.noisecancellation.NoiseCancellationModule
 import com.android.systemui.volume.panel.component.spatialaudio.SpatialAudioModule
 import com.android.systemui.volume.panel.component.studioqualitymic.StudioQualityMicModule
 import com.android.systemui.volume.panel.component.volume.VolumeSlidersModule
@@ -64,6 +65,7 @@ import kotlinx.coroutines.CoroutineScope
             MediaInputModule::class,
             StudioQualityMicModule::class,
             DirectionalAudioIsolationModule::class,
+            NoiseCancellationModule::class,
         ]
 )
 interface VolumePanelComponent {

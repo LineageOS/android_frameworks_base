@@ -51,6 +51,7 @@ interface UiModule {
                 VolumePanelComponents.SPATIAL_AUDIO,
                 VolumePanelComponents.DIRECTIONAL_AUDIO_ISOLATION,
                 VolumePanelComponents.STUDIO_QUALITY_MIC,
+                VolumePanelComponents.NOISE_CANCELLATION,
                 VolumePanelComponents.CAPTIONING,
             )
         }

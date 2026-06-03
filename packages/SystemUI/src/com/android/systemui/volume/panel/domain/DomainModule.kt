@@ -60,6 +60,7 @@ interface DomainModule {
                 VolumePanelComponents.BOTTOM_BAR,
                 VolumePanelComponents.STUDIO_QUALITY_MIC,
                 VolumePanelComponents.DIRECTIONAL_AUDIO_ISOLATION,
+                VolumePanelComponents.NOISE_CANCELLATION,
             )
         }
     }
