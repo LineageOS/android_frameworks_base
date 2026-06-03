@@ -55,7 +55,16 @@ data_sources {
   }
   producer_name_regex_filter: "/system/bin/servicemanager"
 }
-
+data_sources {
+  config {
+    name: "android.power"
+    target_buffer: 0
+    android_power_config {
+      battery_poll_ms: 500
+      collect_power_rails: true
+    }
+  }
+}
 data_sources {
   config {
     name: "linux.ftrace"
