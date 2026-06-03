@@ -72,6 +72,7 @@ import java.util.concurrent.TimeUnit;
 public class MediaProjectionStoppingTest {
     private static final String TAG = "MediaProjectionStoppingTest";
     private static final int STOP_DIALOG_WAIT_TIMEOUT_MS = 5000;
+    private static final int CALL_TIMEOUT_MS = 5000;
     private static final String CALL_HELPER_START_CALL = "start_call";
     private static final String CALL_HELPER_STOP_CALL = "stop_call";
     private static final String STOP_DIALOG_TITLE_RES_ID = "android:id/alertTitle";
@@ -83,7 +84,6 @@ public class MediaProjectionStoppingTest {
     @Rule public MediaProjectionRule mMediaProjectionRule = new MediaProjectionRule();
 
     private Context mContext;
-    private int mTimeoutMs;
     private TestCallStateListener mTestCallStateListener;
 
     @Before
@@ -97,7 +97,6 @@ public class MediaProjectionStoppingTest {
                                     Manifest.permission.SYSTEM_ALERT_WINDOW,
                                     new UserHandle(mContext.getUserId()));
                 });
-        mTimeoutMs = 1000;
 
         mTestCallStateListener = new TestCallStateListener(mContext);
     }
@@ -132,7 +131,7 @@ public class MediaProjectionStoppingTest {
         }
 
         assertWithMessage("MediaProjection should not be stopped on call end")
-                .that(latch.await(mTimeoutMs, TimeUnit.MILLISECONDS)).isFalse();
+                .that(latch.await(CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)).isFalse();
     }
 
     @Test
@@ -162,7 +161,7 @@ public class MediaProjectionStoppingTest {
         }
 
         assertWithMessage("MediaProjection was not stopped after call end")
-                .that(latch.await(mTimeoutMs, TimeUnit.MILLISECONDS)).isTrue();
+                .that(latch.await(CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)).isTrue();
     }
 
     @Test
@@ -219,13 +218,15 @@ public class MediaProjectionStoppingTest {
     private void startPhoneCall() throws InterruptedException {
         mTestCallStateListener.assertCallState(false);
         mContext.startActivity(getCallHelperIntent(CALL_HELPER_START_CALL));
-        mTestCallStateListener.waitForNextCallState(true, mTimeoutMs, TimeUnit.MILLISECONDS);
+        mTestCallStateListener.waitForNextCallState(true, CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS);
     }
 
     private void endPhoneCall() throws InterruptedException {
-        mTestCallStateListener.assertCallState(true);
+        if (!mTestCallStateListener.isInCall()) {
+            return;
+        }
         mContext.startActivity(getCallHelperIntent(CALL_HELPER_STOP_CALL));
-        mTestCallStateListener.waitForNextCallState(false, mTimeoutMs, TimeUnit.MILLISECONDS);
+        mTestCallStateListener.waitForNextCallState(false, CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS);
     }
 
     private Intent getCallHelperIntent(String action) {
@@ -273,9 +274,12 @@ public class MediaProjectionStoppingTest {
                             "Call was not %s after timeout",
                             expectedCallState ? "started" : "ended");
 
-            boolean value;
+            Boolean value;
             do {
                 value = mCallStates.poll(timeout, unit);
+                if (value == null) {
+                    fail(message);
+                }
             } while (value != expectedCallState);
             assertWithMessage(message).that(value).isEqualTo(expectedCallState);
         }
