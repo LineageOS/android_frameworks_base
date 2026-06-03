@@ -29,6 +29,7 @@ val Kosmos.composeRootJob by Fixture { Job() }
 val Kosmos.coroutineDumper by Fixture {
     CoroutineDumper(
         applicationScope = testScope.backgroundScope,
+        bgScope = testScope.backgroundScope,
         composeRootJob = composeRootJob,
         sceneInteractor = Lazy { sceneInteractor },
         dumpManager = dumpManager,
