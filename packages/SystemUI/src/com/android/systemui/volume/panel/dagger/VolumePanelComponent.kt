@@ -20,6 +20,7 @@ import com.android.systemui.volume.dagger.UiEventLoggerStartableModule
 import com.android.systemui.volume.panel.component.anc.AncModule
 import com.android.systemui.volume.panel.component.bottombar.BottomBarModule
 import com.android.systemui.volume.panel.component.captioning.CaptioningModule
+import com.android.systemui.volume.panel.component.directionalaudioisolation.DirectionalAudioIsolationModule
 import com.android.systemui.volume.panel.component.mediainput.MediaInputModule
 import com.android.systemui.volume.panel.component.mediaoutput.MediaOutputModule
 import com.android.systemui.volume.panel.component.mnc.MncModule
@@ -60,6 +61,7 @@ import kotlinx.coroutines.CoroutineScope
             CaptioningModule::class,
             MediaOutputModule::class,
             MediaInputModule::class,
+            DirectionalAudioIsolationModule::class,
         ]
 )
 interface VolumePanelComponent {

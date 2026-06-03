@@ -49,6 +49,7 @@ interface UiModule {
                 VolumePanelComponents.ANC,
                 VolumePanelComponents.MNC,
                 VolumePanelComponents.SPATIAL_AUDIO,
+                VolumePanelComponents.DIRECTIONAL_AUDIO_ISOLATION,
                 VolumePanelComponents.CAPTIONING,
             )
         }
