@@ -3528,7 +3528,8 @@ final class ActivityRecord extends WindowToken {
         // Check isAttached() because the method may be called when removing this activity from
         // display, and WindowContainer#compareTo will throw exception if it doesn't have a parent
         // when updating focused window from DisplayContent#findFocusedWindow.
-        return canReceiveKeys() && isAttached();
+        return (Flags.enableHomeFocusWhilePeeking() ? isFocusable() : canReceiveKeys())
+                && isAttached();
     }
 
     /**

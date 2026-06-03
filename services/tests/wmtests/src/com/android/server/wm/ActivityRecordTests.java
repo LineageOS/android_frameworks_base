@@ -3661,6 +3661,28 @@ public class ActivityRecordTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_HOME_FOCUS_WHILE_PEEKING)
+    public void testWindowsAreFocusable() {
+        final Task task = createTask(mDisplayContent);
+        final ActivityRecord ar = createActivityRecord(task);
+
+        // Standard state: focusable & attached -> windows are focusable
+        spyOn(ar);
+        doReturn(true).when(ar).isFocusable();
+        doReturn(true).when(ar).isAttached();
+        assertTrue(ar.windowsAreFocusable());
+
+        // Non-focusable -> windows are not focusable
+        doReturn(false).when(ar).isFocusable();
+        assertFalse(ar.windowsAreFocusable());
+
+        // Focusable but not attached -> windows are not focusable
+        doReturn(true).when(ar).isFocusable();
+        doReturn(false).when(ar).isAttached();
+        assertFalse(ar.windowsAreFocusable());
+    }
+
+    @Test
     public void testPauseConfigDispatch() throws RemoteException {
         final Task task = new TaskBuilder(mSupervisor)
                 .setDisplay(mDisplayContent).setCreateActivity(true).build();

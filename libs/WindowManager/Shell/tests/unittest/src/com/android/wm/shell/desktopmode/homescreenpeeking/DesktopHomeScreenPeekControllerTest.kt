@@ -142,7 +142,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING, Flags.FLAG_ENABLE_HOME_FOCUS_WHILE_PEEKING)
     fun peek_startsTransition_setsState() {
         val initialBounds = Rect(100, 100, 600, 600) // Center X = 350
         val desktopTask = createTask(initialBounds)
@@ -159,6 +159,12 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         // Expected right = peekAmount = 48
         val expectedBounds = Rect(-(500 - PEEK_AMOUNT), 100, PEEK_AMOUNT, 600)
         assertEquals(expectedBounds, peekBounds)
+
+        // Verify task is set to non-focusable in WCT
+        val change = wct.changes[desktopTask.token.asBinder()]
+        assertNotNull(change)
+        assertFalse(change.focusable)
+
         assertTrue(desktopHomeScreenPeekState.isPeeking(DEFAULT_DESK_ID))
         assertEquals(
             initialBounds,
@@ -356,7 +362,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING, Flags.FLAG_ENABLE_HOME_FOCUS_WHILE_PEEKING)
     fun unpeek_startsTransition() {
         val originalBounds = Rect(10, 10, 200, 200)
         val desktopTask = createTask(originalBounds)
@@ -377,6 +383,11 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val wct = wctCaptor.firstValue
         val restoredBounds = getWctBoundsForDesktopTask(wct, desktopTask)
         assertEquals(originalBounds, restoredBounds)
+
+        // Verify task focusable is restored to true in WCT
+        val change = wct.changes[desktopTask.token.asBinder()]
+        assertNotNull(change)
+        assertTrue(change.focusable)
     }
 
     @Test
