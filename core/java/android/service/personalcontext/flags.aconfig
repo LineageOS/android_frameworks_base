@@ -139,6 +139,13 @@ flag {
     description: "Expose APIs to the public"
     bug: "513263677"
 }
+flag {
+    namespace: "personal_context"
+    name: "enable_personal_context_app_functions_support"
+    is_exported: true
+    description: "Enables App Functions support in Personal Context Service"
+    bug: "519468512"
+}
 
 flag {
     namespace: "personal_context"
