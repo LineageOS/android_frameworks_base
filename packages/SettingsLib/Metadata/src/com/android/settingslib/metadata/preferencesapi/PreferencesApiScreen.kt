@@ -30,8 +30,8 @@ import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.PreferenceHierarchy
 import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.PreferenceScreenMetadata
-import com.android.settingslib.metadata.SensitivityLevel
 import com.android.settingslib.metadata.PreferenceScreenRegistry
+import com.android.settingslib.metadata.SensitivityLevel
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferenceHierarchy
 import com.android.settingslib.metadata.preferencesapi.Utils.EXCEPTION_MESSAGE_NO_PARAMETER_DEFINED
@@ -57,7 +57,10 @@ import kotlinx.coroutines.runBlocking
 
 /** Interface for preference screens that provide parameters in a non-static method. */
 interface ProvidesParametersNonStatically {
-    suspend fun getAllPossibleParameters(context: Context, apiContext: ApiContext): Flow<ValidatedKeyParameters>
+    suspend fun getAllPossibleParameters(
+        context: Context,
+        apiContext: ApiContext,
+    ): Flow<ValidatedKeyParameters>
 
     /**
      * Synchronous version of [getAllPossibleParameters] for Java.
@@ -67,7 +70,7 @@ interface ProvidesParametersNonStatically {
     // TODO(469317113): Remove this once suspending calls are supported.
     fun getAllPossibleParametersSync(
         context: Context,
-        apiContext: ApiContext
+        apiContext: ApiContext,
     ) = runBlocking {
         getAllPossibleParameters(context, apiContext)
     }
@@ -113,7 +116,9 @@ class ParameterizationConfig {
      */
     fun prepareScreenExtras(lambda: suspend ApiOperationContext.(Bundle) -> Unit) {
         if (prepareScreenExtras != null) {
-            throw ApiDslValidationException(getExceptionMessageMultipleDefines("prepareScreenExtras"))
+            throw ApiDslValidationException(
+                getExceptionMessageMultipleDefines("prepareScreenExtras")
+            )
         }
         prepareScreenExtras = lambda
     }
@@ -255,7 +260,7 @@ private constructor(
      */
     suspend fun evaluatePreconditions(
         context: Context,
-        apiContext: ApiContext
+        apiContext: ApiContext,
     ): ApiPreconditions {
         val opContext =
             ApiOperationContext(
@@ -274,7 +279,11 @@ private constructor(
         return Allowed
     }
 
-    fun getLaunchIntent(context: Context, apiContext: ApiContext, metadata: PreferenceMetadata?): Intent? {
+    fun getLaunchIntent(
+        context: Context,
+        apiContext: ApiContext,
+        metadata: PreferenceMetadata?,
+    ): Intent? {
         val checkScreenPreconditions =
             // TODO(b/469317113): This should run asynchronously
             runBlocking { evaluatePreconditions(context, apiContext) }
@@ -322,7 +331,10 @@ private constructor(
 
         runBlocking {
             val apiContext = PreferenceScreenRegistry.apiContextGenerator(context)
-            prepareScreenExtras?.invoke(ApiOperationContext(context, apiContext, parameters = keyParams), bundle)
+            prepareScreenExtras?.invoke(
+                ApiOperationContext(context, apiContext, parameters = keyParams),
+                bundle,
+            )
         }
 
         // Cache the result
@@ -455,16 +467,21 @@ private constructor(
         delegateKey: String? = null,
         lambda: ApiPreferenceConfigBuilder<InternalType, ExternalType>.() -> Unit = {},
     ) {
-        // Look up the delegate preference if delegateKey is provided (fails fast if not defined in screen)
+        // Look up the delegate preference if delegateKey is provided (fails fast if not defined in
+        // screen)
         val delegate = delegateKey?.let {
             preferences.firstOrNull { it.key == delegateKey }
-                ?: throw ApiDslValidationException("delegate preference '$delegateKey' not found for '$key'")
+                ?: throw ApiDslValidationException(
+                    "delegate preference '$delegateKey' not found for '$key'"
+                )
         }
 
-        // Resolve purpose (explicit takes priority, falls back to delegate preference, throws if both missing)
-        val resolvedPurpose = purpose.takeIf { it != 0 }
-            ?: delegate?.purpose
-            ?: throw ApiDslValidationException("Purpose is required for '$key'")
+        // Resolve purpose (explicit takes priority, falls back to delegate preference, throws if
+        // both missing)
+        val resolvedPurpose =
+            purpose.takeIf { it != 0 }
+                ?: delegate?.purpose
+                ?: throw ApiDslValidationException("Purpose is required for '$key'")
 
         val builder =
             ApiPreferenceConfigBuilder(
@@ -477,7 +494,7 @@ private constructor(
                 { keyParametersSchema },
                 { keyParameters },
                 delegateKey,
-                { preferences }
+                { preferences },
             )
         try {
             builder.lambda()
@@ -514,7 +531,7 @@ private constructor(
             type = type,
             appliesTo = appliesTo,
             delegateKey = delegateKey,
-            lambda = {}
+            lambda = {},
         )
     }
 
@@ -537,7 +554,7 @@ private constructor(
      */
     override suspend fun getAllPossibleParameters(
         context: Context,
-        apiContext: ApiContext
+        apiContext: ApiContext,
     ) = allPossibleParameters(context, apiContext).asFlow()
 
     /**
@@ -666,7 +683,8 @@ private constructor(
             val parameterToUse = scope.parameters.values.first()
 
             this@PreferencesApiScreen.allPossibleParameters = { context, apiContext ->
-                parameterToUse.type.getCachedOptions(context, apiContext).mapNotNull { parameterOption ->
+                parameterToUse.type.getCachedOptions(context, apiContext).mapNotNull {
+                    parameterOption ->
                     parameterOption.first?.let {
                         this@PreferencesApiScreen.parametersSchema!!.prepare(
                             parameterToUse.name.safe() to it
@@ -757,19 +775,15 @@ private constructor(
         setPreconditions(PreconditionConfig(description, lambda))
     }
 
-    /**
-     * Adds a reusable [Precondition].
-     */
+    /** Adds a reusable [Precondition]. */
     protected fun precondition(precondition: Precondition) {
         setPreconditions(precondition)
     }
 
-    /**
-     * @deprecated Use [precondition] instead.
-     */
+    /** @deprecated Use [precondition] instead. */
     @Deprecated(
         message = "Use precondition instead",
-        replaceWith = ReplaceWith("precondition(description, lambda)")
+        replaceWith = ReplaceWith("precondition(description, lambda)"),
     )
     protected fun preconditions(
         @StringRes description: Int,
@@ -778,12 +792,10 @@ private constructor(
         precondition(description, lambda)
     }
 
-    /**
-     * @deprecated Use [precondition] instead.
-     */
+    /** @deprecated Use [precondition] instead. */
     @Deprecated(
         message = "Use precondition instead",
-        replaceWith = ReplaceWith("precondition(description, lambda)")
+        replaceWith = ReplaceWith("precondition(description, lambda)"),
     )
     protected fun preconditions(
         description: String,

@@ -45,15 +45,15 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.InvalidPref
 import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 import com.android.settingslib.metadata.preferencesapi.types.AnyBoolean
 import com.android.settingslib.metadata.preferencesapi.types.AnyInt
+import com.android.settingslib.metadata.preferencesapi.types.CustomEnum
+import com.android.settingslib.metadata.preferencesapi.types.EnumApiWithString
 import com.android.settingslib.metadata.preferencesapi.types.GeneratedParameterType
 import com.android.settingslib.metadata.preferencesapi.types.GeneratedValue
+import com.android.settingslib.metadata.preferencesapi.types.ListType
 import com.android.settingslib.metadata.test.R
 import com.android.settingslib.preference.PreferenceFragment
 import com.android.settingslib.testutils.GraphTestUtils
 import com.google.common.truth.Truth.assertThat
-import com.android.settingslib.metadata.preferencesapi.types.ListType
-import com.android.settingslib.metadata.preferencesapi.types.CustomEnum
-import com.android.settingslib.metadata.preferencesapi.types.EnumApiWithString
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -155,12 +155,14 @@ class PreferencesApiScreenTest {
     @Test
     fun getSpaRoute_noParams_returnsStaticPrefix() {
         val spaRoutePrefix = "static/route"
-        val screen = object : PreferencesApiScreen(
-            key = SCREEN_KEY,
-            topLevelSettingsCategory = Category.SYSTEM,
-            spaRoutePrefix = spaRoutePrefix,
-            purpose = R.string.preference_screen_purpose,
-        ) {}
+        val screen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    spaRoutePrefix = spaRoutePrefix,
+                    purpose = R.string.preference_screen_purpose,
+                ) {}
 
         assertThat(screen.getSpaRoute()).isEqualTo(spaRoutePrefix)
     }
@@ -168,25 +170,27 @@ class PreferencesApiScreenTest {
     @Test
     fun getSpaRoute_withParams_noPrepareSpaRoute_returnsStaticPrefix() {
         val spaRoutePrefix = "static/route"
-        val screen = object : PreferencesApiScreen(
-            key = SCREEN_KEY,
-            topLevelSettingsCategory = Category.SYSTEM,
-            spaRoutePrefix = spaRoutePrefix,
-            purpose = R.string.preference_screen_purpose,
-        ) {
-            init {
-                parameters {
-                    parameter(
-                        "package",
-                        R.string.parameter_purpose1,
-                        true,
-                        GeneratedParameterType(R.string.parameter_type_description) {
-                            listOf(GeneratedValue("value".safe(), "type_description".safe()))
-                        },
-                    )
+        val screen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    spaRoutePrefix = spaRoutePrefix,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    parameters {
+                        parameter(
+                            "package",
+                            R.string.parameter_purpose1,
+                            true,
+                            GeneratedParameterType(R.string.parameter_type_description) {
+                                listOf(GeneratedValue("value".safe(), "type_description".safe()))
+                            },
+                        )
+                    }
                 }
             }
-        }
         val keyParameters = screen.parametersSchema!!.prepare("package" to "com.example.app")
         screen.initializeParameters(keyParameters)
 
@@ -197,27 +201,29 @@ class PreferencesApiScreenTest {
     fun getSpaRoute_withParameters_returnsDynamicRoute() {
         val spaRoutePrefix = "spa/prefix"
         val packageName = "com.example.app"
-        val screen = object : PreferencesApiScreen(
-            key = SCREEN_KEY,
-            topLevelSettingsCategory = Category.SYSTEM,
-            purpose = R.string.preference_screen_purpose,
-        ) {
-            init {
-                parameters {
-                    parameter(
-                        "package",
-                        R.string.parameter_purpose1,
-                        true,
-                        GeneratedParameterType(R.string.parameter_type_description) {
-                            listOf(GeneratedValue("value".safe(), "type_description".safe()))
-                        },
-                    )
-                    prepareSpaRoute { params ->
-                        "$spaRoutePrefix/${params["package"]}"
+        val screen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
+                init {
+                    parameters {
+                        parameter(
+                            "package",
+                            R.string.parameter_purpose1,
+                            true,
+                            GeneratedParameterType(R.string.parameter_type_description) {
+                                listOf(GeneratedValue("value".safe(), "type_description".safe()))
+                            },
+                        )
+                        prepareSpaRoute { params ->
+                            "$spaRoutePrefix/${params["package"]}"
+                        }
                     }
                 }
             }
-        }
 
         val keyParameters = screen.parametersSchema!!.prepare("package" to packageName)
         screen.initializeParameters(keyParameters)
@@ -265,7 +271,7 @@ class PreferencesApiScreenTest {
                         key = preferenceKey,
                         purpose = R.string.preference_purpose1,
                         type = AnyInt,
-                        appliesTo = PROFILE_GROUP
+                        appliesTo = PROFILE_GROUP,
                     ) {
                         precondition("Preference is available only if the user has profiles.") {
                             val userManager = context.getSystemService(UserManager::class.java)
@@ -286,12 +292,20 @@ class PreferencesApiScreenTest {
         assertThat(preferenceScreen.preferences.size).isEqualTo(1)
 
         val apiOperationContext =
-            ApiOperationContext(context = context, apiContext = apiContext, parameters = ValidatedKeyParameters.EMPTY)
+            ApiOperationContext(
+                context = context,
+                apiContext = apiContext,
+                parameters = ValidatedKeyParameters.EMPTY,
+            )
 
         val preference = preferenceScreen.preferences[0] as ApiPreference<Int, Int>
         assertThat(preference.key).isEqualTo("ApiPreference")
         runBlocking {
-            assertThat(preference.preconditions.first().evaluate(apiOperationContext) is EnterpriseRestriction).isTrue()
+            assertThat(
+                    preference.preconditions.first().evaluate(apiOperationContext)
+                        is EnterpriseRestriction
+                )
+                .isTrue()
         }
     }
 
@@ -334,12 +348,20 @@ class PreferencesApiScreenTest {
 
         // Check that getters return the correct value
         val firstPreference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
-        assertThat(firstPreference.storage(context, apiContext).getValue(preferenceKey1, Boolean::class.java))
+        assertThat(
+                firstPreference
+                    .storage(context, apiContext)
+                    .getValue(preferenceKey1, Boolean::class.java)
+            )
             .isEqualTo(preferenceValue1)
 
         val secondPreference = preferenceScreen.preferences[1] as ApiPreference<Int, Int>
         assertThat(secondPreference.key).isEqualTo("ApiPreference2")
-        assertThat(secondPreference.storage(context, apiContext).getValue(preferenceKey2, Int::class.java))
+        assertThat(
+                secondPreference
+                    .storage(context, apiContext)
+                    .getValue(preferenceKey2, Int::class.java)
+            )
             .isEqualTo(preferenceValue2)
     }
 
@@ -386,8 +408,14 @@ class PreferencesApiScreenTest {
         // First preference doesn't have a setter, so the getter should return the same value
         val firstPreference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
         assertThat(firstPreference.key).isEqualTo(preferenceKey1)
-        firstPreference.storage(context, apiContext).setValue(preferenceKey1, Boolean::class.java, true)
-        assertThat(firstPreference.storage(context, apiContext).getValue(preferenceKey1, Boolean::class.java))
+        firstPreference
+            .storage(context, apiContext)
+            .setValue(preferenceKey1, Boolean::class.java, true)
+        assertThat(
+                firstPreference
+                    .storage(context, apiContext)
+                    .getValue(preferenceKey1, Boolean::class.java)
+            )
             .isEqualTo(preferenceValue1)
 
         // Value of the second preference should be changed by setter
@@ -396,7 +424,11 @@ class PreferencesApiScreenTest {
         secondPreference
             .storage(context, apiContext)
             .setValue(preferenceKey2, Int::class.java, newPreferenceValue2)
-        assertThat(secondPreference.storage(context, apiContext).getValue(preferenceKey2, Int::class.java))
+        assertThat(
+                secondPreference
+                    .storage(context, apiContext)
+                    .getValue(preferenceKey2, Int::class.java)
+            )
             .isEqualTo(newPreferenceValue2)
     }
 
@@ -424,7 +456,11 @@ class PreferencesApiScreenTest {
                             precondition(R.string.preconditions_description1) {
                                 when (preconditionsCase) {
                                     ALLOWED -> Allowed
-                                    CUSTOM -> Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
+                                    CUSTOM ->
+                                        Custom(
+                                            R.string.preconditions_custom_message,
+                                            stability = PreconditionStability.UNSTABLE,
+                                        )
                                     ENTERPRISE_RESTRICTION ->
                                         EnterpriseRestriction(
                                             R.string.preconditions_enterprise_restriction_message
@@ -460,7 +496,7 @@ class PreferencesApiScreenTest {
             ApiOperationContext(
                 context = context,
                 apiContext = apiContext,
-                parameters = ValidatedKeyParameters.EMPTY
+                parameters = ValidatedKeyParameters.EMPTY,
             )
 
         // Evaluate each preconditions case
@@ -474,7 +510,8 @@ class PreferencesApiScreenTest {
                     }
                     CUSTOM -> {
                         assertThat(
-                                (preference.get.preconditions.first().evaluate(apiOperationContext) as Custom)
+                                (preference.get.preconditions.first().evaluate(apiOperationContext)
+                                        as Custom)
                                     .getReason(context)
                             )
                             .isEqualTo(context.getString(R.string.preconditions_custom_message))
@@ -548,7 +585,11 @@ class PreferencesApiScreenTest {
                             precondition(preconditionDescription) {
                                 when (preconditionsCase) {
                                     ALLOWED -> Allowed
-                                    CUSTOM -> Custom(customPreconditionsMessage, stability = PreconditionStability.UNSTABLE)
+                                    CUSTOM ->
+                                        Custom(
+                                            customPreconditionsMessage,
+                                            stability = PreconditionStability.UNSTABLE,
+                                        )
                                     ENTERPRISE_RESTRICTION ->
                                         EnterpriseRestriction(
                                             enterpriseRestrictionPreconditionsMessage
@@ -582,7 +623,7 @@ class PreferencesApiScreenTest {
             ApiOperationContext(
                 context = context,
                 apiContext = apiContext,
-                parameters = ValidatedKeyParameters.EMPTY
+                parameters = ValidatedKeyParameters.EMPTY,
             )
 
         // Evaluate each preconditions case
@@ -596,7 +637,8 @@ class PreferencesApiScreenTest {
                     }
                     CUSTOM -> {
                         assertThat(
-                                (preference.get.preconditions.first().evaluate(apiOperationContext) as Custom)
+                                (preference.get.preconditions.first().evaluate(apiOperationContext)
+                                        as Custom)
                                     .getReason(context)
                             )
                             .isEqualTo(customPreconditionsMessage)
@@ -666,7 +708,10 @@ class PreferencesApiScreenTest {
                                 if (sum % 2 == 0) {
                                     Allowed
                                 } else {
-                                    Custom(R.string.value_preconditions_disallow_custom_reason, stability = PreconditionStability.UNSTABLE)
+                                    Custom(
+                                        R.string.value_preconditions_disallow_custom_reason,
+                                        stability = PreconditionStability.UNSTABLE,
+                                    )
                                 }
                             }
 
@@ -695,7 +740,9 @@ class PreferencesApiScreenTest {
 
         // Setting correct value succeeds
         assertThat(preference.key).isEqualTo(preferenceKey)
-        preference.storage(context, apiContext).setValue(preferenceKey, Int::class.java, newPreferenceValue)
+        preference
+            .storage(context, apiContext)
+            .setValue(preferenceKey, Int::class.java, newPreferenceValue)
         assertThat(preference.storage(context, apiContext).getValue(preferenceKey, Int::class.java))
             .isEqualTo(newPreferenceValue)
     }
@@ -762,7 +809,9 @@ class PreferencesApiScreenTest {
                                 R.string.parameter_purpose1,
                                 true,
                                 GeneratedParameterType(R.string.parameter_type_description) {
-                                    listOf(GeneratedValue("value".safe(), "type_description".safe()))
+                                    listOf(
+                                        GeneratedValue("value".safe(), "type_description".safe())
+                                    )
                                 },
                             )
                         }
@@ -794,7 +843,9 @@ class PreferencesApiScreenTest {
                                 R.string.parameter_purpose1,
                                 true,
                                 GeneratedParameterType(R.string.parameter_type_description) {
-                                    listOf(GeneratedValue("value".safe(), "type_description".safe()))
+                                    listOf(
+                                        GeneratedValue("value".safe(), "type_description".safe())
+                                    )
                                 },
                             )
                         }
@@ -872,7 +923,9 @@ class PreferencesApiScreenTest {
                                 R.string.parameter_purpose1,
                                 true,
                                 GeneratedParameterType(R.string.parameter_type_description) {
-                                    listOf(GeneratedValue("value".safe(), "type_description".safe()))
+                                    listOf(
+                                        GeneratedValue("value".safe(), "type_description".safe())
+                                    )
                                 },
                             )
                         }
@@ -883,7 +936,9 @@ class PreferencesApiScreenTest {
                                 R.string.parameter_purpose2,
                                 true,
                                 GeneratedParameterType(R.string.parameter_type_description) {
-                                    listOf(GeneratedValue("value".safe(), "type_description".safe()))
+                                    listOf(
+                                        GeneratedValue("value".safe(), "type_description".safe())
+                                    )
                                 },
                             )
                         }
@@ -940,7 +995,9 @@ class PreferencesApiScreenTest {
                                 R.string.parameter_purpose1,
                                 true,
                                 GeneratedParameterType(R.string.parameter_type_description) {
-                                    listOf(GeneratedValue("value".safe(), "type_description".safe()))
+                                    listOf(
+                                        GeneratedValue("value".safe(), "type_description".safe())
+                                    )
                                 },
                             )
                             parameter(
@@ -948,7 +1005,9 @@ class PreferencesApiScreenTest {
                                 R.string.parameter_purpose2,
                                 true,
                                 GeneratedParameterType(R.string.parameter_type_description) {
-                                    listOf(GeneratedValue("value".safe(), "type_description".safe()))
+                                    listOf(
+                                        GeneratedValue("value".safe(), "type_description".safe())
+                                    )
                                 },
                             )
                         }
@@ -956,8 +1015,7 @@ class PreferencesApiScreenTest {
                 }
             }
 
-        assertThat(exception.message)
-            .isEqualTo(getExceptionMessageMultipleParametersDefined(2))
+        assertThat(exception.message).isEqualTo(getExceptionMessageMultipleParametersDefined(2))
     }
 
     @Test
@@ -1040,9 +1098,7 @@ class PreferencesApiScreenTest {
                         HardwareUnsupported(R.string.preconditions_hardware_unsupported_message)
                     }
                     precondition(R.string.preconditions_description2) {
-                        EnterpriseRestriction(
-                            R.string.preconditions_enterprise_restriction_message
-                        )
+                        EnterpriseRestriction(R.string.preconditions_enterprise_restriction_message)
                     }
 
                     preference(
@@ -1056,8 +1112,10 @@ class PreferencesApiScreenTest {
             }
 
         assertThat(preferenceScreen.screenPreconditions.size).isEqualTo(2)
-        assertThat(preferenceScreen.screenPreconditions[0].descriptionRes).isEqualTo(R.string.preconditions_description1)
-        assertThat(preferenceScreen.screenPreconditions[1].descriptionRes).isEqualTo(R.string.preconditions_description2)
+        assertThat(preferenceScreen.screenPreconditions[0].descriptionRes)
+            .isEqualTo(R.string.preconditions_description1)
+        assertThat(preferenceScreen.screenPreconditions[1].descriptionRes)
+            .isEqualTo(R.string.preconditions_description2)
     }
 
     @Test
@@ -1112,9 +1170,7 @@ class PreferencesApiScreenTest {
                         type = AnyBoolean,
                     ) {
                         precondition(R.string.preconditions_description1) {
-                            HardwareUnsupported(
-                                R.string.preconditions_hardware_unsupported_message
-                            )
+                            HardwareUnsupported(R.string.preconditions_hardware_unsupported_message)
                         }
                         precondition(R.string.preconditions_description2) {
                             EnterpriseRestriction(
@@ -1129,8 +1185,10 @@ class PreferencesApiScreenTest {
 
         val preference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
         assertThat(preference.preconditions.size).isEqualTo(2)
-        assertThat(preference.preconditions[0].descriptionRes).isEqualTo(R.string.preconditions_description1)
-        assertThat(preference.preconditions[1].descriptionRes).isEqualTo(R.string.preconditions_description2)
+        assertThat(preference.preconditions[0].descriptionRes)
+            .isEqualTo(R.string.preconditions_description1)
+        assertThat(preference.preconditions[1].descriptionRes)
+            .isEqualTo(R.string.preconditions_description2)
     }
 
     @Test
@@ -1411,8 +1469,10 @@ class PreferencesApiScreenTest {
 
         val preference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
         assertThat(preference.get.preconditions.size).isEqualTo(2)
-        assertThat(preference.get.preconditions[0].descriptionRes).isEqualTo(R.string.preconditions_description1)
-        assertThat(preference.get.preconditions[1].descriptionRes).isEqualTo(R.string.preconditions_description2)
+        assertThat(preference.get.preconditions[0].descriptionRes)
+            .isEqualTo(R.string.preconditions_description1)
+        assertThat(preference.get.preconditions[1].descriptionRes)
+            .isEqualTo(R.string.preconditions_description2)
     }
 
     @Test
@@ -1513,7 +1573,10 @@ class PreferencesApiScreenTest {
                             set {
                                 warning {
                                     precondition(R.string.warning_preconditions_description1) {
-                                        Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
+                                        Custom(
+                                            R.string.preconditions_custom_message,
+                                            stability = PreconditionStability.UNSTABLE,
+                                        )
                                     }
                                 }
 
@@ -1524,8 +1587,7 @@ class PreferencesApiScreenTest {
                 }
             }
 
-        assertThat(exception.message)
-            .isEqualTo("warning 'warn' block is required")
+        assertThat(exception.message).isEqualTo("warning 'warn' block is required")
     }
 
     @Test
@@ -1551,7 +1613,10 @@ class PreferencesApiScreenTest {
                         set {
                             warning {
                                 precondition(R.string.warning_preconditions_description1) {
-                                    Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
+                                    Custom(
+                                        R.string.preconditions_custom_message,
+                                        stability = PreconditionStability.UNSTABLE,
+                                    )
                                 }
                                 valuePrecondition(R.string.warning_preconditions_description1) {
                                     Allowed
@@ -1593,11 +1658,16 @@ class PreferencesApiScreenTest {
                             get { execute { false } }
                             set {
                                 warning {
-                                    valuePrecondition(R.string.warning_preconditions_description1) { value ->
+                                    valuePrecondition(
+                                        R.string.warning_preconditions_description1
+                                    ) { value ->
                                         Allowed
                                     }
                                     precondition(R.string.warning_preconditions_description1) {
-                                        Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
+                                        Custom(
+                                            R.string.preconditions_custom_message,
+                                            stability = PreconditionStability.UNSTABLE,
+                                        )
                                     }
                                     warn(R.string.warning_message1)
                                 }
@@ -1643,8 +1713,8 @@ class PreferencesApiScreenTest {
 
                                 execute { value -> preferenceValue = value }
 
-                                valuePrecondition(R.string.value_preconditions_description1) {
-                                        value ->
+                                valuePrecondition(R.string.value_preconditions_description1) { value
+                                    ->
                                     Allowed
                                 }
                             }
@@ -1689,7 +1759,10 @@ class PreferencesApiScreenTest {
 
                                 warning {
                                     precondition(R.string.warning_preconditions_description1) {
-                                        Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
+                                        Custom(
+                                            R.string.preconditions_custom_message,
+                                            stability = PreconditionStability.UNSTABLE,
+                                        )
                                     }
                                     warn(R.string.warning_message1)
                                 }
@@ -1776,8 +1849,10 @@ class PreferencesApiScreenTest {
 
         val preference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
         assertThat(preference.set!!.preconditions.size).isEqualTo(2)
-        assertThat(preference.set!!.preconditions[0].descriptionRes).isEqualTo(R.string.preconditions_description1)
-        assertThat(preference.set!!.preconditions[1].descriptionRes).isEqualTo(R.string.preconditions_description2)
+        assertThat(preference.set!!.preconditions[0].descriptionRes)
+            .isEqualTo(R.string.preconditions_description1)
+        assertThat(preference.set!!.preconditions[1].descriptionRes)
+            .isEqualTo(R.string.preconditions_description2)
     }
 
     @Test
@@ -1801,12 +1876,10 @@ class PreferencesApiScreenTest {
                     ) {
                         get { execute { false } }
                         set {
-                            valuePrecondition(R.string.value_preconditions_description1) {
-                                    value ->
+                            valuePrecondition(R.string.value_preconditions_description1) { value ->
                                 Allowed
                             }
-                            valuePrecondition(R.string.value_preconditions_description2) {
-                                    value ->
+                            valuePrecondition(R.string.value_preconditions_description2) { value ->
                                 Allowed
                             }
 
@@ -1818,8 +1891,10 @@ class PreferencesApiScreenTest {
 
         val preference = preferenceScreen.preferences[0] as ApiPreference<Boolean, Boolean>
         assertThat(preference.set!!.valuePreconditions.size).isEqualTo(2)
-        assertThat(preference.set!!.valuePreconditions[0].descriptionRes).isEqualTo(R.string.value_preconditions_description1)
-        assertThat(preference.set!!.valuePreconditions[1].descriptionRes).isEqualTo(R.string.value_preconditions_description2)
+        assertThat(preference.set!!.valuePreconditions[0].descriptionRes)
+            .isEqualTo(R.string.value_preconditions_description1)
+        assertThat(preference.set!!.valuePreconditions[1].descriptionRes)
+            .isEqualTo(R.string.value_preconditions_description2)
     }
 
     @Test
@@ -1845,13 +1920,18 @@ class PreferencesApiScreenTest {
                             set {
                                 warning {
                                     precondition(R.string.warning_preconditions_description1) {
-                                        Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
+                                        Custom(
+                                            R.string.preconditions_custom_message,
+                                            stability = PreconditionStability.UNSTABLE,
+                                        )
                                     }
                                     warn(R.string.warning_message1)
                                 }
 
                                 warning {
-                                    valuePrecondition(R.string.warning_preconditions_description1) { value ->
+                                    valuePrecondition(
+                                        R.string.warning_preconditions_description1
+                                    ) { value ->
                                         Allowed
                                     }
                                     warn(R.string.warning_message1)
@@ -1864,8 +1944,7 @@ class PreferencesApiScreenTest {
                 }
             }
 
-        assertThat(exception.message)
-            .isEqualTo(getExceptionMessageMultipleDefines("warning"))
+        assertThat(exception.message).isEqualTo(getExceptionMessageMultipleDefines("warning"))
     }
 
     @Test
@@ -1951,7 +2030,10 @@ class PreferencesApiScreenTest {
                 ) {
                 init {
                     precondition(R.string.preconditions_description1) {
-                        Custom(R.string.preconditions_custom_message, stability = PreconditionStability.UNSTABLE)
+                        Custom(
+                            R.string.preconditions_custom_message,
+                            stability = PreconditionStability.UNSTABLE,
+                        )
                     }
                 }
             }
@@ -1983,7 +2065,7 @@ class PreferencesApiScreenTest {
         Settings.Global.putInt(
             context.contentResolver,
             "com.android.settings.SKIP_CATALYST_FLAG_CHECKS",
-            1
+            1,
         )
 
         val preferenceScreen =
@@ -2008,7 +2090,7 @@ class PreferencesApiScreenTest {
         Settings.Global.putInt(
             context.contentResolver,
             "com.android.settings.SKIP_CATALYST_FLAG_CHECKS",
-            1
+            1,
         )
 
         val preferenceScreen =
@@ -2033,7 +2115,7 @@ class PreferencesApiScreenTest {
         Settings.Global.putInt(
             context.contentResolver,
             "com.android.settings.SKIP_CATALYST_FLAG_CHECKS",
-            0
+            0,
         )
 
         val preferenceScreen =
@@ -2055,11 +2137,12 @@ class PreferencesApiScreenTest {
     @Test
     fun dynamicSpaScreen_missingPrepareSpaRoute_throwsException() {
         assertThrows(ApiDslValidationException::class.java) {
-            object : PreferencesApiScreen(
-                key = SCREEN_KEY,
-                topLevelSettingsCategory = Category.SYSTEM,
-                purpose = R.string.preference_screen_purpose,
-            ) {
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
                 init {
                     parameters {
                         parameter(
@@ -2086,10 +2169,11 @@ class PreferencesApiScreenTest {
                     topLevelSettingsCategory = Category.SYSTEM,
                     fragment = PreferenceFragment::class,
                     purpose = R.string.preference_screen_purpose,
-                ) {
-            }
+                ) {}
 
-        assertThat(screen.tags(context)).asList().containsExactly("api-first", "getUncategorizedDeviceState")
+        assertThat(screen.tags(context))
+            .asList()
+            .containsExactly("api-first", "getUncategorizedDeviceState")
     }
 
     @Test
@@ -2107,7 +2191,9 @@ class PreferencesApiScreenTest {
                 }
             }
 
-        assertThat(screen.tags(context)).asList().containsExactly("tag1", "tag2", "api-first", "getUncategorizedDeviceState")
+        assertThat(screen.tags(context))
+            .asList()
+            .containsExactly("tag1", "tag2", "api-first", "getUncategorizedDeviceState")
     }
 
     @Test
@@ -2125,7 +2211,9 @@ class PreferencesApiScreenTest {
                 }
             }
 
-        assertThat(screen.tags(context)).asList().containsExactly("tag1", "tag2", PreferencesApiScreen.APP_FUNCTION_BATTERY, "api-first")
+        assertThat(screen.tags(context))
+            .asList()
+            .containsExactly("tag1", "tag2", PreferencesApiScreen.APP_FUNCTION_BATTERY, "api-first")
     }
 
     @Test
@@ -2137,8 +2225,7 @@ class PreferencesApiScreenTest {
                     topLevelSettingsCategory = Category.SYSTEM,
                     fragment = PreferenceFragment::class,
                     purpose = R.string.preference_screen_purpose,
-                ) {
-            }
+                ) {}
 
         assertThat(screen.sensitivityLevel).isEqualTo(SensitivityLevel.NO_SENSITIVITY)
     }
@@ -2164,13 +2251,15 @@ class PreferencesApiScreenTest {
     @Test
     fun dynamicSpaConstructor_withoutParameters_throwsException() {
         assertThrows(ApiDslValidationException::class.java) {
-            val screen = object : PreferencesApiScreen(
-                key = SCREEN_KEY,
-                topLevelSettingsCategory = Category.SYSTEM,
-                purpose = R.string.preference_screen_purpose,
-            ) {
-                // Intentionally empty init block
-            }
+            val screen =
+                object :
+                    PreferencesApiScreen(
+                        key = SCREEN_KEY,
+                        topLevelSettingsCategory = Category.SYSTEM,
+                        purpose = R.string.preference_screen_purpose,
+                    ) {
+                    // Intentionally empty init block
+                }
             // The check is performed when the destination is requested
             screen.fragmentClass()
         }
@@ -2225,10 +2314,13 @@ class PreferencesApiScreenTest {
             }
 
         val preferencesSize = preferenceScreen.preferences.size
-        val preference = preferenceScreen.preferences[0] as ApiPreference<List<String>, List<String>>
+        val preference =
+            preferenceScreen.preferences[0] as ApiPreference<List<String>, List<String>>
         val preferenceKey = preference.key
         @Suppress("UNCHECKED_CAST")
-        val retrievedList = preference.storage(context, apiContext).getValue(listKey, List::class.java) as List<String>
+        val retrievedList =
+            preference.storage(context, apiContext).getValue(listKey, List::class.java)
+                as List<String>
         val serializedValue = preference.type.externalType.toString(retrievedList)
 
         assertThat(preferencesSize).isEqualTo(1)
@@ -2264,7 +2356,8 @@ class PreferencesApiScreenTest {
         val preference = preferenceScreen.preferences[0] as ApiPreference<List<Int>, List<Int>>
         val preferenceKey = preference.key
         @Suppress("UNCHECKED_CAST")
-        val retrievedList = preference.storage(context, apiContext).getValue(listKey, List::class.java) as List<Int>
+        val retrievedList =
+            preference.storage(context, apiContext).getValue(listKey, List::class.java) as List<Int>
         val serializedValue = preference.type.externalType.toString(retrievedList)
 
         assertThat(preferencesSize).isEqualTo(1)
@@ -2297,10 +2390,13 @@ class PreferencesApiScreenTest {
             }
 
         val preferencesSize = preferenceScreen.preferences.size
-        val preference = preferenceScreen.preferences[0] as ApiPreference<List<Boolean>, List<Boolean>>
+        val preference =
+            preferenceScreen.preferences[0] as ApiPreference<List<Boolean>, List<Boolean>>
         val preferenceKey = preference.key
         @Suppress("UNCHECKED_CAST")
-        val retrievedList = preference.storage(context, apiContext).getValue(listKey, List::class.java) as List<Boolean>
+        val retrievedList =
+            preference.storage(context, apiContext).getValue(listKey, List::class.java)
+                as List<Boolean>
         val serializedValue = preference.type.externalType.toString(retrievedList)
 
         assertThat(preferencesSize).isEqualTo(1)
@@ -2335,10 +2431,13 @@ class PreferencesApiScreenTest {
             }
 
         val preferencesSize = preferenceScreen.preferences.size
-        val preference = preferenceScreen.preferences[0] as ApiPreference<List<DummyEnum>, List<String>>
+        val preference =
+            preferenceScreen.preferences[0] as ApiPreference<List<DummyEnum>, List<String>>
         val preferenceKey = preference.key
         @Suppress("UNCHECKED_CAST")
-        val retrievedList = preference.storage(context, apiContext).getValue(listKey, List::class.java) as List<String>
+        val retrievedList =
+            preference.storage(context, apiContext).getValue(listKey, List::class.java)
+                as List<String>
         val serializedValue = preference.type.externalType.toString(retrievedList)
 
         assertThat(preferencesSize).isEqualTo(1)
@@ -2378,42 +2477,46 @@ class PreferencesApiScreenTest {
             preferenceScreen.preferences[0] as ApiPreference<List<String>, List<String>>
         preference.storage(context, apiContext).setValue(listKey, List::class.java, newList)
         @Suppress("UNCHECKED_CAST")
-        val retrievedList = preference.storage(context, apiContext)
-            .getValue(listKey, List::class.java) as List<String>
+        val retrievedList =
+            preference.storage(context, apiContext).getValue(listKey, List::class.java)
+                as List<String>
 
         assertThat(retrievedList).containsExactlyElementsIn(newList).inOrder()
     }
 
     @Test
     fun createPreferencesApiScreen_withDelegation_fallsBackToDelegatePreferenceTypeAndPurpose() {
-        val screen = object : PreferencesApiScreen(
-            key = SCREEN_KEY,
-            topLevelSettingsCategory = Category.SYSTEM,
-            purpose = R.string.preference_screen_purpose,
-        ) {
-            init {
-                preference(
-                    key = "original_pref",
-                    purpose = R.string.preference_purpose1,
-                    type = AnyInt
+        val screen =
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    purpose = R.string.preference_screen_purpose,
                 ) {
-                    get { execute { 42 } }
-                }
+                init {
+                    preference(
+                        key = "original_pref",
+                        purpose = R.string.preference_purpose1,
+                        type = AnyInt,
+                    ) {
+                        get { execute { 42 } }
+                    }
 
-                preference(
-                    key = "delegating_pref",
-                    delegateKey = "original_pref",
-                    type = AnyInt
-                )
+                    preference(
+                        key = "delegating_pref",
+                        delegateKey = "original_pref",
+                        type = AnyInt,
+                    )
+                }
             }
-        }
 
         assertThat(screen.preferences).hasSize(2)
 
         val original = screen.preferences[0]
         val delegating = screen.preferences[1]
 
-        // Assert that the delegating preference correctly seeked and populated metadata from delegate preference
+        // Assert that the delegating preference correctly seeked and populated metadata from
+        // delegate preference
         assertThat(delegating.key).isEqualTo("delegating_pref")
         assertThat(delegating.delegateKey).isEqualTo("original_pref")
         assertThat(delegating.purpose).isEqualTo(original.purpose)
@@ -2422,74 +2525,81 @@ class PreferencesApiScreenTest {
     }
 
     @Test
-    fun createPreferencesApiScreen_withDelegation_fallsBackToDelegatePreferenceGetAndSet() = runBlocking {
-        var backingValue = 100
-        val screen = object : PreferencesApiScreen(
-            key = SCREEN_KEY,
-            topLevelSettingsCategory = Category.SYSTEM,
-            purpose = R.string.preference_screen_purpose,
-        ) {
-            init {
-                preference(
-                    key = "original_pref",
-                    purpose = R.string.preference_purpose1,
-                    type = AnyInt
-                ) {
-                    get { execute { backingValue } }
-                    set { execute { value -> backingValue = value } }
+    fun createPreferencesApiScreen_withDelegation_fallsBackToDelegatePreferenceGetAndSet() =
+        runBlocking {
+            var backingValue = 100
+            val screen =
+                object :
+                    PreferencesApiScreen(
+                        key = SCREEN_KEY,
+                        topLevelSettingsCategory = Category.SYSTEM,
+                        purpose = R.string.preference_screen_purpose,
+                    ) {
+                    init {
+                        preference(
+                            key = "original_pref",
+                            purpose = R.string.preference_purpose1,
+                            type = AnyInt,
+                        ) {
+                            get { execute { backingValue } }
+                            set { execute { value -> backingValue = value } }
+                        }
+
+                        preference(
+                            key = "delegating_pref",
+                            delegateKey = "original_pref",
+                            type = AnyInt,
+                        )
+                    }
                 }
 
-                preference(
-                    key = "delegating_pref",
-                    delegateKey = "original_pref",
-                    type = AnyInt
+            @Suppress("UNCHECKED_CAST")
+            val delegating = screen.preferences[1] as ApiPreference<Int, Int>
+
+            val operationContext =
+                ApiOperationContext(
+                    context = context,
+                    apiContext = apiContext,
+                    parameters = ValidatedKeyParameters.EMPTY,
                 )
-            }
+
+            // Assert value retrieval redirects transparently to delegate preference get execute
+            // block
+            val retrievedValue = delegating.get.execute(operationContext)
+            assertThat(retrievedValue).isEqualTo(100)
+
+            // Assert mutation commits transparently to original set execute block
+            delegating.set!!.execute(operationContext, 200)
+            assertThat(backingValue).isEqualTo(200)
+
+            val valueAfterMutation = delegating.get.execute(operationContext)
+            assertThat(valueAfterMutation).isEqualTo(200)
         }
-
-        @Suppress("UNCHECKED_CAST")
-        val delegating = screen.preferences[1] as ApiPreference<Int, Int>
-
-        val operationContext = ApiOperationContext(
-            context = context,
-            apiContext = apiContext,
-            parameters = ValidatedKeyParameters.EMPTY
-        )
-
-        // Assert value retrieval redirects transparently to delegate preference get execute block
-        val retrievedValue = delegating.get.execute(operationContext)
-        assertThat(retrievedValue).isEqualTo(100)
-
-        // Assert mutation commits transparently to original set execute block
-        delegating.set!!.execute(operationContext, 200)
-        assertThat(backingValue).isEqualTo(200)
-
-        val valueAfterMutation = delegating.get.execute(operationContext)
-        assertThat(valueAfterMutation).isEqualTo(200)
-    }
 
     @Test
     fun createPreferencesApiScreen_delegationWithDifferentTypesAndNoCustomBlocks_failsCreatePreference() {
         assertThrows(ApiDslValidationException::class.java) {
-            object : PreferencesApiScreen(
-                key = SCREEN_KEY,
-                topLevelSettingsCategory = Category.SYSTEM,
-                purpose = R.string.preference_screen_purpose,
-            ) {
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
                 init {
                     preference(
                         key = "original_pref",
                         purpose = R.string.preference_purpose1,
-                        type = AnyInt
+                        type = AnyInt,
                     ) {
                         get { execute { 42 } }
                     }
 
-                    // Mismatch. Original type is AnyInt, but delegating type is AnyBoolean, and no custom blocks
+                    // Mismatch. Original type is AnyInt, but delegating type is AnyBoolean, and no
+                    // custom blocks
                     preference(
                         key = "delegating_pref",
                         delegateKey = "original_pref",
-                        type = AnyBoolean
+                        type = AnyBoolean,
                     )
                 }
             }
@@ -2497,88 +2607,98 @@ class PreferencesApiScreenTest {
     }
 
     @Test
-    fun createPreferencesApiScreen_delegationWithDifferentTypesAndHaveCustomBlocks_succeedsCreatePreference() = runBlocking {
-        var backingValue = 42
-        val screen = object : PreferencesApiScreen(
-            key = SCREEN_KEY,
-            topLevelSettingsCategory = Category.SYSTEM,
-            purpose = R.string.preference_screen_purpose,
-        ) {
-            init {
-                preference(
-                    key = "original_pref",
-                    purpose = R.string.preference_purpose1,
-                    type = AnyInt
-                ) {
-                    get { execute { backingValue } }
-                    set { execute { value -> backingValue = value } }
+    fun createPreferencesApiScreen_delegationWithDifferentTypesAndHaveCustomBlocks_succeedsCreatePreference() =
+        runBlocking {
+            var backingValue = 42
+            val screen =
+                object :
+                    PreferencesApiScreen(
+                        key = SCREEN_KEY,
+                        topLevelSettingsCategory = Category.SYSTEM,
+                        purpose = R.string.preference_screen_purpose,
+                    ) {
+                    init {
+                        preference(
+                            key = "original_pref",
+                            purpose = R.string.preference_purpose1,
+                            type = AnyInt,
+                        ) {
+                            get { execute { backingValue } }
+                            set { execute { value -> backingValue = value } }
+                        }
+
+                        // Permitted. Types mismatch (AnyInt vs AnyBoolean), but custom blocks
+                        // perform conversion
+                        preference(
+                            key = "delegating_pref",
+                            delegateKey = "original_pref",
+                            type = AnyBoolean,
+                        ) configBuilder@{
+                            get {
+                                execute {
+                                    val orig = this@configBuilder.delegatePreference
+                                    @Suppress("UNCHECKED_CAST")
+                                    val targetGetBlock =
+                                        orig?.get?.execute as? suspend ApiOperationContext.() -> Int
+                                    if (targetGetBlock != null) {
+                                        targetGetBlock(this) == 42
+                                    } else {
+                                        false
+                                    }
+                                }
+                            }
+                            set {
+                                execute { value ->
+                                    val orig = this@configBuilder.delegatePreference
+                                    @Suppress("UNCHECKED_CAST")
+                                    val targetSetBlock =
+                                        orig?.set?.execute
+                                            as? suspend ApiOperationContext.(Int) -> Unit
+                                    if (targetSetBlock != null) {
+                                        targetSetBlock(this, if (value) 42 else 0)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
-                // Permitted. Types mismatch (AnyInt vs AnyBoolean), but custom blocks perform conversion
-                preference(
-                    key = "delegating_pref",
-                    delegateKey = "original_pref",
-                    type = AnyBoolean
-                ) configBuilder@ {
-                    get {
-                        execute {
-                            val orig = this@configBuilder.delegatePreference
-                            @Suppress("UNCHECKED_CAST")
-                            val targetGetBlock = orig?.get?.execute as? suspend ApiOperationContext.() -> Int
-                            if (targetGetBlock != null) {
-                                targetGetBlock(this) == 42
-                            } else {
-                                false
-                            }
-                        }
-                    }
-                    set {
-                        execute { value ->
-                            val orig = this@configBuilder.delegatePreference
-                            @Suppress("UNCHECKED_CAST")
-                            val targetSetBlock = orig?.set?.execute as? suspend ApiOperationContext.(Int) -> Unit
-                            if (targetSetBlock != null) {
-                                targetSetBlock(this, if (value) 42 else 0)
-                            }
-                        }
-                    }
-                }
-            }
+            assertThat(screen.preferences).hasSize(2)
+            @Suppress("UNCHECKED_CAST")
+            val delegating = screen.preferences[1] as ApiPreference<*, Boolean>
+
+            val operationContext =
+                ApiOperationContext(
+                    context = context,
+                    apiContext = apiContext,
+                    parameters = ValidatedKeyParameters.EMPTY,
+                )
+
+            // Assert retrieve converted type
+            val booleanValue = delegating.get.execute(operationContext)
+            assertThat(booleanValue).isTrue()
+
+            // Assert mutate converted value
+            delegating.set!!.execute(operationContext, false)
+            assertThat(backingValue).isEqualTo(0)
         }
-
-        assertThat(screen.preferences).hasSize(2)
-        @Suppress("UNCHECKED_CAST")
-        val delegating = screen.preferences[1] as ApiPreference<*, Boolean>
-
-        val operationContext = ApiOperationContext(
-            context = context,
-            apiContext = apiContext,
-            parameters = ValidatedKeyParameters.EMPTY
-        )
-
-        // Assert retrieve converted type
-        val booleanValue = delegating.get.execute(operationContext)
-        assertThat(booleanValue).isTrue()
-
-        // Assert mutate converted value
-        delegating.set!!.execute(operationContext, false)
-        assertThat(backingValue).isEqualTo(0)
-    }
 
     @Test
     fun createPreferencesApiScreen_withDelegationButDelegateKeyNotFound_failsCreatePreference() {
         assertThrows(ApiDslValidationException::class.java) {
-            object : PreferencesApiScreen(
-                key = SCREEN_KEY,
-                topLevelSettingsCategory = Category.SYSTEM,
-                purpose = R.string.preference_screen_purpose,
-            ) {
+            object :
+                PreferencesApiScreen(
+                    key = SCREEN_KEY,
+                    topLevelSettingsCategory = Category.SYSTEM,
+                    purpose = R.string.preference_screen_purpose,
+                ) {
                 init {
-                    // Fails fast. delegateKey target 'missing_original_key' does not exist on screen
+                    // Fails fast. delegateKey target 'missing_original_key' does not exist on
+                    // screen
                     preference(
                         key = "delegating_pref",
                         delegateKey = "missing_original_key",
-                        type = AnyInt
+                        type = AnyInt,
                     )
                 }
             }

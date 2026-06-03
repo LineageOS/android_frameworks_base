@@ -29,12 +29,12 @@ import com.android.settingslib.metadata.preferencesapi.SetConfig
 import com.android.settingslib.metadata.preferencesapi.ValuePreconditionConfig
 import com.android.settingslib.metadata.preferencesapi.WarningConfig
 import com.android.settingslib.metadata.preferencesapi.category.Category
+import com.android.settingslib.metadata.preferencesapi.multiusers.ManagementScope.OWN_USER
+import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget.USER
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.types.AnyString
-import com.google.common.truth.Truth.assertThat
 import com.android.settingslib.metadata.preferencesapi.types.ApiType
-import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget.USER
-import com.android.settingslib.metadata.preferencesapi.multiusers.ManagementScope.OWN_USER
+import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -47,22 +47,22 @@ class PreferenceMetadataTest {
     fun accessPreconditionsAsString_apiPreference_withScreenAndPreferencePreconditions() {
         val screenPreconditions = PreconditionConfig("Screen precondition") { Allowed }
         val preferencePreconditions = PreconditionConfig("Preference precondition") { Allowed }
-        val preference = TestApiPreference(
-            screenPreconditions = listOf(screenPreconditions),
-            preconditions = listOf(preferencePreconditions)
-        )
+        val preference =
+            TestApiPreference(
+                screenPreconditions = listOf(screenPreconditions),
+                preconditions = listOf(preferencePreconditions),
+            )
 
         val result = preference.accessPreconditionsAsString(context)
 
-        assertThat(result).isEqualTo("Preconditions to accessing: Screen precondition, Preference precondition.")
+        assertThat(result)
+            .isEqualTo("Preconditions to accessing: Screen precondition, Preference precondition.")
     }
 
     @Test
     fun accessPreconditionsAsString_apiPreference_withOnlyScreenPreconditions() {
         val screenPreconditions = PreconditionConfig("Screen precondition") { Allowed }
-        val preference = TestApiPreference(
-            screenPreconditions = listOf(screenPreconditions)
-        )
+        val preference = TestApiPreference(screenPreconditions = listOf(screenPreconditions))
 
         val result = preference.accessPreconditionsAsString(context)
 
@@ -72,9 +72,7 @@ class PreferenceMetadataTest {
     @Test
     fun accessPreconditionsAsString_apiPreference_withOnlyPreferencePreconditions() {
         val preferencePreconditions = PreconditionConfig("Preference precondition") { Allowed }
-        val preference = TestApiPreference(
-            preconditions = listOf(preferencePreconditions)
-        )
+        val preference = TestApiPreference(preconditions = listOf(preferencePreconditions))
 
         val result = preference.accessPreconditionsAsString(context)
 
@@ -93,9 +91,7 @@ class PreferenceMetadataTest {
     @Test
     fun accessPreconditionsAsString_preferencesApiScreen_withPreconditions() {
         val screenPreconditions = PreconditionConfig("Screen precondition") { Allowed }
-        val screen = TestPreferencesApiScreen(
-            screenPreconditions = listOf(screenPreconditions)
-        )
+        val screen = TestPreferencesApiScreen(screenPreconditions = listOf(screenPreconditions))
 
         val result = screen.accessPreconditionsAsString(context)
 
@@ -113,10 +109,11 @@ class PreferenceMetadataTest {
 
     @Test
     fun accessPreconditionsAsString_nonApiPreference() {
-        val preference = object : PreferenceMetadata {
-            override val key = "key"
-            override val purpose = 0
-        }
+        val preference =
+            object : PreferenceMetadata {
+                override val key = "key"
+                override val purpose = 0
+            }
 
         val result = preference.accessPreconditionsAsString(context)
 
@@ -126,9 +123,10 @@ class PreferenceMetadataTest {
     @Test
     fun getPreconditionsAsString_apiPreference_withGetPreconditions() {
         val getPreconditions = PreconditionConfig("Get precondition") { Allowed }
-        val preference = TestApiPreference(
-            get = GetConfig(preconditions = listOf(getPreconditions), execute = { "value" })
-        )
+        val preference =
+            TestApiPreference(
+                get = GetConfig(preconditions = listOf(getPreconditions), execute = { "value" })
+            )
 
         val result = preference.getPreconditionsAsString(context)
 
@@ -146,10 +144,11 @@ class PreferenceMetadataTest {
 
     @Test
     fun getPreconditionsAsString_nonApiPreference() {
-        val preference = object : PreferenceMetadata {
-            override val key = "key"
-            override val purpose = 0
-        }
+        val preference =
+            object : PreferenceMetadata {
+                override val key = "key"
+                override val purpose = 0
+            }
 
         val result = preference.getPreconditionsAsString(context)
 
@@ -159,9 +158,10 @@ class PreferenceMetadataTest {
     @Test
     fun setPreconditionsAsString_apiPreference_withSetPreconditions() {
         val setPreconditions = PreconditionConfig("Set precondition") { Allowed }
-        val preference = TestApiPreference(
-            set = SetConfig(preconditions = listOf(setPreconditions), execute = { })
-        )
+        val preference =
+            TestApiPreference(
+                set = SetConfig(preconditions = listOf(setPreconditions), execute = {})
+            )
 
         val result = preference.setPreconditionsAsString(context)
 
@@ -179,10 +179,11 @@ class PreferenceMetadataTest {
 
     @Test
     fun setPreconditionsAsString_nonApiPreference() {
-        val preference = object : PreferenceMetadata {
-            override val key = "key"
-            override val purpose = 0
-        }
+        val preference =
+            object : PreferenceMetadata {
+                override val key = "key"
+                override val purpose = 0
+            }
 
         val result = preference.setPreconditionsAsString(context)
 
@@ -191,13 +192,9 @@ class PreferenceMetadataTest {
 
     @Test
     fun setWarningAsString_apiPreference_withSetWarningWithoutPreconditions() {
-        val setWarning = WarningConfig<String>(
-            warning = "Set warning"
-        )
+        val setWarning = WarningConfig<String>(warning = "Set warning")
 
-        val preference = TestApiPreference(
-            set = SetConfig(warning = setWarning, execute = { })
-        )
+        val preference = TestApiPreference(set = SetConfig(warning = setWarning, execute = {}))
 
         val result = preference.setWarningAsString(context)
 
@@ -206,34 +203,39 @@ class PreferenceMetadataTest {
 
     @Test
     fun setWarningAsString_apiPreference_withSetWarningWithPreconditions() {
-        val setWarning = WarningConfig<String>(
-            warning = "Set warning",
-            preconditions = listOf(PreconditionConfig("Set preconditions") { Allowed })
-        )
+        val setWarning =
+            WarningConfig<String>(
+                warning = "Set warning",
+                preconditions = listOf(PreconditionConfig("Set preconditions") { Allowed }),
+            )
 
-        val preference = TestApiPreference(
-            set = SetConfig(warning = setWarning, execute = { })
-        )
+        val preference = TestApiPreference(set = SetConfig(warning = setWarning, execute = {}))
 
         val result = preference.setWarningAsString(context)
 
-        assertThat(result).isEqualTo("[Must show to user]: Set warning (if preconditions are met: Set preconditions).")
+        assertThat(result)
+            .isEqualTo(
+                "[Must show to user]: Set warning (if preconditions are met: Set preconditions)."
+            )
     }
 
     @Test
     fun setWarningAsString_apiPreference_withSetWarningWithValuePreconditions() {
-        val setWarning = WarningConfig<String>(
-            warning = "Set warning",
-            valuePreconditions = listOf(ValuePreconditionConfig("Set value preconditions") { _ -> Allowed })
-        )
+        val setWarning =
+            WarningConfig<String>(
+                warning = "Set warning",
+                valuePreconditions =
+                    listOf(ValuePreconditionConfig("Set value preconditions") { _ -> Allowed }),
+            )
 
-        val preference = TestApiPreference(
-            set = SetConfig(warning = setWarning, execute = { })
-        )
+        val preference = TestApiPreference(set = SetConfig(warning = setWarning, execute = {}))
 
         val result = preference.setWarningAsString(context)
 
-        assertThat(result).isEqualTo("[Must show to user]: Set warning (if preconditions are met: Set value preconditions).")
+        assertThat(result)
+            .isEqualTo(
+                "[Must show to user]: Set warning (if preconditions are met: Set value preconditions)."
+            )
     }
 
     @Test
@@ -247,10 +249,11 @@ class PreferenceMetadataTest {
 
     @Test
     fun setWarningAsString_nonApiPreference_notImplementingPreferenceSetWarningProvider() {
-        val preference = object : PreferenceMetadata {
-            override val key = "key"
-            override val purpose = 0
-        }
+        val preference =
+            object : PreferenceMetadata {
+                override val key = "key"
+                override val purpose = 0
+            }
 
         val result = preference.setWarningAsString(context)
 
@@ -259,26 +262,32 @@ class PreferenceMetadataTest {
 
     @Test
     fun setWarningAsString_nonApiPreference_implementingPreferenceSetWarningProvider() {
-        val preference = object : PreferenceMetadata, PreferenceSetWarningProvider {
-            override val key = "key"
-            override val purpose = 0
-            override val setWarning = WarningInfo(
-                preconditionsDescription = "Set preconditions",
-                warningMessage = "Set warning"
-            )
-        }
+        val preference =
+            object : PreferenceMetadata, PreferenceSetWarningProvider {
+                override val key = "key"
+                override val purpose = 0
+                override val setWarning =
+                    WarningInfo(
+                        preconditionsDescription = "Set preconditions",
+                        warningMessage = "Set warning",
+                    )
+            }
 
         val result = preference.setWarningAsString(context)
 
-        assertThat(result).isEqualTo("[Must show to user]: Set warning (if preconditions are met: Set preconditions).")
+        assertThat(result)
+            .isEqualTo(
+                "[Must show to user]: Set warning (if preconditions are met: Set preconditions)."
+            )
     }
 
     @Test
     fun delegateKey_defaultsToNull() {
-        val preference = object : PreferenceMetadata {
-            override val key = "my_key"
-            override val purpose = 0
-        }
+        val preference =
+            object : PreferenceMetadata {
+                override val key = "my_key"
+                override val purpose = 0
+            }
 
         assertThat(preference.delegateKey).isNull()
     }
@@ -304,10 +313,14 @@ class PreferenceMetadataTest {
     open class TestPreferencesApiScreen(
         key: String = "screen_key",
         purpose: Int = 0,
-        screenPreconditions: List<PreconditionConfig> = emptyList()
-    ) : PreferencesApiScreen(
-        key, Category.SYSTEM, Fragment::class, purpose
-    ) {
+        screenPreconditions: List<PreconditionConfig> = emptyList(),
+    ) :
+        PreferencesApiScreen(
+            key,
+            Category.SYSTEM,
+            Fragment::class,
+            purpose,
+        ) {
         init {
             this.screenPreconditions.addAll(screenPreconditions)
         }
