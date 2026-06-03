@@ -28,6 +28,7 @@ import static com.android.internal.jank.InteractionJankMonitor.CUJ_NOTIFICATION_
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_SHADE_CLEAR_ALL;
 import static com.android.systemui.Flags.notificationDebugDrawing;
 import static com.android.systemui.Flags.physicalNotificationMovement;
+import static com.android.systemui.Flags.hunRenderingWithoutBlurFix;
 import static com.android.systemui.dump.util.DumpUtilsKt.println;
 import static com.android.systemui.dump.util.DumpUtilsKt.visibilityString;
 import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_NEWS;
@@ -6892,10 +6893,25 @@ public class NotificationStackScrollLayout
                     super.drawChild(canvas, child, getDrawingTime());
                 }
             }
+        } else if (hunRenderingWithoutBlurFix() && hasHeadsUpNotifications()) {
+            int saveCount = canvas.save();
+            if (!mLaunchingNotification) {
+                applyClipToCanvas(canvas);
+            }
+            super.dispatchDraw(canvas);
+            canvas.restoreToCount(saveCount);
+
+            // Draw heads-up notifications on the unclipped canvas
+            for (int i = 0; i < getChildCount(); i++) {
+                ExpandableView child = getChildAtIndex(i);
+                if (shouldSkipBlurForChild(child)) {
+                    super.drawChild(canvas, child, getDrawingTime());
+                }
+            }
         } else {
             if (!mLaunchingNotification) {
-                // When launching notifications, we're clipping the children individually instead
-                //  of in dispatchDraw
+                // When launching notifications, we're clipping the children
+                // individually instead of in dispatchDraw
                 applyClipToCanvas(canvas);
             }
             super.dispatchDraw(canvas);
@@ -6917,7 +6933,7 @@ public class NotificationStackScrollLayout
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
         boolean shouldUseClipping =
                 mShouldUseRoundedRectClipping || mShouldUseNegativeRoundedRectClipping;
-        if (mBlurEffect != null) {
+        if (mBlurEffect != null || (hunRenderingWithoutBlurFix() && hasHeadsUpNotifications())) {
             if (shouldSkipBlurForChild(child)) {
                 // skip drawing this child during the regular dispatchDraw pass
                 return false;
@@ -6955,6 +6971,11 @@ public class NotificationStackScrollLayout
         } else {
             return super.drawChild(canvas, child, drawingTime);
         }
+    }
+
+    private boolean hasHeadsUpNotifications() {
+        return (mTopHeadsUpRow != null && mTopHeadsUpRow.isHeadsUpState())
+                || mHeadsUpAnimatingAway;
     }
 
     private boolean shouldSkipBlurForChild(View child) {

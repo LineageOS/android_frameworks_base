@@ -1,6 +1,5 @@
 package: "com.android.systemui"
 container: "system"
-
 # go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
 flag {
     name: "extend_huns_pinned_by_user"
@@ -14,6 +13,16 @@ flag {
     namespace: "notifications"
     description: "New alerting backend for headline."
     bug: "494327226"
+}
+
+flag {
+    name: "hun_rendering_without_blur_fix"
+    namespace: "notifications"
+    description: "Fixes HUN clipping when window blurs are disabled and the QS shade is open."
+    bug: "512272473"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
