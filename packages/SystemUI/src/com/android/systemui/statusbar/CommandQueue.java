@@ -21,6 +21,8 @@ import static android.app.StatusBarManager.DISABLE_NONE;
 import static android.inputmethodservice.InputMethodService.BACK_DISPOSITION_DEFAULT;
 import static android.view.Display.INVALID_DISPLAY;
 
+import android.agenticon.AgentTaskUpdate;
+import com.android.internal.statusbar.IAgentTaskCallback;
 import android.annotation.Nullable;
 import android.app.ITransientNotificationCallback;
 import android.app.StatusBarManager;
@@ -195,6 +197,7 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final int MSG_END_MOTION_CUES = 89 << MSG_SHIFT;
     private static final int MSG_ON_DISPLAY_INFO_CHANGED = 90 << MSG_SHIFT;
     private static final int MSG_ON_CONFIGURATION_CHANGED = 91 << MSG_SHIFT;
+    private static final int MSG_SET_AGENT_TASK = 92 << MSG_SHIFT;
 
     public static final int FLAG_EXCLUDE_NONE = 0;
     public static final int FLAG_EXCLUDE_SEARCH_PANEL = 1 << 0;
@@ -623,6 +626,12 @@ public class CommandQueue extends IStatusBar.Stub implements
          * @see IStatusBar#onConfigurationChanged()
          */
         default void onConfigurationChanged() {}
+
+        /**
+         * @see IStatusBar#setAgentTask(AgentTaskUpdate, IAgentTaskCallback, String, int)
+         */
+        default void setAgentTask(AgentTaskUpdate request, IAgentTaskCallback callback,
+                String packageName, int userId) {}
     }
 
     @VisibleForTesting
@@ -1615,6 +1624,19 @@ public class CommandQueue extends IStatusBar.Stub implements
         mHandler.obtainMessage(MSG_ON_CONFIGURATION_CHANGED).sendToTarget();
     }
 
+    @Override
+    public void setAgentTask(AgentTaskUpdate request, IAgentTaskCallback callback,
+            String packageName, int userId) {
+        synchronized (mLock) {
+            final SomeArgs args = SomeArgs.obtain();
+            args.arg1 = request;
+            args.arg2 = callback;
+            args.arg3 = packageName;
+            args.argi1 = userId;
+            mHandler.obtainMessage(MSG_SET_AGENT_TASK, args).sendToTarget();
+        }
+    }
+
     private final class H extends Handler {
         private H(Looper l) {
             super(l);
@@ -2188,6 +2210,18 @@ public class CommandQueue extends IStatusBar.Stub implements
                         callback.onConfigurationChanged();
                     }
                     break;
+                case MSG_SET_AGENT_TASK: {
+                    args = (SomeArgs) msg.obj;
+                    AgentTaskUpdate request = (AgentTaskUpdate) args.arg1;
+                    IAgentTaskCallback callback = (IAgentTaskCallback) args.arg2;
+                    String agentPackageName = (String) args.arg3;
+                    int agentUserId = args.argi1;
+                    for (Callbacks cb : mCallbacks) {
+                        cb.setAgentTask(request, callback, agentPackageName, agentUserId);
+                    }
+                    args.recycle();
+                    break;
+                }
             }
         }
     }

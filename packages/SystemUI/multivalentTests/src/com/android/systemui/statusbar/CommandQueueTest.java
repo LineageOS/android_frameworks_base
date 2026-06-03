@@ -30,6 +30,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
+import android.agenticon.AgentTaskUpdate;
 import android.content.ComponentName;
 import android.graphics.Rect;
 import android.hardware.biometrics.IBiometricSysuiReceiver;
@@ -49,6 +50,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.statusbar.DisableStates;
+import com.android.internal.statusbar.IAgentTaskCallback;
 import com.android.internal.statusbar.LetterboxDetails;
 import com.android.internal.statusbar.StatusBarIcon;
 import com.android.internal.view.AppearanceRegion;
@@ -611,5 +613,19 @@ public class CommandQueueTest extends SysuiTestCase {
         mCommandQueue.onConfigurationChanged();
         waitForIdleSync();
         verify(mCallbacks).onConfigurationChanged();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testSetAgentTask() {
+        AgentTaskUpdate update = mock(AgentTaskUpdate.class);
+        IAgentTaskCallback callback = mock(IAgentTaskCallback.class);
+        String packageName = "testPackage";
+        int userId = 1;
+
+        mCommandQueue.setAgentTask(update, callback, packageName, userId);
+        waitForIdleSync();
+
+        verify(mCallbacks).setAgentTask(eq(update), eq(callback), eq(packageName), eq(userId));
     }
 }

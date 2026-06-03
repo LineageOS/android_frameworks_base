@@ -39,6 +39,9 @@ import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON_OVE
 import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL_OVERLAY;
 
 import android.Manifest;
+import android.agenticon.AgentTaskEvent;
+import android.agenticon.AgentTaskState;
+import android.agenticon.AgentTaskUpdate;
 import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -48,6 +51,7 @@ import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityThread;
+import android.app.Flags;
 import android.app.ITransientNotificationCallback;
 import android.app.Notification;
 import android.app.StatusBarManager;
@@ -58,6 +62,8 @@ import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledAfter;
 import android.compat.annotation.EnabledSince;
 import android.content.ComponentName;
+import android.content.ContentProvider;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.om.IOverlayManager;
@@ -117,6 +123,7 @@ import com.android.internal.logging.InstanceId;
 import com.android.internal.os.TransferPipe;
 import com.android.internal.statusbar.DisableStates;
 import com.android.internal.statusbar.IAddTileResultCallback;
+import com.android.internal.statusbar.IAgentTaskCallback;
 import com.android.internal.statusbar.ISessionListener;
 import com.android.internal.statusbar.IStatusBar;
 import com.android.internal.statusbar.IStatusBarService;
@@ -136,6 +143,7 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.policy.GlobalActionsProvider;
 import com.android.server.power.ShutdownCheckPoints;
 import com.android.server.power.ShutdownThread;
+import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.FileDescriptor;
@@ -209,6 +217,7 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
     private final ActivityTaskManagerInternal mActivityTaskManager;
     private final PackageManagerInternal mPackageManagerInternal;
     private final UserManagerInternal mUserManagerInternal;
+    private final UriGrantsManagerInternal mUgmInternal;
     private final SessionMonitor mSessionMonitor;
     private int mCurrentUserId;
     private boolean mTracingEnabled;
@@ -360,6 +369,7 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
         mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
         mActivityManagerInternal = LocalServices.getService(ActivityManagerInternal.class);
         mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
+        mUgmInternal = LocalServices.getService(UriGrantsManagerInternal.class);
 
         mTileRequestTracker = new TileRequestTracker(mContext);
         mSessionMonitor = new SessionMonitor(mContext);
@@ -2815,5 +2825,104 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
         }
         int userId = mUserManagerInternal.getUserAssignedToDisplay(displayId);
         return isVisibleBackgroundUser(userId);
+    }
+
+    @Override
+    public void setAgentTask(
+            String packageName,
+            AgentTaskUpdate request,
+            IAgentTaskCallback callback,
+            int userId
+    ) {
+        // Check calling user can act on behalf of target user
+        int callingUid = Binder.getCallingUid();
+        int resolvedUserId = mActivityManagerInternal.handleIncomingUser(
+                Binder.getCallingPid(),
+                callingUid,
+                userId,
+                false, /* allowAll */
+                ActivityManagerInternal.ALLOW_NON_FULL,
+                "setAgentTask",
+                packageName
+        );
+
+        // Check URI permissions for any icons in the request on behalf of resolvedUserId
+        checkAgentTaskUpdateUriPermissions(request, callingUid, resolvedUserId);
+
+        // TODO(b/517544544) check policy before sending request to SystemUI
+
+        if (!Flags.statusBarAgentIcon()) {
+            try {
+                callback.onError("Flag android.app.status_bar_agent_icon disabled");
+            } catch (RemoteException e) {
+                // ignore
+            }
+            return;
+        }
+
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            // Assume all apps satisfy the policy for now.
+            boolean sent = runWithStatusBarIfPresent(
+                    bar -> bar.setAgentTask(request, callback, packageName, resolvedUserId)
+            );
+            if (!sent) {
+                try {
+                    callback.onError("Status bar service not present");
+                } catch (RemoteException e) {
+                    // ignore
+                }
+            }
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
+    }
+
+    @Override
+    public boolean canSetAgentTask(String packageName, int userId) {
+        if (!Flags.statusBarAgentIcon()) {
+            return false;
+        }
+        return true; // Assume always true for now
+    }
+
+    private void checkUriPermission(@Nullable Uri uri, int sourceUid, int resolvedUserId) {
+        if (uri == null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
+            return;
+        }
+        if (mUgmInternal != null) {
+            Binder.withCleanCallingIdentity(() -> {
+                // Throws SecurityException if sourceUid cannot read uri on behalf of resolvedUserId
+                mUgmInternal.checkGrantUriPermission(
+                        sourceUid,
+                        null,
+                        ContentProvider.getUriWithoutUserId(uri),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                        ContentProvider.getUserIdFromUri(uri, resolvedUserId)
+                );
+            });
+        }
+    }
+
+    private void checkIconUriPermission(@Nullable Icon icon, int sourceUid, int resolvedUserId) {
+        if (icon == null) {
+            return;
+        }
+        int type = icon.getType();
+        if (type == Icon.TYPE_URI || type == Icon.TYPE_URI_ADAPTIVE_BITMAP) {
+            checkUriPermission(icon.getUri(), sourceUid, resolvedUserId);
+        }
+    }
+
+    private void checkAgentTaskUpdateUriPermissions(@NonNull AgentTaskUpdate update,
+            int sourceUid, int resolvedUserId) {
+        AgentTaskState state = update.getAgentTaskState();
+        if (state != null) {
+            checkIconUriPermission(state.getIcon(), sourceUid, resolvedUserId);
+        }
+        AgentTaskEvent event = update.getAgentTaskEvent();
+        if (event != null) {
+            checkIconUriPermission(event.getTextBackground(), sourceUid, resolvedUserId);
+        }
     }
 }

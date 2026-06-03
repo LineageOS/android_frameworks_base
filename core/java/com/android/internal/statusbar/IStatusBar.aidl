@@ -16,6 +16,8 @@
 
 package com.android.internal.statusbar;
 
+import android.agenticon.AgentTaskUpdate;
+import com.android.internal.statusbar.IAgentTaskCallback;
 import android.app.ITransientNotificationCallback;
 import android.app.motioncues.MotionCuesSettings;
 import android.content.ComponentName;
@@ -443,4 +445,12 @@ oneway interface IStatusBar
      * Called when the configuration has been changed.
      */
     void onConfigurationChanged();
+
+    /** Called to request an update for the agent task space */
+    void setAgentTask(
+        in AgentTaskUpdate request,
+        in IAgentTaskCallback callback,
+        in String packageName,
+        int userId
+    );
 }

@@ -17432,6 +17432,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         parcel.writeBoolean(notif.getAllowSystemGeneratedContextualActions());
 
         parcel.writeInt(Notification.FOREGROUND_SERVICE_DEFAULT); // no getter for mFgsDeferBehavior
+        parcel.writeInt(notif.getAgentInteractionFlags());
 
         // mUsesStandardHeader is not written because it should be recomputed in listeners
 

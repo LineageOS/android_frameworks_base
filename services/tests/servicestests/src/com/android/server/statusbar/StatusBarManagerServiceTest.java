@@ -38,6 +38,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.nullable;
@@ -53,7 +54,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
+import android.agenticon.AgentTaskEvent;
+import android.agenticon.AgentTaskState;
+import android.agenticon.AgentTaskUpdate;
 import android.app.ActivityManagerInternal;
+import android.app.PendingIntent;
 import android.app.StatusBarManager;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.ComponentName;
@@ -67,6 +72,7 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
 import android.hardware.display.DisplayManager;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.Looper;
 import android.os.RemoteException;
@@ -81,9 +87,11 @@ import androidx.test.InstrumentationRegistry;
 
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.statusbar.IAddTileResultCallback;
+import com.android.internal.statusbar.IAgentTaskCallback;
 import com.android.internal.statusbar.IStatusBar;
 import com.android.server.LocalServices;
 import com.android.server.policy.GlobalActionsProvider;
+import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import libcore.junit.util.compat.CoreCompatChangeRule;
@@ -142,6 +150,10 @@ public class StatusBarManagerServiceTest {
     private PackageManager mPackageManager;
     @Captor
     private ArgumentCaptor<IAddTileResultCallback> mAddTileResultCallbackCaptor;
+    @Mock
+    private UriGrantsManagerInternal mUriGrantsManagerInternal;
+    @Mock
+    private IAgentTaskCallback mMockAgentTaskCallback;
 
     private Icon mIcon;
     private StatusBarManagerService mStatusBarManagerService;
@@ -162,6 +174,8 @@ public class StatusBarManagerServiceTest {
         LocalServices.addService(ActivityManagerInternal.class, mActivityManagerInternal);
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
+        LocalServices.removeServiceForTest(UriGrantsManagerInternal.class);
+        LocalServices.addService(UriGrantsManagerInternal.class, mUriGrantsManagerInternal);
 
         when(mMockStatusBar.asBinder()).thenReturn(mMockStatusBar);
         when(mMockStatusBar.isBinderAlive()).thenReturn(true);
@@ -210,7 +224,8 @@ public class StatusBarManagerServiceTest {
         try {
             mStatusBarManagerService.requestTileServiceListeningState(TEST_COMPONENT, 0);
             fail("Should cause security exception");
-        } catch (SecurityException e) { }
+        } catch (SecurityException e) {
+        }
         verify(mMockStatusBar, never()).requestTileServiceListeningState(TEST_COMPONENT);
     }
 
@@ -224,7 +239,8 @@ public class StatusBarManagerServiceTest {
         try {
             mStatusBarManagerService.requestTileServiceListeningState(TEST_COMPONENT, user + 1);
             fail("Should cause illegal argument exception");
-        } catch (IllegalArgumentException e) { }
+        } catch (IllegalArgumentException e) {
+        }
 
         // Do not call into SystemUI
         verify(mMockStatusBar, never()).requestTileServiceListeningState(TEST_COMPONENT);
@@ -730,7 +746,7 @@ public class StatusBarManagerServiceTest {
     @Test
     public void testSetNavBarMode_setsModeGestural() throws Exception {
         when(mOverlayManager.getDefaultOverlayPackages())
-                .thenReturn(new String[] {NAV_BAR_MODE_GESTURAL_OVERLAY});
+                .thenReturn(new String[]{NAV_BAR_MODE_GESTURAL_OVERLAY});
         when(mPackageManager.getPackageInfo(eq(NAV_BAR_MODE_GESTURAL_OVERLAY),
                 any(PackageManager.PackageInfoFlags.class))).thenReturn(new PackageInfo());
         int navBarModeNone = StatusBarManager.NAV_BAR_MODE_DEFAULT;
@@ -1296,6 +1312,140 @@ public class StatusBarManagerServiceTest {
         }
     }
 
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testSetAgentTask_okCall_delegatesToStatusBar() throws RemoteException {
+        int userId = 0;
+        AgentTaskUpdate update = createSimpleAgentTaskUpdate();
+
+        mStatusBarManagerService.setAgentTask(TEST_PACKAGE, update, mMockAgentTaskCallback, userId);
+
+        verify(mMockStatusBar)
+                .setAgentTask(eq(update), eq(mMockAgentTaskCallback), eq(TEST_PACKAGE), eq(userId));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testSetAgentTask_handleIncomingUserThrows_fails() throws RemoteException {
+        int userId = 10;
+        AgentTaskUpdate update = createSimpleAgentTaskUpdate();
+        when(mActivityManagerInternal.handleIncomingUser(anyInt(), anyInt(), eq(userId),
+                anyBoolean(),
+                anyInt(), anyString(), eq(TEST_PACKAGE)))
+                .thenThrow(new SecurityException("Fake security exception"));
+
+        assertThrows(SecurityException.class, () ->
+                mStatusBarManagerService.setAgentTask(TEST_PACKAGE, update, mMockAgentTaskCallback,
+                        userId));
+
+        verify(mMockStatusBar, never()).setAgentTask(any(), any(), any(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testSetAgentTask_stateIconuriPermissionCheckFails_throwsSecurityException()
+            throws RemoteException {
+        int userId = 0;
+        Uri badUri = Uri.parse("content://bad_provider/icon");
+        Icon uriIcon = Icon.createWithContentUri(badUri);
+        AgentTaskState state = new AgentTaskState.Builder(uriIcon, "description",
+                createPendingIntent()).build();
+        AgentTaskUpdate update = new AgentTaskUpdate.Builder().setAgentTaskState(state).build();
+
+        // Mock UriGrantsManagerInternal to throw SecurityException for this URI
+        when(mUriGrantsManagerInternal.checkGrantUriPermission(
+                anyInt(),
+                nullable(String.class),
+                eq(badUri),
+                eq(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                anyInt()
+        )).thenThrow(new SecurityException("No permission to URI"));
+
+        assertThrows(SecurityException.class, () ->
+                mStatusBarManagerService.setAgentTask(TEST_PACKAGE, update, mMockAgentTaskCallback,
+                        userId));
+
+        verify(mMockStatusBar, never()).setAgentTask(any(), any(), any(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testSetAgentTask_eventBackgroundUriPermissionCheckFails_throwsSecurityException()
+            throws RemoteException {
+        int userId = 0;
+        Uri badUri = Uri.parse("content://bad_provider/icon");
+        Icon uriIcon = Icon.createWithContentUri(badUri);
+        AgentTaskEvent event = new AgentTaskEvent.Builder("text", createPendingIntent())
+                .setTextBackground(uriIcon)
+                .build();
+        AgentTaskUpdate update = new AgentTaskUpdate.Builder().setAgentTaskEvent(event).build();
+
+        // Mock UriGrantsManagerInternal to throw SecurityException for this URI
+        when(mUriGrantsManagerInternal.checkGrantUriPermission(
+                anyInt(),
+                nullable(String.class),
+                eq(badUri),
+                eq(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                anyInt()
+        )).thenThrow(new SecurityException("No permission to URI"));
+
+        assertThrows(SecurityException.class, () ->
+                mStatusBarManagerService.setAgentTask(TEST_PACKAGE, update, mMockAgentTaskCallback,
+                        userId));
+
+        verify(mMockStatusBar, never()).setAgentTask(any(), any(), any(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testSetAgentTask_uriPermissionCheckPasses_delegatesToStatusBar()
+            throws RemoteException {
+        int userId = 0;
+        Uri goodUri = Uri.parse("content://good_provider/icon");
+        Icon uriIcon = Icon.createWithContentUri(goodUri);
+        AgentTaskState state = new AgentTaskState.Builder(uriIcon, "description",
+                createPendingIntent()).build();
+        AgentTaskUpdate update = new AgentTaskUpdate.Builder().setAgentTaskState(state).build();
+
+        // Mock UriGrantsManagerInternal to succeed (do nothing)
+        when(mUriGrantsManagerInternal.checkGrantUriPermission(
+                anyInt(),
+                nullable(String.class),
+                eq(goodUri),
+                eq(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                anyInt()
+        )).thenReturn(0);
+
+        mStatusBarManagerService.setAgentTask(TEST_PACKAGE, update, mMockAgentTaskCallback, userId);
+
+        verify(mMockStatusBar)
+                .setAgentTask(eq(update), eq(mMockAgentTaskCallback), eq(TEST_PACKAGE), eq(userId));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testCanSetAgentTask_returnsTrue() {
+        assertTrue(mStatusBarManagerService.canSetAgentTask(TEST_PACKAGE, 0));
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testSetAgentTask_flagDisabled_invokesOnErrorAndReturns() throws RemoteException {
+        int userId = 0;
+        AgentTaskUpdate update = createSimpleAgentTaskUpdate();
+
+        mStatusBarManagerService.setAgentTask(TEST_PACKAGE, update, mMockAgentTaskCallback, userId);
+
+        verify(mMockAgentTaskCallback).onError("Flag android.app.status_bar_agent_icon disabled");
+        verify(mMockStatusBar, never()).setAgentTask(any(), any(), any(), anyInt());
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testCanSetAgentTask_flagDisabled_returnsFalse() {
+        assertFalse(mStatusBarManagerService.canSetAgentTask(TEST_PACKAGE, 0));
+    }
+
     private void mockUidCheck() {
         mockUidCheck(TEST_PACKAGE);
     }
@@ -1342,9 +1492,9 @@ public class StatusBarManagerServiceTest {
     private void mockHandleIncomingUser() {
         when(mActivityManagerInternal.handleIncomingUser(anyInt(), anyInt(), anyInt(), anyBoolean(),
                 anyInt(), anyString(), anyString())).thenAnswer(
-                    (Answer<Integer>) invocation -> {
-                        return invocation.getArgument(2); // same user
-                    }
+                (Answer<Integer>) invocation -> {
+                    return invocation.getArgument(2); // same user
+                }
         );
     }
 
@@ -1385,5 +1535,16 @@ public class StatusBarManagerServiceTest {
         public String toString() {
             return "Expected: " + mIntent;
         }
+    }
+
+    private AgentTaskUpdate createSimpleAgentTaskUpdate() {
+        AgentTaskState state = new AgentTaskState.Builder(mIcon, "description",
+                createPendingIntent()).build();
+        return new AgentTaskUpdate.Builder().setAgentTaskState(state).build();
+    }
+
+    private PendingIntent createPendingIntent() {
+        Intent intent = new Intent("test_action");
+        return PendingIntent.getActivity(mContext, 0, intent, PendingIntent.FLAG_IMMUTABLE);
     }
 }
