@@ -61,9 +61,11 @@ public class SecureChannel {
     public static final int V1 = 1;
     // V2 handles the version byte in the header correctly. Otherwise it's the same as V1.
     public static final int V2 = 2;
+    // V3 supports Trust Token attestation.
+    public static final int V3 = 3;
 
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef({V1, V2})
+    @IntDef({V1, V2, V3})
     public @interface ProtocolVersion {}
 
     private static final int HEADER_LENGTH = 6;
@@ -628,18 +630,32 @@ public class SecureChannel {
             Slog.d(TAG, "Exchanging device attestation.");
         }
         byte[] localChallenge = constructToken(mRole, mConnectionContext.getSessionUnique());
-        Attestation localAttestation = mVerifier.generateAttestation(
-                Attestation.TYPE_AVF, localChallenge);
-        sendMessage(MessageType.ATTESTATION, localAttestation.getAvfCertificateChain());
-        byte[] remoteAttestation = readMessage(MessageType.ATTESTATION);
+        Attestation remoteAttestation;
+        if (mVersion >= V3 && mPeerVersion >= V3) {
+            if (DEBUG) {
+                Slog.d(TAG, "Sending ATTESTATION_V2.");
+            }
+            Attestation localAttestation =
+                    mVerifier.generateAttestation(Attestation.TYPE_TRUST_TOKEN, localChallenge);
+            sendMessage(MessageType.ATTESTATION_V2, localAttestation.toByteArray());
+            remoteAttestation = Attestation.parseFrom(readMessage(MessageType.ATTESTATION_V2));
+        } else {
+            if (DEBUG) {
+                Slog.d(TAG, "Sending ATTESTATION.");
+            }
+            Attestation localAttestation =
+                    mVerifier.generateAttestation(Attestation.TYPE_AVF, localChallenge);
+            sendMessage(MessageType.ATTESTATION, localAttestation.getAvfCertificateChain());
+            byte[] remoteAttestationBytes = readMessage(MessageType.ATTESTATION);
+            remoteAttestation = Attestation.forAvf(remoteAttestationBytes);
+        }
 
         // Verifying remote attestation with public key local binding param
-        byte[] expectedChallenge = constructToken(mRole == Role.INITIATOR
-                ? Role.RESPONDER
-                : Role.INITIATOR,
-                mConnectionContext.getSessionUnique());
-        boolean verified = mVerifier.verifyAttestation(
-                Attestation.forAvf(remoteAttestation), expectedChallenge);
+        byte[] remoteChallenge =
+                constructToken(
+                        mRole == Role.INITIATOR ? Role.RESPONDER : Role.INITIATOR,
+                        mConnectionContext.getSessionUnique());
+        boolean verified = mVerifier.verifyAttestation(remoteAttestation, remoteChallenge);
         mVerificationResult = verified;
 
         // Exchange attestation verification result and finish
@@ -647,8 +663,8 @@ public class SecureChannel {
                 // Do not share the exact failure code with remote device
                 .putInt(verified ? 0 : FLAG_FAILURE_UNKNOWN)
                 .array();
-        sendMessage(MessageType.AVF_RESULT, verificationResult);
-        byte[] remoteVerificationResult = readMessage(MessageType.AVF_RESULT);
+        sendMessage(MessageType.ATTESTATION_RESULT, verificationResult);
+        byte[] remoteVerificationResult = readMessage(MessageType.ATTESTATION_RESULT);
 
         if (ByteBuffer.wrap(remoteVerificationResult).getInt() != 0) {
             throw new AttestationVerificationException(
@@ -720,13 +736,14 @@ public class SecureChannel {
     }
 
     private enum MessageType {
-        HANDSHAKE_INIT(0x4849),   // HI
-        HANDSHAKE_FINISH(0x4846), // HF
-        PRE_SHARED_KEY(0x504b),   // PK
-        ATTESTATION(0x4154),      // AT
-        AVF_RESULT(0x5652),       // VR
-        SECURE_MESSAGE(0x534d),   // SM
-        UNKNOWN(0);               // X
+        HANDSHAKE_INIT(0x4849),     // HI
+        HANDSHAKE_FINISH(0x4846),   // HF
+        PRE_SHARED_KEY(0x504b),     // PK
+        ATTESTATION(0x4154),        // AT
+        ATTESTATION_V2(0x4155),     // AT2
+        ATTESTATION_RESULT(0x5652), // VR
+        SECURE_MESSAGE(0x534d),     // SM
+        UNKNOWN(0);                 // X
 
         private final short mValue;
 
