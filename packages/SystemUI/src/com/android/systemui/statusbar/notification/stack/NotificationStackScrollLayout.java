@@ -5186,17 +5186,19 @@ public class NotificationStackScrollLayout
     }
 
     private void clearTransient() {
-        for (ExpandableView view : mClearTransientViewsWhenFinished) {
+        final HashSet<ExpandableView> views = new HashSet<>(mClearTransientViewsWhenFinished);
+        mClearTransientViewsWhenFinished.clear();
+        for (ExpandableView view : views) {
             view.removeFromTransientContainer();
         }
-        mClearTransientViewsWhenFinished.clear();
     }
 
     private void runAnimationFinishedRunnables() {
-        for (Runnable runnable : mAnimationFinishedRunnables) {
+        final HashSet<Runnable> runnables = new HashSet<>(mAnimationFinishedRunnables);
+        mAnimationFinishedRunnables.clear();
+        for (Runnable runnable : runnables) {
             runnable.run();
         }
-        mAnimationFinishedRunnables.clear();
     }
 
     void updateSensitiveness(boolean animate, boolean hideSensitive) {
