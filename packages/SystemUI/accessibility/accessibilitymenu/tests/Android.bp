@@ -45,7 +45,6 @@ android_test {
         "androidx.test.monitor-nodeps",
         "androidx.test.runner",
         "androidx.test.ext.junit-nodeps",
-        "com_android_a11y_menu_flags_lib",
         "compatibility-device-util-axt",
         "platform-test-annotations",
         "SettingsLibPreference-testutils",

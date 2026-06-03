@@ -23,7 +23,6 @@ import com.android.settingslib.metadata.PreferenceHierarchy
 import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.preferenceHierarchy
 import com.android.settingslib.preference.PreferenceScreenCreator
-import com.android.systemui.accessibility.accessibilitymenu.Flags
 import com.android.systemui.accessibility.accessibilitymenu.R
 import com.android.systemui.accessibility.accessibilitymenu.activity.A11yMenuSettingsActivity
 import com.android.systemui.accessibility.accessibilitymenu.activity.A11yMenuSettingsActivity.A11yMenuPreferenceFragment
@@ -42,10 +41,6 @@ class TopLevelSettingsScreen : PreferenceScreenCreator {
         get() = R.string.accessibility_menu_top_level_settings_purpose
 
     override fun fragmentClass(): Class<out Fragment>? = A11yMenuPreferenceFragment::class.java
-
-    override fun isFlagEnabled(context: Context): Boolean {
-        return Flags.catalystA11yMenu()
-    }
 
     override fun getLaunchIntent(context: Context, metadata: PreferenceMetadata?): Intent? {
         return Intent(context, A11yMenuSettingsActivity::class.java).apply {

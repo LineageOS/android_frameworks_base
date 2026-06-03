@@ -20,12 +20,11 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.provider.SearchIndexablesContract
 import com.android.settingslib.metadata.PreferenceSearchIndexablesProvider
-import com.android.systemui.accessibility.accessibilitymenu.Flags
 
 /** Provides search indexables for the preferences in Accessibility Menu. */
 class SearchIndexablesProvider : PreferenceSearchIndexablesProvider() {
     override val isCatalystSearchEnabled: Boolean
-        get() = Flags.catalystA11yMenu()
+        get() = true
 
     override fun queryXmlResources(projection: Array<out String?>?): Cursor? {
         // Just return empty as queryRawData ignores conditional available preferences recursively

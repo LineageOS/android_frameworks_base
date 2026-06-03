@@ -17,29 +17,25 @@
 package com.android.systemui.accessibility.accessibilitymenu.settings
 
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
-import android.platform.test.flag.junit.SetFlagsRule
-import androidx.fragment.app.testing.FragmentScenario
-import androidx.preference.PreferenceFragmentCompat
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.settingslib.datastore.SharedPreferencesStorage
 import com.android.settingslib.metadata.FixedArrayMap
 import com.android.settingslib.metadata.PreferenceScreenRegistry
-import com.android.settingslib.preference.CatalystScreenTestCase
-import com.android.systemui.accessibility.accessibilitymenu.Flags
 import com.android.systemui.accessibility.accessibilitymenu.R
 import com.android.systemui.accessibility.accessibilitymenu.activity.A11yMenuSettingsActivity
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 
 /** Test class for [TopLevelSettingsScreen]. */
-class TopLevelSettingsScreenTest : CatalystScreenTestCase() {
-    private val flagName = Flags.FLAG_CATALYST_A11Y_MENU
-
-    @get:Rule val setFlagsRule = SetFlagsRule()
-
-    override val preferenceScreenCreator = TopLevelSettingsScreen()
+@RunWith(AndroidJUnit4::class)
+class TopLevelSettingsScreenTest {
+    private val appContext: Context = ApplicationProvider.getApplicationContext()
+    private val preferenceScreenCreator = TopLevelSettingsScreen()
 
     @Before
     fun setUp() {
@@ -52,16 +48,6 @@ class TopLevelSettingsScreenTest : CatalystScreenTestCase() {
         PreferenceScreenRegistry.setKeyValueStoreProvider { context, preference -> storage }
         PreferenceScreenRegistry.preferenceScreenMetadataFactories =
             FixedArrayMap(1) { it.put(TopLevelSettingsScreen.KEY) { TopLevelSettingsScreen() } }
-    }
-
-    @Suppress("DEPRECATION")
-    override fun enableCatalystScreen() {
-        setFlagsRule.enableFlags(flagName)
-    }
-
-    @Suppress("DEPRECATION")
-    override fun disableCatalystScreen() {
-        setFlagsRule.disableFlags(flagName)
     }
 
     @Test
@@ -88,21 +74,5 @@ class TopLevelSettingsScreenTest : CatalystScreenTestCase() {
         assertThat(intent!!.action).isEqualTo(Intent.ACTION_MAIN)
         assertThat(intent.component)
             .isEqualTo(ComponentName(appContext, A11yMenuSettingsActivity::class.java))
-    }
-
-    override fun launchFragmentScenario(
-        fragmentClass: Class<PreferenceFragmentCompat>
-    ): FragmentScenario<PreferenceFragmentCompat> {
-        val scenario = super.launchFragmentScenario(fragmentClass)
-        scenario.onFragment { fragment ->
-            // Pre catalyst, we didn't set up the preference screen's title.
-            // Hence, we had to add the title to preference screen directly in order to test the
-            // migration test case.
-            // We also have a separate test case to test the title in post-catalyst scenario
-            fragment.preferenceScreen.title =
-                fragment.getString(R.string.accessibility_menu_settings_name)
-        }
-
-        return scenario
     }
 }
