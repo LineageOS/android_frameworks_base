@@ -892,12 +892,14 @@ NativeInputEventReceiver2::NativeInputEventReceiver2(JNIEnv* env, jobject receiv
                                                      std::unique_ptr<InputChannel> inputChannel,
                                                      const sp<MessageQueue>& messageQueue)
       : mReceiverWeakGlobal(env, receiverWeak),
-        mInputConsumer(std::make_unique<InputConsumerNoResampling>(std::move(inputChannel),
-                                                                   messageQueue->getLooper(),
-                                                                   /*callbacks=*/this, []() {
-                                                                       return std::make_unique<
-                                                                               LegacyResampler>();
-                                                                   })) {
+        mInputConsumer(std::make_unique<
+                       InputConsumerNoResampling>(std::move(inputChannel),
+                                                  messageQueue->getLooper(),
+                                                  /*callbacks=*/this,
+                                                  [](const InputMessage& initialMsg) {
+                                                      return std::make_unique<LegacyResampler>(
+                                                              initialMsg);
+                                                  })) {
     if (kDebugDispatchCycle) {
         LOG(DEBUG) << "channel '" << getInputChannelName()
                    << "' ~ Initializing input event receiver.";
