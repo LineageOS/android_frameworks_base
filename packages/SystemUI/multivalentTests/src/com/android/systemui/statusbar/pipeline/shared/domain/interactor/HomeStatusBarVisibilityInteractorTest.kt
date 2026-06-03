@@ -17,12 +17,15 @@
 package com.android.systemui.statusbar.pipeline.shared.domain.interactor
 
 import android.content.res.Configuration
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.andSceneContainer
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.data.repository.keyguardOcclusionRepository
 import com.android.systemui.keyguard.shared.model.KeyguardState
@@ -286,9 +289,9 @@ class HomeStatusBarVisibilityInteractorTest(flags: FlagsParameterization) : Sysu
         }
 
     @Test
-    fun canShowOngoingActivityChips_statusBarHidden_noSecureCamera_noHun_false() =
+    fun canShowOngoingUI_statusBarHidden_noSecureCamera_noHun_false() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.canShowOngoingActivityChips)
+            val latest by collectLastValue(underTest.canShowOngoingUI)
 
             // home status bar not allowed
             kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Lockscreen)
@@ -301,9 +304,9 @@ class HomeStatusBarVisibilityInteractorTest(flags: FlagsParameterization) : Sysu
         }
 
     @Test
-    fun canShowOngoingActivityChips_statusBarNotHidden_noSecureCamera_noHun_true() =
+    fun canShowOngoingUI_statusBarNotHidden_noSecureCamera_noHun_true() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.canShowOngoingActivityChips)
+            val latest by collectLastValue(underTest.canShowOngoingUI)
 
             transitionKeyguardToGone()
 
@@ -311,9 +314,9 @@ class HomeStatusBarVisibilityInteractorTest(flags: FlagsParameterization) : Sysu
         }
 
     @Test
-    fun canShowOngoingActivityChips_statusBarNotHidden_secureCamera_noHun_false() =
+    fun canShowOngoingUI_statusBarNotHidden_secureCamera_noHun_false() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.canShowOngoingActivityChips)
+            val latest by collectLastValue(underTest.canShowOngoingUI)
 
             launchSecureCamera()
 
@@ -321,9 +324,9 @@ class HomeStatusBarVisibilityInteractorTest(flags: FlagsParameterization) : Sysu
         }
 
     @Test
-    fun canShowOngoingActivityChips_statusBarNotHidden_noSecureCamera_hunBySystem_true() =
+    fun canShowOngoingUI_statusBarNotHidden_noSecureCamera_hunBySystem_true() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.canShowOngoingActivityChips)
+            val latest by collectLastValue(underTest.canShowOngoingUI)
 
             transitionKeyguardToGone()
 
@@ -338,9 +341,9 @@ class HomeStatusBarVisibilityInteractorTest(flags: FlagsParameterization) : Sysu
         }
 
     @Test
-    fun canShowOngoingActivityChips_statusBarNotHidden_noSecureCamera_hunByUser_true() =
+    fun canShowOngoingUI_statusBarNotHidden_noSecureCamera_hunByUser_true() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.canShowOngoingActivityChips)
+            val latest by collectLastValue(underTest.canShowOngoingUI)
 
             transitionKeyguardToGone()
 
@@ -387,6 +390,28 @@ class HomeStatusBarVisibilityInteractorTest(flags: FlagsParameterization) : Sysu
             kosmos.configurationController.onConfigurationChanged(Configuration())
 
             // THEN chips can still be shown
+            assertThat(latest).isTrue()
+        }
+
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    @Test
+    fun canShowOngoingActivityChips_usingHeadline_false() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.canShowOngoingActivityChips)
+
+            transitionKeyguardToGone()
+
+            assertThat(latest).isFalse()
+        }
+
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
+    @Test
+    fun canShowOngoingActivityChips_noDesktopStatusBar_noHeadline_true() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.canShowOngoingActivityChips)
+
+            transitionKeyguardToGone()
+
             assertThat(latest).isTrue()
         }
 
