@@ -47,6 +47,8 @@ import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -163,8 +165,11 @@ public class AppEnumerationInternalTests {
         final IntentSender sender = context.getPackageManager()
                 .getLaunchIntentSenderForPackage(TARGET_SHARED_USER);
         assertThat(new PendingIntent(sender.getTarget()).isTargetedToPackage()).isTrue();
+        final CountDownLatch latch = new CountDownLatch(1);
         sender.sendIntent(context, 0 /* code */, null /* intent */,
-                null /* onFinished */, null /* handler */);
+                (intentSender, intent, resultCode, resultData, resultExtras) -> latch.countDown(),
+                null /* handler */);
+        assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
 
         final IntentSender failedSender = InstrumentationRegistry.getInstrumentation().getContext()
                 .getPackageManager().getLaunchIntentSenderForPackage(TARGET_NON_EXISTENT);
