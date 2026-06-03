@@ -366,216 +366,20 @@ class DesksTransitionObserver(
                 continue
             }
             if (change in desktopWallpaperChanges) {
-                // The [change] userId can't be used here because the DesktopWallpaperActivity is
-                // |showForAllUsers|, so its |userId| is that of the user that created it, not the
-                // user that is using it. Use the current user id instead.
-                val userId = shellController.currentUserId
-                logD("Desktop wallpaper change, userId=%d", userId)
                 if (hasSeenDesk) {
                     logD("Saw desk change before desktop wallpaper change, skipping")
                     continue
                 }
-                when {
-                    change.isToBack() -> {
-                        // The desktop wallpaper is moving to back without seeing a desk first.
-                        val repository = desktopUserRepositories.getProfile(userId)
-                        val activeDeskId = repository.getActiveDeskId(change.endDisplayId)
-                        if (activeDeskId != null) {
-                            val hasFullImmersiveTask =
-                                fullImmersiveDesktopTaskChanges.any { c ->
-                                    desksOrganizer.getDeskAtEnd(c) == activeDeskId
-                                }
-
-                            // Even though the desk/wallpaper was moved to the back, we'd like it
-                            // to remain active sometimes.
-                            val deactivateDeskInRepo =
-                                when {
-                                    // (1) When keyguard is appearing, so that we return to the
-                                    // active desk when it unlocks.
-                                    isKeyguardAppearing(info) -> false
-                                    // (2) When a task is going full-immersive, this task is
-                                    // considered "in" the desk, it just happens to occlude/stop
-                                    // everything behind it.
-                                    hasFullImmersiveTask -> false
-                                    // When peeking the home screen, do not leave the active desk.
-                                    desktopHomeScreenPeekController.isPeeking(
-                                        change.endDisplayId
-                                    ) -> false
-                                    // Otherwise deactivate.
-                                    else -> true
-                                }
-                            // Usually the we make the organizer deactivate the desk when we're
-                            // deactivating it in the repository, but there are some cases where we
-                            // want to make the organizer deactivate it (move to back and disable
-                            // the launch root) despite wanting it to keep it active from the
-                            // repository pov.
-                            val deactivateDeskInOrganizer =
-                                when {
-                                    // Always disable on deactivation.
-                                    deactivateDeskInRepo -> true
-                                    // Disable if keyguard is appearing, the desk remains active so
-                                    // that we can return to it, but we also don't want things
-                                    // to launch in it while the keyguard is showing.
-                                    isKeyguardAppearing(info) -> true
-                                    else -> false
-                                }
-
-                            logD(
-                                "Desktop wallpaper of user=%d moved to back without a visible " +
-                                    "desk (hasFullImmersiveTask=%b isKeyguardAppearing=%b) - " +
-                                    "deactivateDeskInRepo=%b deactivateDeskInOrganizer=%b",
-                                userId,
-                                hasFullImmersiveTask,
-                                isKeyguardAppearing(info),
-                                deactivateDeskInRepo,
-                                deactivateDeskInOrganizer,
-                            )
-
-                            if (deactivateDeskInOrganizer) {
-                                desksOrganizer.deactivateDesk(wct, activeDeskId, skipReorder = true)
-                            }
-                            if (deactivateDeskInRepo) {
-                                desktopModeEventLogger.logPendingSessionExit(
-                                    activeDeskId,
-                                    ExitReason.UNKNOWN_EXIT,
-                                )
-                                repository.setDeskInactive(activeDeskId)
-                            }
-                        }
-                    }
-                    change.isToTop() -> {
-                        // It is possible that the desktop wallpaper ends up on top of the desk.
-                        // For example: Minimizing the last task to end in an empty desk.
-                        // This is valid state, but since we don't expect desks to activate
-                        // without user action, check that the desk was supposed to be active, and
-                        // if not, deactivate it.
-                        val repository = desktopUserRepositories.getProfile(userId)
-                        val activeDeskId = repository.getActiveDeskId(change.endDisplayId)
-                        logD(
-                            "Found desktop wallpaper without a desk in front for userId=%d " +
-                                "activeDeskId=%d",
-                            userId,
-                            activeDeskId,
-                        )
-                        if (activeDeskId != null) {
-                            logD("Reactivating desk=%d", activeDeskId)
-                            desksToActivate.add(activeDeskId)
-                            desksOrganizer.activateDesk(wct, activeDeskId, skipReorder = false)
-                            desktopModeEventLogger.logSessionEnter(
-                                activeDeskId,
-                                EnterReason.UNKNOWN_ENTER,
-                            )
-                        } else {
-                            logD("Dismissing desktop wallpaper")
-                            val container =
-                                checkNotNull(change.container) { "Expected non-null container" }
-                            wct.reorder(container, /* onTop= */ false)
-                        }
-                    }
-                    else -> {
-                        logW(
-                            "Unexpected change for desktop wallpaper with mode=%s",
-                            TransitionInfo.modeToString(change.mode),
-                        )
-                    }
-                }
+                handleWallpaperChange(
+                    info,
+                    fullImmersiveDesktopTaskChanges,
+                    desksToActivate,
+                    change,
+                    wct,
+                )
                 continue
             }
-
-            val deskId = desksOrganizer.getDeskIdFromChange(change)
-            if (deskId == null) {
-                logW("No desk found in change")
-                continue
-            }
-            val displayId = change.endDisplayId
-            val userId =
-                if (Flags.uniqueGlobalDeskIds()) {
-                    desktopUserRepositories.getUserIdForDeskId(deskId)
-                } else {
-                    // The [change] userId can't be used here because Desk root tasks are shared
-                    // across users, so its |userId| is that of the user that created it, not the
-                    // user that is using it. Use the current user id instead.
-                    shellController.currentUserId
-                }
-            if (userId == null) {
-                ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: No user found for deskId=%d", TAG, deskId)
-                continue
-            }
-            logD(
-                "Handle desk change for desk=%d in display=%d for userId=%d",
-                deskId,
-                displayId,
-                userId,
-            )
-            when {
-                change.isToBack() -> {
-                    if (!hasSeenOpeningTask) {
-                        // In cases such as minimizing the last app, where we want to remain
-                        // in an empty desk, WM core may report BOTH the minimizing task and its
-                        // (former) parent root as TO_BACK changes. However, the root will still
-                        // remain in front (as it should), so do not interpret TO_BACK as it having
-                        // to be deactivated unless something else actually showed up in front.
-                        logD("desk=%d moved to back but nothing moved to front, skipping", deskId)
-                        continue
-                    }
-                    if (desksToActivate.contains(deskId)) {
-                        // In cases such as back-navigating the last app, where we want to remain
-                        // in an empty desk, WM core may forcefully move the desktop wallpaper to
-                        // front and the desk root to back because the next focusable activity is
-                        // the desktop wallpaper. This is another case of desktop wallpaper over
-                        // desk that's already handled above so the desk is already scheduled to be
-                        // reactivated. Just skip the deactivation here to avoid cancelling it out.
-                        logD("desk=%d moved to back but is scheduled to activate, skipping", deskId)
-                        continue
-                    }
-                    val repository = desktopUserRepositories.getProfile(userId)
-                    logD(
-                        "desk=%d of user=%d moved to back, will let the organizer deactivate and " +
-                            "the repository will deactivate",
-                        deskId,
-                        userId,
-                    )
-                    // Always let the organizer deactivate to clear the launch root.
-                    desksOrganizer.deactivateDesk(wct, deskId, skipReorder = true)
-                    desktopModeEventLogger.logPendingSessionExit(deskId, ExitReason.UNKNOWN_EXIT)
-                    // The desk was independently deactivated (such as when Home is brought
-                    // to front during CTS), make sure the repository state reflects that too.
-                    repository.setDeskInactive(deskId)
-                }
-                change.isToTop() -> {
-                    // Do not handle independent desk activations when a desk is pending a move to
-                    // this display. The activation will be handled when that transition is
-                    // processed.
-                    if (
-                        deskTransitions.values.any { transitionsForBinder ->
-                            transitionsForBinder.any { transition ->
-                                transition is DeskTransition.ChangeDeskDisplay &&
-                                    transition.displayId == displayId
-                            }
-                        }
-                    ) {
-                        logD("Pending display change found; skipping.")
-                        continue
-                    }
-                    val repository = desktopUserRepositories.getProfile(userId)
-                    logD(
-                        "desk=%d of user=%d moved to front, " +
-                            "will let the organizer and repository activate",
-                        deskId,
-                        userId,
-                    )
-                    desksOrganizer.activateDesk(wct, deskId, skipReorder = true)
-                    repository.setActiveDesk(displayId, deskId)
-                    desktopModeEventLogger.logSessionEnter(deskId, EnterReason.UNKNOWN_ENTER)
-                }
-                else -> {
-                    logW(
-                        "Unexpected change for desk=%d with mode=%s",
-                        deskId,
-                        TransitionInfo.modeToString(change.mode),
-                    )
-                }
-            }
+            handleDeskChange(desksToActivate, change, hasSeenOpeningTask, wct)
         }
         if (wct.isEmpty) {
             logD("No changes, ignoring")
@@ -583,6 +387,222 @@ class DesksTransitionObserver(
         }
         logD("handleIndependentDeskTransitionIfNeeded starting transition")
         mainScope.launch { transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ null) }
+    }
+
+    private fun handleWallpaperChange(
+        info: TransitionInfo,
+        fullImmersiveDesktopTaskChanges: List<TransitionInfo.Change>,
+        desksToActivate: MutableList<Int>,
+        change: TransitionInfo.Change,
+        wct: WindowContainerTransaction,
+    ) {
+        // The [change] userId can't be used here because the DesktopWallpaperActivity is
+        // |showForAllUsers|, so its |userId| is that of the user that created it, not the
+        // user that is using it. Use the current user id instead.
+        val userId = shellController.currentUserId
+        logD("Desktop wallpaper change, userId=%d", userId)
+        when {
+            change.isToBack() -> {
+                // The desktop wallpaper is moving to back without seeing a desk first.
+                val repository = desktopUserRepositories.getProfile(userId)
+                val activeDeskId = repository.getActiveDeskId(change.endDisplayId)
+                if (activeDeskId != null) {
+                    val hasFullImmersiveTask =
+                        fullImmersiveDesktopTaskChanges.any { c ->
+                            desksOrganizer.getDeskAtEnd(c) == activeDeskId
+                        }
+
+                    // Even though the desk/wallpaper was moved to the back, we'd like it
+                    // to remain active sometimes.
+                    val deactivateDeskInRepo =
+                        when {
+                            // (1) When keyguard is appearing, so that we return to the
+                            // active desk when it unlocks.
+                            isKeyguardAppearing(info) -> false
+                            // (2) When a task is going full-immersive, this task is
+                            // considered "in" the desk, it just happens to occlude/stop
+                            // everything behind it.
+                            hasFullImmersiveTask -> false
+                            // When peeking the home screen, do not leave the active desk.
+                            desktopHomeScreenPeekController.isPeeking(
+                                change.endDisplayId
+                            ) -> false
+                            // Otherwise deactivate.
+                            else -> true
+                        }
+                    // Usually the we make the organizer deactivate the desk when we're
+                    // deactivating it in the repository, but there are some cases where we
+                    // want to make the organizer deactivate it (move to back and disable
+                    // the launch root) despite wanting it to keep it active from the
+                    // repository pov.
+                    val deactivateDeskInOrganizer =
+                        when {
+                            // Always disable on deactivation.
+                            deactivateDeskInRepo -> true
+                            // Disable if keyguard is appearing, the desk remains active so
+                            // that we can return to it, but we also don't want things
+                            // to launch in it while the keyguard is showing.
+                            isKeyguardAppearing(info) -> true
+                            else -> false
+                        }
+
+                    logD(
+                        "Desktop wallpaper of user=%d moved to back without a visible " +
+                            "desk (hasFullImmersiveTask=%b isKeyguardAppearing=%b) - " +
+                            "deactivateDeskInRepo=%b deactivateDeskInOrganizer=%b",
+                        userId,
+                        hasFullImmersiveTask,
+                        isKeyguardAppearing(info),
+                        deactivateDeskInRepo,
+                        deactivateDeskInOrganizer,
+                    )
+
+                    if (deactivateDeskInOrganizer) {
+                        desksOrganizer.deactivateDesk(wct, activeDeskId, skipReorder = true)
+                    }
+                    if (deactivateDeskInRepo) {
+                        desktopModeEventLogger.logPendingSessionExit(
+                            activeDeskId,
+                            ExitReason.UNKNOWN_EXIT,
+                        )
+                        repository.setDeskInactive(activeDeskId)
+                    }
+                }
+            }
+            change.isToTop() -> {
+                // It is possible that the desktop wallpaper ends up on top of the desk.
+                // For example: Minimizing the last task to end in an empty desk.
+                // This is valid state, but since we don't expect desks to activate
+                // without user action, check that the desk was supposed to be active, and
+                // if not, deactivate it.
+                val repository = desktopUserRepositories.getProfile(userId)
+                val activeDeskId = repository.getActiveDeskId(change.endDisplayId)
+                logD(
+                    "Found desktop wallpaper without a desk in front for userId=%d " +
+                        "activeDeskId=%d",
+                    userId,
+                    activeDeskId,
+                )
+                if (activeDeskId != null) {
+                    logD("Reactivating desk=%d", activeDeskId)
+                    desksToActivate.add(activeDeskId)
+                    desksOrganizer.activateDesk(wct, activeDeskId, skipReorder = false)
+                    desktopModeEventLogger.logSessionEnter(activeDeskId, EnterReason.UNKNOWN_ENTER)
+                } else {
+                    logD("Dismissing desktop wallpaper")
+                    val container = checkNotNull(change.container) { "Expected non-null container" }
+                    wct.reorder(container, /* onTop= */ false)
+                }
+            }
+            else -> {
+                logW(
+                    "Unexpected change for desktop wallpaper with mode=%s",
+                    TransitionInfo.modeToString(change.mode),
+                )
+            }
+        }
+    }
+
+    private fun handleDeskChange(
+        desksToActivate: List<Int>,
+        change: TransitionInfo.Change,
+        hasSeenOpeningTask: Boolean,
+        wct: WindowContainerTransaction,
+    ) {
+        val deskId = desksOrganizer.getDeskIdFromChange(change)
+        if (deskId == null) {
+            logW("No desk found in change")
+            return
+        }
+        val displayId = change.endDisplayId
+        val userId =
+            if (Flags.uniqueGlobalDeskIds()) {
+                desktopUserRepositories.getUserIdForDeskId(deskId)
+            } else {
+                // The [change] userId can't be used here because Desk root tasks are shared across
+                // users, so its |userId| is that of the user that created it, not the user that is
+                // using it. Use the current user id instead.
+                shellController.currentUserId
+            }
+        if (userId == null) {
+            ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: No user found for deskId=%d", TAG, deskId)
+            return
+        }
+        logD(
+            "Handle desk change for desk=%d in display=%d for userId=%d",
+            deskId,
+            displayId,
+            userId,
+        )
+        when {
+            change.isToBack() -> {
+                if (!hasSeenOpeningTask) {
+                    // In cases such as minimizing the last app, where we want to remain
+                    // in an empty desk, WM core may report BOTH the minimizing task and its
+                    // (former) parent root as TO_BACK changes. However, the root will still
+                    // remain in front (as it should), so do not interpret TO_BACK as it having
+                    // to be deactivated unless something else actually showed up in front.
+                    logD("desk=%d moved to back but nothing moved to front, skipping", deskId)
+                    return
+                }
+                if (desksToActivate.contains(deskId)) {
+                    // In cases such as back-navigating the last app, where we want to remain
+                    // in an empty desk, WM core may forcefully move the desktop wallpaper to
+                    // front and the desk root to back because the next focusable activity is
+                    // the desktop wallpaper. This is another case of desktop wallpaper over
+                    // desk that's already handled above so the desk is already scheduled to be
+                    // reactivated. Just skip the deactivation here to avoid cancelling it out.
+                    logD("desk=%d moved to back but is scheduled to activate, skipping", deskId)
+                    return
+                }
+                val repository = desktopUserRepositories.getProfile(userId)
+                logD(
+                    "desk=%d of user=%d moved to back, will let the organizer deactivate and " +
+                        "the repository will deactivate",
+                    deskId,
+                    userId,
+                )
+                // Always let the organizer deactivate to clear the launch root.
+                desksOrganizer.deactivateDesk(wct, deskId, skipReorder = true)
+                desktopModeEventLogger.logPendingSessionExit(deskId, ExitReason.UNKNOWN_EXIT)
+                // The desk was independently deactivated (such as when Home is brought
+                // to front during CTS), make sure the repository state reflects that too.
+                repository.setDeskInactive(deskId)
+            }
+            change.isToTop() -> {
+                // Do not handle independent desk activations when a desk is pending a move to
+                // this display. The activation will be handled when that transition is
+                // processed.
+                if (
+                    deskTransitions.values.any { transitionsForBinder ->
+                        transitionsForBinder.any { transition ->
+                            transition is DeskTransition.ChangeDeskDisplay &&
+                                transition.displayId == displayId
+                        }
+                    }
+                ) {
+                    logD("Pending display change found; skipping.")
+                    return
+                }
+                val repository = desktopUserRepositories.getProfile(userId)
+                logD(
+                    "desk=%d of user=%d moved to front, " +
+                        "will let the organizer and repository activate",
+                    deskId,
+                    userId,
+                )
+                desksOrganizer.activateDesk(wct, deskId, skipReorder = true)
+                repository.setActiveDesk(displayId, deskId)
+                desktopModeEventLogger.logSessionEnter(deskId, EnterReason.UNKNOWN_ENTER)
+            }
+            else -> {
+                logW(
+                    "Unexpected change for desk=%d with mode=%s",
+                    deskId,
+                    TransitionInfo.modeToString(change.mode),
+                )
+            }
+        }
     }
 
     /**
