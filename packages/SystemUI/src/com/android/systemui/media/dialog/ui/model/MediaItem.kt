@@ -26,6 +26,8 @@ sealed class MediaItem {
 
     /** Represents a media device. */
     data class DeviceMediaItem(
+        /** Unique identifier of the device. */
+        val id: String,
         /** Text of the title. */
         val title: String,
         /** Optional subtitle to be put below the title. */
@@ -38,11 +40,6 @@ sealed class MediaItem {
         val isSelected: Boolean = false,
         /** Whether or not the item is currently connected. */
         val isConnected: Boolean = false,
-        /**
-         * Click listener to be triggered on user click. If it's null then the device will be
-         * considered a disabled device option.
-         */
-        val onClick: (() -> Unit)? = null,
     ) : MediaItem()
 
     /**

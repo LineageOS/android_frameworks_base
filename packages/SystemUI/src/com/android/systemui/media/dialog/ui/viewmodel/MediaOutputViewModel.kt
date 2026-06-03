@@ -23,13 +23,17 @@ import android.os.UserHandle
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.android.settingslib.media.LocalMediaManager.MediaDeviceState
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.media.dialog.data.model.MediaDeviceModel
 import com.android.systemui.media.dialog.data.model.MediaMetadata
 import com.android.systemui.media.dialog.data.model.NotificationIcons
+import com.android.systemui.media.dialog.data.repository.InputDeviceRepository
 import com.android.systemui.media.dialog.data.repository.MediaNotificationRepository
 import com.android.systemui.media.dialog.data.repository.MediaSessionRepository
 import com.android.systemui.media.dialog.ui.model.DialogColorScheme
+import com.android.systemui.media.dialog.ui.model.MediaItem
 import com.android.systemui.media.dialog.ui.model.MediaOutputUiState
 import com.android.systemui.media.dialog.ui.model.StopActionState
 import com.android.systemui.media.dialog.ui.model.UiMediaMetadata
@@ -59,8 +63,12 @@ constructor(
     @Assisted private val userHandle: UserHandle,
     mediaSessionRepository: MediaSessionRepository,
     mediaNotificationRepository: MediaNotificationRepository,
+    inputDeviceRepositoryFactory: InputDeviceRepository.Factory,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
+
+    private val inputDeviceRepository: InputDeviceRepository =
+        inputDeviceRepositoryFactory.create(viewModelScope, packageName, token, userHandle)
 
     @AssistedFactory
     interface Factory {
@@ -79,8 +87,14 @@ constructor(
         combine(
                 mediaSessionRepository.getMediaSessionState(packageName, token, userHandle),
                 mediaNotificationRepository.getNotificationIconsFlow(packageName, userHandle),
-            ) { sessionState, notificationIcons ->
-                createUiState(sessionState.metadata, sessionState.isStopped, notificationIcons)
+                inputDeviceRepository.inputDeviceFlow,
+            ) { sessionState, notificationIcons, inputDevices ->
+                createUiState(
+                    sessionState.metadata,
+                    sessionState.isStopped,
+                    notificationIcons,
+                    inputDevices,
+                )
             }
             .flowOn(backgroundDispatcher)
             .stateIn(
@@ -93,16 +107,29 @@ constructor(
         metadata: MediaMetadata?,
         isStopped: Boolean,
         notificationIcons: NotificationIcons?,
+        inputDevices: List<MediaDeviceModel>,
     ): MediaOutputUiState {
         return MediaOutputUiState(
             metadata = mapToUiMetadata(metadata, notificationIcons),
             colorScheme = createDialogColorScheme(),
-            mediaItemList = emptyList(),
+            mediaItemList = mapToMediaItemList(inputDevices),
             quickAccessShelfButtonList = emptyList(),
             stopActionState = StopActionState.HiddenStopAction,
             isStopped = isStopped,
         )
     }
+
+    private fun mapToMediaItemList(inputDevices: List<MediaDeviceModel>): List<MediaItem> =
+        inputDevices.map { model ->
+            MediaItem.DeviceMediaItem(
+                id = model.id,
+                title = model.name,
+                icon = model.icon,
+                isSelectable = model.isSelectable,
+                isSelected = model.isSelected,
+                isConnected = model.state == MediaDeviceState.STATE_CONNECTED,
+            )
+        }
 
     private fun createInitialState(): MediaOutputUiState {
         return MediaOutputUiState(
@@ -167,7 +194,7 @@ constructor(
                     .icon
 
             if (resId != 0) {
-                Icon.createWithResource(/* resPackage= */ packageName, /* resId= */ resId)
+                Icon.createWithResource(packageName, resId)
             } else {
                 null
             }
@@ -175,6 +202,11 @@ constructor(
             Log.w(TAG, "Failed to load app source icon for $packageName", e)
             null
         }
+    }
+
+    /** Selects a device for input routing by its unique ID. */
+    fun selectDeviceById(deviceId: String) {
+        inputDeviceRepository.selectDeviceById(deviceId)
     }
 
     companion object {

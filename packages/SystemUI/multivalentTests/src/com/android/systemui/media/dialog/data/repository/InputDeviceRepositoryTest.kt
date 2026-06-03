@@ -16,15 +16,18 @@
 
 package com.android.systemui.media.dialog.data.repository
 
+import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.media.InputRouteManager
+import com.android.settingslib.media.LocalMediaManager.MediaDeviceState
 import com.android.settingslib.media.MediaDevice
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.media.dialog.util.InputRouteManagerFactory
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -34,8 +37,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
@@ -52,12 +57,24 @@ class InputDeviceRepositoryTest : SysuiTestCase() {
 
     private val inputRouteManager = mock<InputRouteManager>()
 
+    private val inputRouteManagerFactory =
+        mock<InputRouteManagerFactory> {
+            on { create(anyOrNull(), anyOrNull(), anyOrNull()) } doReturn inputRouteManager
+        }
+
     private lateinit var inputDeviceRepository: InputDeviceRepository
 
     @Before
     fun setUp() {
         inputDeviceRepository =
-            InputDeviceRepository(inputRouteManager, testDispatcher, testScope.backgroundScope)
+            InputDeviceRepository(
+                testScope.backgroundScope,
+                packageName = "com.test.pkg",
+                token = null,
+                userHandle = UserHandle.of(0),
+                inputRouteManagerFactory,
+                testDispatcher,
+            )
     }
 
     @Test
@@ -65,11 +82,11 @@ class InputDeviceRepositoryTest : SysuiTestCase() {
         testScope.runTest { verify(inputRouteManager, never()).registerCallback(any()) }
 
     @Test
-    fun inputDevices_onCollection_registersCallback() =
+    fun inputDeviceFlow_onCollection_registersCallback() =
         testScope.runTest {
             val callbackCaptor = argumentCaptor<InputRouteManager.InputDeviceCallback>()
 
-            val devices by collectLastValue(inputDeviceRepository.inputDevices)
+            val devices by collectLastValue(inputDeviceRepository.inputDeviceFlow)
             runCurrent()
 
             verify(inputRouteManager).registerCallback(callbackCaptor.capture())
@@ -77,9 +94,9 @@ class InputDeviceRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    fun inputDevices_emitsMappedModels() =
+    fun inputDeviceFlow_emitsMappedModels() =
         testScope.runTest {
-            val devices by collectLastValue(inputDeviceRepository.inputDevices)
+            val devices by collectLastValue(inputDeviceRepository.inputDeviceFlow)
             runCurrent()
             val capturedCallback = captureCallback()
             val device1 = setUpDevice(id = "id1", name = "name1", isSelected = true)
@@ -96,20 +113,21 @@ class InputDeviceRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    fun selectDevice_callsManagerWithDevice() =
+    fun selectDeviceById_callsManagerWithId() =
         testScope.runTest {
-            val device = setUpDevice(id = "id2")
+            val deviceId = "id2"
 
-            inputDeviceRepository.selectDevice(device)
+            inputDeviceRepository.selectDeviceById(deviceId)
             runCurrent()
 
-            verify(inputRouteManager).selectDevice(device)
+            verify(inputRouteManager).selectDeviceById(eq(deviceId))
         }
 
     @Test
-    fun inputDevices_onClosing_unregistersCallbackAndDestroysManager() =
+    fun inputDeviceFlow_onClosing_unregistersCallbackAndDestroysManager() =
         testScope.runTest {
-            val job = testScope.launch { inputDeviceRepository.inputDevices.collect {} }
+            val job = testScope.launch { inputDeviceRepository.inputDeviceFlow.collect {} }
+
             runCurrent()
             val capturedCallback = captureCallback()
 
@@ -129,8 +147,8 @@ class InputDeviceRepositoryTest : SysuiTestCase() {
             on { getId() } doReturn id
             on { getName() } doReturn name
             on { isSelected() } doReturn isSelected
-            on { state } doReturn 0
-            on { selectionBehavior } doReturn 0
+            on { state } doReturn MediaDeviceState.STATE_DISCONNECTED
+            on { selectionBehavior } doReturn MediaDevice.SelectionBehavior.SELECTION_BEHAVIOR_NONE
             on { isMutingExpectedDevice } doReturn false
             on { isSelectable } doReturn true
             on { isDeselectable } doReturn true

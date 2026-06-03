@@ -17,21 +17,26 @@
 package com.android.systemui.media.dialog.ui.viewmodel
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.media.session.MediaSession
 import android.os.UserHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.settingslib.media.LocalMediaManager.MediaDeviceState
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.media.dialog.data.model.MediaDeviceModel
 import com.android.systemui.media.dialog.data.model.MediaMetadata
 import com.android.systemui.media.dialog.data.model.MediaSessionState
 import com.android.systemui.media.dialog.data.model.NotificationIcons
+import com.android.systemui.media.dialog.data.repository.InputDeviceRepository
 import com.android.systemui.media.dialog.data.repository.MediaNotificationRepository
 import com.android.systemui.media.dialog.data.repository.MediaSessionRepository
+import com.android.systemui.media.dialog.ui.model.MediaItem
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,9 +46,12 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
+import org.mockito.kotlin.verify
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
@@ -61,10 +69,16 @@ class MediaOutputViewModelTest : SysuiTestCase() {
 
     private val mediaSessionRepository = mock<MediaSessionRepository>()
     private val mediaNotificationRepository = mock<MediaNotificationRepository>()
+    private val inputDeviceRepository = mock<InputDeviceRepository>()
+    private val inputDeviceRepositoryFactory =
+        mock<InputDeviceRepository.Factory> {
+            on { create(any(), any(), any(), any()) } doReturn inputDeviceRepository
+        }
 
     private val repositoryFlow =
         MutableStateFlow(MediaSessionState(metadata = null, isStopped = false))
     private val iconsFlow = MutableStateFlow(NotificationIcons(null, null))
+    private val inputDeviceFlow = MutableStateFlow<List<MediaDeviceModel>>(emptyList())
 
     private lateinit var mediaOutputViewModel: MediaOutputViewModel
 
@@ -76,6 +90,7 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         mediaNotificationRepository.stub {
             on { getNotificationIconsFlow(packageName, userHandle) } doReturn iconsFlow
         }
+        inputDeviceRepository.stub { on { inputDeviceFlow } doReturn inputDeviceFlow }
 
         mediaOutputViewModel =
             MediaOutputViewModel(
@@ -85,6 +100,7 @@ class MediaOutputViewModelTest : SysuiTestCase() {
                 userHandle = userHandle,
                 mediaSessionRepository = mediaSessionRepository,
                 mediaNotificationRepository = mediaNotificationRepository,
+                inputDeviceRepositoryFactory = inputDeviceRepositoryFactory,
                 backgroundDispatcher = testDispatcher,
             )
     }
@@ -159,5 +175,45 @@ class MediaOutputViewModelTest : SysuiTestCase() {
 
             assertThat(uiState?.metadata?.appIcon).isEqualTo(mockSmallIcon)
             assertThat(uiState?.metadata?.albumArt).isEqualTo(mockLargeIcon)
+        }
+
+    @Test
+    fun mapToMediaItemList_inputDeviceFlowEmitted_mapsCorrectly() =
+        testScope.runTest {
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            runCurrent()
+            val mockIcon = mock<Drawable>()
+            val deviceModel =
+                MediaDeviceModel(
+                    id = "device_1",
+                    name = "Test Speaker",
+                    icon = mockIcon,
+                    isSelectable = true,
+                    isSelected = false,
+                    state = MediaDeviceState.STATE_CONNECTED,
+                )
+
+            inputDeviceFlow.tryEmit(listOf(deviceModel))
+            runCurrent()
+
+            assertThat(uiState?.mediaItemList).isNotEmpty()
+            val mappedItem = uiState?.mediaItemList?.first() as MediaItem.DeviceMediaItem
+            assertThat(mappedItem.id).isEqualTo("device_1")
+            assertThat(mappedItem.title).isEqualTo("Test Speaker")
+            assertThat(mappedItem.icon).isEqualTo(mockIcon)
+            assertThat(mappedItem.isSelectable).isTrue()
+            assertThat(mappedItem.isSelected).isFalse()
+            assertThat(mappedItem.isConnected).isTrue()
+        }
+
+    @Test
+    fun selectDeviceById_callsInputDeviceRepositorySelectDeviceById() =
+        testScope.runTest {
+            val testDeviceId = "bt_device_456"
+
+            mediaOutputViewModel.selectDeviceById(testDeviceId)
+            runCurrent()
+
+            verify(inputDeviceRepository).selectDeviceById(eq(testDeviceId))
         }
 }
