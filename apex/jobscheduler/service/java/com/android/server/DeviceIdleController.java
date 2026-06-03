@@ -45,14 +45,14 @@ import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.pm.PackageManagerInternal;
 import android.content.res.Resources;
 import android.database.ContentObserver;
-import android.hardware.devicestate.DeviceState;
-import android.hardware.devicestate.DeviceStateManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.hardware.TriggerEvent;
 import android.hardware.TriggerEventListener;
+import android.hardware.devicestate.DeviceState;
+import android.hardware.devicestate.DeviceStateManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -1577,8 +1577,7 @@ public class DeviceIdleController extends SystemService
             mDefaultUseNonWakeUpDeepAlarms =
                     res.getBoolean(
                             com.android.internal.R.bool.device_idle_use_non_wakeup_deep_alarms)
-                            && isWatch() //  currently available only for watches.
-                            && Flags.allowNonWakeUpDeepAlarms();
+                            && isWatch(); //  currently available only for watches.
             FLEX_TIME_SHORT = mDefaultFlexTimeShort;
             LIGHT_IDLE_AFTER_INACTIVE_TIMEOUT = mDefaultLightIdleAfterInactiveTimeout;
             LIGHT_IDLE_TIMEOUT = mDefaultLightIdleTimeout;

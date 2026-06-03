@@ -79,14 +79,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.hardware.devicestate.DeviceState;
-import android.hardware.devicestate.DeviceStateManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.hardware.TriggerEvent;
 import android.hardware.TriggerEventListener;
+import android.hardware.devicestate.DeviceState;
+import android.hardware.devicestate.DeviceStateManager;
 import android.location.LocationManager;
 import android.location.LocationProvider;
 import android.net.ConnectivityManager;
@@ -929,7 +929,6 @@ public class DeviceIdleControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_NON_WAKE_UP_DEEP_ALARMS)
     public void testUseNonWakeUpDeepAlarms_disabledForNonWatch() {
         setupBoolResource(
                 com.android.internal.R.bool.device_idle_use_non_wakeup_deep_alarms,
@@ -952,7 +951,6 @@ public class DeviceIdleControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_NON_WAKE_UP_DEEP_ALARMS)
     public void testUseNonWakeUpDeepAlarms_watch_enabledWhenConfigEnabled() {
         setupBoolResource(
                 com.android.internal.R.bool.device_idle_use_non_wakeup_deep_alarms,
@@ -975,7 +973,6 @@ public class DeviceIdleControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_NON_WAKE_UP_DEEP_ALARMS)
     public void testUseNonWakeUpDeepAlarms_watch_disabledWhenConfigDisabled() {
         setupBoolResource(
                 com.android.internal.R.bool.device_idle_use_non_wakeup_deep_alarms,
@@ -997,28 +994,6 @@ public class DeviceIdleControllerTest {
                 eq("DeviceIdleController.deep"), any(), any(Handler.class));
     }
 
-    @Test
-    @DisableFlags(Flags.FLAG_ALLOW_NON_WAKE_UP_DEEP_ALARMS)
-    public void testUseNonWakeUpDeepAlarms_watch_disabledWhenFlagDisabled() {
-        setupBoolResource(
-                com.android.internal.R.bool.device_idle_use_non_wakeup_deep_alarms,
-                true);
-        setupPackageManagerFeature(PackageManager.FEATURE_WATCH, true);
-        resetDeviceIdleController();
-
-        assertFalse(mConstants.USE_NON_WAKE_UP_DEEP_ALARMS);
-
-        mDeviceIdleController.becomeActiveLocked("testing", 0);
-        verifyStateConditions(STATE_ACTIVE);
-        prepareForInactivity();
-        mDeviceIdleController.becomeInactiveIfAppropriateLocked();
-
-        verifyStateConditions(STATE_INACTIVE);
-        verify(mDeviceIdleController).scheduleAlarmLocked(eq(mConstants.INACTIVE_TIMEOUT));
-        verify(mAlarmManager).setWindow(
-                eq(AlarmManager.ELAPSED_REALTIME_WAKEUP), anyLong(), anyLong(),
-                eq("DeviceIdleController.deep"), any(), any(Handler.class));
-    }
 
     @Test
     public void testTransitionPastIdlePending_idleAfterInactiveIsNotZero() {
