@@ -139,6 +139,33 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
         }
     }
 
+    /**
+     * Requests the creation of a privileged routing session.
+     *
+     * @param requestId The ID of this request.
+     * @param packageName The package name of the app to create a session for.
+     * @param routeOriginalId The original ID of the route.
+     * @param sessionHints The optional hints for session creation.
+     * @param transferReason The reason for the routing transfer.
+     * @param transferInitiatorUserHandle The user handle of the user initiating the transfer.
+     * @param transferInitiatorPackageName The package name of the app initiating the transfer.
+     * @param routingType The routing type of the session to create.
+     * @param callback The callback to notify when the session state changes.
+     */
+    public void requestCreatePrivilegedRoutingSession(
+            long requestId,
+            @NonNull String packageName,
+            @NonNull String routeOriginalId,
+            @Nullable Bundle sessionHints,
+            @RoutingSessionInfo.TransferReason int transferReason,
+            @NonNull UserHandle transferInitiatorUserHandle,
+            @NonNull String transferInitiatorPackageName,
+            @MediaRoute2Info.RoutingType int routingType,
+            @NonNull PrivilegedRoutingSessionCallback callback) {
+        // TODO: b/479156700 - Plumb this creation request to the provider service.
+        throw new UnsupportedOperationException();
+    }
+
     @Override
     public void releaseSession(long requestId, String sessionId) {
         this.releaseSession(requestId, sessionId, /* shouldRetainFocus= */ false);
