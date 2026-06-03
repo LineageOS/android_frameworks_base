@@ -9627,6 +9627,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         Objects.requireNonNull(
                 adminReceiver, "Admin receiver not found for " + deviceControllerPackageName);
 
+        Preconditions.checkCallAuthorization(
+                isPackageTestOnly(deviceControllerPackageName, UserHandle.USER_SYSTEM),
+                "Cannot remove non-test device controller");
         synchronized (getLockObject()) {
             mDeviceAdmins.getOwners().setDeviceManaged(false);
             mDeviceAdmins.getOwners().setMultiuserManagedDeviceProvisioningState(
