@@ -53,6 +53,12 @@ class PipMediaController(private val mContext: Context, private val mMainHandler
         fun onMediaMetadataChanged(metadata: MediaMetadata?)
     }
 
+    /** A listener interface to receive notification on changes to the media playback state. */
+    interface PlaybackStateListener {
+        /** Called when the media playback state changed. */
+        fun onPlaybackStateChanged(state: PlaybackState?)
+    }
+
     /** A listener interface to receive notification on changes to the media session token. */
     interface TokenListener {
         /** Called when the media session token changed. */
@@ -85,6 +91,7 @@ class PipMediaController(private val mContext: Context, private val mMainHandler
         object : MediaController.Callback() {
             override fun onPlaybackStateChanged(state: PlaybackState?) {
                 notifyActionsChanged()
+                notifyPlaybackStateChanged(state)
             }
 
             override fun onMetadataChanged(metadata: MediaMetadata?) {
@@ -97,6 +104,7 @@ class PipMediaController(private val mContext: Context, private val mMainHandler
         }
     private val mActionListeners = ArrayList<ActionListener>()
     private val mMetadataListeners = ArrayList<MetadataListener>()
+    private val mPlaybackStateListeners = ArrayList<PlaybackStateListener>()
     private val mTokenListeners = ArrayList<TokenListener>()
 
     init {
@@ -173,6 +181,20 @@ class PipMediaController(private val mContext: Context, private val mMainHandler
         mMetadataListeners.remove(listener)
     }
 
+    /** Adds a new media playback state listener. */
+    fun addPlaybackStateListener(listener: PlaybackStateListener) {
+        if (!mPlaybackStateListeners.contains(listener)) {
+            mPlaybackStateListeners.add(listener)
+            listener.onPlaybackStateChanged(playbackState)
+        }
+    }
+
+    /** Removes a media playback state listener. */
+    fun removePlaybackStateListener(listener: PlaybackStateListener) {
+        listener.onPlaybackStateChanged(null)
+        mPlaybackStateListeners.remove(listener)
+    }
+
     /** Adds a new token listener. */
     fun addTokenListener(listener: TokenListener) {
         if (!mTokenListeners.contains(listener)) {
@@ -195,6 +217,9 @@ class PipMediaController(private val mContext: Context, private val mMainHandler
 
     private val mediaMetadata: MediaMetadata?
         get() = if (mMediaController != null) mMediaController!!.metadata else null
+
+    private val playbackState: PlaybackState?
+        get() = if (mMediaController != null) mMediaController!!.playbackState else null
 
     private val mediaActions: List<RemoteAction?>
         /** Gets the set of media actions currently available. */
@@ -282,6 +307,11 @@ class PipMediaController(private val mContext: Context, private val mMainHandler
         return mMediaController != null
     }
 
+    /** Seeks to a specific position in the media. */
+    fun seekTo(position: Long) {
+        mMediaController?.transportControls?.seekTo(position)
+    }
+
     /** Sets the active media controller for the top PiP activity. */
     private fun setActiveMediaController(controller: MediaController?) {
         if (controller != mMediaController) {
@@ -292,6 +322,7 @@ class PipMediaController(private val mContext: Context, private val mMainHandler
             controller?.registerCallback(mPlaybackChangedListener, mMainHandler)
             notifyActionsChanged()
             notifyMetadataChanged(mediaMetadata)
+            notifyPlaybackStateChanged(playbackState)
             notifyTokenChanged(token)
 
             // TODO(winsonc): Consider if we want to close the PIP after a timeout (like on TV)
@@ -313,6 +344,15 @@ class PipMediaController(private val mContext: Context, private val mMainHandler
         if (mMetadataListeners.isNotEmpty()) {
             mMetadataListeners.forEach(
                 Consumer { l: MetadataListener -> l.onMediaMetadataChanged(metadata) }
+            )
+        }
+    }
+
+    /** Notifies all listeners that the playback state have changed. */
+    private fun notifyPlaybackStateChanged(state: PlaybackState?) {
+        if (mPlaybackStateListeners.isNotEmpty()) {
+            mPlaybackStateListeners.forEach(
+                Consumer { l: PlaybackStateListener -> l.onPlaybackStateChanged(state) }
             )
         }
     }

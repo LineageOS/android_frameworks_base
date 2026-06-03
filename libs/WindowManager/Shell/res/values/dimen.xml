@@ -59,6 +59,17 @@
     <!-- The additional offset to apply to the IME animation to account for the input field. -->
     <dimen name="pip_ime_offset">48dp</dimen>
 
+    <!-- The minimum width of the PiP UMO scrubber. -->
+    <dimen name="pip_umo_scrubber_min_width">100dp</dimen>
+
+    <!-- Squiggly seekbar dimensions -->
+    <dimen name="pip_umo_seekbar_progress_wavelength">22dp</dimen>
+    <dimen name="pip_umo_seekbar_progress_amplitude">4dp</dimen>
+    <dimen name="pip_umo_seekbar_progress_phase">12dp</dimen>
+    <dimen name="pip_umo_seekbar_progress_stroke_width">3dp</dimen>
+    <dimen name="pip_umo_seekbar_height">48dp</dimen>
+
+
     <!-- The touchable/draggable edge size for PIP resize. -->
     <dimen name="pip_resize_edge_size">48dp</dimen>
 

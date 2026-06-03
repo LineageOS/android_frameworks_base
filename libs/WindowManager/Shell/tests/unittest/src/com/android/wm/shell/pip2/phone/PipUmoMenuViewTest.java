@@ -16,10 +16,12 @@
 
 package com.android.wm.shell.pip2.phone;
 
-import static com.android.wm.shell.pip.phone.PhonePipMenuController.MENU_STATE_FULL;
+import static com.android.wm.shell.pip2.phone.PhonePipMenuController.MENU_STATE_FULL;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -32,26 +34,32 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.os.Handler;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import android.util.Size;
 import android.view.View;
+import android.widget.LinearLayout;
 
 import androidx.test.filters.SmallTest;
 
 import com.android.wm.shell.R;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.common.ShellExecutor;
+import com.android.wm.shell.common.pip.PipMediaController;
 import com.android.wm.shell.common.pip.PipUiEventLogger;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 /**
  * Unit test against {@link PipUmoMenuView}.
@@ -63,14 +71,20 @@ public class PipUmoMenuViewTest extends ShellTestCase {
 
     private PipUmoMenuView mPipUmoMenuView;
 
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @Mock private PhonePipMenuController mMockController;
     @Mock private ShellExecutor mMockExecutor;
     @Mock private Handler mMockHandler;
     @Mock private PipUiEventLogger mMockPipUiEventLogger;
+    @Mock private PipMediaController mMockMediaController;
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
+        mSetFlagsRule.enableFlags(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE);
+        when(mMockController.getMediaController()).thenReturn(mMockMediaController);
         mPipUmoMenuView = new PipUmoMenuView(mContext, mMockController, mMockExecutor,
                 mMockHandler, mMockPipUiEventLogger);
     }
@@ -155,6 +169,59 @@ public class PipUmoMenuViewTest extends ShellTestCase {
 
         // Verify tinting: 0xFF1C1C17 (black-ish color per UI mock)
         verify(mockDrawable).setTint(0xFF1C1C17);
+    }
+
+    @Test
+    public void setActions_landscapeWithMedia_scrubberVisible() {
+        when(mMockMediaController.hasActiveMediaSession()).thenReturn(true);
+        Rect landscapeBounds = new Rect(0, 0, 500, 200);
+
+        mPipUmoMenuView.setActions(landscapeBounds, Collections.emptyList(),
+                null /* closeAction */, createRemoteAction("Primary"));
+
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        boolean hasScrubber = false;
+        for (int i = 0; i < extraActionsGroup.getChildCount(); i++) {
+            if (extraActionsGroup.getChildAt(i) instanceof MediaScrubberView) {
+                hasScrubber = true;
+                break;
+            }
+        }
+        assertTrue("Scrubber should be visible in landscape with media session", hasScrubber);
+    }
+
+    @Test
+    public void setActions_portraitWithMedia_scrubberHidden() {
+        when(mMockMediaController.hasActiveMediaSession()).thenReturn(true);
+        Rect portraitBounds = new Rect(0, 0, 200, 500);
+
+        mPipUmoMenuView.setActions(portraitBounds, Collections.emptyList(),
+                null /* closeAction */, createRemoteAction("Primary"));
+
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        for (int i = 0; i < extraActionsGroup.getChildCount(); i++) {
+            assertFalse("Scrubber should be hidden in portrait mode",
+                    extraActionsGroup.getChildAt(i) instanceof MediaScrubberView);
+        }
+    }
+
+    @Test
+    public void setActions_twoSecondaryActions_scrubberInMiddle() {
+        when(mMockMediaController.hasActiveMediaSession()).thenReturn(true);
+        Rect landscapeBounds = new Rect(0, 0, 500, 200);
+        List<RemoteAction> actions = new ArrayList<>();
+        actions.add(createRemoteAction("Secondary 1"));
+        actions.add(createRemoteAction("Secondary 2"));
+        RemoteAction primary = createRemoteAction("Primary");
+        actions.add(primary);
+
+        mPipUmoMenuView.setActions(landscapeBounds, actions, null, primary);
+
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        assertEquals(3, extraActionsGroup.getChildCount());
+        assertTrue(extraActionsGroup.getChildAt(0) instanceof PipMenuActionView);
+        assertTrue(extraActionsGroup.getChildAt(1) instanceof MediaScrubberView);
+        assertTrue(extraActionsGroup.getChildAt(2) instanceof PipMenuActionView);
     }
 
     private RemoteAction createRemoteAction(String title) {
