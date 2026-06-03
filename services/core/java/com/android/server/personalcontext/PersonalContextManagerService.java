@@ -444,6 +444,7 @@ public class PersonalContextManagerService extends SystemService {
             }
 
             componentManager.register(userState.hintInvalidationUnderstander());
+            componentManager.register(userState.catchAllRenderer());
             componentManager.register(userState.notificationActionRenderer());
             componentManager.register(userState.embeddedInsightRenderer());
             if (userState.textClassificationActionRenderer != null) {
