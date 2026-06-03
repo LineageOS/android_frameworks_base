@@ -20,7 +20,6 @@ import android.app.admin.DevicePolicyManager
 import android.app.admin.DevicePolicyResources
 import android.content.Context
 import android.graphics.Bitmap
-import android.security.Flags.enableWeaverWarmup
 import android.security.Flags.secureLockDevice
 import android.security.Flags.secureLockDeviceFlexiglass
 import androidx.compose.runtime.derivedStateOf
@@ -111,7 +110,7 @@ constructor(
     val secureLockDeviceViewModelFactory: SecureLockDeviceBiometricAuthContentViewModel.Factory,
     val foldPostureViewModelFactory: FoldPostureViewModel.Factory,
     private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
-) : HydratedActivatable(enableEnqueuedActivations = enableWeaverWarmup()) {
+) : HydratedActivatable(enableEnqueuedActivations = true) {
     private val _selectedUserImage = MutableStateFlow<Bitmap?>(null)
     val selectedUserImage: StateFlow<Bitmap?> = _selectedUserImage.asStateFlow()
 
@@ -417,9 +416,7 @@ constructor(
 
     private fun onIntentionalUserInput() {
         message.showDefaultMessage()
-        if (enableWeaverWarmup()) {
-            enqueueOnActivatedScope { authenticationInteractor.triggerAuthWarmUp() }
-        }
+        enqueueOnActivatedScope { authenticationInteractor.triggerAuthWarmUp() }
         bouncerInteractor.onIntentionalUserInput()
     }
 

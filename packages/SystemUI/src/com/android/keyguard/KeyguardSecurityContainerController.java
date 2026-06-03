@@ -19,7 +19,6 @@ package com.android.keyguard;
 import static android.app.StatusBarManager.SESSION_KEYGUARD;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
-import static android.security.Flags.enableWeaverWarmup;
 import static android.security.Flags.secureLockDevice;
 
 import static com.android.keyguard.KeyguardSecurityContainer.BOUNCER_DISMISSIBLE_KEYGUARD;
@@ -227,15 +226,13 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
     private KeyguardSecurityCallback mKeyguardSecurityCallback = new KeyguardSecurityCallback() {
         @Override
         public void onUserInput() {
-            if (enableWeaverWarmup()) {
-                // We don't care about the result of this call.
-                mJavaAdapter.get().<Unit>runSuspend(
+            // We don't care about the result of this call.
+            mJavaAdapter.get().<Unit>runSuspend(
                     mAuthenticationInteractor.get()::triggerAuthWarmUp,
                     /* onSuccess= */ unused -> Unit.INSTANCE,
                     /* onCancel= */ unused -> Unit.INSTANCE,
                     /* onFailure= */ unused -> Unit.INSTANCE
-                );
-            }
+            );
             mBouncerMessageInteractor.onPrimaryBouncerUserInput();
             mDeviceEntryFaceAuthInteractor.onPrimaryBouncerUserInput();
         }
