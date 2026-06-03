@@ -24,7 +24,6 @@
 #include <SkRefCnt.h>
 #include <hwui/AnimatedImageDrawable.h>
 #include <hwui/Canvas.h>
-#include <hwui/LocalFrameProvider.h>
 #include <hwui/ImageDecoder.h>
 #ifdef __ANDROID__
 #include <utils/Looper.h>
@@ -115,10 +114,8 @@ static jlong AnimatedImageDrawable_nCreate(JNIEnv* env, jobject /*clazz*/,
 
     bytesUsed += sizeof(animatedImg.get());
 
-    auto provider = std::make_unique<LocalFrameProvider>(std::move(animatedImg), format);
-
     sk_sp<AnimatedImageDrawable> drawable(
-            new AnimatedImageDrawable(std::move(provider), bytesUsed));
+            new AnimatedImageDrawable(std::move(animatedImg), bytesUsed, format));
     return reinterpret_cast<jlong>(drawable.release());
 }
 

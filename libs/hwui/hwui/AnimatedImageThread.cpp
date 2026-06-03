@@ -38,12 +38,12 @@ AnimatedImageThread::AnimatedImageThread() {
 #endif
 }
 
-std::future<Snapshot> AnimatedImageThread::decodeNextFrame(
+std::future<AnimatedImageDrawable::Snapshot> AnimatedImageThread::decodeNextFrame(
         const sk_sp<AnimatedImageDrawable>& drawable) {
     return queue().async([drawable]() { return drawable->decodeNextFrame(); });
 }
 
-std::future<Snapshot> AnimatedImageThread::reset(
+std::future<AnimatedImageDrawable::Snapshot> AnimatedImageThread::reset(
         const sk_sp<AnimatedImageDrawable>& drawable) {
     return queue().async([drawable]() { return drawable->reset(); });
 }
