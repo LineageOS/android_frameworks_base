@@ -4765,9 +4765,12 @@ final class InstallPackageHelper {
             // Verify certificates against what was last scanned. Force re-collecting certificate in
             // two special cases:
             // 1) when scanning system, force re-collect only if system is upgrading.
-            // 2) when scanning /data, force re-collect only if the package name is allowlisted.
+            // 2) when scanning /data, force re-collect only if the package name is allowlisted, and
+            //    a system version of the package is present (isSystemPkgUpdated).
             final boolean forceCollect = scanSystemPartition ? isUpgrade
-                    : pkgAlreadyExists && needSignatureMatchToSystem(pkgSetting.getPackageName());
+                    : pkgAlreadyExists
+                            && isSystemPkgUpdated
+                            && needSignatureMatchToSystem(pkgSetting.getPackageName());
             if (DEBUG_VERIFY && forceCollect) {
                 Slog.d(TAG, "Force collect certificate of " + parsedPackage.getPackageName());
             }
