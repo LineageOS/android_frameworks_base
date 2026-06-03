@@ -102,7 +102,7 @@ interface NotificationScrollView {
     fun setScrollState(scrollState: ShadeScrollState)
 
     /** Set a consumer for synthetic scroll events */
-    fun setSyntheticScrollConsumer(consumer: Consumer<Float>?)
+    fun setSyntheticScrollEventConsumer(consumer: Consumer<Float>?)
 
     /** Set a consumer for accessibility actions to be handled by the placeholder. */
     fun setAccessibilityScrollEventConsumer(consumer: Consumer<AccessibilityScrollEvent>?)

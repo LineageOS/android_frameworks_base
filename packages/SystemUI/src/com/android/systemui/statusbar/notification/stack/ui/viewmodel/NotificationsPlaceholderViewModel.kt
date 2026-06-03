@@ -167,7 +167,11 @@ constructor(
      * consumed the swipe amount to increase the Notification's size.
      */
     val isCurrentGestureExpandingNotification: Boolean by
-        interactor.isCurrentGestureExpandingNotif.hydratedStateOf(initialValue = false)
+        interactor.isCurrentGestureExpandingNotif.hydratedStateOf()
+
+    fun setCurrentGestureExpandingNotif(isExpanding: Boolean) {
+        interactor.setCurrentGestureExpandingNotif(isExpanding)
+    }
 
     /** DEBUG: whether the placeholder should be made slightly visible for positional debugging. */
     val isVisualDebuggingEnabled: Boolean = Flags.notificationDebugDrawing()
@@ -257,8 +261,6 @@ constructor(
     val expandFraction: Flow<Float> = shadeInteractor.anyExpansion.dumpValue("expandFraction")
 
     /**
-     * TODO(b/412986215) fix and wire in syntheticScroll updates
-     *
      * The amount in px that the notification stack should scroll due to internal expansion. This
      * should only happen when a notification expansion hits the bottom of the screen, so it is
      * necessary to scroll up to keep expanding the notification.

@@ -126,6 +126,7 @@ import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.ExpandableView;
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView;
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix;
+import com.android.systemui.statusbar.notification.shared.ScrollShadeOnBottomNotifExpand;
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent;
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds;
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape;
@@ -1384,7 +1385,7 @@ public class NotificationStackScrollLayout
     }
 
     @Override
-    public void setSyntheticScrollConsumer(@Nullable Consumer<Float> consumer) {
+    public void setSyntheticScrollEventConsumer(@Nullable Consumer<Float> consumer) {
         if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) return;
         mScrollViewFields.setSyntheticScrollConsumer(consumer);
     }
@@ -5128,7 +5129,12 @@ public class NotificationStackScrollLayout
                         mScrollViewFields.sendSyntheticScroll(diff);
                     }
                     setOwnScrollY((int) (getOwnScrollY() + endPosition - layoutEnd));
-                    mDisallowScrollingInThisMotion = true;
+                    // When ScrollShadeOnBottomNotifExpand is enabled, we avoid setting
+                    // mDisallowScrollingInThisMotion = true so that the Compose
+                    // SwipeToExpandNotificationModifier can keep tracking the active swipe gesture.
+                    if (!ScrollShadeOnBottomNotifExpand.isEnabled()) {
+                        mDisallowScrollingInThisMotion = true;
+                    }
                 }
             }
         }
