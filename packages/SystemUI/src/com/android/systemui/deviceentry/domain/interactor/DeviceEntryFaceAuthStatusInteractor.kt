@@ -16,6 +16,7 @@
 
 package com.android.systemui.deviceentry.domain.interactor
 
+import android.annotation.SuppressLint
 import android.content.res.Resources
 import android.hardware.biometrics.BiometricFaceConstants
 import com.android.systemui.Flags
@@ -34,7 +35,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
 
@@ -85,17 +86,20 @@ constructor(
 
             emit(authenticationStatus)
         }
-    private val authenticationStatusStateFlow: StateFlow<FaceAuthenticationStatus?> =
-        authenticationStatusFlow.stateIn(
-            scope = applicationScope,
-            started = SharingStarted.WhileSubscribed(),
-            initialValue = null,
-        )
 
+    // FaceHelpMessageDebouncer is not thread-safe, need shareIn
+    @SuppressLint("SharedFlowCreation")
     val authenticationStatus: Flow<FaceAuthenticationStatus?> =
         if (Flags.faceAuthAvoidDroppedStatuses()) {
-            authenticationStatusFlow
+            authenticationStatusFlow.shareIn(
+                scope = applicationScope,
+                started = SharingStarted.WhileSubscribed(),
+            )
         } else {
-            authenticationStatusStateFlow
+            authenticationStatusFlow.stateIn(
+                scope = applicationScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = null,
+            )
         }
 }
