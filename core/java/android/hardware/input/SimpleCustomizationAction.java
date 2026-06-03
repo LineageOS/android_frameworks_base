@@ -174,7 +174,7 @@ public final class SimpleCustomizationAction extends CustomizationAction {
     /**
      * Action type: Close window.
      * <p>
-     * Specifies the action to close the actively focused window workspace when the
+     * Specifies the action to close the currently focused window when the
      * peripheral input is triggered.
      */
     public static final int TYPE_CLOSE_WINDOW = SimpleActionType.CLOSE_WINDOW;
@@ -190,35 +190,44 @@ public final class SimpleCustomizationAction extends CustomizationAction {
     /**
      * Action type: Assist.
      * <p>
-     * Specifies the action to launch the assistant.
+     * Specifies the action to launch the default assistant for textual input when the peripheral
+     * input is triggered.
      */
     public static final int TYPE_ASSIST = SimpleActionType.ASSIST;
 
     /**
      * Action type: Contextual Insert.
      * <p>
-     * Specifies the action to trigger contextual insertion on the focused text input field.
+     * Specifies the action to trigger a contextual panel for inserting content into the focused
+     * input field when the peripheral input is triggered.
      */
     public static final int TYPE_CONTEXTUAL_INSERT = SimpleActionType.CONTEXTUAL_INSERT;
 
     /**
      * Action type: Contextual Search.
      * <p>
-     * Specifies the action to trigger contextual search.
+     * Specifies the action to launch a search experience that allows the user to
+     * search for information about any content displayed on the screen - using gestures like
+     * circling, highlighting, or tapping - without switching apps, when the peripheral
+     * input is triggered.
      */
     public static final int TYPE_CONTEXTUAL_SEARCH = SimpleActionType.CONTEXTUAL_SEARCH;
 
     /**
      * Action type: Contextual Query.
      * <p>
-     * Specifies the action to trigger contextual query.
+     * Specifies the action to launch the contextual cursor. When available, this intelligent
+     * pointer analyzes screen elements beneath the cursor (such as images or text paragraphs)
+     * and displays contextual suggestions to discover available actions (like copy, translate,
+     * or share) when the peripheral input is triggered.
      */
     public static final int TYPE_CONTEXTUAL_QUERY = SimpleActionType.CONTEXTUAL_QUERY;
 
     /**
      * Action type: Voice Assist.
      * <p>
-     * Specifies the action to trigger Voice Assistant.
+     * Specifies the action to launch the default assistant for voice input when the peripheral
+     * input is triggered.
      */
     public static final int TYPE_VOICE_ASSIST = SimpleActionType.VOICE_ASSIST;
 
