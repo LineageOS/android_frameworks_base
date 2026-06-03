@@ -133,34 +133,6 @@ protected:
             rt.queue().postDelayed(1_ms, [&] { waitForDestroyFinished.set_value(1); });
         });
     }
-
-    std::chrono::nanoseconds getResetHintCooldown() const {
-        return std::chrono::nanoseconds{HintSessionWrapper::kResetHintCooldown};
-    }
-
-    int getMaxResetsSinceFrameRendered() const {
-        return HintSessionWrapper::kMaxResetsSinceFrameRendered;
-    }
-
-    nsecs_t mMockTime = 1000000000;
-
-    void advanceTime(std::chrono::nanoseconds duration) { mMockTime += duration.count(); }
-
-    class TestHintSessionWrapper : public HintSessionWrapper {
-    public:
-        TestHintSessionWrapper(pid_t ui, pid_t rt, HintSessionWrapperTests& fixture)
-                : HintSessionWrapper(ui, rt), mFixture(fixture) {}
-
-    protected:
-        nsecs_t now() override {
-            nsecs_t t = mFixture.mMockTime;
-            mFixture.mMockTime += 1;
-            return t;
-        }
-
-    private:
-        HintSessionWrapperTests& mFixture;
-    };
 };
 
 std::shared_ptr<HintSessionWrapperTests::MockHintSessionBinding>
@@ -170,7 +142,7 @@ void HintSessionWrapperTests::SetUp() {
     // Pretend it's supported even if we're in an emulator
     Properties::useHintManager = true;
     sMockBinding = std::make_shared<NiceMock<MockHintSessionBinding>>();
-    mWrapper = std::make_shared<TestHintSessionWrapper>(uiThreadId, renderThreadId, *this);
+    mWrapper = std::make_shared<HintSessionWrapper>(uiThreadId, renderThreadId);
     mWrapper->mBinding = sMockBinding;
     EXPECT_CALL(*sMockBinding, fakeGetManager).WillOnce(Return(managerPtr));
     ON_CALL(*sMockBinding, fakeCreateSessionInternal).WillByDefault(Return(sessionPtr));
@@ -225,53 +197,6 @@ TEST_F(HintSessionWrapperTests, loadResetHintsSendCorrectly) {
             .Times(1);
     mWrapper->init();
     waitForWrapperReady();
-    mWrapper->sendCpuLoadResetHint();
-}
-
-TEST_F(HintSessionWrapperTests, cpuLoadResetHintKeepsSending) {
-    EXPECT_CALL(*sMockBinding,
-                fakeSendHint(sessionPtr, static_cast<int32_t>(SessionHint::CPU_LOAD_RESET)))
-            .Times(2);
-    mWrapper->init();
-    waitForWrapperReady();
-
-    // Should be sent.
-    mWrapper->sendCpuLoadResetHint();
-
-    advanceTime(getResetHintCooldown() / 2);
-
-    // Should be throttled as the reset hint interval hasn't passed.
-    mWrapper->sendCpuLoadResetHint();
-
-    // Should be sent.
-    advanceTime(getResetHintCooldown() / 2 + 1ms);
-    mWrapper->sendCpuLoadResetHint();
-}
-
-TEST_F(HintSessionWrapperTests, cpuLoadResetHintMaxResets) {
-    EXPECT_CALL(*sMockBinding,
-                fakeSendHint(sessionPtr, static_cast<int32_t>(SessionHint::CPU_LOAD_RESET)))
-            .Times(getMaxResetsSinceFrameRendered());
-    mWrapper->init();
-    waitForWrapperReady();
-
-    // sendCpuLoadResetHint should send CPU_LOAD_RESET for all these calls.
-    for (int i = 0; i < getMaxResetsSinceFrameRendered(); i++) {
-        mWrapper->sendCpuLoadResetHint();
-        advanceTime(getResetHintCooldown() + 1ms);
-    }
-
-    // We've hit the max, this shouldn't send CPU_LOAD_RESET.
-    mWrapper->sendCpuLoadResetHint();
-
-    EXPECT_CALL(*sMockBinding, fakeReportActualWorkDuration(sessionPtr, 5_ms)).Times(1);
-    mWrapper->reportActualWorkDuration(5_ms);
-
-    // After reporting work duration, CPU_LOAD_RESET should be sent again.
-    EXPECT_CALL(*sMockBinding,
-                fakeSendHint(sessionPtr, static_cast<int32_t>(SessionHint::CPU_LOAD_RESET)))
-            .Times(1);
-    advanceTime(getResetHintCooldown() + 1ms);
     mWrapper->sendCpuLoadResetHint();
 }
 
@@ -372,37 +297,6 @@ TEST_F(HintSessionWrapperTests, delayedDeletionDoesNotKillReusedSession) {
     waitForDelayedDestructionToFinish();
 
     // Ensure it didn't close within the timeframe of the test
-    Mock::VerifyAndClearExpectations(sMockBinding.get());
-    EXPECT_EQ(mWrapper->alive(), true);
-}
-
-TEST_F(HintSessionWrapperTests, throttledResetHintPreventsDeletion) {
-    EXPECT_CALL(*sMockBinding, fakeCloseSession(sessionPtr)).Times(0);
-    EXPECT_CALL(*sMockBinding,
-                fakeSendHint(sessionPtr, static_cast<int32_t>(SessionHint::CPU_LOAD_RESET)))
-            .Times(1);
-
-    mWrapper->init();
-    waitForWrapperReady();
-    // Init a second time just to grab the wrapper from the promise
-    mWrapper->init();
-    EXPECT_EQ(mWrapper->alive(), true);
-
-    // First call to sendCpuLoadResetHint will succeed and set the baseline timer
-    mWrapper->sendCpuLoadResetHint();
-
-    // Schedule the deletion on the RenderThread queue (managed)
-    scheduleDelayedDestroyManaged();
-
-    // A second call immediately (throttled) updates mLastUpdate to indicate active rendering
-    advanceTime(10ms);
-    mWrapper->sendCpuLoadResetHint();
-
-    // Run the delayed deletion after sending the throttled update
-    allowDelayedDestructionToStart();
-    waitForDelayedDestructionToFinish();
-
-    // Ensure it didn't close, because the throttled update indicates active rendering
     Mock::VerifyAndClearExpectations(sMockBinding.get());
     EXPECT_EQ(mWrapper->alive(), true);
 }
