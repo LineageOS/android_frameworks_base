@@ -80,10 +80,10 @@ import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderView
 import com.android.systemui.screencapture.record.smallscreen.player.ui.compose.DefaultVideoPlayerControls
 import com.android.systemui.screencapture.record.smallscreen.player.ui.compose.VideoPlayer
 import com.android.systemui.screencapture.record.smallscreen.player.ui.viewmodel.VideoPlayerControlsViewModel
-import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PostRecordingActionsViewModel
-import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PostRecordingImmediateVideoViewModel
-import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PostRecordingVideoViewModel
-import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PostRecordingWaitingVideoViewModel
+import com.android.systemui.screencapture.record.ui.viewmodel.PostRecordingActionsViewModel
+import com.android.systemui.screencapture.record.ui.viewmodel.PostRecordingImmediateVideoViewModel
+import com.android.systemui.screencapture.record.ui.viewmodel.PostRecordingVideoViewModel
+import com.android.systemui.screencapture.record.ui.viewmodel.PostRecordingWaitingVideoViewModel
 import com.android.systemui.screencapture.ui.ConfirmDeletionDialogsFactory
 import com.android.systemui.screenrecord.shared.model.ScreenRecording
 import javax.inject.Inject
@@ -220,6 +220,7 @@ constructor(
                     PostRecordButton(
                         onClick = {
                             if (recording !is ScreenRecording.Saved) return@PostRecordButton
+                            actionsViewModel.delete()
                             isShowingDeletionDialog = true
                         },
                         enabled = recording is ScreenRecording.Saved,

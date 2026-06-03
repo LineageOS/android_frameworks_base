@@ -25,7 +25,7 @@ import com.android.systemui.plugins.activityStarter
 import com.android.systemui.screencapture.common.ui.viewmodel.drawableLoaderViewModel
 import com.android.systemui.screencapture.domain.interactor.screenCaptureUiInteractor
 import com.android.systemui.screencapture.record.domain.interactor.postRecordingActionsInteractorFactory
-import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PostRecordingActionsViewModel
+import com.android.systemui.screencapture.record.ui.viewmodel.PostRecordingActionsViewModel
 import com.android.systemui.settings.userTracker
 
 val Kosmos.postRecordingActionsViewModelFactory by

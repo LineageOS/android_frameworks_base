@@ -18,8 +18,8 @@ package com.android.systemui.screenrecord.ui
 
 import android.net.Uri
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PostRecordingImmediateVideoViewModel
-import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PostRecordingWaitingVideoViewModel
+import com.android.systemui.screencapture.record.ui.viewmodel.PostRecordingImmediateVideoViewModel
+import com.android.systemui.screencapture.record.ui.viewmodel.PostRecordingWaitingVideoViewModel
 import com.android.systemui.screenrecord.domain.interactor.screenRecordingServiceInteractor
 
 val Kosmos.postRecordingImmediateVideoViewModelFactory by

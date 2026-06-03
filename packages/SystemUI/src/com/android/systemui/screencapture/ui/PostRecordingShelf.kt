@@ -82,8 +82,8 @@ import com.android.systemui.screencapture.common.ui.compose.PostCaptureToastBar
 import com.android.systemui.screencapture.common.ui.compose.loadIcon
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
 import com.android.systemui.screencapture.record.smallscreen.ui.PostRecordSnackbarDialogs
-import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PostRecordingActionsViewModel
-import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.PostRecordingImmediateVideoViewModel
+import com.android.systemui.screencapture.record.ui.viewmodel.PostRecordingActionsViewModel
+import com.android.systemui.screencapture.record.ui.viewmodel.PostRecordingImmediateVideoViewModel
 import com.android.systemui.statusbar.phone.DialogDelegate
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialog.DIALOG_WINDOW_TYPE
@@ -271,6 +271,7 @@ constructor(
                         ActionButtonGroupItem(
                             icon = deleteIcon,
                             onClick = {
+                                actionsViewModel.delete()
                                 actionsViewModel.executeDismissingKeyguard {
                                     hide()
                                     launchPostRecordingDeleteFlow(
