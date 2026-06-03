@@ -5417,12 +5417,16 @@ public class AccessibilityNodeInfo implements Parcelable {
                                         sps.mSourceNodeId, sps.getOffset(), sps.getOffsetType()),
                                 new SelectionPosition(
                                         spe.mSourceNodeId, spe.getOffset(), spe.getOffsetType()));
+            } else {
+                mSelection = null;
             }
         }
 
         if (Flags.a11yMathApi()) {
             if (other.mStructuredDataInfo instanceof MathInfo) {
                 mStructuredDataInfo = new MathInfo((MathInfo) other.mStructuredDataInfo);
+            } else {
+                mStructuredDataInfo = null;
             }
         }
     }
