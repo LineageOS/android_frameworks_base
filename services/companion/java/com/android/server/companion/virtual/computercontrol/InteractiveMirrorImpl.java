@@ -23,6 +23,7 @@ import android.companion.virtual.computercontrol.IInteractiveMirror;
 import android.companion.virtual.computercontrol.InteractiveMirror;
 import android.graphics.Insets;
 import android.gui.DropInputMode;
+import android.os.Binder;
 import android.util.Slog;
 import android.view.Display;
 import android.view.DisplayInfo;
@@ -163,7 +164,9 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
         }
 
         if (changed) {
-            mCallback.onInteractiveChanged(newInteractiveValue);
+            final boolean finalInteractive = newInteractiveValue;
+            Binder.withCleanCallingIdentity(() ->
+                    mCallback.onInteractiveChanged(finalInteractive));
         }
     }
 
@@ -202,7 +205,9 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
         }
 
         if (changed) {
-            mCallback.onInteractiveChanged(newInteractiveValue);
+            final boolean finalInteractive = newInteractiveValue;
+            Binder.withCleanCallingIdentity(() ->
+                    mCallback.onInteractiveChanged(finalInteractive));
         }
     }
 
@@ -217,7 +222,7 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
             }
         }
         if (changed) {
-            mCallback.onHostDisplayIdChanged(displayId);
+            Binder.withCleanCallingIdentity(() -> mCallback.onHostDisplayIdChanged(displayId));
         }
     }
 
@@ -247,7 +252,7 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
         synchronized (this) {
             mRequestedInsets = insets;
         }
-        mCallback.onRequestedInsetsChanged();
+        Binder.withCleanCallingIdentity(mCallback::onRequestedInsetsChanged);
     }
 
     /** Get the insets requested by this mirror, in the session display's coordinate space. */
@@ -263,7 +268,7 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
     @RequiresNoPermission
     @Override
     public void close() {
-        mCallback.onClose(this);
+        Binder.withCleanCallingIdentity(() -> mCallback.onClose(this));
     }
 
     /**
