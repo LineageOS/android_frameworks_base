@@ -76,9 +76,6 @@ constructor(
     }
 
     private suspend fun handleLongClick(expandable: Expandable?) {
-        // TODO(b/501281399): Try to open the language settings page for the currently selected IME
-        // (before fallback to the overall IME settings page here), once potential user-profile
-        // issues have been investigated and addressed (b/501278779).
         qsTileIntentUserActionHandler.handle(expandable, OVERALL_IME_SETTINGS_INTENT)
     }
 
