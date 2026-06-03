@@ -207,13 +207,13 @@ import java.util.stream.Stream;
                 } else {
                     // The target route is handled by a provider other than the target one. We need
                     // to release the existing session.
-                    var currentProxyRecord = existingSessionRecord.getProxyRecord();
+                    var currentProxyRecord = getProxyRecord(existingSessionRecord);
                     if (currentProxyRecord != null) {
-                        currentProxyRecord.releaseSession(
+                        currentProxyRecord.mProxy.releaseSession(
                                 requestId,
                                 existingSession.getOriginalId(),
                                 /* retainFocus= */ true);
-                        existingSessionRecord.removeSelfFromSessionMaps();
+                        removePrivilegedSessionRecord(existingSessionRecord);
                     }
                 }
             }
@@ -238,7 +238,8 @@ import java.util.stream.Stream;
                         new PrivilegedRoutingSessionCallbackImpl(
                                 targetProviderProxyId, requestId, clientPackageName);
                 mPendingSessionCreations.put(requestId, pendingCreationCallback);
-                targetProviderProxyRecord.requestCreatePrivilegedRoutingSession(
+                requestCreatePrivilegedRoutingSession(
+                        targetProviderProxyRecord,
                         requestId,
                         uid,
                         clientPackageName,
@@ -313,7 +314,7 @@ import java.util.stream.Stream;
         }
         synchronized (mLock) {
             var sessionRecord = mSessionOriginalIdToSessionRecord.get(sessionOriginalId);
-            var proxyRecord = sessionRecord != null ? sessionRecord.getProxyRecord() : null;
+            var proxyRecord = sessionRecord != null ? getProxyRecord(sessionRecord) : null;
             if (proxyRecord != null) {
                 proxyRecord.mProxy.setSessionVolume(
                         requestId, sessionRecord.getServiceSessionId(), volume);
@@ -331,7 +332,7 @@ import java.util.stream.Stream;
         }
         synchronized (mLock) {
             var sessionRecord = mSessionOriginalIdToSessionRecord.get(sessionOriginalId);
-            var proxyRecord = sessionRecord != null ? sessionRecord.getProxyRecord() : null;
+            var proxyRecord = sessionRecord != null ? getProxyRecord(sessionRecord) : null;
             if (proxyRecord != null) {
                 var targetSourceRouteId =
                         proxyRecord.mNewOriginalIdToSourceOriginalIdMap.get(routeId);
@@ -353,7 +354,7 @@ import java.util.stream.Stream;
         }
         synchronized (mLock) {
             var sessionRecord = mSessionOriginalIdToSessionRecord.get(sessionOriginalId);
-            var proxyRecord = sessionRecord != null ? sessionRecord.getProxyRecord() : null;
+            var proxyRecord = sessionRecord != null ? getProxyRecord(sessionRecord) : null;
             if (proxyRecord != null) {
                 var targetSourceRouteId =
                         proxyRecord.mNewOriginalIdToSourceOriginalIdMap.get(routeId);
@@ -380,13 +381,13 @@ import java.util.stream.Stream;
             }
             var sessionRecord = mSessionOriginalIdToSessionRecord.get(sessionOriginalId);
             if (sessionRecord != null) {
-                sessionRecord.removeSelfFromSessionMaps();
-                var proxyRecord = sessionRecord.getProxyRecord();
+                removePrivilegedSessionRecord(sessionRecord);
+                var proxyRecord = getProxyRecord(sessionRecord);
                 if (proxyRecord != null) {
                     // We don't attempt to retain focus because this is a session release, not a
                     // transfer. This happens, for example, when the user presses "stop casting" in
                     // the output switcher.
-                    proxyRecord.releaseSession(
+                    proxyRecord.mProxy.releaseSession(
                             requestId,
                             sessionRecord.getServiceSessionId(),
                             /* retainFocus= */ false);
@@ -444,7 +445,7 @@ import java.util.stream.Stream;
 
     @Override
     public void updateSystemMediaRoutesFromProxy(MediaRoute2ProviderServiceProxy serviceProxy) {
-        var proxyRecord = ProviderProxyRecord.createFor(serviceProxy);
+        var proxyRecord = createProviderProxyRecord(serviceProxy);
         synchronized (mLock) {
             if (proxyRecord == null) {
                 mProxyRecords.remove(serviceProxy.mUniqueId);
@@ -591,7 +592,7 @@ import java.util.stream.Stream;
             }
             var volumeAdjustmentTargetSessionRecord =
                     mSessionOriginalIdToSessionRecord.values().stream().findFirst().get();
-            var proxyRecord = volumeAdjustmentTargetSessionRecord.getProxyRecord();
+            var proxyRecord = getProxyRecord(volumeAdjustmentTargetSessionRecord);
             if (proxyRecord == null) {
                 Log.w(TAG, "Ignoring volume adjustment because proxy record is not present");
                 return false;
@@ -716,6 +717,221 @@ import java.util.stream.Stream;
     }
 
     /**
+     * Returns a new {@link ProviderProxyRecord}, or null if the given {@code serviceProxy} doesn't
+     * have an associated {@link MediaRoute2ProviderInfo}.
+     *
+     * <p>This method creates a new route object per routing type supported by a given privileged
+     * route. This enables this provider to know the routing type to use when there's an incoming
+     * request for a routing operation (session creation, transfer, selection), without having the
+     * transfer initiator specify the routing type for the session as a separate parameter. For
+     * example, let's imagine a privileged provider publishes a route with supported routing types
+     * {@link MediaRoute2Info#ROUTING_TYPE_AUDIO_PROJECTION}, {@link
+     * MediaRoute2Info#ROUTING_TYPE_REMOTE}, and {@link
+     * MediaRoute2Info#ROUTING_TYPE_DISPLAY_MIRRORING}. This provider will create two corresponding
+     * system routes, one for {@link MediaRoute2Info#ROUTING_TYPE_AUDIO_PROJECTION} and one for
+     * {@link MediaRoute2Info#ROUTING_TYPE_DISPLAY_MIRRORING} ({@link
+     * MediaRoute2Info#ROUTING_TYPE_REMOTE} is ignored, as it's not a privileged routing type). That
+     * way, this provider can derive the routing type experience to start based on the single
+     * supported routing type of the requested system route.
+     */
+    @Nullable
+    private ProviderProxyRecord createProviderProxyRecord(
+            MediaRoute2ProviderServiceProxy serviceProxy) {
+        MediaRoute2ProviderInfo providerInfo = serviceProxy.getProviderInfo();
+        if (providerInfo == null) {
+            return null;
+        }
+        Map<String, MediaRoute2Info> routesMap = new ArrayMap<>();
+        Map<String, String> idMap = new ArrayMap<>();
+        for (MediaRoute2Info sourceRoute : providerInfo.getRoutes()) {
+            if (!sourceRoute.supportsPrivilegedRoutingTypes()) {
+                continue;
+            }
+
+            for (int routingType : sourceRoute.getSupportedRoutingTypes()) {
+                if (!MediaRoute2Info.isPrivilegedRoutingType(routingType)) {
+                    continue;
+                }
+
+                String id =
+                        asUniqueSystemId(
+                                providerInfo.getUniqueId(),
+                                sourceRoute.getOriginalId() + ":" + routingType);
+                // Note we clear the extras in the source route. Extras are typically used by
+                // remote routes to include protocol-specific information for apps, and are not
+                // relevant in privileged routes whose clients are privileged components such as
+                // system ui. By clearing extras we save binder space when sending routes across
+                // processes.
+                var newRouteBuilder =
+                        new MediaRoute2Info.Builder(id, sourceRoute)
+                                .setType(routingType)
+                                .setSupportedRoutingTypes(Set.of(routingType))
+                                .setSystemRoute(true)
+                                .setExtras(null);
+
+                if (routingType == ROUTING_TYPE_AUDIO_PROJECTION) {
+                    newRouteBuilder.addFeature(FEATURE_LIVE_AUDIO);
+                } else if (routingType == ROUTING_TYPE_DISPLAY_MIRRORING
+                        || routingType == ROUTING_TYPE_DISPLAY_EXTENSION
+                        || routingType == ROUTING_TYPE_APP_PROJECTION) {
+                    newRouteBuilder.addFeature(FEATURE_LIVE_VIDEO);
+                } else if (routingType == ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION) {
+                    newRouteBuilder.addFeature(FEATURE_LIVE_AUDIO);
+                    newRouteBuilder.addFeature(FEATURE_LIVE_VIDEO);
+                } else {
+                    Log.e(
+                            TAG,
+                            "Unexpected routing type: "
+                                    + MediaRoute2Info.getRoutingTypeString(routingType));
+                }
+                routesMap.put(id, newRouteBuilder.build());
+                idMap.put(id, sourceRoute.getOriginalId());
+            }
+        }
+        return new ProviderProxyRecord(
+                serviceProxy,
+                Collections.unmodifiableMap(routesMap),
+                Collections.unmodifiableMap(idMap));
+    }
+
+    /**
+     * Requests the creation of a system media routing session.
+     *
+     * @param requestId The request id.
+     * @param uid The uid of the package whose media to route, or {@link Process#INVALID_UID} if not
+     *     applicable.
+     * @param packageName The name of the package whose media to route.
+     * @param originalRouteId The {@link MediaRoute2Info#getOriginalId() original route id} of the
+     *     route that should be initially selected.
+     * @param callback A {@link PrivilegedRoutingSessionCallback} for events.
+     */
+    private void requestCreatePrivilegedRoutingSession(
+            ProviderProxyRecord providerProxyRecord,
+            long requestId,
+            int uid,
+            String packageName,
+            String originalRouteId,
+            PrivilegedRoutingSessionCallback callback) {
+        var targetRouteId =
+                providerProxyRecord.mNewOriginalIdToSourceOriginalIdMap.get(originalRouteId);
+        if (targetRouteId == null) {
+            Log.w(
+                    TAG,
+                    "Failed system media session creation due to lack of mapping for id: "
+                            + originalRouteId);
+            callback.onRequestFailed(
+                    requestId, MediaRoute2ProviderService.REASON_ROUTE_NOT_AVAILABLE);
+        } else {
+            // TODO: b/479156700 - Request the creation of a new routing session by mProxy.
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    @GuardedBy("mLock")
+    @Nullable
+    private ProviderProxyRecord getProxyRecord(PrivilegedRoutingSessionRecord record) {
+        ProviderProxyRecord provider = mProxyRecords.get(record.mProviderId);
+        if (provider == null) {
+            // Unexpected condition where the proxy is no longer available while there's an
+            // ongoing session. Could happen due to a crash in the provider process.
+            removePrivilegedSessionRecord(record);
+        }
+        return provider;
+    }
+
+    @GuardedBy("mLock")
+    private void removePrivilegedSessionRecord(PrivilegedRoutingSessionRecord record) {
+        mSessionOriginalIdToSessionRecord.remove(record.mOriginalId);
+        mPackageNameToSessionRecord.remove(record.mSourceSessionInfo.getClientPackageName());
+    }
+
+    private RoutingSessionInfo asSystemProviderSessionOnHandler(
+            String originalId, RoutingSessionInfo session) {
+        var builder =
+                new RoutingSessionInfo.Builder(session, originalId)
+                        .setProviderId(mUniqueId)
+                        .setSystemSession(true)
+                        .clearSelectedRoutes()
+                        .clearSelectableRoutes()
+                        .clearDeselectableRoutes()
+                        .clearTransferableRoutes()
+                        .setReleaseType(RELEASE_TYPE_CASTING);
+        session.getSelectedRoutes().stream()
+                .map(it -> uniqueIdAsSystemRouteId(session.getProviderId(), it))
+                .forEach(builder::addSelectedRoute);
+        session.getSelectableRoutes().stream()
+                .map(it -> uniqueIdAsSystemRouteId(session.getProviderId(), it))
+                .forEach(builder::addSelectableRoute);
+        session.getDeselectableRoutes().stream()
+                .map(it -> uniqueIdAsSystemRouteId(session.getProviderId(), it))
+                .forEach(builder::addDeselectableRoute);
+        session.getTransferableRoutes().stream()
+                .map(it -> uniqueIdAsSystemRouteId(session.getProviderId(), it))
+                .forEach(builder::addTransferableRoute);
+        return builder.build();
+    }
+
+    private PrivilegedRoutingSessionRecord onSessionUpdateOnHandler(
+            @Nullable PrivilegedRoutingSessionRecord sessionRecord,
+            String providerId,
+            String clientPackageName,
+            long requestId,
+            RoutingSessionInfo sessionInfo) {
+        if (sessionRecord != null) {
+            return onSessionRecordUpdatedOnHandler(sessionRecord, sessionInfo);
+        } else {
+            String originalId =
+                    asUniqueSystemId(sessionInfo.getProviderId(), sessionInfo.getOriginalId());
+            RoutingSessionInfo translatedSessionInfo =
+                    asSystemProviderSessionOnHandler(originalId, sessionInfo);
+            PrivilegedRoutingSessionRecord systemMediaSessionRecord =
+                    new PrivilegedRoutingSessionRecord(
+                            providerId, originalId, sessionInfo, translatedSessionInfo);
+            synchronized (mLock) {
+                mSessionOriginalIdToSessionRecord.put(
+                        systemMediaSessionRecord.mOriginalId, systemMediaSessionRecord);
+                mPackageNameToSessionRecord.put(clientPackageName, systemMediaSessionRecord);
+                mPendingSessionCreations.remove(requestId);
+            }
+            onSessionOverrideUpdated(translatedSessionInfo);
+            return systemMediaSessionRecord;
+        }
+    }
+
+    private PrivilegedRoutingSessionRecord onSessionRecordUpdatedOnHandler(
+            PrivilegedRoutingSessionRecord record, RoutingSessionInfo sessionInfo) {
+        RoutingSessionInfo translatedSessionInfo =
+                asSystemProviderSessionOnHandler(record.mOriginalId, sessionInfo);
+        PrivilegedRoutingSessionRecord newRecord =
+                new PrivilegedRoutingSessionRecord(
+                        record.mProviderId, record.mOriginalId, sessionInfo, translatedSessionInfo);
+        synchronized (mLock) {
+            mSessionOriginalIdToSessionRecord.put(record.mOriginalId, newRecord);
+            mPackageNameToSessionRecord.put(sessionInfo.getClientPackageName(), newRecord);
+        }
+        onSessionOverrideUpdated(translatedSessionInfo);
+        return newRecord;
+    }
+
+    private void onRequestFailedOnHandler(
+            boolean hasSessionRecord, long callbackRequestId, long requestId, @Reason int reason) {
+        if (hasSessionRecord) {
+            notifyRequestFailed(requestId, reason);
+        }
+        synchronized (mLock) {
+            mPendingSessionCreations.remove(callbackRequestId);
+        }
+        notifyRequestFailed(requestId, reason);
+    }
+
+    private void onSessionRecordReleasedOnHandler(PrivilegedRoutingSessionRecord record) {
+        synchronized (mLock) {
+            removePrivilegedSessionRecord(record);
+        }
+        notifyGlobalSessionInfoUpdated();
+    }
+
+    /**
      * Holds information about {@link MediaRoute2ProviderService provider services} registered in
      * the system.
      *
@@ -740,125 +956,6 @@ import java.util.stream.Stream;
         public MediaRoute2Info getRouteByOriginalId(String routeOriginalId) {
             return mSystemMediaRoutes.get(routeOriginalId);
         }
-
-        /**
-         * Requests the creation of a system media routing session.
-         *
-         * @param requestId The request id.
-         * @param uid The uid of the package whose media to route, or {@link Process#INVALID_UID} if
-         *     not applicable.
-         * @param packageName The name of the package whose media to route.
-         * @param originalRouteId The {@link MediaRoute2Info#getOriginalId() original route id} of
-         *     the route that should be initially selected.
-         * @param callback A {@link PrivilegedRoutingSessionCallback} for events.
-         */
-        public void requestCreatePrivilegedRoutingSession(
-                long requestId,
-                int uid,
-                String packageName,
-                String originalRouteId,
-                PrivilegedRoutingSessionCallback callback) {
-            var targetRouteId = mNewOriginalIdToSourceOriginalIdMap.get(originalRouteId);
-            if (targetRouteId == null) {
-                Log.w(
-                        TAG,
-                        "Failed system media session creation due to lack of mapping for id: "
-                                + originalRouteId);
-                callback.onRequestFailed(
-                        requestId, MediaRoute2ProviderService.REASON_ROUTE_NOT_AVAILABLE);
-            } else {
-                // TODO: b/479156700 - Request the creation of a new routing session by mProxy.
-                throw new UnsupportedOperationException();
-            }
-        }
-
-        /**
-         * Releases the corresponding session while optionally attempting to retain audio focus.
-         *
-         * <p>Audio focus retention is useful when transferring playback from the remote device to
-         * the sender while continuing playback.
-         */
-        public void releaseSession(long requestId, String originalSessionId, boolean retainFocus) {
-            mProxy.releaseSession(requestId, originalSessionId, retainFocus);
-        }
-
-        /**
-         * Returns a new instance, or null if the given {@code serviceProxy} doesn't have an
-         * associated {@link MediaRoute2ProviderInfo}.
-         *
-         * <p>This method creates a new route object per routing type supported by a given
-         * privileged route. This enables this provider to know the routing type to use when there's
-         * an incoming request for a session creation or transfer, without having the transfer
-         * initiator specify the routing type for the session as a separate parameter. For example,
-         * let's imagine a privileged provider publishes a route with supported routing types {@link
-         * MediaRoute2Info#ROUTING_TYPE_AUDIO_PROJECTION}, {@link
-         * MediaRoute2Info#ROUTING_TYPE_REMOTE}, and {@link
-         * MediaRoute2Info#ROUTING_TYPE_DISPLAY_MIRRORING}. This provider will create two
-         * corresponding system routes, one for {@link
-         * MediaRoute2Info#ROUTING_TYPE_AUDIO_PROJECTION} and one for {@link
-         * MediaRoute2Info#ROUTING_TYPE_DISPLAY_MIRRORING} ({@link
-         * MediaRoute2Info#ROUTING_TYPE_REMOTE} is ignored, as it's not a privileged routing type).
-         * That way, this provider can derive the routing type experience to start based on the
-         * single supported routing type of the requested system route.
-         */
-        @Nullable
-        public static ProviderProxyRecord createFor(MediaRoute2ProviderServiceProxy serviceProxy) {
-            MediaRoute2ProviderInfo providerInfo = serviceProxy.getProviderInfo();
-            if (providerInfo == null) {
-                return null;
-            }
-            Map<String, MediaRoute2Info> routesMap = new ArrayMap<>();
-            Map<String, String> idMap = new ArrayMap<>();
-            for (MediaRoute2Info sourceRoute : providerInfo.getRoutes()) {
-                if (!sourceRoute.supportsPrivilegedRoutingTypes()) {
-                    continue;
-                }
-
-                for (int routingType : sourceRoute.getSupportedRoutingTypes()) {
-                    if (!MediaRoute2Info.isPrivilegedRoutingType(routingType)) {
-                        continue;
-                    }
-
-                    String id =
-                            asUniqueSystemId(
-                                    providerInfo.getUniqueId(),
-                                    sourceRoute.getOriginalId() + ":" + routingType);
-                    // Note we clear the extras in the source route. Extras are typically used by
-                    // remote routes to include protocol-specific information for apps, and are not
-                    // relevant in privileged routes whose clients are privileged components such as
-                    // system ui. By clearing extras we save binder space when sending routes across
-                    // processes.
-                    var newRouteBuilder =
-                            new MediaRoute2Info.Builder(id, sourceRoute)
-                                    .setType(routingType)
-                                    .setSupportedRoutingTypes(Set.of(routingType))
-                                    .setSystemRoute(true)
-                                    .setExtras(null);
-
-                    if (routingType == ROUTING_TYPE_AUDIO_PROJECTION) {
-                        newRouteBuilder.addFeature(FEATURE_LIVE_AUDIO);
-                    } else if (routingType == ROUTING_TYPE_DISPLAY_MIRRORING
-                            || routingType == ROUTING_TYPE_DISPLAY_EXTENSION
-                            || routingType == ROUTING_TYPE_APP_PROJECTION) {
-                        newRouteBuilder.addFeature(FEATURE_LIVE_VIDEO);
-                    } else if (routingType == ROUTING_TYPE_DISPLAY_MIRRORING_AND_AUDIO_PROJECTION) {
-                        newRouteBuilder.addFeature(FEATURE_LIVE_AUDIO);
-                        newRouteBuilder.addFeature(FEATURE_LIVE_VIDEO);
-                    } else {
-                        Log.e(
-                                TAG,
-                                "Unexpected routing type: "
-                                        + MediaRoute2Info.getRoutingTypeString(routingType));
-                    }
-                    routesMap.put(id, newRouteBuilder.build());
-                    idMap.put(id, sourceRoute.getOriginalId());
-                }
-            }
-            return new ProviderProxyRecord(
-                    serviceProxy,
-                    Collections.unmodifiableMap(routesMap),
-                    Collections.unmodifiableMap(idMap));
-        }
     }
 
     private class PrivilegedRoutingSessionCallbackImpl implements PrivilegedRoutingSessionCallback {
@@ -879,40 +976,22 @@ import java.util.stream.Stream;
         @Override
         public void onSessionUpdate(@NonNull RoutingSessionInfo sessionInfo) {
             mHandler.post(
-                    () -> {
-                        if (mSessionRecord != null) {
-                            mSessionRecord.onSessionUpdate(sessionInfo);
-                        } else {
-                            PrivilegedRoutingSessionRecord systemMediaSessionRecord =
-                                    new PrivilegedRoutingSessionRecord(mProviderId, sessionInfo);
-                            RoutingSessionInfo translatedSession;
-                            synchronized (mLock) {
-                                mSessionRecord = systemMediaSessionRecord;
-                                mSessionOriginalIdToSessionRecord.put(
-                                        systemMediaSessionRecord.mOriginalId,
-                                        systemMediaSessionRecord);
-                                mPackageNameToSessionRecord.put(
-                                        mClientPackageName, systemMediaSessionRecord);
-                                mPendingSessionCreations.remove(mRequestId);
-                                translatedSession = systemMediaSessionRecord.mTranslatedSessionInfo;
-                            }
-                            onSessionOverrideUpdated(translatedSession);
-                        }
-                    });
+                    () ->
+                            mSessionRecord =
+                                    onSessionUpdateOnHandler(
+                                            mSessionRecord,
+                                            mProviderId,
+                                            mClientPackageName,
+                                            mRequestId,
+                                            sessionInfo));
         }
 
         @Override
         public void onRequestFailed(long requestId, @Reason int reason) {
             mHandler.post(
-                    () -> {
-                        if (mSessionRecord != null) {
-                            mSessionRecord.onRequestFailed(requestId, reason);
-                        }
-                        synchronized (mLock) {
-                            mPendingSessionCreations.remove(mRequestId);
-                        }
-                        notifyRequestFailed(requestId, reason);
-                    });
+                    () ->
+                            onRequestFailedOnHandler(
+                                    mSessionRecord != null, mRequestId, requestId, reason));
         }
 
         @Override
@@ -920,117 +999,23 @@ import java.util.stream.Stream;
             mHandler.post(
                     () -> {
                         if (mSessionRecord != null) {
-                            mSessionRecord.onSessionReleased();
+                            onSessionRecordReleasedOnHandler(mSessionRecord);
                         } else {
-                            // Should never happen. The session hasn't yet been created.
                             throw new IllegalStateException();
                         }
                     });
         }
     }
 
-    private class PrivilegedRoutingSessionRecord implements PrivilegedRoutingSessionCallback {
-
-        private final String mProviderId;
-
-        /**
-         * The {@link RoutingSessionInfo#getOriginalId() original id} with which this session is
-         * published.
-         *
-         * <p>Derived from the service routing session, using {@link #asUniqueSystemId}.
-         */
-        private final String mOriginalId;
-
-        // @GuardedBy("SystemMediaRoute2Provider2.this.mLock")
-        @NonNull private RoutingSessionInfo mSourceSessionInfo;
-
-        /**
-         * The same as {@link #mSourceSessionInfo}, except ids are {@link #asUniqueSystemId system
-         * provider ids}.
-         */
-        // @GuardedBy("SystemMediaRoute2Provider2.this.mLock")
-        @NonNull private RoutingSessionInfo mTranslatedSessionInfo;
-
-        PrivilegedRoutingSessionRecord(
-                @NonNull String providerId, @NonNull RoutingSessionInfo sessionInfo) {
-            mProviderId = providerId;
-            mSourceSessionInfo = sessionInfo;
-            mOriginalId =
-                    asUniqueSystemId(sessionInfo.getProviderId(), sessionInfo.getOriginalId());
-            mTranslatedSessionInfo = asSystemProviderSession(sessionInfo);
-        }
-
-        // @GuardedBy("SystemMediaRoute2Provider2.this.mLock")
+    private record PrivilegedRoutingSessionRecord(
+            String mProviderId,
+            String mOriginalId,
+            @NonNull RoutingSessionInfo mSourceSessionInfo,
+            @NonNull RoutingSessionInfo mTranslatedSessionInfo) {
 
         /** Returns the session's original id, as published by the service. */
         public String getServiceSessionId() {
             return mSourceSessionInfo.getOriginalId();
-        }
-
-        @Override
-        public void onSessionUpdate(@NonNull RoutingSessionInfo sessionInfo) {
-            RoutingSessionInfo translatedSessionInfo = asSystemProviderSession(sessionInfo);
-            synchronized (mLock) {
-                mSourceSessionInfo = sessionInfo;
-                mTranslatedSessionInfo = translatedSessionInfo;
-            }
-            onSessionOverrideUpdated(translatedSessionInfo);
-        }
-
-        @Override
-        public void onRequestFailed(long requestId, @Reason int reason) {
-            notifyRequestFailed(requestId, reason);
-        }
-
-        @Override
-        public void onSessionReleased() {
-            synchronized (mLock) {
-                removeSelfFromSessionMaps();
-            }
-            notifyGlobalSessionInfoUpdated();
-        }
-
-        // @GuardedBy("SystemMediaRoute2Provider2.this.mLock")
-        @Nullable
-        public ProviderProxyRecord getProxyRecord() {
-            ProviderProxyRecord provider = mProxyRecords.get(mProviderId);
-            if (provider == null) {
-                // Unexpected condition where the proxy is no longer available while there's an
-                // ongoing session. Could happen due to a crash in the provider process.
-                removeSelfFromSessionMaps();
-            }
-            return provider;
-        }
-
-        // @GuardedBy("SystemMediaRoute2Provider2.this.mLock")
-        private void removeSelfFromSessionMaps() {
-            mSessionOriginalIdToSessionRecord.remove(mOriginalId);
-            mPackageNameToSessionRecord.remove(mSourceSessionInfo.getClientPackageName());
-        }
-
-        private RoutingSessionInfo asSystemProviderSession(RoutingSessionInfo session) {
-            var builder =
-                    new RoutingSessionInfo.Builder(session, mOriginalId)
-                            .setProviderId(mUniqueId)
-                            .setSystemSession(true)
-                            .clearSelectedRoutes()
-                            .clearSelectableRoutes()
-                            .clearDeselectableRoutes()
-                            .clearTransferableRoutes()
-                            .setReleaseType(RELEASE_TYPE_CASTING);
-            session.getSelectedRoutes().stream()
-                    .map(it -> uniqueIdAsSystemRouteId(session.getProviderId(), it))
-                    .forEach(builder::addSelectedRoute);
-            session.getSelectableRoutes().stream()
-                    .map(it -> uniqueIdAsSystemRouteId(session.getProviderId(), it))
-                    .forEach(builder::addSelectableRoute);
-            session.getDeselectableRoutes().stream()
-                    .map(it -> uniqueIdAsSystemRouteId(session.getProviderId(), it))
-                    .forEach(builder::addDeselectableRoute);
-            session.getTransferableRoutes().stream()
-                    .map(it -> uniqueIdAsSystemRouteId(session.getProviderId(), it))
-                    .forEach(builder::addTransferableRoute);
-            return builder.build();
         }
     }
 }
