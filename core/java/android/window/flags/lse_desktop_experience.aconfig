@@ -1359,6 +1359,16 @@ flag {
 }
 
 flag {
+    name: "fix_split_veil_glitch"
+    namespace: "lse_desktop_experience"
+    description: "Fixes visual glitch during split screen dismiss animation"
+    bug: "477139715"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_wallpaper_dim_issues_26q2"
     namespace: "lse_desktop_experience"
     description: "Fixes the issues around wallpaper dimming in 26Q2."

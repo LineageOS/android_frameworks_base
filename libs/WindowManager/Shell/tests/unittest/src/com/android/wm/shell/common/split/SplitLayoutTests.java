@@ -30,6 +30,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -43,6 +44,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Rect;
 import android.os.Handler;
+import android.platform.test.annotations.EnableFlags;
 import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.SurfaceControl;
@@ -53,6 +55,7 @@ import androidx.test.annotation.UiThreadTest;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import com.android.window.flags.Flags;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestRunningTaskInfoBuilder;
@@ -97,6 +100,8 @@ public class SplitLayoutTests extends ShellTestCase {
 
         DisplayLayout displayLayout = new DisplayLayout();
         when(mDisplayController.getDisplayLayout(anyInt())).thenReturn(displayLayout);
+        mContext = spy(mContext);
+        doReturn(mContext).when(mContext).createConfigurationContext(any());
 
         mSplitLayout = spy(new SplitLayout(
                 "TestSplitLayout",
@@ -113,6 +118,24 @@ public class SplitLayoutTests extends ShellTestCase {
                 mStatusBarHider,
                 mDesktopState,
                 mMSDLPlayer));
+    }
+
+    @Test
+    @UiThreadTest
+    @EnableFlags(Flags.FLAG_FIX_SPLIT_VEIL_GLITCH)
+    public void testUpdateConfiguration_updatesDividerSnapAlgorithmWithNewDividerSize() {
+        int newDividerSize = 20;
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.wm.shell.R.dimen.split_divider_bar_width, newDividerSize);
+
+        Configuration newConfig = getConfiguration();
+        newConfig.densityDpi += 100; // ensure updateConfiguration doesn't skip
+
+        mSplitLayout.updateConfiguration(newConfig, DEFAULT_DISPLAY);
+
+        mSplitLayout.flingDividerToDismiss(false /* toEnd */, 0 /* reason */, mWct);
+        verify(mSplitLayout).flingDividerPosition(anyInt(), eq(-newDividerSize), anyInt(), any(),
+                any());
     }
 
     @Test
