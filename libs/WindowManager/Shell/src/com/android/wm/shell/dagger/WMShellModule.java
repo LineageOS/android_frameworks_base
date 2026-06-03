@@ -1289,14 +1289,16 @@ public abstract class WMShellModule {
     static Optional<FullscreenDisconnectHandler> provideFullscreenDisconnectHandler(
             ShellTaskOrganizer shellTaskOrganizer,
             RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
-            FullscreenReconnectHandler fullscreenReconnectHandler
+            FullscreenReconnectHandler fullscreenReconnectHandler,
+            Optional<SplitScreenController> splitScreenController
     ) {
         if (!com.android.window.flags.Flags.enableDisplayDisconnectFullscreen()) {
             return Optional.empty();
         } else {
             return Optional.of(
                     new FullscreenDisconnectHandler(shellTaskOrganizer,
-                            rootTaskDisplayAreaOrganizer, fullscreenReconnectHandler));
+                            rootTaskDisplayAreaOrganizer, fullscreenReconnectHandler,
+                            splitScreenController));
         }
     }
 
