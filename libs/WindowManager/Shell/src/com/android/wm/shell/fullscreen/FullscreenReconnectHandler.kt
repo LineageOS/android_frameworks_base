@@ -121,7 +121,12 @@ class FullscreenReconnectHandler(
             return
         }
 
-        val uniqueDisplayId = displayController.getDisplay(displayId)?.uniqueId ?: return
+        val display = displayController.getDisplay(displayId) ?: return
+        if (!display.canHostTasks()) {
+            logV("handlePotentialReconnect: displayId=%d cannot host tasks; aborting.", displayId)
+            return
+        }
+        val uniqueDisplayId = display.uniqueId ?: return
         // To ensure one-time restoration, remove the preserved display data.
         val preservedDisplay =
             preservedDisplaysByUser[userId]?.preservedDisplaysByUniqueId?.remove(uniqueDisplayId)
