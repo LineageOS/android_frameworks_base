@@ -26,6 +26,7 @@ import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.SHOW
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
 import static android.app.Flags.FLAG_REFACTOR_MODES_CODE;
+import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.Flags.refactorModesCode;
 import static android.app.Flags.FLAG_STATUS_BAR_SETTINGS;
 import static android.app.Notification.EXTRA_ALLOW_DURING_SETUP;
@@ -35,6 +36,7 @@ import static android.app.Notification.EXTRA_PICTURE;
 import static android.app.Notification.EXTRA_PICTURE_ICON;
 import static android.app.Notification.EXTRA_PREFER_SMALL_ICON;
 import static android.app.Notification.EXTRA_TEXT;
+import static android.app.Notification.FLAG_AUTOGROUP_SUMMARY;
 import static android.app.Notification.FLAG_AUTO_CANCEL;
 import static android.app.Notification.FLAG_BUBBLE;
 import static android.app.Notification.FLAG_CAN_COLORIZE;
@@ -391,6 +393,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 @SmallTest
 @RunWithLooper
@@ -1124,6 +1127,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         }
 
         if (mService != null) {
+            Log.d(TAG, "Test complete. removing notifications");
             mService.clearNotifications();
         }
         if (mTestableLooper != null) {
@@ -1305,8 +1309,10 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     private NotificationRecord generateNotificationRecord(NotificationChannel channel, int id,
             String groupKey, boolean isSummary) {
-        return generateNotificationRecord(channel, id, "tag" + System.currentTimeMillis(), groupKey,
-                isSummary);
+        NotificationRecord r =  generateNotificationRecord(channel, id,
+                "tag" + System.currentTimeMillis(), groupKey, isSummary);
+        Log.d(TAG, "created record " + r.getKey());
+        return r;
     }
 
     private NotificationRecord generateNotificationRecord(NotificationChannel channel, int id,
@@ -1387,6 +1393,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 UserHandle.getUid(userId, UserHandle.getAppId(mUid)), 0,
                 nb.build(), new UserHandle(userId), null, 0);
         NotificationRecord r = new NotificationRecord(mContext, sbn, channel);
+        Log.d(TAG, "created record " + r.getKey());
         return r;
     }
 
@@ -3095,8 +3102,6 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         waitForPost();
 
         // Check that the aggregate group summary was created
-        nr0.applyAdjustments();
-        nr1.applyAdjustments();
         final String fullAggregateGroupKey = nr0.getGroupKey();
         NotificationRecord aggregateSummary = mService.mSummaryByGroupKey.get(
                 fullAggregateGroupKey);
@@ -3124,7 +3129,71 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    public void testAutogrouping_updateBeforeAdjustment_triggersGroupHelper() throws Exception {
+    @EnableFlags({FLAG_NOTIFICATION_SILENT_FLAG})
+    public void testAggregatedSummary_classifiedNotification_updateSummaryAttributes()
+            throws Exception {
+        final NotificationRecord r1 = generateNotificationRecord(mTestNotificationChannel,
+               1, "classifiedNotification_updateSummaryAttributes", null, false);
+        mService.addEnqueuedNotification(r1);
+
+        // Test an adjustment for an enqueued notification
+        mBinderService.setAssistantClassificationTypeState(TYPE_NEWS, true);
+        Bundle signals = new Bundle();
+        signals.putInt(Adjustment.KEY_TYPE, Adjustment.TYPE_NEWS);
+        Adjustment adjustment1 = new Adjustment(
+                r1.getSbn().getPackageName(), r1.getKey(), signals, "",
+                r1.getUser().getIdentifier());
+        mBinderService.applyEnqueuedAdjustmentFromAssistant(mAssistant, adjustment1);
+
+        // Actually post the notification
+        NotificationManagerService.PostNotificationRunnable runnable =
+                mService.new PostNotificationRunnable(r1.getKey(),
+                        r1.getSbn().getPackageName(), r1.getUid(),
+                        mPostNotificationTrackerFactory.newTracker(null, r1.getKey()));
+        runnable.run();
+        waitForIdle();
+        assertThat(mService.getNotificationRecord(r1.getKey()).getChannel().isBundleChannel())
+                .isTrue();
+
+        // wait for News summary notif to be posted
+        moveTimeForwardAndWaitForIdle(DELAY_FORCE_REGROUP_TIME);
+        waitForPost();
+        final String fullAggregateGroupKey =
+                mService.getNotificationRecord(r1.getKey()).getGroupKey();
+        NotificationRecord aggregateSummary = mService.mSummaryByGroupKey.get(
+                fullAggregateGroupKey);
+        assertThat(aggregateSummary).isNotNull();
+
+        // Update the classified notification with a flag that should propagate to the news summary
+        final NotificationRecord updatedR1 = generateNotificationRecord(
+                mTestNotificationChannel,
+                1, "classifiedNotification_updateSummaryAttributes", null, false);
+        updatedR1.getNotification().flags |= FLAG_ONGOING_EVENT;
+        mService.addEnqueuedNotification(updatedR1);
+        signals = new Bundle();
+        signals.putInt(Adjustment.KEY_TYPE, Adjustment.TYPE_NEWS);
+        adjustment1 = new Adjustment(
+                r1.getSbn().getPackageName(), r1.getKey(), signals, "",
+                r1.getUser().getIdentifier());
+        mBinderService.applyEnqueuedAdjustmentFromAssistant(mAssistant, adjustment1);
+        runnable =
+                mService.new PostNotificationRunnable(updatedR1.getKey(),
+                        updatedR1.getSbn().getPackageName(), updatedR1.getUid(),
+                        mPostNotificationTrackerFactory.newTracker(null, updatedR1.getKey()));
+        runnable.run();
+        waitForIdle();
+
+        // wait for change to make it to the summary
+        moveTimeForwardAndWaitForIdle(DELAY_FORCE_REGROUP_TIME);
+        waitForPost();
+
+        // Check that summary has FLAG_ONGOING_EVENT
+        assertThat(mService.getNotificationRecord(aggregateSummary.getKey()).getSbn().isOngoing())
+                .isTrue();
+    }
+
+    @Test
+    public void testAutogrouping_staysAutogroupedAfterIdenticalUpdate() throws Exception {
         // Add 2 ungrouped notifications
         NotificationRecord nr0 = generateNotificationRecord(mTestNotificationChannel, 0, mUserId);
         postNotification(nr0);
@@ -3137,6 +3206,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         waitForPost();
 
         // Check that the aggregate group summary was created
+        NotificationRecord aggSummary = mService.mNotificationList.stream().filter(
+                notificationRecord -> notificationRecord.getNotification().hasFlag(
+                        FLAG_AUTOGROUP_SUMMARY)).findFirst().get();
+        assertThat(mService.getNotificationRecord(nr1.getKey()).getSbn().getGroup())
+                .isEqualTo(aggSummary.getSbn().getGroup());
+        assertThat(mService.getNotificationRecord(nr0.getKey()).getSbn().getGroup())
+                .isEqualTo(aggSummary.getSbn().getGroup());
         final String fullAggregateGroupKey =
                 mService.getNotificationRecord(nr1.getKey()).getGroupKey();
         NotificationRecord aggregateSummary = mService.mSummaryByGroupKey.get(
@@ -3161,7 +3237,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         final NotificationRecord r =
                 generateNotificationRecord(mTestNotificationChannel, 0, originalGroupName, false);
         mService.addNotification(r);
-        mService.addAutogroupKeyLocked(r.getKey(), "grpKey", true);
+        mService.addAutogroupKeyLocked(r.getKey(), "grpKey", true, true);
 
         assertThat(r.getSbn().getOverrideGroupKey()).isEqualTo("grpKey");
         verify(mRankingHandler, times(1)).requestSort();
@@ -3175,7 +3251,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 generateNotificationRecord(mTestNotificationChannel, 0, null, false);
         assertThat(r.getNotification().isSilent()).isFalse();
         mService.addNotification(r);
-        mService.addAutogroupKeyLocked(r.getKey(), "AggregateGrp", true);
+        mService.addAutogroupKeyLocked(r.getKey(), "AggregateGrp", true, true);
 
         assertThat(r.hasAdjustment(Adjustment.KEY_GROUP_KEY)).isTrue();
         assertThat(r.getNotification().isSilent()).isFalse();
@@ -3189,7 +3265,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 generateNotificationRecord(mTestNotificationChannel, 0, originalGroupName, false);
         assertThat(r.getNotification().isSilent()).isFalse();
         mService.addNotification(r);
-        mService.addAutogroupKeyLocked(r.getKey(), "AggregateGrp", true);
+        mService.addAutogroupKeyLocked(r.getKey(), "AggregateGrp", true, true);
 
         assertThat(r.getSbn().getOverrideGroupKey()).isEqualTo("AggregateGrp");
         assertThat(r.getNotification().isSilent()).isTrue();
@@ -3234,29 +3310,135 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mService.addNotification(r1);
         final NotificationRecord r2 = generateNotificationRecord(mTestNotificationChannel,
                 summaryId + 2, originalGroupName, false);
+        r2.getNotification().flags |= FLAG_NO_CLEAR;
         mService.addNotification(r2);
         final NotificationRecord summary = generateNotificationRecord(mTestNotificationChannel,
                 summaryId, originalGroupName, true);
+        summary.getNotification().flags |= FLAG_ONGOING_EVENT;
+        PendingIntent originalIntent = PendingIntent.getActivity(mContext, 100,
+                new Intent(), PendingIntent.FLAG_IMMUTABLE);
+        summary.getNotification().contentIntent = originalIntent;
         mService.addNotification(summary);
         final String originalGroupKey = summary.getGroupKey();
         assertThat(mService.mSummaryByGroupKey).containsEntry(originalGroupKey, summary);
 
-        // Regroup first child notification
-        r1.setOverrideGroupKey("newGroup");
-        // Check that removeAppProvidedSummaryOnClassificationLocked is null
-        //  => there is still one child left in the original group
-        assertThat(mService.removeAppProvidedSummaryOnClassificationLocked(r1.getKey(),
-                originalGroupKey)).isNull();
+        mBinderService.setAssistantClassificationTypeState(TYPE_NEWS, true);
 
-        // Regroup last child notification
-        r2.setOverrideGroupKey("newGroup");
-        // Check that removeAppProvidedSummaryOnClassificationLocked returns the original summary
-        //  and that the original app-provided summary is canceled
-        assertThat(mService.removeAppProvidedSummaryOnClassificationLocked(r2.getKey(),
-                originalGroupKey)).isEqualTo(summary);
-        waitForIdle();
-        verify(mWorkerHandler, times(1)).scheduleCancelNotification(any(), eq(summaryId));
+        // classify one child
+        Bundle signals = new Bundle();
+        signals.putInt(KEY_TYPE, TYPE_NEWS);
+        Adjustment adjustment = new Adjustment(r1.getSbn().getPackageName(), r1.getKey(), signals,
+                "", r1.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        moveTimeForwardAndWaitForIdle(DELAY_FORCE_REGROUP_TIME);
+        waitForPost();
+
+        // original summary still exists for the unclassified child
+        assertThat(mService.mSummaryByGroupKey).containsEntry(originalGroupKey, summary);
+
+        // autogroup summary added for the classified child
+        NotificationRecord autogroupSummary = mService.mNotificationList.stream().filter(
+                notificationRecord -> notificationRecord.getNotification().hasFlag(
+                        FLAG_AUTOGROUP_SUMMARY)).findFirst().get();
+        assertThat(mService.mNotificationsByKey.get(r1.getKey()).getSbn().getGroup()).isEqualTo(
+                autogroupSummary.getSbn().getGroup());
+
+        // classify second notification
+        signals = new Bundle();
+        signals.putInt(KEY_TYPE, TYPE_NEWS);
+        adjustment = new Adjustment(r2.getSbn().getPackageName(), r2.getKey(), signals,
+                "", r2.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        moveTimeForwardAndWaitForIdle(DELAY_FORCE_REGROUP_TIME);
+        waitForPost();
+
+        // original summary is removed
         assertThat(mService.mSummaryByGroupKey).doesNotContainKey(originalGroupKey);
+
+        // autogroup exists with flag from newly classified notif
+        autogroupSummary = mService.mNotificationList.stream().filter(
+                notificationRecord -> notificationRecord.getNotification().hasFlag(
+                        FLAG_AUTOGROUP_SUMMARY)).findFirst().get();
+        assertThat(autogroupSummary.getNotification().hasFlag(FLAG_NO_CLEAR)).isTrue();
+        assertThat(mService.mNotificationsByKey.get(r1.getKey()).getSbn().getGroup()).isEqualTo(
+                autogroupSummary.getSbn().getGroup());
+        assertThat(mService.mNotificationsByKey.get(r2.getKey()).getSbn().getGroup()).isEqualTo(
+                autogroupSummary.getSbn().getGroup());
+    }
+
+    @Test
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION, FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
+    public void testAggregateGroups_RemoveAppSummary_onHighlight() throws Exception {
+        NotificationRule rule = new NotificationRule.Builder(123,
+                new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT)).build();
+        mBinderService.addNotificationRule(mUserId, rule, 0);
+
+        final String originalGroupName = "originalGroup";
+        final int summaryId = 0;
+        final NotificationRecord r1 = generateNotificationRecord(mTestNotificationChannel,
+                summaryId + 1, originalGroupName, false);
+        mService.addNotification(r1);
+        final NotificationRecord r2 = generateNotificationRecord(mTestNotificationChannel,
+                summaryId + 2, originalGroupName, false);
+        r2.getNotification().flags |= FLAG_NO_CLEAR;
+        mService.addNotification(r2);
+        final NotificationRecord summary = generateNotificationRecord(mTestNotificationChannel,
+                summaryId, originalGroupName, true);
+        summary.getNotification().flags |= FLAG_ONGOING_EVENT;
+        PendingIntent originalIntent = PendingIntent.getActivity(mContext, 100,
+                new Intent(), PendingIntent.FLAG_IMMUTABLE);
+        summary.getNotification().contentIntent = originalIntent;
+        mService.addNotification(summary);
+        final String originalGroupKey = summary.getGroupKey();
+        assertThat(mService.mSummaryByGroupKey).containsEntry(originalGroupKey, summary);
+
+        // highlight one child
+        Bundle signals = new Bundle();
+        ArrayList<Integer> rules = new ArrayList<>();
+        rules.add(rule.getId());
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, rules);
+        Adjustment adjustment = new Adjustment(r1.getSbn().getPackageName(), r1.getKey(), signals,
+                "", r1.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        moveTimeForwardAndWaitForIdle(DELAY_FORCE_REGROUP_TIME);
+        waitForPost();
+
+        // original summary still exists for the unhighlighted child
+        assertThat(mService.mSummaryByGroupKey).containsEntry(originalGroupKey, summary);
+
+        // autogroup summary added for the highlighted child
+        NotificationRecord autogroupSummary = mService.mNotificationList.stream().filter(
+                notificationRecord -> notificationRecord.getNotification().hasFlag(
+                        FLAG_AUTOGROUP_SUMMARY)).findFirst().get();
+        assertThat(autogroupSummary.getImportance()).isEqualTo(IMPORTANCE_MAX);
+        assertThat(mService.mNotificationsByKey.get(r1.getKey()).getSbn().getGroup()).isEqualTo(
+                autogroupSummary.getSbn().getGroup());
+        assertThat(mService.mNotificationsByKey.get(r1.getKey()).getImportance()).isEqualTo(
+                IMPORTANCE_MAX);
+
+        // highlight second notification
+        signals = new Bundle();
+        rules = new ArrayList<>();
+        rules.add(rule.getId());
+        signals.putIntegerArrayList(KEY_NOTIFICATION_RULES, rules);
+        adjustment = new Adjustment(r2.getSbn().getPackageName(), r2.getKey(), signals,
+                "", r2.getUser().getIdentifier());
+        mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+        moveTimeForwardAndWaitForIdle(DELAY_FORCE_REGROUP_TIME);
+        waitForPost();
+
+        // original summary is removed
+        assertThat(mService.mSummaryByGroupKey).doesNotContainKey(originalGroupKey);
+
+        // autogroup exists with flag from newly highlighted notif
+        autogroupSummary = mService.mNotificationList.stream().filter(
+                notificationRecord -> notificationRecord.getNotification().hasFlag(
+                        FLAG_AUTOGROUP_SUMMARY)).findFirst().get();
+        assertThat(autogroupSummary.getNotification().hasFlag(FLAG_NO_CLEAR)).isTrue();
+        assertThat(mService.mNotificationsByKey.get(r1.getKey()).getSbn().getGroup()).isEqualTo(
+                autogroupSummary.getSbn().getGroup());
+        assertThat(mService.mNotificationsByKey.get(r2.getKey()).getSbn().getGroup()).isEqualTo(
+                autogroupSummary.getSbn().getGroup());
     }
 
     @Test
@@ -3767,12 +3949,12 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    public void testOnlyForceGroupIfNeeded_newNotification_wasAutogrouped() {
+    public void testOnlyForceGroupIfNeeded_newNotification_wasAutogrouped() throws Exception {
         NotificationRecord r = generateNotificationRecord(mTestNotificationChannel, 0, null, false);
         mService.addEnqueuedNotification(r);
         NotificationManagerService.PostNotificationRunnable runnable =
                 mService.new PostNotificationRunnable(r.getKey(), r.getSbn().getPackageName(),
-                    r.getUid(), mPostNotificationTrackerFactory.newTracker(null, r.getKey()));
+                        r.getUid(), mPostNotificationTrackerFactory.newTracker(null, r.getKey()));
         runnable.run();
         waitForIdle();
 
@@ -3786,16 +3968,8 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         runnable.run();
         waitForIdle();
 
-        verify(mGroupHelper, times(1)).onNotificationPosted(eq(r2), eq(false));
-
         moveTimeForwardAndWaitForIdle(DELAY_FORCE_REGROUP_TIME);
         waitForPost();
-
-        verify(mGroupHelper, times(1)).onNotificationPostedWithDelay(eq(r), any(), any());
-        verify(mGroupHelper, never()).onNotificationPostedWithDelay(eq(r2), any(), any());
-
-        r.applyAdjustments();
-        r2.applyAdjustments();
 
         // Check that an aggregate group was created
         assertThat(mService.mSummaryByGroupKey).hasSize(1);
@@ -3803,8 +3977,8 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         assertThat(aggregateSummary).isNotNull();
         assertThat(GroupHelper.isAggregatedGroup(aggregateSummary)).isTrue();
         final String fullAggregateGroupKey = aggregateSummary.getNotification().getGroup();
-        assertThat(r.getGroupKey()).isEqualTo(fullAggregateGroupKey);
-        assertThat(r2.getGroupKey()).isEqualTo(fullAggregateGroupKey);
+        assertThat(r.getSbn().getGroup()).isEqualTo(fullAggregateGroupKey);
+        assertThat(r2.getSbn().getGroup()).isEqualTo(fullAggregateGroupKey);
     }
 
     @Test
@@ -3852,7 +4026,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 generateNotificationRecord(mTestNotificationChannel, 0, originalGroupName, true);
         mService.addNotification(r);
         mService.convertSummaryToNotificationLocked(r.getKey());
-        mService.addAutogroupKeyLocked(r.getKey(), aggregateGroupName, true);
+        mService.addAutogroupKeyLocked(r.getKey(), aggregateGroupName, true, true);
 
         assertThat(mService.mNotificationList).hasSize(1);
 
@@ -3880,7 +4054,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         final NotificationRecord r =
                 generateNotificationRecord(mTestNotificationChannel, 0, originalGroupName, false);
         mService.addNotification(r);
-        mService.addAutogroupKeyLocked(r.getKey(), aggregateGroupName, true);
+        mService.addAutogroupKeyLocked(r.getKey(), aggregateGroupName, true, true);
         assertThat(mService.mNotificationList).hasSize(1);
 
         // Update record is a summary
@@ -7826,7 +8000,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     public void testAddAutogroup_requestsSort() throws Exception {
         final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         mService.addNotification(r);
-        mService.addAutogroupKeyLocked(r.getKey(), "grpKey", true);
+        mService.addAutogroupKeyLocked(r.getKey(), "grpKey", true, true);
 
         verify(mRankingHandler, times(1)).requestSort();
     }
@@ -7836,7 +8010,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         r.setOverrideGroupKey("TEST");
         mService.addNotification(r);
-        mService.removeAutogroupKeyLocked(r.getKey());
+        mService.removeAutogroupKeyLocked(r.getKey(), true);
 
         verify(mRankingHandler, times(1)).requestSort();
     }
@@ -7846,7 +8020,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         r.setOverrideGroupKey("TEST");
         mService.addNotification(r);
-        mService.addAutogroupKeyLocked(r.getKey(), "grpName", true);
+        mService.addAutogroupKeyLocked(r.getKey(), "grpName", true, true);
 
         verify(mRankingHandler, never()).requestSort();
     }
@@ -7855,7 +8029,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     public void testAutogroupSuppressSort_noSort() throws Exception {
         final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         mService.addNotification(r);
-        mService.addAutogroupKeyLocked(r.getKey(), "grpName", false);
+        mService.addAutogroupKeyLocked(r.getKey(), "grpName", false, true);
 
         verify(mRankingHandler, never()).requestSort();
     }
@@ -21517,7 +21691,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         assertThat(current.getSbn().getOverrideGroupKey()).contains("Highlight");
 
         mBinderService.removeNotificationRule(mUserId, 101);
-        waitForIdle();
+        waitForPost();
         current = mService.getNotificationRecord(r.getKey());
         assertThat(current.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(current.getChannel().isBundleChannel()).isTrue();
@@ -21547,11 +21721,15 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 "", r.getUser().getIdentifier());
 
         mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
-        waitForIdle();
+        waitForPost();
         NotificationRecord current = mService.getNotificationRecord(r.getKey());
         assertThat(current.getImportance()).isEqualTo(IMPORTANCE_LOW);
         assertThat(current.getChannel().isBundleChannel()).isTrue();
         assertThat(current.getSbn().getOverrideGroupKey()).contains("Rule");
+        NotificationRecord autogroupSummary = mService.mNotificationList.stream().filter(
+                notificationRecord -> notificationRecord.getNotification().hasFlag(
+                        FLAG_AUTOGROUP_SUMMARY)).findFirst().get();
+        assertThat(current.getSbn().getGroup()).isEqualTo(autogroupSummary.getSbn().getGroup());
 
         assertThat(mService.getNotificationRecord(rSummary.getKey())).isNull();
 
@@ -21561,6 +21739,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         current = mService.getNotificationRecord(r.getKey());
         assertThat(current.getImportance()).isEqualTo(IMPORTANCE_DEFAULT);
         assertThat(current.getChannel().isBundleChannel()).isFalse();
+        assertThat(current.getSbn().getGroup()).isEqualTo("group");
     }
 
     @Test

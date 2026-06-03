@@ -3909,6 +3909,7 @@
         <!-- many of the following extractors depend on the notification channel, so this
         extractor must come first -->
         <item>com.android.server.notification.NotificationChannelExtractor</item>
+        <item>com.android.server.notification.CriticalNotificationExtractor</item>
         <item>com.android.server.notification.NotificationAdjustmentExtractor</item>
         <item>com.android.server.notification.BubbleExtractor</item>
         <!-- depends on AdjustmentExtractor-->
@@ -3918,11 +3919,10 @@
         <item>com.android.server.modes.ZenModeExtractor</item>
         <item>com.android.server.notification.ImportanceExtractor</item>
         <!-- depends on ImportanceExtractor-->
+        <item>com.android.server.notification.AutogroupExtractor</item>
         <item>com.android.server.notification.VisibilityExtractor</item>
         <!-- Depends on ZenModeExtractor -->
         <item>com.android.server.notification.BadgeExtractor</item>
-        <item>com.android.server.notification.CriticalNotificationExtractor</item>
-
     </string-array>
 
     <!-- Whether to show a notification informing users about notification permission settings

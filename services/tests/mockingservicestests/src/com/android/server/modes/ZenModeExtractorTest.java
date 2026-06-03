@@ -28,16 +28,13 @@ import static junit.framework.Assert.assertFalse;
 import static junit.framework.Assert.assertTrue;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
-import android.app.Flags;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
 import android.service.notification.StatusBarNotification;
 
 import com.android.modules.utils.testing.ExtendedMockitoRule;
@@ -48,8 +45,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnit;
-import org.mockito.junit.MockitoRule;
 import org.mockito.quality.Strictness;
 
 public class ZenModeExtractorTest extends ModeBaseTestCase {
@@ -93,7 +88,7 @@ public class ZenModeExtractorTest extends ModeBaseTestCase {
                     new NotificationManager.Policy(0,0,0));
         }
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertTrue(r.isIntercepted());
     }
@@ -115,7 +110,7 @@ public class ZenModeExtractorTest extends ModeBaseTestCase {
                     new NotificationManager.Policy(0,0,0));
         }
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertEquals(0, r.getSuppressedVisualEffects());
     }
@@ -139,7 +134,7 @@ public class ZenModeExtractorTest extends ModeBaseTestCase {
                             | SUPPRESSED_EFFECT_NOTIFICATION_LIST));
         }
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertEquals(NotificationManager.Policy.SUPPRESSED_EFFECT_PEEK
                 | NotificationManager.Policy.SUPPRESSED_EFFECT_NOTIFICATION_LIST,

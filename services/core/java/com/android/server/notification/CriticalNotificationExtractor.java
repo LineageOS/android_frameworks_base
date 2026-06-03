@@ -52,7 +52,7 @@ public class CriticalNotificationExtractor implements NotificationSignalExtracto
     }
 
     @Override
-    public RankingReconsideration process(NotificationRecord record) {
+    public RankingReconsideration process(NotificationRecord old, NotificationRecord record) {
         if (!mSupportsCriticalNotifications) {
             if (DBG) Slog.d(TAG, "skipping since system does not support critical notification");
             return null;

@@ -152,7 +152,7 @@ public class BadgeExtractorTest extends UiServiceTestCase {
         when(mConfig.canShowBadge(mPkg, mUid)).thenReturn(true);
         NotificationRecord r = getNotificationRecord(false, IMPORTANCE_UNSPECIFIED);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertFalse(r.canShowBadge());
     }
@@ -166,7 +166,7 @@ public class BadgeExtractorTest extends UiServiceTestCase {
         when(mConfig.canShowBadge(mPkg, mUid)).thenReturn(false);
         NotificationRecord r = getNotificationRecord(true, IMPORTANCE_HIGH);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertFalse(r.canShowBadge());
     }
@@ -180,7 +180,7 @@ public class BadgeExtractorTest extends UiServiceTestCase {
         when(mConfig.canShowBadge(mPkg, mUid)).thenReturn(true);
         NotificationRecord r = getNotificationRecord(true, IMPORTANCE_UNSPECIFIED);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertTrue(r.canShowBadge());
     }
@@ -194,7 +194,7 @@ public class BadgeExtractorTest extends UiServiceTestCase {
         when(mConfig.canShowBadge(mPkg, mUid)).thenReturn(false);
         NotificationRecord r = getNotificationRecord(false, IMPORTANCE_UNSPECIFIED);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertFalse(r.canShowBadge());
     }
@@ -208,7 +208,7 @@ public class BadgeExtractorTest extends UiServiceTestCase {
         when(mConfig.canShowBadge(mPkg, mUid)).thenReturn(true);
         NotificationRecord r = getNotificationRecord(true, IMPORTANCE_HIGH);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertFalse(r.canShowBadge());
     }
@@ -222,7 +222,7 @@ public class BadgeExtractorTest extends UiServiceTestCase {
         when(mConfig.canShowBadge(mPkg, mUid)).thenReturn(true);
         NotificationRecord r = getNotificationRecordWithBubble(/* suppressNotif */ true);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertFalse(r.canShowBadge());
     }
@@ -237,7 +237,7 @@ public class BadgeExtractorTest extends UiServiceTestCase {
         when(mConfig.isMediaNotificationFilteringEnabled()).thenReturn(true);
         NotificationRecord r = getNotificationRecordWithMedia(/* excludeSession */ false);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertFalse(r.canShowBadge());
     }
@@ -252,7 +252,7 @@ public class BadgeExtractorTest extends UiServiceTestCase {
         when(mConfig.isMediaNotificationFilteringEnabled()).thenReturn(false);
         NotificationRecord r = getNotificationRecordWithMedia(/* excludeSession */ false);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertTrue(r.canShowBadge());
     }
@@ -267,7 +267,7 @@ public class BadgeExtractorTest extends UiServiceTestCase {
         when(mConfig.isMediaNotificationFilteringEnabled()).thenReturn(true);
         NotificationRecord r = getNotificationRecordWithMedia(/* excludeSession */ true);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertTrue(r.canShowBadge());
     }
@@ -282,7 +282,7 @@ public class BadgeExtractorTest extends UiServiceTestCase {
         when(mConfig.isMediaNotificationFilteringEnabled()).thenReturn(true);
         NotificationRecord r = getNotificationRecord(true, IMPORTANCE_UNSPECIFIED);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertTrue(r.canShowBadge());
     }
@@ -298,7 +298,7 @@ public class BadgeExtractorTest extends UiServiceTestCase {
         r.setIntercepted(true);
         r.setSuppressedVisualEffects(SUPPRESSED_EFFECT_BADGE);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertFalse(r.canShowBadge());
     }
@@ -314,7 +314,7 @@ public class BadgeExtractorTest extends UiServiceTestCase {
         r.setIntercepted(false);
         r.setSuppressedVisualEffects(SUPPRESSED_EFFECT_BADGE);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertTrue(r.canShowBadge());
     }
@@ -330,7 +330,7 @@ public class BadgeExtractorTest extends UiServiceTestCase {
         r.setIntercepted(true);
         r.setSuppressedVisualEffects(SUPPRESSED_EFFECT_LIGHTS);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertTrue(r.canShowBadge());
     }

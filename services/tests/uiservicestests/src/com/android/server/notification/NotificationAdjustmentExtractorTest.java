@@ -158,9 +158,12 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertFalse(Objects.equals(people, r.getPeopleOverride()));
         assertFalse(Objects.equals(snoozeCriteria, r.getSnoozeCriteria()));
 
-        assertNull(underTest.process(r));
+        assertNull(underTest.process(null, r));
 
-        assertTrue(r.getGroupKey().contains(GroupHelper.AUTOGROUP_KEY));
+        if (!nmContextualDisplayLaunch()) {
+            // migrated to AutogroupExtractgor
+            assertTrue(r.getGroupKey().contains(GroupHelper.AUTOGROUP_KEY));
+        }
         assertEquals(people, r.getPeopleOverride());
         assertEquals(snoozeCriteria, r.getSnoozeCriteria());
         assertEquals(smartActions, r.getSystemGeneratedSmartActions());
@@ -185,7 +188,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
                 r.getSbn().getOpPkg(), r.getKey(), signals, "", mUserId);
         r.addAdjustment(adjustment);
 
-        underTest.process(r);
+        underTest.process(null, r);
 
         assertThat(r.getLight()).isEqualTo(originalLight);
         assertThat(r.getSound()).isEqualTo(originalSound);
@@ -216,7 +219,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
                 r.getSbn().getOpPkg(), r.getKey(), signals, "", mUserId);
         r.addAdjustment(adjustment);
 
-        underTest.process(r);
+        underTest.process(null, r);
 
         assertThat(r.getLight().color).isEqualTo(rule.getAction().getLightColorOverride());
         assertThat(r.getSound()).isEqualTo(rule.getAction().getSoundHapticOverride());
@@ -249,7 +252,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
                 r.getSbn().getOpPkg(), r.getKey(), signals, "", mUserId);
         r.addAdjustment(adjustment);
 
-        underTest.process(r);
+        underTest.process(null, r);
 
         assertThat(r.getLight()).isEqualTo(originalLight);
         assertThat(r.getSound()).isEqualTo(originalSound);
@@ -281,7 +284,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
                 r.getSbn().getOpPkg(), r.getKey(), signals, "", mUserId);
         r.addAdjustment(adjustment);
 
-        underTest.process(r);
+        underTest.process(null, r);
 
         assertThat(r.getLight()).isEqualTo(originalLight);
         assertThat(r.getSound()).isEqualTo(originalSound);
@@ -328,7 +331,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
                 r.getSbn().getOpPkg(), r.getKey(), signals, "", mUserId);
         r.addAdjustment(adjustment);
 
-        underTest.process(r);
+        underTest.process(null, r);
 
         assertThat(r.getLight()).isEqualTo(new NotificationRecord.Light(
                 rule2.getAction().getLightColorOverride(),
@@ -376,7 +379,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
                 r.getSbn().getOpPkg(), r.getKey(), signals, "", mUserId);
         r.addAdjustment(adjustment);
 
-        underTest.process(r);
+        underTest.process(null, r);
 
         assertThat(r.getLight()).isEqualTo(new NotificationRecord.Light(
                 rule.getAction().getLightColorOverride(),
@@ -417,7 +420,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
                 r.getSbn().getOpPkg(), r.getKey(), signals, "", mUserId);
         r.addAdjustment(adjustment);
 
-        underTest.process(r);
+        underTest.process(null, r);
 
         // Highlight rules trump low/bundle rules, so the entire low/bundle rules should be ignored
         assertThat(r.getLight()).isEqualTo(originalLight);
@@ -452,7 +455,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
                 r.getSbn().getOpPkg(), r.getKey(), signals, "", mUserId);
         r.addAdjustment(adjustment);
 
-        underTest.process(r);
+        underTest.process(null, r);
 
         // all highlight & alert rules should cause the record to break through all modes
         assertThat(r.getLight()).isEqualTo(originalLight);
@@ -489,9 +492,12 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         assertFalse(Objects.equals(people, r.getPeopleOverride()));
         assertFalse(Objects.equals(snoozeCriteria, r.getSnoozeCriteria()));
 
-        assertNull(underTest.process(r));
+        assertNull(underTest.process(null, r));
 
-        assertTrue(r.getGroupKey().contains(GroupHelper.AUTOGROUP_KEY));
+        if (!nmContextualDisplayLaunch()) {
+            // migrated to AutogroupExtractgor
+            assertTrue(r.getGroupKey().contains(GroupHelper.AUTOGROUP_KEY));
+        }
         assertEquals(people, r.getPeopleOverride());
         assertEquals(snoozeCriteria, r.getSnoozeCriteria());
     }
@@ -520,7 +526,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         Adjustment adjustment = new Adjustment("pkg", r.getKey(), classificationAdj, "", 0);
         r.addAdjustment(adjustment);
 
-        RankingReconsideration regroupingTask = underTest.process(r);
+        RankingReconsideration regroupingTask = underTest.process(null, r);
         assertThat(regroupingTask).isNotNull();
         regroupingTask.applyChangesLocked(r);
         assertThat(r.getChannel().isBundleChannel()).isFalse();
@@ -550,7 +556,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         Adjustment adjustment = new Adjustment("pkg", r.getKey(), classificationAdj, "", 0);
         r.addAdjustment(adjustment);
 
-        RankingReconsideration regroupingTask = underTest.process(r);
+        RankingReconsideration regroupingTask = underTest.process(null, r);
         assertThat(regroupingTask).isNotNull();
 
         underTest.mInjectedTimeMs = new NotificationAdjustmentExtractor.InjectedTime(
@@ -589,7 +595,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
                 System.currentTimeMillis() + NotificationAdjustmentExtractor.HANG_TIME_MS);
 
         // on process, we expect the notification to be bundled immediately
-        RankingReconsideration regroupingTask = underTest.process(r);
+        RankingReconsideration regroupingTask = underTest.process(null, r);
         assertThat(regroupingTask).isNull();
         assertThat(r.getChannel().isBundleChannel()).isTrue();
     }
@@ -619,7 +625,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
                 classificationAdj, "", r.getUser());
         r.addAdjustment(adjustment);
 
-        RankingReconsideration regroupingTask = underTest.process(r);
+        RankingReconsideration regroupingTask = underTest.process(null, r);
         assertThat(regroupingTask).isNotNull();
         regroupingTask.applyChangesLocked(r);
         assertThat(r.getChannel().isBundleChannel()).isTrue();
@@ -637,7 +643,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         Adjustment adjustment = new Adjustment("pkg", r.getKey(), classificationAdj, "", 0);
         r.addAdjustment(adjustment);
 
-        RankingReconsideration regroupingTask = underTest.process(r);
+        RankingReconsideration regroupingTask = underTest.process(null, r);
         assertThat(regroupingTask).isNotNull();
         regroupingTask.applyChangesLocked(r);
         verify(mGroupHelper, times(1)).onNotificationUnbundled(r, true);
@@ -647,7 +653,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
         classificationAdj.putParcelable(Adjustment.KEY_UNCLASSIFY, mock(NotificationChannel.class));
         adjustment = new Adjustment("pkg", r.getKey(), classificationAdj, "", 0);
         r.addAdjustment(adjustment);
-        RankingReconsideration regroupingTask2 = underTest.process(r);
+        RankingReconsideration regroupingTask2 = underTest.process(null, r);
         assertThat(regroupingTask2).isNotNull();
         regroupingTask2.applyChangesLocked(r);
         verify(mGroupHelper, times(1)).onNotificationUnbundled(r, false);
