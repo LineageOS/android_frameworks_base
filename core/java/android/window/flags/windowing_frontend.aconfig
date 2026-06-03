@@ -579,6 +579,16 @@ flag {
 }
 
 flag {
+    name: "apply_start_transaction_if_abort"
+    namespace: "windowing_frontend"
+    description: "Guarantees the transaction is applied in order before followup transitions."
+    bug: "516640610"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "offload_set_top_on_back_invoked"
   namespace: "windowing_frontend"
   description: "Offload setTopOnBackInvokedCallback to a background thread"
