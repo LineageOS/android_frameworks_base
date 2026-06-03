@@ -17,6 +17,7 @@ class TestPodCreate(unittest.TestCase):
     def setUp(self):
         self.working_dir = pathlib.Path(tempfile.mkdtemp())
         self.pod_dir = self.working_dir / self.TEST_SUBPACKAGE
+        self.src_dir = self.pod_dir / "src"
         self.android_bp = self.pod_dir / "Android.bp"
 
     def test_CreateNoModules(self):
@@ -181,7 +182,7 @@ class TestPodCreate(unittest.TestCase):
         module = self._get_module("api")
         self.assertEqual("android_library", module.module_type)
         self.assertIn("defaults", module)
-        self.assertEqual(module["defaults"].value[0].value, "sysui_api_android")
+        self.assertEqual(module["defaults"].value[0].value, "sysui_api")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "ApiAndroidManifest.xml")
 
@@ -198,7 +199,7 @@ class TestPodCreate(unittest.TestCase):
         module = self._get_module("api")
         self.assertEqual("android_library", module.module_type)
         self.assertIn("defaults", module)
-        self.assertEqual(module["defaults"].value[0].value, "sysui_api_android")
+        self.assertEqual(module["defaults"].value[0].value, "sysui_api")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "ApiAndroidManifest.xml")
 
@@ -212,7 +213,7 @@ class TestPodCreate(unittest.TestCase):
         module = self._get_module("main")
         self.assertEqual("android_library", module.module_type)
         self.assertIn("defaults", module)
-        self.assertEqual(module["defaults"].value[0].value, "sysui_main_android")
+        self.assertEqual(module["defaults"].value[0].value, "sysui_main")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "AndroidManifest.xml")
 
@@ -229,7 +230,7 @@ class TestPodCreate(unittest.TestCase):
         module = self._get_module("main")
         self.assertEqual("android_library", module.module_type)
         self.assertIn("defaults", module)
-        self.assertEqual(module["defaults"].value[0].value, "sysui_main_android")
+        self.assertEqual(module["defaults"].value[0].value, "sysui_main")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "AndroidManifest.xml")
 
@@ -242,7 +243,7 @@ class TestPodCreate(unittest.TestCase):
         module = self._get_module("preview")
         self.assertEqual("android_library", module.module_type)
         self.assertIn("defaults", module)
-        self.assertEqual(module["defaults"].value[0].value, "sysui_preview_android")
+        self.assertEqual(module["defaults"].value[0].value, "sysui_preview")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "PreviewAndroidManifest.xml")
 
@@ -259,7 +260,7 @@ class TestPodCreate(unittest.TestCase):
         module = self._get_module("preview")
         self.assertEqual("android_library", module.module_type)
         self.assertIn("defaults", module)
-        self.assertEqual(module["defaults"].value[0].value, "sysui_preview_android")
+        self.assertEqual(module["defaults"].value[0].value, "sysui_preview")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "PreviewAndroidManifest.xml")
 
@@ -272,7 +273,7 @@ class TestPodCreate(unittest.TestCase):
         module = self._get_module("testlib")
         self.assertEqual("android_library", module.module_type)
         self.assertIn("defaults", module)
-        self.assertEqual(module["defaults"].value[0].value, "sysui_testlib_android")
+        self.assertEqual(module["defaults"].value[0].value, "sysui_testlib")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "TestAndroidManifest.xml")
 
@@ -289,9 +290,221 @@ class TestPodCreate(unittest.TestCase):
         module = self._get_module("testlib")
         self.assertEqual("android_library", module.module_type)
         self.assertIn("defaults", module)
-        self.assertEqual(module["defaults"].value[0].value, "sysui_testlib_android")
+        self.assertEqual(module["defaults"].value[0].value, "sysui_testlib")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "TestAndroidManifest.xml")
+
+    def test_CreateApiResWithoutApi(self):
+        self._basic_create(["api-res"])
+
+        self.assertTrue((self.src_dir / "apiRes").is_dir())
+        self.assertTrue(self._has_module("api"))
+
+        module = self._get_module("api")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_api")
+        self.assertNotIn("manifest", module)
+        self.assertIn("package_name", module)
+        self.assertEqual(module["package_name"].value.value, self.TEST_PACKAGE)
+        self.assertIn("resource_dirs", module)
+        self.assertEqual(module["resource_dirs"].value[1].value, "src/apiRes")
+
+    def test_CreateApiResWithApi(self):
+        self._basic_create(["api"])
+
+        self.assertTrue(self._has_module("api"))
+        self.assertFalse((self.src_dir / "apiRes").exists())
+
+        self._basic_create(["api-res"])
+
+        self.assertTrue((self.src_dir / "apiRes").is_dir())
+
+        module = self._get_module("api")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_api")
+        self.assertNotIn("manifest", module)
+        self.assertIn("package_name", module)
+        self.assertEqual(module["package_name"].value.value, self.TEST_PACKAGE)
+        self.assertIn("resource_dirs", module)
+        self.assertEqual(module["resource_dirs"].value[1].value, "src/apiRes")
+
+    def test_CreateApiResAndApiManifest(self):
+        self._basic_create(["api-manifest", "api-res"])
+
+        self.assertTrue((self.src_dir / "apiRes").is_dir())
+        self.assertTrue((self.pod_dir / "ApiAndroidManifest.xml").exists())
+        self.assertTrue(self._has_module("api"))
+
+        module = self._get_module("api")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_api")
+        self.assertIn("manifest", module)
+        self.assertEqual(module["manifest"].value.value, "ApiAndroidManifest.xml")
+        self.assertNotIn("package_name", module)
+        self.assertIn("resource_dirs", module)
+        self.assertEqual(module["resource_dirs"].value[1].value, "src/apiRes")
+
+    def test_CreateResWithoutMain(self):
+        self._basic_create(["res"])
+
+        self.assertTrue((self.src_dir / "res").is_dir())
+        self.assertTrue(self._has_module("main"))
+
+        module = self._get_module("main")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_main")
+        self.assertNotIn("manifest", module)
+        self.assertIn("resource_dirs", module)
+        self.assertEqual(module["resource_dirs"].value[1].value, "src/res")
+        self.assertIn("package_name", module)
+        self.assertEqual(module["package_name"].value.value, self.TEST_PACKAGE)
+
+    def test_CreateResWithMain(self):
+        self._basic_create(["main"])
+
+        self.assertTrue(self._has_module("main"))
+        self.assertFalse((self.src_dir / "res").exists())
+
+        self._basic_create(["res"])
+
+        self.assertTrue((self.src_dir / "res").is_dir())
+
+        module = self._get_module("main")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_main")
+        self.assertNotIn("manifest", module)
+        self.assertIn("resource_dirs", module)
+        self.assertEqual(module["resource_dirs"].value[1].value, "src/res")
+        self.assertIn("package_name", module)
+        self.assertEqual(module["package_name"].value.value, self.TEST_PACKAGE)
+
+    def test_CreateResAndManifest(self):
+        self._basic_create(["manifest", "res"])
+
+        self.assertTrue((self.src_dir / "res").is_dir())
+        self.assertTrue((self.pod_dir / "AndroidManifest.xml").exists())
+        self.assertTrue(self._has_module("main"))
+
+        module = self._get_module("main")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_main")
+        self.assertIn("manifest", module)
+        self.assertEqual(module["manifest"].value.value, "AndroidManifest.xml")
+        self.assertIn("resource_dirs", module)
+        self.assertEqual(module["resource_dirs"].value[1].value, "src/res")
+        self.assertNotIn("package_name", module)
+
+    def test_CreatePreviewResWithoutPreview(self):
+        self._basic_create(["preview-res"])
+
+        self.assertTrue((self.src_dir / "previewRes").is_dir())
+        self.assertTrue(self._has_module("preview"))
+
+        module = self._get_module("preview")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_preview")
+        self.assertNotIn("manifest", module)
+        self.assertIn("resource_dirs", module)
+        self.assertEqual(module["resource_dirs"].value[1].value, "src/previewRes")
+        self.assertIn("package_name", module)
+        self.assertEqual(module["package_name"].value.value, self.TEST_PACKAGE)
+
+    def test_CreatePreviewResWithPreview(self):
+        self._basic_create(["preview"])
+
+        self.assertTrue(self._has_module("preview"))
+        self.assertFalse((self.src_dir / "previewRes").exists())
+
+        self._basic_create(["preview-res"])
+
+        self.assertTrue((self.src_dir / "previewRes").is_dir())
+
+        module = self._get_module("preview")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_preview")
+        self.assertNotIn("manifest", module)
+        self.assertIn("resource_dirs", module)
+        self.assertEqual(module["resource_dirs"].value[1].value, "src/previewRes")
+        self.assertIn("package_name", module)
+        self.assertEqual(module["package_name"].value.value, self.TEST_PACKAGE)
+
+    def test_CreatePreviewResAndPreviewManifest(self):
+        self._basic_create(["preview-manifest", "preview-res"])
+
+        self.assertTrue((self.src_dir / "previewRes").is_dir())
+        self.assertTrue((self.pod_dir / "PreviewAndroidManifest.xml").exists())
+        self.assertTrue(self._has_module("preview"))
+
+        module = self._get_module("preview")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_preview")
+        self.assertIn("manifest", module)
+        self.assertEqual(module["manifest"].value.value, "PreviewAndroidManifest.xml")
+        self.assertIn("resource_dirs", module)
+        self.assertEqual(module["resource_dirs"].value[1].value, "src/previewRes")
+        self.assertNotIn("package_name", module)
+
+    def test_CreateTestResWithoutTest(self):
+        self._basic_create(["test-res"])
+
+        self.assertTrue((self.src_dir / "testRes").is_dir())
+        self.assertTrue(self._has_module("testlib"))
+
+        module = self._get_module("testlib")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_testlib")
+        self.assertNotIn("manifest", module)
+        self.assertIn("resource_dirs", module)
+        self.assertEqual(module["resource_dirs"].value[1].value, "src/testRes")
+        self.assertIn("package_name", module)
+        self.assertEqual(module["package_name"].value.value, self.TEST_PACKAGE)
+
+    def test_CreateTestlibResWithTest(self):
+        self._basic_create(["test"])
+
+        self.assertTrue(self._has_module("testlib"))
+        self.assertFalse((self.src_dir / "testRes").exists())
+
+        self._basic_create(["test-res"])
+
+        self.assertTrue((self.src_dir / "testRes").is_dir())
+
+        module = self._get_module("testlib")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_testlib")
+        self.assertNotIn("manifest", module)
+        self.assertIn("resource_dirs", module)
+        self.assertEqual(module["resource_dirs"].value[1].value, "src/testRes")
+        self.assertIn("package_name", module)
+        self.assertEqual(module["package_name"].value.value, self.TEST_PACKAGE)
+
+    def test_CreateTestlibResAndTestManifest(self):
+        self._basic_create(["test-manifest", "test-res"])
+
+        self.assertTrue((self.src_dir / "testRes").is_dir())
+        self.assertTrue((self.pod_dir / "TestAndroidManifest.xml").exists())
+        self.assertTrue(self._has_module("testlib"))
+
+        module = self._get_module("testlib")
+        self.assertEqual("android_library", module.module_type)
+        self.assertIn("defaults", module)
+        self.assertEqual(module["defaults"].value[0].value, "sysui_testlib")
+        self.assertIn("manifest", module)
+        self.assertEqual(module["manifest"].value.value, "TestAndroidManifest.xml")
+        self.assertIn("resource_dirs", module)
+        self.assertEqual(module["resource_dirs"].value[1].value, "src/testRes")
+        self.assertNotIn("package_name", module)
 
     def _basic_create(self, modules):
         pod_info = PodInfo(

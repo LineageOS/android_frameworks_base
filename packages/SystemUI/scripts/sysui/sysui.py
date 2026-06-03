@@ -59,4 +59,6 @@ Defaults to `{DEFAULT_PATH}`.
     build_top = os.environ["ANDROID_BUILD_TOP"] + os.path.sep
     args.path = [p if os.path.isabs(p) else build_top + p for p in args.path]
 
+    os.chdir(build_top)
+
     args.func(args)
