@@ -405,7 +405,7 @@ class Task extends TaskFragment {
     String mCallingFeatureId;
 
     // If the activity that started this task has caption insets excluded from its app bounds.
-    private boolean mIsCaptionInsetsExcluded;
+    private Boolean mIsCaptionInsetsExcluded;
 
     // The aspect ratio of the non-resizeable activity that started this task.
     private float mCompatAspectRatio = TaskInfo.PROPERTY_VALUE_UNSET;
@@ -1021,8 +1021,11 @@ class Task extends TaskFragment {
             mCallingFeatureId = r.launchedFromFeatureId;
             setIntent(intent != null ? intent : r.intent, info != null ? info : r.info);
             if (!Flags.updateAppCompatPropertiesOnRootChangeBugfix()) {
-                updateAppCompatProperties(r);
+                updateAppCompatProperties(r, true /* forceUpdate */);
             }
+        }
+        if (Flags.updateAppCompatPropertiesOnRootChangeBugfix() && r != null) {
+            updateAppCompatProperties(r, updateIdentity);
         }
         setLockTaskAuth(r);
     }
@@ -1693,9 +1696,6 @@ class Task extends TaskFragment {
             // Clamp to [1, max].
             maxRecents = Math.min(Math.max(r.info.maxRecents, 1),
                     ActivityTaskManager.getMaxAppRecentsLimitStatic());
-            if (Flags.updateAppCompatPropertiesOnRootChangeBugfix()) {
-                updateAppCompatProperties(r);
-            }
         } else {
             // Otherwise make all added activities match this one.
             r.setActivityType(activityType);
@@ -2057,7 +2057,10 @@ class Task extends TaskFragment {
         mForceNonResizeOverride = resizeOverrides.shouldOverrideForceNonResizeApp();
     }
 
-    private void updateAppCompatProperties(@NonNull ActivityRecord r) {
+    private void updateAppCompatProperties(@NonNull ActivityRecord r, boolean forceUpdate) {
+        if (mIsCaptionInsetsExcluded != null  && !forceUpdate) {
+            return;
+        }
         updateForceResizeOverrides(r);
         mIsCaptionInsetsExcluded = r.mAppCompatController.getSandboxingPolicy()
                 .isCaptionExcludedFromAppBounds(isResizeable());
@@ -3177,7 +3180,7 @@ class Task extends TaskFragment {
      * app bounds.
      */
     boolean getIsCaptionInsetsExcluded() {
-        return mIsCaptionInsetsExcluded;
+        return mIsCaptionInsetsExcluded != null && mIsCaptionInsetsExcluded;
     }
 
     /**
