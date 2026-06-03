@@ -50,9 +50,6 @@ android_test {
         "wm-flicker-window-extensions",
         "wm-shell-flicker-utils",
     ],
-    flags_packages: [
-        "com.android.window.flags.window-aconfig",
-    ],
 }
 
 java_library {

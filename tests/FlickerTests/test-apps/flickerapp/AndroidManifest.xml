@@ -30,8 +30,6 @@
     <uses-permission android:name="android.permission.ACCESS_SURFACE_FLINGER" />
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
-    <uses-permission android:name="android.permission.REQUEST_FULLSCREEN_MODE"
-        android:featureFlag="com.android.window.flags.request_fullscreen_api_permission"/>
 
     <application android:allowBackup="false"
                  android:supportsRtl="true">
