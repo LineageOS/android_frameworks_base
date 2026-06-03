@@ -16,15 +16,18 @@
 
 package com.android.systemui.qs.tiles.dialog
 
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.Activatable
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.plugins.qs.TileDetailsViewModel
 import com.android.systemui.qs.tiles.base.domain.actions.QSTileIntentUserInputHandler
+import com.android.systemui.res.R
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
@@ -33,6 +36,7 @@ import kotlinx.coroutines.launch
 class AudioDetailsViewModel
 @AssistedInject
 constructor(
+    @Application private val context: Context,
     private val qsTileIntentUserActionHandler: QSTileIntentUserInputHandler,
     defaultPageViewModelFactory: AudioDetailsDefaultPageViewModel.Factory,
 ) : TileDetailsViewModel, ExclusiveActivatable() {
@@ -44,7 +48,7 @@ constructor(
     }
 
     override val title: String
-        get() = "Volume"
+        get() = context.getString(R.string.quick_settings_audio_tile_detail_title)
 
     override val subTitle: String
         get() = ""

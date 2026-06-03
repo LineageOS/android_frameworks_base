@@ -1276,4 +1276,7 @@
 
     <!-- Whether to use a custom fade animation for SystemUI dialogs (e.g. volume dialog) -->
     <bool name="config_dialogFadeAnimation">false</bool>
+
+    <!-- Whether to enable desktop-specific audio/media customizations. -->
+    <bool name="config_enableDesktopAudioUiCustomizations">false</bool>
 </resources>

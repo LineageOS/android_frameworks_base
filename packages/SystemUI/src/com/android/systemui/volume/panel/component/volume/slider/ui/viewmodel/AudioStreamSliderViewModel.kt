@@ -291,6 +291,8 @@ constructor(
             AudioManager.STREAM_MUSIC ->
                 if (inAudioSharing) {
                     R.drawable.ic_volume_media_bt
+                } else if (context.resources.getBoolean(R.bool.config_enableDesktopAudioUiCustomizations)) {
+                    R.drawable.ic_volume_on
                 } else R.drawable.ic_music_note
             AudioManager.STREAM_VOICE_CALL -> R.drawable.ic_call
             AudioManager.STREAM_RING -> R.drawable.ic_ring_volume

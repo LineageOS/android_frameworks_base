@@ -16,6 +16,7 @@
 
 package com.android.systemui.qs.tiles.dialog
 
+import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.qs.tiles.base.domain.actions.FakeQSTileIntentUserInputHandler
 
@@ -23,6 +24,7 @@ val Kosmos.audioDetailsViewModelFactory: AudioDetailsViewModel.Factory by
     Kosmos.Fixture {
         AudioDetailsViewModel.Factory {
             AudioDetailsViewModel(
+                context = applicationContext,
                 qsTileIntentUserActionHandler = FakeQSTileIntentUserInputHandler(),
                 defaultPageViewModelFactory = audioDetailsDefaultPageViewModelFactory,
             )
