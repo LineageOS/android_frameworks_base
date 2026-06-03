@@ -32,7 +32,7 @@ java_library {
         "androidx.lifecycle_lifecycle-common",
         "androidx.lifecycle_lifecycle-runtime",
         "com.android.systemui.log.table-api",
-        "com.android.systemui.util.kotlin",
+        "com.android.systemui.util.kotlin_api",
         "//frameworks/libs/systemui:tracinglib-platform",
         "kotlinx_coroutines",
         "SystemUICommon",

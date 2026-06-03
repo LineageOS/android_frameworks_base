@@ -35,7 +35,7 @@ java_library {
         "dagger2",
         "com.android.systemui.log.table-api",
         "com.android.systemui.statusbar.pipeline.airplane_api",
-        "com.android.systemui.util.kotlin",
+        "com.android.systemui.util.kotlin_api",
         "com.android.systemui.util.settings_api",
         "kotlinx_coroutines",
         "SystemUILogLib",

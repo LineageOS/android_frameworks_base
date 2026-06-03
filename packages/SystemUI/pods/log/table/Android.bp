@@ -25,7 +25,7 @@ java_library {
     ],
     libs: ["kotlinx_coroutines"],
     static_libs: [
-        "com.android.systemui.util.kotlin",
+        "com.android.systemui.util.kotlin_api",
         "SystemUILogLib",
         "SystemUISharedLib",
     ],

@@ -30,7 +30,7 @@ java_defaults {
         "tracinglib-platform",
         "kotlinx_coroutines_android",
         "kairos",
-        "com.android.systemui.util.kotlin",
+        "com.android.systemui.util.kotlin_api",
         "androidx.benchmark_benchmark-common",
         "androidx.benchmark_benchmark-junit4",
         "androidx.benchmark_benchmark-macro",
