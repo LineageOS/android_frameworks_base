@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.windowdecor.common
 
+import android.app.TaskInfo
 import android.app.WindowConfiguration
 import android.content.Intent
 import android.platform.test.annotations.DisableFlags
@@ -89,7 +90,7 @@ class CaptionVisibilityHelperTests : ShellTestCase() {
         desktopState.canEnterDesktopMode = true
         whenever(mockDisplayController.getDisplay(anyInt())).thenReturn(mockDisplay)
         whenever(mockLockTaskChangeListener.isTaskLocked).thenReturn(false)
-        whenever(mockDesktopModeCompatPolicy.shouldDisableDesktopEntryPoints(any()))
+        whenever(mockDesktopModeCompatPolicy.shouldDisableDesktopEntryPoints(any<TaskInfo>()))
             .thenReturn(false)
         spyContext = spy(mContext)
 
@@ -171,7 +172,7 @@ class CaptionVisibilityHelperTests : ShellTestCase() {
     fun shouldCreateCaption_disableEntryPoints_returnsFalse() {
         val task =
             createFullscreenTaskWithBaseActivity(displayId = DEFAULT_DISPLAY_ID, isVisible = true)
-        whenever(mockDesktopModeCompatPolicy.shouldDisableDesktopEntryPoints(any()))
+        whenever(mockDesktopModeCompatPolicy.shouldDisableDesktopEntryPoints(any<TaskInfo>()))
             .thenReturn(true)
 
         val shouldCreateCaption =

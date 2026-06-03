@@ -22,14 +22,11 @@ import static android.os.UserHandle.USER_SYSTEM;
 import static android.os.UserManager.isHeadlessSystemUserMode;
 
 import android.Manifest;
-import android.app.compat.CompatChanges;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.app.AppCompatTaskInfo;
 import android.app.TaskInfo;
-import android.app.WindowConfiguration;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -108,13 +105,10 @@ public class DesktopModeCompatPolicy {
     }
 
     /**
-     * @see #isTopActivityExemptFromDesktopWindowing(ComponentName, boolean, boolean, int, int,
-     * ActivityInfo, int)
+     * @see #isTopActivityExemptFromDesktopWindowing(WindowingExemptionsInfo)
      */
     public boolean isTopActivityExemptFromDesktopWindowing(@NonNull TaskInfo task) {
-        return isTopActivityExemptFromDesktopWindowing(task.baseActivity,
-                task.isTopActivityNoDisplay, task.isActivityStackTransparent, task.numActivities,
-                task.userId, task.topActivityInfo, task.topActivityType);
+        return isTopActivityExemptFromDesktopWindowing(WindowingExemptionsInfo.fromTaskInfo(task));
     }
 
     /**
@@ -124,29 +118,29 @@ public class DesktopModeCompatPolicy {
      * regardless of its configuration, we will not exempt it as to remain in the desktop windowing
      * environment.
      */
-    public boolean isTopActivityExemptFromDesktopWindowing(@Nullable ComponentName baseActivity,
-            boolean isTopActivityNoDisplay, boolean isActivityStackTransparent, int numActivities,
-            int userId, ActivityInfo info, @WindowConfiguration.ActivityType int topActivityType) {
-        if (isHeadlessSystemUserMode() && userId == USER_SYSTEM) {
+    public boolean isTopActivityExemptFromDesktopWindowing(@NonNull WindowingExemptionsInfo info) {
+        if (isHeadlessSystemUserMode() && info.getUserId() == USER_SYSTEM) {
             // An activity for system user in HSUM should not activate desktop windowing.
             return true;
         }
-        final String packageName = baseActivity != null ? baseActivity.getPackageName() : null;
-        final String className = baseActivity != null ? baseActivity.getClassName() : null;
+        final String packageName = info.getBaseActivity() != null
+                ? info.getBaseActivity().getPackageName() : null;
+        final String className = info.getBaseActivity() != null
+                ? info.getBaseActivity().getClassName() : null;
         if (packageName == null) {
             return false;
         }
         // If activity is not being displayed, window mode change has no visual affect so leave
         // unchanged.
-        if (isTopActivityNoDisplay) {
+        if (info.isTopActivityNoDisplay()) {
             return false;
         }
         // Dream activities should be fullscreen and thus should be forced out of desktop.
-        if (topActivityType == ACTIVITY_TYPE_DREAM) {
+        if (info.getTopActivityType() == ACTIVITY_TYPE_DREAM) {
             return true;
         }
         // If activity belongs to package exempt via device config, force out of desktop.
-        if (isPackageExemptViaConfig(packageName) && !isActivityStackTransparent) {
+        if (isPackageExemptViaConfig(packageName) && !info.isActivityStackTransparent()) {
             return true;
         }
         // If activity belongs to system ui package, safe to force out of desktop.
@@ -154,61 +148,48 @@ public class DesktopModeCompatPolicy {
             return true;
         }
         // If activity belongs to default home package, safe to force out of desktop.
-        if (isPartOfDefaultHomePackageOrNoHomeAvailable(packageName, userId, className)) {
+        if (isPartOfDefaultHomePackageOrNoHomeAvailable(packageName, info.getUserId(), className)) {
             return true;
         }
         // If all activities in task stack are transparent AND package has the relevant
         // fullscreen transparent permission OR is signed with platform key, safe to force out
         // of desktop.
         // TODO: b/458693972 - Replace with permission and manifest check.
-        return isTransparentTask(isActivityStackTransparent, numActivities)
-                && (hasFullscreenTransparentPermission(packageName, userId, info)
-                    || hasPlatformSignature(info)
+        return isTransparentTask(info.isActivityStackTransparent(), info.getNumActivities())
+                && (hasFullscreenTransparentPermission(packageName, info.getUserId(),
+                        info.getTopActivityInfo())
+                    || hasPlatformSignature(info.getTopActivityInfo())
                     || (Flags.enablePrivilegedAppTransparentWindowingExemptions()
-                        && isPrivilegedApp(info)))
+                        && isPrivilegedApp(info.getTopActivityInfo())))
                 && !mConfigTransparentExemptionIgnoreList.contains(packageName);
     }
 
     /**
-     * @see #shouldDisableDesktopEntryPoints(String, String, int, boolean, boolean, int, int)
+     * @see #shouldDisableDesktopEntryPoints(WindowingExemptionsInfo)
      */
     public boolean shouldDisableDesktopEntryPoints(@NonNull TaskInfo task) {
-        final String packageName = task.baseActivity != null ? task.baseActivity.getPackageName() :
-                null;
-        final String className =
-                task.baseActivity != null ? task.baseActivity.getClassName() : null;
-        return shouldDisableDesktopEntryPoints(
-                packageName,
-                className,
-                task.numActivities,
-                task.isTopActivityNoDisplay,
-                task.isActivityStackTransparent,
-                task.topActivityType,
-                task.userId);
+        return shouldDisableDesktopEntryPoints(WindowingExemptionsInfo.fromTaskInfo(task));
     }
 
     /**
      * Whether all desktop entry points should be disabled for a given activity. Currently includes
      * all system ui, default home, transparent stack and no display activities.
      */
-    public boolean shouldDisableDesktopEntryPoints(
-            @Nullable String packageName,
-            @Nullable String className,
-            int numActivities,
-            boolean isTopActivityNoDisplay,
-            boolean isActivityStackTransparent,
-            @WindowConfiguration.ActivityType int topActivityType,
-            int userId) {
+    public boolean shouldDisableDesktopEntryPoints(@NonNull WindowingExemptionsInfo info) {
+        final String packageName = info.getBaseActivity() != null
+                ? info.getBaseActivity().getPackageName() : null;
+        final String className = info.getBaseActivity() != null
+                ? info.getBaseActivity().getClassName() : null;
         if (packageName == null) {
             return true;
         }
 
         // Activity will not be displayed, no need to show desktop entry point.
-        if (isTopActivityNoDisplay) {
+        if (info.isTopActivityNoDisplay()) {
             return true;
         }
         // Dream activities should be fullscreen and thus not allowed to enter desktop.
-        if (topActivityType == ACTIVITY_TYPE_DREAM) {
+        if (info.getTopActivityType() == ACTIVITY_TYPE_DREAM) {
             return true;
         }
         // If activity belongs to system ui package, hide desktop entry point.
@@ -216,7 +197,7 @@ public class DesktopModeCompatPolicy {
             return true;
         }
         // If activity belongs to default home package, safe to force out of desktop.
-        if (isPartOfDefaultHomePackageOrNoHomeAvailable(packageName, userId, className)) {
+        if (isPartOfDefaultHomePackageOrNoHomeAvailable(packageName, info.getUserId(), className)) {
             return true;
         }
         // If activity belongs to package exempt via device config, hide desktop entry point.
@@ -225,7 +206,7 @@ public class DesktopModeCompatPolicy {
         }
         // If all activities in task stack are transparent AND package has the relevant fullscreen
         // transparent permission, safe to force out of desktop.
-        return isTransparentTask(isActivityStackTransparent, numActivities);
+        return isTransparentTask(info.isActivityStackTransparent(), info.getNumActivities());
     }
 
 
