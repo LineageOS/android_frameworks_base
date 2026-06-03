@@ -25,6 +25,8 @@
     android:tag="bigMediaNarrow"
     >
 
+    <include layout="@layout/notification_template_header" />
+
     <LinearLayout
         android:id="@+id/notification_main_column_container"
         android:layout_width="match_parent"
@@ -33,30 +35,19 @@
         android:importantForAccessibility="yes"
         >
 
-        <FrameLayout
+        <!-- Note: the top margin is being set in code based on the estimated space needed for
+        the header text. -->
+        <LinearLayout
+            android:id="@+id/notification_main_column"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_marginStart="@dimen/notification_content_margin_start"
+            android:layout_marginEnd="@dimen/notification_margin"
+            android:orientation="vertical"
             >
-
-            <include layout="@layout/notification_template_header" />
-
-            <!-- Note: the top margin is being set in code based on the estimated space needed for
-            the header text. -->
-            <LinearLayout
-                android:id="@+id/notification_main_column"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/notification_content_margin_start"
-                android:layout_marginEnd="@dimen/notification_margin"
-                android:orientation="vertical"
-                >
             <include layout="@layout/notification_title"/>
-                <include layout="@layout/notification_text"/>
-            </LinearLayout>
-
-            <include layout="@layout/notification_right_icon" />
-        </FrameLayout>
+            <include layout="@layout/notification_text"/>
+        </LinearLayout>
 
         <!-- this FrameLayout's minHeight serves as a padding for the content above -->
         <FrameLayout
@@ -108,5 +99,7 @@
         </FrameLayout>
 
     </LinearLayout>
+
+    <include layout="@layout/notification_right_icon" />
 
 </com.android.internal.widget.MediaNotificationView>

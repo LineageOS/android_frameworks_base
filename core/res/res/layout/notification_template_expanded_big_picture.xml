@@ -23,6 +23,10 @@
     android:clipChildren="false"
     >
 
+    <include layout="@layout/notification_template_header" />
+
+    <include layout="@layout/notification_right_icon" />
+
     <LinearLayout
         android:id="@+id/notification_main_column_container"
         android:layout_width="match_parent"
@@ -33,39 +37,28 @@
         android:importantForAccessibility="yes"
         >
 
-        <FrameLayout
+        <!-- Note: the top margin is being set in code based on the estimated space needed for
+        the header text. -->
+        <LinearLayout
+            android:id="@+id/notification_main_column"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="top"
+            android:layout_marginStart="@dimen/notification_content_margin_start"
+            android:layout_marginEnd="@dimen/notification_margin"
+            android:orientation="vertical"
             >
 
-            <include layout="@layout/notification_template_header" />
+            <include layout="@layout/notification_title" />
 
-            <!-- Note: the top margin is being set in code based on the estimated space needed for
-            the header text. -->
-            <LinearLayout
-                android:id="@+id/notification_main_column"
+            <include
+                layout="@layout/notification_template_progress"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/notification_content_margin_start"
-                android:layout_marginEnd="@dimen/notification_margin"
-                android:orientation="vertical"
-                >
+                android:layout_height="@dimen/notification_progress_bar_height"
+                android:layout_marginTop="@dimen/notification_progress_margin_top"
+                />
 
-                <include layout="@layout/notification_title" />
-
-                <include
-                    layout="@layout/notification_template_progress"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/notification_progress_bar_height"
-                    android:layout_marginTop="@dimen/notification_progress_margin_top"
-                    />
-
-                <include layout="@layout/notification_template_text_multiline" />
-            </LinearLayout>
-
-            <include layout="@layout/notification_right_icon" />
-        </FrameLayout>
+            <include layout="@layout/notification_template_text_multiline" />
+        </LinearLayout>
 
         <com.android.internal.widget.BigPictureNotificationImageView
             android:id="@+id/big_picture"
