@@ -39,7 +39,7 @@ public:
     friend class HintSessionWrapperTests;
 
     HintSessionWrapper(pid_t uiThreadId, pid_t renderThreadId);
-    virtual ~HintSessionWrapper();
+    ~HintSessionWrapper();
 
     void updateTargetWorkDuration(int64_t targetWorkDurationNanos);
     void reportActualWorkDuration(int64_t actualDurationNanos);
@@ -54,10 +54,6 @@ public:
     // Must be called on Render thread. Otherwise can cause a race condition.
     void setActiveFunctorThreads(std::vector<pid_t> threadIds);
 
-protected:
-    // Virtual to allow mocking in tests
-    virtual nsecs_t now() { return systemTime(); }
-
 private:
     APerformanceHintSession* mHintSession = nullptr;
     // This needs to work concurrently for testing
@@ -65,15 +61,12 @@ private:
     // This needs to work concurrently for testing
     std::optional<std::shared_future<int>> mSetThreadsFuture;
 
-    int mResetsSinceFrameRendered = 0;
+    int mResetsSinceLastReport = 0;
     nsecs_t mLastTargetWorkDuration = 0;
 
     // Updated to the current timestamp when HintSessionWrapper methods are called. Used in
     // delayedDestroy to prevent destroying sessions that are reused before the delay expires.
     nsecs_t mLastUpdate = 0;
-
-    // Updated when work duration is reported or CPU_LOAD_RESET is sent.
-    nsecs_t mLastWorkloadUpdate = 0;
 
     pid_t mUiThreadId;
     pid_t mRenderThreadId;
@@ -83,12 +76,10 @@ private:
     bool mSessionValid = true;
     bool mHintSessionEnabled = true;
 
+    static constexpr nsecs_t kResetHintTimeout = 100_ms;
     static constexpr int64_t kSanityCheckLowerBound = 100_us;
     static constexpr int64_t kSanityCheckUpperBound = 10_s;
     static constexpr int64_t kDefaultTargetDuration = 16666667;
-
-    static constexpr nsecs_t kResetHintCooldown = 100_ms;
-    static constexpr int kMaxResetsSinceFrameRendered = 5;
 
     // Allows easier stub when testing
     class HintSessionBinding {
