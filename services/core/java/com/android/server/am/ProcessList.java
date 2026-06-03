@@ -3410,10 +3410,19 @@ public final class ProcessList extends ProcessListInternal
         }
     }
 
+    /**
+     * Returns a {@link ProcessRecord} for a shared isolated process matching the given criteria.
+     * Processes that have been already killed are not returned.
+     *
+     * @param processName The name of the process.
+     * @param uid The UID of the process.
+     * @param packageName The package name associated with the process.
+     * @return The matching {@link ProcessRecord}, or {@code null} if not found.
+     */
     ProcessRecord getSharedIsolatedProcess(String processName, int uid, String packageName) {
         for (int i = 0, size = mIsolatedProcesses.size(); i < size; i++) {
             final ProcessRecord app = mIsolatedProcesses.valueAt(i);
-            if (app.info.uid == uid && app.info.packageName.equals(packageName)
+            if (!app.isKilled() && app.info.uid == uid && app.info.packageName.equals(packageName)
                     && app.processName.equals(processName)) {
                 return app;
             }
