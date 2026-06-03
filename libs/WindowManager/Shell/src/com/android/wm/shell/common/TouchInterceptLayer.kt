@@ -29,10 +29,16 @@ import android.view.WindowInputChannelParams
 import android.view.WindowManager
 import android.view.WindowManagerGlobal
 import android.window.InputTransferToken
+import com.android.internal.annotations.VisibleForTesting
 
 /** Manages a touchable surface that is intended to intercept touches, but does not draw */
 class TouchInterceptLayer(val name: String = TAG) {
     private var clientToken: IBinder? = null
+
+    @get:VisibleForTesting
+    val tokenForTesting: IBinder?
+        get() = clientToken
+
     private var inputChannel: InputChannel? = null
     private var inputEventReceiver: InputEventReceiver? = null
     private var layerLeash: SurfaceControl? = null
