@@ -37,6 +37,16 @@ flag {
 }
 
 flag {
+    name: "reload_topologies_current_thread"
+    namespace: "display_manager"
+    description: "When the system is ready or when the user switches, reload the topologies on the current thread instead of the background thread."
+    bug: "499034533"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "skip_transition_phase_for_docked_device_state"
     namespace: "display_manager"
     description: "Skip the transition phase when entering the docked device state."
