@@ -65,6 +65,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -132,6 +134,9 @@ fun InteractiveTileContainer(
     val isIdle = transition.currentState == transition.targetState
     val isDraggable = tileState == Selected
     val isClickable = tileState == Selected || tileState == Removable
+    val doubleArrowIcon = remember {
+        PointerIcon(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW)
+    }
 
     Box(
         modifier.resizable(tileState == Selected, resizingState).selectionBorder(
@@ -180,6 +185,9 @@ fun InteractiveTileContainer(
                             }
                         }
                         .graphicsLayer { this.alpha = decorationAlpha }
+                        .thenIf(tileState == Selected) {
+                            Modifier.pointerHoverIcon(doubleArrowIcon)
+                        }
                         .anchoredDraggable(
                             enabled = isDraggable,
                             state = resizingState.anchoredDraggableState,
