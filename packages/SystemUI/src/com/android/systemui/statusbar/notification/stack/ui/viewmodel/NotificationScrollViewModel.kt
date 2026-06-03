@@ -40,6 +40,7 @@ import com.android.systemui.notifications.ui.NotificationPlaceholderStateStorage
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
+import com.android.systemui.scene.domain.interactor.SceneBackInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -94,6 +95,7 @@ constructor(
     private val remoteInputInteractor: RemoteInputInteractor,
     headsUpNotificationInteractor: HeadsUpNotificationInteractor,
     sceneInteractor: LegacySceneInteractor,
+    private val sceneBackInteractor: SceneBackInteractor,
     // TODO(b/336364825) Remove Lazy when SceneContainerFlag is released. While the flag is off,
     //  creating this object too early results in a crash.
     keyguardInteractor: Lazy<KeyguardInteractor>,
@@ -109,9 +111,14 @@ constructor(
 
     private fun expandFractionWhileIdle(
         currentScene: SceneKey,
+        backScene: SceneKey?,
         currentOverlays: Set<OverlayKey>,
     ): Float =
-        if (currentScene.showsNotifications() || Overlays.NotificationsShade in currentOverlays) {
+        if (
+            !shouldSuppressNotifications(currentScene, backScene) &&
+                (currentScene.showsNotifications() ||
+                    Overlays.NotificationsShade in currentOverlays)
+        ) {
             1f
         } else {
             0f
@@ -267,17 +274,24 @@ constructor(
      * transitioning from Shade to QuickSettings scenes.
      */
     val expandFraction: Flow<Float> =
-        combine(sceneInteractor.transitionStateFlow, sceneInteractor.currentOverlays) {
-                transitionState,
-                currentOverlays ->
-                Pair(transitionState, currentOverlays)
+        combine(
+                sceneInteractor.transitionStateFlow,
+                sceneBackInteractor.backScene,
+                sceneInteractor.currentOverlays,
+            ) { transitionState, backScene, currentOverlays ->
+                Triple(transitionState, backScene, currentOverlays)
             }
-            .flatMapLatestConflated { (transitionState, currentOverlays) ->
+            .flatMapLatestConflated { (transitionState, backScene, currentOverlays) ->
                 when (transitionState) {
-                    is Idle ->
+                    is Idle -> {
                         flowOf(
-                            expandFractionWhileIdle(transitionState.currentScene, currentOverlays)
+                            expandFractionWhileIdle(
+                                currentScene = transitionState.currentScene,
+                                backScene = backScene,
+                                currentOverlays = currentOverlays,
+                            )
                         )
+                    }
 
                     is ChangeScene -> expandFractionDuringSceneChange(transitionState)
 
@@ -600,6 +614,15 @@ constructor(
 
             else -> false
         }
+    }
+
+    /**
+     * Returns true if notifications should be suppressed when entering the [currentScene] from the
+     * given [backScene] origin.
+     */
+    private fun shouldSuppressNotifications(currentScene: SceneKey, backScene: SceneKey?): Boolean {
+        return currentScene == Scenes.QuickSettings &&
+            (backScene == Scenes.Communal || backScene == Scenes.Dream)
     }
 
     @AssistedFactory
