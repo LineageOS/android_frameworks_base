@@ -31,11 +31,15 @@
             android:id="@+id/metric_label_0"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="start"
+            android:textAlignment="viewStart"
+            android:textDirection="firstStrongLtr"
             style="@style/NotificationExpandedMetricLabel"
             />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="start"
             android:orientation="horizontal">
             <com.android.internal.widget.NotificationMetricAdaptiveTextView
                 android:id="@+id/metric_value_0"
@@ -64,11 +68,15 @@
             android:id="@+id/metric_label_1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="start"
+            android:textAlignment="viewStart"
+            android:textDirection="firstStrongLtr"
             style="@style/NotificationExpandedMetricLabel"
             />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="start"
             android:orientation="horizontal">
             <com.android.internal.widget.NotificationMetricAdaptiveTextView
                 android:id="@+id/metric_value_1"
@@ -96,11 +104,15 @@
             android:id="@+id/metric_label_2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="start"
+            android:textAlignment="viewStart"
+            android:textDirection="firstStrongLtr"
             style="@style/NotificationExpandedMetricLabel"
             />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="start"
             android:orientation="horizontal">
             <com.android.internal.widget.NotificationMetricAdaptiveTextView
                 android:id="@+id/metric_value_2"

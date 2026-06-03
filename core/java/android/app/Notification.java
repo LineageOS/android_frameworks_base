@@ -29,6 +29,7 @@ import static android.app.admin.DevicePolicyResources.Drawables.WORK_PROFILE_ICO
 import static android.app.admin.DevicePolicyResources.UNDEFINED;
 import static android.graphics.drawable.Icon.TYPE_URI;
 import static android.graphics.drawable.Icon.TYPE_URI_ADAPTIVE_BITMAP;
+import static android.text.TextDirectionHeuristics.FIRSTSTRONG_LTR;
 import static android.util.TypedValue.COMPLEX_UNIT_PX;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -12763,9 +12764,11 @@ public class Notification implements Parcelable
             final CharSequence metricLabel;
             if (isExpandedView || isForSingleMetric) {
                 if (!TextUtils.isEmpty(valueString.subtext())) {
-                    metricLabel = mBuilder.mContext.getString(
-                            R.string.notification_metric_label_unit,
-                            metric.getLabel(), valueString.subtext());
+                    metricLabel = formatBidiMetricLabel(
+                            mBuilder.mContext,
+                            metric.getLabel(),
+                            valueString.subtext()
+                    );
                 } else {
                     metricLabel = metric.getLabel();
                 }
@@ -12776,6 +12779,21 @@ public class Notification implements Parcelable
                         metric.getLabel());
             }
             return metricLabel;
+        }
+
+        // Individually wrap parameters to isolate their directionality from the template's
+        // neutral punctuation (e.g. parentheses), then wrap the composite result to enforce
+        // a consistent base direction within RTL parent layouts.
+        private CharSequence formatBidiMetricLabel(
+                @NonNull Context context,
+                @NonNull CharSequence label,
+                @NonNull CharSequence unit) {
+            final BidiFormatter bidi = BidiFormatter.getInstance();
+            return bidi.unicodeWrap(context.getString(
+                            R.string.notification_metric_label_unit,
+                            label,
+                            bidi.unicodeWrap(unit, FIRSTSTRONG_LTR)),
+                    FIRSTSTRONG_LTR);
         }
 
         private record MetricView(int containerId,
