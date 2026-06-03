@@ -37,6 +37,7 @@
 #include "SkTypes.h"
 #ifdef __linux__  // Only Linux support parcel
 #include "android/binder_parcel.h"
+#include <cutils/ashmem.h>
 #endif
 #include "android_nio_utils.h"
 #include "perfetto/public/abi/track_event_abi.h"
@@ -930,7 +931,18 @@ static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel, jlo
             },
             // Ashmem callback
             [&](android::base::unique_fd fd, int32_t size) {
-                if (allocationSize > size) {
+                if (!ashmem_valid(fd.get())) {
+                    return STATUS_BAD_VALUE;
+                }
+                int32_t trueSize = ashmem_get_size_region(fd.get());
+                if (trueSize < 0) {
+                    return STATUS_BAD_VALUE;
+                }
+                if (size < 0 || size > trueSize) {
+                    android_errorWriteLog(0x534e4554, "213169612");
+                    return STATUS_BAD_VALUE;
+                }
+                if (allocationSize > static_cast<size_t>(size)) {
                     android_errorWriteLog(0x534e4554, "213169612");
                     return STATUS_BAD_VALUE;
                 }
