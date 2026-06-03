@@ -4413,8 +4413,8 @@ public final class ViewRootImpl implements ViewParent,
                         // Always force config update on first traversal to guarantee double
                         // measure on startup to preserve legacy behavior.
                         // TODO(b/472424549): Remove the condition in the next milestone.
-                        || (mFirst && com.android.window.flags.Flags
-                                .asyncRelayoutOnActivityLaunch())) {
+                        || (mFirst && com.android.window.flags.Flags.asyncRelayoutOnActivityLaunch()
+                                && mPendingMergedConfiguration.getMergedConfiguration().seq > 0)) {
                     if (DEBUG_CONFIGURATION) Log.v(mTag, "Visible with new config: "
                             + mPendingMergedConfiguration.getMergedConfiguration());
                     performConfigurationChange(new MergedConfiguration(mPendingMergedConfiguration),
