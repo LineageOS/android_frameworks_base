@@ -202,6 +202,8 @@ public class PackageParserTest {
             "PackageParserTestAppMemoryBudgetInvalidMaxMb.apk";
     private static final String TEST_APP_MEMORY_BUDGET_INVALID_ADDITIONAL_BYTES_APK =
             "PackageParserTestAppMemoryBudgetInvalidAdditionalBytes.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_INVALID_DENSITY_APK =
+            "PackageParserTestAppMemoryBudgetInvalidAdditionalMbPerDensity.apk";
     private static final String TEST_APP_MEMORY_BUDGET_DUPLICATE_STATE_APK =
             "PackageParserTestAppMemoryBudgetDuplicateState.apk";
     private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_APK =
@@ -212,6 +214,8 @@ public class PackageParserTest {
             "PackageParserTestAppMemoryBudgetPerProcessInvalidMaxMb.apk";
     private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_INVALID_ADDITIONAL_BYTES_APK =
             "PackageParserTestAppMemoryBudgetPerProcessInvalidAdditionalBytes.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_INVALID_DENSITY_APK =
+            "PackageParserTestAppMemoryBudgetPerProcessInvalidAdditionalMbPerDensity.apk";
     private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_MISSING_PKG_BUDGET_APK =
             "PackageParserTestAppMemoryBudgetPerProcessMissingPkgBudget.apk";
     private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_PKG_BUDGET_ORDERING_APK =
@@ -341,7 +345,7 @@ public class PackageParserTest {
     @Test
     public void test_toApplicationInfo_copiesMaxMb() throws Exception {
         ParsingPackage pkg = PackageImpl.forTesting("foo");
-        pkg.addMemoryBudget(new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10));
+        pkg.addMemoryBudget(new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10, 4));
         assertEquals(1, pkg.getMemoryBudgets().size());
         AndroidPackage androidPackage = pkg.hideAsParsed().hideAsFinal();
         ApplicationInfo aInfo = PackageInfoUtils.generateApplicationInfo(androidPackage, 0,
@@ -849,12 +853,14 @@ public class PackageParserTest {
             assertEquals(100, b1.getMaxMb());
             assertEquals(MemoryBudget.STATE_PERCEPTIBLE, b1.getState());
             assertEquals(10, b1.getAdditionalBytesPerDisplayPixel());
+            assertEquals(2, b1.getAdditionalMbPerDensity());
             assertEquals("my_feature_1", b1.getFeature());
 
             MemoryBudget b2 = pkg.getMemoryBudgets().get(1);
             assertEquals(200, b2.getMaxMb());
             assertEquals(MemoryBudget.STATE_BACKGROUND, b2.getState());
             assertEquals(20, b2.getAdditionalBytesPerDisplayPixel());
+            assertEquals(3, b2.getAdditionalMbPerDensity());
             assertEquals("", b2.getFeature());
         } finally {
             testFile.delete();
@@ -926,6 +932,21 @@ public class PackageParserTest {
             fail("Parsing should have failed for negative additionalBytesPerDisplayPixel");
         } catch (PackageParserException e) {
             assertThat(e.getMessage()).contains("additionalBytesPerDisplayPixel must be a "
+                    + "non-negative integer, got: -5");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetInvalidAdditionalMbPerDensity() throws Exception {
+        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_INVALID_DENSITY_APK);
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Parsing should have failed for negative additionalMbPerDensity");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage()).contains("additionalMbPerDensity must be a "
                     + "non-negative integer, got: -5");
         } finally {
             testFile.delete();
@@ -1020,6 +1041,22 @@ public class PackageParserTest {
 
     @Test
     @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetPerProcessInvalidAdditionalMbPerDensity() throws Exception {
+        final File testFile =
+                extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_INVALID_DENSITY_APK);
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Parsing should have failed for negative additionalMbPerDensity");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage()).contains("additionalMbPerDensity must be a "
+                    + "non-negative integer, got: -5");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
     public void testParseMemoryBudgetPerProcessMissingPkgBudget() throws Exception {
         final File testFile =
                 extractFile(TEST_APP_MEMORY_BUDGET_PER_PROCESS_MISSING_PKG_BUDGET_APK);
@@ -1071,13 +1108,13 @@ public class PackageParserTest {
         List<MemoryBudget> list = new ArrayList<>();
         for (int i = 0; i < MemoryBudget.MAX_BUDGETS; i++) {
             MemoryBudget.addBudget(list, new MemoryBudget(
-                    100, MemoryBudget.STATE_FOREGROUND, 0, "feature_" + i));
+                    100, MemoryBudget.STATE_FOREGROUND, 0, 4, "feature_" + i));
         }
         assertEquals(MemoryBudget.MAX_BUDGETS, list.size());
 
         try {
             MemoryBudget.addBudget(list, new MemoryBudget(
-                    100, MemoryBudget.STATE_FOREGROUND, 0,
+                    100, MemoryBudget.STATE_FOREGROUND, 0, 4,
                     "feature_" + MemoryBudget.MAX_BUDGETS));
             fail("Should have thrown IllegalArgumentException for exceeding "
                     + MemoryBudget.MAX_BUDGETS + " budgets");
@@ -1087,7 +1124,7 @@ public class PackageParserTest {
 
         // Duplicate should override and not increase size
         MemoryBudget.addBudget(list, new MemoryBudget(
-                200, MemoryBudget.STATE_FOREGROUND, 0, "feature_0"));
+                200, MemoryBudget.STATE_FOREGROUND, 0, 4, "feature_0"));
         assertEquals(MemoryBudget.MAX_BUDGETS, list.size());
         assertTrue(list.stream().anyMatch(
                 b -> b.getMaxMb() == 200 && "feature_0".equals(b.getFeature())));
@@ -2102,7 +2139,7 @@ public class PackageParserTest {
                 .setOverlayTargetOverlayableName("foo26")
                 .setVisibleToInstantApps(true)
                 .setSplitHasCode(0, true)
-                .addMemoryBudget(new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10))
+                .addMemoryBudget(new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10, 4))
                 .hideAsParsed())
                 .setBaseApkPath("foo5")
                 .setPath("foo4")

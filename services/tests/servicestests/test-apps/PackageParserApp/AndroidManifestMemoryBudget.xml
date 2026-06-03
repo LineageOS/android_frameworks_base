@@ -21,10 +21,12 @@
             androidprv:maxMb="100"
             androidprv:state="perceptible"
             androidprv:additionalBytesPerDisplayPixel="10"
+            androidprv:additionalMbPerDensity="2"
             androidprv:feature="my_feature_1" />
         <memory-budget
             androidprv:maxMb="200"
             androidprv:state="background"
+            androidprv:additionalMbPerDensity="3"
             androidprv:additionalBytesPerDisplayPixel="20" />
     </application>
 </manifest>
