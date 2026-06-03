@@ -32,6 +32,8 @@ import android.security.attestationverification.AttestationVerificationManager;
 import android.security.attestationverification.VerificationToken;
 import android.security.trusttoken.TrustToken;
 import android.security.trusttoken.TrustTokenManager;
+import android.security.trusttoken.TrustTokenUnavailableException;
+import android.security.trusttoken.TrustTokenWithChallenge;
 import android.util.Slog;
 
 import java.security.GeneralSecurityException;
@@ -159,20 +161,29 @@ public class AttestationVerifier {
     /**
      * Generate attestation (AVF or TrustToken) with a challenge.
      *
-     * @param attestationType the type of attestation to generate.
+     * <p>If {@code preferredType} is {@link Attestation#TYPE_TRUST_TOKEN} and it fails to generate
+     * due to unavailability, it will fallback to {@link Attestation#TYPE_AVF}.
+     *
+     * @param preferredType the preferred type of attestation to generate.
      * @param challenge challenge for authentication.
      * @return the generated attestation.
      */
     @NonNull
-    public Attestation generateAttestation(int attestationType, @NonNull byte[] challenge)
+    public Attestation generateAttestation(int preferredType, @NonNull byte[] challenge)
             throws SecureChannelException {
-        return switch (attestationType) {
-            case Attestation.TYPE_AVF -> generateAvfAttestation(challenge);
-            case Attestation.TYPE_TRUST_TOKEN -> generateTrustTokenAttestation(challenge);
-            default ->
-                    throw new SecureChannelException(
-                            "Unknown attestation type: " + attestationType);
-        };
+        switch (preferredType) {
+            case Attestation.TYPE_AVF:
+                return generateAvfAttestation(challenge);
+            case Attestation.TYPE_TRUST_TOKEN:
+                try {
+                    return generateTrustTokenAttestation(challenge);
+                } catch (TrustTokenUnavailableException e) {
+                    Slog.w(TAG, "TrustToken unavailable, falling back to AVF", e);
+                    return generateAvfAttestation(challenge);
+                }
+            default:
+                throw new SecureChannelException("Unknown attestation type: " + preferredType);
+        }
     }
 
     @NonNull
@@ -196,8 +207,15 @@ public class AttestationVerifier {
 
     @NonNull
     private Attestation generateTrustTokenAttestation(@NonNull byte[] challenge)
-            throws SecureChannelException {
-        throw new UnsupportedOperationException("Trust Token generation is not implemented");
+            throws TrustTokenUnavailableException, SecureChannelException {
+        TrustTokenManager trustTokenManager = mContext.getSystemService(TrustTokenManager.class);
+        if (trustTokenManager == null) {
+            throw new SecureChannelException("TrustTokenManager is not available.");
+        }
+        TrustTokenWithChallenge tokenWithChallenge =
+                trustTokenManager.acquireVerifiedDeviceToken(challenge);
+        return Attestation.forTrustToken(
+                tokenWithChallenge.getToken().encoded(), tokenWithChallenge.getChallengeResponse());
     }
 
     private void updateRequirements(Bundle requirements) {

@@ -36,6 +36,8 @@ import android.security.attestationverification.AttestationVerificationManager;
 import android.security.attestationverification.VerificationToken;
 import android.security.trusttoken.TrustToken;
 import android.security.trusttoken.TrustTokenManager;
+import android.security.trusttoken.TrustTokenUnavailableException;
+import android.security.trusttoken.TrustTokenWithChallenge;
 import android.testing.TestableContext;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -167,17 +169,51 @@ public class AttestationVerifierTest {
     }
 
     @Test
-    public void testGenerateAttestation_trustTokenUnimplemented() {
-        assertThrows(
-                UnsupportedOperationException.class,
-                () -> mVerifier.generateAttestation(Attestation.TYPE_TRUST_TOKEN, CHALLENGE));
+    public void testGenerateAttestation_trustTokenSuccess() throws Exception {
+        TrustTokenWithChallenge expectedTokenWithChallenge =
+                new TrustTokenWithChallenge(new TrustToken(TOKEN), RESPONSE);
+        when(mMockTtm.acquireVerifiedDeviceToken(CHALLENGE)).thenReturn(expectedTokenWithChallenge);
+
+        Attestation attestation =
+                mVerifier.generateAttestation(Attestation.TYPE_TRUST_TOKEN, CHALLENGE);
+
+        assertThat(attestation.getType()).isEqualTo(Attestation.TYPE_TRUST_TOKEN);
+        assertThat(attestation.getTrustToken()).isEqualTo(TOKEN);
+        assertThat(attestation.getChallengeResponse()).isEqualTo(RESPONSE);
+    }
+
+    @Test
+    public void testGenerateAttestation_trustTokenUnavailable_fallbackToAvf() throws Exception {
+        when(mMockTtm.acquireVerifiedDeviceToken(CHALLENGE))
+                .thenThrow(
+                        new TrustTokenUnavailableException(
+                                TrustTokenUnavailableException.ERROR_TOKEN_EXHAUSTED));
+
+        Attestation attestation =
+                mVerifier.generateAttestation(Attestation.TYPE_TRUST_TOKEN, CHALLENGE);
+
+        assertThat(attestation.getType()).isEqualTo(Attestation.TYPE_AVF);
+        assertThat(attestation.getAvfCertificateChain()).isNotNull();
+    }
+
+    @Test
+    public void testGenerateAttestation_trustAnchorUnavailable_fallbackToAvf() throws Exception {
+        when(mMockTtm.acquireVerifiedDeviceToken(CHALLENGE))
+                .thenThrow(
+                        new TrustTokenUnavailableException(
+                                TrustTokenUnavailableException.ERROR_NO_VALID_ANCHOR));
+
+        Attestation attestation =
+                mVerifier.generateAttestation(Attestation.TYPE_TRUST_TOKEN, CHALLENGE);
+
+        assertThat(attestation.getType()).isEqualTo(Attestation.TYPE_AVF);
+        assertThat(attestation.getAvfCertificateChain()).isNotNull();
     }
 
     @Test
     public void testGenerateAttestation_unknownType() {
         assertThrows(
-                SecureChannelException.class,
-                () -> mVerifier.generateAttestation(999, CHALLENGE));
+                SecureChannelException.class, () -> mVerifier.generateAttestation(999, CHALLENGE));
     }
 
     private void setupAvfMock(int resultCode) {
