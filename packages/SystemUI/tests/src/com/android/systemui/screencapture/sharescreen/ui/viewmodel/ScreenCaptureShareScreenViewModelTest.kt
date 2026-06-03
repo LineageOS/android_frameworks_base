@@ -16,7 +16,7 @@
 
 package com.android.systemui.screencapture.sharescreen.ui.viewmodel
 
-import android.app.WaitResult
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -65,7 +65,6 @@ import com.android.systemui.screencapture.sharescreen.domain.interactor.shareScr
 import com.android.systemui.screencapture.sharescreen.shared.model.ShareScreenEvent
 import com.android.systemui.statusbar.quickactions.sharescreen.domain.interactor.shareScreenPrivacyIndicatorInteractor
 import com.android.systemui.testKosmosNew
-import com.android.systemui.util.mockito.whenever
 import com.android.users.UserType
 import com.google.common.truth.Truth.assertThat
 import java.lang.ref.WeakReference
@@ -76,8 +75,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -219,12 +220,9 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
 
             // Setup the interactor's dependencies for this specific test.
             kosmos.fakeScreenCaptureRecentTaskRepository.setRecentTasks(kosmos.fakeRecentTask)
-            whenever(
-                    kosmos.mockAsyncActivityLauncher.startActivityAsUser(any(), any(), any(), any())
-                )
-                .thenAnswer {
+            doAnswer {
                     // Immediately invoke the callback to simulate activity start.
-                    it.getArgument<(WaitResult) -> Unit>(3).invoke(WaitResult())
+                    it.getArgument<(Int) -> Unit>(2).invoke(ActivityManager.START_SUCCESS)
 
                     kosmos.fakeMediaProjectionRepository.mediaProjectionState.value =
                         MediaProjectionState.Projecting.SingleTask(
@@ -234,6 +232,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                         )
                     true
                 }
+                .whenever(kosmos.mockAsyncActivityLauncher)
+                .startActivityFromRecents(any(), any(), any())
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
 
             kosmos.recentTasksViewModel.setSelectedTarget(fakeRecentTaskViewModel)
@@ -322,7 +322,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             // Verify AsyncActivityLauncher was NEVER called
             org.mockito.kotlin
                 .verify(kosmos.mockAsyncActivityLauncher, org.mockito.kotlin.never())
-                .startActivityAsUser(any(), any(), any(), any())
+                .startActivityFromRecents(any(), any(), any())
 
             val log = kosmos.uiEventLoggerFake.get(0)
             assertThat(log.eventId)
@@ -385,7 +385,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .isInstanceOf(ShareScreenUiInteractor.SharingState.Approved::class.java)
             org.mockito.kotlin
                 .verify(kosmos.mockAsyncActivityLauncher, org.mockito.kotlin.never())
-                .startActivityAsUser(any(), any(), any(), any())
+                .startActivityFromRecents(any(), any(), any())
             org.mockito.kotlin.verify(projection).setTaskId(hostTaskId)
         }
 
@@ -414,14 +414,13 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 kosmos.recentTaskViewModelFactory.create(ScreenCaptureRecentTask(otherRecentTask))
 
             kosmos.fakeScreenCaptureRecentTaskRepository.setRecentTasks(otherRecentTask)
-            whenever(
-                    kosmos.mockAsyncActivityLauncher.startActivityAsUser(any(), any(), any(), any())
-                )
-                .thenAnswer {
+            doAnswer {
                     // Immediately invoke the callback to simulate activity start.
-                    it.getArgument<(WaitResult) -> Unit>(3).invoke(WaitResult())
+                    it.getArgument<(Int) -> Unit>(2).invoke(ActivityManager.START_SUCCESS)
                     true
                 }
+                .whenever(kosmos.mockAsyncActivityLauncher)
+                .startActivityFromRecents(any(), any(), any())
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
 
             kosmos.recentTasksViewModel.setSelectedTarget(fakeRecentTaskViewModel)
@@ -437,7 +436,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             // Verify AsyncActivityLauncher WAS called
             org.mockito.kotlin
                 .verify(kosmos.mockAsyncActivityLauncher, org.mockito.kotlin.atLeastOnce())
-                .startActivityAsUser(any(), any(), any(), any())
+                .startActivityFromRecents(any(), any(), any())
 
             val log = kosmos.uiEventLoggerFake.get(0)
             assertThat(log.eventId)
@@ -483,18 +482,12 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             context.prepareCreateContextAsUser(UserHandle.CURRENT, mockUserContext)
 
             val bundleCaptor = ArgumentCaptor.forClass(Bundle::class.java)
-            whenever(
-                    kosmos.mockAsyncActivityLauncher.startActivityAsUser(
-                        any(),
-                        any(),
-                        bundleCaptor.capture(),
-                        any(),
-                    )
-                )
-                .thenAnswer {
-                    it.getArgument<(WaitResult) -> Unit>(3).invoke(WaitResult())
+            doAnswer {
+                    it.getArgument<(Int) -> Unit>(2).invoke(ActivityManager.START_SUCCESS)
                     true
                 }
+                .whenever(kosmos.mockAsyncActivityLauncher)
+                .startActivityFromRecents(any(), bundleCaptor.capture(), any())
             kosmos.fakeMediaProjectionServiceHelperWrapper
 
             kosmos.recentTasksViewModel.setSelectedTarget(fakeRecentTaskViewModel)
@@ -505,7 +498,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             // Verify launch WAS triggered.
             org.mockito.kotlin
                 .verify(kosmos.mockAsyncActivityLauncher, org.mockito.kotlin.atLeastOnce())
-                .startActivityAsUser(any(), any(), any(), any())
+                .startActivityFromRecents(any(), any(), any())
 
             // Verify that the launch targeted the correct Task ID.
             // "android.activity.launchTaskId" is the internal key used by ActivityOptions.
@@ -547,14 +540,13 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             whenever(mockUserContext.packageManager).thenReturn(mockUserPackageManager)
             context.prepareCreateContextAsUser(UserHandle.CURRENT, mockUserContext)
 
-            whenever(
-                    kosmos.mockAsyncActivityLauncher.startActivityAsUser(any(), any(), any(), any())
-                )
-                .thenAnswer {
+            doAnswer {
                     // Immediately invoke the callback to simulate activity start.
-                    it.getArgument<(WaitResult) -> Unit>(3).invoke(WaitResult())
+                    it.getArgument<(Int) -> Unit>(2).invoke(ActivityManager.START_SUCCESS)
                     true
                 }
+                .whenever(kosmos.mockAsyncActivityLauncher)
+                .startActivityFromRecents(any(), any(), any())
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
 
             kosmos.recentTasksViewModel.setSelectedTarget(fakeRecentTaskViewModel)
@@ -570,7 +562,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             // Verify AsyncActivityLauncher WAS called despite being matching IDs
             org.mockito.kotlin
                 .verify(kosmos.mockAsyncActivityLauncher, org.mockito.kotlin.atLeastOnce())
-                .startActivityAsUser(any(), any(), any(), any())
+                .startActivityFromRecents(any(), any(), any())
 
             val log = kosmos.uiEventLoggerFake.get(0)
             assertThat(log.eventId)
