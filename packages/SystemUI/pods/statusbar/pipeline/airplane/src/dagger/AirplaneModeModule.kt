@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,17 +14,23 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.pipeline.airplane.shared.impl
+package com.android.systemui.statusbar.pipeline.airplane
 
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.TableLogBufferFactory
+import com.android.systemui.statusbar.pipeline.airplane.data.repository.AirplaneModeRepository
+import com.android.systemui.statusbar.pipeline.airplane.data.repository.AirplaneModeRepositoryImpl
 import com.android.systemui.statusbar.pipeline.airplane.shared.AirplaneTableLog
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
 
 @Module
-public interface AirplaneModeSharedModule {
+public interface AirplaneModeModule {
+    @Binds
+    public fun airplaneModeRepository(impl: AirplaneModeRepositoryImpl): AirplaneModeRepository
+
     public companion object {
         @Provides
         @SysUISingleton
