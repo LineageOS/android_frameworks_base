@@ -57,8 +57,8 @@ private fun AgentUi(
     LaunchedEffect(model) {
         val targetScene =
             when (model) {
-                is AgentIconModel.IconOnly -> AgentIconStl.Scenes.Icon
-                is AgentIconModel.WhisperText -> AgentIconStl.Scenes.Text
+                is AgentIconModel.Icon -> AgentIconStl.Scenes.Icon
+                is AgentIconModel.Whisper -> AgentIconStl.Scenes.Whisper
                 is AgentIconModel.Gone -> AgentIconStl.Scenes.Gone
             }
         viewModel.stlState.uiBoundState?.setTargetScene(targetScene)
@@ -74,25 +74,17 @@ private fun AgentUi(
         scene(AgentIconStl.Scenes.Gone) { onAgentIconWidthChanged(0.dp) }
 
         scene(AgentIconStl.Scenes.Icon) {
-            val iconOnlyModel = model as? AgentIconModel.IconOnly
-            if (iconOnlyModel != null) {
-                IconScene(
-                    viewModel,
-                    iconOnlyModel,
-                    iconColor,
+            IconScene(
+                viewModel = viewModel.iconSceneViewModel,
+                iconColor = iconColor,
+                modifier =
                     modifier.onGloballyPositioned { coordinates ->
                         val agentIconWidthPx = coordinates.size.width
                         with(density) { onAgentIconWidthChanged(agentIconWidthPx.toDp()) }
                     },
-                )
-            }
+            )
         }
 
-        scene(AgentIconStl.Scenes.Text) {
-            val whisperModel = model as? AgentIconModel.WhisperText
-            if (whisperModel != null) {
-                TextScene(viewModel, whisperModel)
-            }
-        }
+        scene(AgentIconStl.Scenes.Whisper) { WhisperScene(viewModel.whisperSceneViewModel) }
     }
 }

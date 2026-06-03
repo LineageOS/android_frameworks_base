@@ -21,7 +21,7 @@ import com.android.compose.animation.scene.SceneKey
 object AgentIconStl {
     object Scenes {
         val Icon = SceneKey("Icon")
-        val Text = SceneKey("Text")
+        val Whisper = SceneKey("Whisper")
         val Gone = SceneKey("Gone")
     }
 }

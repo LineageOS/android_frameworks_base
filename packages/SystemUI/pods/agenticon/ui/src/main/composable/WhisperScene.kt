@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -25,33 +26,32 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.android.systemui.agenticon.shared.model.AgentIconModel
-import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
+import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.agenticon.ui.viewmodel.WhisperSceneViewModel
 
 /** Renders the agent's whisper UI, with text and optional background. */
 // TODO: b/514310130 - Limit size to camera cutout.
 // TODO: b/514310130 - Add fade gradient at the end if text is too large.
 @Composable
-fun TextScene(
-    viewModel: AgentIconViewModel,
-    model: AgentIconModel.WhisperText,
-    modifier: Modifier = Modifier,
-) {
-    Box(modifier = modifier.clickable { viewModel.launchAgentIntent(model.clickAction) }) {
+fun WhisperScene(viewModel: WhisperSceneViewModel, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.clickable { viewModel.onClick() }) {
         Box(modifier = Modifier.height(AgentIconDimensions.Height)) {
-            val customBackground = model.background
+            val customBackground = viewModel.background
             val (painter, textColor) =
                 if (customBackground != null) {
                     Pair(
-                        rememberIconDrawablePainter(icon = customBackground, viewModel = viewModel),
+                        rememberWhisperBackgroundPainter(viewModel = viewModel),
                         // TODO: b/514310130 - Determine text color based on best contrast with
                         // background.
                         Color.Black,
@@ -67,11 +67,22 @@ fun TextScene(
             )
 
             Text(
-                text = model.text,
+                text = viewModel.text ?: "",
                 color = textColor,
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(horizontal = 12.dp).align(Alignment.Center),
             )
         }
     }
+}
+
+/** Remembers a painter for the whisper background. */
+@Composable
+private fun rememberWhisperBackgroundPainter(viewModel: WhisperSceneViewModel): Painter {
+    val context = LocalContext.current
+    val drawable by
+        produceState<Drawable?>(initialValue = null, viewModel, context) {
+            value = viewModel.loadBackground(context)
+        }
+    return rememberDrawablePainter(drawable)
 }

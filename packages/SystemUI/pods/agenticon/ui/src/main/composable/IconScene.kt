@@ -31,35 +31,28 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
-import com.android.systemui.agenticon.shared.model.AgentIconModel
-import com.android.systemui.agenticon.shared.model.UntrustedIconModel
-import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
+import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 
 @Composable
-fun IconScene(
-    viewModel: AgentIconViewModel,
-    model: AgentIconModel.IconOnly,
-    iconColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    Box(modifier = modifier.clickable { viewModel.launchAgentIntent(model.clickAction) }) {
+fun IconScene(viewModel: IconSceneViewModel, iconColor: Color, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.clickable { viewModel.onClick() }) {
         // TODO: b/514310130 - Support all forms of icons, including animations.
         Image(
-            painter = rememberIconDrawablePainter(icon = model.icon, viewModel = viewModel),
-            contentDescription = model.icon.contentDescription,
+            painter = rememberIconDrawablePainter(viewModel = viewModel),
+            contentDescription = viewModel.icon?.contentDescription,
             colorFilter = ColorFilter.tint(iconColor),
             modifier = Modifier.size(AgentIconDimensions.Height),
         )
     }
 }
 
-/** Remembers a painter for a specific [android.graphics.drawable.Icon]. */
+/** Remembers a painter for a specific [IconSceneViewModel]. */
 @Composable
-fun rememberIconDrawablePainter(icon: UntrustedIconModel, viewModel: AgentIconViewModel): Painter {
+fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter {
     val context = LocalContext.current
     val drawable by
-        produceState<Drawable?>(initialValue = null, icon, viewModel, context) {
-            value = viewModel.loadDrawable(icon, context)
+        produceState<Drawable?>(initialValue = null, viewModel, context) {
+            value = viewModel.loadDrawable(context)
         }
     return rememberDrawablePainter(drawable)
 }

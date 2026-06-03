@@ -73,7 +73,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             fakeDemoModeInteractor.isInDemoMode = true
             executeShellCommand(arrayOf("agenticon", "--icon", "cake"))
 
-            assertThat(underTest.agentIconState).isInstanceOf(AgentIconModel.IconOnly::class.java)
+            assertThat(underTest.agentIconState).isInstanceOf(AgentIconModel.Icon::class.java)
         }
 
     @Test
@@ -82,7 +82,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             fakeDemoModeInteractor.isInDemoMode = true
             executeShellCommand(arrayOf("agenticon", "--icon", "cake"))
-            assertThat(underTest.agentIconState).isInstanceOf(AgentIconModel.IconOnly::class.java)
+            assertThat(underTest.agentIconState).isInstanceOf(AgentIconModel.Icon::class.java)
 
             fakeDemoModeInteractor.isInDemoMode = false
 

@@ -17,11 +17,21 @@
 package com.android.systemui.agenticon.domain.interactor
 
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
+import com.android.systemui.agenticon.data.repository.IconSceneRepository
+import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
 import com.android.systemui.agenticon.data.repository.agentIconDemoCommandRepository
 import com.android.systemui.demomode.domain.interactor.fakeDemoModeInteractor
 import com.android.systemui.kosmos.Kosmos
 
 val Kosmos.agentIconRepository by Kosmos.Fixture { AgentIconRepository() }
+val Kosmos.iconSceneRepository by Kosmos.Fixture { IconSceneRepository() }
+val Kosmos.whisperSceneRepository by Kosmos.Fixture { WhisperSceneRepository() }
+
+val Kosmos.iconSceneInteractor by
+    Kosmos.Fixture { IconSceneInteractorImpl(repository = iconSceneRepository) }
+
+val Kosmos.whisperSceneInteractor by
+    Kosmos.Fixture { WhisperSceneInteractorImpl(repository = whisperSceneRepository) }
 
 val Kosmos.realAgentIconInteractor by
     Kosmos.Fixture {
@@ -29,5 +39,7 @@ val Kosmos.realAgentIconInteractor by
             demoModeInteractor = fakeDemoModeInteractor,
             agentIconDemoCommandRepository = agentIconDemoCommandRepository,
             agentIconRepository = agentIconRepository,
+            iconSceneRepository = iconSceneRepository,
+            whisperSceneRepository = whisperSceneRepository,
         )
     }
