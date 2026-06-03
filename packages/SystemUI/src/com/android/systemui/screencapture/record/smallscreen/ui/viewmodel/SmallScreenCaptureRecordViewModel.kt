@@ -41,7 +41,8 @@ import com.android.systemui.screencapture.record.domain.interactor.ScreenCapture
 import com.android.systemui.screencapture.record.shared.model.ScreenRecordEvent
 import com.android.systemui.screencapture.record.smallscreen.domain.interactor.RecordDetailsStateInteractor
 import com.android.systemui.screencapture.record.smallscreen.domain.interactor.RecordDetailsTargetInteractor
-import com.android.systemui.screencapture.record.smallscreen.shared.model.RecordDetailsPopupType
+import com.android.systemui.screencapture.record.smallscreen.shared.model.Details
+import com.android.systemui.screencapture.record.smallscreen.shared.model.Palette
 import com.android.systemui.screencapture.record.smallscreen.shared.model.currentTargetModel
 import com.android.systemui.screencapture.record.ui.viewmodel.ScreenCaptureRecordParametersViewModel
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
@@ -60,7 +61,7 @@ import kotlinx.coroutines.withContext
 class SmallScreenCaptureRecordViewModel
 @VisibleForTesting
 constructor(
-    @Background private val bgContext: CoroutineContext,
+    @param:Background private val bgContext: CoroutineContext,
     private val screenRecordingServiceInteractor: ScreenRecordingServiceInteractor,
     private val screenCaptureCameraTransformationInteractor:
         ScreenCaptureCameraTransformationInteractor,
@@ -77,7 +78,7 @@ constructor(
     private val recordDetailsStateInteractor: RecordDetailsStateInteractor,
     private val screenRecordCameraInteractor: ScreenRecordCameraInteractor,
     private val uiEventLogger: UiEventLogger,
-    private val defaultDetailsPopupType: RecordDetailsPopupType,
+    private val defaultDetailsPopupType: Details,
 ) : HydratedActivatable(), DrawableLoaderViewModel by drawableLoaderViewModel {
 
     @AssistedInject
@@ -116,7 +117,7 @@ constructor(
         recordDetailsStateInteractor,
         screenRecordCameraInteractor,
         uiEventLogger,
-        RecordDetailsPopupType.Invisible,
+        Details.Invisible,
     )
 
     val recordDetailsAppSelectorViewModel: RecordDetailsAppSelectorViewModel =
@@ -134,7 +135,8 @@ constructor(
             .distinctUntilChanged()
             .onEach { recording ->
                 if (recording) {
-                    detailsPopup = defaultDetailsPopupType
+                    state =
+                        state.copy(palette = Palette.Invisible, details = defaultDetailsPopupType)
                 }
             }
             .hydratedStateOf(
@@ -142,7 +144,7 @@ constructor(
                 initialValue = screenRecordingServiceInteractor.status.value.isRecording,
             )
 
-    var detailsPopup by recordDetailsStateInteractor::type
+    var state by recordDetailsStateInteractor::state
         private set
 
     val markupEnabled: Boolean? by
@@ -161,6 +163,9 @@ constructor(
             traceName = "SmallScreenCaptureRecordViewModel#isBackgroundColorSupported"
         )
     val shouldShowColorPickerButton: Boolean by derivedStateOf {
+        if (screenCaptureRecordFeaturesInteractor.isScreenReactionsEduEnabled) {
+            return@derivedStateOf false
+        }
         val canSelectCameraBackgroundColor =
             recordDetailsParametersViewModel.shouldShowFrontCamera &&
                 isCameraBackgroundColorSupported
@@ -203,24 +208,34 @@ constructor(
     }
 
     fun showSettings() {
-        detailsPopup = RecordDetailsPopupType.Settings
+        state = state.copy(details = Details.Settings)
     }
 
     fun showAppSelector() {
-        detailsPopup = RecordDetailsPopupType.AppSelector
+        state = state.copy(details = Details.AppSelector)
     }
 
     fun showCameraColorSelector() {
-        detailsPopup = RecordDetailsPopupType.ColorSelector
+        state =
+            if (screenCaptureRecordFeaturesInteractor.isScreenReactionsEduEnabled) {
+                state.copy(palette = Palette.Selfie)
+            } else {
+                state.copy(details = Details.ColorSelector)
+            }
     }
 
-    fun resetDetailsPopup() {
-        detailsPopup =
-            if (isRecording) {
-                RecordDetailsPopupType.Invisible
-            } else {
-                RecordDetailsPopupType.Settings
-            }
+    fun hideDetails() {
+        state = state.copy(details = if (isRecording) Details.Invisible else Details.Settings)
+    }
+
+    fun hidePalette() {
+        val defaultDetailsPopup = if (isRecording) Details.Invisible else Details.Settings
+        state =
+            state.copy(
+                palette = Palette.Invisible,
+                details =
+                    state.details.takeIf { it != Details.ColorSelector } ?: defaultDetailsPopup,
+            )
     }
 
     fun setMarkupEnabled(enabled: Boolean) {

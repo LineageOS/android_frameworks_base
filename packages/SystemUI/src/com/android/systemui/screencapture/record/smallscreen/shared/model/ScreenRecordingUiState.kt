@@ -19,7 +19,15 @@ package com.android.systemui.screencapture.record.smallscreen.shared.model
 import androidx.annotation.StringRes
 import com.android.systemui.res.R
 
-enum class RecordDetailsPopupType(@StringRes val contentDescriptionRes: Int?) {
+data class ScreenRecordingUiState(val palette: Palette, val details: Details)
+
+enum class Palette {
+    Invisible,
+    Markup,
+    Selfie,
+}
+
+enum class Details(@param:StringRes @field:StringRes val contentDescriptionRes: Int?) {
     Invisible(null),
     Settings(R.string.screen_record_settings),
     AppSelector(R.string.screen_record_capture_target_choose_app),
