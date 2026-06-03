@@ -120,4 +120,14 @@ public class MainSwitchPreferenceTest {
         // Verify that the MainSwitchBar is focusable.
         assertThat(mMainSwitchBar.isFocusable()).isTrue();
     }
+
+    @Test
+    public void onBindViewHolder_setsItemViewNotClickable() {
+        mHolder.itemView.setClickable(true);
+        assertThat(mHolder.itemView.isClickable()).isTrue();
+
+        mPreference.onBindViewHolder(mHolder);
+
+        assertThat(mHolder.itemView.isClickable()).isFalse();
+    }
 }
