@@ -718,10 +718,6 @@ public class WearableSensingManagerService
 
         @Override
         protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
-            if (!Flags.enableWearableSensingManagerServiceDump()) {
-                return;
-            }
-
             if (!DumpUtils.checkDumpPermission(mContext, TAG, pw)) {
                 return;
             }
