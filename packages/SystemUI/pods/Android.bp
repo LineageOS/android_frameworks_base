@@ -132,6 +132,7 @@ filegroup {
         ":com.android.systemui.notifications.visualalerts.headsup_fixtureFiles",
         ":com.android.systemui.qs.panels.data_fixtureFiles",
         ":com.android.systemui.qs.panels.ui_fixtureFiles",
+        ":com.android.systemui.util.policy_fixtureFiles",
         // go/keep-sorted end
     ],
 

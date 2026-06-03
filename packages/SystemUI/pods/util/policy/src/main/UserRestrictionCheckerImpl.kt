@@ -14,12 +14,11 @@
  * limitations under the License.
  */
 
-package com.android.systemui.util.policy.impl
+package com.android.systemui.util.policy
 
 import android.content.Context
 import com.android.settingslib.RestrictedLockUtils
 import com.android.settingslib.RestrictedLockUtilsInternal
-import com.android.systemui.util.policy.UserRestrictionChecker
 import javax.inject.Inject
 
 /** Proxy to call [RestrictedLockUtilsInternal] */

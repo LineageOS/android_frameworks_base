@@ -14,9 +14,8 @@
  * limitations under the License.
  */
 
-package com.android.systemui.util.policy.impl
+package com.android.systemui.util.policy
 
-import com.android.systemui.util.policy.UserRestrictionChecker
 import dagger.Binds
 import dagger.Module
 

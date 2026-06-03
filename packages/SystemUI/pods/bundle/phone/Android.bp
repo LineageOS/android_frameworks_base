@@ -34,7 +34,7 @@ phone_dagger_modules = [
     "com.android.systemui.retail_dagger",
     "com.android.systemui.statusbar.pipeline.airplane_dagger",
     "com.android.systemui.user.domain_dagger",
-    "com.android.systemui.util.policy-impl",
+    "com.android.systemui.util.policy_dagger",
     "com.android.systemui.util.settings_dagger",
     // go/keep-sorted end
 ]
@@ -108,7 +108,7 @@ phone_api_modules = [
     "com.android.systemui.user.domain_api",
     "com.android.systemui.user.useraware.ui_api",
     "com.android.systemui.util.kotlin",
-    "com.android.systemui.util.policy-api",
+    "com.android.systemui.util.policy_api",
     "com.android.systemui.util.settings_api",
     "com.android.systemui.util.time_api",
     // go/keep-sorted end

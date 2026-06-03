@@ -30,7 +30,7 @@ import com.android.systemui.qs.panels.ui.PanelsUIModule;
 import com.android.systemui.retail.RetailModeModule;
 import com.android.systemui.statusbar.pipeline.airplane.AirplaneModeModule;
 import com.android.systemui.user.domain.interactor.SelectedUserInteractorModule;
-import com.android.systemui.util.policy.impl.PolicyRestrictionModule;
+import com.android.systemui.util.policy.PolicyRestrictionModule;
 import com.android.systemui.util.settings.SettingsUtilModule;
 
 import dagger.Module;
