@@ -31,6 +31,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.plugins.ActivityStarter
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.createBottomSheet
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
@@ -133,6 +134,7 @@ constructor(
             isDraggable = false,
             // TODO(b/337205027) change maxWidth
             maxWidth = 800.dp,
+            theme = R.style.Theme_SystemUI_BottomSheet_VolumePanel,
             containerColorProvider = { MaterialTheme.colorScheme.surface },
         )
     }

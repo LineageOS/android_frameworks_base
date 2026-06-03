@@ -41,7 +41,10 @@
         <item name="android:navigationBarColor">?android:attr/colorBackgroundFloating</item>
     </style>
 
-
+    <style name="Theme.SystemUI.BottomSheet.VolumePanel" parent="Theme.SystemUI.BottomSheet">
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
 
     <style name="EditTextActivityButton" parent="@android:style/Widget.DeviceDefault.Button.Colored">
         <item name="android:textColor">?android:attr/textColorPrimaryInverse</item>

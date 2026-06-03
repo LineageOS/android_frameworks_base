@@ -595,6 +595,11 @@
         <item name="android:windowNoTitle">true</item>
     </style>
 
+    <style name="Theme.SystemUI.BottomSheet.VolumePanel" parent="Theme.SystemUI.BottomSheet">
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
+
     <style name="SystemUI.Material3.Slider" parent="@style/Widget.Material3.Slider">
         <item name="labelStyle">@style/Widget.Material3.Slider.Label</item>
         <item name="thumbColor">@color/thumb_color</item>
