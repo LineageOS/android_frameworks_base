@@ -26,6 +26,7 @@ import static android.view.Surface.ROTATION_90;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -171,7 +172,7 @@ public class DisplayDeviceTest {
         DisplayDevice displayDevice = new FakeDisplayDevice(mDisplayDeviceInfo,
                 mMockDisplayAdapter);
         displayDevice.setProjectionLocked(mMockTransaction, ROTATION_0, new Rect(), new Rect(),
-                DEBUG_TRANSACTION_DETAILS);
+                DEBUG_TRANSACTION_DETAILS, false);
         assertThat(displayDevice.getDisplaySurfaceDefaultSizeLocked()).isEqualTo(PORTRAIT_SIZE);
     }
 
@@ -183,7 +184,7 @@ public class DisplayDeviceTest {
         DisplayDevice displayDevice = new FakeDisplayDevice(mDisplayDeviceInfo,
                 mMockDisplayAdapter);
         displayDevice.setProjectionLocked(mMockTransaction, ROTATION_90, new Rect(), new Rect(),
-                DEBUG_TRANSACTION_DETAILS);
+                DEBUG_TRANSACTION_DETAILS, false);
         assertThat(displayDevice.getDisplaySurfaceDefaultSizeLocked()).isEqualTo(
                 LANDSCAPE_SIZE);
     }
@@ -199,7 +200,7 @@ public class DisplayDeviceTest {
         FakeDisplayDevice displayDevice = new FakeDisplayDevice(mDisplayDeviceInfo,
                 mMockDisplayAdapter);
         displayDevice.setProjectionLocked(mMockTransaction, ROTATION_90, new Rect(), new Rect(),
-                DEBUG_TRANSACTION_DETAILS);
+                DEBUG_TRANSACTION_DETAILS, false);
 
         assertThat(displayDevice.getDisplaySurfaceDefaultSizeLocked()).isEqualTo(LANDSCAPE_SIZE);
     }
@@ -215,7 +216,7 @@ public class DisplayDeviceTest {
         FakeDisplayDevice displayDevice = new FakeDisplayDevice(mDisplayDeviceInfo,
                 mMockDisplayAdapter);
         displayDevice.setProjectionLocked(mMockTransaction, ROTATION_90, new Rect(), new Rect(),
-                DEBUG_TRANSACTION_DETAILS);
+                DEBUG_TRANSACTION_DETAILS, false);
 
         assertThat(displayDevice.getDisplaySurfaceDefaultSizeLocked())
                 .isEqualTo(LANDSCAPE_OTHER_SIZE);
@@ -240,7 +241,7 @@ public class DisplayDeviceTest {
         FakeDisplayDevice displayDevice = new FakeDisplayDevice(mDisplayDeviceInfo,
                 mMockDisplayAdapter);
         displayDevice.setProjectionLocked(mMockTransaction, ROTATION_90, new Rect(), new Rect(),
-                DEBUG_TRANSACTION_DETAILS);
+                DEBUG_TRANSACTION_DETAILS, false);
 
         assertThat(displayDevice.getDisplaySurfaceDefaultSizeLocked())
                 .isEqualTo(LANDSCAPE_OTHER_SIZE);
@@ -251,7 +252,7 @@ public class DisplayDeviceTest {
         DisplayDevice displayDevice = new FakeDisplayDevice(mDisplayDeviceInfo,
                 mMockDisplayAdapter);
         displayDevice.setProjectionLocked(mMockTransaction, ROTATION_90, new Rect(), new Rect(),
-                DEBUG_TRANSACTION_DETAILS);
+                DEBUG_TRANSACTION_DETAILS, false);
         assertThat(displayDevice.getDisplaySurfaceDefaultSizeLocked()).isEqualTo(LANDSCAPE_SIZE);
     }
 
@@ -260,7 +261,7 @@ public class DisplayDeviceTest {
         DisplayDevice displayDevice = new FakeDisplayDevice(mDisplayDeviceInfo,
                 mMockDisplayAdapter);
         displayDevice.setProjectionLocked(mMockTransaction, ROTATION_180, new Rect(), new Rect(),
-                DEBUG_TRANSACTION_DETAILS);
+                DEBUG_TRANSACTION_DETAILS, false);
         assertThat(displayDevice.getDisplaySurfaceDefaultSizeLocked()).isEqualTo(PORTRAIT_SIZE);
     }
 
@@ -269,8 +270,38 @@ public class DisplayDeviceTest {
         DisplayDevice displayDevice = new FakeDisplayDevice(mDisplayDeviceInfo,
                 mMockDisplayAdapter);
         displayDevice.setProjectionLocked(mMockTransaction, ROTATION_270, new Rect(), new Rect(),
-                DEBUG_TRANSACTION_DETAILS);
+                DEBUG_TRANSACTION_DETAILS, false);
         assertThat(displayDevice.getDisplaySurfaceDefaultSizeLocked()).isEqualTo(LANDSCAPE_SIZE);
+    }
+
+    @Test
+    public void testSetProjectionLocked_forceProjectionUpdate() {
+        DisplayDevice displayDevice = new FakeDisplayDevice(mDisplayDeviceInfo,
+                mMockDisplayAdapter);
+        Rect layerStackRect = new Rect(0, 0, 100, 200);
+        Rect displayRect = new Rect(0, 0, 100, 200);
+
+        // First call initializes the cache and applies display projection
+        displayDevice.setProjectionLocked(mMockTransaction, ROTATION_90, layerStackRect,
+                displayRect, DEBUG_TRANSACTION_DETAILS, false);
+        verify(mMockTransaction).setDisplayProjection(isNull(), eq(ROTATION_90), eq(layerStackRect),
+                eq(displayRect));
+
+        Mockito.clearInvocations(mMockTransaction);
+
+        // Second call with same values, do not call setDisplayProjection
+        displayDevice.setProjectionLocked(mMockTransaction, ROTATION_90, layerStackRect,
+                displayRect, DEBUG_TRANSACTION_DETAILS, false);
+        verify(mMockTransaction, never()).setDisplayProjection(isNull(), anyInt(), any(), any());
+
+        Mockito.clearInvocations(mMockTransaction);
+
+        // Third call with same values but forceProjectionUpdate = true
+        // should call setDisplayProjection
+        displayDevice.setProjectionLocked(mMockTransaction, ROTATION_90, layerStackRect,
+                displayRect, DEBUG_TRANSACTION_DETAILS, true);
+        verify(mMockTransaction).setDisplayProjection(isNull(), eq(ROTATION_90), eq(layerStackRect),
+                eq(displayRect));
     }
 
     @Test

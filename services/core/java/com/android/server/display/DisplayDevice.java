@@ -387,11 +387,16 @@ public abstract class DisplayDevice {
      *            mapped to. displayRect is specified post-orientation, that is
      *            it uses the orientation seen by the end-user
      * @param debugTransactionDetails optional object to populate filled transaction details to
+     * @param forceProjectionUpdate if true, forces updating the display projection regardless of
+     *                              the local orientation and viewport cache state
      */
     public final void setProjectionLocked(SurfaceControl.Transaction t, int orientation,
             Rect layerStackRect, Rect displayRect,
-            @Nullable DebugTransactionDetails debugTransactionDetails) {
-        if (mCurrentOrientation != orientation
+            @Nullable DebugTransactionDetails debugTransactionDetails,
+            boolean forceProjectionUpdate) {
+        final DisplayDeviceInfo info = getDisplayDeviceInfoLocked();
+        if (forceProjectionUpdate
+                || mCurrentOrientation != orientation
                 || mCurrentLayerStackRect == null
                 || !mCurrentLayerStackRect.equals(layerStackRect)
                 || mCurrentDisplayRect == null

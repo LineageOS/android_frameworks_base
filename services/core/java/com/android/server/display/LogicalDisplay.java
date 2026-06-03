@@ -716,10 +716,12 @@ final class LogicalDisplay {
      * @param device    The display device to modify.
      * @param isBlanked True if the device is being blanked.
      * @param executor  Enables callback execution
+     * @param forceProjectionUpdate if true, forces display projection update.
      */
     public void configureDisplayLocked(SurfaceControl.Transaction t,
                                        DisplayDevice device,
-                                       boolean isBlanked, Executor executor) {
+                                       boolean isBlanked, Executor executor,
+                                       boolean forceProjectionUpdate) {
         // Set the layer stack.
         device.setLayerStackLocked(t, isBlanked ? BLANK_LAYER_STACK : mLayerStack, mDisplayId);
         // Also inform whether the device is the same one sent to inputflinger for its layerstack.
@@ -845,7 +847,7 @@ final class LogicalDisplay {
             device.configureDisplaySizeLocked(t, debugTransactionDetails);
         }
         device.setProjectionLocked(t, orientation, mTempLayerStackRect, mTempDisplayRect,
-                debugTransactionDetails);
+                debugTransactionDetails, forceProjectionUpdate);
 
         if (DEBUG) {
             final long transactionId = t.getId();

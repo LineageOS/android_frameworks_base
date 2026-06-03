@@ -129,7 +129,7 @@ public class LogicalDisplayTest {
         assertEquals(DISPLAY_HEIGHT, originalDisplayInfo.logicalHeight);
 
         SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
         assertEquals(new Point(0, 0), mLogicalDisplay.getDisplayPosition());
 
         /*
@@ -150,7 +150,7 @@ public class LogicalDisplayTest {
         displayInfo.logicalHeight = DISPLAY_HEIGHT / 2;
         mLogicalDisplay.setDisplayInfoOverrideFromWindowManagerLocked(displayInfo);
 
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
         assertEquals(new Point(0, DISPLAY_HEIGHT / 4), mLogicalDisplay.getDisplayPosition());
     }
 
@@ -173,7 +173,7 @@ public class LogicalDisplayTest {
         assertEquals(DISPLAY_HEIGHT, originalDisplayInfo.logicalHeight);
 
         SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
 
         assertEquals(new Point(0, 0), mLogicalDisplay.getDisplayPosition());
     }
@@ -211,7 +211,7 @@ public class LogicalDisplayTest {
          */
 
         SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
 
         assertEquals(new Point(75, 0), mLogicalDisplay.getDisplayPosition());
     }
@@ -241,12 +241,12 @@ public class LogicalDisplayTest {
         Point expectedPosition = new Point();
 
         SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
         assertEquals(expectedPosition, mLogicalDisplay.getDisplayPosition());
 
         expectedPosition.set(20, 40);
         mLogicalDisplay.setDisplayOffsetsLocked(20, 40);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
         assertEquals(expectedPosition, mLogicalDisplay.getDisplayPosition());
 
         DisplayInfo displayInfo = new DisplayInfo();
@@ -259,7 +259,7 @@ public class LogicalDisplayTest {
         expectedPosition.set(115, -20);
         displayInfo.rotation = Surface.ROTATION_90;
         mLogicalDisplay.setDisplayInfoOverrideFromWindowManagerLocked(displayInfo);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
         assertEquals(expectedPosition, mLogicalDisplay.getDisplayPosition());
 
         expectedPosition.set(40, -20);
@@ -269,7 +269,7 @@ public class LogicalDisplayTest {
         displayInfo.logicalHeight = DISPLAY_WIDTH;
         displayInfo.rotation = Surface.ROTATION_90;
         mLogicalDisplay.setDisplayInfoOverrideFromWindowManagerLocked(displayInfo);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
         assertEquals(expectedPosition, mLogicalDisplay.getDisplayPosition());
     }
 
@@ -279,7 +279,7 @@ public class LogicalDisplayTest {
                 /*isSyncedResolutionSwitchEnabled=*/ true, mDisplayInfoCacheMocked);
         mLogicalDisplay.updateLocked(mDeviceRepo);
         SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
         verify(mDisplayDevice).configureDisplaySizeLocked(eq(t), any());
     }
 
@@ -298,28 +298,28 @@ public class LogicalDisplayTest {
             }
         };
         SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
-        mLogicalDisplay.configureDisplayLocked(t, displayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, displayDevice, false, mExecutor, false);
         verify(t).setDisplayFlags(any(), eq(SurfaceControl.DISPLAY_RECEIVES_INPUT));
         reset(t);
 
         mDisplayDeviceInfo.touch = DisplayDeviceInfo.TOUCH_NONE;
-        mLogicalDisplay.configureDisplayLocked(t, displayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, displayDevice, false, mExecutor, false);
         verify(t).setDisplayFlags(any(), eq(0));
         reset(t);
 
         mDisplayDeviceInfo.touch = DisplayDeviceInfo.TOUCH_VIRTUAL;
-        mLogicalDisplay.configureDisplayLocked(t, displayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, displayDevice, false, mExecutor, false);
         verify(t).setDisplayFlags(any(), eq(SurfaceControl.DISPLAY_RECEIVES_INPUT));
         reset(t);
 
         mLogicalDisplay.setEnabledLocked(false);
-        mLogicalDisplay.configureDisplayLocked(t, displayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, displayDevice, false, mExecutor, false);
         verify(t).setDisplayFlags(any(), eq(0));
         reset(t);
 
         mLogicalDisplay.setEnabledLocked(true);
         mDisplayDeviceInfo.touch = DisplayDeviceInfo.TOUCH_EXTERNAL;
-        mLogicalDisplay.configureDisplayLocked(t, displayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, displayDevice, false, mExecutor, false);
         verify(t).setDisplayFlags(any(), eq(SurfaceControl.DISPLAY_RECEIVES_INPUT));
         reset(t);
     }
@@ -728,7 +728,7 @@ public class LogicalDisplayTest {
 
         // Configure the display projection
         SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
 
         // With the fix, the user mode dimensions are swapped for rotation, leading to
         // correct scaling and a letterboxed projection.
@@ -923,14 +923,14 @@ public class LogicalDisplayTest {
         mLogicalDisplay.setHasContentLocked(true);
         mLogicalDisplay.updateLocked(mDeviceRepo);
         SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
 
         org.mockito.Mockito.clearInvocations(mDisplayDevice);
 
         // 2. Set to 1 (Mirrored) to force a transition
         mLogicalDisplay.setHasContentLocked(false);
         mLogicalDisplay.updateLocked(mDeviceRepo);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
         verify(mDisplayDevice)
                 .setDisplayExclusionMaskLocked(eq(t),
                         eq(android.gui.CompositionFilterFlag
@@ -941,7 +941,7 @@ public class LogicalDisplayTest {
         // 3. Set to 0 (Secure)
         mDisplayDeviceInfo.flags = DisplayDeviceInfo.FLAG_SECURE;
         mLogicalDisplay.updateLocked(mDeviceRepo);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
         verify(mDisplayDevice).setDisplayExclusionMaskLocked(eq(t), eq(0));
     }
 
@@ -953,7 +953,7 @@ public class LogicalDisplayTest {
         mLogicalDisplay.updateLocked(mDeviceRepo);
 
         SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
 
         verify(mDisplayDevice)
                 .setDisplayExclusionMaskLocked(eq(t),
@@ -969,7 +969,7 @@ public class LogicalDisplayTest {
         mLogicalDisplay.updateLocked(mDeviceRepo);
 
         SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
 
         verify(t, org.mockito.Mockito.never())
                 .setDisplayExclusionMask(any(),
@@ -985,7 +985,7 @@ public class LogicalDisplayTest {
         mLogicalDisplay.updateLocked(mDeviceRepo);
 
         SurfaceControl.Transaction t = mock(SurfaceControl.Transaction.class);
-        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor);
+        mLogicalDisplay.configureDisplayLocked(t, mDisplayDevice, false, mExecutor, false);
 
         verify(mDisplayDevice, org.mockito.Mockito.never())
                 .setDisplayExclusionMaskLocked(any(), anyInt());

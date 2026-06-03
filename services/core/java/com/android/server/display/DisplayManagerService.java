@@ -3644,7 +3644,11 @@ public final class DisplayManagerService extends SystemService {
             final SurfaceControl.Transaction displayTransaction =
                     displayTransactions.get(display.getDisplayIdLocked(), t);
             if (device != null) {
-                configureDisplayLocked(displayTransaction, device);
+                final DisplayDeviceInfo info = device.getDisplayDeviceInfoLocked();
+                final boolean forceProjectionUpdate =
+                        Flags.forceProjectionUpdateOnExternalDisplays() && (displayTransaction != t)
+                                && (info.type != Display.TYPE_INTERNAL);
+                configureDisplayLocked(displayTransaction, device, forceProjectionUpdate);
                 mModeRequestManager.setSpecs(display.getDisplayIdLocked(), device,
                         display.getDesiredDisplayModeSpecsLocked());
             }
@@ -3986,7 +3990,8 @@ public final class DisplayManagerService extends SystemService {
         return Optional.empty();
     }
 
-    private void configureDisplayLocked(SurfaceControl.Transaction t, DisplayDevice device) {
+    private void configureDisplayLocked(SurfaceControl.Transaction t, DisplayDevice device,
+            boolean forceProjectionUpdate) {
         final DisplayDeviceInfo info = device.getDisplayDeviceInfoLocked();
 
         // Find the logical display that the display device is showing.
@@ -4001,7 +4006,7 @@ public final class DisplayManagerService extends SystemService {
             return;
         }
         display.configureDisplayLocked(t, device, info.state == Display.STATE_OFF,
-                mHandlerExecutor);
+                mHandlerExecutor, forceProjectionUpdate);
         final Optional<Integer> viewportType = getViewportType(info);
         if (viewportType.isPresent()) {
             populateViewportLocked(viewportType.get(), display.getDisplayIdLocked(), device, info,
