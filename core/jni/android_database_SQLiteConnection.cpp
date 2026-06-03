@@ -427,15 +427,13 @@ static jlong nativePrepareStatement(JNIEnv* env, jclass clazz, jlong connectionP
     return reinterpret_cast<jlong>(statement);
 }
 
-static void nativeFinalizeStatement(JNIEnv* env, jclass clazz, jlong connectionPtr,
-        jlong statementPtr) {
-    SQLiteConnection* connection = reinterpret_cast<SQLiteConnection*>(connectionPtr);
+static void nativeFinalizeStatement(JNIEnv*, jclass, jlong statementPtr) {
     sqlite3_stmt* statement = reinterpret_cast<sqlite3_stmt*>(statementPtr);
 
     // We ignore the result of sqlite3_finalize because it is really telling us about
     // whether any errors occurred while executing the statement.  The statement itself
     // is always finalized regardless.
-    ALOGV("Finalized statement %p on connection %p", statement, connection->db);
+    ALOGV("Finalized statement %p on connection %p", statement, sqlite3_db_handle(statement));
     sqlite3_finalize(statement);
 }
 
@@ -1006,7 +1004,7 @@ static const JNINativeMethod sMethods[] = {
         {"nativeRegisterLocalizedCollators", "(JLjava/lang/String;)V",
          (void*)nativeRegisterLocalizedCollators},
         {"nativePrepareStatement", "(JLjava/lang/String;)J", (void*)nativePrepareStatement},
-        {"nativeFinalizeStatement", "(JJ)V", (void*)nativeFinalizeStatement},
+        {"nativeFinalizeStatement", "(J)V", (void*)nativeFinalizeStatement},
         {"nativeGetParameterCount", "(JJ)I", (void*)nativeGetParameterCount},
         {"nativeIsReadOnly", "(JJ)Z", (void*)nativeIsReadOnly},
         {"nativeUpdatesTempOnly", "(JJ)Z", (void*)nativeUpdatesTempOnly},

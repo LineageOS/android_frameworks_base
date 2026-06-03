@@ -152,7 +152,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
             String name, BinaryOperator<String> function);
     private static native void nativeRegisterLocalizedCollators(long connectionPtr, String locale);
     private static native long nativePrepareStatement(long connectionPtr, String sql);
-    private static native void nativeFinalizeStatement(long connectionPtr, long statementPtr);
+    private static native void nativeFinalizeStatement(long statementPtr);
     private static native int nativeGetParameterCount(long connectionPtr, long statementPtr);
     private static native boolean nativeIsReadOnly(long connectionPtr, long statementPtr);
     private static native boolean nativeUpdatesTempOnly(long connectionPtr, long statementPtr);
@@ -1130,7 +1130,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
             // Finalize the statement if an exception occurred and we did not add
             // it to the cache.  If it is already in the cache, then leave it there.
             if (statement == null || !statement.mInCache) {
-                nativeFinalizeStatement(mConnectionPtr, statementPtr);
+                nativeFinalizeStatement(statementPtr);
             }
             throw ex;
         }
@@ -1179,7 +1179,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
     }
 
     private void finalizePreparedStatement(PreparedStatement statement) {
-        nativeFinalizeStatement(mConnectionPtr, statement.mStatementPtr);
+        nativeFinalizeStatement(statement.mStatementPtr);
         recyclePreparedStatement(statement);
     }
 
