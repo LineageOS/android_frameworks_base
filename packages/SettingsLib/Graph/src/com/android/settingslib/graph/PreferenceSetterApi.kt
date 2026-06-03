@@ -89,22 +89,31 @@ annotation class PreferenceSetterResult {
     companion object {
         /** Set preference value successfully. */
         const val OK = 0
+
         /** Set preference value is unsupported on the preference. */
         const val UNSUPPORTED = 1
+
         /** Preference is disabled and cannot set preference value. */
         const val DISABLED = 2
+
         /** Preference is restricted by managed configuration and cannot set preference value. */
         const val RESTRICTED = 3
+
         /** Preference is unavailable and cannot set preference value. */
         const val UNAVAILABLE = 4
+
         /** Require (runtime/special) app permission from user explicitly. */
         const val REQUIRE_APP_PERMISSION = 5
+
         /** Require explicit user agreement (e.g. terms of service). */
         const val REQUIRE_USER_AGREEMENT = 6
+
         /** Disallow to set preference value (e.g. uid not allowed). */
         const val DISALLOW = 7
+
         /** Request is invalid. */
         const val INVALID_REQUEST = 8
+
         /** Internal error happened when persist preference value. */
         const val INTERNAL_ERROR = 9
     }
@@ -158,6 +167,7 @@ class PreferenceSetterApiHandler(
             )
             return PreferenceSetterResult.UNSUPPORTED.toPreferenceSetterResponse()
         }
+
         val screenMetadata =
             PreferenceScreenRegistry.create(application, request) ?: return notFound()
         val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
@@ -170,7 +180,13 @@ class PreferenceSetterApiHandler(
 
         fun <T> PreferenceMetadata.checkWritePermit(value: T): PreferenceSetterResponse {
             @Suppress("UNCHECKED_CAST") val preference = (this as PersistentPreference<T>)
-            return when (preference.evalWritePermit(application, apiContext, value, callingPid, callingUid)) {
+            return when (preference.evalWritePermit(
+                application,
+                apiContext,
+                value,
+                callingPid,
+                callingUid
+            )) {
                 ReadWritePermit.ALLOW -> PreferenceSetterResult.OK.toPreferenceSetterResponse()
                 ReadWritePermit.DISALLOW -> {
                     val preconditions = if (preference is ApiPreference<*, *>) {
@@ -201,10 +217,13 @@ class PreferenceSetterApiHandler(
                         }
                     )
                 }
+
                 ReadWritePermit.REQUIRE_APP_PERMISSION ->
                     PreferenceSetterResult.REQUIRE_APP_PERMISSION.toPreferenceSetterResponse()
+
                 ReadWritePermit.REQUIRE_USER_AGREEMENT ->
                     PreferenceSetterResult.REQUIRE_USER_AGREEMENT.toPreferenceSetterResponse()
+
                 else -> PreferenceSetterResult.INTERNAL_ERROR.toPreferenceSetterResponse()
             }
         }
@@ -212,7 +231,7 @@ class PreferenceSetterApiHandler(
         fun invoke(): PreferenceSetterResponse {
             if (!metadata.isExposable(application) || metadata is PreferenceScreenMetadata)
                 return notFound()
-             if (metadata !is PersistentPreference<*>) return PreferenceSetterResult.UNSUPPORTED.toPreferenceSetterResponse()
+            if (metadata !is PersistentPreference<*>) return PreferenceSetterResult.UNSUPPORTED.toPreferenceSetterResponse()
             if (!metadata.isEnabled(application)) return PreferenceSetterResult.DISABLED.toPreferenceSetterResponse(
                 failureReason = metadata.getEnabledDescription()
             )
@@ -244,7 +263,7 @@ class PreferenceSetterApiHandler(
                     if (resultCode.errorCode != PreferenceSetterResult.OK) return resultCode
                     if (
                         metadata is IntRangeValuePreference &&
-                            !metadata.isValidValue(application, intValue)
+                        !metadata.isValidValue(application, intValue)
                     ) {
                         return PreferenceSetterResult.INVALID_REQUEST.toPreferenceSetterResponse()
                     }
@@ -259,8 +278,7 @@ class PreferenceSetterApiHandler(
                 } else if (value.hasStringValue()) {
                     val stringValue = value.stringValue
                     if (metadata.valueType == List::class.java &&
-                        metadata is ApiPreference<*, *> &&
-                        CatalystFlagProviderFactory.getInstance().settingsCatalystInfraUpdate26q4()
+                        metadata is ApiPreference<*, *>
                     ) {
                         return try {
                             val listValue = metadata.type.externalType.fromString(stringValue)
@@ -373,36 +391,43 @@ fun Int.toPreferenceSetterResponse(
             failureReason = "Set preference value is unsupported on the preference",
             errorCode = PreferenceSetterResult.UNSUPPORTED
         )
+
         PreferenceSetterResult.DISABLED -> PreferenceSetterResponse(
             failureReason = failureReason?.let {
                 "Failing preconditions: $it"
             } ?: "Preference is disabled and cannot set preference value",
             errorCode = PreferenceSetterResult.DISABLED
         )
+
         PreferenceSetterResult.RESTRICTED -> PreferenceSetterResponse(
             failureReason = "Preference is restricted by managed configuration and cannot set preference value",
             errorCode = PreferenceSetterResult.RESTRICTED
         )
+
         PreferenceSetterResult.UNAVAILABLE -> PreferenceSetterResponse(
             failureReason = failureReason?.let {
                 "Failing preconditions: $it"
             } ?: "Preference is unavailable and cannot set preference value",
             errorCode = PreferenceSetterResult.UNAVAILABLE
         )
+
         PreferenceSetterResult.REQUIRE_APP_PERMISSION -> PreferenceSetterResponse(
             failureReason = "Require (runtime/special) app permission from user explicitly",
             errorCode = PreferenceSetterResult.REQUIRE_APP_PERMISSION
         )
+
         PreferenceSetterResult.REQUIRE_USER_AGREEMENT -> PreferenceSetterResponse(
             failureReason = "Require explicit user agreement (e.g. terms of service)",
             errorCode = PreferenceSetterResult.REQUIRE_USER_AGREEMENT
         )
+
         PreferenceSetterResult.DISALLOW -> PreferenceSetterResponse(
             failureReason = failureReason?.let {
                 "Failing preconditions: $it"
             } ?: "Failed preconditions",
             errorCode = PreferenceSetterResult.DISALLOW
         )
+
         PreferenceSetterResult.INVALID_REQUEST -> PreferenceSetterResponse(
             failureReason = "Request is invalid.",
             errorCode = PreferenceSetterResult.INVALID_REQUEST

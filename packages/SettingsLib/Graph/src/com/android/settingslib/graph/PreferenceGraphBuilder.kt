@@ -368,23 +368,41 @@ private constructor(
                         runBlocking {
                             try {
                                 if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
-                                    addPreferenceScreenWithKeyParameters(metadata.key, metadata.keyParameters, actualCoordinate) {
+                                    addPreferenceScreenWithKeyParameters(
+                                        metadata.key,
+                                        metadata.keyParameters,
+                                        actualCoordinate
+                                    ) {
                                         completeHierarchy = metadata.hasCompleteHierarchy()
                                         root =
                                             if (includeHierarchy) {
                                                 try {
                                                     metadata
-                                                        .getPreferenceHierarchy(context, coroutineScope)
+                                                        .getPreferenceHierarchy(
+                                                            context,
+                                                            coroutineScope
+                                                        )
                                                         .toProto(metadata, true)
                                                 } catch (e: LinkageError) {
-                                                    Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link hierarchy for $safeKey", e)
+                                                    Log.e(
+                                                        TAG,
+                                                        "[CATALYST_SCREEN_FAILURE] Failed to link hierarchy for $safeKey",
+                                                        e
+                                                    )
                                                     preferenceGroupProto {}
                                                 }
                                             } else {
                                                 try {
-                                                    preferenceGroupProto { preference = toProto(metadata, metadata, true) }
+                                                    preferenceGroupProto {
+                                                        preference =
+                                                            toProto(metadata, metadata, true)
+                                                    }
                                                 } catch (e: LinkageError) {
-                                                    Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link screen for $safeKey", e)
+                                                    Log.e(
+                                                        TAG,
+                                                        "[CATALYST_SCREEN_FAILURE] Failed to link screen for $safeKey",
+                                                        e
+                                                    )
                                                     preferenceGroupProto {}
                                                 }
                                             }
@@ -396,17 +414,31 @@ private constructor(
                                             if (includeHierarchy) {
                                                 try {
                                                     metadata
-                                                        .getPreferenceHierarchy(context, coroutineScope)
+                                                        .getPreferenceHierarchy(
+                                                            context,
+                                                            coroutineScope
+                                                        )
                                                         .toProto(metadata, true)
                                                 } catch (e: LinkageError) {
-                                                    Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link hierarchy for $safeKey", e)
+                                                    Log.e(
+                                                        TAG,
+                                                        "[CATALYST_SCREEN_FAILURE] Failed to link hierarchy for $safeKey",
+                                                        e
+                                                    )
                                                     preferenceGroupProto {}
                                                 }
                                             } else {
                                                 try {
-                                                    preferenceGroupProto { preference = toProto(metadata, metadata, true) }
+                                                    preferenceGroupProto {
+                                                        preference =
+                                                            toProto(metadata, metadata, true)
+                                                    }
                                                 } catch (e: LinkageError) {
-                                                    Log.e(TAG, "[CATALYST_SCREEN_FAILURE] Failed to link screen for $safeKey", e)
+                                                    Log.e(
+                                                        TAG,
+                                                        "[CATALYST_SCREEN_FAILURE] Failed to link screen for $safeKey",
+                                                        e
+                                                    )
                                                     preferenceGroupProto {}
                                                 }
                                             }
@@ -420,7 +452,11 @@ private constructor(
                     }
                 }
             } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "Timeout resolving preference screen $safeKey after $DEFAULT_TIMEOUT_MS ms", e)
+                Log.e(
+                    TAG,
+                    "Timeout resolving preference screen $safeKey after $DEFAULT_TIMEOUT_MS ms",
+                    e
+                )
                 false
             }
         } catch (e: LinkageError) {
@@ -1178,13 +1214,9 @@ private fun getListStringValue(
     storage: KeyValueStore,
     key: String,
 ): String? {
-    val isInfraUpdateEnabled = CatalystFlagProviderFactory.getInstance().settingsCatalystInfraUpdate26q4()
-    if (!isInfraUpdateEnabled) {
-        return null
-    }
-
     val listValue = storage.getValue(key, List::class.java) as? List<Any> ?: return null
     val apiPreference = metadata as ApiPreference<*, *>
+
     @Suppress("UNCHECKED_CAST")
     val type = apiPreference.type as ApiType<List<Any>, List<Any>>
     return type.externalType.toString(listValue)
