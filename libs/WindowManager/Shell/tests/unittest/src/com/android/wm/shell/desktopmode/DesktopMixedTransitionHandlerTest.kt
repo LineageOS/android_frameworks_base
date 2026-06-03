@@ -64,6 +64,7 @@ import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscree
 import com.android.wm.shell.desktopmode.compatui.SystemModalsTransitionHandler
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
@@ -166,6 +167,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 desktopUserRepositories = userRepositories,
                 desksOrganizer = mock(),
                 desksController = mock(),
+                deskExitPolicy = mock(),
                 desktopWallpaperActivityTokenProvider = mock(),
                 displayController = mock(),
                 clientFullscreenRequestController = Optional.empty(),
@@ -1401,6 +1403,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         desktopUserRepositories: DesktopUserRepositories,
         desksOrganizer: DesksOrganizer,
         desksController: DesksController,
+        deskExitPolicy: DeskExitPolicy,
         desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
         displayController: DisplayController,
         clientFullscreenRequestController: Optional<ClientFullscreenRequestController>,
@@ -1411,6 +1414,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             desktopUserRepositories,
             desksOrganizer,
             desksController,
+            deskExitPolicy,
             desktopWallpaperActivityTokenProvider,
             displayController,
             clientFullscreenRequestController,

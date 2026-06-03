@@ -48,6 +48,7 @@ import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.DragToDesktopTransitionHandler;
 import com.android.wm.shell.desktopmode.desktoptaskshandlers.DesktopTasksTransitionHandler;
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy;
 import com.android.wm.shell.pip2.PipSurfaceTransactionHelper;
 import com.android.wm.shell.pip2.phone.PhonePipMenuController;
 import com.android.wm.shell.pip2.phone.PipController;
@@ -311,14 +312,14 @@ public abstract class Pip2Module {
             Optional<DesktopTasksController> desktopTasksControllerOptional,
             Optional<DesktopUserRepositories> desktopUserRepositoriesOptional,
             PipDesktopState pipDesktopState, DesktopState desktopState,
-            DisplayController displayController
+            DisplayController displayController, Optional<DeskExitPolicy> deskExitPolicy
     ) {
         if (desktopState.canEnterDesktopMode()) {
             return Optional.of(
                     new DesktopPipTransitionController(shellTaskOrganizer,
                             desktopTasksControllerOptional.get(),
                             desktopUserRepositoriesOptional.get(), pipDesktopState,
-                            displayController));
+                            displayController, deskExitPolicy.get()));
         }
         return Optional.empty();
     }

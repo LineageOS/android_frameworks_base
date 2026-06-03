@@ -1824,12 +1824,13 @@ public abstract class WMShellModule {
             @DynamicOverride DesktopUserRepositories desktopUserRepositories,
             @DynamicOverride DesksOrganizer desksOrganizer,
             DesksController desksController,
+            @DynamicOverride DeskExitPolicy deskExitPolicy,
             DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider,
             DisplayController displayController,
             Optional<ClientFullscreenRequestController> clientFullscreenRequestController
     ) {
         return new DesktopFullscreenRequestHandler(shellInit, animationConfig,
-                desktopUserRepositories, desksOrganizer, desksController,
+                desktopUserRepositories, desksOrganizer, desksController, deskExitPolicy,
                 desktopWallpaperActivityTokenProvider, displayController,
                 clientFullscreenRequestController);
     }

@@ -43,6 +43,7 @@ import com.android.wm.shell.desktopmode.animation.DesktopToFullscreenTaskAnimato
 import com.android.wm.shell.desktopmode.animation.EnterDesktopTaskAnimator
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
@@ -69,6 +70,7 @@ open class DesktopFullscreenRequestHandler(
     private val desktopUserRepositories: DesktopUserRepositories,
     private val desksOrganizer: DesksOrganizer,
     private val desksController: DesksController,
+    private val deskExitPolicy: DeskExitPolicy,
     private val desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
     private val displayController: DisplayController,
     private val clientFullscreenRequestController: Optional<ClientFullscreenRequestController>,
@@ -81,6 +83,7 @@ open class DesktopFullscreenRequestHandler(
         desktopUserRepositories: DesktopUserRepositories,
         desksOrganizer: DesksOrganizer,
         desksController: DesksController,
+        deskExitPolicy: DeskExitPolicy,
         desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
         displayController: DisplayController,
         clientFullscreenRequestController: Optional<ClientFullscreenRequestController>,
@@ -90,6 +93,7 @@ open class DesktopFullscreenRequestHandler(
         desktopUserRepositories = desktopUserRepositories,
         desksOrganizer = desksOrganizer,
         desksController = desksController,
+        deskExitPolicy = deskExitPolicy,
         desktopWallpaperActivityTokenProvider = desktopWallpaperActivityTokenProvider,
         displayController = displayController,
         clientFullscreenRequestController = clientFullscreenRequestController,
@@ -135,12 +139,20 @@ open class DesktopFullscreenRequestHandler(
             return null
         }
         // The task requesting fullscreen is a desktop task in the active desk, accept the request.
+        val exitAction = deskExitPolicy.getDeskExitAction(
+            triggerTaskId = task.taskId,
+            deskId = activeDesk,
+            displayId = task.displayId,
+            userId = task.userId,
+            triggerSite = "DesktopFullscreenRequestHandler#handleEnterFullscreen",
+            forceExitDesktop = true,
+        )
         val wct = WindowContainerTransaction()
         desktopTasksController
             .addMoveToFullscreenChanges(
                 wct = wct,
                 taskInfo = task,
-                willExitDesktop = true,
+                exitAction = exitAction,
                 exitReason = ExitReason.CLIENT_REQUEST_ENTER_FULLSCREEN,
             )
             ?.invoke(transition)
@@ -346,12 +358,20 @@ open class DesktopFullscreenRequestHandler(
         )
         when {
             task.isFullscreen -> {
+                val exitAction = deskExitPolicy.getDeskExitAction(
+                    triggerTaskId = task.taskId,
+                    deskId = repository.getDeskIdForTask(task.taskId),
+                    displayId = task.displayId,
+                    userId = task.userId,
+                    triggerSite = "DesktopFullscreenRequestHandler#handleRequest",
+                    forceExitDesktop = true,
+                )
                 val wct = WindowContainerTransaction()
                 desktopTasksController
                     .addMoveToFullscreenChanges(
                         wct = wct,
                         taskInfo = task,
-                        willExitDesktop = true,
+                        exitAction = exitAction,
                         // The task is already fullscreen, make sure to skip setting the windowing
                         // mode again here, to avoid it being set to WINDOWING_MODE_UNDEFINED which
                         // would make WM core clear the multiwindow restore mode since it's

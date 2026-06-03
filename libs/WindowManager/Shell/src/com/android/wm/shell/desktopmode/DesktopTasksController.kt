@@ -2705,15 +2705,15 @@ class DesktopTasksController(
                     .toBundle(),
             )
         }
-        val willExitDesktop =
-            willExitDesktop(
+        val exitAction =
+            getDeskExitAction(
                 triggerTaskId = task.taskId,
                 displayId = displayId,
                 userId = task.userId,
                 triggerSite = "moveToFullscreenWithAnimation",
                 forceExitDesktop = true,
             )
-        val deactivationRunnable = addMoveToFullscreenChanges(wct, task, willExitDesktop, displayId)
+        val deactivationRunnable = addMoveToFullscreenChanges(wct, task, exitAction, displayId)
 
         // We are moving a freeform task to fullscreen, put the home task under the fullscreen task.
         if (!isDesktopFirstLegacy(displayId)) {
@@ -3422,17 +3422,19 @@ class DesktopTasksController(
         if (desktopState.isProjectedMode() && displayId == DEFAULT_DISPLAY) {
             logV("addMoveToDisplayChanges: moving task to default display during projected mode")
             activationRunnable = null
+            val exitAction =
+                getDeskExitAction(
+                    triggerTaskId = task.taskId,
+                    displayId = task.displayId,
+                    userId = userId,
+                    triggerSite = "addMoveToDisplayChanges",
+                    forceExitDesktop = false,
+                )
             deactivationRunnable =
                 addMoveToFullscreenChanges(
                     wct,
                     task,
-                    willExitDesktop(
-                        triggerTaskId = task.taskId,
-                        displayId = task.displayId,
-                        userId = userId,
-                        triggerSite = "addMoveToDisplayChanges",
-                        forceExitDesktop = false,
-                    ),
+                    exitAction,
                     displayId,
                 )
         } else {
@@ -4568,18 +4570,19 @@ class DesktopTasksController(
         if (!task.isFreeform) return null
 
         val wct = WindowContainerTransaction()
+        val exitAction =
+            getDeskExitAction(
+                triggerTaskId = task.taskId,
+                displayId = task.displayId,
+                userId = task.userId,
+                triggerSite = "handleLockTask",
+                forceExitDesktop = true,
+            )
         val runOnTransitStart =
             addMoveToFullscreenChanges(
                 wct = wct,
                 taskInfo = task,
-                willExitDesktop =
-                    willExitDesktop(
-                        triggerTaskId = task.taskId,
-                        displayId = task.displayId,
-                        userId = task.userId,
-                        triggerSite = "handleLockTask",
-                        forceExitDesktop = true,
-                    ),
+                exitAction = exitAction,
             )
         moveHomeTaskToTop(DEFAULT_DISPLAY, wct)
         wct.reorder(task.token, /* onTop= */ true)
@@ -4854,8 +4857,8 @@ class DesktopTasksController(
         if (placeAsFullscreenTask) {
             // Even though we may want to exit desktop mode on the source display throughout
             // execution of this method, we don't want [addMoveToFullscreenChanges] to clean up the
-            // desk for us, hence |willExitDesktop| parameter is |false|.
-            addMoveToFullscreenChanges(wct, task, willExitDesktop = false, targetDisplayId)
+            // desk for us, hence |exitAction| parameter is |KEEP_ACTIVE_AND_EMPTY|.
+            addMoveToFullscreenChanges(wct, task, exitAction = DeskExitAction.KEEP_ACTIVE_AND_EMPTY, targetDisplayId)
             return wct
         }
 
@@ -5121,18 +5124,19 @@ class DesktopTasksController(
             // changes we do for similar transitions. The task not having WINDOWING_MODE_UNDEFINED
             // set when needed can interfere with future split / multi-instance transitions.
             val wct = WindowContainerTransaction()
+            val exitAction =
+                getDeskExitAction(
+                    triggerTaskId = task.taskId,
+                    displayId = task.displayId,
+                    userId = userId,
+                    triggerSite = "handleFullscreenTaskLaunch",
+                    forceExitDesktop = true,
+                )
             val runOnTransitStart =
                 addMoveToFullscreenChanges(
                     wct = wct,
                     taskInfo = task,
-                    willExitDesktop =
-                        willExitDesktop(
-                            triggerTaskId = task.taskId,
-                            displayId = task.displayId,
-                            userId = userId,
-                            triggerSite = "handleFullscreenTaskLaunch",
-                            forceExitDesktop = true,
-                        ),
+                    exitAction = exitAction,
                 )
             runOnTransitStart?.invoke(transition)
             return wct
@@ -5187,8 +5191,16 @@ class DesktopTasksController(
         transition: IBinder,
     ): WindowContainerTransaction {
         val wct = WindowContainerTransaction()
+        val exitAction =
+            getDeskExitAction(
+                triggerTaskId = task.taskId,
+                displayId = task.displayId,
+                userId = task.userId,
+                triggerSite = "createSlideFromDeskToFullscreenTransition",
+                forceExitDesktop = true,
+            )
         val runOnTransitStart =
-            addMoveToFullscreenChanges(wct = wct, taskInfo = task, willExitDesktop = true)
+            addMoveToFullscreenChanges(wct = wct, taskInfo = task, exitAction = exitAction)
 
         desktopMixedTransitionHandler.addPendingMixedTransition(
             PendingMixedTransition.SlideFromDeskToFullscreen(transition)
@@ -5332,11 +5344,19 @@ class DesktopTasksController(
             logD("handleIncompatibleTaskLaunch forcing task to fullscreen and staying in desktop")
         }
         val wct = WindowContainerTransaction()
+        val exitAction =
+            getDeskExitAction(
+                triggerTaskId = task.taskId,
+                displayId = task.displayId,
+                userId = task.userId,
+                triggerSite = "handleIncompatibleTaskLaunch",
+                forceExitDesktop = true,
+            )
         val runOnTransitStart =
             addMoveToFullscreenChanges(
                 wct = wct,
                 taskInfo = task,
-                willExitDesktop = willExitDesktop,
+                exitAction = exitAction,
             )
         runOnTransitStart?.invoke(transition)
         return wct
@@ -5602,7 +5622,7 @@ class DesktopTasksController(
     fun addMoveToFullscreenChanges(
         wct: WindowContainerTransaction,
         taskInfo: TaskInfo,
-        willExitDesktop: Boolean,
+        exitAction: DeskExitAction,
         destinationDisplayId: Int = taskInfo.displayId,
         skipSetWindowingMode: Boolean = false,
         exitReason: ExitReason = ExitReason.FULLSCREEN_LAUNCH,
@@ -5616,11 +5636,11 @@ class DesktopTasksController(
             }
         logV(
             "addMoveToFullscreenChanges taskId=%d sourceDisplayId=%d destinationDisplayId=%d " +
-                "willExitDesktop=%b",
+                "exitAction=%s",
             taskInfo.taskId,
             sourceDisplayId,
             destinationDisplayId,
-            willExitDesktop,
+            exitAction,
         )
         val tdaInfo = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(destinationDisplayId)!!
         if (!skipSetWindowingMode) {
@@ -5661,7 +5681,7 @@ class DesktopTasksController(
                     null
                 }
         val deskCleanUpRunOnTransit =
-            if (willExitDesktop) {
+            if (exitAction != DeskExitAction.KEEP_ACTIVE_AND_EMPTY) {
                 val cleanupDisplayId =
                     // A desk is getting deactivated, so use that desk's display id.
                     sourceDeskId?.let { repository.getDisplayForDesk(it) }
@@ -5671,14 +5691,6 @@ class DesktopTasksController(
                 val isLastTask =
                     sourceDeskId?.let { repository.isOnlyTaskInDesk(taskInfo.taskId, it) } ?: false
 
-                val exitAction = deskExitPolicy.getDeskExitAction(
-                    triggerTaskId = taskInfo.taskId,
-                    deskId = sourceDeskId,
-                    displayId = cleanupDisplayId,
-                    userId = userId,
-                    triggerSite = "addMoveToFullscreenChanges",
-                    forceExitDesktop = willExitDesktop,
-                )
                 performDesktopExitCleanUp(
                     wct = wct,
                     deskId = sourceDeskId,
@@ -7544,8 +7556,8 @@ class DesktopTasksController(
             taskInfo.taskId,
         )
 
-        val willExitDesktop =
-            willExitDesktop(
+        val exitAction =
+            getDeskExitAction(
                 triggerTaskId = taskInfo.taskId,
                 displayId = taskInfo.displayId,
                 userId = taskInfo.userId,
@@ -7555,7 +7567,7 @@ class DesktopTasksController(
         return addMoveToFullscreenChanges(
             wct = wct,
             taskInfo = taskInfo,
-            willExitDesktop = willExitDesktop,
+            exitAction = exitAction,
             destinationDisplayId = DEFAULT_DISPLAY,
         )
     }

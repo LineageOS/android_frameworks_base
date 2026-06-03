@@ -37,6 +37,7 @@ import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterRe
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -63,6 +64,7 @@ class DesktopPipTransitionControllerTest : ShellTestCase() {
     private val mockDesktopRepository = mock<DesktopRepository>()
     private val mockPipDesktopState = mock<PipDesktopState>()
     private val mockDisplayController = mock<DisplayController>()
+    private val mockDeskExitPolicy = mock<DeskExitPolicy>()
 
     private lateinit var controller: DesktopPipTransitionController
 
@@ -99,6 +101,7 @@ class DesktopPipTransitionControllerTest : ShellTestCase() {
                 mockDesktopUserRepositories,
                 mockPipDesktopState,
                 mockDisplayController,
+                mockDeskExitPolicy,
             )
     }
 

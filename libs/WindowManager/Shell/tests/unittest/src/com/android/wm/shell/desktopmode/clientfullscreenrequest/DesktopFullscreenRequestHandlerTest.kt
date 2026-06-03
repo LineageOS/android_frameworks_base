@@ -28,6 +28,7 @@ import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import androidx.test.filters.SmallTest
 import com.android.window.flags.Flags
+import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.TestShellExecutor
@@ -45,9 +46,12 @@ import com.android.wm.shell.desktopmode.RunOnTransitStart
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
+import com.android.wm.shell.desktopmode.multidesks.DeskExitAction
+import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
+import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellInit
 import com.google.common.truth.Truth.assertThat
 import java.util.Optional
@@ -57,6 +61,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
+import org.mockito.Mockito.anyBoolean
+import org.mockito.Mockito.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
@@ -82,6 +88,7 @@ class DesktopFullscreenRequestHandlerTest : ShellTestCase() {
     private val displayController = mock<DisplayController>()
     private val transition = mock<IBinder>()
     private val clientFullscreenRequestController = mock<ClientFullscreenRequestController>()
+    private val rootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
 
     private val testScope = TestScope()
 
@@ -108,6 +115,11 @@ class DesktopFullscreenRequestHandlerTest : ShellTestCase() {
                 desktopUserRepositories,
                 desksOrganizer,
                 desksController,
+                DeskExitPolicy(
+                    FakeDesktopState(),
+                    rootTaskDisplayAreaOrganizer,
+                    desktopUserRepositories,
+                ),
                 desktopWallpaperActivityTokenProvider,
                 displayController,
                 Optional.of(clientFullscreenRequestController),
@@ -182,7 +194,7 @@ class DesktopFullscreenRequestHandlerTest : ShellTestCase() {
             .addMoveToFullscreenChanges(
                 wct = any(),
                 taskInfo = eq(fullscreenTask),
-                willExitDesktop = eq(true),
+                exitAction = any(),
                 destinationDisplayId = eq(fullscreenTask.displayId),
                 skipSetWindowingMode = eq(true),
                 exitReason = eq(ExitReason.CLIENT_REQUEST_ENTER_FULLSCREEN),
@@ -207,7 +219,7 @@ class DesktopFullscreenRequestHandlerTest : ShellTestCase() {
                 desktopTasksController.addMoveToFullscreenChanges(
                     wct = any(),
                     taskInfo = eq(fullscreenTask),
-                    willExitDesktop = eq(true),
+                    exitAction = any(),
                     destinationDisplayId = eq(fullscreenTask.displayId),
                     skipSetWindowingMode = eq(true),
                     exitReason = eq(ExitReason.CLIENT_REQUEST_ENTER_FULLSCREEN),
@@ -347,7 +359,7 @@ class DesktopFullscreenRequestHandlerTest : ShellTestCase() {
                 desktopTasksController.addMoveToFullscreenChanges(
                     wct = any(),
                     taskInfo = eq(task),
-                    willExitDesktop = any(),
+                    exitAction = any(),
                     destinationDisplayId = any(),
                     skipSetWindowingMode = any(),
                     exitReason = any(),
@@ -365,7 +377,7 @@ class DesktopFullscreenRequestHandlerTest : ShellTestCase() {
             .addMoveToFullscreenChanges(
                 wct = any(),
                 taskInfo = eq(task),
-                willExitDesktop = eq(true),
+                exitAction = any(),
                 destinationDisplayId = eq(task.displayId),
                 skipSetWindowingMode = eq(false),
                 exitReason = eq(ExitReason.CLIENT_REQUEST_ENTER_FULLSCREEN),
