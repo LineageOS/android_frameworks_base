@@ -130,7 +130,7 @@ class DetailsViewModelTest : SysuiTestCase() {
             // Click on the volume settings button.
             underTest.onVolumeSettingsButtonClicked(audioDetailsViewModelFactory.create())
             assertThat(underTest.activeTileDetails).isNotNull()
-            assertThat(underTest.activeTileDetails?.title).isEqualTo("Volume")
+            assertThat(underTest.activeTileDetails?.title).isEqualTo("Audio")
 
             underTest.closeDetailedView()
             assertThat(underTest.activeTileDetails).isNull()
