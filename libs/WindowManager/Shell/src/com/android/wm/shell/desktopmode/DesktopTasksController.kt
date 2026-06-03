@@ -2961,6 +2961,7 @@ class DesktopTasksController(
             }
         var activationRunOnTransitStart: RunOnTransitStart? = null
         val shouldActivateDesk = deskId != null && !repository.isDeskActive(deskId)
+        logV("startLaunchTransition, shouldActivateDesk=%b", shouldActivateDesk)
         if (shouldActivateDesk) {
             val activateDeskWct = WindowContainerTransaction()
             // TODO: b/391485148 - pass in the launching task here to apply task-limit policy,
@@ -3019,6 +3020,10 @@ class DesktopTasksController(
         val t =
             // If a desk is active and we are activating a new desk, start switch desk transition.
             if (repository.isAnyDeskActive(displayId) && shouldActivateDesk) {
+                logV(
+                    "startLaunchTransition, startSwitchDeskTransition, active desk=%d",
+                    repository.getActiveDeskId(displayId),
+                )
                 desktopMixedTransitionHandler.startSwitchDeskTransition(
                     transitionType = transitionType,
                     wct = launchTransaction,
@@ -3034,6 +3039,7 @@ class DesktopTasksController(
                     dragEvent = dragEvent,
                 )
             } else {
+                logV("startLaunchTransition, using OneShotRemoteHandler")
                 // TODO(b/412761429): Move OneShotRemoteHandler call to within
                 //  DesktopMixedTransitionHandler.
                 val remoteTransitionHandler =
@@ -6296,12 +6302,18 @@ class DesktopTasksController(
 
         val transition =
             transitions.startTransition(transitionType, wct, desktopMixedTransitionHandler)
-        val repository = userRepositories.getProfile(userId)
+        val activeDeskId = userRepositories.getProfile(userId).getActiveDeskId(displayId)
+
+        logD(
+            "startActivateDeskTransition taskIdToReorderToFront=%d activeDeskId=%d",
+            taskIdToReorderToFront,
+            activeDeskId,
+        )
 
         // If there is no active desk, we are moving to a desk from outside desktop.
         // Otherwise, it's just a desk switch.
         val pendingTransition =
-            if (repository.getActiveDeskId(displayId) == null) {
+            if (activeDeskId == null) {
                 PendingMixedTransition.SlideToDeskFromFullscreen(transition, taskIdToReorderToFront)
             } else {
                 PendingMixedTransition.SwitchDesk(transition)
