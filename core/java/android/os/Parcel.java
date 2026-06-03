@@ -17,7 +17,6 @@
 package android.os;
 
 import static android.os.Build.VERSION_CODES.CINNAMON_BUN;
-import static android.security.Flags.failOnParcelSizeMismatch;
 
 import static com.android.internal.util.Preconditions.checkArgument;
 
@@ -4753,8 +4752,7 @@ public final class Parcel {
             object = readValue(type, loader, clazz, itemTypes);
             int actual = dataPosition() - start;
             if (actual != length) {
-                boolean failOnMismatch = failOnParcelSizeMismatch()
-                        && CompatChanges.isChangeEnabled(PARCEL_HARDENING);
+                boolean failOnMismatch = CompatChanges.isChangeEnabled(PARCEL_HARDENING);
                 String msg = "Unparcelling of " + object + " of type " + Parcel.valueTypeToString(
                         type) + "  consumed " + actual + " bytes, but " + length + " expected."
                         + (failOnMismatch ? " [throwing]" : " [ignored]");

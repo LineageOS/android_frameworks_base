@@ -195,13 +195,6 @@ flag {
 }
 
 flag {
-    name: "fail_on_parcel_size_mismatch"
-    namespace: "responsible_apis"
-    description: "Flag for failing instead of logging in case of parcel size mismatches"
-    bug: "416031865"
-}
-
-flag {
     name: "fix_wm_deadlock_in_content_uri_permission_apis"
     namespace: "responsible_apis"
     description: "Flag for the WindowManager deadlock fix for content URI permission APIs"
