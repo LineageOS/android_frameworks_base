@@ -450,6 +450,9 @@ constructor(
     }
 
     fun tryToLaunchMissingPermissionsResolveIntent() {
+        if (Flags.enableOutputSwitcherInteractionLogging()) {
+            mMetricLogger.logInteractionResolveMissingPermissions()
+        }
         getMissingPermissionsResolveIntent()?.apply {
             mCallback.dismissDialog()
             startMediaAppActivity(intent = this)
