@@ -696,6 +696,7 @@ public class TelephonyCallback {
      * @hide
      */
     @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
+    @RequiresPermission(Manifest.permission.READ_BASIC_PHONE_STATE)
     public static final int EVENT_SATELLITE_PURCHASE_MODE_CHANGED = 50;
 
     /**
