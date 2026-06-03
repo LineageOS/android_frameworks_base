@@ -63,4 +63,24 @@ public class AttestationTest {
         assertThat(avf1).isNotEqualTo(avfDifferent);
         assertThat(avf1).isNotEqualTo(tt);
     }
+
+    @Test
+    public void testSerialization_avf() throws Exception {
+        Attestation original = Attestation.forAvf(CERT_CHAIN);
+        byte[] serialized = original.toByteArray();
+
+        Attestation deserialized = Attestation.parseFrom(serialized);
+
+        assertThat(deserialized).isEqualTo(original);
+    }
+
+    @Test
+    public void testSerialization_trustToken() throws Exception {
+        Attestation original = Attestation.forTrustToken(TOKEN, RESPONSE);
+        byte[] serialized = original.toByteArray();
+
+        Attestation deserialized = Attestation.parseFrom(serialized);
+
+        assertThat(deserialized).isEqualTo(original);
+    }
 }
