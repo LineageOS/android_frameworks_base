@@ -20741,13 +20741,6 @@ public class ActivityManagerService extends IActivityManager.Stub
             }
 
             if (freezePolicy) {
-                if (!com.android.server.notification.Flags.allowFreezingIdleNls()
-                        && newOomAdj < CACHED_APP_MIN_ADJ) {
-                    Slog.wtfStack(TAG, "Unexpected non-cached process may get frozen soon: "
-                            + " newOomAdj: " + newOomAdj
-                            + " oldOomAdj: " + oldOomAdj
-                            + app.detailLogForAllowFreezingIdleNlsNotEnabled());
-                }
                 // This process should be frozen.
                 if (immediate && !app.isFrozen()) {
                     // And it will be frozen immediately.
