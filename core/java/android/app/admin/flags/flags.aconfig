@@ -701,6 +701,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_untrusted_apps"
+  namespace: "enterprise"
+  description: "Enables streamlined policy for UNTRUSTED_APPS"
+  bug: "491048428"
+  is_exported: true
+}
+
+flag {
   name: "wipe_device_when_user_cannot_be_removed"
   namespace: "enterprise"
   description: "Wipe the device instead of the user when the latter cannot be removed."

@@ -506,6 +506,7 @@ policy_metadata {
   allowed_scopes: POLICY_SCOPE_DEVICE
   affected_resource: RESOURCE_DEVICE_WIDE
   required_permission: "android.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
   allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
   allowed_roles: ROLE_DEVICE_CONTROLLER
@@ -770,6 +771,60 @@ policy_metadata {
   allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
   allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
   feature_flag: "android.companion.universal_clipboard"
+}
+policy_metadata {
+  identifier {
+    field_name: "UNTRUSTED_APPS"
+    class_name: "AdvancedSecurityOverrides"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy to control whether the user is allowed to enable the \"Unknown Sources\" setting, that\nallows installation of apps from unknown sources. Unknown sources exclude ADB and special\napps such as trusted app stores.\n\n<p>Note: This policy shares internal state with {@link\nandroid.os.UserManager#DISALLOW_INSTALL_UNKNOWN_SOURCES} and {@link\nandroid.os.UserManager#DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY}. Using both simultaneously\nwill cause undefined behavior."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.policy.AdvancedSecurityOverrides.UntrustedAppsValue"
+      documentation: "Possible values for {@link #UNTRUSTED_APPS}.\n\n@hide"
+      values {
+        field_name {
+          field_name: "UNTRUSTED_APPS_ALLOWED"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Enum value for {@link #UNTRUSTED_APPS} indicating that installing apps from untrusted sources\nis allowed."
+      }
+      values {
+        field_name {
+          field_name: "UNTRUSTED_APPS_DISALLOWED"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Enum value for {@link #UNTRUSTED_APPS} indicating that installing apps from untrusted sources\nis disallowed."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_FINANCED_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_untrusted_apps"
 }
 policy_metadata {
   identifier {
