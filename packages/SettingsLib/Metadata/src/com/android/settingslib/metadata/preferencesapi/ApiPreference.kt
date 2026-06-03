@@ -226,6 +226,8 @@ abstract class ApiPreference<InternalType : Any, ExternalType : Any>(
             String.format(VALUE_TYPE_MISMATCH_ERROR, expected.name, actual.name)
     }
 
+    open val isHidden: Boolean = false
+
     /**
      * Returns true if the flag is enabled so the preference should be shown in API outputs and UI.
      */
@@ -1057,6 +1059,13 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
     private var getConfig: GetConfig<ExternalType>? = null
     private var setConfig: SetConfig<ExternalType>? = null
     private val valueType: Class<ExternalType> = type.getType()
+    internal var isHiddenConfig: Boolean = false
+    internal var hideMessageConfig: String? = null
+
+    /** Hides the preference from external API consumers. */
+    fun hide(message: String? = null) {
+        isHiddenConfig = true
+    }
 
     /** Expose delegate preference for custom execute blocks lexical reference closures. */
     val delegatePreference: ApiPreference<*, *>? by lazy {
@@ -1249,6 +1258,7 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
             override val type: ApiType<InternalType, ExternalType> =
                 this@ApiPreferenceConfigBuilder.type
             override val valueType: Class<ExternalType> = this@ApiPreferenceConfigBuilder.valueType
+            override val isHidden: Boolean = this@ApiPreferenceConfigBuilder.isHiddenConfig
 
             // 3. Delegated properties falling back to delegate preference (running after static
             // initialization)
