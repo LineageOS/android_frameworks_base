@@ -46,6 +46,7 @@ import com.android.settingslib.metadata.preferencesapi.GetConfig
 import com.android.settingslib.metadata.preferencesapi.PreconditionConfig
 import com.android.settingslib.metadata.preferencesapi.SetConfig
 import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget
+import com.android.settingslib.robotests.R
 import com.android.settingslib.testutils.GraphTestUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
@@ -237,7 +238,7 @@ class PreferenceGraphBuilderTest {
                 preference(
                     key = "test_api_preference",
                     type = AnyInt,
-                    purpose = 0,
+                    purpose = R.string.preference_purpose,
                 ) {
                     get { execute { 42 } }
                 }
@@ -260,7 +261,7 @@ class PreferenceGraphBuilderTest {
                 preference(
                     key = "test_api_preference",
                     type = AnyInt,
-                    purpose = 0,
+                    purpose = R.string.preference_purpose,
                 ) {
                     precondition("precondition_desc") { Allowed }
                     get { execute { 42 } }
@@ -285,7 +286,7 @@ class PreferenceGraphBuilderTest {
                 preference(
                     key = "test_api_preference",
                     type = AnyInt,
-                    purpose = 0,
+                    purpose = R.string.preference_purpose,
                 ) {
                     get {
                         precondition("get_precondition_desc") { Allowed }
@@ -312,7 +313,7 @@ class PreferenceGraphBuilderTest {
                 preference(
                     key = "test_api_preference",
                     type = AnyInt,
-                    purpose = 0,
+                    purpose = R.string.preference_purpose,
                 ) {
                     get {
                         execute { 1 }
@@ -342,7 +343,7 @@ class PreferenceGraphBuilderTest {
                 preference(
                     key = "test_api_preference",
                     type = AnyInt,
-                    purpose = 0,
+                    purpose = R.string.preference_purpose,
                 ) {
                     get {
                         execute { 1 }
@@ -389,7 +390,7 @@ class PreferenceGraphBuilderTest {
                 preference(
                     key = "test_api_preference",
                     type = AnyInt,
-                    purpose = 0,
+                    purpose = R.string.preference_purpose,
                 ) {
                     get { execute { 42 } }
                     set { execute { } }
@@ -414,7 +415,7 @@ class PreferenceGraphBuilderTest {
                 preference(
                     key = "test_api_preference",
                     type = AnyInt,
-                    purpose = 0,
+                    purpose = R.string.preference_purpose,
                 ) {
                     get { execute { 42 } }
                 }
@@ -551,7 +552,7 @@ class PreferenceGraphBuilderTest {
                 preference(
                     key = "test_api_preference",
                     type = AnyInt,
-                    purpose = 0,
+                    purpose = R.string.preference_purpose,
                 ) {
                     get {
                         execute { 1 }
@@ -584,7 +585,7 @@ class PreferenceGraphBuilderTest {
                 preference(
                     key = "test_api_preference",
                     type = AnyInt,
-                    purpose = 0,
+                    purpose = R.string.preference_purpose,
                 ) {
                     get {
                         execute { 1 }
@@ -618,7 +619,7 @@ class PreferenceGraphBuilderTest {
                 preference(
                     key = "test_api_preference",
                     type = AnyInt,
-                    purpose = 0,
+                    purpose = R.string.preference_purpose,
                 ) {
                     get {
                         execute { 1 }
@@ -839,6 +840,55 @@ class PreferenceGraphBuilderTest {
         assertThat(proto.hasValue()).isTrue()
         assertThat(proto.value.hasStringValue()).isTrue()
         assertThat(proto.value.stringValue).isEqualTo("[\"Home-WiFi\",\"Office,WiFi\",\"Guest\\\\WiFi\"]")
+    }
+
+    @Test
+    fun build_withHiddenPreference_excludesHiddenByDefault() = runBlocking {
+        val hiddenPref = object : TestApiPreference(
+            key = "hidden_pref"
+        ) {
+            override val isHidden = true // Mark as hidden
+            override val sensitivityLevel = SensitivityLevel.NO_SENSITIVITY
+        }
+
+        val screen = object : PreferenceScreenMetadata {
+            override val bindingKey = "screen_key"
+            override val key = "screen_key"
+            override val purpose = 0
+            override fun fragmentClass() = null
+            override fun getPreferenceHierarchy(context: Context, coroutineScope: CoroutineScope) =
+                preferenceHierarchy(context) {
+                    +hiddenPref
+                }
+        }
+
+        val factory = object : PreferenceScreenMetadataFactory {
+            override fun create(context: Context) = screen
+        }
+
+        // Test without INCLUDE_HIDDEN flag
+        val requestWithoutFlag = GetPreferenceGraphRequest(flags = PreferenceGetterFlags.METADATA)
+        val builderWithoutFlag = PreferenceGraphBuilder.of(context, 0, 0, requestWithoutFlag, this)
+        builderWithoutFlag.addPreferenceScreen("screen_key", factory)
+        val graphWithoutFlag = builderWithoutFlag.build()
+
+        // The hidden preference should NOT be in the graph
+        val screenProtoWithoutFlag = graphWithoutFlag.screensMap["screen_key"]
+        assertThat(screenProtoWithoutFlag).isNotNull()
+        assertThat(screenProtoWithoutFlag!!.root.preferencesList).isEmpty()
+
+        // Test with INCLUDE_HIDDEN flag
+        val requestWithFlag =
+            GetPreferenceGraphRequest(flags = PreferenceGetterFlags.METADATA or PreferenceGetterFlags.INCLUDE_HIDDEN)
+        val builderWithFlag = PreferenceGraphBuilder.of(context, 0, 0, requestWithFlag, this)
+        builderWithFlag.addPreferenceScreen("screen_key", factory)
+        val graphWithFlag = builderWithFlag.build()
+
+        // The hidden preference SHOULD be in the graph
+        val screenProtoWithFlag = graphWithFlag.screensMap["screen_key"]
+        assertThat(screenProtoWithFlag).isNotNull()
+        assertThat(screenProtoWithFlag!!.root.preferencesList).isNotEmpty()
+        assertThat(screenProtoWithFlag.root.preferencesList[0].preference.key).isEqualTo("hidden_pref")
     }
 
     companion object {

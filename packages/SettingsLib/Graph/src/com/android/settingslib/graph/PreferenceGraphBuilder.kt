@@ -35,6 +35,7 @@ import androidx.preference.TwoStatePreference
 import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.datastore.KeyValueStore
 import com.android.settingslib.graph.PreferenceGetterFlags.forceIncludeAllScreens
+import com.android.settingslib.graph.PreferenceGetterFlags.includeHidden
 import com.android.settingslib.graph.PreferenceGetterFlags.includeMetadata
 import com.android.settingslib.graph.PreferenceGetterFlags.includeValue
 import com.android.settingslib.graph.PreferenceGetterFlags.includeValueDescriptor
@@ -122,6 +123,7 @@ private constructor(
     private val visitedScreens = request.visitedScreens.toMutableSet()
     private val screens = mutableMapOf<String, PreferenceScreenProto.Builder>()
     private val forceIncludeAllScreens = request.flags.forceIncludeAllScreens()
+    private val includeHidden = request.flags.includeHidden()
     private val includeParameters = (request.flags and PreferenceGetterFlags.PARAMETERS) != 0
     private val includeHierarchy = (request.flags and PreferenceGetterFlags.EXCLUDE_HIERARCHY) == 0
     private val shrinkHierarchy = (request.flags and PreferenceGetterFlags.SHRINK_HIERARCHY) != 0
@@ -612,7 +614,11 @@ private constructor(
         forEachAsync {
             runSafelyAsync(TAG, "process hierarchy node") {
                 try {
-                    if (it !is PreferenceHierarchy && !it.metadata.isExposable(context))
+                    val childMetadata = it.metadata
+                    if (childMetadata is ApiPreference<*, *> && childMetadata.isHidden && !includeHidden) {
+                        return@runSafelyAsync
+                    }
+                    if (it !is PreferenceHierarchy && !childMetadata.isExposable(context))
                         return@runSafelyAsync
                     if (it.metadata is PreferenceScreenMetadata) return@runSafelyAsync
 

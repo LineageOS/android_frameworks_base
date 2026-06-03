@@ -16,6 +16,10 @@
 
 package com.android.settingslib.graph
 
+import com.android.settingslib.graph.PreferenceGetterFlags.withHierarchy
+import com.android.settingslib.graph.PreferenceGetterFlags.withoutHierarchy
+
+
 /** Flags for preference getter operation. */
 object PreferenceGetterFlags {
     /** Flag to include preference value. */
@@ -44,7 +48,9 @@ object PreferenceGetterFlags {
      * will be built recursively to include all reachable screens.
      */
     const val SHRINK_HIERARCHY = 1 shl 6
-    const val ALL = (1 shl 7) - 1
+    /** Flag to include hidden preferences. */
+    const val INCLUDE_HIDDEN = 1 shl 7
+    const val ALL = (1 shl 8) - 1
 
     fun Int.includeValue() = (this and VALUE) != 0
 
@@ -53,6 +59,8 @@ object PreferenceGetterFlags {
     fun Int.includeMetadata() = (this and METADATA) != 0
 
     fun Int.forceIncludeAllScreens() = (this and FORCE_INCLUDE_ALL_SCREENS) != 0
+
+    fun Int.includeHidden() = (this and INCLUDE_HIDDEN) != 0
 
     /** Returns a new flag to exclude hierarchy. */
     fun Int.withoutHierarchy() = this or EXCLUDE_HIERARCHY
