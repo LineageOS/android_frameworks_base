@@ -446,8 +446,6 @@ public class InputMethodService extends AbstractInputMethodService {
     @Deprecated
     public static final int BACK_DISPOSITION_WILL_DISMISS = 2;
 
-    // TODO(b/454542168): update javadoc with the BACK_DISPOSITION_CONTROLS_BACK_INTERCEPTION
-    //  behaviour changes.
     /**
      * Asks the system to not adjust the back button affordance even when the software keyboard is
      * shown.
@@ -462,6 +460,12 @@ public class InputMethodService extends AbstractInputMethodService {
      * {@link #onKeyDown(int, KeyEvent)} even when this mode is specified. The default
      * implementation of {@link #onKeyDown(int, KeyEvent)} for {@link KeyEvent#KEYCODE_BACK} does
      * not take this mode into account.</p>
+     *
+     * <p>For IMEs targeting {@link android.os.Build.VERSION_CODES#CINNAMON_BUN} or higher with
+     * {@code android:enableOnBackInvokedCallback="true"} set in the manifest, specifying this mode
+     * causes back events to bypass the IME and be sent directly to the application. If the IME
+     * still wants to receive back events in this mode, it must register a custom
+     * {@link android.window.OnBackInvokedCallback}.</p>
      *
      * @see #setBackDisposition(int)
      */
@@ -2052,8 +2056,6 @@ public class InputMethodService extends AbstractInputMethodService {
         return mWindow;
     }
 
-    // TODO(b/454542168): update javadoc with the BACK_DISPOSITION_CONTROLS_BACK_INTERCEPTION
-    //  behaviour changes.
     /**
      * Sets the disposition mode that indicates the expected affordance for the back button.
      *
@@ -2061,6 +2063,11 @@ public class InputMethodService extends AbstractInputMethodService {
      * {@link #onKeyDown(int, KeyEvent)}.  It is IME developers' responsibility for making sure that
      * their custom implementation of {@link #onKeyDown(int, KeyEvent)} is consistent with the mode
      * specified to this API.</p>
+     *
+     * <p>Note: For IMEs targeting {@link android.os.Build.VERSION_CODES#CINNAMON_BUN} or higher
+     * with {@code android:enableOnBackInvokedCallback="true"} set in the manifest, setting the
+     * mode to {@link #BACK_DISPOSITION_ADJUST_NOTHING} will cause back events to bypass the IME
+     * and be sent directly to the application.</p>
      *
      * @see #getBackDisposition()
      * @param disposition disposition mode to be set
