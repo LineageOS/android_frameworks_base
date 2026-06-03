@@ -16,7 +16,6 @@
 
 package com.android.wm.shell.desktopmode.homescreenpeeking
 
-import android.animation.ValueAnimator
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.content.Context
 import android.graphics.Rect
@@ -29,7 +28,8 @@ import android.view.WindowManager.TRANSIT_CHANGE
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
-import androidx.core.animation.addListener
+import androidx.dynamicanimation.animation.FloatPropertyCompat
+import androidx.dynamicanimation.animation.SpringForce
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK
 import com.android.internal.jank.InteractionJankMonitor
@@ -40,6 +40,7 @@ import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpape
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil
+import com.android.wm.shell.shared.animation.PhysicsAnimator
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
@@ -61,6 +62,20 @@ class DesktopHomeScreenPeekTransitionHandler(
     @ShellMainThread private val handler: Handler,
     shellInit: ShellInit,
 ) : Transitions.TransitionHandler {
+
+    private val peekSpringConfig =
+        PhysicsAnimator.SpringConfig(
+            stiffness = PEEK_STIFFNESS,
+            dampingRatio = SpringForce.DAMPING_RATIO_NO_BOUNCY,
+            minimumVisibleChange = MIN_VISIBLE_CHANGE,
+        )
+
+    private val unpeekSpringConfig =
+        PhysicsAnimator.SpringConfig(
+            stiffness = UNPEEK_STIFFNESS,
+            dampingRatio = SpringForce.DAMPING_RATIO_NO_BOUNCY,
+            minimumVisibleChange = MIN_VISIBLE_CHANGE,
+        )
 
     /**
      * Map to track the intent of active transitions. Entry is added when transition is requested
@@ -104,10 +119,6 @@ class DesktopHomeScreenPeekTransitionHandler(
         request: TransitionRequestInfo,
     ): WindowContainerTransaction? = null
 
-    /**
-     * Animates the transition, handling the layering, dispatching to other handlers if necessary,
-     * and starting the local animator for desktop tasks.
-     */
     override fun startAnimation(
         transition: IBinder,
         info: TransitionInfo,
@@ -163,6 +174,16 @@ class DesktopHomeScreenPeekTransitionHandler(
                     )
                     syncedFinishCb
                 } ?: createFinishCallback(finishCallback, transition)
+        val cuj =
+            if (isAnimatingToPeek) {
+                CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK
+            } else {
+                CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK
+            }
+        val traceCookie = System.identityHashCode(transition)
+        val traceName =
+            "DesktopHomeScreenPeekTransitionHandler#" + if (isAnimatingToPeek) "peek" else "unpeek"
+
         val animator =
             createPeekAnimator(
                 finishCb,
@@ -170,6 +191,9 @@ class DesktopHomeScreenPeekTransitionHandler(
                 homeChanges,
                 wallpaperChanges,
                 isAnimatingToPeek,
+                traceCookie,
+                traceName,
+                cuj,
             )
         setStartAndFinishTransactionValues(
             startTransaction,
@@ -180,7 +204,18 @@ class DesktopHomeScreenPeekTransitionHandler(
             isAnimatingToPeek,
         )
         startTransaction.apply()
-        mainExecutor.execute { animator.start() }
+        mainExecutor.execute {
+            val jankConfig =
+                InteractionJankMonitor.Configuration.Builder.withSurface(
+                    cuj,
+                    context,
+                    desktopChanges.first().leash,
+                    handler,
+                )
+            Trace.beginAsyncSection(traceName, traceCookie)
+            interactionJankMonitor.begin(jankConfig)
+            animator.start()
+        }
         return true
     }
 
@@ -286,61 +321,49 @@ class DesktopHomeScreenPeekTransitionHandler(
         homeChanges: Map<Int, TransitionInfo.Change>,
         wallpaperChanges: Map<Int, TransitionInfo.Change>,
         isAnimatingToPeek: Boolean,
-    ): ValueAnimator {
+        traceCookie: Int,
+        traceName: String,
+        cuj: Int,
+    ): PhysicsAnimator<PeekAnimationProgress> {
         val transaction = transactionSupplier.get()
-        return ValueAnimator.ofFloat(0f, 1f).apply {
-            addUpdateListener { animation ->
-                val fraction = animation.animatedFraction
+        val animObject = PeekAnimationProgress(START_ANIMATION_PROGRESS)
+        val springConfig = if (isAnimatingToPeek) peekSpringConfig else unpeekSpringConfig
+
+        return PhysicsAnimator.getInstance(animObject)
+            .spring(PEEK_PROGRESS, TARGET_ANIMATION_PROGRESS, springConfig)
+            .addUpdateListener { target, _ ->
+                val progress = target.progress
                 // Translate desktop tasks.
                 desktopChanges.forEach { change ->
                     val start = getAnimationStartBoundsForTask(change, isAnimatingToPeek)
                     val end = change.endAbsBounds
-                    val x = start.left + (end.left - start.left) * fraction
+                    val x = start.left + (end.left - start.left) * progress
                     transaction.setPosition(change.leash, x, start.top.toFloat())
                 }
                 // Reveal or hide the home screen via alpha animation per display.
                 homeChanges.forEach { (_, homeChange) ->
-                    val alpha = if (isAnimatingToPeek) fraction else 1f - fraction
+                    val alpha = if (isAnimatingToPeek) progress else 1f - progress
                     transaction.setAlpha(homeChange.leash, alpha)
                 }
                 // Reveal or hide the DesktopWallpaperActivity via alpha animation per display.
                 wallpaperChanges.forEach { (_, wallpaperChange) ->
-                    val alpha = if (isAnimatingToPeek) 1f - fraction else fraction
+                    val alpha = if (isAnimatingToPeek) 1f - progress else progress
                     transaction.setAlpha(wallpaperChange.leash, alpha)
                 }
                 transaction.apply()
             }
-            val cuj =
-                if (isAnimatingToPeek) {
-                    CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK
-                } else {
-                    CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK
-                }
-            val traceCookie = System.identityHashCode(this@apply)
-            val traceName =
-                "DesktopHomeScreenPeekTransitionHandler#" +
-                    if (isAnimatingToPeek) "peek" else "unpeek"
-            addListener(
-                onStart = {
-                    val jankConfig =
-                        InteractionJankMonitor.Configuration.Builder.withSurface(
-                            cuj,
-                            context,
-                            desktopChanges.first().leash,
-                            handler,
-                        )
-                    Trace.beginAsyncSection(traceName, traceCookie)
-                    interactionJankMonitor.begin(jankConfig)
-                },
-                onEnd = {
+            .addEndListener { _, _, _, canceled, _, _, allEnded ->
+                if (allEnded) {
+                    if (canceled) {
+                        interactionJankMonitor.cancel(cuj)
+                    } else {
+                        interactionJankMonitor.end(cuj)
+                    }
                     finishCallback.onTransitionFinished(/* wct= */ null)
                     Trace.endAsyncSection(traceName, traceCookie)
-                    interactionJankMonitor.end(cuj)
                     ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: startAnimation finished", TAG)
-                },
-                onCancel = { interactionJankMonitor.cancel(cuj) },
-            )
-        }
+                }
+            }
     }
 
     /** Set start and finish transaction values for desktop, home, and wallpaper changes. */
@@ -461,7 +484,24 @@ class DesktopHomeScreenPeekTransitionHandler(
      */
     private data class TransitionData(val isPeek: Boolean, val displayIds: Set<Int>)
 
+    private class PeekAnimationProgress(var progress: Float)
+
     companion object {
         private const val TAG = "DesktopHomeScreenPeekTransitionHandler"
+
+        private const val START_ANIMATION_PROGRESS = 0f
+        private const val TARGET_ANIMATION_PROGRESS = 1f
+        private const val PEEK_STIFFNESS = 1000f
+        private const val UNPEEK_STIFFNESS = 350f
+        private const val MIN_VISIBLE_CHANGE = 0.001f
+
+        private val PEEK_PROGRESS =
+            object : FloatPropertyCompat<PeekAnimationProgress>("PeekProgress") {
+                override fun setValue(target: PeekAnimationProgress, value: Float) {
+                    target.progress = value
+                }
+
+                override fun getValue(target: PeekAnimationProgress): Float = target.progress
+            }
     }
 }
