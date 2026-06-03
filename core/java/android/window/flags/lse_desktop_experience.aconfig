@@ -1440,6 +1440,16 @@ flag {
 }
 
 flag {
+    name: "keep_empty_desk_active_in_desktop_first_showing_home"
+    namespace: "lse_desktop_experience"
+    description: "Keep empty desk active in desktop first displays when showing home behind desktop"
+    bug: "512876199"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "launch_games_in_fullscreen_by_allowlist"
     namespace: "lse_desktop_experience"
     description: "Launch games in fullscreen by allowlist in desktop-first displays."

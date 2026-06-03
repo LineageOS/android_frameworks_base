@@ -19,6 +19,7 @@ package com.android.wm.shell.desktopmode.multidesks
 import android.view.Display.DEFAULT_DISPLAY
 import android.window.DesktopExperienceFlags.ENABLE_PER_DISPLAY_DESKTOP_WALLPAPER_ACTIVITY
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
@@ -168,6 +169,10 @@ class DeskExitPolicy(
             // If the task is not the last task in its desk, we should not exit the desk.
             // This is true for both primary and secondary displays.
             !isLastTask -> false
+            // Keep empty desk active in desktop first displays when showing home behind desktop.
+            Flags.keepEmptyDeskActiveInDesktopFirstShowingHome() &&
+                    rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(displayId) &&
+                    desktopState.shouldShowHomeBehindDesktop(displayId) -> false
             // If the task is the last task in its desk, we should exit the desk on the primary
             // display, but not on secondary displays. It is preferable to stay in an empty desk
             // than in the secondary home launcher that has no workspace and looks like an empty

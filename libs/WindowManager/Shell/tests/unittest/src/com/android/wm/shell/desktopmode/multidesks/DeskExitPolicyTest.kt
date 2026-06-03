@@ -25,6 +25,7 @@ import android.window.DisplayAreaInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
+import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestShellExecutor
@@ -388,6 +389,24 @@ class DeskExitPolicyTest : ShellTestCase() {
         )
 
         assertThat(action).isEqualTo(DeskExitAction.DEACTIVATE)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_KEEP_EMPTY_DESK_ACTIVE_IN_DESKTOP_FIRST_SHOWING_HOME)
+    fun getAction_lastTask_desktopFirst_showingHome_returnsKeepActiveAndEmpty() {
+        setUpDesktopFirstDisplay(DEFAULT_DISPLAY)
+        setUpDeskWithOnlyTask(taskId = 101, deskId = 5, displayId = DEFAULT_DISPLAY)
+        desktopState.shouldShowHomeBehindDesktop = true
+
+        val action = policy.getDeskExitAction(
+            triggerTaskId = 101,
+            deskId = DESK_ID,
+            displayId = DEFAULT_DISPLAY,
+            userId = USER_ID,
+            triggerSite = "Test",
+        )
+
+        assertThat(action).isEqualTo(DeskExitAction.KEEP_ACTIVE_AND_EMPTY)
     }
 
     private fun setUpTouchFirstDisplay(displayId: Int) {
