@@ -44,7 +44,6 @@ import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.calculateInitialBounds
 import com.android.wm.shell.desktopmode.data.DesktopRepository
-import com.android.wm.shell.desktopmode.freeformCaptionInsets
 import com.android.wm.shell.desktopmode.isTaskMaximized
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.desktopmode.DesktopState
@@ -485,17 +484,7 @@ class MultiDisplayVeiledResizeTaskPositioner(
                 windowDecoration.updateResizeVeil(repositionTaskBounds)
                 val wct = WindowContainerTransaction()
                 wct.setBounds(windowDecoration.taskInfo.token, repositionTaskBounds)
-                val captionInsets = windowDecoration.taskInfo.freeformCaptionInsets
-                if (!Flags.refactorCaptionSandboxingToCore() && captionInsets != 0) {
-                    logD(
-                        TAG,
-                        windowDecoration.taskInfo.taskId,
-                        "onDragPositioningEnd: resetting app bounds for caption insets=%d",
-                        captionInsets,
-                    )
-                    // Reset app bounds if app bounds were overridden.
-                    wct.setAppBounds(windowDecoration.taskInfo.token, null)
-                }
+
                 val t = transitions.startTransition(WindowManager.TRANSIT_CHANGE, wct, this)
                 desktopTasksController.onDragResizeTransitionStarted(t)
             } else {

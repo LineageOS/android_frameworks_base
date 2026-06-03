@@ -1495,13 +1495,6 @@ flag {
 }
 
 flag {
-    name: "refactor_caption_sandboxing_to_core"
-    namespace: "lse_desktop_experience"
-    description: "Refactor sandboxing of caption insets from app bounds from shell to core"
-    bug: "442542077"
-}
-
-flag {
     name: "remove_move_to_display_animation"
     namespace: "lse_desktop_experience"
     description: "Remove the animation when moving a window to the next display."

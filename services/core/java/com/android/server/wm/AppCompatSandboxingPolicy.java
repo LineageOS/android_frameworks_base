@@ -40,7 +40,6 @@ import android.graphics.Rect;
 import android.view.DisplayInfo;
 
 import com.android.internal.protolog.ProtoLog;
-import com.android.window.flags.Flags;
 
 /**
  * Encapsulates logic related to sandboxing for app compatibility.
@@ -183,9 +182,6 @@ class AppCompatSandboxingPolicy {
     boolean isCaptionExcludedFromAppBounds(boolean isResizeable) {
         final boolean isOverrideAllowed = mActivityRecord.mAppCompatController.getSandboxOverrides()
                 .isOverrideExcludeCaptionInsetsAllowed();
-        if (!Flags.refactorCaptionSandboxingToCore()) {
-            return isOverrideAllowed;
-        }
 
         if (!mAppCompatConfiguration.canEnterDesktopMode()) {
             return false;

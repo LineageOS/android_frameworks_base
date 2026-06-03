@@ -94,7 +94,6 @@ import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_SNAP_RESIZE
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.policy.DesktopModeCompatPolicy
-import com.android.internal.policy.SystemBarUtils.getDesktopViewAppHeaderHeightPx
 import com.android.internal.protolog.ProtoLog
 import com.android.internal.util.LatencyTracker
 import com.android.window.flags.Flags
@@ -816,8 +815,8 @@ class DesktopTasksController(
         } else {
             // Otherwise this is probably a quick switch or swipe-to-home, in which case it's ok to
             // exit desktop.
-            val exitAction = deskExitPolicy
-                .getDeskExitActionForRecentsFinish(activeDeskIdOnRecentsStart)
+            val exitAction =
+                deskExitPolicy.getDeskExitActionForRecentsFinish(activeDeskIdOnRecentsStart)
             val runOnTransitStart =
                 performDesktopExitCleanUp(
                     wct = finishWct,
@@ -2267,16 +2266,16 @@ class DesktopTasksController(
             return null
         }
         snapController.removeTaskIfTiled(displayId, taskId)
-        val exitAction = deskExitPolicy.getDeskExitAction(
-            triggerTaskId = taskId,
-            deskId = deskId,
-            displayId = displayId,
-            userId = userId,
-            triggerSite = "onDesktopWindowClose",
-            forceKeepDesk = forceKeepDesktop,
-        )
-        val isLastTask =
-            deskId?.let { repository.isOnlyTaskInDesk(taskInfo.taskId, it) } ?: false
+        val exitAction =
+            deskExitPolicy.getDeskExitAction(
+                triggerTaskId = taskId,
+                deskId = deskId,
+                displayId = displayId,
+                userId = userId,
+                triggerSite = "onDesktopWindowClose",
+                forceKeepDesk = forceKeepDesktop,
+            )
+        val isLastTask = deskId?.let { repository.isOnlyTaskInDesk(taskInfo.taskId, it) } ?: false
         val desktopExitRunnable =
             performDesktopExitCleanUp(
                 wct = wct,
@@ -3368,7 +3367,6 @@ class DesktopTasksController(
         bounds: Rect? = null,
         transitionHandler: TransitionHandler? = null,
         enterReason: EnterReason,
-        captionInsets: Int = 0,
     ): IBinder? {
         val wct = WindowContainerTransaction()
         return addMoveToDisplayChanges(
@@ -3377,7 +3375,6 @@ class DesktopTasksController(
                 displayId = displayId,
                 bounds = bounds,
                 enterReason = enterReason,
-                captionInsets = captionInsets,
             )
             ?.let { runOnTransitStart ->
                 val transition =
@@ -3401,7 +3398,6 @@ class DesktopTasksController(
         displayId: Int,
         bounds: Rect? = null,
         enterReason: EnterReason,
-        captionInsets: Int = 0,
     ): RunOnTransitStart? {
         logV("addMoveToDisplayChanges: taskId=%d displayId=%d", task.taskId, displayId)
         if (task.displayId == displayId) {
@@ -3436,13 +3432,7 @@ class DesktopTasksController(
                     triggerSite = "addMoveToDisplayChanges",
                     forceExitDesktop = false,
                 )
-            deactivationRunnable =
-                addMoveToFullscreenChanges(
-                    wct,
-                    task,
-                    exitAction,
-                    displayId,
-                )
+            deactivationRunnable = addMoveToFullscreenChanges(wct, task, exitAction, displayId)
         } else {
             val destinationDeskId = repository.getDefaultDeskId(displayId)
             if (destinationDeskId == null) {
@@ -3464,30 +3454,6 @@ class DesktopTasksController(
                 desksOrganizer.moveTaskToDesk(wct, destinationDeskId, task)
                 if (bounds != null) {
                     wct.setBounds(task.token, bounds)
-
-                    if (!Flags.refactorCaptionSandboxingToCore()) {
-                        val prevCaptionInsets = task.freeformCaptionInsets
-                        if (prevCaptionInsets != 0) {
-                            val appBounds =
-                                Rect(bounds).apply {
-                                    if (captionInsets != 0) {
-                                        this.top += captionInsets
-                                    } else {
-                                        val captionInsetsDp =
-                                            displayController
-                                                .getDisplayLayout(task.getDisplayId())
-                                                ?.pxToDp(prevCaptionInsets)
-                                                ?.toInt() ?: 0
-                                        val newDisplayLayout =
-                                            displayController.getDisplayLayout(displayId)
-                                        val insets =
-                                            newDisplayLayout?.dpToPx(captionInsetsDp)?.toInt() ?: 0
-                                        this.top += insets
-                                    }
-                                }
-                            wct.setAppBounds(task.token, appBounds)
-                        }
-                    }
                 } else {
                     applyFreeformDisplayChange(
                         wct,
@@ -4179,7 +4145,7 @@ class DesktopTasksController(
                     displayId = displayId,
                     exitReason = exitReason,
                     skipReorder = skipReorder,
-            )
+                )
         }
     }
 
@@ -4585,11 +4551,7 @@ class DesktopTasksController(
                 forceExitDesktop = true,
             )
         val runOnTransitStart =
-            addMoveToFullscreenChanges(
-                wct = wct,
-                taskInfo = task,
-                exitAction = exitAction,
-            )
+            addMoveToFullscreenChanges(wct = wct, taskInfo = task, exitAction = exitAction)
         moveHomeTaskToTop(DEFAULT_DISPLAY, wct)
         wct.reorder(task.token, /* onTop= */ true)
 
@@ -4623,8 +4585,7 @@ class DesktopTasksController(
             repository.removeTask(task.taskId)
         }
 
-        val exitAction =
-            deskExitPolicy.getDeskExitActionForHomeLaunch(activeDeskId)
+        val exitAction = deskExitPolicy.getDeskExitActionForHomeLaunch(activeDeskId)
         val runOnTransitStart =
             performDesktopExitCleanUp(
                 wct = wct,
@@ -4864,7 +4825,12 @@ class DesktopTasksController(
             // Even though we may want to exit desktop mode on the source display throughout
             // execution of this method, we don't want [addMoveToFullscreenChanges] to clean up the
             // desk for us, hence |exitAction| parameter is |KEEP_ACTIVE_AND_EMPTY|.
-            addMoveToFullscreenChanges(wct, task, exitAction = DeskExitAction.KEEP_ACTIVE_AND_EMPTY, targetDisplayId)
+            addMoveToFullscreenChanges(
+                wct,
+                task,
+                exitAction = DeskExitAction.KEEP_ACTIVE_AND_EMPTY,
+                targetDisplayId,
+            )
             return wct
         }
 
@@ -5139,11 +5105,7 @@ class DesktopTasksController(
                     forceExitDesktop = true,
                 )
             val runOnTransitStart =
-                addMoveToFullscreenChanges(
-                    wct = wct,
-                    taskInfo = task,
-                    exitAction = exitAction,
-                )
+                addMoveToFullscreenChanges(wct = wct, taskInfo = task, exitAction = exitAction)
             runOnTransitStart?.invoke(transition)
             return wct
         } else if (
@@ -5359,11 +5321,7 @@ class DesktopTasksController(
                 forceExitDesktop = true,
             )
         val runOnTransitStart =
-            addMoveToFullscreenChanges(
-                wct = wct,
-                taskInfo = task,
-                exitAction = exitAction,
-            )
+            addMoveToFullscreenChanges(wct = wct, taskInfo = task, exitAction = exitAction)
         runOnTransitStart?.invoke(transition)
         return wct
     }
@@ -5578,14 +5536,7 @@ class DesktopTasksController(
         // Caption insets stay fixed and don't scale with bounds.
         val displayId = repository.getDisplayForDesk(deskId)
         val displayContext = displayController.getDisplayContext(displayId) ?: context
-        val captionInsets =
-            if (Flags.refactorCaptionSandboxingToCore()) {
-                taskInfo.freeformCaptionInsets(displayLayout)
-            } else if (desktopModeCompatPolicy.shouldExcludeCaptionFromAppBounds(taskInfo)) {
-                getDesktopViewAppHeaderHeightPx(displayContext)
-            } else {
-                0
-            }
+        val captionInsets = taskInfo.freeformCaptionInsets(displayLayout)
         val rememberedBounds =
             calculateRememberedBounds(
                 repository,
@@ -5661,9 +5612,6 @@ class DesktopTasksController(
             wct.setWindowingMode(taskInfo.token, targetWindowingMode)
         }
         wct.setBounds(taskInfo.token, Rect())
-        if (!Flags.refactorCaptionSandboxingToCore()) {
-            wct.setAppBounds(taskInfo.token, null)
-        }
 
         if (desktopConfig.useDesktopOverrideDensity) {
             wct.setDensityDpi(taskInfo.token, getDefaultDensityDpi())
@@ -5776,13 +5724,14 @@ class DesktopTasksController(
 
         if (willExitDesktop) {
             val isLastTask = deskId?.let { repository.isOnlyTaskInDesk(task.taskId, it) } ?: false
-            val exitAction = getDeskExitAction(
-                triggerTaskId = task.taskId,
-                displayId = displayId,
-                userId = task.userId,
-                triggerSite = "addMoveToBubbleFromDesktopChange",
-                forceExitDesktop = true,
-            )
+            val exitAction =
+                getDeskExitAction(
+                    triggerTaskId = task.taskId,
+                    displayId = displayId,
+                    userId = task.userId,
+                    triggerSite = "addMoveToBubbleFromDesktopChange",
+                    forceExitDesktop = true,
+                )
             performDesktopExitCleanUp(
                     wct = wct,
                     deskId = deskId,
@@ -6560,14 +6509,15 @@ class DesktopTasksController(
         activeDesks
             .mapNotNull { deskId ->
                 val displayId = repository.getDisplayForDesk(deskId)
-                val exitAction = deskExitPolicy.getDeskExitAction(
-                    triggerTaskId = null,
-                    deskId = deskId,
-                    displayId = displayId,
-                    userId = userId,
-                    triggerSite = "removeAllDesks",
-                    forceRemoveDesk = true,
-                )
+                val exitAction =
+                    deskExitPolicy.getDeskExitAction(
+                        triggerTaskId = null,
+                        deskId = deskId,
+                        displayId = displayId,
+                        userId = userId,
+                        triggerSite = "removeAllDesks",
+                        forceRemoveDesk = true,
+                    )
                 performDesktopExitCleanUp(
                     wct = wct,
                     deskId = deskId,
@@ -6623,14 +6573,15 @@ class DesktopTasksController(
         val wct = WindowContainerTransaction()
         val runOnTransitStart =
             if (repository.isDeskActive(deskId)) {
-                val exitAction = deskExitPolicy.getDeskExitAction(
-                    triggerTaskId = null,
-                    deskId = deskId,
-                    displayId = displayId,
-                    userId = userId,
-                    triggerSite = "removeDesk",
-                    forceRemoveDesk = true,
-                )
+                val exitAction =
+                    deskExitPolicy.getDeskExitAction(
+                        triggerTaskId = null,
+                        deskId = deskId,
+                        displayId = displayId,
+                        userId = userId,
+                        triggerSite = "removeDesk",
+                        forceRemoveDesk = true,
+                    )
                 performDesktopExitCleanUp(
                     wct = wct,
                     deskId = deskId,
@@ -7090,18 +7041,13 @@ class DesktopTasksController(
                             constrainedBounds,
                             windowDragTransitionHandler,
                             enterReason = EnterReason.APP_HANDLE_DRAG,
-                            captionInsets = captionInsets,
                         )
                 } else {
                     // Update task bounds so that the task position will match the position of its
                     // leash
                     val wct = WindowContainerTransaction()
                     wct.setBounds(taskInfo.token, destinationBounds)
-                    if (!Flags.refactorCaptionSandboxingToCore() && prevCaptionInsets != 0) {
-                        val appBounds =
-                            Rect(destinationBounds).apply { this.top += prevCaptionInsets }
-                        wct.setAppBounds(taskInfo.token, appBounds)
-                    }
+
                     transition =
                         transitions.startTransition(
                             TRANSIT_CHANGE,

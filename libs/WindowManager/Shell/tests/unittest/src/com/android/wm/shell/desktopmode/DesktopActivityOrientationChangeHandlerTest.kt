@@ -32,7 +32,6 @@ import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession
 import com.android.dx.mockito.inline.extended.ExtendedMockito.never
 import com.android.dx.mockito.inline.extended.StaticMockitoSession
-import com.android.window.flags.Flags
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -344,7 +343,6 @@ class DesktopActivityOrientationChangeHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
     fun handleActivityOrientationChange_withCaptionInsets_respectsContentAspectRatio() {
         userRepositories.current.addDesk(displayId = DEFAULT_DISPLAY, deskId = 0)
         userRepositories.current.setActiveDesk(displayId = DEFAULT_DISPLAY, deskId = 0)

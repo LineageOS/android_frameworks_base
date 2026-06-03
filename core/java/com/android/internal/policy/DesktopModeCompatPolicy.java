@@ -22,7 +22,6 @@ import static android.os.UserHandle.USER_SYSTEM;
 import static android.os.UserManager.isHeadlessSystemUserMode;
 
 import android.Manifest;
-import android.app.compat.CompatChanges;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -232,18 +231,7 @@ public class DesktopModeCompatPolicy {
     /** @see DesktopModeCompatUtils#shouldExcludeCaptionFromAppBounds */
     public boolean shouldExcludeCaptionFromAppBounds(@NonNull TaskInfo taskInfo) {
         final AppCompatTaskInfo appCompatInfo = taskInfo.appCompatTaskInfo;
-        if (Flags.refactorCaptionSandboxingToCore()) {
-            return appCompatInfo != null && appCompatInfo.hasIsExcludeCaptionInsets();
-        }
-        if (taskInfo.topActivityInfo != null) {
-            return DesktopModeCompatUtils.shouldExcludeCaptionFromAppBounds(
-                    taskInfo.topActivityInfo,
-                    taskInfo.isResizeable,
-                    appCompatInfo != null && appCompatInfo.hasOptOutEdgeToEdge(),
-                    appCompatInfo != null && appCompatInfo.hasIsExcludeCaptionInsets()
-            );
-        }
-        return false;
+        return appCompatInfo != null && appCompatInfo.hasIsExcludeCaptionInsets();
     }
 
     /**

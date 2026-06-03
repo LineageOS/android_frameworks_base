@@ -63,7 +63,6 @@ import android.graphics.Rect;
 import android.graphics.Region;
 import android.os.LocaleList;
 import android.os.Looper;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.UsesFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.util.DisplayMetrics;
@@ -1023,8 +1022,7 @@ public class WindowDecorationTests extends ShellTestCase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
-    public void testRelayout_setAppBoundsIfNeeded() {
+    public void testRelayout_doesNotSetAppBounds() {
         final Display defaultDisplay = mock(Display.class);
         doReturn(defaultDisplay).when(mMockDisplayController).getDisplay(Display.DEFAULT_DISPLAY);
         final WindowContainerToken token = new MockToken().token();
@@ -1039,37 +1037,7 @@ public class WindowDecorationTests extends ShellTestCase {
         mRelayoutParams.mShouldSetAppBounds = true;
 
         windowDecor.relayout(taskInfo, true /* hasGlobalFocus */);
-        final Rect appBounds = new Rect(TASK_BOUNDS);
-        appBounds.top += mRelayoutParams.mCaptionHeightCalculator.apply(
-                windowDecor.mDecorWindowContext, defaultDisplay);
-        verify(mMockWindowContainerTransaction).setAppBounds(eq(token), eq(appBounds));
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_REFACTOR_CAPTION_SANDBOXING_TO_CORE)
-    public void testRelayout_setAppBoundsIfNeeded_reset() {
-        final Display defaultDisplay = mock(Display.class);
-        doReturn(defaultDisplay).when(mMockDisplayController).getDisplay(Display.DEFAULT_DISPLAY);
-        final WindowContainerToken token = new MockToken().token();
-        final TestRunningTaskInfoBuilder builder = new TestRunningTaskInfoBuilder()
-                .setDisplayId(Display.DEFAULT_DISPLAY)
-                .setVisible(true);
-
-        final ActivityManager.RunningTaskInfo taskInfo =
-                builder.setToken(token).setBounds(TASK_BOUNDS).build();
-        final TestWindowDecoration windowDecor = createWindowDecoration(taskInfo);
-
-        mRelayoutParams.mIsCaptionVisible = true;
-        mRelayoutParams.mIsInsetSource = true;
-        mRelayoutParams.mShouldSetAppBounds = true;
-        windowDecor.relayout(taskInfo, true /* hasGlobalFocus */);
-
-        mRelayoutParams.mIsCaptionVisible = true;
-        mRelayoutParams.mIsInsetSource = false;
-        mRelayoutParams.mShouldSetAppBounds = false;
-        windowDecor.relayout(taskInfo, true /* hasGlobalFocus */);
-
-        verify(mMockWindowContainerTransaction).setAppBounds(eq(token), eq(new Rect()));
+        verify(mMockWindowContainerTransaction, never()).setAppBounds(eq(token), any());
     }
 
     @Test
