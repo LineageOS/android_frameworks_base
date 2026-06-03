@@ -33,8 +33,6 @@ import java.util.List;
 
 /**
  * A list of candidate credentials.
- *
- * @hide
  */
 @Hide
 public final class GetCandidateCredentialsResponse implements Parcelable {
@@ -47,9 +45,6 @@ public final class GetCandidateCredentialsResponse implements Parcelable {
     @NonNull
     private final Intent mIntent;
 
-    /**
-     * @hide
-     */
     @Hide
     public GetCandidateCredentialsResponse(
             @NonNull List<GetCredentialProviderData> candidateProviderDataList,

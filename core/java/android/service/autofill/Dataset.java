@@ -341,13 +341,11 @@ public final class Dataset implements Parcelable {
         return mAuthentication;
     }
 
-    /** @hide */
     @Hide
     public @Nullable Intent getCredentialFillInIntent() {
         return mCredentialFillInIntent;
     }
 
-    /** @hide */
     @Hide
     public void setCredentialFillInIntent(Intent intent) {
         mCredentialFillInIntent = intent;
@@ -642,8 +640,6 @@ public final class Dataset implements Parcelable {
          * used by the platform to associate data with a given dataset. These extras will be
          * merged with the {@code clientState} and sent as part of the fill in intent when
          * the {@code authentication} intentSender is invoked.
-         *
-         * @hide
          */
         @Hide
         public @NonNull Builder setCredentialFillInIntent(@Nullable Intent credentialFillInIntent) {

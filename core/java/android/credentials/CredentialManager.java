@@ -62,7 +62,7 @@ import java.util.concurrent.Executor;
 @SystemService(Context.CREDENTIAL_SERVICE)
 @RequiresFeature(PackageManager.FEATURE_CREDENTIALS)
 public final class CredentialManager {
-    /** @hide **/
+
     @Hide
     public static final String TAG = "CredentialManager";
     private static final Bundle OPTIONS_SENDER_BAL_OPTIN = ActivityOptions.makeBasic()
@@ -128,9 +128,6 @@ public final class CredentialManager {
     private static final String DEVICE_CONFIG_ENABLE_CREDENTIAL_DESC_API =
             "enable_credential_description_api";
 
-    /**
-     * @hide
-     */
     @Hide
     public static final String EXTRA_AUTOFILL_RESULT_RECEIVER =
             "android.credentials.AUTOFILL_RESULT_RECEIVER";
@@ -157,8 +154,6 @@ public final class CredentialManager {
      * @param cancellationSignal an optional signal that allows for cancelling this call
      * @param executor the callback will take place on this {@link Executor}
      * @param callback the callback invoked when the request succeeds or fails
-     *
-     * @hide
      */
     @Hide
     public void getCandidateCredentials(
