@@ -206,21 +206,33 @@ public final class ProtoLogNative {
         final Object[] mStringArgs = new Object[32];
     }
 
+    public static final int PERFETTO_BACKEND_IN_PROCESS = (1 << 0);
+    public static final int PERFETTO_BACKEND_SYSTEM = (1 << 1);
+
     private static boolean sInitialized = false;
 
     /**
      * Initialize the native implementation.
      */
     public static synchronized void init() {
+        init(PERFETTO_BACKEND_SYSTEM);
+    }
+
+    /**
+     * Initialize the native implementation with a specific backend mask.
+     *
+     * @param backends The backend mask to use for initialization.
+     */
+    public static synchronized void init(int backends) {
         if (sInitialized) {
             Log.w(LOG_TAG, "ProtoLogNative already initialized in this process.");
             return;
         }
         sInitialized = true;
-        nativeInit();
+        nativeInit(backends);
     }
 
-    private static native void nativeInit();
+    private static native void nativeInit(int backends);
 
     /**
      * Native log implementation. This is what will be called from Java.
@@ -239,24 +251,33 @@ public final class ProtoLogNative {
             long paramsMask, int argCount, long[] primitiveArgs, Object[] stringArgs);
 
     /**
+     * Set whether logging calls on the current thread should route to the test datasource.
+     *
+     * @param active True to route current thread to test datasource.
+     */
+    public static native void setThreadLocalTestDataSourceActive(boolean active);
+
+    /**
      * Listener for native data source events.
      */
     public interface NativeDataSourceListener {
         /**
          * Called when a tracing instance starts.
          *
+         * @param dsName      The name of the DataSource.
          * @param instanceIdx The instance index.
          * @param config      The tracing configuration.
          */
-        void onTracingInstanceStart(int instanceIdx, byte[] config);
+        void onTracingInstanceStart(String dsName, int instanceIdx, byte[] config);
 
         /**
          * Called when a tracing instance stops.
          *
+         * @param dsName      The name of the DataSource.
          * @param instanceIdx The instance index.
          * @param config      The tracing configuration.
          */
-        void onTracingInstanceStop(int instanceIdx, byte[] config);
+        void onTracingInstanceStop(String dsName, int instanceIdx, byte[] config);
     }
 
     private static final Set<NativeDataSourceListener> sListeners = new CopyOnWriteArraySet<>();
@@ -280,24 +301,26 @@ public final class ProtoLogNative {
     /**
      * Called from JNI when a tracing instance starts.
      *
+     * @param dsName      The name of the DataSource.
      * @param instanceIdx The instance index.
      * @param config      The tracing configuration.
      */
-    public static void onTracingInstanceStart(int instanceIdx, byte[] config) {
+    public static void onTracingInstanceStart(String dsName, int instanceIdx, byte[] config) {
         for (NativeDataSourceListener listener : sListeners) {
-            listener.onTracingInstanceStart(instanceIdx, config);
+            listener.onTracingInstanceStart(dsName, instanceIdx, config);
         }
     }
 
     /**
      * Called from JNI when a tracing instance stops.
      *
+     * @param dsName      The name of the DataSource.
      * @param instanceIdx The instance index.
      * @param config      The tracing configuration.
      */
-    public static void onTracingInstanceStop(int instanceIdx, byte[] config) {
+    public static void onTracingInstanceStop(String dsName, int instanceIdx, byte[] config) {
         for (NativeDataSourceListener listener : sListeners) {
-            listener.onTracingInstanceStop(instanceIdx, config);
+            listener.onTracingInstanceStop(dsName, instanceIdx, config);
         }
     }
 }
