@@ -33,9 +33,9 @@ import android.hardware.display.IDisplayManager;
 import android.hardware.input.IInputManager;
 import android.hardware.input.IInputManager_ravenwood;
 import android.media.IAudioService;
-import android.os.IInterface;
 import android.os.IUserManager;
 import android.os.ServiceManager;
+import android.os.ServiceManager_ravenwood;
 import android.os.SystemClock;
 import android.ravenwood.example.BlueManager;
 import android.ravenwood.example.RedManager;
@@ -77,6 +77,7 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Start system services for Ravenwood.
@@ -138,7 +139,7 @@ public class RavenwoodSystemServer {
     private static SystemServiceManager sServiceManager;
 
     public static void init(Context systemServerContext) {
-        initStubServices();
+        initLazyStubServices();
 
         // Always start PlatformCompat, regardless of the requested services.
         // PlatformCompat is not really a SystemService, so it won't receive boot phases / etc.
@@ -169,31 +170,15 @@ public class RavenwoodSystemServer {
         sServiceManager.startBootPhase(sTimings, SystemService.PHASE_BOOT_COMPLETED);
     }
 
-    private static void initStubServices() {
+    private static void initLazyStubServices() {
         try (var lines = Files.lines(RAVENWOOD_BINDER_SERVICES)) {
-            lines
+            ServiceManager_ravenwood.setDescriptorMap(lines
                     .filter(line -> !line.startsWith("#"))
                     .map(line -> line.trim().split(","))
                     .filter(s -> s.length >= 2)
-                    .forEach(s -> registerStubBinderService(s[0], s[1]));
+                    .collect(Collectors.toUnmodifiableMap(s -> s[0], s -> s[1])));
         } catch (IOException e) {
             throw new RuntimeException(e);
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static void registerStubBinderService(String name, String descriptor) {
-        try {
-            var clz = Class.forName(descriptor);
-            if (IInterface.class.isAssignableFrom(clz)) {
-                // Double check that the class implements IInterface
-                var proxy = newProxy((Class<? extends IInterface>) clz, descriptor,
-                        sNotImplementedHandler);
-                ServiceManager.addService(name, proxy.asBinder());
-            }
-        } catch (ClassNotFoundException e) {
-            // Ignore if we cannot find the class using the descriptor, meaning either
-            // the service is not a standard AIDL generated interface, or it was removed.
         }
     }
 
