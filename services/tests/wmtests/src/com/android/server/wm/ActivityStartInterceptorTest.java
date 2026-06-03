@@ -450,6 +450,21 @@ public class ActivityStartInterceptorTest {
     }
 
     @Test
+    public void testIsHomeIntent_showWorkApps() {
+        final Intent intent = new Intent(Intent.ACTION_SHOW_WORK_APPS);
+        intent.addCategory(Intent.CATEGORY_HOME);
+        assertTrue(ActivityRecord.isHomeIntent(intent));
+    }
+
+    @Test
+    public void testIsHomeIntent_allApps() {
+        final Intent intent = new Intent(Intent.ACTION_ALL_APPS);
+        intent.addCategory(Intent.CATEGORY_HOME);
+        assertTrue(ActivityRecord.isHomeIntent(intent));
+    }
+
+
+    @Test
     public void testInterceptLockTaskModeViolationPackage() {
         when(mLockTaskController.isActivityAllowed(
                 TEST_USER_ID, TEST_PACKAGE_NAME, LOCK_TASK_LAUNCH_MODE_DEFAULT))
