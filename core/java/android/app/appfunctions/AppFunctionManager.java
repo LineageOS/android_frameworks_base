@@ -193,9 +193,7 @@ public final class AppFunctionManager {
     @Retention(RetentionPolicy.SOURCE)
     @interface AppFunctionAccessState {}
 
-    /**
-     * A flag indicating the app function access state has been pregranted by the system
-     */
+    /** A flag indicating the app function access state has been pregranted by the system */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @SystemApi
     public static final int ACCESS_FLAG_PREGRANTED = 1;
@@ -207,9 +205,7 @@ public final class AppFunctionManager {
     @SystemApi
     public static final int ACCESS_FLAG_UPGRADE_GRANTED = 1 << 1;
 
-    /**
-     * A flag indicating the user granted the app function access state through UI
-     */
+    /** A flag indicating the user granted the app function access state through UI */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @SystemApi
     public static final int ACCESS_FLAG_USER_GRANTED = 1 << 2;
@@ -238,25 +234,19 @@ public final class AppFunctionManager {
     @SystemApi
     public static final int ACCESS_FLAG_OTHER_DENIED = 1 << 5;
 
-    /**
-     * All USER flags
-     */
+    /** All USER flags */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @TestApi
     public static final int ACCESS_FLAG_MASK_USER =
             ACCESS_FLAG_USER_GRANTED | ACCESS_FLAG_USER_DENIED;
 
-    /**
-     * All OTHER flags
-     */
+    /** All OTHER flags */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @TestApi
     public static final int ACCESS_FLAG_MASK_OTHER =
             ACCESS_FLAG_OTHER_GRANTED | ACCESS_FLAG_OTHER_DENIED;
 
-    /**
-     * All access flags
-     */
+    /** All access flags */
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     @TestApi
     public static final int ACCESS_FLAG_MASK_ALL =
@@ -572,10 +562,10 @@ public final class AppFunctionManager {
      *
      * <ul>
      *   <li>Functions in its own package (no permission required).
-     *   <li>When holding the {@link Manifest.permission#EXECUTE_APP_FUNCTIONS} or {@link
-     *       Manifest.permission#DISCOVER_APP_FUNCTIONS} or {@link
-     *       Manifest.permission#EXECUTE_APP_FUNCTIONS_SYSTEM} permission - functions in other
-     *       packages that it is allowed to query via {@link
+     *   <li>When holding one of {@link Manifest.permission#EXECUTE_APP_FUNCTIONS}, {@code
+     *       android.permission.DISCOVER_APP_FUNCTIONS}, or {@code
+     *       android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM} permissions - functions in other
+     *       packages that the calling app is allowed to query via {@link
      *       android.content.pm.PackageManager#canPackageQuery}.
      * </ul>
      *
@@ -829,8 +819,11 @@ public final class AppFunctionManager {
             @NonNull String functionIdentifier,
             @NonNull Executor executor,
             @NonNull AppFunction appFunction) {
-        return ensureRegistry().register(
-                List.of(new RegisterAppFunctionRequest(functionIdentifier, executor, appFunction)));
+        return ensureRegistry()
+                .register(
+                        List.of(
+                                new RegisterAppFunctionRequest(
+                                        functionIdentifier, executor, appFunction)));
     }
 
     /**
@@ -1195,9 +1188,7 @@ public final class AppFunctionManager {
         }
     }
 
-    /**
-     * Gets the current agent allowlist
-     */
+    /** Gets the current agent allowlist */
     @TestApi
     @RequiresPermission(MANAGE_APP_FUNCTION_ACCESS)
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
@@ -1287,9 +1278,7 @@ public final class AppFunctionManager {
         }
     }
 
-    /**
-     * Listener for changes to app function access for an agent.
-     */
+    /** Listener for changes to app function access for an agent. */
     @SystemApi
     @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
     public interface OnAppFunctionAccessChangedListener {

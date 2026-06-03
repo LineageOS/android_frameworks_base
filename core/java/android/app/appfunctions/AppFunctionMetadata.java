@@ -414,7 +414,7 @@ public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, P
         }
 
         /**
-         * Builds {@link AppFunctionPackageMetadata}.
+         * Builds {@link AppFunctionMetadata}.
          *
          * @throws IllegalArgumentException If unable to build metadata from the provided arguments.
          */

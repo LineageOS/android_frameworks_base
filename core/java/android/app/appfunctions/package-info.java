@@ -223,9 +223,9 @@
  * AppFunctionMetadata#SCOPE_GLOBAL}.
  *
  * <p><b>IMPORTANT:</b> Functions provided with {@link AppFunctionManager#registerAppFunction}
- * called from an {@link android.app.Activity} context should prefer {@link #SCOPE_ACTIVITY}. Only
- * use {@link #SCOPE_GLOBAL} for such functions if you are absolutely sure there can be only one
- * instance of that activity.
+ * called from an {@link android.app.Activity} context should prefer {@link
+ * AppFunctionMetadata#SCOPE_ACTIVITY}. Only use {@link AppFunctionMetadata#SCOPE_GLOBAL} for such
+ * functions if you are absolutely sure there can be only one instance of that activity.
  *
  * <h3 id="agent-perspective">The Agent: Discovering and Executing Functions</h3>
  *
