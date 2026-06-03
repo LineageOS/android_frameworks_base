@@ -117,8 +117,14 @@ import java.util.function.Consumer;
  */
 public final class SurfaceControl implements Parcelable {
     private static final String TAG = "SurfaceControl";
+
+    /**
+     * @hide
+     */
+    public static final int INVALID_LAYER_ID = -1;
+
     private static final NativeProperties RELEASED_NATIVE_PROPERTIES =
-            new NativeProperties(0, "<released>", -1);
+            new NativeProperties(0, "<released>", INVALID_LAYER_ID);
 
     private static native long nativeCreate(SurfaceSession session, String name,
             int w, int h, int format, int flags, long parentObject, Parcel metadata)

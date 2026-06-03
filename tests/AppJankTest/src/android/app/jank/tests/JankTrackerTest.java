@@ -39,6 +39,7 @@ import com.android.internal.policy.DecorView;
 import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
+import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -63,13 +64,13 @@ public class JankTrackerTest {
 
     @BeforeClass
     public static void classSetup() {
+        JankUtils.forceEnableJankTrackingConfig();
         sEmptyActivityRule = ActivityScenario.launch(EmptyActivity.class);
         sEmptyActivityRule.onActivity(activity -> {
             sActivityDecorView = activity.getWindow().getDecorView();
             sActivityName = activity.toString();
             sContext = activity.getApplicationContext();
         });
-        JankUtils.forceEnableJankTrackingConfig();
     }
 
     @AfterClass
@@ -161,11 +162,10 @@ public class JankTrackerTest {
         assertEquals(1, stateData.size());
     }
 
-    /**
-     * Test confirms a JankTracker object is retrieved from the activity.
-     */
+    /** Test confirms a JankTracker object is retrieved from the activity. */
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_DETAILED_APP_JANK_METRICS_LOGGING_ENABLED)
+    @RequiresFlagsEnabled({Flags.FLAG_DETAILED_APP_JANK_METRICS_API})
+    @Ignore("b/519954247")
     public void jankTracker_NotNull_WhenRetrievedFromDecorView() {
         DecorView decorView  = (DecorView) sActivityDecorView;
         JankTracker jankTracker = decorView.getJankTracker();

@@ -24,6 +24,7 @@ import android.os.Trace;
 import android.text.TextUtils;
 import android.util.Pools.SynchronizedPool;
 import android.view.Choreographer;
+import android.view.SurfaceControl;
 
 import androidx.annotation.VisibleForTesting;
 
@@ -46,7 +47,10 @@ public class StateTracker {
 
     // Used to synchronize access to mPreviousStates.
     private final Object mLock = new Object();
-    private Choreographer mChoreographer;
+
+    private final Choreographer mChoreographer;
+    // Layer ID of the owning surface control for accurate traces.
+    private int mLayerId = SurfaceControl.INVALID_LAYER_ID;
 
     // The max number of StateData objects that will be stored in the pool for reuse.
     private static final int MAX_POOL_SIZE = 500;
@@ -66,8 +70,9 @@ public class StateTracker {
     // Currently active widgets and widget states
     private final ConcurrentHashMap<String, StateData> mActiveStates = new ConcurrentHashMap<>();
 
-    public StateTracker(@NonNull Choreographer choreographer) {
+    public StateTracker(@NonNull Choreographer choreographer, int layerId) {
         mChoreographer = choreographer;
+        mLayerId = layerId;
     }
 
     /**
@@ -201,6 +206,11 @@ public class StateTracker {
         return widgetCategory + widgetId + widgetState;
     }
 
+    /** Updates layerId if the view gets re-attached. */
+    void setLayerId(int layerId) {
+        mLayerId = layerId;
+    }
+
     /** Emits trace markers for Perfetto / IDE trace analysis - only if App tracing is enabled. */
     private void traceStateStart(StateData stateData) {
         if (!Trace.isTagEnabled(Trace.TRACE_TAG_APP)) {
@@ -220,8 +230,12 @@ public class StateTracker {
                 TRACE_TAG_APP,
                 stateData.mStateTraceKey,
                 "FT#beginVsync#" + stateData.mVsyncIdStart);
+        if (mLayerId != SurfaceControl.INVALID_LAYER_ID) {
+            Trace.instantForTrack(
+                    TRACE_TAG_APP, stateData.mStateTraceKey, "FT#layerId#" + mLayerId);
+        }
         Trace.instantForTrack(
-                TRACE_TAG_APP, stateData.mStateTraceKey, "FT#UIThread" + stateData.mVsyncIdStart);
+                TRACE_TAG_APP, stateData.mStateTraceKey, "FT#UIThread#" + stateData.mVsyncIdStart);
     }
 
     /** Closes trace markers for tracing started with {@link #traceStateStart(StateData)}. */

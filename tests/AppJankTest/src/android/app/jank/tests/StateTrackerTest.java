@@ -50,6 +50,7 @@ public class StateTrackerTest {
     private static final String WIDGET_STATE_SCROLLING = "Scrolling";
     private StateTracker mStateTracker;
     private Choreographer mChoreographer;
+    private static final int VIEW_LAYER_ID = 1;
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
@@ -75,7 +76,7 @@ public class StateTrackerTest {
     @UiThreadTest
     public void setup() {
         mChoreographer = Choreographer.getInstance();
-        mStateTracker = new StateTracker(mChoreographer);
+        mStateTracker = new StateTracker(mChoreographer, VIEW_LAYER_ID);
     }
 
     /**
