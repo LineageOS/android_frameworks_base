@@ -1425,6 +1425,9 @@ public class StatusBarManagerServiceTest {
     @Test
     @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void testCanSetAgentTask_returnsTrue() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_isAgentTaskFeatureSupported, true);
+
         assertTrue(mStatusBarManagerService.canSetAgentTask(TEST_PACKAGE, 0));
     }
 
@@ -1443,7 +1446,46 @@ public class StatusBarManagerServiceTest {
     @Test
     @DisableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void testCanSetAgentTask_flagDisabled_returnsFalse() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_isAgentTaskFeatureSupported, true);
+
         assertFalse(mStatusBarManagerService.canSetAgentTask(TEST_PACKAGE, 0));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testCanSetAgentTask_featureDisabled_returnsFalse() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_isAgentTaskFeatureSupported, false);
+
+        assertFalse(mStatusBarManagerService.canSetAgentTask(TEST_PACKAGE, 0));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testIsAgentTaskFeatureSupported_returnsTrue() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_isAgentTaskFeatureSupported, true);
+
+        assertTrue(mStatusBarManagerService.isAgentTaskFeatureSupported());
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testIsAgentTaskFeatureSupported_flagDisabled_returnsFalse() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_isAgentTaskFeatureSupported, true);
+
+        assertFalse(mStatusBarManagerService.isAgentTaskFeatureSupported());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testIsAgentTaskFeatureSupported_featureDisabled_returnsFalse() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_isAgentTaskFeatureSupported, false);
+
+        assertFalse(mStatusBarManagerService.isAgentTaskFeatureSupported());
     }
 
     private void mockUidCheck() {

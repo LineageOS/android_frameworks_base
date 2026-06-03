@@ -2883,7 +2883,16 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
         if (!Flags.statusBarAgentIcon()) {
             return false;
         }
-        return true; // Assume always true for now
+        return isAgentTaskFeatureSupported();
+    }
+
+    @Override
+    public boolean isAgentTaskFeatureSupported() {
+        if (!Flags.statusBarAgentIcon()) {
+            return false;
+        }
+        return mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_isAgentTaskFeatureSupported);
     }
 
     private void checkUriPermission(@Nullable Uri uri, int sourceUid, int resolvedUserId) {

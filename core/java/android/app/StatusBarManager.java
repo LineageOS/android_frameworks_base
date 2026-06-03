@@ -1962,4 +1962,24 @@ public class StatusBarManager {
         }
         return false;
     }
+
+    /**
+     * Returns whether the agent task status icon feature is supported by this device configuration.
+     *
+     * @return {@code true} if the feature is supported, {@code false} otherwise.
+     *
+     * @hide
+     */
+    @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public boolean isAgentTaskFeatureSupported() {
+        try {
+            final IStatusBarService svc = getService();
+            if (svc != null) {
+                return svc.isAgentTaskFeatureSupported();
+            }
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+        return false;
+    }
 }
