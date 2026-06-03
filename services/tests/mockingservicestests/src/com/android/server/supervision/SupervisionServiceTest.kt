@@ -477,8 +477,7 @@ class SupervisionServiceTest {
     @EnableFlags(Flags.FLAG_USE_ROLE_HOLDERS_FOR_IS_ACTIVE_SUPERVISION_APP)
     fun isActiveSupervisionApp_flagEnabled_customRoleHolder_returnsTrue() {
         val customPackage = "com.example.customholder"
-        whenever(mockPackageManager.getPackagesForUid(APP_UID))
-            .thenReturn(arrayOf(customPackage))
+        whenever(mockPackageManager.getPackagesForUid(APP_UID)).thenReturn(arrayOf(customPackage))
         setSupervisionEnabledForUser(USER_ID, true)
         setRoleHoldersAsUser(
             RoleManager.ROLE_SUPERVISION,
@@ -582,6 +581,14 @@ class SupervisionServiceTest {
         for (packageName in supervisionRoleHolders.values) {
             verify(mockPackageManagerInternal)
                 .unsuspendForSuspendingPackage(eq(packageName), eq(USER_ID), eq(USER_ID))
+        }
+        if (Flags.enableSupervisionPackageUsageApis()) {
+            verify(mockPackageManagerInternal)
+                .unsuspendForSuspendingPackage(
+                    eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                    eq(USER_ID),
+                    eq(USER_ID),
+                )
         }
     }
 
@@ -1233,11 +1240,25 @@ class SupervisionServiceTest {
     }
 
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     fun clearPackageSuspensions_noSupervisionPackages_doesNothing() {
         setSupervisionEnabledForUser(USER_ID, false)
 
         verify(mockPackageManagerInternal, never())
             .unsuspendForSuspendingPackage(any(), any(), any())
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    fun clearPackageSuspensions_noSupervisionPackages_unsuspendsSystemEntityPackages() {
+        setSupervisionEnabledForUser(USER_ID, false)
+
+        verify(mockPackageManagerInternal)
+            .unsuspendForSuspendingPackage(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(USER_ID),
+                eq(USER_ID),
+            )
     }
 
     @Test

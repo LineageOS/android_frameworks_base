@@ -90,8 +90,8 @@ import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.FunctionalUtils.RemoteExceptionIgnoringConsumer;
 import com.android.internal.util.IndentingPrintWriter;
-import com.android.server.LockGuard;
 import com.android.server.LocalServices;
+import com.android.server.LockGuard;
 import com.android.server.ServiceThread;
 import com.android.server.SystemService;
 import com.android.server.appbinding.AppBindingService;
@@ -1103,6 +1103,10 @@ public class SupervisionService extends ISupervisionManager.Stub {
         allSupervisionPackages.addAll(systemSupervisionPackage);
 
         clearSuspendedPackagesFor(userId, allSupervisionPackages);
+        if (Flags.enableSupervisionPackageUsageApis()) {
+            mPackageManagerInternal.unsuspendForSuspendingPackage(
+                    SupervisionManager.SUPERVISION_SYSTEM_ENTITY, userId, userId);
+        }
         if (!Flags.removeRoleAfterEventDispatch()) {
             removeSupervisionRoleHolders(user, supervisionPackages);
         }
