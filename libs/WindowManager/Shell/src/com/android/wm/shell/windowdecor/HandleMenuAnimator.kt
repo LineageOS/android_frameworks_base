@@ -91,7 +91,7 @@ class HandleMenuAnimator(
     private val argbEvaluator: ArgbEvaluator = ArgbEvaluator.getInstance()
     private var runningAnimation: AnimatorSet? = null
 
-    private val appInfoPill: ViewGroup = handleMenu.requireViewById(R.id.app_info_pill)
+    private val appInfoPill: ViewGroup = handleMenu.requireViewById(R.id.app_pill)
     private val windowingPill: ViewGroup = handleMenu.requireViewById(R.id.windowing_pill)
     private val moreActionsPill: ViewGroup = handleMenu.requireViewById(R.id.more_actions_pill)
     private val openInAppOrBrowserPill: ViewGroup =
@@ -109,7 +109,7 @@ class HandleMenuAnimator(
         context.resources.getDimensionPixelSize(R.dimen.desktop_mode_handle_menu_width).toFloat()
     private val appInfoPillHeight: Float =
         context.resources
-            .getDimensionPixelSize(R.dimen.desktop_mode_handle_menu_app_info_pill_height)
+            .getDimensionPixelSize(R.dimen.desktop_mode_handle_menu_app_pill_height)
             .toFloat()
     private val marginMenuTop =
         context.resources.getDimensionPixelSize(R.dimen.desktop_mode_handle_menu_margin_top)

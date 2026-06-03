@@ -858,6 +858,20 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         decoration.onCaptionHoveredChanged();
     }
 
+    private void onOpenAppInfo(RunningTaskInfo taskInfo) {
+        final String packageName = ComponentUtils.getPackageName(taskInfo);
+        if (packageName == null) {
+            return;
+        }
+        final Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(Uri.fromParts("package", packageName, null))
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        final ActivityOptions options = ActivityOptions.makeBasic().setLaunchDisplayId(
+                taskInfo.displayId);
+        mContext.startActivityAsUser(intent, options.toBundle(), UserHandle.of(taskInfo.userId));
+
+    }
+
     @Override
     @Nullable
     public WindowDecorations asWindowDecorations() {
@@ -2517,6 +2531,15 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                     taskId);
             mViewModel.onCaptionHoveredChanged(taskId);
         }
+
+        @Override
+        public void onOpenAppInfo(@NonNull ActivityManager.RunningTaskInfo taskInfo) {
+            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to open app settings page"
+                            + "for task=%d",
+                    taskInfo.taskId);
+            mViewModel.onOpenAppInfo(taskInfo);
+        }
+
     }
 
     @VisibleForTesting

@@ -560,7 +560,7 @@ class FullscreenHeaderController(
                     // TODO(b/409648813): Have handle menus use [CaptionType]
                     layoutResId = R.layout.desktop_mode_fullscreen_header,
                     splitScreenController = splitScreenController,
-                    shouldShowAppInfoPill = false,
+                    shouldShowAppPill = false,
                     shouldShowWindowingPill =
                         !Flags.enableConsolidatedWindowOptions() &&
                             desktopState.canEnterDesktopModeOrShowAppHandle,

@@ -45,7 +45,7 @@ public fun HandleMenu.HandleMenuFactory.verifyHandleMenuCreated(
             taskResourceLoader = any(),
             layoutResId = any(),
             splitScreenController = any(),
-            shouldShowAppInfoPill = any(),
+            shouldShowAppPill = any(),
             shouldShowWindowingPill = any(),
             shouldShowNewWindowButton = any(),
             shouldShowManageWindowsButton = any(),

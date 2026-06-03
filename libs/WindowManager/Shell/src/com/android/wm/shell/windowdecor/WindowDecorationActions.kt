@@ -122,4 +122,7 @@ interface WindowDecorationActions {
 
     /** Notifies that the hover state of the caption has changed. */
     fun onCaptionHoveredChanged(taskId: Int)
+
+    /** Opens app's info page in settings. */
+    fun onOpenAppInfo(taskInfo: RunningTaskInfo)
 }

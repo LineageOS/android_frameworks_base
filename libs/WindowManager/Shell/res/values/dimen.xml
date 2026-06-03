@@ -565,8 +565,8 @@
 
     <!-- The maximum height of the handle menu in desktop mode. Three pills at 52dp each,
          additional actions at 52dp each, plus 2dp spacing between them plus 4dp top padding.
-         52*3 + 52*6 + (6-1)*2 + 4 = 482 -->
-    <dimen name="desktop_mode_handle_menu_height">482dp</dimen>
+         52*3 + 52*7 + (7-1)*2 + 4 = 536 -->
+    <dimen name="desktop_mode_handle_menu_height">536dp</dimen>
 
     <!-- The elevation set on the handle menu pills. -->
     <dimen name="desktop_mode_handle_menu_pill_elevation">1dp</dimen>
@@ -574,8 +574,8 @@
     <!-- The padding added to account for the handle menu's pills' elevation. -->
     <dimen name="desktop_mode_handle_menu_pill_elevation_padding">2dp</dimen>
 
-    <!-- The height of the handle menu's "App Info" pill in desktop mode. -->
-    <dimen name="desktop_mode_handle_menu_app_info_pill_height">52dp</dimen>
+    <!-- The height of the handle menu's "App" pill in desktop mode. -->
+    <dimen name="desktop_mode_handle_menu_app_pill_height">52dp</dimen>
 
     <!-- The height of the handle menu's "Windowing" pill in desktop mode. -->
     <dimen name="desktop_mode_handle_menu_windowing_pill_height">52dp</dimen>

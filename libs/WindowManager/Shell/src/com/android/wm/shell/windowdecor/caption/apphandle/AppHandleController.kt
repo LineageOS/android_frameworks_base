@@ -456,7 +456,7 @@ class AppHandleController(
                     // TODO(b/409648813): Have handle menus use [CaptionType]
                     layoutResId = R.layout.desktop_mode_app_handle,
                     splitScreenController = splitScreenController,
-                    shouldShowAppInfoPill = true,
+                    shouldShowAppPill = true,
                     shouldShowWindowingPill = desktopState.canEnterDesktopModeOrShowAppHandle,
                     shouldShowNewWindowButton = supportsMultiInstance,
                     shouldShowManageWindowsButton = shouldShowManageWindowsButton,

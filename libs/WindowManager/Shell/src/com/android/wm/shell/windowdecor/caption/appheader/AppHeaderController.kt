@@ -509,7 +509,7 @@ class AppHeaderController(
                     // TODO(b/409648813): Have handle menus use [CaptionType]
                     layoutResId = R.layout.desktop_mode_app_header,
                     splitScreenController = splitScreenController,
-                    shouldShowAppInfoPill = !Flags.enableHandleMenuBelowHeader(),
+                    shouldShowAppPill = !Flags.enableHandleMenuBelowHeader(),
                     shouldShowWindowingPill =
                         !Flags.enableConsolidatedWindowOptions() &&
                             desktopState.canEnterDesktopModeOrShowAppHandle,

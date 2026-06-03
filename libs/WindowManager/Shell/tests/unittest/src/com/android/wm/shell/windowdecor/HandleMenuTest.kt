@@ -345,31 +345,31 @@ class HandleMenuTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_HANDLE_MENU_BELOW_HEADER)
-    fun testAppInfoPill_shownWhenConfigured() = runTest {
+    fun testAppPill_shownWhenConfigured() = runTest {
         createTaskInfo(WINDOWING_MODE_FREEFORM)
-        handleMenu = createAndShowHandleMenu(shouldShowAppInfoPill = true)
+        handleMenu = createAndShowHandleMenu(shouldShowAppPill = true)
 
-        val appInfoPillBtn = handleMenu.handleMenuView!!.appInfoPillBtn
-        assertThat(appInfoPillBtn.visibility).isEqualTo(View.VISIBLE)
+        val appPill = handleMenu.handleMenuView!!.appPill
+        assertThat(appPill.visibility).isEqualTo(View.VISIBLE)
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_HANDLE_MENU_BELOW_HEADER)
-    fun testAppInfoPill_hiddenWhenConfigured() = runTest {
+    fun testAppPill_hiddenWhenConfigured() = runTest {
         createTaskInfo(WINDOWING_MODE_FULLSCREEN)
-        handleMenu = createAndShowHandleMenu(shouldShowAppInfoPill = false)
+        handleMenu = createAndShowHandleMenu(shouldShowAppPill = false)
 
-        val appInfoPillBtn = handleMenu.handleMenuView!!.appInfoPillBtn
-        assertThat(appInfoPillBtn.visibility).isEqualTo(View.GONE)
+        val appPill = handleMenu.handleMenuView!!.appPill
+        assertThat(appPill.visibility).isEqualTo(View.GONE)
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_HANDLE_MENU_BELOW_HEADER)
-    fun relayout_shouldShowAppInfoPill_doesNotCrash() = runTest {
+    fun relayout_shouldShowAppPill_doesNotCrash() = runTest {
         createTaskInfo(WINDOWING_MODE_FREEFORM)
-        handleMenu = createAndShowHandleMenu(shouldShowAppInfoPill = false)
+        handleMenu = createAndShowHandleMenu(shouldShowAppPill = false)
 
-        // Relayout should not crash even if shouldShowAppInfoPill is false
+        // Relayout should not crash even if shouldShowAppPill is false
         handleMenu.relayout(
             SurfaceControl.Transaction(),
             mContext.resources.configuration,
@@ -462,7 +462,7 @@ class HandleMenuTest : ShellTestCase() {
     private fun TestScope.createAndShowHandleMenu(
         splitPosition: Int? = null,
         forceShowSystemBars: Boolean = false,
-        shouldShowAppInfoPill: Boolean = true,
+        shouldShowAppPill: Boolean = true,
         shouldShowWindowingPill: Boolean = true,
         shouldOffsetMenuBelowHeader: Boolean = false,
         layoutResId: Int? = null,
@@ -505,7 +505,7 @@ class HandleMenuTest : ShellTestCase() {
                     mockTaskResourceLoader,
                     layoutId,
                     splitScreenController,
-                    shouldShowAppInfoPill = shouldShowAppInfoPill,
+                    shouldShowAppPill = shouldShowAppPill,
                     shouldShowWindowingPill = shouldShowWindowingPill,
                     shouldShowNewWindowButton = true,
                     shouldShowManageWindowsButton = false,
