@@ -50,6 +50,7 @@ android {
 
 dependencies {
     api(project(":SettingsLib:Color"))
+    api(project(":SettingsLib:aconfig"))
     api("androidx.appcompat:appcompat:1.7.1")
     api("androidx.compose.material3:material3:1.5.0-alpha15")
     api("androidx.compose.material:material-icons-extended:1.7.8")
