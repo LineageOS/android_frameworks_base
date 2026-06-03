@@ -34,6 +34,27 @@ parcelable SingleSecondBinderStats {
     /** True if the call is blocking the main thread. */
     boolean isBlockingMainThread;
 
+    /**
+     *  Client Process State. The enum is defined in BinderCallsReported in
+     *  stats/atoms/framework/framework_extension_atoms.proto
+     */
+    byte clientProcessState;
+
+    /** The client process state is unspecified. */
+    const byte CLIENT_PROCESS_STATE_UNSPECIFIED = 0;
+
+    /** The client process is a persistent system process. */
+    const byte CLIENT_PROCESS_STATE_PERSISTENT = 1;
+
+    /** The client process is in the foreground. */
+    const byte CLIENT_PROCESS_STATE_FOREGROUND = 2;
+
+    /** The client process is in the background. */
+    const byte CLIENT_PROCESS_STATE_BACKGROUND = 3;
+
+    /** The client process is cached. */
+    const byte CLIENT_PROCESS_STATE_CACHED = 4;
+
     /** Total number of calls. */
     int callCount;
 
