@@ -100,7 +100,7 @@ flag {
   is_exported: false
   namespace: "supervision"
   description: "Updates the Pin invocation activity to forward the result data of alternative approval methods."
-  bug: "497053177"
+  bug: "503733181"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
