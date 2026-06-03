@@ -1875,27 +1875,4 @@ public abstract class ProcessRecordInternal {
             }
         }
     }
-
-    /**
-     * Returns a string containing detailed information about the process, intended for logging
-     * when the {@link com.android.server.notification.Flags#allowFreezingIdleNls()} flag is
-     * disabled and an unexpected non-cached process is about to be frozen.
-     *
-     * TODO: b/344050265 - Remove this method when the flag is fully enabled.
-     */
-    public final String detailLogForAllowFreezingIdleNlsNotEnabled() {
-        final StringBuilder sb = new StringBuilder();
-        sb.append(" name: ").append(processName);
-        sb.append(" curRawAdj: ").append(getCurRawAdj());
-        sb.append(" maxAdj: ").append(getMaxAdj());
-        sb.append(" adjType: ").append(getAdjType());
-        sb.append(" adjTarget: ").append(getAdjTarget());
-        sb.append(" adjSource: ").append(getAdjSource());
-        sb.append(" adjSourcePrcState: ").append(getAdjSourceProcState());
-        sb.append(" serviceB: ").append(isServiceB());
-        sb.append(" procState: ").append(getProcState());
-        sb.append(" curRawProcState: ").append(getCurRawProcState());
-        sb.append(" curSchedGroup: ").append(getCurrentSchedulingGroup());
-        return sb.toString();
-    }
 }
