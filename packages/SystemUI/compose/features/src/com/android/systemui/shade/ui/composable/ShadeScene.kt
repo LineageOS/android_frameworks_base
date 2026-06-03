@@ -333,9 +333,9 @@ private fun ContentScope.SingleShade(
         }
     val notificationStackPadding = dimensionResource(id = R.dimen.notification_side_paddings_single)
 
-    val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
-    val navBarHeight = { systemBarsPadding.calculateBottomPadding() }
+    val systemBarsWindowInsets = WindowInsets.systemBars
     val density = LocalDensity.current
+    val navBarHeight = { with(density) { systemBarsWindowInsets.getBottom(this).toDp() } }
     val stackVerticalPaddingPx = {
         with(density) { (notificationStackPadding + navBarHeight()).toPx() }.roundToInt()
     }
