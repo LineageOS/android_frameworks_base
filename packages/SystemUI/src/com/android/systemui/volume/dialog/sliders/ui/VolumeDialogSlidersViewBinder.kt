@@ -27,6 +27,7 @@ import androidx.compose.ui.util.fastForEachIndexed
 import com.android.app.tracing.coroutines.launchInTraced
 import com.android.app.tracing.coroutines.launchTraced
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
+import com.android.systemui.common.shared.colors.BlurPanelColors.panelWithSE0
 import com.android.systemui.res.R
 import com.android.systemui.util.children
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
@@ -128,15 +129,7 @@ constructor(
     private fun View.setIsBlurSupported(supported: Boolean) {
         val layers = (background as LayerDrawable)
         (layers.getDrawable(0) as BackgroundBlurDrawable).setVisible(supported, false)
-        (layers.getDrawable(1) as GradientDrawable).setColor(
-            context.getColor(
-                if (supported) {
-                    R.color.volume_dialog_view_background_blur
-                } else {
-                    R.color.volume_dialog_view_background_blur_fallback
-                }
-            )
-        )
+        (layers.getDrawable(1) as GradientDrawable).setColor(panelWithSE0(context, supported))
     }
 
     private fun CoroutineScope.bindSlider(

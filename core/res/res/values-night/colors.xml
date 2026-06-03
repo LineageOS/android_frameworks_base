@@ -50,6 +50,7 @@
     <!-- Color for various surfaces related to system-wide blur -->
     <color name="shade_panel_fg">@color/shade_panel_fg_color</color>
     <color name="shade_panel_bg">@color/shade_panel_bg_color</color>
+    <color name="shade_panel_fallback">@android:color/system_accent2_800</color>
 
     <!-- Color for side fps toast dark theme-->
     <color name="side_fps_toast_background">#2E3132</color>
