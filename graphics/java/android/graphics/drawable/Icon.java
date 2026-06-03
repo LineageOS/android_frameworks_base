@@ -21,7 +21,6 @@ import static android.content.Context.CONTEXT_RESTRICTED;
 
 import static com.android.graphics.flags.Flags.downscaleUriIcons;
 import static com.android.graphics.flags.Flags.iconAllocatorHint;
-import static com.android.graphics.flags.Flags.iconLoadDrawableReturnNullWhenUriDecodeFails;
 
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
@@ -555,44 +554,36 @@ public final class Icon implements Parcelable {
                         BitmapFactory.decodeByteArray(getDataBytes(), getDataOffset(),
                                 getDataLength())));
             case TYPE_URI:
-                final Bitmap uriBitmap = decodeBitmapWithPostscaling(context, getUri());
+            case TYPE_URI_ADAPTIVE_BITMAP:
+                // When mType is TYPE_URI or TYPE_URI_ADAPTIVE_BITMAP, mInt1 and mInt2
+                // hold the maxWidth and maxHeight hints for downscaling.
+                final int maxWidth = downscaleUriIcons() ? mInt1 : 0;
+                final int maxHeight = downscaleUriIcons() ? mInt2 : 0;
+                final int allocHint = iconAllocatorHint() ? mAllocatorHint : -1;
+                final Bitmap uriBitmap = decodeBitmapWithPostscaling(context, getUri(),
+                        maxWidth, maxHeight, allocHint);
                 if (uriBitmap == null) {
                     Log.w(TAG, "Unable to decode image from URI: " + getUriString());
-                    if (iconLoadDrawableReturnNullWhenUriDecodeFails()) {
-                        return null;
-                    }
-                } else {
-                    return new BitmapDrawable(context.getResources(), fixMaxBitmapSize(uriBitmap));
+                    return null;
                 }
-                break;
-            case TYPE_URI_ADAPTIVE_BITMAP:
-                final Bitmap uriAdaptiveBitmap = decodeBitmapWithPostscaling(context, getUri());
-                if (uriAdaptiveBitmap == null) {
-                    Log.w(TAG, "Unable to decode image from URI: " + getUriString());
-                    if (iconLoadDrawableReturnNullWhenUriDecodeFails()) {
-                        return null;
-                    }
-                } else {
-                    return new AdaptiveIconDrawable(null, new BitmapDrawable(
-                            context.getResources(), fixMaxBitmapSize(uriAdaptiveBitmap)));
+                BitmapDrawable drawable = new BitmapDrawable(context.getResources(),
+                        fixMaxBitmapSize(uriBitmap));
+                if (mType == TYPE_URI_ADAPTIVE_BITMAP) {
+                    return new AdaptiveIconDrawable(null, drawable);
                 }
-                break;
-
+                return drawable;
         }
         return null;
     }
 
-    private @Nullable Bitmap decodeBitmapWithPostscaling(Context context, Uri uri) {
-        // When mType is TYPE_URI or TYPE_URI_ADAPTIVE_BITMAP, mInt1 and mInt2
-        // hold the maxWidth and maxHeight hints for downscaling.
-        final int maxWidth = mInt1;
-        final int maxHeight = mInt2;
-        final boolean shouldDownscale = downscaleUriIcons() && maxWidth > 0 && maxHeight > 0;
+    private static @Nullable Bitmap decodeBitmapWithPostscaling(Context context, Uri uri,
+            int maxWidth, int maxHeight, int allocatorHint) {
+        final boolean shouldDownscale = maxWidth > 0 && maxHeight > 0;
+        final boolean useAllocatorHint = isValidAllocator(allocatorHint);
 
-        // Gate the always-use-ImageDecoder behavior behind the iconAllocatorHint flag.
-        // If the flag is OFF and we don't need to downscale, revert to the safer BitmapFactory path.
-        if (!iconAllocatorHint() && !shouldDownscale) {
-            try (InputStream is = getUriInputStream(context)) {
+        // Use the safer BitmapFactory path if no downscale and no allocator hinted
+        if (!useAllocatorHint && !shouldDownscale) {
+            try (InputStream is = getUriInputStream(context, uri)) {
                 return (is == null) ? null : BitmapFactory.decodeStream(is);
             } catch (IOException e) {
                 Log.w(TAG, "Unable to decode image from URI: " + uri, e);
@@ -609,7 +600,7 @@ public final class Icon implements Parcelable {
             // because ContentResolver (used by createSource(Uri)) cannot resolve
             // scheme-less URIs.
             if (scheme == null) {
-                source = ImageDecoder.createSource(new File(mString1));
+                source = ImageDecoder.createSource(new File(uri.toString()));
             } else {
                 source = ImageDecoder.createSource(context.getContentResolver(), uri);
             }
@@ -626,8 +617,8 @@ public final class Icon implements Parcelable {
                         decoder.setTargetSize(newWidth, newHeight);
                     }
                 }
-                if (iconAllocatorHint() && isValidAllocator(mAllocatorHint)) {
-                    decoder.setAllocator(mAllocatorHint);
+                if (useAllocatorHint) {
+                    decoder.setAllocator(allocatorHint);
                 } else {
                     decoder.setAllocator(ImageDecoder.ALLOCATOR_SHARED_MEMORY);
                 }
@@ -645,8 +636,7 @@ public final class Icon implements Parcelable {
                 || allocator == ImageDecoder.ALLOCATOR_HARDWARE;
     }
 
-    private @Nullable InputStream getUriInputStream(Context context) {
-        final Uri uri = getUri();
+    private static @Nullable InputStream getUriInputStream(Context context, Uri uri) {
         final String scheme = uri.getScheme();
         if (ContentResolver.SCHEME_CONTENT.equals(scheme)
                 || ContentResolver.SCHEME_FILE.equals(scheme)) {
@@ -657,7 +647,7 @@ public final class Icon implements Parcelable {
             }
         } else {
             try {
-                return new FileInputStream(new File(mString1));
+                return new FileInputStream(new File(uri.toString()));
             } catch (FileNotFoundException e) {
                 Log.w(TAG, "Unable to load image from path: " + uri, e);
             }
