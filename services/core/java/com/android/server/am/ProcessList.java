@@ -3501,14 +3501,12 @@ public final class ProcessList extends ProcessListInternal
                 hostingRecord.getDefiningUid(), hostingRecord.getDefiningProcessName());
         final ProcessRecordInternal state = r;
 
-        if (android.app.Flags.logAppRestartOccurred()) {
-            // Let WM know about the last exit info for the app process.
-            if (proc.equals(info.packageName)) {
-                r.getWindowProcessController()
-                        .initLastExitInfo(
-                                mAppExitInfoTracker.getLastExitInfoForUiProcess(
-                                        info.packageName, uid, proc));
-            }
+        // Let WM know about the last exit info for the app process.
+        if (proc.equals(info.packageName)) {
+            r.getWindowProcessController()
+                    .initLastExitInfo(
+                            mAppExitInfoTracker.getLastExitInfoForUiProcess(
+                                    info.packageName, uid, proc));
         }
 
         final boolean wasStopped = info.isStopped();
