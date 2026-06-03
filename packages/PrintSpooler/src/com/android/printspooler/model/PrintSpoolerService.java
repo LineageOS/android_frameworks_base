@@ -19,7 +19,6 @@ package com.android.printspooler.model;
 import static android.os.PowerManager.PARTIAL_WAKE_LOCK;
 
 import static com.android.internal.print.DumpUtils.writePrintJobInfo;
-import static com.android.internal.util.dump.DumpUtils.writeComponentName;
 
 import android.annotation.FloatRange;
 import android.annotation.NonNull;
@@ -70,7 +69,6 @@ import com.android.internal.util.dump.DualDumpOutputStream;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.printspooler.R;
 import com.android.printspooler.stats.StatsAsyncLogger;
-import com.android.printspooler.util.ApprovedPrintServices;
 
 import libcore.io.IoUtils;
 
@@ -88,7 +86,6 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Service for exposing some of the {@link PrintSpooler} functionality to
@@ -185,17 +182,6 @@ public final class PrintSpoolerService extends Service {
                 if (file.isFile() && file.getName().startsWith(PRINT_JOB_FILE_PREFIX)) {
                     dumpStream.write("print_job_files",
                             PrintSpoolerInternalStateProto.PRINT_JOB_FILES, file.getName());
-                }
-            }
-        }
-
-        Set<String> approvedPrintServices = (new ApprovedPrintServices(this)).getApprovedServices();
-        if (approvedPrintServices != null) {
-            for (String approvedService : approvedPrintServices) {
-                ComponentName componentName = ComponentName.unflattenFromString(approvedService);
-                if (componentName != null) {
-                    writeComponentName(dumpStream, "approved_services",
-                            PrintSpoolerInternalStateProto.APPROVED_SERVICES, componentName);
                 }
             }
         }
@@ -1576,8 +1562,7 @@ public final class PrintSpoolerService extends Service {
 
         @Override
         public void pruneApprovedPrintServices(List<ComponentName> servicesToKeep) {
-            (new ApprovedPrintServices(PrintSpoolerService.this))
-                    .pruneApprovedServices(servicesToKeep);
+            // TODO(b/519558903): Remove this stub when IPrintSpooler drops support.
         }
 
         @Override
