@@ -1048,6 +1048,16 @@ flag {
 }
 
 flag {
+    name: "media_compose_turbulence_noise"
+    namespace: "systemui"
+    description: "Add turbulence noise effect to the media composable"
+    bug: "519617638"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "media_controls_button_media3"
   namespace: "systemui"
   description: "Enable media action buttons updates using media3"

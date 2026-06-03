@@ -1092,7 +1092,7 @@ private fun TurbulenceEffect(
     mediaState: () -> MediaSessionState?,
     colorScheme: AnimatedColorScheme,
 ) {
-    if (Flags.mediaComposeSurfaceEffects()) {
+    if (Flags.mediaComposeTurbulenceNoise()) {
         var isNoiseEnabled by remember { mutableStateOf(false) }
         val onNoiseAnimationEnd = remember { { isNoiseEnabled = false } }
         var previousState = remember { Ref<MediaSessionState?>().apply { value = mediaState() } }
