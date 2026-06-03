@@ -28,6 +28,7 @@ import android.view.MotionEvent
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_PIP
+import android.view.WindowManager.TRANSIT_TO_BACK
 import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.window.TransitionInfo
 import android.window.TransitionInfo.Change
@@ -59,6 +60,7 @@ import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.transition.Transitions.TRANSIT_END_RECENTS_TRANSITION
+import com.android.wm.shell.transition.Transitions.TRANSIT_MINIMIZE
 import com.android.wm.shell.transition.Transitions.TRANSIT_START_RECENTS_TRANSITION
 import com.android.wm.shell.windowdecor.WindowDecorationWrapper
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
@@ -1520,5 +1522,131 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         private val NON_STABLE_BOUNDS_MOCK = Rect(50, 55, 100, 100)
         private val STABLE_BOUNDS_MOCK = Rect(0, 0, 100, 100)
         private val BOUNDS = Rect(1, 2, 3, 4)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_RESTORE_TILING_ON_UNMINIMIZE)
+    fun onTransitionReady_minimizeTiledTask_hidesDividerButKeepsHelpers() {
+        val task1 = createVisibleTask()
+        val task2 = createVisibleTask()
+        val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
+        whenever(additionalTaskHelper.taskInfo).thenReturn(task2)
+
+        tilingDecoration.leftTaskResizingHelper = tiledTaskHelper
+        tilingDecoration.rightTaskResizingHelper = additionalTaskHelper
+        tilingDecoration.isTilingManagerInitialised = true
+        tilingDecoration.desktopTilingDividerWindowManager = desktopTilingDividerWindowManager
+
+        val minimizeInfo =
+            TransitionInfo(TRANSIT_MINIMIZE, 0).apply {
+                addChange(
+                    Change(mock(), mock()).apply {
+                        mode = TRANSIT_TO_BACK
+                        taskInfo = task1
+                    }
+                )
+            }
+
+        tilingDecoration.onTransitionReady(mock(), minimizeInfo, mock(), mock())
+
+        // Verify divider hidden
+        verify(desktopTilingDividerWindowManager).hideDividerBar()
+        // Verify helpers are NOT cleared
+        assertThat(tilingDecoration.leftTaskResizingHelper).isNotNull()
+        assertThat(tilingDecoration.rightTaskResizingHelper).isNotNull()
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_RESTORE_TILING_ON_UNMINIMIZE)
+    fun onTransitionReady_restoreMinimizedTiledTask_showsDividerWhenPartnerLastFocused() {
+        val task1 = createVisibleTask()
+        val task2 = createVisibleTask()
+        val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
+        whenever(additionalTaskHelper.taskInfo).thenReturn(task2)
+
+        tilingDecoration.leftTaskResizingHelper = tiledTaskHelper
+        tilingDecoration.rightTaskResizingHelper = additionalTaskHelper
+        tilingDecoration.isTilingManagerInitialised = true
+        tilingDecoration.desktopTilingDividerWindowManager = desktopTilingDividerWindowManager
+
+        // 1. Minimize task1
+        val minimizeInfo =
+            TransitionInfo(TRANSIT_MINIMIZE, 0).apply {
+                addChange(
+                    Change(mock(), mock()).apply {
+                        mode = TRANSIT_TO_BACK
+                        taskInfo = task1
+                    }
+                )
+            }
+        tilingDecoration.onTransitionReady(mock(), minimizeInfo, mock(), mock())
+
+        // 2. Mock partner (task2) as last focused in Z-order (before just unminimized task)
+        whenever(userRepositories.current.getExpandedTasksIdsInDeskOrdered(deskId))
+            .thenReturn(arrayListOf(task1.taskId, task2.taskId))
+
+        // 3. Bring task1 to front
+        val restoreInfo =
+            TransitionInfo(TRANSIT_TO_FRONT, 0).apply {
+                addChange(
+                    Change(mock(), mock()).apply {
+                        mode = TRANSIT_TO_FRONT
+                        taskInfo = task1
+                    }
+                )
+            }
+        tilingDecoration.onTransitionReady(mock(), restoreInfo, mock(), mock())
+
+        // Verify divider shown
+        verify(desktopTilingDividerWindowManager).showDividerBar(eq(false))
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_RESTORE_TILING_ON_UNMINIMIZE)
+    fun onTransitionReady_restoreMinimizedTiledTask_doesNotShowDividerWhenPartnerNotFocused() {
+        val task1 = createVisibleTask()
+        val task2 = createVisibleTask()
+        val task3 = createVisibleTask()
+        val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
+        whenever(additionalTaskHelper.taskInfo).thenReturn(task2)
+
+        tilingDecoration.leftTaskResizingHelper = tiledTaskHelper
+        tilingDecoration.rightTaskResizingHelper = additionalTaskHelper
+        tilingDecoration.isTilingManagerInitialised = true
+        tilingDecoration.desktopTilingDividerWindowManager = desktopTilingDividerWindowManager
+
+        // 1. Minimize task1
+        val minimizeInfo =
+            TransitionInfo(TRANSIT_MINIMIZE, 0).apply {
+                addChange(
+                    Change(mock(), mock()).apply {
+                        mode = TRANSIT_TO_BACK
+                        taskInfo = task1
+                    }
+                )
+            }
+        tilingDecoration.onTransitionReady(mock(), minimizeInfo, mock(), mock())
+
+        // 2. Mock some other task (task3) as focused in Z-order
+        whenever(userRepositories.current.getFreeformTasksInZOrder(displayId))
+            .thenReturn(arrayListOf(task3.taskId, task2.taskId, task1.taskId))
+
+        // 3. Bring task1 to front
+        val restoreInfo =
+            TransitionInfo(TRANSIT_TO_FRONT, 0).apply {
+                addChange(
+                    Change(mock(), mock()).apply {
+                        mode = TRANSIT_TO_FRONT
+                        taskInfo = task1
+                    }
+                )
+            }
+        tilingDecoration.onTransitionReady(mock(), restoreInfo, mock(), mock())
+
+        // Verify divider NOT shown again
+        verify(desktopTilingDividerWindowManager, never()).showDividerBar(any())
     }
 }

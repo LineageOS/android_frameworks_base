@@ -4163,6 +4163,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_RESTORE_TILING_ON_UNMINIMIZE)
     fun tilingBroken_onTaskMinimised() {
         val task = setUpFreeformTask()
         val transition = Binder()
@@ -4178,6 +4179,25 @@ class DesktopTasksControllerTest : ShellTestCase() {
         controller.minimizeTask(task, MinimizeReason.TASK_LIMIT)
 
         verify(snapEventHandler, times(1)).removeTaskIfTiled(task.displayId, task.taskId)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTORE_TILING_ON_UNMINIMIZE)
+    fun tilingNotBroken_onTaskMinimised() {
+        val task = setUpFreeformTask()
+        val transition = Binder()
+        whenever(
+                freeformTaskTransitionStarter.startMinimizedModeTransition(
+                    any(),
+                    anyInt(),
+                    anyBoolean(),
+                )
+            )
+            .thenReturn(transition)
+
+        controller.minimizeTask(task, MinimizeReason.TASK_LIMIT)
+
+        verify(snapEventHandler, never()).removeTaskIfTiled(task.displayId, task.taskId)
     }
 
     @Test
@@ -4711,6 +4731,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_RESTORE_TILING_ON_UNMINIMIZE)
     fun onDesktopWindowMinimize_triesToStopTiling() {
         val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
         val transition = Binder()
@@ -4726,6 +4747,25 @@ class DesktopTasksControllerTest : ShellTestCase() {
         controller.minimizeTask(task, MinimizeReason.MINIMIZE_BUTTON)
 
         verify(snapEventHandler).removeTaskIfTiled(eq(DEFAULT_DISPLAY), eq(task.taskId))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTORE_TILING_ON_UNMINIMIZE)
+    fun onDesktopWindowMinimize_doesntTryToStopTiling() {
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val transition = Binder()
+        whenever(
+                freeformTaskTransitionStarter.startMinimizedModeTransition(
+                    any(),
+                    anyInt(),
+                    anyBoolean(),
+                )
+            )
+            .thenReturn(transition)
+
+        controller.minimizeTask(task, MinimizeReason.MINIMIZE_BUTTON)
+
+        verify(snapEventHandler, never()).removeTaskIfTiled(eq(DEFAULT_DISPLAY), eq(task.taskId))
     }
 
     @Test
@@ -9340,8 +9380,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val defaultDisplayTask = setUpFreeformTask()
         val transition = Binder()
         val secondDisplayLayout = mock(DisplayLayout::class.java)
-        whenever(displayController.getDisplayLayout(SECOND_DISPLAY))
-            .thenReturn(secondDisplayLayout)
+        whenever(displayController.getDisplayLayout(SECOND_DISPLAY)).thenReturn(secondDisplayLayout)
         whenever(secondDisplayLayout.height()).thenReturn(1600)
         whenever(secondDisplayLayout.width()).thenReturn(2560)
         whenever(secondDisplayLayout.densityDpi()).thenReturn(240)
@@ -9349,10 +9388,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             (i.arguments.first() as Rect).set(Rect(0, 0, 2560, 1600))
         }
         taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
-        taskRepository.setActiveDesk(
-            displayId = SECOND_DISPLAY,
-            deskId = DISCONNECTED_DESK_ID,
-        )
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
         val secondDisplayTask =
             setUpFreeformTask(
                     displayId = SECOND_DISPLAY,
@@ -9387,8 +9423,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val transition = Binder()
         val secondDisplayLayout = mock(DisplayLayout::class.java)
         val defaultDisplayLayout = mock(DisplayLayout::class.java)
-        whenever(displayController.getDisplayLayout(SECOND_DISPLAY))
-            .thenReturn(secondDisplayLayout)
+        whenever(displayController.getDisplayLayout(SECOND_DISPLAY)).thenReturn(secondDisplayLayout)
         whenever(displayController.getDisplayLayout(DEFAULT_DISPLAY))
             .thenReturn(defaultDisplayLayout)
         whenever(defaultDisplayLayout.height()).thenReturn(1000)
@@ -9402,10 +9437,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
         taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
-        taskRepository.setActiveDesk(
-            displayId = SECOND_DISPLAY,
-            deskId = DISCONNECTED_DESK_ID,
-        )
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
         val secondDisplayTask =
             setUpFreeformTask(
                     displayId = SECOND_DISPLAY,
@@ -9425,11 +9457,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 secondDisplayTask = secondDisplayTask,
             )
 
-        val initialBounds = controller.getInitialBounds(
-            defaultDisplayLayout,
-            secondDisplayTask,
-            0,
-        )
+        val initialBounds = controller.getInitialBounds(defaultDisplayLayout, secondDisplayTask, 0)
         assertThat(findBoundsChange(wct, secondDisplayTask)).isEqualTo(initialBounds)
         verify(taskSnapshotManager).takeTaskSnapshot(secondDisplayTask.taskId, true)
     }

@@ -1566,6 +1566,13 @@ flag {
 }
 
 flag {
+    name: "restore_tiling_on_unminimize"
+    namespace: "lse_desktop_experience"
+    description: "Restore tiling when unminimizing a tiled app."
+    bug: "506077986"
+}
+
+flag {
     name: "return_windowless_root_views_in_wmglobal_getwindowview"
     namespace: "lse_desktop_experience"
     description: "Returns matched root views hosted in SurfaceControlViewHost in /n"

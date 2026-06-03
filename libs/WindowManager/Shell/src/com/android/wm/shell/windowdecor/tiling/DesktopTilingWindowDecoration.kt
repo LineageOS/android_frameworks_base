@@ -163,9 +163,9 @@ class DesktopTilingWindowDecoration(
     private lateinit var dividerBounds: Rect
     private var isDarkMode = false
     private var isResizing = false
-    private var isTilingFocused = false
     @VisibleForTesting var isLaunchInProgress = false
     private var hiddenByOverviewAnimation = false
+    private var hiddenByMinimize = false
     private lateinit var configuration: Configuration
     private var dividerWidth: Int = 0
 
@@ -569,12 +569,26 @@ class DesktopTilingWindowDecoration(
         for (change in info.changes) {
             change.taskInfo?.let { taskInfo ->
                 when {
-                    taskInfo.isFullscreen || isMinimized(change.mode, info.type) ->
+                    taskInfo.isFullscreen ->
                         removeTaskIfTiled(
                             taskInfo.taskId,
                             taskVanished = false,
                             taskInfo.isFullscreen,
                         )
+                    isMinimized(change.mode, info.type) -> {
+                        if (Flags.restoreTilingOnUnminimize()) {
+                            if (isTilingRefocused(taskInfo.taskId)) {
+                                hiddenByMinimize = true
+                                hideDividerBar()
+                            }
+                        } else {
+                            removeTaskIfTiled(
+                                taskInfo.taskId,
+                                taskVanished = false,
+                                taskInfo.isFullscreen,
+                            )
+                        }
+                    }
 
                     isEnteringPip(change, info.type) ->
                         removeTaskIfTiled(
@@ -614,6 +628,13 @@ class DesktopTilingWindowDecoration(
             logD("Tiled tasks brought to front")
             showDividerBar(hiddenByOverviewAnimation)
             hiddenByOverviewAnimation = false
+            hiddenByMinimize = false
+        } else if (
+            Flags.restoreTilingOnUnminimize() &&
+                hiddenByMinimize &&
+                (leftTaskBroughtToFront || rightTaskBroughtToFront)
+        ) {
+            handleUnminimizingTiledTask(leftTaskBroughtToFront)
         }
 
         if (info.type == TRANSIT_END_RECENTS_TRANSITION) {
@@ -633,6 +654,42 @@ class DesktopTilingWindowDecoration(
             leftTaskResizingHelper?.onAppBecomingVisible()
         } else if (taskId == rightTaskResizingHelper?.taskInfo?.taskId) {
             rightTaskResizingHelper?.onAppBecomingVisible()
+        }
+    }
+
+    /**
+     * Handles the unminimizing of a tiled task.
+     *
+     * @param isLeftTask True if the left task is being brought to the front, false if the right
+     *   task is being brought to the front.
+     */
+    private fun handleUnminimizingTiledTask(isLeftTask: Boolean) {
+        val orderedTasks = desktopUserRepositories.current.getExpandedTasksIdsInDeskOrdered(deskId)
+        // If this is the only visible task on the desk, then just unminimize normally
+        if (orderedTasks.size == 1) return
+
+        val broughtToFrontTaskId: Int?
+        val otherTiledTaskId: Int?
+
+        if (isLeftTask) {
+            broughtToFrontTaskId = leftTaskResizingHelper?.taskInfo?.taskId
+            otherTiledTaskId = rightTaskResizingHelper?.taskInfo?.taskId
+        } else {
+            broughtToFrontTaskId = rightTaskResizingHelper?.taskInfo?.taskId
+            otherTiledTaskId = leftTaskResizingHelper?.taskInfo?.taskId
+        }
+
+        if (broughtToFrontTaskId != null && otherTiledTaskId != null) {
+            // Check if the task is focused (at index 0),
+            // or if its pair is focused and this is next (at index 1).
+            val topTask = orderedTasks.getOrNull(0)
+            val secondTask = orderedTasks.getOrNull(1)
+            val tiledPairFocused = broughtToFrontTaskId == topTask && otherTiledTaskId == secondTask
+
+            if (tiledPairFocused) {
+                showDividerBar(isTilingVisibleAfterRecents = false)
+                hiddenByMinimize = false
+            }
         }
     }
 
@@ -737,13 +794,6 @@ class DesktopTilingWindowDecoration(
         }
     }
 
-    // Only called if [taskId] relates to a focused task
-    private fun isTilingFocusRemoved(taskId: Int): Boolean {
-        return isTilingFocused &&
-            taskId != leftTaskResizingHelper?.taskInfo?.taskId &&
-            taskId != rightTaskResizingHelper?.taskInfo?.taskId
-    }
-
     // Overriding FocusTransitionListener
     override fun onFocusedTaskChanged(
         runningTaskInfo: RunningTaskInfo,
@@ -797,6 +847,7 @@ class DesktopTilingWindowDecoration(
             } else if (rightTaskResizingHelper != null) {
                 rightTaskResizingHelper?.visibilityCallback = callback
             }
+            hiddenByMinimize = false
             tearDownTiling()
             return
         }
@@ -815,7 +866,7 @@ class DesktopTilingWindowDecoration(
             } else if (leftTaskResizingHelper != null) {
                 leftTaskResizingHelper?.visibilityCallback = callback
             }
-
+            hiddenByMinimize = false
             tearDownTiling()
         }
     }
@@ -1120,8 +1171,9 @@ class DesktopTilingWindowDecoration(
             shellTaskOrganizer.removeTaskVanishedListener(this)
             displayController.removeDisplayWindowListener(this)
         }
-        isTilingFocused = false
         isTilingManagerInitialised = false
+        hiddenByOverviewAnimation = false
+        hiddenByMinimize = false
         desktopTilingDividerWindowManager?.release()
         desktopTilingDividerWindowManager = null
         notifyScrimController(isVisible = false)

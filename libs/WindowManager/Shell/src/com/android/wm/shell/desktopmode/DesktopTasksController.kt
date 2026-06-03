@@ -2396,7 +2396,9 @@ class DesktopTasksController(
                 deskId = checkNotNull(deskId) { "Expected non-null deskId" },
                 displayId = displayId,
             )
-        snapController.removeTaskIfTiled(displayId, taskId)
+        if (!Flags.restoreTilingOnUnminimize()) {
+            snapController.removeTaskIfTiled(displayId, taskId)
+        }
         val isMinimizingToPip =
             (taskInfo.pictureInPictureParams?.isAutoEnterEnabled ?: false) &&
                 isPipAllowedInAppOps(taskInfo)
