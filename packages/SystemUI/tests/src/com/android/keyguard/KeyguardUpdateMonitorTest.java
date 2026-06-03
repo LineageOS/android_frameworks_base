@@ -2791,6 +2791,54 @@ public class KeyguardUpdateMonitorTest extends SysuiTestCase {
         assertThat(mKeyguardUpdateMonitor.isSimPinPlatformManaged(0)).isFalse();
     }
 
+    @Test
+    public void testIsUnlockingWithNonStrongBiometricsPossible_weakFace() {
+        when(mAuthController.isFingerprintEnrolled(anyInt())).thenReturn(false);
+        when(mFaceAuthInteractor.isFaceAuthEnabledAndEnrolled()).thenReturn(true);
+        when(mFaceAuthInteractor.isFaceAuthStrong()).thenReturn(false);
+
+        boolean isPossible = mKeyguardUpdateMonitor.isUnlockingWithNonStrongBiometricsPossible(
+                mSelectedUserInteractor.getSelectedUserId());
+
+        assertThat(isPossible).isTrue();
+    }
+
+    @Test
+    public void testIsUnlockingWithNonStrongBiometricsPossible_weakFingerprint()
+            throws RemoteException {
+        setupFingerprintAuth(/* isClass3 */ false);
+        when(mFaceAuthInteractor.isFaceAuthEnabledAndEnrolled()).thenReturn(false);
+
+        boolean isPossible = mKeyguardUpdateMonitor.isUnlockingWithNonStrongBiometricsPossible(
+                mSelectedUserInteractor.getSelectedUserId());
+
+        assertThat(isPossible).isTrue();
+    }
+
+    @Test
+    public void testIsUnlockingWithNonStrongBiometricsPossible_strongFace() {
+        when(mAuthController.isFingerprintEnrolled(anyInt())).thenReturn(false);
+        when(mFaceAuthInteractor.isFaceAuthEnabledAndEnrolled()).thenReturn(true);
+        when(mFaceAuthInteractor.isFaceAuthStrong()).thenReturn(true);
+
+        boolean isPossible = mKeyguardUpdateMonitor.isUnlockingWithNonStrongBiometricsPossible(
+                mSelectedUserInteractor.getSelectedUserId());
+
+        assertThat(isPossible).isFalse();
+    }
+
+    @Test
+    public void testIsUnlockingWithNonStrongBiometricsPossible_strongFingerprint()
+            throws RemoteException {
+        setupFingerprintAuth(/* isClass3 */ true);
+        when(mFaceAuthInteractor.isFaceAuthEnabledAndEnrolled()).thenReturn(false);
+
+        boolean isPossible = mKeyguardUpdateMonitor.isUnlockingWithNonStrongBiometricsPossible(
+                mSelectedUserInteractor.getSelectedUserId());
+
+        assertThat(isPossible).isFalse();
+    }
+
     private Intent defaultSimStateChangedIntent() {
         Intent intent = new Intent(TelephonyIntents.ACTION_SIM_STATE_CHANGED);
         intent.putExtra(SubscriptionManager.EXTRA_SLOT_INDEX, 0);

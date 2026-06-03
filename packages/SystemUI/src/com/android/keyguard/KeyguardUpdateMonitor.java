@@ -3307,7 +3307,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
                 return true;
             }
         }
-        return isFingerprintClass3() && isUnlockWithFingerprintPossible(userId);
+        return !isFingerprintClass3() && isUnlockWithFingerprintPossible(userId);
     }
 
     @SuppressLint("MissingPermission")
