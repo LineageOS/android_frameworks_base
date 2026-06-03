@@ -77,7 +77,6 @@ import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.StringJoiner;
 import java.util.concurrent.TimeoutException;
 
@@ -2577,7 +2576,6 @@ public class Instrumentation {
     public UiAutomation getUiAutomation(@UiAutomationFlags int flags) {
         boolean mustCreateNewAutomation = (mUiAutomation == null) || (mUiAutomation.isDestroyed());
 
-        Set<String> adoptedPermissions = null;
         if (mUiAutomationConnection != null) {
             if (!mustCreateNewAutomation && (mUiAutomation.getFlags() == flags)) {
                 return mUiAutomation;
@@ -2585,25 +2583,15 @@ public class Instrumentation {
             if (mustCreateNewAutomation) {
                 mUiAutomation = new UiAutomation(getTargetContext(), mUiAutomationConnection);
             } else {
-                // Backup adopted permissions. Disconnecting UiAutomation clears the adopted
-                // permissions in the system server. We need to backup and restore them to
-                // prevent clobbering permissions adopted by the test when switching flags.
-                try {
-                    adoptedPermissions = mUiAutomation.getAdoptedShellPermissions();
-                } catch (IllegalStateException e) {
-                    // Ignore if not connected
-                }
                 mUiAutomation.disconnect();
             }
             if (getTargetContext().getApplicationInfo().targetSdkVersion <= Build.VERSION_CODES.R) {
                 mUiAutomation.connect(flags);
-                restoreAdoptedPermissions(mUiAutomation, adoptedPermissions);
                 return mUiAutomation;
             }
             final long startUptime = SystemClock.uptimeMillis();
             try {
                 mUiAutomation.connectWithTimeout(flags, CONNECT_TIMEOUT_MILLIS);
-                restoreAdoptedPermissions(mUiAutomation, adoptedPermissions);
                 return mUiAutomation;
             } catch (TimeoutException e) {
                 final long waited = SystemClock.uptimeMillis() - startUptime;
@@ -2613,21 +2601,6 @@ public class Instrumentation {
             }
         }
         return null;
-    }
-
-    /**
-     * Restores the adopted shell permissions after UiAutomation is reconnected.
-     */
-    private void restoreAdoptedPermissions(UiAutomation uiAutomation,
-            Set<String> adoptedPermissions) {
-        if (adoptedPermissions != null && !adoptedPermissions.isEmpty()) {
-            if (adoptedPermissions.equals(UiAutomation.ALL_PERMISSIONS)) {
-                uiAutomation.adoptShellPermissionIdentity();
-            } else {
-                uiAutomation.adoptShellPermissionIdentity(
-                        adoptedPermissions.toArray(new String[0]));
-            }
-        }
     }
 
     private UiAutomation getUiAutomation$ravenwood(@UiAutomationFlags int flags) {
