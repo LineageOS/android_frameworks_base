@@ -234,11 +234,14 @@ public class StateTracker {
             return;
         }
 
-        Trace.asyncTraceForTrackEnd(
-                Trace.TRACE_TAG_APP, stateData.mStateTraceKey, (int) stateData.mVsyncIdStart);
         Trace.instantForTrack(
                 TRACE_TAG_APP, stateData.mStateTraceKey, "FT#endVsync#" + stateData.mVsyncIdEnd);
-        Trace.instantForTrack(TRACE_TAG_APP, stateData.mStateTraceKey, "FT#end");
+        // #0 - REASON_END_NORMAL
+        Trace.instantForTrack(TRACE_TAG_APP, stateData.mStateTraceKey, "FT#end#0");
+        // Ordering here is important - the async track needs to contain the instants and has to
+        // complete last.
+        Trace.asyncTraceForTrackEnd(
+                Trace.TRACE_TAG_APP, stateData.mStateTraceKey, (int) stateData.mVsyncIdStart);
     }
 
     /** Returns whether current state should be recorded in a trace. */
