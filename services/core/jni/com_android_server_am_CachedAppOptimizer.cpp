@@ -571,9 +571,14 @@ static void com_android_server_am_CachedAppOptimizer_compactNativeProcess(JNIEnv
     compactProcess(pid, compactionFlags);
 }
 
+// LINT.IfChange(compact_profile)
 static jboolean com_android_server_am_CachedAppOptimizer_compactionFlagsValidForMemcg(
         JNIEnv* env, jobject, jint compactionFlags) {
-    static std::array<std::optional<bool>, 3> valid;
+    // The array size must be large enough to accommodate the maximum compaction flags value.
+    // Currently, flags value ranges from 0 to 3 (associated with CompactProfile
+    // values NONE=0, SOME=1, ANON=2, FULL=3).
+    static std::array<std::optional<bool>, 4> valid;
+// LINT.ThenChange(services/core/java/com/android/server/am/CachedAppOptimizer.java:compact_profile)
 
     if (compactionFlags >= valid.size() || compactionFlags < 0) {
         jniThrowException(env, "java/lang/IllegalArgumentException", "Invalid compaction flags");
