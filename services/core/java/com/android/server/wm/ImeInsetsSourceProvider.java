@@ -521,13 +521,21 @@ final class ImeInsetsSourceProvider extends InsetsSourceProvider {
             } else {
                 windowToken = null;
             }
-            ImeTracker.forLogging().onProgress(finalStatsToken,
-                    ImeTracker.PHASE_SERVER_POSTING_CHANGED_IME_VISIBILITY);
-            mDisplayContent.mWmService.mH.post(() -> {
+
+            if (android.view.inputmethod.Flags
+                    .delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
                 ImeTracker.forLogging().onProgress(finalStatsToken,
                         ImeTracker.PHASE_SERVER_INVOKING_IME_REQUESTED_LISTENER);
                 imeListener.onImeRequestedChanged(windowToken, imeVisible, finalStatsToken);
-            });
+            } else {
+                ImeTracker.forLogging().onProgress(finalStatsToken,
+                        ImeTracker.PHASE_SERVER_POSTING_CHANGED_IME_VISIBILITY);
+                mDisplayContent.mWmService.mH.post(() -> {
+                    ImeTracker.forLogging().onProgress(finalStatsToken,
+                            ImeTracker.PHASE_SERVER_INVOKING_IME_REQUESTED_LISTENER);
+                    imeListener.onImeRequestedChanged(windowToken, imeVisible, finalStatsToken);
+                });
+            }
         } else {
             ImeTracker.forLogging().onFailed(statsToken,
                     ImeTracker.PHASE_SERVER_DISPATCH_IME_REQUESTED_CHANGED);

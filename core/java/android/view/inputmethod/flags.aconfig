@@ -66,6 +66,14 @@ flag {
 }
 
 flag {
+  name: "delay_start_input_when_window_with_unfocused_editor_launches"
+  namespace: "input_method"
+  description: "Delay IME#startInput to be dispatched after IME#hideSoftInput by posting it to "
+               "IMMS's handler when the window gaining focus does not have a focused editor."
+  bug: "464373709"
+}
+
+flag {
   name: "deprecate_input_method_show_hide_flags"
   namespace: "input_method"
   description: "Deprecate unsupported show/hide flags."
