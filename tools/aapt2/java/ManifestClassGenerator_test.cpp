@@ -125,7 +125,6 @@ TEST(ManifestClassGeneratorTest, CommentsAndAnnotationsArePresent) {
      * This is a private permission for system only!
      */
     @android.annotation.SystemApi
-    @android.annotation.Hide
     public static final String SECRET="android.permission.SECRET";)";
   EXPECT_THAT(actual, HasSubstr(expected_secret));
 
@@ -133,7 +132,6 @@ TEST(ManifestClassGeneratorTest, CommentsAndAnnotationsArePresent) {
      * This is a test only permission.
      */
     @android.annotation.TestApi
-    @android.annotation.Hide
     public static final String TEST_ONLY="android.permission.TEST_ONLY";)";
   EXPECT_THAT(actual, HasSubstr(expected_test));
 }
