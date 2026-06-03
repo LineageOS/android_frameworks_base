@@ -3227,6 +3227,41 @@ public class CarrierConfigManager {
             "5g_nr_ssrsrp_thresholds_int_array";
 
     /**
+     * List of 4 customized 5G SS reference signal received power (SSRSRP) thresholds
+     * to be used when a RSRP boost offset is active (e.g. for selective boosting on certain bands).
+     *
+     * <p>
+     * When a 5G NR RSRP boost is active (configured via
+     * {@link #KEY_NRARFCNS_RSRP_BOOST_INT_ARRAY} and matched by ARFCN range in
+     * {@link #KEY_BOOSTED_NRARFCNS_STRING_ARRAY}), the AP-side signal strength leveling will use
+     * this customized threshold array instead of the standard
+     * {@link #KEY_5G_NR_SSRSRP_THRESHOLDS_INT_ARRAY}.
+     *
+     * <p>
+     * Crucially, when these boosted thresholds are applied:
+     * <ul>
+     * <li>The Application Processor (AP) signal level evaluation will use these values directly
+     * as the boosted signal boundaries, matching the virtual RSRP calculation
+     * (measured RSRP + boost).</li>
+     * <li>The Telephony framework will dynamically calculate and register corresponding raw
+     * reporting thresholds with the modem by subtracting the active RSRP boost:
+     * <pre>Modem Registered Threshold = Boosted Threshold - Active RSRP Boost</pre>
+     * This ensures the modem and the AP are perfectly aligned and trigger level transitions at the
+     * exact same physical RF boundaries, preventing signal bar sticking at low signals while
+     * securing the Out-of-Service (OOS) floor.</li>
+     * </ul>
+     *
+     * <p>
+     * 4 threshold integers must be within the boundaries [-140 dBm, -44 dBm] and ordered from
+     * lowest to highest. Default is {@code null} (no dynamic boosted thresholds, uses standard
+     * thresholds even when boost is active).
+     *
+     * @hide
+     */
+    public static final String KEY_5G_NR_SSRSRP_BOOSTED_THRESHOLDS_INT_ARRAY =
+            "5g_nr_ssrsrp_boosted_thresholds_int_array";
+
+    /**
      * List of 4 customized 5G SS reference signal received quality (SSRSRQ) thresholds.
      * <p>
      * Reference: 3GPP TS 38.215; 3GPP TS 38.133 section 10
@@ -12532,6 +12567,7 @@ public class CarrierConfigManager {
                     -80,  /* SIGNAL_STRENGTH_GOOD */
                     -65,  /* SIGNAL_STRENGTH_GREAT */
                 });
+        sDefaults.putIntArray(KEY_5G_NR_SSRSRP_BOOSTED_THRESHOLDS_INT_ARRAY, null);
         sDefaults.putIntArray(KEY_5G_NR_SSRSRQ_THRESHOLDS_INT_ARRAY,
                 // Boundaries: [-43 dB, 20 dB]
                 new int[] {
