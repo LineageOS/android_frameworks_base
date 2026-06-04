@@ -278,13 +278,6 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
     private DisplayContent mOnTopDisplayAtReady = null;
 
     /**
-     * Tracks tasks with global focus during transition start and at ready to not attribute
-     * unrelated focus change.
-     */
-    private Task mFocusedAppStart = null;
-    private Task mFocusedAppAtReady = null;
-
-    /**
      * Set of participating windowtokens (activity/wallpaper) which are visible at the end of
      * the transition animation.
      */
@@ -1019,8 +1012,6 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
         if (mOnTopDisplayStart == null) {
             mOnTopDisplayStart =
                     mController.mAtm.mRootWindowContainer.getTopFocusedDisplayContent();
-            mFocusedAppStart = mOnTopDisplayStart.mFocusedApp != null
-                    ? mOnTopDisplayStart.mFocusedApp.getTask() : null;
         }
         // Handle the case {transition.start(); applyTransaction(wct);} that the animating state
         // is set before collecting participants.
@@ -1312,8 +1303,6 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             }
             mOnTopDisplayAtReady =
                     mController.mAtm.mRootWindowContainer.getTopFocusedDisplayContent();
-            mFocusedAppAtReady = mOnTopDisplayAtReady.mFocusedApp != null
-                    ? mOnTopDisplayAtReady.mFocusedApp.getTask() : null;
             mController.onTransitionPopulated(this);
         }
     }
@@ -2798,13 +2787,6 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
      */
     void collectFocusChanges() {
         if (!ENABLE_INTERACTIVE_PICTURE_IN_PICTURE.isTrue()) {
-            return;
-        }
-
-        if (mFocusedAppStart == mFocusedAppAtReady) {
-            ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS,
-                    "SKIP collectFocusChanges as #%d doesn't contain focus change (start vs ready)",
-                    mSyncId);
             return;
         }
 
