@@ -52,8 +52,6 @@ import android.app.admin.PasswordMetrics;
 import android.content.pm.UserInfo;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 
@@ -1075,7 +1073,6 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_ENABLE_WEAVER_WARMUP)
     public void testPrepareToVerifyCredential_succeedsWithNonNoneCredential() throws Exception {
         final int userId = PRIMARY_USER_ID;
         initSpAndSetCredential(userId, newPin("1234"));
@@ -1083,7 +1080,6 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_ENABLE_WEAVER_WARMUP)
     public void testPrepareToVerifyCredential_succeedsWithNoneCredential() {
         final int userId = PRIMARY_USER_ID;
         mService.initializeSyntheticPassword(userId);
@@ -1092,18 +1088,9 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_ENABLE_WEAVER_WARMUP)
     public void testPrepareToVerifyCredential_succeedsWithInvalidUserId() {
         final int userId = UserHandle.USER_NULL;
         // This should log a warning, but it should not throw an exception.
-        mService.prepareToVerifyCredential(userId);
-    }
-
-    @Test
-    @DisableFlags(android.security.Flags.FLAG_ENABLE_WEAVER_WARMUP)
-    public void testPrepareToVerifyCredential_flagDisabled() throws Exception {
-        final int userId = PRIMARY_USER_ID;
-        initSpAndSetCredential(userId, newPin("1234"));
         mService.prepareToVerifyCredential(userId);
     }
 

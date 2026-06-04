@@ -2536,9 +2536,6 @@ public class LockSettingsService extends ILockSettings.Stub {
     @Override
     public void prepareToVerifyCredential(int userId) {
         checkReadPermission();
-        if (!android.security.Flags.enableWeaverWarmup()) {
-            return;
-        }
         final long identity = Binder.clearCallingIdentity();
         try {
             synchronized (mSpManager) {
