@@ -9609,6 +9609,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         return MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
     }
 
+    private boolean isMultiUserManagedDevice() {
+        return getMultiuserManagedDeviceProvisioningStateUnchecked()
+                == DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED;
+    }
+
     @Override
     public void clearMultiuserDeviceManagement(String deviceControllerPackageName) {
         Objects.requireNonNull(deviceControllerPackageName, "deviceControllerPackageName is null");
