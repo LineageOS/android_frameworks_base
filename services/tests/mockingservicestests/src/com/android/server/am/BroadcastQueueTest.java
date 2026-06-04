@@ -132,6 +132,12 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
     private static final String TAG = "BroadcastQueueTest";
 
     /**
+     * Default timeout for {@link #waitUntil(String, BooleanSupplier)} to wait for a condition
+     * to become true.
+     */
+    private static final long WAIT_UNTIL_TIMEOUT_MS = 2000;
+
+    /**
      * A process with a running receiver should be unfrozen and have an elevated importance for
      * procState and oomAdjScore.
      */
@@ -641,8 +647,8 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
      * Waits until a condition is true or times out.
      */
     private void waitUntil(String desc, BooleanSupplier condition) {
-        final long timeoutMs = SystemClock.uptimeMillis() + mConstants.TIMEOUT;
-        final long sleepMs = mConstants.TIMEOUT / 100;
+        final long timeoutMs = SystemClock.uptimeMillis() + WAIT_UNTIL_TIMEOUT_MS;
+        final long sleepMs = WAIT_UNTIL_TIMEOUT_MS / 100;
         while (SystemClock.uptimeMillis() < timeoutMs) {
             if (condition.getAsBoolean()) {
                 return;
