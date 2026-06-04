@@ -98,6 +98,10 @@ interface InputMethodRepository {
      *   param is unused if the dialog is currently shown and should now be hidden.
      * @see InputMethodManager.showInputMethodPickerFromSystem
      */
+    // This was added to support the workaround for visibility control of InputMethodPicker when
+    // opened via ImeIndicator, a StatusBar QuickActions LaunchChip.
+    // TODO: b/518638459 - Migrate ImeIndicator to PopupChip embedding InputMethodPicker (once the
+    // latter is embeddable) then dismantle this, unless it's since also been used elsewhere.
     suspend fun toggleInputMethodPicker(
         showAuxiliarySubtypes: Boolean,
         @IMPickerEntryPoint entryPoint: Int,
@@ -110,6 +114,10 @@ interface InputMethodRepository {
      * @param displayId (legacy unused param)
      * @see InputMethodManager.hideInputMethodPickerFromSystem
      */
+    // This was added to support the workaround for visibility control of InputMethodPicker when
+    // opened via ImeIndicator, a StatusBar QuickActions LaunchChip.
+    // TODO: b/518638459 - Migrate ImeIndicator to PopupChip embedding InputMethodPicker (once the
+    // latter is embeddable) then dismantle this, unless it's since also been used elsewhere.
     // TODO: b/496501764 - Remove unused "displayId" param.
     suspend fun hideInputMethodPicker(displayId: Int)
 

@@ -158,6 +158,11 @@ fun DesktopStatusBar(
         Spacer(
             modifier =
                 Modifier.weight(1f)
+                    // Spacer's clickability is a workaround for visibility control of
+                    // InputMethodPicker when opened via IME QuickActions LaunchChip. More details
+                    // at HomeStatusBarViewModel#onSpacerClicked().
+                    // TODO(b/518638459): Migrate ImeIndicator chip to become a PopupChip embedding
+                    // InputMethodPicker once the latter is embeddable, then remove this workaround.
                     .clickable(
                         indication = null,
                         interactionSource = null,
@@ -300,6 +305,11 @@ private fun DateTime(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
                 modifier
+                    // Clock's clickability is a workaround for visibility control of
+                    // InputMethodPicker when opened via IME QuickActions LaunchChip. More details
+                    // at HomeStatusBarViewModel#onClockClicked().
+                    // TODO(b/518638459): Migrate ImeIndicator chip to become a PopupChip embedding
+                    // InputMethodPicker once the latter is embeddable, then remove this workaround.
                     .clickable(
                         indication = null,
                         interactionSource = null,

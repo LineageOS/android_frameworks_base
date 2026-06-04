@@ -502,6 +502,8 @@ constructor(
         // StatusBar popups. In particular, click on StatusBar clock should hide InputMethodPicker
         // for consistency, like how they currently trigger the open StatusBar popup (if any) to
         // dismiss (by virtue of the click falling outside the bounds of that popup).
+        // TODO(b/518638459): Migrate ImeIndicator chip to become a PopupChip embedding
+        // InputMethodPicker once the latter is embeddable, then dismantle this workaround.
         imeIndicatorChipInteractor.hideInputMethodPicker(thisDisplayId)
     }
 
@@ -512,6 +514,8 @@ constructor(
         // StatusBar popups. In particular, click on StatusBar spacer should hide InputMethodPicker
         // for consistency, like how they currently trigger the open StatusBar popup (if any) to
         // dismiss (by virtue of the click falling outside the bounds of that popup).
+        // TODO(b/518638459): Migrate ImeIndicator chip to become a PopupChip embedding
+        // InputMethodPicker once the latter is embeddable, then dismantle this workaround.
         imeIndicatorChipInteractor.hideInputMethodPicker(thisDisplayId)
     }
 
