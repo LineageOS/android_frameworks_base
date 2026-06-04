@@ -1339,6 +1339,17 @@
         </service>
 
         <service
+            android:name="com.android.systemui.personalcontext.HaloRendererService"
+            android:singleUser="true"
+            android:exported="true"
+            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE"
+            android:featureFlag="com.android.systemui.enable_halo_ace_rendering">
+            <intent-filter>
+                <action android:name="android.service.personalcontext.renderer.InsightRendererService" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name="com.android.systemui.locationbutton.LocationButtonRenderService"
             android:permission="android.permission.USE_LOCATION_BUTTON"
             android:singleUser="true"

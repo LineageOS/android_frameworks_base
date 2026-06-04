@@ -507,6 +507,13 @@ flag {
 }
 
 flag {
+    name: "enable_halo_ace_rendering"
+    namespace: "systemui"
+    description: "Add a personal context renderer to handle output to halo."
+    bug: "510874345"
+}
+
+flag {
     name: "enable_inset_focus_rings"
     namespace: "systemui"
     description: "Decides whether to enable inset focus rings in the global actions dialog."

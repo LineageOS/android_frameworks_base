@@ -20,6 +20,7 @@ import android.app.Service
 import com.android.systemui.CoreStartable
 import com.android.systemui.personalcontext.AutofillAttributionStartable
 import com.android.systemui.personalcontext.AutofillRendererService
+import com.android.systemui.personalcontext.HaloRendererService
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
@@ -43,4 +44,10 @@ interface PersonalContextModule {
     @IntoMap
     @ClassKey(AutofillAttributionStartable::class)
     fun bindAutofillAttributionStartable(impl: AutofillAttributionStartable): CoreStartable
+
+    /** Binds the renderer service for halo. */
+    @Binds
+    @IntoMap
+    @ClassKey(HaloRendererService::class)
+    fun bindHaloRendererService(service: HaloRendererService): Service
 }
