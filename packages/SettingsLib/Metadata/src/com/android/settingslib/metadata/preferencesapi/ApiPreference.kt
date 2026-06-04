@@ -201,10 +201,12 @@ class SetConfig<V : Any>(
  *
  * @property flagConfig Flag configuration for the preference.
  * @property appliesTo The [PreferenceTarget] to which the preference applies.
+ * @property delegateKey The key of the preference to which this preference delegates its value.
  */
 abstract class ApiPreference<InternalType : Any, ExternalType : Any>(
     val flagConfig: FlagConfig?,
-    val appliesTo: PreferenceTarget
+    val appliesTo: PreferenceTarget,
+    override val delegateKey: String? = null,
 ) : PersistentPreference<ExternalType> {
     companion object {
         private const val TAG = "ApiPreference"
