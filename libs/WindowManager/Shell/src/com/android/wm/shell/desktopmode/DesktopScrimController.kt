@@ -484,7 +484,7 @@ class DesktopScrimController(
                 // exclude current task since maximize/restore transition has not taken place yet.
                 .filterNot { taskId -> taskId == excludeTaskId }
                 .any { taskId ->
-                    val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: return false
+                    val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: return@any false
                     logD("taskInfo = %s", taskInfo)
                     val taskBounds = taskInfo.configuration.windowConfiguration.bounds
                     doesTaskMaximizedOrSnapped(displayId, taskBounds)
@@ -532,7 +532,7 @@ class DesktopScrimController(
                     !repository.isClosingTaskInDesk(taskId, deskId)
             }
             .any { taskId ->
-                val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: return false
+                val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: return@any false
                 val taskBounds = taskInfo.configuration.windowConfiguration.bounds
                 isMaximizedToStableBoundsEdges(displayLayout, taskBounds)
             }
