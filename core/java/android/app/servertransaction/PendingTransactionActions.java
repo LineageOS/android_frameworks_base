@@ -18,6 +18,7 @@ package android.app.servertransaction;
 
 import static android.app.ActivityThread.DEBUG_MEMORY_TRIM;
 
+import android.annotation.Hide;
 import android.app.ActivityClient;
 import android.app.ActivityThread.ActivityClientRecord;
 import android.app.HandoffActivityData;
@@ -37,9 +38,8 @@ import java.io.StringWriter;
  * {@link android.app.servertransaction.ClientTransaction}.
  * An instance of this class is passed to each individual transaction item, so it can use some
  * information from previous steps or add some for the following steps.
- *
- * @hide
  */
+@Hide
 public class PendingTransactionActions {
     private boolean mRestoreInstanceState;
     private boolean mCallOnPostCreate;

@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -25,9 +26,8 @@ import android.os.Parcelable;
  * A single undoable operation.  You must subclass this to implement the state
  * and behavior for your operation.  Instances of this class are placed and
  * managed in an {@link UndoManager}.
- *
- * @hide
  */
+@Hide
 public abstract class UndoOperation<DATA> implements Parcelable {
     UndoOwner mOwner;
 

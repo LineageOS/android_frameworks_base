@@ -16,6 +16,7 @@
 
 package android.app.servertransaction;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread;
@@ -29,9 +30,8 @@ import java.util.Objects;
 
 /**
  * Transfer a splash screen view to an Activity.
- *
- * @hide
  */
+@Hide
 public class TransferSplashScreenViewStateItem extends ActivityTransactionItem {
 
     @Nullable

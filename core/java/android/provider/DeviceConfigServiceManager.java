@@ -16,6 +16,7 @@
 
 package android.provider;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -31,9 +32,7 @@ import android.os.ServiceManager;
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class DeviceConfigServiceManager {
 
-    /**
-     * @hide
-     */
+    @Hide
     public DeviceConfigServiceManager() {
     }
 
@@ -41,9 +40,7 @@ public class DeviceConfigServiceManager {
     public static final class ServiceRegisterer {
         private final String mServiceName;
 
-        /**
-         * @hide
-         */
+        @Hide
         public ServiceRegisterer(String serviceName) {
             mServiceName = serviceName;
         }
@@ -101,13 +98,13 @@ public class DeviceConfigServiceManager {
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static class ServiceNotFoundException extends ServiceManager.ServiceNotFoundException {
+
         /**
          * Constructor.
          *
          * @param name the name of the binder service that cannot be found.
-         *
-         * @hide
          */
+        @Hide
         public ServiceNotFoundException(@NonNull String name) {
             super(name);
         }

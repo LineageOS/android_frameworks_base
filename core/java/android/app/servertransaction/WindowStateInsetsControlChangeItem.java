@@ -18,6 +18,7 @@ package android.app.servertransaction;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ClientTransactionHandler;
@@ -36,9 +37,8 @@ import java.util.Objects;
 
 /**
  * Message to deliver window insets control change info.
- *
- * @hide
  */
+@Hide
 public class WindowStateInsetsControlChangeItem extends WindowStateTransactionItem {
 
     private static final String TAG = "WindowStateInsetsControlChangeItem";

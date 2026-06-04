@@ -17,6 +17,7 @@
 package android.provider;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.flags.Flags;
 import android.net.Uri;
@@ -252,8 +253,8 @@ public final class ContactsPickerSessionContract {
          *
          * <p>This column is for internal use by the system Contacts Picker when creating a
          * picker session and should not be directly accessed by client applications.
-         * @hide
          */
+        @Hide
         public static final String CONTACT_DATA_IDS = "data_ids";
 
         /**
@@ -263,8 +264,8 @@ public final class ContactsPickerSessionContract {
          *
          * <p>This column is for internal use by the system Contacts Picker when creating a
          * picker session and should not be directly accessed by client applications.
-         * @hide
          */
+        @Hide
         public static final String SESSION_REQUESTER_UID = "requester_uid";
     }
 }

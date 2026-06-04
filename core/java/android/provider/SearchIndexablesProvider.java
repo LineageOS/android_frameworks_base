@@ -16,6 +16,7 @@
 
 package android.provider;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.app.slice.Slice;
@@ -176,9 +177,8 @@ public abstract class SearchIndexablesProvider extends ContentProvider {
     /**
      * Returns a {@link Cursor}, where rows are [parent class, child class] entries to form a site
      * map. The list of pairs should be as complete as possible.
-     *
-     * @hide
      */
+    @Hide
     public Cursor querySiteMapPairs() {
         // By default no-op.
         return null;

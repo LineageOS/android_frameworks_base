@@ -16,6 +16,7 @@
 
 package android.provider;
 
+import android.annotation.Hide;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
 import android.annotation.TestApi;
@@ -111,17 +112,16 @@ public class VoicemailContract {
      *
      * @see #EXTRA_VOICEMAIL_SMS
      * @see #EXTRA_TARGET_PACKAGE
-     *
-     * @hide */
+     */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_VOICEMAIL_SMS_RECEIVED =
             "com.android.internal.provider.action.VOICEMAIL_SMS_RECEIVED";
 
     /**
      * Extra in {@link #ACTION_VOICEMAIL_SMS_RECEIVED} indicating the content of the SMS.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_VOICEMAIL_SMS = "android.provider.extra.VOICEMAIL_SMS";
 
     /**
@@ -132,9 +132,8 @@ public class VoicemailContract {
      * while performing filtering. Since the default dialer might change between the filter sending
      * it and telephony binding to the service, this ensures the service will not receive SMS
      * filtered by the previous app.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_TARGET_PACKAGE = "android.provider.extra.TARGET_PACAKGE";
 
     /**
@@ -153,8 +152,8 @@ public class VoicemailContract {
     /**
      * Name of the source package field, which must be same across all voicemail related tables.
      * This is an internal field.
-     * @hide
      */
+    @Hide
     public static final String SOURCE_PACKAGE_FIELD = "source_package";
 
     /** Defines fields exposed through the /voicemail path of this content provider. */
@@ -198,28 +197,32 @@ public class VoicemailContract {
          * <P>Type: INTEGER (boolean)</P>
          */
         public static final String IS_READ = Calls.IS_READ;
+
         /**
          * The mail box state of the voicemail. This field is currently not used by the system.
          * <P> Possible values: {@link #STATE_INBOX}, {@link #STATE_DELETED},
          * {@link #STATE_UNDELETED}.
          * <P>Type: INTEGER</P>
-         * @hide
          */
+        @Hide
         public static final String STATE = "state";
+
         /**
          * Value of {@link #STATE} when the voicemail is in inbox.
-         * @hide
          */
+        @Hide
         public static int STATE_INBOX = 0;
+
         /**
          * Value of {@link #STATE} when the voicemail has been marked as deleted.
-         * @hide
          */
+        @Hide
         public static int STATE_DELETED = 1;
+
         /**
          * Value of {@link #STATE} when the voicemail has marked as undeleted.
-         * @hide
          */
+        @Hide
         public static int STATE_UNDELETED = 2;
         /**
          * Package name of the source application that inserted the voicemail.
@@ -252,38 +255,43 @@ public class VoicemailContract {
          * <P>Type: TEXT</P>
          */
         public static final String TRANSCRIPTION = "transcription";
+
         /**
          * The state of the voicemail transcription.
          * <P> Possible values: {@link #TRANSCRIPTION_NOT_STARTED},
          * {@link #TRANSCRIPTION_IN_PROGRESS}, {@link #TRANSCRIPTION_FAILED},
          * {@link #TRANSCRIPTION_AVAILABLE}.
          * <P>Type: INTEGER</P>
-         * @hide
          */
+        @Hide
         public static final String TRANSCRIPTION_STATE = "transcription_state";
+
         /**
          * Value of {@link #TRANSCRIPTION_STATE} when the voicemail transcription has not yet
          * been attempted.
-         * @hide
          */
+        @Hide
         public static final int TRANSCRIPTION_NOT_STARTED = 0;
+
         /**
          * Value of {@link #TRANSCRIPTION_STATE} when the voicemail transcription has begun
          * but is not yet complete.
-         * @hide
          */
+        @Hide
         public static final int TRANSCRIPTION_IN_PROGRESS = 1;
+
         /**
          * Value of {@link #TRANSCRIPTION_STATE} when the voicemail transcription has
          * been attempted and failed.
-         * @hide
          */
+        @Hide
         public static final int TRANSCRIPTION_FAILED = 2;
+
         /**
          * Value of {@link #TRANSCRIPTION_STATE} when the voicemail transcription has
          * completed and the result has been stored in the {@link #TRANSCRIPTION} column.
-         * @hide
          */
+        @Hide
         public static final int TRANSCRIPTION_AVAILABLE = 3;
 
         /**
@@ -403,9 +411,8 @@ public class VoicemailContract {
          * @param context The context of the app doing the inserting
          * @param voicemail Data to be inserted
          * @return {@link Uri} of the newly inserted {@link Voicemail}
-         *
-         * @hide
          */
+        @Hide
         public static Uri insert(Context context, Voicemail voicemail) {
             ContentResolver contentResolver = context.getContentResolver();
             ContentValues contentValues = getContentValues(voicemail);
@@ -418,9 +425,8 @@ public class VoicemailContract {
          * @param context The context of the app doing the inserting
          * @param voicemails Data to be inserted
          * @return the number of voicemails inserted
-         *
-         * @hide
          */
+        @Hide
         public static int insert(Context context, List<Voicemail> voicemails) {
             ContentResolver contentResolver = context.getContentResolver();
             int count = voicemails.size();
@@ -436,9 +442,8 @@ public class VoicemailContract {
          * package. By default, a package only has permission to delete voicemails it inserted.
          *
          * @return the number of voicemails deleted
-         *
-         * @hide
          */
+        @Hide
         public static int deleteAll(Context context) {
             return context.getContentResolver().delete(
                     buildSourceUri(context.getPackageName()), "", new String[0]);

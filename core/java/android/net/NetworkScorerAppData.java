@@ -1,5 +1,6 @@
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.os.Parcel;
@@ -9,9 +10,8 @@ import java.util.Objects;
 
 /**
  * Holds metadata about a discovered network scorer/recommendation application.
- *
- * @hide
  */
+@Hide
 public final class NetworkScorerAppData implements Parcelable {
     /** UID of the scorer app. */
     public final int packageUid;

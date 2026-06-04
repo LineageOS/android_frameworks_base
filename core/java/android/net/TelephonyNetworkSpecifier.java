@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -38,9 +39,7 @@ public final class TelephonyNetworkSpecifier extends NetworkSpecifier implements
         return mSubId;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public TelephonyNetworkSpecifier(int subId) {
         this.mSubId = subId;
     }
@@ -96,7 +95,7 @@ public final class TelephonyNetworkSpecifier extends NetworkSpecifier implements
                 .toString();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean canBeSatisfiedBy(NetworkSpecifier other) {
         // Although the only caller, NetworkCapabilities, already handled the case of

@@ -121,46 +121,52 @@ import java.util.regex.Pattern;
  *
  */
 public final class Dataset implements Parcelable {
+
     /**
      * This dataset is picked because of unknown reason.
-     * @hide
      */
+    @Hide
     public static final int PICK_REASON_UNKNOWN = 0;
+
     /**
      * This dataset is picked because pcc wasn't enabled.
-     * @hide
      */
+    @Hide
     public static final int PICK_REASON_NO_PCC = 1;
+
     /**
      * This dataset is picked because provider gave this dataset.
-     * @hide
      */
+    @Hide
     public static final int PICK_REASON_PROVIDER_DETECTION_ONLY = 2;
+
     /**
      * This dataset is picked because provider detection was preferred. However, provider also made
      * this dataset available for PCC detected types, so they could've been picked up by PCC
      * detection. This however doesn't imply that this dataset would've been chosen for sure. For
      * eg, if PCC Detection was preferred, and PCC detected other field types, which wasn't
      * applicable to this dataset, it wouldn't have been shown.
-     * @hide
      */
+    @Hide
     public static final int PICK_REASON_PROVIDER_DETECTION_PREFERRED_WITH_PCC = 3;
+
     /**
      * This dataset is picked because of PCC detection was chosen.
-     * @hide
      */
+    @Hide
     public static final int PICK_REASON_PCC_DETECTION_ONLY = 4;
+
     /**
      * This dataset is picked because of PCC Detection was preferred. However, Provider also gave
      * this dataset, so if PCC wasn't enabled, this dataset would've been eligible anyway.
-     * @hide
      */
+    @Hide
     public static final int PICK_REASON_PCC_DETECTION_PREFERRED_WITH_PROVIDER = 5;
 
     /**
      * Reason why the dataset was eligible for autofill.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "PICK_REASON_" }, value = {
             PICK_REASON_UNKNOWN,
             PICK_REASON_NO_PCC,
@@ -197,8 +203,8 @@ public final class Dataset implements Parcelable {
     /**
      * Constructor to copy the dataset, but replaces the AutofillId with the given input.
      * Useful to modify the field type, and provide autofillId.
-     * @hide
      */
+    @Hide
     public Dataset(
             ArrayList<AutofillId> fieldIds,
             ArrayList<AutofillValue> fieldValues,
@@ -236,8 +242,8 @@ public final class Dataset implements Parcelable {
     /**
      * Constructor to copy the dataset, but replaces the AutofillId with the given input.
      * Useful to modify the field type, and provide autofillId.
-     * @hide
      */
+    @Hide
     public Dataset(Dataset dataset, ArrayList<AutofillId> ids) {
         mFieldIds = ids;
         mFieldValues = dataset.mFieldValues;
@@ -428,16 +434,16 @@ public final class Dataset implements Parcelable {
 
     /**
      * Sets the reason as to why this dataset is eligible
-     * @hide
      */
+    @Hide
     public void setEligibleReasonReason(@DatasetEligibleReason int eligibleReason) {
         this.mEligibleReason = eligibleReason;
     }
 
     /**
      * Get the reason as to why this dataset is eligible.
-     * @hide
      */
+    @Hide
     public @DatasetEligibleReason int getEligibleReason() {
         return mEligibleReason;
     }
@@ -1487,7 +1493,7 @@ public final class Dataset implements Parcelable {
     @TestApi
     public static final class DatasetFieldFilter implements Parcelable {
 
-        /** @hide */
+        @Hide
         @Nullable
         public final Pattern pattern;
 

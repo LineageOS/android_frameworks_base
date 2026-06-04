@@ -18,6 +18,7 @@ package android.service.autofill;
 
 import static android.view.autofill.Helper.sDebug;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.view.autofill.Helper;
@@ -36,7 +37,7 @@ public final class FieldClassification {
 
     private final ArrayList<Match> mMatches;
 
-    /** @hide */
+    @Hide
     public FieldClassification(@NonNull ArrayList<Match> matches) {
         mMatches = Objects.requireNonNull(matches);
         Collections.sort(mMatches, new Comparator<Match>() {
@@ -110,7 +111,7 @@ public final class FieldClassification {
         private final String mCategoryId;
         private final float mScore;
 
-        /** @hide */
+        @Hide
         public Match(String categoryId, float score) {
             mCategoryId = Objects.requireNonNull(categoryId);
             mScore = score;

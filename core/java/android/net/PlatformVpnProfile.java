@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -38,11 +39,11 @@ import java.security.GeneralSecurityException;
  * @see Ikev2VpnProfile
  */
 public abstract class PlatformVpnProfile {
+
     /**
      * Alias to platform VPN related types from VpnProfile, for API use.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         TYPE_IKEV2_IPSEC_USER_PASS,
@@ -55,18 +56,19 @@ public abstract class PlatformVpnProfile {
     public static final int TYPE_IKEV2_IPSEC_PSK = VpnProfile.TYPE_IKEV2_IPSEC_PSK;
     public static final int TYPE_IKEV2_IPSEC_RSA = VpnProfile.TYPE_IKEV2_IPSEC_RSA;
 
-    /** @hide */
+    @Hide
     public static final int MAX_MTU_DEFAULT = 1360;
 
-    /** @hide */
+    @Hide
     @PlatformVpnType protected final int mType;
 
-    /** @hide */
+    @Hide
     protected final boolean mExcludeLocalRoutes;
-    /** @hide */
+
+    @Hide
     protected final boolean mRequiresInternetValidation;
 
-    /** @hide */
+    @Hide
     PlatformVpnProfile(@PlatformVpnType int type, boolean excludeLocalRoutes,
             boolean requiresValidation) {
         mType = type;
@@ -119,11 +121,11 @@ public abstract class PlatformVpnProfile {
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public abstract VpnProfile toVpnProfile() throws IOException, GeneralSecurityException;
 
-    /** @hide */
+    @Hide
     @NonNull
     public static PlatformVpnProfile fromVpnProfile(@NonNull VpnProfile profile)
             throws IOException, GeneralSecurityException {

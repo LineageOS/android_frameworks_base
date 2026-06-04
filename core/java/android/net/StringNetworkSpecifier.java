@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -26,7 +27,7 @@ import com.android.internal.util.Preconditions;
 
 import java.util.Objects;
 
-/** @hide */
+@Hide
 public final class StringNetworkSpecifier extends NetworkSpecifier implements Parcelable {
     /**
      * Arbitrary string used to pass (additional) information to the network factory.
@@ -39,7 +40,7 @@ public final class StringNetworkSpecifier extends NetworkSpecifier implements Pa
         this.specifier = specifier;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean canBeSatisfiedBy(NetworkSpecifier other) {
         return equals(other);

@@ -20,6 +20,7 @@ import static com.android.internal.util.Preconditions.checkCollectionElementsNot
 import static com.android.internal.util.Preconditions.checkCollectionNotEmpty;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -99,7 +100,7 @@ public final class DocumentsContract {
      */
     public static final String PROVIDER_INTERFACE = "android.content.action.DOCUMENTS_PROVIDER";
 
-    /** @hide */
+    @Hide
     @Deprecated
     public static final String EXTRA_PACKAGE_NAME = Intent.EXTRA_PACKAGE_NAME;
 
@@ -111,7 +112,7 @@ public final class DocumentsContract {
     @SystemApi
     public static final String EXTRA_SHOW_ADVANCED = "android.provider.extra.SHOW_ADVANCED";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_TARGET_URI = "android.content.extra.TARGET_URI";
 
     /**
@@ -294,10 +295,10 @@ public final class DocumentsContract {
     @SystemApi
     public static final String DOWNLOADS_PROVIDER_AUTHORITY = Downloads.Impl.AUTHORITY;
 
-    /** @hide */
+    @Hide
     public static final String EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID = "primary";
 
-    /** @hide */
+    @Hide
     public static final String PACKAGE_DOCUMENTS_UI = "com.android.documentsui";
 
     /**
@@ -1064,49 +1065,63 @@ public final class DocumentsContract {
 
     /**
      * Optional result (I'm thinking boolean) answer to a question.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_RESULT = "result";
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String METHOD_CREATE_DOCUMENT = "android:createDocument";
-    /** @hide */
+
+    @Hide
     public static final String METHOD_RENAME_DOCUMENT = "android:renameDocument";
-    /** @hide */
+
+    @Hide
     public static final String METHOD_DELETE_DOCUMENT = "android:deleteDocument";
-    /** @hide */
+
+    @Hide
     public static final String METHOD_COPY_DOCUMENT = "android:copyDocument";
-    /** @hide */
+
+    @Hide
     public static final String METHOD_MOVE_DOCUMENT = "android:moveDocument";
-    /** @hide */
+
+    @Hide
     public static final String METHOD_IS_CHILD_DOCUMENT = "android:isChildDocument";
-    /** @hide */
+
+    @Hide
     public static final String METHOD_REMOVE_DOCUMENT = "android:removeDocument";
-    /** @hide */
+
+    @Hide
     public static final String METHOD_EJECT_ROOT = "android:ejectRoot";
-    /** @hide */
+
+    @Hide
     public static final String METHOD_FIND_DOCUMENT_PATH = "android:findDocumentPath";
-    /** @hide */
+
+    @Hide
     public static final String METHOD_CREATE_WEB_LINK_INTENT = "android:createWebLinkIntent";
-    /** @hide */
+
+    @Hide
     public static final String METHOD_GET_DOCUMENT_METADATA = "android:getDocumentMetadata";
-    /** @hide */
+
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API)
     public static final String METHOD_TRASH_DOCUMENT = "android:trashDocument";
-    /** @hide */
+
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API)
     public static final String METHOD_RESTORE_DOCUMENT_FROM_TRASH =
             "android:restoreDocumentFromTrash";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_PARENT_URI = "parentUri";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_URI = "uri";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_URI_PERMISSIONS = "uriPermissions";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_OPTIONS = "options";
 
     private static final String PATH_ROOT = "root";
@@ -1208,7 +1223,7 @@ public final class DocumentsContract {
                 buildDocumentUri(authority, documentId), user.getIdentifier());
     }
 
-    /** @hide */
+    @Hide
     public static Uri buildBaseDocumentUri(String authority) {
         return getBaseDocumentUriBuilder(authority).build();
     }
@@ -1248,7 +1263,7 @@ public final class DocumentsContract {
                 .appendPath(documentId).build();
     }
 
-    /** @hide */
+    @Hide
     public static Uri buildDocumentUriMaybeUsingTree(Uri baseUri, String documentId) {
         if (isTreeUri(baseUri)) {
             return buildDocumentUriUsingTree(baseUri, documentId);
@@ -1352,8 +1367,8 @@ public final class DocumentsContract {
      * @param mimeType the mime type to check against
      * @param lastModified the last modified time to check against
      * @param size the size to check against
-     * @hide
      */
+    @Hide
     public static boolean matchSearchQueryArguments(Bundle queryArgs, String displayName,
             String mimeType, long lastModified, long size) {
         if (queryArgs == null) {
@@ -1403,8 +1418,8 @@ public final class DocumentsContract {
      *
      * @param queryArgs the query arguments to be parsed.
      * @return the handled query arguments
-     * @hide
      */
+    @Hide
     public static String[] getHandledQueryArguments(Bundle queryArgs) {
         if (queryArgs == null) {
             return new String[0];
@@ -1478,7 +1493,7 @@ public final class DocumentsContract {
         return isRootUri(context, uri, 2 /* pathSize */);
     }
 
-    /** @hide */
+    @Hide
     public static boolean isContentUri(@Nullable Uri uri) {
         return uri != null && ContentResolver.SCHEME_CONTENT.equals(uri.getScheme());
     }
@@ -1567,8 +1582,8 @@ public final class DocumentsContract {
     /**
      * Extract the search query from a Bundle
      * {@link #QUERY_ARG_DISPLAY_NAME}.
-     * @hide
      */
+    @Hide
     public static String getSearchDocumentsQuery(@NonNull Bundle bundle) {
         Preconditions.checkNotNull(bundle, "bundle can not be null");
         return bundle.getString(QUERY_ARG_DISPLAY_NAME, "" /* defaultValue */);
@@ -2053,9 +2068,8 @@ public final class DocumentsContract {
      * Open the given image for thumbnail purposes, using any embedded EXIF
      * thumbnail if available, and providing orientation hints from the parent
      * image.
-     *
-     * @hide
      */
+    @Hide
     public static AssetFileDescriptor openImageThumbnail(File file) throws FileNotFoundException {
         final ParcelFileDescriptor pfd = ParcelFileDescriptor.open(
                 file, ParcelFileDescriptor.MODE_READ_ONLY);

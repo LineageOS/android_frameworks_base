@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AppOpsManager;
@@ -61,15 +62,14 @@ import android.permission.PermissionCheckerManager.PermissionResult;
  * named xxxForPreflight only if no private data is being delivered but
  * a permission check is what is needed and the xxxForDataDelivery where
  * the permission check is right before private data delivery.
- *
- * @hide
  */
+@Hide
 public final class PermissionChecker {
+
     /**
      * The permission is granted.
-     *
-     * @hide
      */
+    @Hide
     public static final int PERMISSION_GRANTED = PermissionCheckerManager.PERMISSION_GRANTED;
 
     /**
@@ -80,9 +80,8 @@ public final class PermissionChecker {
      *   <li>the runtime permission is granted, but the corresponding app op is denied
      *       for runtime permissions.</li>
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int PERMISSION_SOFT_DENIED =
             PermissionCheckerManager.PERMISSION_SOFT_DENIED;
 
@@ -95,9 +94,8 @@ public final class PermissionChecker {
      *   <li>the app op is denied or app op is {@link AppOpsManager#MODE_DEFAULT}
      *   and permission is denied.</li>
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int PERMISSION_HARD_DENIED =
             PermissionCheckerManager.PERMISSION_HARD_DENIED;
 

@@ -26,6 +26,7 @@ import static android.net.NetworkStats.SET_DEFAULT;
 import static android.net.NetworkStats.TAG_NONE;
 import static android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.StringDef;
 import android.annotation.SystemApi;
@@ -78,7 +79,7 @@ public class NetworkStatsDataMigrationUtils {
      */
     public static final String PREFIX_UID_TAG = "uid_tag";
 
-    /** @hide */
+    @Hide
     @StringDef(prefix = {"PREFIX_"}, value = {
         PREFIX_XT,
         PREFIX_UID,
@@ -260,9 +261,8 @@ public class NetworkStatsDataMigrationUtils {
 
     /**
      * Helper function to read old version of NetworkStatsCollections that resided in the platform.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static void readPlatformCollection(@NonNull NetworkStatsCollection.Builder builder,
             @NonNull DataInput in) throws IOException {
@@ -527,8 +527,8 @@ public class NetworkStatsDataMigrationUtils {
      *                   (false). For legacy uid files, the tagged data was stored in
      *                   the same binary file with non-tagged data. But in later releases,
      *                   these data should be kept in different recorders.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static void readLegacyUid(@NonNull NetworkStatsCollection.Builder builder,
             @NonNull DataInput in, boolean taggedData) throws IOException {

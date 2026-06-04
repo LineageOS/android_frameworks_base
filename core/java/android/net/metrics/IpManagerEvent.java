@@ -16,6 +16,7 @@
 
 package android.net.metrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -49,7 +50,7 @@ public final class IpManagerEvent implements IpConnectivityLog.Event {
     public static final int ERROR_INVALID_PROVISIONING            = 7;
     public static final int ERROR_INTERFACE_NOT_FOUND             = 8;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             PROVISIONING_OK, PROVISIONING_FAIL, COMPLETE_LIFECYCLE,
             ERROR_STARTING_IPV4, ERROR_STARTING_IPV6, ERROR_STARTING_IPREACHABILITYMONITOR,
@@ -58,9 +59,10 @@ public final class IpManagerEvent implements IpConnectivityLog.Event {
     @Retention(RetentionPolicy.SOURCE)
     public @interface EventType {}
 
-    /** @hide */
+    @Hide
     public final @EventType int eventType;
-    /** @hide */
+
+    @Hide
     public final long durationMs;
 
     public IpManagerEvent(@EventType int eventType, long duration) {
@@ -73,20 +75,20 @@ public final class IpManagerEvent implements IpConnectivityLog.Event {
         this.durationMs = in.readLong();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeInt(eventType);
         out.writeLong(durationMs);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public static final @android.annotation.NonNull Parcelable.Creator<IpManagerEvent> CREATOR
         = new Parcelable.Creator<IpManagerEvent>() {
         public IpManagerEvent createFromParcel(Parcel in) {

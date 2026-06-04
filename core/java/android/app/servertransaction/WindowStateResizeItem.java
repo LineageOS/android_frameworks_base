@@ -16,6 +16,7 @@
 
 package android.app.servertransaction;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ClientTransactionHandler;
@@ -36,9 +37,8 @@ import java.util.Objects;
 
 /**
  * Message to deliver window resize info.
- *
- * @hide
  */
+@Hide
 public class WindowStateResizeItem extends WindowStateTransactionItem {
 
     private static final String TAG = "WindowStateResizeItem";

@@ -15,6 +15,7 @@
  */
 package android.provider;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.WorkerThread;
 import android.content.Context;
@@ -227,16 +228,16 @@ public class BlockedNumberContract {
         public static final String COLUMN_E164_NUMBER = "e164_number";
     }
 
-    /** @hide */
+    @Hide
     public static final String METHOD_IS_BLOCKED = "is_blocked";
 
-    /** @hide */
+    @Hide
     public static final String METHOD_UNBLOCK= "unblock";
 
-    /** @hide */
+    @Hide
     public static final String RES_NUMBER_IS_BLOCKED = "blocked";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = { "STATUS_" },
@@ -248,85 +249,85 @@ public class BlockedNumberContract {
     /**
      * Integer reason code used with {@link #RES_BLOCK_STATUS} to indicate that a call was not
      * blocked.
-     * @hide
      */
+    @Hide
     public static final int STATUS_NOT_BLOCKED = 0;
 
     /**
      * Integer reason code used with {@link #RES_BLOCK_STATUS} to indicate that a call was blocked
      * because it is in the list of blocked numbers maintained by the provider.
-     * @hide
      */
+    @Hide
     public static final int STATUS_BLOCKED_IN_LIST = 1;
 
     /**
      * Integer reason code used with {@link #RES_BLOCK_STATUS} to indicate that a call was blocked
      * because it is from a restricted number.
-     * @hide
      */
+    @Hide
     public static final int STATUS_BLOCKED_RESTRICTED = 2;
 
     /**
      * Integer reason code used with {@link #RES_BLOCK_STATUS} to indicate that a call was blocked
      * because it is from an unknown number.
-     * @hide
      */
+    @Hide
     public static final int STATUS_BLOCKED_UNKNOWN_NUMBER = 3;
 
     /**
      * Integer reason code used with {@link #RES_BLOCK_STATUS} to indicate that a call was blocked
      * because it is from a pay phone.
-     * @hide
      */
+    @Hide
     public static final int STATUS_BLOCKED_PAYPHONE = 4;
 
     /**
      * Integer reason code used with {@link #RES_BLOCK_STATUS} to indicate that a call was blocked
      * because it is from a number not in the users contacts.
-     * @hide
      */
+    @Hide
     public static final int STATUS_BLOCKED_NOT_IN_CONTACTS = 5;
 
     /**
      * Integer reason code used with {@link #RES_BLOCK_STATUS} to indicate that a call was blocked
      * because it is from a number not available.
-     * @hide
      */
+    @Hide
     public static final int STATUS_BLOCKED_UNAVAILABLE = 6;
 
     /**
      * Integer reason indicating whether a call was blocked, and if so why.
-     * @hide
      */
+    @Hide
     public static final String RES_BLOCK_STATUS = "block_status";
 
-    /** @hide */
+    @Hide
     public static final String RES_NUM_ROWS_DELETED = "num_deleted";
 
-    /** @hide */
+    @Hide
     public static final String METHOD_CAN_CURRENT_USER_BLOCK_NUMBERS =
             "can_current_user_block_numbers";
 
-    /** @hide */
+    @Hide
     public static final String RES_CAN_BLOCK_NUMBERS = "can_block";
 
-    /** @hide */
+    @Hide
     public static final String RES_ENHANCED_SETTING_IS_ENABLED = "enhanced_setting_enabled";
 
-    /** @hide */
+    @Hide
     public static final String RES_SHOW_EMERGENCY_CALL_NOTIFICATION =
             "show_emergency_call_notification";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_ENHANCED_SETTING_KEY = "extra_enhanced_setting_key";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_ENHANCED_SETTING_VALUE = "extra_enhanced_setting_value";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_CONTACT_EXIST = "extra_contact_exist";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_CALL_PRESENTATION = "extra_call_presentation";
 
     /**
@@ -413,8 +414,8 @@ public class BlockedNumberContract {
      * {@link android.Manifest.permission#WRITE_BLOCKED_NUMBERS} appropriately which ensure that
      * only system can access the methods defined here.
      * </p>
-     * @hide
      */
+    @Hide
     public static class SystemContract {
         /**
          * A protected broadcast intent action for letting components with
@@ -611,8 +612,8 @@ public class BlockedNumberContract {
 
         /**
          * Converts a block status constant to a string equivalent for logging.
-         * @hide
          */
+        @Hide
         public static String blockStatusToString(int blockStatus) {
             switch (blockStatus) {
                 case STATUS_NOT_BLOCKED:

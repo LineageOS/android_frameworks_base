@@ -20,6 +20,7 @@ import static android.os.Trace.TRACE_TAG_ACTIVITY_MANAGER;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread.ActivityClientRecord;
@@ -35,9 +36,8 @@ import java.util.Objects;
 
 /**
  * Activity move to a different display message.
- *
- * @hide
  */
+@Hide
 public class MoveToDisplayItem extends ActivityTransactionItem {
 
     private final int mTargetDisplayId;

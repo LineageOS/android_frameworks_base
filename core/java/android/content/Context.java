@@ -31,6 +31,7 @@ import android.annotation.ColorRes;
 import android.annotation.DisplayContext;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
@@ -145,14 +146,14 @@ import java.util.function.IntConsumer;
  */
 @RavenwoodKeepPartialClass // TODO: Add missing ContextTests in CtsContentTestCasesRavenwood
 public abstract class Context {
+
     /**
      * After {@link Build.VERSION_CODES#TIRAMISU},
      * {@link #registerComponentCallbacks(ComponentCallbacks)} will add a {@link ComponentCallbacks}
      * to {@link Activity} or {@link ContextWrapper#getBaseContext()} instead of always adding to
      * {@link #getApplicationContext()}.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     @VisibleForTesting
@@ -167,7 +168,7 @@ public abstract class Context {
      */
     public static final int DEVICE_ID_INVALID = -1;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "MODE_" }, value = {
             MODE_PRIVATE,
             MODE_WORLD_READABLE,
@@ -177,7 +178,7 @@ public abstract class Context {
     @Retention(RetentionPolicy.SOURCE)
     public @interface FileMode {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "MODE_" }, value = {
             MODE_PRIVATE,
             MODE_WORLD_READABLE,
@@ -187,7 +188,7 @@ public abstract class Context {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PreferencesMode {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "MODE_" }, value = {
             MODE_PRIVATE,
             MODE_WORLD_READABLE,
@@ -302,8 +303,8 @@ public abstract class Context {
 
     /**
      * Flags used for bindService(int) APIs. Note, we now have long BIND_* flags.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "BIND_" }, value = {
             BIND_AUTO_CREATE,
             BIND_DEBUG_UNBIND,
@@ -325,8 +326,8 @@ public abstract class Context {
 
     /**
      * Long version of BIND_* flags used for bindService(BindServiceFlags) APIs.
-     * @hide
      */
+    @Hide
     @LongDef(flag = true, prefix = { "BIND_" }, value = {
             BIND_AUTO_CREATE,
             BIND_DEBUG_UNBIND,
@@ -561,8 +562,8 @@ public abstract class Context {
      * indicate that a service binding is not considered as real package component usage and should
      * not generate a {@link android.app.usage.UsageEvents.Event#APP_COMPONENT_USED} event in usage
      * stats.
-     * @hide
      */
+    @Hide
     public static final int BIND_NOT_APP_COMPONENT_USAGE = 0x00008000;
 
     /**
@@ -570,18 +571,16 @@ public abstract class Context {
      * as if it's as important as a perceptible app to the user and avoid the oom killer killing
      * this process in low memory situations until there aren't any other processes left but the
      * ones which are user-perceptible.
-     *
-     * @hide
      */
+    @Hide
     public static final int BIND_ALMOST_PERCEPTIBLE = 0x000010000;
 
     /**
      * Flag for {@link #bindService}: allow the process hosting the target service to gain
      * {@link ActivityManager#PROCESS_CAPABILITY_POWER_RESTRICTED_NETWORK}, which allows it be able
      * to access network regardless of any power saving restrictions.
-     *
-     * @hide
      */
+    @Hide
     public static final int BIND_BYPASS_POWER_NETWORK_RESTRICTIONS = 0x00020000;
 
     /**
@@ -597,8 +596,8 @@ public abstract class Context {
      * work closely with the top app) so that UI hosted in such services can have the same
      * scheduling policy (e.g. SCHED_FIFO when it is enabled and TOP_APP_PRIORITY_BOOST otherwise)
      * as the actual top-app.
-     * @hide
      */
+    @Hide
     public static final int BIND_SCHEDULE_LIKE_TOP_APP = 0x00080000;
 
     /**
@@ -611,39 +610,44 @@ public abstract class Context {
     public static final int BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS = 0x00100000;
 
     /**
-     * @hide Flag for {@link #bindService}: the service being bound to represents a
+     * Flag for {@link #bindService}: the service being bound to represents a
      * protected system component, so must have association restrictions applied to it.
      * That is, a system config must have one or more allow-association tags limiting
      * which packages it can interact with.  If it does not have any such association
      * restrictions, a default empty set will be created.
      */
+    @Hide
     public static final int BIND_RESTRICT_ASSOCIATIONS = 0x00200000;
 
     /**
-     * @hide Flag for {@link #bindService}: allows binding to a service provided
+     * Flag for {@link #bindService}: allows binding to a service provided
      * by an instant app. Note that the caller may not have access to the instant
      * app providing the service which is a violation of the instant app sandbox.
      * This flag is intended ONLY for development/testing and should be used with
      * great care. Only the system is allowed to use this flag.
      */
+    @Hide
     public static final int BIND_ALLOW_INSTANT = 0x00400000;
 
     /**
-     * @hide Flag for {@link #bindService}: like {@link #BIND_NOT_FOREGROUND}, but puts it
+     * Flag for {@link #bindService}: like {@link #BIND_NOT_FOREGROUND}, but puts it
      * up in to the important background state (instead of transient).
      */
+    @Hide
     public static final int BIND_IMPORTANT_BACKGROUND = 0x00800000;
 
     /**
-     * @hide Flag for {@link #bindService}: allows application hosting service to manage allowlists
+     * Flag for {@link #bindService}: allows application hosting service to manage allowlists
      * such as temporary allowing a {@code PendingIntent} to bypass Power Save mode.
      */
+    @Hide
     public static final int BIND_ALLOW_WHITELIST_MANAGEMENT = 0x01000000;
 
     /**
-     * @hide Flag for {@link #bindService}: Like {@link #BIND_FOREGROUND_SERVICE},
+     * Flag for {@link #bindService}: Like {@link #BIND_FOREGROUND_SERVICE},
      * but only applies while the device is awake.
      */
+    @Hide
     public static final int BIND_FOREGROUND_SERVICE_WHILE_AWAKE = 0x02000000;
 
     /**
@@ -658,17 +662,17 @@ public abstract class Context {
     public static final int BIND_FOREGROUND_SERVICE = 0x04000000;
 
     /**
-     * @hide Flag for {@link #bindService}: Treat the binding as hosting
+     * Flag for {@link #bindService}: Treat the binding as hosting
      * an activity, an unbinding as the activity going in the background.
      * That is, when unbinding, the process when empty will go on the activity
      * LRU list instead of the regular one, keeping it around more aggressively
      * than it otherwise would be.  This is intended for use with IMEs to try
      * to keep IME processes around for faster keyboard switching.
      */
+    @Hide
     public static final int BIND_TREAT_LIKE_ACTIVITY = 0x08000000;
 
     /**
-     * @hide An idea that is not yet implemented.
      * Flag for {@link #bindService}: If binding from an activity, consider
      * this service to be visible like the binding activity is.  That is,
      * it will be treated as something more important to keep around than
@@ -680,32 +684,34 @@ public abstract class Context {
      *
      * @deprecated Repurposed to {@link #BIND_TREAT_LIKE_VISIBLE_FOREGROUND_SERVICE}.
      */
+    @Hide
     @Deprecated
     public static final int BIND_VISIBLE = 0x10000000;
 
     /**
-     * @hide Flag for {@link #bindService}: Treat the binding as hosting a foreground service
+     * Flag for {@link #bindService}: Treat the binding as hosting a foreground service
      * and also visible to the user. That is, the app hosting the service will get its process state
      * bumped to the {@link android.app.ActivityManager#PROCESS_STATE_FOREGROUND_SERVICE},
      * and it's considered as visible to the user, thus less likely to be expunged from memory
      * on low memory situations. This is intented for use by processes with the process state
      * better than the {@link android.app.ActivityManager#PROCESS_STATE_TOP}.
      */
+    @Hide
     public static final int BIND_TREAT_LIKE_VISIBLE_FOREGROUND_SERVICE = 0x10000000;
 
     /**
-     * @hide
      * Flag for {@link #bindService}: Consider this binding to be causing the target
      * process to be showing UI, so it will be do a UI_HIDDEN memory trim when it goes
      * away.
      */
+    @Hide
     public static final int BIND_SHOWING_UI = 0x20000000;
 
     /**
      * Flag for {@link #bindService}: Don't consider the bound service to be
      * visible, even if the caller is visible.
-     * @hide
      */
+    @Hide
     public static final int BIND_NOT_VISIBLE = 0x40000000;
 
     /**
@@ -737,16 +743,14 @@ public abstract class Context {
      * Flag for {@link #bindService}: allow the process hosting the target service to gain
      * {@link ActivityManager#PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK}, which allows it be able
      * to access network regardless of any user restrictions.
-     *
-     * @hide
      */
+    @Hide
     public static final long BIND_BYPASS_USER_NETWORK_RESTRICTIONS = 0x1_0000_0000L;
 
     /**
      * Flag for {@link #bindService}.
-     *
-     * @hide
      */
+    @Hide
     public static final long BIND_MATCH_QUARANTINED_COMPONENTS = 0x2_0000_0000L;
 
     /**
@@ -768,16 +772,15 @@ public abstract class Context {
      *
      * This acts as a dry run of {@link #BIND_ALLOW_FREEZE}, where the system will not actually
      * freeze the remote process even if it is not processing any binder call on the bound service.
-     *
-     * @hide
      */
+    @Hide
     public static final long BIND_SIMULATE_ALLOW_FREEZE = 0x8_0000_0000L;
 
     /**
      * These bind flags reduce the strength of the binding such that we shouldn't
      * consider it as pulling the process up to the level of the one that is bound to it.
-     * @hide
      */
+    @Hide
     public static final long BIND_REDUCTION_FLAGS =
             Context.BIND_ALLOW_OOM_MANAGEMENT | Context.BIND_WAIVE_PRIORITY
                     | Context.BIND_NOT_PERCEPTIBLE | Context.BIND_NOT_VISIBLE;
@@ -789,8 +792,8 @@ public abstract class Context {
      * Any updates here should also modify the {@link #getUpdateableFlags} documentation
      * as well as verify that no checks from {@link #bindService} and
      * {@code ActiveServices.bindServiceLocked} are being skipped.
-     * @hide
      */
+    @Hide
     public static final long BIND_UPDATEABLE_FLAGS =
             Context.BIND_NOT_FOREGROUND
                     | Context.BIND_ALLOW_OOM_MANAGEMENT
@@ -820,7 +823,7 @@ public abstract class Context {
         return BindServiceFlags.of(BIND_UPDATEABLE_FLAGS);
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "RECEIVER_VISIBLE" }, value = {
             RECEIVER_VISIBLE_TO_INSTANT_APPS, RECEIVER_EXPORTED, RECEIVER_NOT_EXPORTED,
             RECEIVER_EXPORTED_UNAUDITED
@@ -854,30 +857,27 @@ public abstract class Context {
 
     /**
      * The permission is granted.
-     *
-     * @hide
      */
+    @Hide
     public static final int PERMISSION_REQUEST_STATE_GRANTED = 0;
 
     /**
      * The permission isn't granted, but apps can request the permission. When the app request
      * the permission, user will be prompted with permission dialog to grant or deny the request.
-     *
-     * @hide
      */
+    @Hide
     public static final int PERMISSION_REQUEST_STATE_REQUESTABLE = 1;
 
     /**
      * The permission is denied, and shouldn't be requested by apps. Permission request
      * will be automatically denied by the system, preventing the permission dialog from being
      * displayed to the user.
-     *
-     * @hide
      */
+    @Hide
     public static final int PERMISSION_REQUEST_STATE_UNREQUESTABLE = 2;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "PERMISSION_REQUEST_STATE_" }, value = {
             PERMISSION_REQUEST_STATE_GRANTED,
             PERMISSION_REQUEST_STATE_REQUESTABLE,
@@ -886,10 +886,10 @@ public abstract class Context {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PermissionRequestState {}
 
-    /** @hide */
+    @Hide
     protected static final String CACHE_DIR = "cache";
 
-    /** @hide */
+    @Hide
     protected static final String CODE_CACHE_DIR = "code_cache";
 
     /**
@@ -1111,9 +1111,8 @@ public abstract class Context {
      * returned will be unique.
      *
      * @return A ID that is unique in the process
-     *
-     * @hide
      */
+    @Hide
     public int getNextAutofillId() {
         if (sLastAutofillId == View.LAST_APP_AUTOFILL_ID - 1) {
             sLastAutofillId = View.NO_ID;
@@ -1271,8 +1270,11 @@ public abstract class Context {
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public abstract void setTheme(@StyleRes int resid);
 
-    /** @hide Needed for some internal implementation...  not public because
-     * you can't assume this actually means anything. */
+    /**
+     * Needed for some internal implementation...  not public because
+     * you can't assume this actually means anything.
+     */
+    @Hide
     @UnsupportedAppUsage
     public int getThemeResId() {
         return 0;
@@ -1353,12 +1355,13 @@ public abstract class Context {
     public abstract String getPackageName();
 
     /**
-     * @hide Return the name of the base context this context is derived from.
+     * Return the name of the base context this context is derived from.
      * This is the same as {@link #getOpPackageName()} except in
      * cases where system components are loaded into other app processes, in which
      * case {@link #getOpPackageName()} will be the name of the primary package in
      * that process (so that app ops uid verification will work with the name).
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
@@ -1446,9 +1449,9 @@ public abstract class Context {
     public abstract String getPackageCodePath();
 
     /**
-     * @hide
      * @deprecated use {@link #getSharedPreferencesPath(String)}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     @RavenwoodKeep
@@ -1533,7 +1536,7 @@ public abstract class Context {
      */
     public abstract boolean deleteSharedPreferences(String name);
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     public abstract void reloadSharedPreferences();
 
@@ -2021,9 +2024,8 @@ public abstract class Context {
 
     /**
      * Gets the {@link #getCacheDir() cache dir}, but without checking if the directory exists.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public final File getCacheDirNoCheck() {
         if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
@@ -2058,9 +2060,8 @@ public abstract class Context {
     /**
      * Gets the {@link #getCodeCacheDir() code cache dir}, but without checking if the directory
      * exists.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public final File getCodeCacheDirNoCheck() {
         if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
@@ -2537,8 +2538,8 @@ public abstract class Context {
      *          May be null if there are no options.  See {@link android.app.ActivityOptions}
      *          for how to build the Bundle supplied here; there are no supported definitions
      *          for building it manually.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void startActivityForResult(
             @NonNull String who, Intent intent, int requestCode, @Nullable Bundle options) {
@@ -2549,8 +2550,8 @@ public abstract class Context {
     /**
      * Identifies whether this Context instance will be able to process calls to
      * {@link #startActivityForResult(String, Intent, int, Bundle)}.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean canStartActivityForResult() {
         return false;
@@ -2596,7 +2597,6 @@ public abstract class Context {
     public abstract void startActivities(@RequiresPermission Intent[] intents, Bundle options);
 
     /**
-     * @hide
      * Launch multiple new activities.  This is generally the same as calling
      * {@link #startActivity(Intent)} for the first Intent in the array,
      * that activity during its creation calling {@link #startActivity(Intent)}
@@ -2625,6 +2625,7 @@ public abstract class Context {
      * @see #startActivities(Intent[])
      * @see PackageManager#resolveActivity
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
     public int startActivitiesAsUser(Intent[] intents, Bundle options,
             @CanBeCURRENT UserHandle userHandle) {
@@ -2751,8 +2752,8 @@ public abstract class Context {
      * @see #sendBroadcast(Intent)
      * @see #sendOrderedBroadcast(Intent, String)
      * @see #sendOrderedBroadcast(Intent, String, BroadcastReceiver, Handler, int, String, Bundle)
-     * @hide
      */
+    @Hide
     public void sendBroadcastMultiplePermissions(@NonNull Intent intent,
             @NonNull String[] receiverPermissions) {
         throwNotOverridden();
@@ -2762,8 +2763,8 @@ public abstract class Context {
      * Like {@link #sendBroadcastMultiplePermissions(Intent, String[])}, but also allows
      * specification of a list of excluded permissions. This allows sending a broadcast to an
      * app that has the permissions in `receiverPermissions` but not `excludedPermissions`.
-     * @hide
      */
+    @Hide
     public void sendBroadcastMultiplePermissions(@NonNull Intent intent,
             @NonNull String[] receiverPermissions, @Nullable String[] excludedPermissions) {
         sendBroadcastMultiplePermissions(intent, receiverPermissions, excludedPermissions, null);
@@ -2772,9 +2773,8 @@ public abstract class Context {
     /**
      * Like {@link #sendBroadcastMultiplePermissions(Intent, String[], String[])}, but also allows
      * specification of a list of excluded packages.
-     *
-     * @hide
      */
+    @Hide
     public void sendBroadcastMultiplePermissions(@NonNull Intent intent,
             @NonNull String[] receiverPermissions, @Nullable String[] excludedPermissions,
             @Nullable String[] excludedPackages) {
@@ -2785,9 +2785,8 @@ public abstract class Context {
     /**
      * Like {@link #sendBroadcastMultiplePermissions(Intent, String[], String[], String[])}, but
      * also allows specification of options generated from {@link android.app.BroadcastOptions}.
-     *
-     * @hide
      */
+    @Hide
     public void sendBroadcastMultiplePermissions(@NonNull Intent intent,
             @NonNull String[] receiverPermissions, @Nullable String[] excludedPermissions,
             @Nullable String[] excludedPackages, @Nullable BroadcastOptions options) {
@@ -2807,8 +2806,8 @@ public abstract class Context {
      *                {@link android.app.BroadcastOptions}.
      * @see #sendBroadcastMultiplePermissions(Intent, String[])
      * @see android.app.BroadcastOptions
-     * @hide
      */
+    @Hide
     public void sendBroadcastMultiplePermissions(@NonNull Intent intent,
             @NonNull String[] receiverPermissions, @Nullable Bundle options) {
         throwNotOverridden();
@@ -2884,8 +2883,8 @@ public abstract class Context {
      * @see #sendBroadcast(Intent)
      * @see #sendOrderedBroadcast(Intent, String)
      * @see #sendOrderedBroadcast(Intent, String, BroadcastReceiver, Handler, int, String, Bundle)
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     public abstract void sendBroadcastAsUserMultiplePermissions(Intent intent,
             @CanBeALL @CanBeCURRENT UserHandle user, String[] receiverPermissions);
@@ -2925,8 +2924,8 @@ public abstract class Context {
     /**
      * Like {@link #sendBroadcast(Intent, String)}, but also allows specification
      * of an associated app op as per {@link android.app.AppOpsManager}.
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
     public abstract void sendBroadcast(Intent intent,
@@ -3079,8 +3078,8 @@ public abstract class Context {
      * Like {@link #sendOrderedBroadcast(Intent, String, BroadcastReceiver, android.os.Handler,
      * int, String, android.os.Bundle)}, but also allows specification
      * of an associated app op as per {@link android.app.AppOpsManager}.
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
     public abstract void sendOrderedBroadcast(Intent intent,
@@ -3155,9 +3154,8 @@ public abstract class Context {
      * @param appOp The app op associated with the broadcast.
      *
      * @see #sendBroadcast(Intent, String)
-     *
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -3205,8 +3203,8 @@ public abstract class Context {
      * Similar to above but takes an appOp as well, to enforce restrictions.
      * @see #sendOrderedBroadcastAsUser(Intent, UserHandle, String,
      *       BroadcastReceiver, Handler, int, String, Bundle)
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -3219,8 +3217,8 @@ public abstract class Context {
      * Similar to above but takes an appOp as well, to enforce restrictions, and an options Bundle.
      * @see #sendOrderedBroadcastAsUser(Intent, UserHandle, String,
      *       BroadcastReceiver, Handler, int, String, Bundle)
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
     @UnsupportedAppUsage
@@ -3235,8 +3233,8 @@ public abstract class Context {
      *
      * @see #sendOrderedBroadcastAsUser(Intent, UserHandle, String,
      *       BroadcastReceiver, Handler, int, String, Bundle)
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
     public void sendOrderedBroadcastAsUserMultiplePermissions(Intent intent,
@@ -3317,8 +3315,8 @@ public abstract class Context {
      *
      * @see #sendOrderedBroadcast(Intent, String, BroadcastReceiver, Handler, int, String, Bundle)
      * @see android.app.BroadcastOptions
-     * @hide
      */
+    @Hide
     public void sendOrderedBroadcast(@RequiresPermission @NonNull Intent intent, int initialCode,
             @Nullable String receiverPermission, @Nullable String receiverAppOp,
             @Nullable BroadcastReceiver resultReceiver, @Nullable Handler scheduler,
@@ -3345,8 +3343,8 @@ public abstract class Context {
      * Like {@link #sendOrderedBroadcastMultiplePermissions(Intent, String[], String,
      * BroadcastReceiver, Handler, int, String, Bundle, Bundle)}, but also allows specification of a
      * list of multiple permissions that the receiver should NOT hold.
-     * @hide
      */
+    @Hide
     public void sendOrderedBroadcastMultiplePermissions(
             @NonNull Intent intent, @NonNull String[] receiverPermissions,
             @NonNull String[] excludedPermissions, @Nullable String receiverAppOp,
@@ -3509,9 +3507,9 @@ public abstract class Context {
             @CanBeALL @CanBeCURRENT UserHandle user);
 
     /**
-     * @hide
      * This is just here for sending CONNECTIVITY_ACTION.
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @Deprecated
     @RequiresPermission(allOf = {
@@ -3885,7 +3883,6 @@ public abstract class Context {
     }
 
     /**
-     * @hide
      * Same as {@link #registerReceiver(BroadcastReceiver, IntentFilter, String, Handler)
      * but for a specific user.  This receiver will receiver broadcasts that
      * are sent to the requested user.
@@ -3906,6 +3903,7 @@ public abstract class Context {
      * @see #sendBroadcast
      * @see #unregisterReceiver
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @Nullable
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
@@ -3915,7 +3913,6 @@ public abstract class Context {
             @Nullable String broadcastPermission, @Nullable Handler scheduler);
 
     /**
-     * @hide
      * Same as {@link #registerReceiver(BroadcastReceiver, IntentFilter, String, Handler, int)
      * but for a specific user.  This receiver will receiver broadcasts that
      * are sent to the requested user.
@@ -3946,6 +3943,7 @@ public abstract class Context {
      * @see #sendBroadcast
      * @see #unregisterReceiver
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @SuppressLint("IntentBuilderName")
     @Nullable
@@ -4130,8 +4128,9 @@ public abstract class Context {
     public abstract ComponentName startForegroundService(Intent service);
 
     /**
-     * @hide like {@link #startForegroundService(Intent)} but for a specific user.
+     * like {@link #startForegroundService(Intent)} but for a specific user.
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @Nullable
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
@@ -4176,8 +4175,9 @@ public abstract class Context {
     public abstract boolean stopService(Intent service);
 
     /**
-     * @hide like {@link #startService(Intent)} but for a specific user.
+     * like {@link #startService(Intent)} but for a specific user.
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @Nullable
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
@@ -4185,8 +4185,9 @@ public abstract class Context {
     public abstract ComponentName startServiceAsUser(Intent service, @CanBeCURRENT UserHandle user);
 
     /**
-     * @hide like {@link #stopService(Intent)} but for a specific user.
+     * like {@link #stopService(Intent)} but for a specific user.
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
     public abstract boolean stopServiceAsUser(Intent service, @CanBeCURRENT UserHandle user);
@@ -4410,8 +4411,8 @@ public abstract class Context {
     /**
      * Same as {@link #bindServiceAsUser(Intent, ServiceConnection, int, UserHandle)}, but with an
      * explicit non-null Handler to run the ServiceConnection callbacks on.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.INTERACT_ACROSS_USERS,
             android.Manifest.permission.INTERACT_ACROSS_USERS_FULL,
@@ -4426,8 +4427,8 @@ public abstract class Context {
     /**
      * See {@link #bindServiceAsUser(Intent, ServiceConnection, int, Handler, UserHandle)}
      * Call {@link BindServiceFlags#of(long)} to obtain a BindServiceFlags object.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.INTERACT_ACROSS_USERS,
             android.Manifest.permission.INTERACT_ACROSS_USERS_FULL,
@@ -4553,7 +4554,7 @@ public abstract class Context {
     public abstract boolean startInstrumentation(@NonNull ComponentName className,
             @Nullable String profileFile, @Nullable Bundle arguments);
 
-    /** @hide */
+    @Hide
     @StringDef(
             suffix = {"_SERVICE"},
             value = {
@@ -4965,18 +4966,17 @@ public abstract class Context {
      * service.
      *
      * @see #getSystemService(String)
-     * @hide
      */
+    @Hide
     public static final String POWER_STATS_SERVICE = "powerstats";
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a {@link
      * android.uilatencystats.UiLatencyStatsManager} for accessing UI latency stats
      * service.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
+    @Hide
     @FlaggedApi(com.android.server.ui_latency_stats.Flags.FLAG_UI_LATENCY_STATS_SERVICE)
     public static final String UI_LATENCY_STATS_SERVICE = "ui_latency_stats";
 
@@ -4986,8 +4986,8 @@ public abstract class Context {
      * service.
      *
      * @see #getSystemService(String)
-     * @hide
      */
+    @Hide
     public static final String RECOVERY_SERVICE = "recovery";
 
     /**
@@ -5048,8 +5048,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.app.ActivityTaskManager
-     * @hide
      */
+    @Hide
     public static final String ACTIVITY_TASK_SERVICE = "activity_task";
 
     /**
@@ -5058,8 +5058,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.app.UriGrantsManager
-     * @hide
      */
+    @Hide
     public static final String URI_GRANTS_SERVICE = "uri_grants";
 
     /**
@@ -5098,8 +5098,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.app.modes.ContextualModeManager
-     * @hide
      */
+    @Hide
     @FlaggedApi(android.service.notification.Flags.FLAG_ENABLE_DND_SYNC)
     public static final String CONTEXTUAL_MODE_SERVICE = "contextual_mode";
 
@@ -5147,9 +5147,8 @@ public abstract class Context {
      * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.location.CountryDetector} for detecting the country that
      * the user is in.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public static final String COUNTRY_DETECTOR = "country_detector";
 
@@ -5182,9 +5181,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.hardware.SensorPrivacyManager
-     *
-     * @hide
      */
+    @Hide
     public static final String SENSOR_PRIVACY_SERVICE = "sensor_privacy";
 
     /**
@@ -5312,9 +5310,9 @@ public abstract class Context {
     /**
      * Use with {@link android.os.ServiceManager.getService()} to retrieve a
      * {@link INetworkStackConnector} IBinder for communicating with the network stack
-     * @hide
      * @see NetworkStackClient
      */
+    @Hide
     public static final String NETWORK_STACK_SERVICE = "network_stack";
 
     /**
@@ -5380,25 +5378,24 @@ public abstract class Context {
      * Use with {@link #getSystemService(String)} to retrieve a {@link
      * android.os.IUpdateLock} for managing runtime sequences that
      * must not be interrupted by headless OTA application or similar.
-     *
-     * @hide
      * @see #getSystemService(String)
      * @see android.os.UpdateLock
      */
+    @Hide
     public static final String UPDATE_LOCK_SERVICE = "updatelock";
 
     /**
      * Constant for the internal network management service, not really a Context service.
-     * @hide
      */
+    @Hide
     public static final String NETWORKMANAGEMENT_SERVICE = "network_management";
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a
      * {@link com.android.server.slice.SliceManagerService} for managing slices.
-     * @hide
      * @see #getSystemService(String)
      */
+    @Hide
     public static final String SLICE_SERVICE = "slice";
 
     /**
@@ -5409,9 +5406,11 @@ public abstract class Context {
      * @see android.app.usage.NetworkStatsManager
      */
     public static final String NETWORK_STATS_SERVICE = "netstats";
-    /** @hide */
+
+    @Hide
     public static final String NETWORK_POLICY_SERVICE = "netpolicy";
-    /** @hide */
+
+    @Hide
     public static final String NETWORK_WATCHLIST_SERVICE = "network_watchlist";
 
     /**
@@ -5505,9 +5504,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.net.lowpan.LowpanManager
-     *
-     * @hide
      */
+    @Hide
     public static final String LOWPAN_SERVICE = "lowpan";
 
     /**
@@ -5580,9 +5578,8 @@ public abstract class Context {
      * [Service]            [Manager]
      * AuthService          BiometricManager
      * BiometricService     N/A
-     *
-     * @hide
      */
+    @Hide
     public static final String AUTH_SERVICE = "auth";
 
     /**
@@ -5610,22 +5607,20 @@ public abstract class Context {
      * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.hardware.face.FaceManager} for handling management
      * of face authentication.
-     *
-     * @hide
      * @see #getSystemService
      * @see android.hardware.face.FaceManager
      */
+    @Hide
     public static final String FACE_SERVICE = "face";
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.hardware.iris.IrisManager} for handling management
      * of iris authentication.
-     *
-     * @hide
      * @see #getSystemService
      * @see android.hardware.iris.IrisManager
      */
+    @Hide
     public static final String IRIS_SERVICE = "iris";
 
     /**
@@ -5741,8 +5736,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.telephony.MmsManager
-     * @hide
      */
+    @Hide
     public static final String MMS_SERVICE = "mms";
 
     /**
@@ -5769,8 +5764,8 @@ public abstract class Context {
      * {@link android.view.selectiontoolbar.SelectionToolbarManager} for selection toolbar service.
      *
      * @see #getSystemService(String)
-     * @hide
      */
+    @Hide
     public static final String SELECTION_TOOLBAR_SERVICE = "selection_toolbar";
 
     /**
@@ -5800,8 +5795,8 @@ public abstract class Context {
      * // TODO(b/178151184): change it back to rotation resolver before S release.
      *
      * @see #getSystemService(String)
-     * @hide
      */
+    @Hide
     public static final String ROTATION_RESOLVER_SERVICE = "resolver";
 
     /**
@@ -5832,10 +5827,9 @@ public abstract class Context {
 
     /**
      * Official published name of the (internal) voice interaction manager service.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
+    @Hide
     public static final String VOICE_INTERACTION_MANAGER_SERVICE = "voiceinteraction";
 
     /**
@@ -5849,10 +5843,9 @@ public abstract class Context {
 
     /**
      * Official published name of the (internal) text to speech manager service.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
+    @Hide
     public static final String TEXT_TO_SPEECH_MANAGER_SERVICE = "texttospeech";
 
     /**
@@ -5897,9 +5890,8 @@ public abstract class Context {
 
     /**
      * Used for reading system-wide, overridable flags.
-     *
-     * @hide
      */
+    @Hide
     public static final String FEATURE_FLAGS_SERVICE = "feature_flags";
 
     /**
@@ -5945,19 +5937,17 @@ public abstract class Context {
     /**
      * Use with {@link #getSystemService(String)} to access the
      * {@link com.android.server.voiceinteraction.SoundTriggerService}.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
+    @Hide
     public static final String SOUND_TRIGGER_SERVICE = "soundtrigger";
 
     /**
      * Use with {@link #getSystemService(String)} to access the
      * {@link com.android.server.soundtrigger_middleware.SoundTriggerMiddlewareService}.
-     *
-     * @hide
      * @see #getSystemService(String)
      */
+    @Hide
     public static final String SOUND_TRIGGER_MIDDLEWARE_SERVICE = "soundtrigger_middleware";
 
     /**
@@ -5991,8 +5981,8 @@ public abstract class Context {
      * Official published name of the legacy (internal) permission service.
      *
      * @see #getSystemService(String)
-     * @hide
      */
+    @Hide
     //@SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final String LEGACY_PERMISSION_SERVICE = "legacy_permission";
 
@@ -6008,16 +5998,16 @@ public abstract class Context {
      * Official published name of the (internal) permission checker service.
      *
      * @see #getSystemService(String)
-     * @hide
      */
+    @Hide
     public static final String PERMISSION_CHECKER_SERVICE = "permission_checker";
 
     /**
      * Official published name of the (internal) permission enforcer service.
      *
      * @see #getSystemService(String)
-     * @hide
      */
+    @Hide
     public static final String PERMISSION_ENFORCER_SERVICE = "permission_enforcer";
 
     /**
@@ -6071,9 +6061,8 @@ public abstract class Context {
     /**
      * System service name for BackgroundInstallControlService. This service supervises the MBAs
      * on device and provides the related metadata of the MBAs.
-     *
-     * @hide
      */
+    @Hide
     @SuppressLint("ServiceName")
     public static final String BACKGROUND_INSTALL_CONTROL_SERVICE = "background_install_control";
 
@@ -6081,17 +6070,16 @@ public abstract class Context {
      * System service name for BinaryTransparencyService. This is used to retrieve measurements
      * pertaining to various pre-installed and system binaries on device for the purposes of
      * providing transparency to the user.
-     *
-     * @hide
      */
+    @Hide
     @SuppressLint("ServiceName")
     public static final String BINARY_TRANSPARENCY_SERVICE = "transparency";
 
     /**
      * System service name for IntrusionDetectionService.
      * The service manages the intrusion detection info on device.
-     * @hide
      */
+    @Hide
     @FlaggedApi(android.security.Flags.FLAG_AFL_API)
     public static final String INTRUSION_DETECTION_SERVICE = "intrusion_detection";
 
@@ -6176,7 +6164,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      */
-    /** @hide */
+
+    @Hide
     public static final String SIP_SERVICE = "sip";
 
     /**
@@ -6196,9 +6185,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.debug.AdbManager
-     *
-     * @hide
      */
+    @Hide
     public static final String ADB_SERVICE = "adb";
 
     /**
@@ -6246,8 +6234,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.hardware.display.ColorDisplayManager
-     * @hide
      */
+    @Hide
     public static final String COLOR_DISPLAY_SERVICE = "color_display";
 
     /**
@@ -6352,8 +6340,8 @@ public abstract class Context {
      * {@link android.app.trust.TrustManager} for managing trust agents.
      * @see #getSystemService(String)
      * @see android.app.trust.TrustManager
-     * @hide
      */
+    @Hide
     public static final String TRUST_SERVICE = "trust";
 
     /**
@@ -6394,8 +6382,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.media.tv.TunerResourceManager
-     * @hide
      */
+    @Hide
     public static final String TV_TUNER_RESOURCE_MGR_SERVICE = "tv_tuner_resource_mgr";
 
     /**
@@ -6471,8 +6459,8 @@ public abstract class Context {
      * {@link android.hardware.radio.RadioManager} for accessing the broadcast radio service.
      *
      * @see #getSystemService(String)
-     * @hide
      */
+    @Hide
     public static final String RADIO_SERVICE = "broadcastradio";
 
     /**
@@ -6488,8 +6476,8 @@ public abstract class Context {
      * {@link android.os.ThermalService} for accessing the thermal service.
      *
      * @see #getSystemService(String)
-     * @hide
      */
+    @Hide
     public static final String THERMAL_SERVICE = "thermalservice";
 
     /**
@@ -6505,8 +6493,8 @@ public abstract class Context {
      * {@link RecoveryManager} for executing recovery
      *
      * @see #getSystemService(String)
-     * @hide
      */
+    @Hide
     @FlaggedApi(FLAG_ENABLE_LSKF_RESET_MANAGER)
     public static final String LSKF_RESET_SERVICE = "lskf_reset";
 
@@ -6541,51 +6529,51 @@ public abstract class Context {
 
     /**
      * Gatekeeper Service.
-     * @hide
      */
+    @Hide
     public static final String GATEKEEPER_SERVICE = "android.service.gatekeeper.IGateKeeperService";
 
     /**
      * Service defining the policy for access to device identifiers.
-     * @hide
      */
+    @Hide
     public static final String DEVICE_IDENTIFIERS_SERVICE = "device_identifiers";
 
     /**
      * Service to report a system health "incident"
-     * @hide
      */
+    @Hide
     public static final String INCIDENT_SERVICE = "incident";
 
     /**
      * Service to assist incidentd and dumpstated in reporting status to the user
      * and in confirming authorization to take an incident report or bugreport
-     * @hide
      */
+    @Hide
     public static final String INCIDENT_COMPANION_SERVICE = "incidentcompanion";
 
     /**
      * Service to assist {@link android.app.StatsManager} that lives in system server.
-     * @hide
      */
+    @Hide
     public static final String STATS_MANAGER_SERVICE = "statsmanager";
 
     /**
      * Service to assist statsd in obtaining general stats.
-     * @hide
      */
+    @Hide
     public static final String STATS_COMPANION_SERVICE = "statscompanion";
 
     /**
      * Service to assist statsd in logging atoms from bootstrap atoms.
-     * @hide
      */
+    @Hide
     public static final String STATS_BOOTSTRAP_ATOM_SERVICE = "statsbootstrap";
 
     /**
      * Service to assist libbinder in logging atoms to statsd.
-     * @hide
      */
+    @Hide
     public static final String BINDER_STATS_CONSUMER_SERVICE = "binder_stats_consumer";
 
     /**
@@ -6597,16 +6585,16 @@ public abstract class Context {
     /**
      * Use with {@link android.os.ServiceManager.getService()} to retrieve a
      * {@link IPlatformCompat} IBinder for communicating with the platform compat service.
-     * @hide
      */
+    @Hide
     public static final String PLATFORM_COMPAT_SERVICE = "platform_compat";
 
     /**
      * Use with {@link android.os.ServiceManager.getService()} to retrieve a
      * {@link IPlatformCompatNative} IBinder for native code communicating with the platform compat
      * service.
-     * @hide
      */
+    @Hide
     public static final String PLATFORM_COMPAT_NATIVE_SERVICE = "platform_compat_native";
 
     /**
@@ -6631,8 +6619,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see ThemeManager
-     * @hide
      */
+    @Hide
     @FlaggedApi(android.server.Flags.FLAG_ENABLE_THEME_SERVICE)
     public static final String THEME_SERVICE = "theme";
 
@@ -6642,8 +6630,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see com.android.server.resources.ResourcesManagerService
-     * @hide
      */
+    @Hide
     public static final String RESOURCES_SERVICE = "resources";
 
     /**
@@ -6652,8 +6640,8 @@ public abstract class Context {
      * packages).
      *
      * @see #getSystemService(String)
-     * @hide
      */
+    @Hide
     public static final String IDMAP_SERVICE = "idmap";
 
     /**
@@ -6684,19 +6672,19 @@ public abstract class Context {
     /**
      * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.app.timedetector.TimeDetector}.
-     * @hide
      *
      * @see #getSystemService(String)
      */
+    @Hide
     public static final String TIME_DETECTOR_SERVICE = "time_detector";
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.app.timezonedetector.TimeZoneDetector}.
-     * @hide
      *
      * @see #getSystemService(String)
      */
+    @Hide
     public static final String TIME_ZONE_DETECTOR_SERVICE = "time_zone_detector";
 
     /**
@@ -6710,8 +6698,8 @@ public abstract class Context {
 
     /**
      * Binder service name for {@link AppBindingService}.
-     * @hide
      */
+    @Hide
     public static final String APP_BINDING_SERVICE = "app_binding";
 
     /**
@@ -6730,15 +6718,15 @@ public abstract class Context {
     /**
      * Use with {@link #getSystemService(String)} to retrieve an
      * {@link android.telephony.ims.RcsMessageManager}.
-     * @hide
      */
+    @Hide
     public static final String TELEPHONY_RCS_MESSAGE_SERVICE = "ircsmessage";
 
      /**
      * Use with {@link #getSystemService(String)} to retrieve an
      * {@link android.os.image.DynamicSystemManager}.
-     * @hide
      */
+     @Hide
     public static final String DYNAMIC_SYSTEM_SERVICE = "dynamic_system";
 
     /**
@@ -6754,8 +6742,8 @@ public abstract class Context {
     /**
      * Use with {@link #getSystemService(String)} to retrieve an
      * {@link TelephonyRegistryManager}.
-     * @hide
      */
+    @Hide
     public static final String TELEPHONY_REGISTRY_SERVICE = "telephony_registry";
 
     /**
@@ -6795,15 +6783,15 @@ public abstract class Context {
     /**
      * Use with {@link #getSystemService(String)} to retrieve an
      * {@link android.content.pm.DataLoaderManager}.
-     * @hide
      */
+    @Hide
     public static final String DATA_LOADER_MANAGER_SERVICE = "dataloader_manager";
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve an
      * {@link android.os.incremental.IncrementalManager}.
-     * @hide
      */
+    @Hide
     public static final String INCREMENTAL_SERVICE = "incremental";
 
     /**
@@ -6811,8 +6799,8 @@ public abstract class Context {
      * {@link android.security.attestationverification.AttestationVerificationManager}.
      * @see #getSystemService(String)
      * @see android.security.attestationverification.AttestationVerificationManager
-     * @hide
      */
+    @Hide
     public static final String ATTESTATION_VERIFICATION_SERVICE = "attestation_verification";
 
     /**
@@ -6820,8 +6808,8 @@ public abstract class Context {
      * {@link android.security.trusttoken.TrustTokenManager}.
      * @see #getSystemService(String)
      * @see android.security.trusttoken.TrustTokenManager
-     * @hide
      */
+    @Hide
     public static final String TRUST_TOKEN_SERVICE = "trust_token";
 
     /**
@@ -6844,8 +6832,8 @@ public abstract class Context {
      * Binder service for remote key provisioning.
      *
      * @see android.frameworks.rkp.IRemoteProvisioning
-     * @hide
      */
+    @Hide
     public static final String REMOTE_PROVISIONING_SERVICE = "remote_provisioning";
 
     /**
@@ -6860,8 +6848,8 @@ public abstract class Context {
      * {@link android.hardware.lights.LightsManager} for controlling device lights.
      *
      * @see #getSystemService(String)
-     * @hide
      */
+    @Hide
     public static final String LIGHTS_SERVICE = "lights";
 
     /**
@@ -6898,9 +6886,8 @@ public abstract class Context {
      * PersonalContext.
      *
      * @see #getSystemService(String)
-
-     * @hide
      */
+    @Hide
     public static final String PERSONAL_CONTEXT_SERVICE = "personal_context";
 
     /**
@@ -6908,9 +6895,8 @@ public abstract class Context {
      * {@link android.telephony.SmsManager} for accessing Sms functionality.
      *
      * @see #getSystemService(String)
-
-     * @hide
      */
+    @Hide
     public static final String SMS_SERVICE = "sms";
 
     /**
@@ -6925,8 +6911,8 @@ public abstract class Context {
      * Use with {@link #getSystemService(String)} to access device state service.
      *
      * @see #getSystemService(String)
-     * @hide
      */
+    @Hide
     public static final String DEVICE_STATE_SERVICE = "device_state";
 
     /**
@@ -6943,8 +6929,8 @@ public abstract class Context {
      * Use with {@link #getSystemService(String)} to access system speech recognition service.
      *
      * @see #getSystemService(String)
-     * @hide
     */
+    @Hide
     public static final String SPEECH_RECOGNITION_SERVICE = "speech_recognition";
 
     /**
@@ -7008,8 +6994,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see android.remoteauth.RemoteAuthManager
-     * @hide
      */
+    @Hide
     public static final String REMOTE_AUTH_SERVICE = "remote_auth";
 
     /**
@@ -7038,8 +7024,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see TaskContinuityManager
-     * @hide
      */
+    @Hide
     public static final String TASK_CONTINUITY_SERVICE = "task_continuity";
 
     /**
@@ -7181,8 +7167,8 @@ public abstract class Context {
 
     /**
      * Service to protect sensitive content during screen share.
-     * @hide
      */
+    @Hide
     public static final String SENSITIVE_CONTENT_PROTECTION_SERVICE =
             "sensitive_content_protection_service";
 
@@ -7238,8 +7224,8 @@ public abstract class Context {
      *
      * @see #getSystemService(String)
      * @see ProtoLogConfigurationService
-     * @hide
      */
+    @Hide
     public static final String PROTOLOG_CONFIGURATION_SERVICE = "protolog_configuration";
 
     /**
@@ -7276,8 +7262,8 @@ public abstract class Context {
 
     /**
      * Service to perform operations needed for dynamic instrumentation.
-     * @hide
      */
+    @Hide
     public static final String DYNAMIC_INSTRUMENTATION_SERVICE = "dynamic_instrumentation";
 
     /**
@@ -7370,7 +7356,7 @@ public abstract class Context {
     public abstract int checkPermission(
             @NonNull @PermissionName String permission, int pid, int uid);
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @PackageManager.PermissionResult
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -7523,9 +7509,8 @@ public abstract class Context {
      * following constants: {@link PermissionRequestState#PERMISSION_REQUEST_STATE_GRANTED},
      * {@link PermissionRequestState#PERMISSION_REQUEST_STATE_REQUESTABLE}, or
      * {@link PermissionRequestState#PERMISSION_REQUEST_STATE_UNREQUESTABLE}.
-     *
-     * @hide
      */
+    @Hide
     @CheckResult
     @PermissionRequestState
     public int getPermissionRequestState(@NonNull String permission) {
@@ -7721,7 +7706,7 @@ public abstract class Context {
         return throwNotOverridden();
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @PackageManager.PermissionResult
     public abstract int checkUriPermission(Uri uri, int pid, int uid,
@@ -7975,7 +7960,7 @@ public abstract class Context {
         throw new AbstractMethodError("Must be overridden in implementing class");
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "CONTEXT_" }, value = {
             CONTEXT_INCLUDE_CODE,
             CONTEXT_IGNORE_SECURITY,
@@ -8020,23 +8005,22 @@ public abstract class Context {
     /**
      * Flag for use with {@link #createPackageContext}: point all file APIs at
      * device-protected storage.
-     *
-     * @hide
      */
+    @Hide
     public static final int CONTEXT_DEVICE_PROTECTED_STORAGE = 0x00000008;
 
     /**
      * Flag for use with {@link #createPackageContext}: point all file APIs at
      * credential-protected storage.
-     *
-     * @hide
      */
+    @Hide
     public static final int CONTEXT_CREDENTIAL_PROTECTED_STORAGE = 0x00000010;
 
     /**
-     * @hide Used to indicate we should tell the activity manager about the process
+     * Used to indicate we should tell the activity manager about the process
      * loading this code.
      */
+    @Hide
     public static final int CONTEXT_REGISTER_PACKAGE = 0x40000000;
 
     /**
@@ -8099,9 +8083,8 @@ public abstract class Context {
 
     /**
      * Creates a context given an {@link android.content.pm.ApplicationInfo}.
-     *
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
     public abstract Context createApplicationContext(ApplicationInfo application,
@@ -8484,9 +8467,8 @@ public abstract class Context {
      *
      * @param token The token to associate with the {@link Resources}
      * @param display The display to associate with the token context
-     *
-     * @hide
      */
+    @Hide
     @UiContext
     @NonNull
     public Context createTokenContext(@NonNull IBinder token, @NonNull Display display) {
@@ -8500,8 +8482,8 @@ public abstract class Context {
      *
      * @param displayId The display id for which to get compatibility info.
      * @return The compatibility info holder, or null if not required by the application.
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public abstract DisplayAdjustments getDisplayAdjustments(int displayId);
@@ -8524,8 +8506,8 @@ public abstract class Context {
      * A version of {@link #getDisplay()} that does not perform a Context misuse check to be used by
      * legacy APIs.
      * TODO(b/149790106): Fix usages and remove.
-     * @hide
      */
+    @Hide
     @Nullable
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl",
             comment = "Always returns null for now, until we fully support Display")
@@ -8550,9 +8532,8 @@ public abstract class Context {
      * {@link Display#INVALID_DISPLAY} if no Display has been associated.
      * @see #getDisplay()
      * @see #getDisplayId()
-     *
-     * @hide
      */
+    @Hide
     public int getAssociatedDisplayId() {
         return throwNotOverridden();
     }
@@ -8691,8 +8672,8 @@ public abstract class Context {
 
     /**
      * Returns true if the context can load unsafe resources, e.g. fonts.
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public abstract boolean canLoadUnsafeResources();
@@ -8700,9 +8681,8 @@ public abstract class Context {
     /**
      * Returns token if the {@link Context} is a {@link android.app.Activity}. Returns
      * {@code null} otherwise.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public IBinder getActivityToken() {
         return throwNotOverridden();
@@ -8712,9 +8692,8 @@ public abstract class Context {
      * Returns the {@link IBinder} representing the associated
      * {@link com.android.server.wm.WindowToken} if the {@link Context} is a
      * {@link android.app.WindowContext}. Returns {@code null} otherwise.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public IBinder getWindowContextToken() {
         return throwNotOverridden();
@@ -8726,27 +8705,22 @@ public abstract class Context {
      * If the {@link Context} is an {@link android.app.Activity}, returns
      * {@link #getActivityToken()}. If the {@lijnk Context} is a {@link android.app.WindowContext},
      * returns {@link #getWindowContextToken()}. Returns {@code null}, otherwise.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public static IBinder getToken(@NonNull Context context) {
         return context.getActivityToken() != null ? context.getActivityToken()
                 : context.getWindowContextToken();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public IServiceConnection getServiceDispatcher(ServiceConnection conn, Handler handler,
             long flags) {
         return throwNotOverridden();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public IApplicationThread getIApplicationThread() {
         return throwNotOverridden();
     }
@@ -8760,46 +8734,34 @@ public abstract class Context {
         return throwNotOverridden();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public Handler getMainThreadHandler() {
         return throwNotOverridden();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public AutofillClient getAutofillClient() {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setAutofillClient(@SuppressWarnings("unused") AutofillClient client) {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public ContentCaptureClient getContentCaptureClient() {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public final boolean isAutofillCompatibilityEnabled() {
         final AutofillOptions options = getAutofillOptions();
         return options != null && options.compatModeEnabled;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public AutofillOptions getAutofillOptions() {
         return null;
@@ -8811,9 +8773,8 @@ public abstract class Context {
 
     /**
      * Gets the Content Capture options for this context, or {@code null} if it's not allowlisted.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public ContentCaptureOptions getContentCaptureOptions() {
         return null;
@@ -8827,8 +8788,8 @@ public abstract class Context {
     /**
      * Throws an exception if the Context is using system resources,
      * which are non-runtime-overlay-themable and may show inconsistent UI.
-     * @hide
      */
+    @Hide
     public void assertRuntimeOverlayThemable() {
         // Resources.getSystem() is a singleton and the only Resources not managed by
         // ResourcesManager; therefore Resources.getSystem() is not themable.
@@ -8870,9 +8831,8 @@ public abstract class Context {
      * {@link BroadcastReceiver} registrations.
      *
      * @see WindowContext#destroy()
-     *
-     * @hide
      */
+    @Hide
     public void destroy() { }
 
     /**
@@ -8889,9 +8849,8 @@ public abstract class Context {
      *
      * @see #isUiContext()
      * @see #createConfigurationContext(Configuration)
-     *
-     * @hide
      */
+    @Hide
     public boolean isConfigurationContext() {
         return throwNotOverridden();
     }
@@ -8899,9 +8858,8 @@ public abstract class Context {
     /**
      * Closes temporary system dialogs. Some examples of temporary system dialogs are the
      * notification window-shade and the recent tasks dialog.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS)
     public void closeSystemDialogs() {
         throwNotOverridden();

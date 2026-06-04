@@ -16,6 +16,7 @@
 
 package android.app.servertransaction;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread.ActivityClientRecord;
@@ -28,9 +29,8 @@ import java.util.Objects;
 
 /**
  * Request an activity to enter picture-in-picture mode.
- *
- * @hide
  */
+@Hide
 public final class PipStateTransactionItem extends ActivityTransactionItem {
 
     @NonNull

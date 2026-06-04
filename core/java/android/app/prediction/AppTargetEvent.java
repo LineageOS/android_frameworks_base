@@ -15,6 +15,7 @@
  */
 package android.app.prediction;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -32,9 +33,7 @@ import java.util.Objects;
 @SystemApi
 public final class AppTargetEvent implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({ACTION_LAUNCH, ACTION_DISMISS, ACTION_PIN, ACTION_UNPIN})
     @Retention(RetentionPolicy.SOURCE)
     public @interface ActionType {}

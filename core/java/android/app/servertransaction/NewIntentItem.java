@@ -19,6 +19,7 @@ package android.app.servertransaction;
 import static android.app.servertransaction.ActivityLifecycleItem.ON_RESUME;
 import static android.app.servertransaction.ActivityLifecycleItem.UNDEFINED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread.ActivityClientRecord;
@@ -38,9 +39,8 @@ import java.util.Objects;
 
 /**
  * New intent message.
- *
- * @hide
  */
+@Hide
 public class NewIntentItem extends ActivityTransactionItem {
 
     // TODO(b/170729553): Mark this with @NonNull and final once @UnsupportedAppUsage removed.

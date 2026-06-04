@@ -16,6 +16,7 @@
 
 package android.net.metrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -52,21 +53,23 @@ public final class ValidationProbeEvent implements IpConnectivityLog.Event {
     private static final int FIRST_VALIDATION  = 1 << 8;
     private static final int REVALIDATION      = 2 << 8;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {DNS_FAILURE, DNS_SUCCESS})
     @Retention(RetentionPolicy.SOURCE)
     public @interface ReturnCode {}
 
-    /** @hide */
+    @Hide
     public final long durationMs;
     // probeType byte format (MSB to LSB):
     // byte 0: unused
     // byte 1: unused
     // byte 2: 0 = UNKNOWN, 1 = FIRST_VALIDATION, 2 = REVALIDATION
     // byte 3: PROBE_* constant
-    /** @hide */
+
+    @Hide
     public final int probeType;
-    /** @hide */
+
+    @Hide
     public final @ReturnCode int returnCode;
 
     private ValidationProbeEvent(long durationMs, int probeType, int returnCode) {
@@ -125,7 +128,7 @@ public final class ValidationProbeEvent implements IpConnectivityLog.Event {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeLong(durationMs);
@@ -133,13 +136,13 @@ public final class ValidationProbeEvent implements IpConnectivityLog.Event {
         out.writeInt(returnCode);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public static final @android.annotation.NonNull Parcelable.Creator<ValidationProbeEvent> CREATOR
         = new Parcelable.Creator<ValidationProbeEvent>() {
         public ValidationProbeEvent createFromParcel(Parcel in) {

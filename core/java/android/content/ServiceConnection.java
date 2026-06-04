@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.IBinderSession;
 import android.os.IBinder;
@@ -64,8 +65,8 @@ public interface ServiceConnection {
      *                      any binder calls. Will be {@code null} when neither
      *                      {@link Context#BIND_ALLOW_FREEZE} nor
      *                      {@link Context#BIND_SIMULATE_ALLOW_FREEZE} was used.
-     * @hide
      */
+    @Hide
     default void onServiceConnected(ComponentName name, IBinder service,
             @Nullable IBinderSession binderSession) {
         if (binderSession != null) {

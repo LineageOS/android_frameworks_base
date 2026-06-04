@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -78,8 +79,8 @@ public final class Proxy {
      * @return Proxy (java.net) object containing the host name. If the
      *         user did not set a hostname it returns the default host.
      *         A null value means that no host is to be used.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final java.net.Proxy getProxy(Context ctx, String url) {
         String host = "";
@@ -186,7 +187,7 @@ public final class Proxy {
         return false;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @Deprecated
     public static void setHttpProxySystemProperty(ProxyInfo p) {
@@ -213,7 +214,7 @@ public final class Proxy {
         setHttpProxyConfiguration(host, port, exclList, pacFileUrl);
     }
 
-    /** @hide */
+    @Hide
     public static void setHttpProxyConfiguration(String host, String port, String exclList,
             Uri pacFileUrl) {
         if (exclList != null) exclList = exclList.replace(",", "|");

@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -28,8 +29,8 @@ import android.os.Parcelable;
  *  LinkQualityInfo subclasses, such as {@link android.net.WifiLinkQualityInfo}
  *  or {@link android.net.MobileLinkQualityInfo} which provide additional
  *  information.
- *  @hide
  */
+@Hide
 public class LinkQualityInfo implements Parcelable {
 
     /**
@@ -72,8 +73,8 @@ public class LinkQualityInfo implements Parcelable {
 
     /**
      * Implement the Parcelable interface
-     * @hide
      */
+    @Hide
     public int describeContents() {
         return 0;
     }
@@ -86,16 +87,12 @@ public class LinkQualityInfo implements Parcelable {
     protected static final int OBJECT_TYPE_WIFI_LINK_QUALITY_INFO = 2;
     protected static final int OBJECT_TYPE_MOBILE_LINK_QUALITY_INFO = 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     public void writeToParcel(Parcel dest, int flags) {
         writeToParcel(dest, flags, OBJECT_TYPE_LINK_QUALITY_INFO);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void writeToParcel(Parcel dest, int flags, int objectType) {
         dest.writeInt(objectType);
         dest.writeInt(mNetworkType);
@@ -109,9 +106,7 @@ public class LinkQualityInfo implements Parcelable {
         dest.writeInt(mDataSampleDuration);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final @android.annotation.NonNull Creator<LinkQualityInfo> CREATOR =
             new Creator<LinkQualityInfo>() {
                 public LinkQualityInfo createFromParcel(Parcel in) {
@@ -134,9 +129,7 @@ public class LinkQualityInfo implements Parcelable {
                 }
             };
 
-    /**
-     * @hide
-     */
+    @Hide
     protected void initializeFromParcel(Parcel in) {
         mNetworkType = in.readInt();
         mNormalizedSignalStrength = in.readInt();
@@ -158,9 +151,7 @@ public class LinkQualityInfo implements Parcelable {
         return mNetworkType;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setNetworkType(int networkType) {
         mNetworkType = networkType;
     }
@@ -173,9 +164,7 @@ public class LinkQualityInfo implements Parcelable {
         return mNormalizedSignalStrength;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setNormalizedSignalStrength(int normalizedSignalStrength) {
         mNormalizedSignalStrength = normalizedSignalStrength;
     }
@@ -188,9 +177,7 @@ public class LinkQualityInfo implements Parcelable {
         return mPacketCount;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setPacketCount(long packetCount) {
         mPacketCount = packetCount;
@@ -204,9 +191,7 @@ public class LinkQualityInfo implements Parcelable {
         return mPacketErrorCount;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setPacketErrorCount(long packetErrorCount) {
         mPacketErrorCount = packetErrorCount;
@@ -220,9 +205,7 @@ public class LinkQualityInfo implements Parcelable {
         return mTheoreticalTxBandwidth;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setTheoreticalTxBandwidth(int theoreticalTxBandwidth) {
         mTheoreticalTxBandwidth = theoreticalTxBandwidth;
     }
@@ -235,9 +218,7 @@ public class LinkQualityInfo implements Parcelable {
         return mTheoreticalRxBandwidth;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setTheoreticalRxBandwidth(int theoreticalRxBandwidth) {
         mTheoreticalRxBandwidth = theoreticalRxBandwidth;
     }
@@ -250,9 +231,7 @@ public class LinkQualityInfo implements Parcelable {
         return mTheoreticalLatency;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setTheoreticalLatency(int theoreticalLatency) {
         mTheoreticalLatency = theoreticalLatency;
     }
@@ -266,9 +245,7 @@ public class LinkQualityInfo implements Parcelable {
         return mLastDataSampleTime;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setLastDataSampleTime(long lastDataSampleTime) {
         mLastDataSampleTime = lastDataSampleTime;
@@ -282,9 +259,7 @@ public class LinkQualityInfo implements Parcelable {
         return mDataSampleDuration;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setDataSampleDuration(int dataSampleDuration) {
         mDataSampleDuration = dataSampleDuration;

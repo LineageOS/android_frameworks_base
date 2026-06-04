@@ -21,6 +21,7 @@ import static android.view.Display.INVALID_DISPLAY;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Activity;
 import android.app.ActivityThread;
@@ -41,9 +42,8 @@ import java.util.function.BiConsumer;
 
 /**
  * Singleton controller to manage listeners to individual {@link ClientTransaction}.
- *
- * @hide
  */
+@Hide
 public class ClientTransactionListenerController {
 
     private static final String TAG = "ClientTransactionListenerController";

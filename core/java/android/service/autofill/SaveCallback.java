@@ -16,6 +16,7 @@
 
 package android.service.autofill;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
@@ -36,7 +37,7 @@ public final class SaveCallback {
     private final ISaveCallback mCallback;
     private boolean mCalled;
 
-    /** @hide */
+    @Hide
     SaveCallback(ISaveCallback callback) {
         mCallback = callback;
     }

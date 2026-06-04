@@ -21,6 +21,7 @@ import static android.content.ContentResolver.SCHEME_ANDROID_RESOURCE;
 import static android.content.ContentResolver.SCHEME_CONTENT;
 import static android.content.ContentResolver.SCHEME_FILE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -297,7 +298,7 @@ public class ClipData implements Parcelable {
         }
 
 
-        /** @hide */
+        @Hide
         public Item(Item other) {
             mText = other.mText;
             mHtmlText = other.mHtmlText;
@@ -417,16 +418,16 @@ public class ClipData implements Parcelable {
 
         /**
          * Retrieve the activity info contained in this Item.
-         * @hide
          */
+        @Hide
         public ActivityInfo getActivityInfo() {
             return mActivityInfo;
         }
 
         /**
          * Updates the activity info for in this Item.
-         * @hide
          */
+        @Hide
         public void setActivityInfo(ActivityInfo info) {
             mActivityInfo = info;
         }
@@ -447,9 +448,7 @@ public class ClipData implements Parcelable {
             return mTextLinks;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void setTextLinks(TextLinks textLinks) {
             mTextLinks = textLinks;
         }
@@ -795,8 +794,8 @@ public class ClipData implements Parcelable {
          * Appends this item to the given builder.
          * @param redactContent If true, redacts common forms of PII; otherwise appends full
          *                      details.
-         * @hide
          */
+        @Hide
         public void toShortString(StringBuilder b, boolean redactContent) {
             boolean first = true;
             if (mHtmlText != null) {
@@ -839,7 +838,7 @@ public class ClipData implements Parcelable {
             }
         }
 
-        /** @hide */
+        @Hide
         public void dumpDebug(ProtoOutputStream proto, long fieldId) {
             final long token = proto.start(fieldId);
 
@@ -903,8 +902,8 @@ public class ClipData implements Parcelable {
      * @param items The items in the clip. Not that a defensive copy of this
      *     list is not made, so caution should be taken to ensure the
      *     list is not available for further modification.
-     * @hide
      */
+    @Hide
     public ClipData(ClipDescription description, ArrayList<Item> items) {
         mClipDescription = description;
         if (items == null) {
@@ -928,8 +927,8 @@ public class ClipData implements Parcelable {
 
     /**
      * Returns a copy of the ClipData which will parcel the Item's activity infos.
-     * @hide
      */
+    @Hide
     public ClipData copyForTransferWithActivityInfo() {
         ClipData copy = new ClipData(this);
         copy.mParcelItemActivityInfos = true;
@@ -938,8 +937,8 @@ public class ClipData implements Parcelable {
 
     /**
      * Returns whether this clip data will parcel the Item's activity infos.
-     * @hide
      */
+    @Hide
     public boolean willParcelWithActivityInfo() {
         return mParcelItemActivityInfos;
     }
@@ -949,8 +948,8 @@ public class ClipData implements Parcelable {
      * IPC and only retains important information for the purpose of verifying creator token of an
      * Intent.
      * @return a copy of ClipData with only URIs remained.
-     * @hide
      */
+    @Hide
     public ClipData cloneOnlyUriItems() {
         ArrayList<Item> items = null;
         final int N = mItems.size();
@@ -1130,7 +1129,7 @@ public class ClipData implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public Bitmap getIcon() {
         return mIcon;
@@ -1151,16 +1150,15 @@ public class ClipData implements Parcelable {
         return mItems.get(index);
     }
 
-    /** @hide */
+    @Hide
     public void setItemAt(int index, Item item) {
         mItems.set(index, item);
     }
 
     /**
      * Prepare this {@link ClipData} to leave an app process.
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public void prepareToLeaveProcess(boolean leavingPackage) {
         // Assume that callers are going to be granting permissions
@@ -1169,9 +1167,8 @@ public class ClipData implements Parcelable {
 
     /**
      * Prepare this {@link ClipData} to leave an app process.
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodReplace
     public void prepareToLeaveProcess(boolean leavingPackage, int intentFlags) {
         final int size = mItems.size();
@@ -1192,12 +1189,12 @@ public class ClipData implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void prepareToLeaveProcess$ravenwood(boolean leavingPackage, int intentFlags) {
         // No process boundaries on Ravenwood; ignored
     }
 
-    /** @hide */
+    @Hide
     @android.ravenwood.annotation.RavenwoodThrow
     public void prepareToEnterProcess(AttributionSource source) {
         final int size = mItems.size();
@@ -1211,7 +1208,7 @@ public class ClipData implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @android.ravenwood.annotation.RavenwoodThrow
     public void fixUris(int contentUserHint) {
         final int size = mItems.size();
@@ -1228,8 +1225,8 @@ public class ClipData implements Parcelable {
 
     /**
      * Only fixing the data field of the intents
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodThrow
     public void fixUrisLight(int contentUserHint) {
         final int size = mItems.size();
@@ -1285,8 +1282,8 @@ public class ClipData implements Parcelable {
     /**
      * Appends this clip to the given builder.
      * @param redactContent If true, redacts common forms of PII; otherwise appends full details.
-     * @hide
      */
+    @Hide
     public void toShortString(StringBuilder b, boolean redactContent) {
         boolean first;
         if (mClipDescription != null) {
@@ -1322,7 +1319,7 @@ public class ClipData implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
 
@@ -1342,7 +1339,7 @@ public class ClipData implements Parcelable {
         proto.end(token);
     }
 
-    /** @hide */
+    @Hide
     public void collectUris(List<Uri> out) {
         for (int i = 0; i < mItems.size(); ++i) {
             ClipData.Item item = getItemAt(i);

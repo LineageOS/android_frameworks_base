@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -41,9 +42,7 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 
-/**
- * @hide
- */
+@Hide
 @RavenwoodKeepWholeClass
 abstract public class ContentProviderNative extends Binder implements IContentProvider {
     public ContentProviderNative()

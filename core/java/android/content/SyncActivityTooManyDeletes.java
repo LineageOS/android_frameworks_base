@@ -16,6 +16,8 @@
 
 package android.content;
 
+import android.annotation.Hide;
+
 import com.android.internal.R;
 import android.accounts.Account;
 import android.app.Activity;
@@ -33,8 +35,8 @@ import android.widget.TextView;
  * Presents multiple options for handling the case where a sync was aborted because there
  * were too many pending deletes. One option is to force the delete, another is to rollback
  * the deletes, the third is to do nothing.
- * @hide
  */
+@Hide
 public class SyncActivityTooManyDeletes extends Activity
         implements AdapterView.OnItemClickListener {
 

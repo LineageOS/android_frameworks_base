@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -128,9 +129,8 @@ public abstract class Uri implements Parcelable, Comparable<Uri> {
      * For example, {@code PathPart.<init>} uses {@code NotCachedHolder.NOT_CACHED}
      * but must not trigger {@code Uri.<clinit>}: Otherwise, the initialization of
      * {@code Uri.EMPTY} would see a {@code null} value for {@code PathPart.EMPTY}!
-     *
-     * @hide
      */
+    @Hide
     static class NotCachedHolder {
         private NotCachedHolder() {
             // prevent instantiation
@@ -1980,8 +1980,8 @@ public abstract class Uri implements Parcelable, Comparable<Uri> {
      * @param value string to encode
      * @param allow characters to allow
      * @return encoded value
-     * @hide
      */
+    @Hide
     public static String encodeIfNotEncoded(@Nullable String value, @Nullable String allow) {
         if (value == null) return null;
         if (isEncoded(value, allow)) return value;
@@ -2031,8 +2031,8 @@ public abstract class Uri implements Parcelable, Comparable<Uri> {
      * Decodes a string if it was encoded, indicated by containing a %.
      * @param value encoded string to decode
      * @return decoded value
-     * @hide
      */
+    @Hide
     public static String decodeIfNeeded(@Nullable String value) {
         if (value == null) return null;
         if (value.contains("%")) return decode(value);
@@ -2358,9 +2358,8 @@ public abstract class Uri implements Parcelable, Comparable<Uri> {
      * canonical path. Also fixes legacy emulated storage paths so they are
      * usable across user boundaries. Should always be called from the app
      * process before sending elsewhere.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public Uri getCanonicalUri() {
         if ("file".equals(getScheme())) {
@@ -2392,9 +2391,8 @@ public abstract class Uri implements Parcelable, Comparable<Uri> {
     /**
      * If this is a {@code file://} Uri, it will be reported to
      * {@link StrictMode}.
-     *
-     * @hide
      */
+    @Hide
     public void checkFileUriExposed(String location) {
         if ("file".equals(getScheme())
                 && (getPath() != null) && !getPath().startsWith("/system/")) {
@@ -2405,9 +2403,8 @@ public abstract class Uri implements Parcelable, Comparable<Uri> {
     /**
      * If this is a {@code content://} Uri without access flags, it will be
      * reported to {@link StrictMode}.
-     *
-     * @hide
      */
+    @Hide
     public void checkContentUriWithoutPermission(String location, int flags) {
         if ("content".equals(getScheme()) && !Intent.isAccessUriMode(flags)) {
             StrictMode.onContentUriWithoutPermission(this, location);
@@ -2417,9 +2414,8 @@ public abstract class Uri implements Parcelable, Comparable<Uri> {
     /**
      * Test if this is a path prefix match against the given Uri. Verifies that
      * scheme, authority, and atomic path segments match.
-     *
-     * @hide
      */
+    @Hide
     public boolean isPathPrefixMatch(Uri prefix) {
         if (!Objects.equals(getScheme(), prefix.getScheme())) return false;
         if (!Objects.equals(getAuthority(), prefix.getAuthority())) return false;

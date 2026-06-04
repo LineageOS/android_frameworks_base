@@ -15,6 +15,7 @@
  */
 package android.provider;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -175,7 +176,7 @@ public class FontsContract {
     private FontsContract() {
     }
 
-    /** @hide */
+    @Hide
     public static void setApplicationContextForResources(Context context) {
         sContext = context.getApplicationContext();
     }
@@ -204,7 +205,8 @@ public class FontsContract {
          * @param italic A boolean that indicates the font is italic style or not.
          * @param resultCode A boolean that indicates the font contents is ready.
          */
-        /** @hide */
+
+        @Hide
         public FontInfo(@NonNull Uri uri, @IntRange(from = 0) int ttcIndex,
                 @Nullable FontVariationAxis[] axes, @IntRange(from = 1, to = 1000) int weight,
                 boolean italic, int resultCode) {
@@ -295,7 +297,7 @@ public class FontsContract {
          */
         public static final int STATUS_REJECTED = 3;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "STATUS_" }, value = {
                 STATUS_OK,
                 STATUS_WRONG_CERTIFICATES,
@@ -307,7 +309,7 @@ public class FontsContract {
         private final @FontResultStatus int mStatusCode;
         private final FontInfo[] mFonts;
 
-        /** @hide */
+        @Hide
         public FontFamilyResult(@FontResultStatus int statusCode, @Nullable FontInfo[] fonts) {
             mStatusCode = statusCode;
             mFonts = fonts;
@@ -342,7 +344,7 @@ public class FontsContract {
         }
     };
 
-    /** @hide */
+    @Hide
     public static Typeface getFontSync(FontRequest request) {
         final String id = request.getIdentifier();
         Typeface cachedTypeface = sTypefaceCache.get(id);
@@ -469,7 +471,7 @@ public class FontsContract {
          */
         public static final int FAIL_REASON_MALFORMED_QUERY = Columns.RESULT_CODE_MALFORMED_QUERY;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "FAIL_" }, value = {
                 FAIL_REASON_PROVIDER_NOT_FOUND,
                 FAIL_REASON_FONT_LOAD_ERROR,
@@ -762,7 +764,7 @@ public class FontsContract {
         return Collections.unmodifiableMap(out);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static @Nullable ProviderInfo getProvider(
             PackageManager packageManager, FontRequest request) throws NameNotFoundException {
@@ -832,7 +834,7 @@ public class FontsContract {
         return shas;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static @NonNull FontInfo[] getFontFromProvider(
             Context context, FontRequest request, String authority,

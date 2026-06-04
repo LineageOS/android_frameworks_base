@@ -22,6 +22,7 @@ import static android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM;
 import static com.android.window.flags.Flags.balCoverIntentSender;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManager.PendingIntentInfo;
@@ -264,9 +265,8 @@ public class IntentSender implements Parcelable {
      *
      * @deprecated use {@link #sendIntent(Context, int, Intent, String, Bundle, Executor,
      *         OnFinished)}
-     *
-     * @hide
      */
+    @Hide
     @Deprecated public void sendIntent(Context context, int code, Intent intent,
             OnFinished onFinished, Handler handler, String requiredPermission,
             @Nullable Bundle options)
@@ -465,30 +465,30 @@ public class IntentSender implements Parcelable {
         return b != null ? new IntentSender(b) : null;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public IIntentSender getTarget() {
         return mTarget;
     }
 
-    /** @hide */
+    @Hide
     public IBinder getWhitelistToken() {
         return mWhitelistToken;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public IntentSender(IIntentSender target) {
         mTarget = target;
     }
 
-    /** @hide */
+    @Hide
     public IntentSender(IIntentSender target, IBinder allowlistToken) {
         mTarget = target;
         mWhitelistToken = allowlistToken;
     }
 
-    /** @hide */
+    @Hide
     public IntentSender(IBinder target) {
         mTarget = IIntentSender.Stub.asInterface(target);
     }
@@ -507,8 +507,8 @@ public class IntentSender implements Parcelable {
 
     /**
      * Check if the PendingIntent is marked with {@link android.app.PendingIntent#FLAG_IMMUTABLE}.
-     * @hide
      */
+    @Hide
     public boolean isImmutable() {
         return getCachedInfo().isImmutable();
     }

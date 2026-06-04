@@ -17,14 +17,14 @@
 package android.provider;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.app.SystemServiceRegistry;
 import android.content.Context;
 
 /**
  * Class for performing registration for all provider services.
- *
- * @hide
  */
+@Hide
 public class ProviderFrameworkInitializer {
     private ProviderFrameworkInitializer() {}
 

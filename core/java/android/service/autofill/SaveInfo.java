@@ -19,6 +19,7 @@ package android.service.autofill;
 import static android.service.autofill.AutofillServiceHelper.assertValid;
 import static android.view.autofill.Helper.sDebug;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -227,7 +228,7 @@ public final class SaveInfo implements Parcelable {
      */
     public static final int NEGATIVE_BUTTON_STYLE_NEVER = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "NEGATIVE_BUTTON_STYLE_" }, value = {
             NEGATIVE_BUTTON_STYLE_CANCEL,
             NEGATIVE_BUTTON_STYLE_REJECT,
@@ -252,7 +253,7 @@ public final class SaveInfo implements Parcelable {
      */
     public static final int POSITIVE_BUTTON_STYLE_CONTINUE = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "POSITIVE_BUTTON_STYLE_" }, value = {
             POSITIVE_BUTTON_STYLE_SAVE,
             POSITIVE_BUTTON_STYLE_CONTINUE
@@ -260,7 +261,7 @@ public final class SaveInfo implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     @interface PositiveButtonStyle{}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "SAVE_DATA_TYPE_" }, value = {
             SAVE_DATA_TYPE_GENERIC,
             SAVE_DATA_TYPE_PASSWORD,
@@ -311,7 +312,7 @@ public final class SaveInfo implements Parcelable {
     // flags, etc...
     public static final int FLAG_DELAY_SAVE = 0x4;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE,
             FLAG_DONT_SAVE_ON_FINISH,
@@ -336,9 +337,8 @@ public final class SaveInfo implements Parcelable {
 
     /**
      * Creates a copy of the provided SaveInfo.
-     *
-     * @hide
      */
+    @Hide
     public static SaveInfo copy(SaveInfo s, AutofillId[] optionalIds) {
         return new SaveInfo(s.mType, s.mNegativeButtonStyle, s.mPositiveButtonStyle,
                 s.mNegativeActionListener, s.mRequiredIds, assertValid(optionalIds), s.mDescription,
@@ -393,71 +393,71 @@ public final class SaveInfo implements Parcelable {
         mTriggerId = builder.mTriggerId;
     }
 
-    /** @hide */
+    @Hide
     public @NegativeButtonStyle int getNegativeActionStyle() {
         return mNegativeButtonStyle;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable IntentSender getNegativeActionListener() {
         return mNegativeActionListener;
     }
 
-    /** @hide */
+    @Hide
     public @PositiveButtonStyle int getPositiveActionStyle() {
         return mPositiveButtonStyle;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable AutofillId[] getRequiredIds() {
         return mRequiredIds;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable AutofillId[] getOptionalIds() {
         return mOptionalIds;
     }
 
-    /** @hide */
+    @Hide
     public @SaveDataType int getType() {
         return mType;
     }
 
-    /** @hide */
+    @Hide
     public @SaveInfoFlags int getFlags() {
         return mFlags;
     }
 
-    /** @hide */
+    @Hide
     public CharSequence getDescription() {
         return mDescription;
     }
 
-     /** @hide */
+     @Hide
     @Nullable
     public CustomDescription getCustomDescription() {
         return mCustomDescription;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public InternalValidator getValidator() {
         return mValidator;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public InternalSanitizer[] getSanitizerKeys() {
         return mSanitizerKeys;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public AutofillId[][] getSanitizerValues() {
         return mSanitizerValues;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public AutofillId getTriggerId() {
         return mTriggerId;

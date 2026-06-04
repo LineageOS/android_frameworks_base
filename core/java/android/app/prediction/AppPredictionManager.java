@@ -15,6 +15,7 @@
  */
 package android.app.prediction;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.Context;
@@ -29,9 +30,7 @@ public final class AppPredictionManager {
 
     private final Context mContext;
 
-    /**
-     * @hide
-     */
+    @Hide
     public AppPredictionManager(Context context) {
         mContext = Objects.requireNonNull(context);
     }

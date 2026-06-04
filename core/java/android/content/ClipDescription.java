@@ -17,6 +17,7 @@
 package android.content;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Bundle;
@@ -78,23 +79,23 @@ public class ClipDescription implements Parcelable {
      * The MIME type for an activity. The ClipData must include intents with required extras
      * {@link #EXTRA_PENDING_INTENT} and {@link Intent#EXTRA_USER}, and an optional
      * {@link #EXTRA_ACTIVITY_OPTIONS}.
-     * @hide
      */
+    @Hide
     public static final String MIMETYPE_APPLICATION_ACTIVITY = "application/vnd.android.activity";
 
     /**
      * The MIME type for a shortcut. The ClipData must include intents with required extras
      * {@link Intent#EXTRA_SHORTCUT_ID}, {@link Intent#EXTRA_PACKAGE_NAME} and
      * {@link Intent#EXTRA_USER}, and an optional {@link #EXTRA_ACTIVITY_OPTIONS}.
-     * @hide
      */
+    @Hide
     public static final String MIMETYPE_APPLICATION_SHORTCUT = "application/vnd.android.shortcut";
 
     /**
      * The MIME type for a task. The ClipData must include an intent with a required extra
      * {@link Intent#EXTRA_TASK_ID} of the task to launch.
-     * @hide
      */
+    @Hide
     public static final String MIMETYPE_APPLICATION_TASK = "application/vnd.android.task";
 
     /**
@@ -112,8 +113,8 @@ public class ClipDescription implements Parcelable {
      * <p>
      * Type: PendingIntent
      * </p>
-     * @hide
      */
+    @Hide
     public static final String EXTRA_PENDING_INTENT = "android.intent.extra.PENDING_INTENT";
 
     /**
@@ -121,8 +122,8 @@ public class ClipDescription implements Parcelable {
      * <p>
      * Type: Bundle
      * </p>
-     * @hide
      */
+    @Hide
     public static final String EXTRA_ACTIVITY_OPTIONS = "android.intent.extra.ACTIVITY_OPTIONS";
 
     /**
@@ -130,16 +131,16 @@ public class ClipDescription implements Parcelable {
      * <p>
      * Type: {@link com.android.internal.logging.InstanceId}
      * </p>
-     * @hide
      */
+    @Hide
     public static final String EXTRA_LOGGING_INSTANCE_ID =
             "android.intent.extra.LOGGING_INSTANCE_ID";
 
     /**
      * The id of the task containing the window that initiated the drag that should be hidden.
      * Only provided to internal drag handlers as a part of the DRAG_START event.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_HIDE_DRAG_SOURCE_TASK_ID =
             "android.intent.extra.HIDE_DRAG_SOURCE_TASK_ID";
 
@@ -170,7 +171,7 @@ public class ClipDescription implements Parcelable {
      */
     public static final String EXTRA_IS_REMOTE_DEVICE = "android.content.extra.IS_REMOTE_DEVICE";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value =
             { CLASSIFICATION_NOT_COMPLETE, CLASSIFICATION_NOT_PERFORMED, CLASSIFICATION_COMPLETE})
@@ -260,8 +261,8 @@ public class ClipDescription implements Parcelable {
      *
      * @param timeStamp at which the associated {@link ClipData} is copied to clipboard in
      *                  {@link System#currentTimeMillis()} time base.
-     * @hide
      */
+    @Hide
     public void setTimestamp(long timeStamp) {
         mTimeStamp = timeStamp;
     }
@@ -307,9 +308,8 @@ public class ClipDescription implements Parcelable {
      * @param targetMimeTypes The target MIME types. May use patterns.
      * @return Returns true if at least one of the MIME types in the clip description matches at
      * least one of the target MIME types, else false.
-     *
-     * @hide
      */
+    @Hide
     public boolean hasMimeType(@NonNull String[] targetMimeTypes) {
         for (String targetMimeType : targetMimeTypes) {
             if (hasMimeType(targetMimeType)) {
@@ -393,7 +393,7 @@ public class ClipDescription implements Parcelable {
         mExtras = new PersistableBundle(extras);
     }
 
-    /** @hide */
+    @Hide
     public void validate() {
         if (mMimeTypes == null) {
             throw new NullPointerException("null mime types");
@@ -431,9 +431,8 @@ public class ClipDescription implements Parcelable {
 
     /**
      * Sets the current status of text classification for the associated clip.
-     *
-     * @hide
      */
+    @Hide
     public void setClassificationStatus(@ClassificationStatus int status) {
         mClassificationStatus = status;
     }
@@ -475,9 +474,7 @@ public class ClipDescription implements Parcelable {
         return mClassificationStatus;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setConfidenceScores(Map<String, Float> confidences) {
         mEntityConfidence.clear();
         mEntityConfidence.putAll(confidences);
@@ -488,8 +485,8 @@ public class ClipDescription implements Parcelable {
      * Returns true if the associated {@link ClipData} contains a {@link android.net.Uri} with the
      * {@link android.content.ContentResolver#SCHEME_CONTENT} scheme. Returns false if it does not,
      * or if there is no associated clip data.
-     * @hide
      */
+    @Hide
     public boolean containsContentUri() {
         return mContainsContentUri;
     }
@@ -518,8 +515,8 @@ public class ClipDescription implements Parcelable {
     /**
      * Appends this description to the given builder.
      * @param redactContent If true, redacts common forms of PII; otherwise appends full details.
-     * @hide
      */
+    @Hide
     public boolean toShortString(StringBuilder b, boolean redactContent) {
         boolean first = !toShortStringTypesOnly(b);
         if (mLabel != null) {
@@ -561,7 +558,7 @@ public class ClipDescription implements Parcelable {
         return !first;
     }
 
-    /** @hide */
+    @Hide
     public boolean toShortStringTypesOnly(StringBuilder b) {
         boolean first = true;
         final int size = mMimeTypes.size();
@@ -575,7 +572,7 @@ public class ClipDescription implements Parcelable {
         return !first;
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
 

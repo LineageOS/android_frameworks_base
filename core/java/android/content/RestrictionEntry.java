@@ -17,6 +17,7 @@
 package android.content;
 
 import android.annotation.ArrayRes;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -63,8 +64,8 @@ public class RestrictionEntry implements Parcelable {
      * and the corresponding values, respectively.
      * The presentation could imply that values in lower array indices are included when a
      * particular value is chosen.
-     * @hide
      */
+    @Hide
     public static final int TYPE_CHOICE_LEVEL = 3;
 
     /**

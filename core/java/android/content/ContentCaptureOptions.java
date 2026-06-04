@@ -15,6 +15,7 @@
  */
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -77,24 +78,21 @@ public final class ContentCaptureOptions implements Parcelable {
 
     /**
      * Is the content capture receiver enabled.
-     *
-     * @hide
      */
+    @Hide
     public final boolean enableReceiver;
 
     /**
      * The Content Capture API version enabled for this package.
-     *
-     * @hide
      */
+    @Hide
     @ContentCaptureSession.ContentCaptureVersion
     public final int contentCaptureVersion;
 
     /**
      * Options for the content protection flow.
-     *
-     * @hide
      */
+    @Hide
     @NonNull public final ContentProtectionOptions contentProtectionOptions;
 
     /**
@@ -107,9 +105,8 @@ public final class ContentCaptureOptions implements Parcelable {
 
     /**
      * Map of activities explicitly allowlisted for specific Content Capture versions.
-     *
-     * @hide
      */
+    @Hide
     public final ArrayMap<ComponentName, Integer> componentNameVersionMapping;
 
     /**
@@ -165,7 +162,7 @@ public final class ContentCaptureOptions implements Parcelable {
                 /* componentNameVersionMapping= */ new ArrayMap<>());
     }
 
-    /** @hide */
+    @Hide
     public ContentCaptureOptions(
             int loggingLevel,
             int maxBufferSize,
@@ -193,7 +190,7 @@ public final class ContentCaptureOptions implements Parcelable {
                 componentNameVersionMapping);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public ContentCaptureOptions(@Nullable ArraySet<ComponentName> whitelistedComponents) {
         this(
@@ -238,9 +235,8 @@ public final class ContentCaptureOptions implements Parcelable {
 
     /**
      * Resolves the version of Content Capture for the given component.
-     *
-     * @hide
      */
+    @Hide
     @ContentCaptureSession.ContentCaptureVersion
     public int getContentCaptureVersion(@NonNull ComponentName componentName) {
         // Resolution hierarchy:
@@ -257,9 +253,8 @@ public final class ContentCaptureOptions implements Parcelable {
 
     /**
      * Returns the Content Capture version assigned for this package.
-     *
-     * @hide
      */
+    @Hide
     @ContentCaptureSession.ContentCaptureVersion
     public int getContentCaptureVersion() {
         if (!Flags.ccapiNextEnabled()) return ContentCaptureSession.VERSION_1;
@@ -288,7 +283,7 @@ public final class ContentCaptureOptions implements Parcelable {
         return options;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public boolean isWhitelisted(@NonNull Context context) {
         if (whitelistedComponents == null) return true; // whole package is allowlisted
@@ -332,7 +327,7 @@ public final class ContentCaptureOptions implements Parcelable {
         return string.append(']').toString();
     }
 
-    /** @hide */
+    @Hide
     public void dumpShort(@NonNull PrintWriter pw) {
         pw.print("logLvl="); pw.print(loggingLevel);
         if (lite) {
@@ -440,52 +435,45 @@ public final class ContentCaptureOptions implements Parcelable {
      * Content protection options for a given package.
      *
      * <p>Does not implement {@code Parcelable} since it is an inner class without a matching AIDL.
-     *
-     * @hide
      */
+    @Hide
     public static class ContentProtectionOptions {
 
         /**
          * Is the content protection receiver enabled.
-         *
-         * @hide
          */
+        @Hide
         public final boolean enableReceiver;
 
         /**
          * Size of the in-memory ring buffer for the content protection flow.
-         *
-         * @hide
          */
+        @Hide
         public final int bufferSize;
 
         /**
          * The list of required groups of strings to match.
-         *
-         * @hide
          */
+        @Hide
         @NonNull public final List<List<String>> requiredGroups;
 
         /**
          * The list of optional groups of strings to match.
-         *
-         * @hide
          */
+        @Hide
         @NonNull public final List<List<String>> optionalGroups;
 
         /**
          * The minimal number of optional groups that have to be matched. This is the threshold
          * value and comparison is done with greater than or equals.
-         *
-         * @hide
          */
+        @Hide
         public final int optionalGroupsThreshold;
 
         /**
          * Empty constructor with default values.
-         *
-         * @hide
          */
+        @Hide
         public ContentProtectionOptions() {
             this(
                     ContentCaptureManager.DEFAULT_ENABLE_CONTENT_PROTECTION_RECEIVER,
@@ -497,9 +485,8 @@ public final class ContentCaptureOptions implements Parcelable {
 
         /**
          * Full primary constructor.
-         *
-         * @hide
          */
+        @Hide
         public ContentProtectionOptions(
                 boolean enableReceiver,
                 int bufferSize,

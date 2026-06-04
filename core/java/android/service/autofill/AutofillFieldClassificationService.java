@@ -17,6 +17,7 @@ package android.service.autofill;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -96,7 +97,7 @@ public abstract class AutofillFieldClassificationService extends Service {
      */
     public static final String REQUIRED_ALGORITHM_CREDIT_CARD = "CREDIT_CARD";
 
-    /** @hide **/
+    @Hide
     public static final String EXTRA_SCORES = "scores";
 
     private AutofillFieldClassificationServiceWrapper mWrapper;
@@ -295,9 +296,8 @@ public abstract class AutofillFieldClassificationService extends Service {
 
     /**
      * Helper class used to encapsulate a float[][] in a Parcelable.
-     *
-     * @hide
      */
+    @Hide
     public static final class Scores implements Parcelable {
         @NonNull
         public final float[][] scores;

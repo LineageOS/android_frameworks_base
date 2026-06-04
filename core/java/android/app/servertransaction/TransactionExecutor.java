@@ -30,6 +30,7 @@ import static android.app.servertransaction.TransactionExecutorHelper.shouldExcl
 import static android.app.servertransaction.TransactionExecutorHelper.tId;
 import static android.app.servertransaction.TransactionExecutorHelper.transactionToString;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.ActivityThread.ActivityClientRecord;
 import android.app.ClientTransactionHandler;
@@ -45,9 +46,8 @@ import java.util.List;
 
 /**
  * Class that manages transaction execution in the correct order.
- *
- * @hide
  */
+@Hide
 public class TransactionExecutor {
 
     private static final boolean DEBUG_RESOLVER = false;

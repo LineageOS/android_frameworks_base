@@ -17,6 +17,7 @@
 package android.content;
 
 import android.accounts.Account;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -63,72 +64,73 @@ public class SyncRequest implements Parcelable {
     private final boolean mIsScheduledAsExpeditedJob;
 
     /**
-     * @hide
      * @return whether this sync is periodic or one-time. A Sync Request must be
      *         either one of these or an InvalidStateException will be thrown in
      *         Builder.build().
      */
+    @Hide
     public boolean isPeriodic() {
         return mIsPeriodic;
     }
 
     /**
-     * @hide
      * @return whether this sync is expedited.
      */
+    @Hide
     public boolean isExpedited() {
         return mIsExpedited;
     }
 
     /**
-     * @hide
      * @return whether this sync is scheduled as an expedited job.
      */
+    @Hide
     public boolean isScheduledAsExpeditedJob() {
         return mIsScheduledAsExpeditedJob;
     }
 
     /**
-     * @hide
      *
      * @return account object for this sync.
      * @throws IllegalArgumentException if this function is called for a request that targets a
      * sync service.
      */
+    @Hide
     public Account getAccount() {
         return mAccountToSync;
     }
 
     /**
-     * @hide
      *
      * @return provider for this sync.
      * @throws IllegalArgumentException if this function is called for a request that targets a
      * sync service.
      */
+    @Hide
     public String getProvider() {
         return mAuthority;
     }
 
     /**
-     * @hide
      * Retrieve bundle for this SyncRequest. Will not be null.
      */
+    @Hide
     public Bundle getBundle() {
         return mExtras;
     }
 
     /**
-     * @hide
      * @return the earliest point in time that this sync can be scheduled.
      */
+    @Hide
     public long getSyncFlexTime() {
         return mSyncFlexTimeSecs;
     }
+
     /**
-     * @hide
      * @return the last point in time at which this sync must scheduled.
      */
+    @Hide
     public long getSyncRunTime() {
         return mSyncRunTimeSecs;
     }
@@ -178,7 +180,10 @@ public class SyncRequest implements Parcelable {
         mAuthority = in.readString();
     }
 
-    /** @hide Protected ctor to instantiate anonymous SyncRequest. */
+    /**
+     * Protected ctor to instantiate anonymous SyncRequest.
+     */
+    @Hide
     protected SyncRequest(SyncRequest.Builder b) {
         mSyncFlexTimeSecs = b.mSyncFlexTimeSecs;
         mSyncRunTimeSecs = b.mSyncRunTimeSecs;

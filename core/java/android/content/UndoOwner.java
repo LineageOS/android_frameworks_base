@@ -15,12 +15,13 @@
  */
 
 package android.content;
+import android.annotation.Hide;
+
 
 /**
  * Representation of an owner of {@link UndoOperation} objects in an {@link UndoManager}.
- *
- * @hide
  */
+@Hide
 public class UndoOwner {
     final String mTag;
     final UndoManager mManager;

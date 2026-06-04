@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -24,17 +25,17 @@ import android.os.Parcelable;
 /**
  * @deprecated nobody should be using this, but keep it around returning stub
  *             values to prevent app crashes.
- * @hide
  */
+@Hide
 @Deprecated
 public class NetworkQuotaInfo implements Parcelable {
     public static final long NO_LIMIT = -1;
 
-    /** @hide */
+    @Hide
     public NetworkQuotaInfo() {
     }
 
-    /** @hide */
+    @Hide
     public NetworkQuotaInfo(Parcel in) {
     }
 

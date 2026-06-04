@@ -30,6 +30,7 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility;
 import static com.android.internal.util.Preconditions.checkStringNotEmpty;
 import static com.android.net.module.util.NetworkStackConstants.IPV6_MIN_MTU;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresFeature;
@@ -81,22 +82,24 @@ import java.util.Objects;
  */
 public final class Ikev2VpnProfile extends PlatformVpnProfile {
     private static final String TAG = Ikev2VpnProfile.class.getSimpleName();
+
     /**
      * Prefix for when a Private Key is an alias to look for in KeyStore
-     * @hide
      */
+    @Hide
     public static final String PREFIX_KEYSTORE_ALIAS = "KEYSTORE_ALIAS:";
+
     /**
      * Prefix for when a Private Key is stored directly in the profile
-     * @hide
      */
+    @Hide
     public static final String PREFIX_INLINE = "INLINE:";
 
     private static final String ANDROID_KEYSTORE_PROVIDER = "AndroidKeyStore";
     private static final String MISSING_PARAM_MSG_TMPL = "Required parameter was not provided: %s";
     private static final String EMPTY_CERT = "";
 
-    /** @hide */
+    @Hide
     public static final List<String> DEFAULT_ALGORITHMS;
 
     private static void addAlgorithmIfSupported(List<String> algorithms, String ipSecAlgoName) {
@@ -270,18 +273,16 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
 
     /**
      * Checks if the provided list has AEAD algorithms
-     *
-     * @hide
      */
+    @Hide
     public static boolean hasAeadAlgorithms(@NonNull List<String> algorithmNames) {
         return algorithmNames.contains(IpSecAlgorithm.AUTH_CRYPT_AES_GCM);
     }
 
     /**
      * Checks the provided list has acceptable (non-AEAD) authentication and encryption algorithms
-     *
-     * @hide
      */
+    @Hide
     public static boolean hasNormalModeAlgorithms(@NonNull List<String> algorithmNames) {
         final boolean hasCrypt = algorithmNames.contains(IpSecAlgorithm.CRYPT_AES_CBC);
         final boolean hasAuth = algorithmNames.contains(IpSecAlgorithm.AUTH_HMAC_SHA256)
@@ -425,9 +426,8 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
 
     /**
      * Returns whether or not this VPN profile is restricted to test networks.
-     *
-     * @hide
      */
+    @Hide
     public boolean isRestrictedToTestNetworks() {
         return mIsRestrictedToTestNetworks;
     }
@@ -501,9 +501,8 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
      *
      * <p>Redundant authentication information (from previous calls to other setAuth* methods) will
      * be discarded.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public VpnProfile toVpnProfile() throws IOException, GeneralSecurityException {
         final VpnProfile profile = new VpnProfile("" /* Key; value unused by IKEv2VpnProfile(s) */,
@@ -586,8 +585,8 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
      *
      * @param profile the source VpnProfile to build from
      * @return The IKEv2/IPsec VPN profile
-     * @hide
      */
+    @Hide
     @NonNull
     public static Ikev2VpnProfile fromVpnProfile(@NonNull VpnProfile profile)
             throws GeneralSecurityException {
@@ -654,9 +653,8 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
 
     /**
      * Validates that the VpnProfile is acceptable for the purposes of an Ikev2VpnProfile.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isValidVpnProfile(@NonNull VpnProfile profile) {
         if (profile.server.isEmpty() || profile.ipsecIdentifier.isEmpty()) {
             return false;
@@ -689,9 +687,8 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
      * Converts a X509 Certificate to a PEM-formatted string.
      *
      * <p>Must be public due to runtime-package restrictions.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     @VisibleForTesting(visibility = Visibility.PRIVATE)
     public static String certificateToPemString(@Nullable X509Certificate cert)
@@ -725,7 +722,7 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static String encodeForIpsecSecret(@NonNull byte[] secret) {
         checkNotNull(secret, MISSING_PARAM_MSG_TMPL, "secret");
@@ -1130,9 +1127,8 @@ public final class Ikev2VpnProfile extends PlatformVpnProfile {
          * <p>This method is for testing only, and must not be used by apps. Calling
          * provisionVpnProfile() with a profile where test-network usage is enabled will require the
          * MANAGE_TEST_NETWORKS permission.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         @RequiresFeature(PackageManager.FEATURE_IPSEC_TUNNELS)
         public Builder restrictToTestNetworks() {

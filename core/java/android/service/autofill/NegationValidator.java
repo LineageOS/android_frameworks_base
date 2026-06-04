@@ -18,6 +18,7 @@ package android.service.autofill;
 
 import static android.view.autofill.Helper.sDebug;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -26,9 +27,8 @@ import java.util.Objects;
 
 /**
  * Validator used to implement a {@code NOT} logical operation.
- *
- * @hide
  */
+@Hide
 final class NegationValidator extends InternalValidator {
     @NonNull private final InternalValidator mValidator;
 

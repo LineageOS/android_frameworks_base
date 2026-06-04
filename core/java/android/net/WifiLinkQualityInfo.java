@@ -16,13 +16,14 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 
 /**
  *  Class that represents useful attributes of wifi network links
  *  such as the upload/download throughput or error rate etc.
- *  @hide
  */
+@Hide
 public class WifiLinkQualityInfo extends LinkQualityInfo {
 
     /* Indicates Wifi network type such as b/g etc*/
@@ -39,8 +40,8 @@ public class WifiLinkQualityInfo extends LinkQualityInfo {
 
     /**
      * Implement the Parcelable interface.
-     * @hide
      */
+    @Hide
     @Override
     public void writeToParcel(Parcel dest, int flags) {
         super.writeToParcel(dest, flags, OBJECT_TYPE_WIFI_LINK_QUALITY_INFO);
@@ -54,9 +55,8 @@ public class WifiLinkQualityInfo extends LinkQualityInfo {
     }
 
     /* Un-parceling helper */
-    /**
-     * @hide
-     */
+
+    @Hide
     public static WifiLinkQualityInfo createFromParcelBody(Parcel in) {
         WifiLinkQualityInfo li = new WifiLinkQualityInfo();
 
@@ -80,9 +80,7 @@ public class WifiLinkQualityInfo extends LinkQualityInfo {
         return mType;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setType(int type) {
         mType = type;
     }
@@ -95,9 +93,7 @@ public class WifiLinkQualityInfo extends LinkQualityInfo {
         return mBssid;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setBssid(String bssid) {
         mBssid = bssid;
     }
@@ -110,9 +106,7 @@ public class WifiLinkQualityInfo extends LinkQualityInfo {
         return mRssi;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setRssi(int rssi) {
         mRssi = rssi;
     }
@@ -125,9 +119,7 @@ public class WifiLinkQualityInfo extends LinkQualityInfo {
         return mTxGood;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setTxGood(long txGood) {
         mTxGood = txGood;
     }
@@ -140,9 +132,7 @@ public class WifiLinkQualityInfo extends LinkQualityInfo {
         return mTxBad;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setTxBad(long txBad) {
         mTxBad = txBad;
     }

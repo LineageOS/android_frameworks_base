@@ -16,12 +16,13 @@
 
 package android.service.autofill;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.view.autofill.AutofillId;
 
 import com.android.internal.util.Preconditions;
 
-/** @hide */
+@Hide
 final class AutofillServiceHelper {
 
     static AutofillId[] assertValid(@Nullable AutofillId[] ids) {
