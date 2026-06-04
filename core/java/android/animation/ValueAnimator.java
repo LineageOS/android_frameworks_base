@@ -18,6 +18,7 @@ package android.animation;
 
 import android.annotation.CallSuper;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
@@ -266,7 +267,7 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      * Public constants
      */
 
-    /** @hide */
+    @Hide
     @IntDef({RESTART, REVERSE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface RepeatMode {}
@@ -667,8 +668,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      *
      * @param durationScale The duration scale to set; or {@code -1f} to use the global duration
      *                      scale.
-     * @hide
      */
+    @Hide
     public void overrideDurationScale(float durationScale) {
         mDurationScale = durationScale;
     }
@@ -1262,9 +1263,7 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean canReverse() {
         return true;
@@ -1493,8 +1492,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      *
      * @param frameTime The frame time.
      * @return true if the animation has ended.
-     * @hide
      */
+    @Hide
     public final boolean doAnimationFrame(long frameTime) {
         if (mStartTime < 0) {
             // First frame. If there is start delay, start delay count down will happen *after* this
@@ -1683,9 +1682,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      *
      * Used by StrictMode internally to annotate violations.
      * May be called on arbitrary threads!
-     *
-     * @hide
      */
+    @Hide
     public static int getCurrentAnimationsCount() {
         return AnimationHandler.getAnimationCount();
     }
@@ -1733,8 +1731,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      *    queries to {@link #isStarted()}, {@link #isRunning()}, and {@link #isPaused()}
      *    for this reason.</li>
      * </ol>
-     * @hide
      */
+    @Hide
     @Override
     public void setAllowRunningAsynchronously(boolean mayRunAsync) {
         // It is up to subclasses to support this, if they can.
@@ -1742,8 +1740,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
 
     /**
      * @return The {@link AnimationHandler} that will be used to schedule updates for this animator.
-     * @hide
      */
+    @Hide
     public AnimationHandler getAnimationHandler() {
         return mAnimationHandler != null ? mAnimationHandler : AnimationHandler.getInstance();
     }
@@ -1751,8 +1749,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
     /**
      * Sets the animation handler used to schedule updates for this animator or {@code null} to use
      * the default handler.
-     * @hide
      */
+    @Hide
     public void setAnimationHandler(@Nullable AnimationHandler animationHandler) {
         mAnimationHandler = animationHandler;
     }

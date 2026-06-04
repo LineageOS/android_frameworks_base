@@ -16,15 +16,15 @@
 
 package android.hardware.face;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * A matrix cell, corresponding to a desired face image, that may be captured during enrollment.
- *
- * @hide
  */
+@Hide
 public final class FaceEnrollCell implements Parcelable {
     private final int mX;
     private final int mY;

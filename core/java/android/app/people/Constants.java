@@ -17,6 +17,7 @@
 package android.app.people;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.app.people.flags.Flags;
@@ -39,9 +40,8 @@ public final class Constants {
      * <p>Similarly, when specifying customly-defined derived features in {@link RankingSpec}, it's
      * recommended to also use integers as keys to limit the size of the config. The integer must be
      * larger than {@link #MAX_BASE_FEATURE_ID} to avoid collision with the base features.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({
         CONTACT_IS_STARRED,
         CONTACT_IS_VIP,
@@ -94,9 +94,8 @@ public final class Constants {
      * value in {@link RankingSpec}. When creating a people inference session, this value will be
      * checked. If any {@link FeatureSpec} key is equal to or less than this value, the session
      * creation will fail.
-     *
-     * @hide
      */
+    @Hide
     public static final int MAX_BASE_FEATURE_ID = 1000;
 
     /** Next feature ID: 44 */

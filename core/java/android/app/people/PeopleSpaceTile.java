@@ -16,6 +16,7 @@
 
 package android.app.people;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Person;
 import android.content.Intent;
@@ -38,9 +39,8 @@ import java.util.List;
  * The People Space tile contains all relevant information to render a tile in People Space: namely
  * the data of any visible conversation notification associated, associated statuses, and the last
  * interaction time.
- *
- * @hide
  */
+@Hide
 public class PeopleSpaceTile implements Parcelable {
 
     public static final int SHOW_CONVERSATIONS = 1 << 0;

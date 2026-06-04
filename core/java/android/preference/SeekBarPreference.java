@@ -16,6 +16,7 @@
 
 package android.preference;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -29,7 +30,6 @@ import android.widget.SeekBar;
 import android.widget.SeekBar.OnSeekBarChangeListener;
 
 /**
- * @hide
  *
  * @deprecated Use the <a href="{@docRoot}jetpack/androidx.html">AndroidX</a>
  *      <a href="{@docRoot}reference/androidx/preference/package-summary.html">
@@ -37,6 +37,7 @@ import android.widget.SeekBar.OnSeekBarChangeListener;
  *      using the AndroidX Preference Library see
  *      <a href="{@docRoot}guide/topics/ui/settings.html">Settings</a>.
  */
+@Hide
 @Deprecated
 public class SeekBarPreference extends Preference
         implements OnSeekBarChangeListener {

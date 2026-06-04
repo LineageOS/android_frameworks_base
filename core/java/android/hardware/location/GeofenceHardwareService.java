@@ -17,6 +17,7 @@
 package android.hardware.location;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -27,9 +28,8 @@ import android.os.IBinder;
 
 /**
  * Service that handles hardware geofencing.
- *
- * @hide
  */
+@Hide
 public class GeofenceHardwareService extends Service {
     private GeofenceHardwareImpl mGeofenceHardwareImpl;
     private Context mContext;

@@ -20,6 +20,7 @@ import static android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIM
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.RestrictedForEnvironment;
@@ -54,9 +55,7 @@ public final class PeopleManager {
 
     private static final String LOG_TAG = PeopleManager.class.getSimpleName();
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public Map<ConversationListener, Pair<Executor, IConversationListener>>
             mConversationListeners = new HashMap<>();
@@ -67,18 +66,14 @@ public final class PeopleManager {
     @NonNull
     private IPeopleManager mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public PeopleManager(@NonNull Context context) throws ServiceManager.ServiceNotFoundException {
         mContext = context;
         mService = IPeopleManager.Stub.asInterface(ServiceManager.getServiceOrThrow(
                 Context.PEOPLE_SERVICE));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public PeopleManager(@NonNull Context context, IPeopleManager service) {
         mContext = context;
@@ -194,9 +189,8 @@ public final class PeopleManager {
 
     /**
      * Listeners for conversation changes.
-     *
-     * @hide
      */
+    @Hide
     public interface ConversationListener {
         /**
          * Triggers when the conversation registered for a listener has been updated.
@@ -222,8 +216,8 @@ public final class PeopleManager {
      * @param executor    {@link Executor} to handle the listeners. To dispatch listeners to the
      *                    main thread of your application, you can use
      *                    {@link android.content.Context#getMainExecutor()}.
-     * @hide
      */
+    @Hide
     public void registerConversationListener(String packageName, int userId, String shortcutId,
             ConversationListener listener, Executor executor) {
         requireNonNull(listener, "Listener cannot be null");
@@ -247,8 +241,8 @@ public final class PeopleManager {
      * Unregisters the listener previously registered to watch conversation changes.
      *
      * @param listener The listener to register to receive conversation updates.
-     * @hide
      */
+    @Hide
     public void unregisterConversationListener(
             ConversationListener listener) {
         requireNonNull(listener, "Listener cannot be null");
@@ -267,9 +261,8 @@ public final class PeopleManager {
 
     /**
      * Listener proxy class for {@link ConversationListener}
-     *
-     * @hide
      */
+    @Hide
     private static class ConversationListenerProxy extends
             IConversationListener.Stub {
         private final Executor mExecutor;

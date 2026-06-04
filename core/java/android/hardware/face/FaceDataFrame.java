@@ -16,6 +16,7 @@
 
 package android.hardware.face;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.biometrics.BiometricFaceConstants;
 import android.os.Parcel;
@@ -23,9 +24,8 @@ import android.os.Parcelable;
 
 /**
  * A container for data common to {@link FaceAuthenticationFrame} and {@link FaceEnrollFrame}.
- *
- * @hide
  */
+@Hide
 public final class FaceDataFrame implements Parcelable {
     @BiometricFaceConstants.FaceAcquired private final int mAcquiredInfo;
     private final int mVendorCode;

@@ -16,6 +16,7 @@
 
 package android.preference;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
@@ -49,14 +50,13 @@ import java.util.List;
  * 
  * @see PreferenceCategoryAdapter
  *
- * @hide
- *
  * @deprecated Use the <a href="{@docRoot}jetpack/androidx.html">AndroidX</a>
  *      <a href="{@docRoot}reference/androidx/preference/package-summary.html">
  *      Preference Library</a> for consistent behavior across all devices. For more information on
  *      using the AndroidX Preference Library see
  *      <a href="{@docRoot}guide/topics/ui/settings.html">Settings</a>.
  */
+@Hide
 @Deprecated
 public class PreferenceGroupAdapter extends BaseAdapter
         implements OnPreferenceChangeInternalListener {
@@ -227,16 +227,12 @@ public class PreferenceGroupAdapter extends BaseAdapter
         return this.getItem(position).getId();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setHighlighted(int position) {
         mHighlightedPosition = position;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setHighlightedDrawable(Drawable drawable) {
         mHighlightedDrawable = drawable;
     }

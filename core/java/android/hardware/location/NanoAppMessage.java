@@ -16,6 +16,7 @@
 package android.hardware.location;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -165,18 +166,16 @@ public final class NanoAppMessage implements Parcelable {
 
     /**
      * Sets the isReliable field of the message
-     *
-     * @hide
      */
+    @Hide
     public void setIsReliable(boolean isReliable) {
         mIsReliable = isReliable;
     }
 
     /**
      * Sets the message sequence number of the message
-     *
-     * @hide
      */
+    @Hide
     public void setMessageSequenceNumber(int messageSequenceNumber) {
         mMessageSequenceNumber = messageSequenceNumber;
     }

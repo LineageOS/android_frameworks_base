@@ -17,6 +17,7 @@
 package android.animation;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -135,16 +136,16 @@ public abstract class Animator implements Cloneable {
 
     /**
      * @see #sPostNotifyEndListenerEnabled
-     * @hide
      */
+    @Hide
     public static void setPostNotifyEndListenerEnabled(boolean enable) {
         sPostNotifyEndListenerEnabled = enable;
     }
 
     /**
      * @see #sPostNotifyEndListenerEnabled
-     * @hide
      */
+    @Hide
     public static boolean isPostNotifyEndListenerEnabled() {
         return sPostNotifyEndListenerEnabled;
     }
@@ -421,8 +422,8 @@ public abstract class Animator implements Cloneable {
      * @return Returns a mask of the changing configuration parameters, as defined by
      * {@link android.content.pm.ActivityInfo}.
      * @see android.content.pm.ActivityInfo
-     * @hide
      */
+    @Hide
     public @Config int getChangingConfigurations() {
         return mChangingConfigurations;
     }
@@ -435,8 +436,8 @@ public abstract class Animator implements Cloneable {
      * defined by {@link android.content.pm.ActivityInfo}.
      *
      * @see android.content.pm.ActivityInfo
-     * @hide
      */
+    @Hide
     public void setChangingConfigurations(@Config int configs) {
         mChangingConfigurations = configs;
     }
@@ -445,8 +446,8 @@ public abstract class Animator implements Cloneable {
      * Sets the changing configurations value to the union of the current changing configurations
      * and the provided configs.
      * This method is called while loading the animator.
-     * @hide
      */
+    @Hide
     public void appendChangingConfigurations(@Config int configs) {
         mChangingConfigurations |= configs;
     }
@@ -463,8 +464,8 @@ public abstract class Animator implements Cloneable {
      * @return The ConfigurationBoundResourceCache.BaseConstantState associated to this Animator.
      * @see android.content.res.ConstantState
      * @see #clone()
-     * @hide
      */
+    @Hide
     public ConstantState<Animator> createConstantState() {
         return new AnimatorConstantState(this);
     }
@@ -525,16 +526,13 @@ public abstract class Animator implements Cloneable {
     // Hide reverse() and canReverse() for now since reverse() only work for simple
     // cases, like we don't support sequential, neither startDelay.
     // TODO: make reverse() works for all the Animators.
-    /**
-     * @hide
-     */
+
+    @Hide
     public boolean canReverse() {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void reverse() {
         throw new IllegalStateException("Reverse is not supported");
@@ -860,8 +858,8 @@ public abstract class Animator implements Cloneable {
      *    queries to {@link #isStarted()}, {@link #isRunning()}, and {@link #isPaused()}
      *    for this reason.</li>
      * </ol>
-     * @hide
      */
+    @Hide
     public void setAllowRunningAsynchronously(boolean mayRunAsync) {
         // It is up to subclasses to support this, if they can.
     }

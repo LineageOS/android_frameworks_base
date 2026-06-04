@@ -16,6 +16,7 @@
 
 package android.preference;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
@@ -27,7 +28,6 @@ import android.widget.SeekBar;
 import com.android.internal.R;
 
 /**
- * @hide
  *
  * @deprecated Use the <a href="{@docRoot}jetpack/androidx.html">AndroidX</a>
  *      <a href="{@docRoot}reference/androidx/preference/package-summary.html">
@@ -35,6 +35,7 @@ import com.android.internal.R;
  *      using the AndroidX Preference Library see
  *      <a href="{@docRoot}guide/topics/ui/settings.html">Settings</a>.
  */
+@Hide
 @Deprecated
 public class SeekBarDialogPreference extends DialogPreference {
     private final Drawable mMyIcon;

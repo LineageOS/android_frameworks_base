@@ -20,6 +20,7 @@ import static com.android.internal.util.Preconditions.checkNotNull;
 import static com.android.internal.util.Preconditions.checkState;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -39,9 +40,8 @@ public final class Operand implements Parcelable {
 
     /**
      * Supported types of operands.
-     *
-     * @hide
      */
+    @Hide
     @IntDef({
         TYPE_KEY,
         TYPE_CONSTANT,
@@ -77,8 +77,8 @@ public final class Operand implements Parcelable {
      *
      * @param in The parcel to read from.
      * @param depth The current recursion depth.
-     * @hide
      */
+    @Hide
     public Operand(@NonNull Parcel in, int depth) {
         depth = ParcelUtils.checkRecursionDepth(depth);
         mType = in.readInt();

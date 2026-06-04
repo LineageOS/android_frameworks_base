@@ -18,6 +18,7 @@ package android.os.storage;
 
 import android.annotation.BroadcastBehavior;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -126,7 +127,7 @@ public final class FileManager {
      */
     private static final int MAX_REPORTED_FAILURES = 200;
 
-    /** @hide */
+    @Hide
     public FileManager(Context context, IFileService service) {
         mContext = context;
         mService = service;

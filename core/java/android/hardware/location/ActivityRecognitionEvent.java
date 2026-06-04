@@ -16,14 +16,14 @@
 
 package android.hardware.location;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * A class that represents an Activity Recognition Event.
- *
- * @hide
  */
+@Hide
 public class ActivityRecognitionEvent implements Parcelable {
     private final String mActivity;
     private final int mEventType;

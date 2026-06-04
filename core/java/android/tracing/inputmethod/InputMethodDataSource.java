@@ -16,6 +16,7 @@
 
 package android.tracing.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.internal.perfetto.protos.DataSourceConfigOuterClass;
 import android.internal.perfetto.protos.InputmethodConfig.InputMethodConfig;
@@ -27,9 +28,7 @@ import android.util.proto.ProtoInputStream;
 
 import java.io.IOException;
 
-/**
- * @hide
- */
+@Hide
 public final class InputMethodDataSource
         extends DataSource<InputMethodDataSource.Instance, InputMethodDataSource.TlsState, Void> {
 

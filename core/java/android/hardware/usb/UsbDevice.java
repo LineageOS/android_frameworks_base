@@ -16,6 +16,7 @@
 
 package android.hardware.usb;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread;
@@ -75,9 +76,8 @@ public class UsbDevice implements Parcelable {
 
     /**
      * Create a new UsbDevice object. Only called by {@link Builder#build(IUsbSerialReader)}
-     *
-     * @hide
      */
+    @Hide
     private UsbDevice(@NonNull String name, int vendorId, int productId, int Class, int subClass,
             int protocol, @Nullable String manufacturerName, @Nullable String productName,
             @NonNull String version, @NonNull UsbConfiguration[] configurations,
@@ -181,8 +181,8 @@ public class UsbDevice implements Parcelable {
      * both the bus number and device number.
      *
      * @return Pair(BusNumber, DeviceNumber)
-     * @hide
      */
+    @Hide
     public @NonNull Pair<Integer, Integer> getBusAndDeviceNumber() {
         return getBusAndDeviceNumber(getDeviceId(mName));
     }
@@ -242,27 +242,27 @@ public class UsbDevice implements Parcelable {
         return mConfigurations.length;
     }
 
-    /** @hide */
+    @Hide
     public boolean getHasAudioPlayback() {
         return mHasAudioPlayback;
     }
 
-    /** @hide */
+    @Hide
     public boolean getHasAudioCapture() {
         return mHasAudioCapture;
     }
 
-    /** @hide */
+    @Hide
     public boolean getHasMidi() {
         return mHasMidi;
     }
 
-    /** @hide */
+    @Hide
     public boolean getHasVideoPlayback() {
         return mHasVideoPlayback;
     }
 
-    /** @hide */
+    @Hide
     public boolean getHasVideoCapture() {
         return mHasVideoCapture;
     }
@@ -434,7 +434,7 @@ public class UsbDevice implements Parcelable {
         return Pair.create(id / 1000, id % 1000);
     }
 
-    /** @hide */
+    @Hide
     public static String getDeviceName(int busNum, int devNum) {
         return getDeviceName((busNum * 1000) + (devNum % 1000));
     }
@@ -442,9 +442,7 @@ public class UsbDevice implements Parcelable {
     private static native int native_get_device_id(String name);
     private static native String native_get_device_name(int id);
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class Builder {
         private final @NonNull String mName;
         private final int mVendorId;

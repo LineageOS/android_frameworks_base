@@ -16,6 +16,7 @@
 package android.hardware.location;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -269,7 +270,7 @@ public class ContextHubClient implements Closeable {
         }
     }
 
-    /** @hide */
+    @Hide
     public synchronized void callbackFinished() {
         try {
             waitForClientProxy();
@@ -279,7 +280,7 @@ public class ContextHubClient implements Closeable {
         }
     }
 
-    /** @hide */
+    @Hide
     public synchronized void reliableMessageCallbackFinished(int messageSequenceNumber,
             byte errorCode) {
         try {
@@ -290,7 +291,7 @@ public class ContextHubClient implements Closeable {
         }
     }
 
-    /** @hide */
+    @Hide
     private void waitForClientProxy() {
         while (mClientProxy == null) {
             try {

@@ -59,6 +59,7 @@ import static android.hardware.biometrics.BiometricFaceConstants.FACE_ERROR_UNAB
 import static android.hardware.biometrics.BiometricFaceConstants.FACE_ERROR_USER_CANCELED;
 import static android.hardware.biometrics.BiometricFaceConstants.FACE_ERROR_VENDOR;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -92,8 +93,8 @@ import java.util.List;
 
 /**
  * A class that coordinates access to the face authentication hardware.
- * @hide
  */
+@Hide
 @SystemService(Context.FACE_SERVICE)
 public class FaceManager implements BiometricAuthenticator {
 
@@ -184,9 +185,7 @@ public class FaceManager implements BiometricAuthenticator {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public FaceManager(Context context, IFaceService service) {
         mContext = context;
         mService = service;
@@ -250,8 +249,8 @@ public class FaceManager implements BiometricAuthenticator {
      *                                  <a href="{@docRoot}training/articles/keystore.html">Android
      *                                  Keystore facility</a>.
      * @throws IllegalStateException    if the crypto primitive is not initialized.
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void authenticate(@Nullable CryptoObject crypto, @Nullable CancellationSignal cancel,
             @NonNull AuthenticationCallback callback, @Nullable Handler handler,
@@ -295,8 +294,8 @@ public class FaceManager implements BiometricAuthenticator {
     /**
      * Uses the face hardware to detect for the presence of a face, without giving details about
      * accept/reject/lockout.
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void detectFace(@NonNull CancellationSignal cancel,
             @NonNull FaceDetectionCallback callback, @NonNull FaceAuthenticateOptions options) {
@@ -328,8 +327,8 @@ public class FaceManager implements BiometricAuthenticator {
      * int[], Surface)} with {@code previewSurface} set to null.
      *
      * @see FaceManager#enroll(int, byte[], CancellationSignal, EnrollmentCallback, int[], Surface)
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_BIOMETRIC)
     public void enroll(int userId, byte[] hardwareAuthToken, CancellationSignal cancel,
             EnrollmentCallback callback, int[] disabledFeatures) {
@@ -356,8 +355,8 @@ public class FaceManager implements BiometricAuthenticator {
      * @param previewSurface    optional camera preview surface for a single-camera device.
      *                          Must be null if not used.
      * @param debugConsent      a feature flag that the user has consented to debug.
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_BIOMETRIC)
     public void enroll(int userId, byte[] hardwareAuthToken, CancellationSignal cancel,
             EnrollmentCallback callback, int[] disabledFeatures, @Nullable Surface previewSurface,
@@ -424,8 +423,8 @@ public class FaceManager implements BiometricAuthenticator {
      * @param cancel   an object that can be used to cancel enrollment
      * @param userId   the user to whom this face will belong to
      * @param callback an object to receive enrollment events
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_BIOMETRIC)
     public void enrollRemotely(int userId, byte[] hardwareAuthToken, CancellationSignal cancel,
             EnrollmentCallback callback, int[] disabledFeatures) {
@@ -470,9 +469,8 @@ public class FaceManager implements BiometricAuthenticator {
      * unless the user has entered confirmed PIN/Pattern/Password.
      *
      * @see com.android.server.locksettings.LockSettingsService
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_BIOMETRIC)
     public void generateChallenge(int sensorId, int userId, GenerateChallengeCallback callback) {
         if (mService != null) {
@@ -489,9 +487,8 @@ public class FaceManager implements BiometricAuthenticator {
     /**
      * Same as {@link #generateChallenge(int, int, GenerateChallengeCallback)}, but assumes the
      * first enumerated sensor.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_BIOMETRIC)
     public void generateChallenge(int userId, GenerateChallengeCallback callback) {
         final List<FaceSensorPropertiesInternal> faceSensorProperties =
@@ -507,9 +504,8 @@ public class FaceManager implements BiometricAuthenticator {
 
     /**
      * Invalidates the current challenge.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_BIOMETRIC)
     public void revokeChallenge(int sensorId, int userId, long challenge) {
         if (mService != null) {
@@ -528,8 +524,8 @@ public class FaceManager implements BiometricAuthenticator {
      * @param sensorId Sensor ID that this operation takes effect for
      * @param userId User ID that this operation takes effect for.
      * @param hardwareAuthToken An opaque token returned by password confirmation.
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void resetLockout(int sensorId, int userId, @Nullable byte[] hardwareAuthToken) {
         if (mService != null) {
@@ -542,9 +538,7 @@ public class FaceManager implements BiometricAuthenticator {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(MANAGE_BIOMETRIC)
     public void setFeature(int userId, int feature, boolean enabled, byte[] hardwareAuthToken,
             SetFeatureCallback callback) {
@@ -559,9 +553,7 @@ public class FaceManager implements BiometricAuthenticator {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(MANAGE_BIOMETRIC)
     public void getFeature(int userId, int feature, GetFeatureCallback callback) {
         if (mService != null) {
@@ -582,8 +574,8 @@ public class FaceManager implements BiometricAuthenticator {
      * @param userId   the user who this face belongs to
      * @param callback an optional callback to verify that face templates have been
      *                 successfully removed. May be null if no callback is required.
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_BIOMETRIC)
     public void remove(Face face, int userId, RemovalCallback callback) {
         if (mService != null) {
@@ -599,8 +591,8 @@ public class FaceManager implements BiometricAuthenticator {
 
     /**
      * Removes all face templates for the given user.
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_BIOMETRIC)
     public void removeAll(int userId, @NonNull RemovalCallback callback) {
         if (mService != null) {
@@ -618,8 +610,8 @@ public class FaceManager implements BiometricAuthenticator {
      * Obtain the enrolled face template.
      *
      * @return the current face item
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_BIOMETRIC)
     public List<Face> getEnrolledFaces(int userId) {
         final List<FaceSensorPropertiesInternal> faceSensorProperties =
@@ -644,8 +636,8 @@ public class FaceManager implements BiometricAuthenticator {
      * Obtain the enrolled face template.
      *
      * @return the current face item
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_BIOMETRIC)
     public List<Face> getEnrolledFaces() {
         return getEnrolledFaces(UserHandle.myUserId());
@@ -655,16 +647,14 @@ public class FaceManager implements BiometricAuthenticator {
      * Determine if there is a face enrolled.
      *
      * @return true if a face is enrolled, false otherwise
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public boolean hasEnrolledTemplates() {
         return hasEnrolledTemplates(UserHandle.myUserId());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(allOf = {
             USE_BIOMETRIC_INTERNAL,
             INTERACT_ACROSS_USERS})
@@ -691,8 +681,8 @@ public class FaceManager implements BiometricAuthenticator {
      * Determine if face authentication sensor hardware is present and functional.
      *
      * @return true if hardware is present and functional, false otherwise.
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public boolean isHardwareDetected() {
         final List<FaceSensorPropertiesInternal> faceSensorProperties =
@@ -717,8 +707,8 @@ public class FaceManager implements BiometricAuthenticator {
 
     /**
      * Retrieves a list of properties for all face authentication sensors on the device.
-     * @hide
      */
+    @Hide
     @NonNull
     public List<FaceSensorProperties> getSensorProperties() {
         final List<FaceSensorProperties> properties = new ArrayList<>();
@@ -736,8 +726,8 @@ public class FaceManager implements BiometricAuthenticator {
      * {@link FaceManager#addAuthenticatorsRegisteredCallback} API instead.
      * In most cases this method will work as expected, but during early boot up, it will be
      * null/empty and there is no way for the caller to know when it's actual value is ready.
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     @NonNull
     public List<FaceSensorPropertiesInternal> getSensorPropertiesInternal() {
@@ -756,8 +746,8 @@ public class FaceManager implements BiometricAuthenticator {
      * Forwards BiometricStateListener to FaceService.
      *
      * @param listener new BiometricStateListener being added
-     * @hide
      */
+    @Hide
     public void registerBiometricStateListener(@NonNull BiometricStateListener listener) {
         try {
             mService.registerBiometricStateListener(listener);
@@ -774,9 +764,8 @@ public class FaceManager implements BiometricAuthenticator {
      * callback is invoked immediately.
      *
      * The callback is automatically removed after it's invoked.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void addAuthenticatorsRegisteredCallback(
             IFaceAuthenticatorsRegisteredCallback callback) {
@@ -791,9 +780,7 @@ public class FaceManager implements BiometricAuthenticator {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     @BiometricConstants.LockoutMode
     public int getLockoutModeForUser(int sensorId, int userId) {
@@ -807,9 +794,7 @@ public class FaceManager implements BiometricAuthenticator {
         return BIOMETRIC_LOCKOUT_NONE;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void addLockoutResetCallback(final LockoutResetCallback callback) {
         if (mService != null) {
@@ -848,9 +833,8 @@ public class FaceManager implements BiometricAuthenticator {
 
     /**
      * Schedules a watchdog.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void scheduleWatchdog() {
         try {
@@ -892,9 +876,7 @@ public class FaceManager implements BiometricAuthenticator {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String getErrorString(Context context, int errMsg, int vendorCode) {
         switch (errMsg) {
             case FACE_ERROR_HW_UNAVAILABLE:
@@ -945,8 +927,8 @@ public class FaceManager implements BiometricAuthenticator {
 
     /**
      * Used so BiometricPrompt can map the face ones onto existing public constants.
-     * @hide
      */
+    @Hide
     public static int getMappedAcquiredInfo(int acquireInfo, int vendorCode) {
         switch (acquireInfo) {
             case FACE_ACQUIRED_GOOD:
@@ -977,8 +959,8 @@ public class FaceManager implements BiometricAuthenticator {
     /**
      * Container for callback data from {@link FaceManager#authenticate(CryptoObject,
      * CancellationSignal, int, AuthenticationCallback, Handler)}.
-     * @hide
      */
+    @Hide
     public static class AuthenticationResult {
         private final Face mFace;
         private final CryptoObject mCryptoObject;
@@ -990,8 +972,8 @@ public class FaceManager implements BiometricAuthenticator {
          *
          * @param crypto the crypto object
          * @param face   the recognized face data, if allowed.
-         * @hide
          */
+        @Hide
         public AuthenticationResult(CryptoObject crypto, Face face, int userId,
                 boolean isStrongBiometric) {
             mCryptoObject = crypto;
@@ -1014,18 +996,16 @@ public class FaceManager implements BiometricAuthenticator {
         /**
          * Obtain the Face associated with this operation. Applications are strongly
          * discouraged from associating specific faces with specific applications or operations.
-         *
-         * @hide
          */
+        @Hide
         public Face getFace() {
             return mFace;
         }
 
         /**
          * Obtain the userId for which this face was authenticated.
-         *
-         * @hide
          */
+        @Hide
         public int getUserId() {
             return mUserId;
         }
@@ -1033,9 +1013,8 @@ public class FaceManager implements BiometricAuthenticator {
         /**
          * Check whether the strength of the face modality associated with this operation is strong
          * (i.e. not weak or convenience).
-         *
-         * @hide
          */
+        @Hide
         public boolean isStrongBiometric() {
             return mIsStrongBiometric;
         }
@@ -1047,8 +1026,8 @@ public class FaceManager implements BiometricAuthenticator {
      * FaceManager#authenticate(CryptoObject, CancellationSignal,
      * int, AuthenticationCallback, Handler) } must provide an implementation of this for listening
      * to face events.
-     * @hide
      */
+    @Hide
     public abstract static class AuthenticationCallback
             extends BiometricAuthenticator.AuthenticationCallback {
 
@@ -1091,15 +1070,13 @@ public class FaceManager implements BiometricAuthenticator {
          * Called when a face image has been acquired, but wasn't processed yet.
          *
          * @param acquireInfo one of FACE_ACQUIRED_* constants
-         * @hide
          */
+        @Hide
         public void onAuthenticationAcquired(int acquireInfo) {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public interface FaceDetectionCallback {
         void onFaceDetected(int sensorId, int userId, boolean isStrongBiometric);
 
@@ -1117,9 +1094,8 @@ public class FaceManager implements BiometricAuthenticator {
      * EnrollmentCallback, CancellationSignal, int). Users of {@link #FaceAuthenticationManager()}
      * must provide an implementation of this to {@link FaceManager#enroll(long,
      * CancellationSignal, int, EnrollmentCallback) for listening to face enrollment events.
-     *
-     * @hide
      */
+    @Hide
     public abstract static class EnrollmentCallback {
 
         /**
@@ -1189,9 +1165,8 @@ public class FaceManager implements BiometricAuthenticator {
      * optionally provide an implementation of this to
      * {@link #remove(Face, int, RemovalCallback)} for listening to face template
      * removal events.
-     *
-     * @hide
      */
+    @Hide
     public abstract static class RemovalCallback {
 
         /**
@@ -1213,9 +1188,7 @@ public class FaceManager implements BiometricAuthenticator {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public abstract static class LockoutResetCallback {
 
         /**
@@ -1227,16 +1200,12 @@ public class FaceManager implements BiometricAuthenticator {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public abstract static class SetFeatureCallback {
         public abstract void onCompleted(boolean success, int feature);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public abstract static class GetFeatureCallback {
         public abstract void onCompleted(boolean success, int[] features, boolean[] featureState);
     }
@@ -1244,9 +1213,8 @@ public class FaceManager implements BiometricAuthenticator {
     /**
      * Callback structure provided to {@link #generateChallenge(int, int,
      * GenerateChallengeCallback)}.
-     *
-     * @hide
      */
+    @Hide
     public interface GenerateChallengeCallback {
         /**
          * Invoked when a challenge has been generated.
@@ -1296,9 +1264,7 @@ public class FaceManager implements BiometricAuthenticator {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public static String getAuthHelpMessage(Context context, int acquireInfo, int vendorCode) {
         switch (acquireInfo) {
@@ -1371,9 +1337,7 @@ public class FaceManager implements BiometricAuthenticator {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public static String getEnrollHelpMessage(Context context, int acquireInfo, int vendorCode) {
         switch (acquireInfo) {

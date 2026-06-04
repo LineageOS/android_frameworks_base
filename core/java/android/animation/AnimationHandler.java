@@ -16,6 +16,7 @@
 
 package android.animation;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.SystemClock;
 import android.os.SystemProperties;
@@ -36,9 +37,8 @@ import java.util.ArrayList;
  * The handler uses the Choreographer by default for doing periodic callbacks. A custom
  * AnimationFrameCallbackProvider can be set on the handler to provide timing pulse that
  * may be independent of UI frame update. This could be useful in testing.
- *
- * @hide
  */
+@Hide
 public class AnimationHandler {
 
     private static final String TAG = "AnimationHandler";
@@ -128,8 +128,8 @@ public class AnimationHandler {
     /**
      * Sets an instance that will be returned by {@link #getInstance()} on every thread.
      * @return  the previously active test handler, if any.
-     * @hide
      */
+    @Hide
     public static @Nullable AnimationHandler setTestHandler(@Nullable AnimationHandler handler) {
         AnimationHandler oldHandler = sTestHandler;
         sTestHandler = handler;
@@ -487,8 +487,8 @@ public class AnimationHandler {
 
     /**
      * Callbacks that receives notifications for animation timing and frame commit timing.
-     * @hide
      */
+    @Hide
     public interface AnimationFrameCallback {
         /**
          * Run animation based on the frame time.
@@ -504,9 +504,8 @@ public class AnimationHandler {
      * Specifically, we can have a custom implementation of the interface below and provide
      * timing pulse without using Choreographer. That way we could use any arbitrary interval for
      * our timing pulse in the tests.
-     *
-     * @hide
      */
+    @Hide
     public interface AnimationFrameCallbackProvider {
         void postFrameCallback(Choreographer.FrameCallback callback);
         long getFrameDelay();

@@ -16,6 +16,7 @@
 package android.hardware.location;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.chre.flags.Flags;
@@ -35,7 +36,7 @@ public final class VendorHubInfo implements Parcelable {
     private final int mVersion;
     private final ParcelableHolder mExtendedInfo;
 
-    /** @hide */
+    @Hide
     public VendorHubInfo(android.hardware.contexthub.VendorHubInfo halHubInfo) {
         mName = halHubInfo.name;
         mVersion = halHubInfo.version;

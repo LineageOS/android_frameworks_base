@@ -15,6 +15,8 @@
  */
 
 package android.tracing.perfetto;
+import android.annotation.Hide;
+
 
 /**
  * The interface for the trace function called from native on a trace call with a context.
@@ -22,9 +24,8 @@ package android.tracing.perfetto;
  * @param <DataSourceInstanceType> The type of DataSource this tracing context is for.
  * @param <TlsStateType> The type of the custom TLS state, if any is used.
  * @param <IncrementalStateType> The type of the custom incremental state, if any is used.
- *
- * @hide
  */
+@Hide
 public interface TraceFunction<DataSourceInstanceType extends DataSourceInstance,
         TlsStateType, IncrementalStateType> {
 

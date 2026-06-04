@@ -20,6 +20,7 @@ import static com.android.internal.util.Preconditions.checkNotNull;
 import static com.android.internal.util.Preconditions.checkState;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -35,9 +36,8 @@ import java.util.function.BiFunction;
 
 /**
  * Utility methods for parceling objects.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
 public final class ParcelUtils {
     @SuppressLint("MinMaxConstant")
@@ -52,8 +52,8 @@ public final class ParcelUtils {
      * @param depth The current recursion depth.
      * @return The incremented recursion depth for the next nested object.
      * @throws IllegalStateException if the recursion depth exceeds the limit.
-     * @hide
      */
+    @Hide
     public static int checkRecursionDepth(int depth) {
         checkState(depth <= MAX_RECURSION_DEPTH, "Maximum recursion depth exceeded");
         return depth + 1;
@@ -65,8 +65,8 @@ public final class ParcelUtils {
      * @param size The size of the collection.
      * @return The size of the collection if it is within the limit.
      * @throws IllegalStateException if the size of the collection exceeds the limit.
-     * @hide
      */
+    @Hide
     public static int checkCollectionSize(int size) {
         checkState(size <= MAX_COLLECTION_SIZE, "Maximum collection size exceeded");
         return size;
@@ -79,8 +79,8 @@ public final class ParcelUtils {
      * @param depth The current recursion depth.
      * @param parceler The function for reading a typed object from the parcel.
      * @return The typed object read from the parcel.
-     * @hide
      */
+    @Hide
     @Nullable
     public static <T> T readTypedObject(
             @NonNull Parcel in, int depth, @NonNull BiFunction<Parcel, Integer, T> parceler) {
@@ -97,8 +97,8 @@ public final class ParcelUtils {
      * @param list The list to write.
      * @param out The parcel to write to.
      * @param flags The parcel flags.
-     * @hide
      */
+    @Hide
     public static void writeIntList(@NonNull List<Integer> list, @NonNull Parcel out, int flags) {
         out.writeInt(list.size());
         for (int element : list) {
@@ -111,8 +111,8 @@ public final class ParcelUtils {
      *
      * @param in The parcel to read from.
      * @return An immutable list of integers read from the parcel.
-     * @hide
      */
+    @Hide
     @NonNull
     public static List<Integer> readIntList(@NonNull Parcel in) {
         int size = checkCollectionSize(in.readInt());
@@ -134,8 +134,8 @@ public final class ParcelUtils {
      * @param depth The current recursion depth.
      * @param parceler The function for reading a typed list element from the parcel.
      * @return An immutable list of typed objects read from the parcel.
-     * @hide
      */
+    @Hide
     @NonNull
     public static <T> List<T> readTypedList(
             @NonNull Parcel in, int depth, @NonNull BiFunction<Parcel, Integer, T> parceler) {
@@ -158,8 +158,8 @@ public final class ParcelUtils {
      * @param map The map to write.
      * @param out The parcel to write to.
      * @param flags The parcel flags.
-     * @hide
      */
+    @Hide
     public static <V extends Parcelable> void writeIntMap(
             @NonNull Map<Integer, V> map, @NonNull Parcel out, int flags) {
         out.writeInt(map.size());
@@ -177,8 +177,8 @@ public final class ParcelUtils {
      * @param depth The current recursion depth.
      * @param parceler The function for reading a typed map value from the parcel.
      * @return An immutable map of integers to typed objects read from the parcel.
-     * @hide
      */
+    @Hide
     @NonNull
     public static <V> Map<Integer, V> readIntMap(
             @NonNull Parcel in, int depth, @NonNull BiFunction<Parcel, Integer, V> parceler) {

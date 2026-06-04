@@ -16,6 +16,7 @@
 
 package android.app.admin.dataleakprevention;
 
+import android.annotation.Hide;
 import android.app.admin.PolicyValue;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -26,9 +27,8 @@ import java.util.Objects;
 
 /**
  * Policy value representing a Data Leak Prevention (DLP) configuration.
- *
- * @hide
  */
+@Hide
 public final class DataLeakPreventionPolicyValue extends PolicyValue<DataLeakPrevention> {
 
     public DataLeakPreventionPolicyValue(@NonNull DataLeakPrevention value) {

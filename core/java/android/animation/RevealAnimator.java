@@ -16,6 +16,7 @@
 
 package android.animation;
 
+import android.annotation.Hide;
 import android.view.RenderNodeAnimator;
 import android.view.View;
 
@@ -23,9 +24,8 @@ import android.view.View;
  * Reveals a View with an animated clipping circle.
  * The clipping is implemented efficiently by talking to a private reveal API on View.
  * This hidden class currently only accessed by the {@link android.view.View}.
- *
- * @hide
  */
+@Hide
 public class RevealAnimator extends RenderNodeAnimator {
 
     private View mClipView;

@@ -16,6 +16,7 @@
 
 package android.hardware.usb;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -24,9 +25,8 @@ import com.android.internal.annotations.Immutable;
 
 /**
  * A parcelable wrapper to send UsbPorts over binders.
- *
- * @hide
  */
+@Hide
 @Immutable
 public final class ParcelableUsbPort implements Parcelable {
     private final @NonNull String mId;

@@ -17,6 +17,7 @@ package android.animation;
 
 import android.annotation.AnimatorRes;
 import android.annotation.AnyRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.content.pm.ActivityInfo.Config;
@@ -99,14 +100,14 @@ public class AnimatorInflater {
      * @param id The resource id of the animation to load
      * @return The animator object reference by the specified id
      * @throws android.content.res.Resources.NotFoundException when the animation cannot be loaded
-     * @hide
      */
+    @Hide
     public static Animator loadAnimator(Resources resources, Theme theme, int id)
             throws NotFoundException {
         return loadAnimator(resources, theme, id, 1);
     }
 
-    /** @hide */
+    @Hide
     public static Animator loadAnimator(Resources resources, Theme theme, int id,
             float pathErrorScale) throws NotFoundException {
         final ConfigurationBoundResourceCache<Animator> animatorCache = resources

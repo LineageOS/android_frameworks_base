@@ -16,6 +16,7 @@
 
 package android.inputmethodservice;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.view.inputmethod.ExtractedText;
@@ -156,9 +157,7 @@ public class ExtractEditText extends EditText {
         return this.isEnabled();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override protected void viewClicked(InputMethodManager imm) {
         // As an instance of this class is supposed to be owned by IMS,
         // and it has a reference to the IMS (the current IME),
@@ -169,9 +168,7 @@ public class ExtractEditText extends EditText {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean isInExtractedMode() {
         return true;
@@ -179,8 +176,8 @@ public class ExtractEditText extends EditText {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     @Override
     protected void deleteText_internal(int start, int end) {
         // Do not call the super method.
@@ -190,8 +187,8 @@ public class ExtractEditText extends EditText {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     @Override
     protected void replaceText_internal(int start, int end, CharSequence text) {
         // Do not call the super method.
@@ -201,8 +198,8 @@ public class ExtractEditText extends EditText {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     @Override
     protected void setSpan_internal(Object span, int start, int end, int flags) {
         // Do not call the super method.
@@ -212,8 +209,8 @@ public class ExtractEditText extends EditText {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     @Override
     protected void setCursorPosition_internal(int start, int end) {
         // Do not call the super method.

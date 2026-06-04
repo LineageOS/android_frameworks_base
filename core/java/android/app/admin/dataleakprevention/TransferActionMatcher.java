@@ -16,6 +16,7 @@
 
 package android.app.admin.dataleakprevention;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -28,9 +29,8 @@ import java.util.Objects;
 
 /**
  * Matcher for transfer actions.
- *
- * @hide
  */
+@Hide
 public final class TransferActionMatcher implements Parcelable {
     private final List<TransferAction> mTransferActions;
 

@@ -16,6 +16,7 @@
 
 package android.app.admin.dataleakprevention;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -28,9 +29,8 @@ import java.util.Objects;
 
 /**
  * Data Leak Prevention (DLP) configuration.
- *
- * @hide
  */
+@Hide
 public final class DataLeakPrevention implements Parcelable {
 
     private final List<DataLeakPreventionRule> mRules;

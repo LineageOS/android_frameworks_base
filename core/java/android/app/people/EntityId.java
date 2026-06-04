@@ -19,6 +19,7 @@ package android.app.people;
 import static com.android.internal.util.Preconditions.checkNotNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -43,9 +44,8 @@ public final class EntityId implements Parcelable {
 
     /**
      * Supported types of entities.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             value = {
                 TYPE_CONTACT_ID,

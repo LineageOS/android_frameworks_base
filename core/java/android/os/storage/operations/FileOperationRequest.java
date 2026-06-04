@@ -17,6 +17,7 @@
 package android.os.storage.operations;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -61,7 +62,7 @@ public final class FileOperationRequest implements Parcelable {
      */
     public static final int OPERATION_COPY = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"OPERATION_"},
             value = {OPERATION_MOVE, OPERATION_COPY})

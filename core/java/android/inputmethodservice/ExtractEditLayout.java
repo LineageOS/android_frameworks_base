@@ -16,6 +16,7 @@
 
 package android.inputmethodservice;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.widget.Button;
@@ -24,9 +25,8 @@ import android.widget.LinearLayout;
 /**
  * ExtractEditLayout provides an ActionMode presentation for the limited screen real estate in
  * extract mode.
- *
- * @hide
  */
+@Hide
 public class ExtractEditLayout extends LinearLayout {
     Button mExtractActionButton;
 

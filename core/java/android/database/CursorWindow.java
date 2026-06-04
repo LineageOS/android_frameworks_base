@@ -20,6 +20,7 @@ import static java.lang.ref.Reference.reachabilityFence;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.res.Resources;
@@ -53,8 +54,8 @@ public class CursorWindow extends SQLiteClosable implements Parcelable {
 
     /**
      * The native CursorWindow object pointer.  (FOR INTERNAL USE ONLY)
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public long mWindowPtr;
 
@@ -217,8 +218,8 @@ public class CursorWindow extends SQLiteClosable implements Parcelable {
 
     /**
      * Gets the name of this cursor window, never null.
-     * @hide
      */
+    @Hide
     public String getName() {
         return mName;
     }

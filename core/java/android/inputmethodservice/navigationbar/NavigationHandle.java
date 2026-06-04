@@ -16,6 +16,7 @@
 
 package android.inputmethodservice.navigationbar;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
@@ -24,9 +25,8 @@ import android.view.View;
 
 /**
  * TODO(b/215443343): Remove this file, as IME actually doesn't use this.
- *
- * @hide
  */
+@Hide
 public class NavigationHandle extends View implements ButtonInterface {
 
     public NavigationHandle(Context context) {

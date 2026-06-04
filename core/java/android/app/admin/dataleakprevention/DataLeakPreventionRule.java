@@ -16,6 +16,7 @@
 
 package android.app.admin.dataleakprevention;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -28,9 +29,8 @@ import java.util.Objects;
 
 /**
  * The condition and action logic unit for DLP.
- *
- * @hide
  */
+@Hide
 public final class DataLeakPreventionRule implements Parcelable {
     private final String mRuleId;
     private final @Nullable SourceMatcher mSourceMatcher;

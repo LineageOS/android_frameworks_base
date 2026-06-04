@@ -17,6 +17,7 @@
 package android.os.storage;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -151,8 +152,8 @@ public final class CrateInfo implements Parcelable {
     /**
      * To set the expiration time.
      * @param expiration the expiration time
-     * @hide
      */
+    @Hide
     public void setExpiration(@CurrentTimeMillisLong long expiration) {
         Preconditions.checkArgumentNonnegative(expiration);
         mExpiration = expiration;
@@ -217,8 +218,8 @@ public final class CrateInfo implements Parcelable {
      * <p>
      *     It's called by StorageStatsService.
      * </p>
-     * @hide
      */
+    @Hide
     public void readFromParcel(@Nullable Parcel in) {
         if (in == null) {
             return;

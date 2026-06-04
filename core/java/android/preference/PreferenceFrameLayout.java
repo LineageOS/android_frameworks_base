@@ -16,6 +16,7 @@
 
 package android.preference;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.util.AttributeSet;
@@ -23,7 +24,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 
 /**
- * @hide
  *
  * @deprecated Use the <a href="{@docRoot}jetpack/androidx.html">AndroidX</a>
  *      <a href="{@docRoot}reference/androidx/preference/package-summary.html">
@@ -31,6 +31,7 @@ import android.widget.FrameLayout;
  *      using the AndroidX Preference Library see
  *      <a href="{@docRoot}guide/topics/ui/settings.html">Settings</a>.
  */
+@Hide
 @Deprecated
 public class PreferenceFrameLayout extends FrameLayout {
     private static final int DEFAULT_BORDER_TOP = 0;

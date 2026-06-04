@@ -16,6 +16,7 @@
 
 package android.print;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -47,7 +48,8 @@ import java.util.Map;
  * 10 mills (thousand of an inch) on all sides, and be black and white.
  */
 public final class PrintAttributes implements Parcelable {
-    /** @hide */
+
+    @Hide
     // LINT.IfChange
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "COLOR_MODE_" }, value = {
@@ -66,7 +68,7 @@ public final class PrintAttributes implements Parcelable {
     // Update BuiltInPrintService stats logger too.
     // LINT.ThenChange(/packages/PrintSpooler/src/com/android/printspooler/stats/StatsAsyncLogger.kt)
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     // LINT.IfChange
     @IntDef(flag = true, prefix = { "DUPLEX_MODE_" }, value = {
@@ -126,9 +128,8 @@ public final class PrintAttributes implements Parcelable {
      * Sets the media size.
      *
      * @param mediaSize The media size.
-     *
-     * @hide
      */
+    @Hide
     public void setMediaSize(MediaSize mediaSize) {
         mMediaSize = mediaSize;
     }
@@ -146,9 +147,8 @@ public final class PrintAttributes implements Parcelable {
      * Sets the resolution.
      *
      * @param resolution The resolution.
-     *
-     * @hide
      */
+    @Hide
     public void setResolution(Resolution resolution) {
         mResolution = resolution;
     }
@@ -182,9 +182,8 @@ public final class PrintAttributes implements Parcelable {
      * </p>
      *
      * @param margins The margins.
-     *
-     * @hide
      */
+    @Hide
     public void setMinMargins(Margins margins) {
         mMinMargins = margins;
     }
@@ -208,9 +207,8 @@ public final class PrintAttributes implements Parcelable {
      *
      * @see #COLOR_MODE_MONOCHROME
      * @see #COLOR_MODE_COLOR
-     *
-     * @hide
      */
+    @Hide
     public void setColorMode(int colorMode) {
         enforceValidColorMode(colorMode);
         mColorMode = colorMode;
@@ -222,9 +220,8 @@ public final class PrintAttributes implements Parcelable {
      * attributes such as resolution and margins are properly adjusted.
      *
      * @return Whether this print attributes are in portrait.
-     *
-     * @hide
      */
+    @Hide
     public boolean isPortrait() {
         return mMediaSize.isPortrait();
     }
@@ -250,9 +247,8 @@ public final class PrintAttributes implements Parcelable {
      * @see #DUPLEX_MODE_NONE
      * @see #DUPLEX_MODE_LONG_EDGE
      * @see #DUPLEX_MODE_SHORT_EDGE
-     *
-     * @hide
      */
+    @Hide
     public void setDuplexMode(int duplexMode) {
         enforceValidDuplexMode(duplexMode);
         mDuplexMode = duplexMode;
@@ -265,9 +261,8 @@ public final class PrintAttributes implements Parcelable {
      *
      * @return New instance in portrait orientation if this one is in
      * landscape, otherwise this instance.
-     *
-     * @hide
      */
+    @Hide
     public PrintAttributes asPortrait() {
         if (isPortrait()) {
             return this;
@@ -303,9 +298,8 @@ public final class PrintAttributes implements Parcelable {
      *
      * @return New instance in landscape orientation if this one is in
      * portrait, otherwise this instance.
-     *
-     * @hide
      */
+    @Hide
     public PrintAttributes asLandscape() {
         if (!isPortrait()) {
             return this;
@@ -436,7 +430,7 @@ public final class PrintAttributes implements Parcelable {
         return builder.toString();
     }
 
-    /** @hide */
+    @Hide
     public void clear() {
         mMediaSize = null;
         mResolution = null;
@@ -445,9 +439,7 @@ public final class PrintAttributes implements Parcelable {
         mDuplexMode = 0;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void copyFrom(PrintAttributes other) {
         mMediaSize = other.mMediaSize;
         mResolution = other.mResolution;
@@ -851,11 +843,14 @@ public final class PrintAttributes implements Parcelable {
         // LINT.ThenChange(/packages/PrintSpooler/src/com/android/printspooler/stats/StatsAsyncLogger.kt)
 
         private final @NonNull String mId;
-        /**@hide */
+
+        @Hide
         public final @NonNull String mLabel;
-        /**@hide */
+
+        @Hide
         public final @Nullable String mPackageName;
-        /**@hide */
+
+        @Hide
         public final @StringRes int mLabelResId;
         private final @IntRange(from = 1) int mWidthMils;
         private final @IntRange(from = 1) int mHeightMils;
@@ -872,9 +867,8 @@ public final class PrintAttributes implements Parcelable {
          * @throws IllegalArgumentException If the id is empty or the label
          * is empty or the widthMils is less than or equal to zero or the
          * heightMils is less than or equal to zero.
-         *
-         * @hide
          */
+        @Hide
         public MediaSize(String id, String packageName, int labelResId,
                 int widthMils, int heightMils) {
             this(id, null, packageName, widthMils, heightMils, labelResId);
@@ -906,9 +900,8 @@ public final class PrintAttributes implements Parcelable {
          * {@link #UNKNOWN_LANDSCAPE}.
          *
          * @return List of all predefined media sizes
-         *
-         * @hide
          */
+        @Hide
         public static @NonNull ArraySet<MediaSize> getAllPredefinedSizes() {
             ArraySet<MediaSize> definedMediaSizes = new ArraySet<>(sIdToMediaSizeMap.values());
 
@@ -932,9 +925,8 @@ public final class PrintAttributes implements Parcelable {
          * @throws IllegalArgumentException If the id is empty or the label is unset
          * or the widthMils is less than or equal to zero or the heightMils is less
          * than or equal to zero.
-         *
-         * @hide
          */
+        @Hide
         public MediaSize(String id, String label, String packageName, int widthMils, int heightMils,
                 int labelResId) {
             mPackageName = packageName;
@@ -1115,9 +1107,8 @@ public final class PrintAttributes implements Parcelable {
          *
          * @param id The media size id.
          * @return The media size for the given id or null.
-         *
-         * @hide
          */
+        @Hide
         public static MediaSize getStandardMediaSizeById(String id) {
             return sIdToMediaSizeMap.get(id);
         }

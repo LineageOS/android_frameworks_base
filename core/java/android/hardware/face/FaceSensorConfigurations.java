@@ -18,6 +18,7 @@ package android.hardware.face;
 
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FACE;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.hardware.biometrics.face.IFace;
@@ -41,8 +42,8 @@ import java.util.Optional;
 
 /**
  * Provides the sensor props for face sensor, if available.
- * @hide
  */
+@Hide
 public class FaceSensorConfigurations implements Parcelable {
     private static final String TAG = "FaceSensorConfigurations";
 

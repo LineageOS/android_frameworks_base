@@ -24,6 +24,7 @@ import static android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BA
 
 import android.animation.ValueAnimator;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -56,9 +57,8 @@ import java.util.Objects;
 /**
  * The IME navigation bar, used when {@code config_imeDrawsImeNavBar} is set. This does not replace,
  * but rather complements the system navigation bar.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public final class NavigationBarController implements Window.DecorCallback,
         NavigationBarView.ButtonClickListener {
@@ -109,7 +109,7 @@ public final class NavigationBarController implements Window.DecorCallback,
     private final Rect mTempRect = new Rect();
     private final int[] mTempPos = new int[2];
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public NavigationBarController(@NonNull Delegate delegate) {
         mDelegate = delegate;
@@ -118,9 +118,8 @@ public final class NavigationBarController implements Window.DecorCallback,
     /**
      * Interface to be implemented by the owner of the {@link NavigationBarController} to
      * provide access to the IME window and receive callbacks for navigation bar events.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public interface Delegate {
         /**
@@ -481,7 +480,7 @@ public final class NavigationBarController implements Window.DecorCallback,
         return mImeSwitcherButtonEnabled && mShowImeSwitcherButton;
     }
 
-    /** @hide */
+    @Hide
     public void onNavButtonFlagsChanged(@InputMethodNavButtonFlags int navButtonFlags) {
         if (mDestroyed) {
             return;
@@ -658,8 +657,8 @@ public final class NavigationBarController implements Window.DecorCallback,
      * <p>This method should only ever be used in tests.</p>
      *
      * @param frame the navigation bar frame to set
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void setNavigationBarFrameForTesting(NavigationBarFrame frame) {
         mNavigationBarFrame = frame;

@@ -17,6 +17,7 @@
 package android.hardware.location;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
@@ -26,9 +27,8 @@ import android.util.Log;
 /**
  * A class that implements an {@link IActivityRecognitionHardware} backed up by the Activity
  * Recognition HAL.
- *
- * @hide
  */
+@Hide
 public class ActivityRecognitionHardware extends IActivityRecognitionHardware.Stub {
     private static final String TAG = "ActivityRecognitionHW";
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);

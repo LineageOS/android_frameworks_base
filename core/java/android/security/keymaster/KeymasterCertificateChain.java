@@ -16,6 +16,7 @@
 
 package android.security.keymaster;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -26,8 +27,8 @@ import java.util.List;
  * Utility class for the Java side of keystore-generated certificate chains.
  *
  * Serialization code for this must be kept in sync with system/security/keystore
- * @hide
  */
+@Hide
 public class KeymasterCertificateChain implements Parcelable {
 
     private List<byte[]> mCertificates;

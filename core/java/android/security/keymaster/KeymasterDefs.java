@@ -16,6 +16,7 @@
 
 package android.security.keymaster;
 
+import android.annotation.Hide;
 import android.hardware.security.keymint.Algorithm;
 import android.hardware.security.keymint.BlockMode;
 import android.hardware.security.keymint.Digest;
@@ -37,8 +38,8 @@ import java.util.Map;
  * Class tracking all the keymaster enum values needed for the binder API to keystore.
  * This must be kept in sync with hardware/libhardware/include/hardware/keymaster_defs.h
  * See keymaster_defs.h for detailed descriptions of each constant.
- * @hide
  */
+@Hide
 public final class KeymasterDefs {
 
     private KeymasterDefs() {}

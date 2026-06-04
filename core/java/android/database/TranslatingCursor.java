@@ -16,6 +16,7 @@
 
 package android.database;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ContentResolver;
 import android.database.sqlite.SQLiteDatabase;
@@ -34,9 +35,8 @@ import java.util.Objects;
  * typically by replacing values with fake paths that the OS then offers to redirect to
  * {@link ContentResolver#openFileDescriptor(Uri, String)}, which developers
  * should be using directly.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class TranslatingCursor extends CrossProcessCursorWrapper {
     public static class Config {

@@ -16,6 +16,7 @@
 
 package android.app.people;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.NotificationChannel;
 import android.app.NotificationChannelGroup;
@@ -29,9 +30,8 @@ import java.util.List;
 /**
  * The non-customized notification channel of a conversation. It contains the information to render
  * the conversation and allows the user to open and customize the conversation setting.
- *
- * @hide
  */
+@Hide
 public final class ConversationChannel implements Parcelable {
 
     private ShortcutInfo mShortcutInfo;

@@ -16,6 +16,7 @@
 
 package android.app.admin.dataleakprevention;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -29,9 +30,8 @@ import java.util.Objects;
 
 /**
  * Defines destination criteria for DLP.
- *
- * @hide
  */
+@Hide
 public final class DestinationMatcher implements Parcelable {
 
     @Retention(RetentionPolicy.SOURCE)

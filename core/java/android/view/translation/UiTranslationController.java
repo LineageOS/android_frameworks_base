@@ -22,6 +22,7 @@ import static android.view.translation.UiTranslationManager.STATE_UI_TRANSLATION
 import static android.view.translation.UiTranslationManager.STATE_UI_TRANSLATION_RESUMED;
 import static android.view.translation.UiTranslationManager.STATE_UI_TRANSLATION_STARTED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.WorkerThread;
 import android.app.Activity;
@@ -60,14 +61,13 @@ import java.util.function.BiConsumer;
 
 /**
  * A controller to manage the ui translation requests for the {@link Activity}.
- *
- * @hide
  */
+@Hide
 public class UiTranslationController implements Dumpable {
 
     public static final boolean DEBUG = Log.isLoggable(UiTranslationManager.LOG_TAG, Log.DEBUG);
 
-    /** @hide */
+    @Hide
     public static final String DUMPABLE_NAME = "UiTranslationController";
 
     private static final String TAG = "UiTranslationController";

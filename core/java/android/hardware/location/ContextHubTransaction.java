@@ -17,6 +17,7 @@ package android.hardware.location;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -50,9 +51,8 @@ public class ContextHubTransaction<T> {
 
     /**
      * Constants describing the type of a transaction through the Context Hub Service.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"TYPE_"},
@@ -83,9 +83,8 @@ public class ContextHubTransaction<T> {
 
     /**
      * Constants describing the result of a transaction or request through the Context Hub Service.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"RESULT_"},
@@ -157,7 +156,7 @@ public class ContextHubTransaction<T> {
          */
         private R mContents;
 
-        /** @hide */
+        @Hide
         public Response(@ContextHubTransaction.Result int result, R contents) {
             mResult = result;
             mContents = contents;
@@ -221,7 +220,7 @@ public class ContextHubTransaction<T> {
      */
     private boolean mIsResponseSet = false;
 
-    /** @hide */
+    @Hide
     public ContextHubTransaction(@Type int type) {
         mTransactionType = type;
     }
@@ -360,8 +359,8 @@ public class ContextHubTransaction<T> {
      *
      * @param response the response to set
      * @throws NullPointerException if the response is null
-     * @hide
      */
+    @Hide
     public void setResponse(ContextHubTransaction.Response<T> response) {
         synchronized (this) {
             Objects.requireNonNull(response, "Response cannot be null");

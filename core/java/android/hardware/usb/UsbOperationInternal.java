@@ -16,6 +16,7 @@
 package android.hardware.usb;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.hardware.usb.IUsbOperationInternal;
 import android.hardware.usb.UsbPort;
@@ -28,13 +29,13 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+
 /**
  * UsbOperationInternal allows UsbPort to support both synchronous and
  * asynchronous function irrespective of whether the underlying hal
  * method is synchronous or asynchronous.
- *
- * @hide
  */
+@Hide
 public final class UsbOperationInternal extends IUsbOperationInternal.Stub {
     private static final String TAG = "UsbPortStatus";
     private final int mOperationID;

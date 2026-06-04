@@ -16,15 +16,15 @@
 
 package android.hardware.face;
 
+import android.annotation.Hide;
 import android.hardware.biometrics.BiometricAuthenticator;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * Container for face metadata.
- *
- * @hide
  */
+@Hide
 public final class Face extends BiometricAuthenticator.Identifier {
 
     public Face(CharSequence name, int faceId, long deviceId) {

@@ -16,6 +16,7 @@
 
 package android.os.storage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -35,9 +36,8 @@ import java.util.Objects;
 /**
  * Information about a physical disk which may contain one or more
  * {@link VolumeInfo}.
- *
- * @hide
  */
+@Hide
 public class DiskInfo implements Parcelable {
     public static final String ACTION_DISK_SCANNED =
             "android.os.storage.action.DISK_SCANNED";

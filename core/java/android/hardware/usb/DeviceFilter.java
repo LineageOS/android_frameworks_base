@@ -16,6 +16,7 @@
 
 package android.hardware.usb;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.usb.flags.Flags;
@@ -36,9 +37,8 @@ import java.util.Objects;
  * When used in HashMaps all values must be specified,
  * but wildcards can be used for any of the fields in
  * the package meta-data.
- *
- * @hide
  */
+@Hide
 public class DeviceFilter {
     private static final String TAG = DeviceFilter.class.getSimpleName();
 

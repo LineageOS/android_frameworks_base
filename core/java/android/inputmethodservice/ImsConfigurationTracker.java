@@ -18,6 +18,7 @@ package android.inputmethodservice;
 
 import static android.content.pm.ActivityInfo.CONFIG_RESOURCES_UNUSED;
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -31,8 +32,8 @@ import com.android.internal.util.Preconditions;
  * Helper class that takes care of Configuration change behavior of {@link InputMethodService}.
  * Note: this class is public for testing only. Never call any of it's methods for development
  * of IMEs.
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public final class ImsConfigurationTracker {
 

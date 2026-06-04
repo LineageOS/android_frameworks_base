@@ -17,6 +17,7 @@
 package android.tracing.transition;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.tracing.perfetto.DataSource;
 import android.tracing.perfetto.DataSourceInstance;
 import android.tracing.perfetto.FlushCallbackArguments;
@@ -25,9 +26,7 @@ import android.tracing.perfetto.StopCallbackArguments;
 import android.util.Log;
 import android.util.proto.ProtoInputStream;
 
-/**
- * @hide
- */
+@Hide
 public class TransitionDataSource
         extends DataSource<DataSourceInstance, Void, Void> {
     public static final String TAG = "TransitionDataSource";

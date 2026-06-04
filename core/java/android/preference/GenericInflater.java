@@ -16,6 +16,7 @@
 
 package android.preference;
 
+import android.annotation.Hide;
 import android.annotation.XmlRes;
 import android.content.Context;
 import android.content.res.XmlResourceParser;
@@ -33,11 +34,10 @@ import java.lang.reflect.Constructor;
 import java.util.HashMap;
 
 // TODO: fix generics
+
 /**
  * Generic XML inflater. This has been adapted from {@link LayoutInflater} and
  * quickly passed over to use generics.
- * 
- * @hide
  * @param T The type of the items to inflate
  * @param P The type of parents (that is those items that contain other items).
  *            Must implement {@link GenericInflater.Parent}
@@ -48,6 +48,7 @@ import java.util.HashMap;
  *      using the AndroidX Preference Library see
  *      <a href="{@docRoot}guide/topics/ui/settings.html">Settings</a>.
  */
+@Hide
 @Deprecated
 abstract class GenericInflater<T, P extends GenericInflater.Parent> {
     private final boolean DEBUG = false;

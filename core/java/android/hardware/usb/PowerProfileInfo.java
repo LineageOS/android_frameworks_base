@@ -18,6 +18,7 @@ package android.hardware.usb;
 
 import android.annotation.CheckResult;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -99,7 +100,7 @@ public final class PowerProfileInfo implements Parcelable {
      */
     public static final int POWER_PROFILE_ERROR_NO_MATCH = -3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "POWER_PROFILE_ERROR_" }, value = {
             POWER_PROFILE_ERROR_OTHER,
             POWER_PROFILE_ERROR_FIELD_NOT_SUPPORTED,
@@ -211,7 +212,7 @@ public final class PowerProfileInfo implements Parcelable {
      */
     public static final int POWER_PROFILE_TYPE_SPR_AVS = 10;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "POWER_PROFILE_TYPE_" }, value = {
             POWER_PROFILE_TYPE_NONE,
             POWER_PROFILE_TYPE_OTHER,
@@ -255,7 +256,7 @@ public final class PowerProfileInfo implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public PowerProfileInfo(Builder builder) {
         mName = builder.mName;
         mMatchingProfiles = new ArrayList<>();
@@ -310,9 +311,8 @@ public final class PowerProfileInfo implements Parcelable {
      * Adds a matching PowerProfileInfo and it's corresponding PowerProfileMatchInfo. This is used
      * by the UsbPortStatus after all PowerProfileInfo and PowerProfileMatchInfo objects are
      * created.
-     *
-     * @hide
      */
+    @Hide
     public void addMatchingPowerProfile(PowerProfileInfo matchingProfile,
             PowerProfileMatchInfo matchInfo) {
         mMatchingProfiles.add(matchingProfile);
@@ -690,7 +690,7 @@ public final class PowerProfileInfo implements Parcelable {
         return mString.toString();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean equals(Object obj) {
         if (this == obj) {
@@ -709,14 +709,14 @@ public final class PowerProfileInfo implements Parcelable {
                 mMaxPowerMw == profile.mMaxPowerMw;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int hashCode() {
         return java.util.Objects.hash(mName, mPowerProfileType, mMinVoltageMv, mMaxVoltageMv,
                 mMinCurrentMa, mMaxCurrentMa, mMaxPowerMw);
     }
 
-    /** @hide */
+    @Hide
     public static final class Builder {
         private String mName;
         private @PowerProfileType int mPowerProfileType;

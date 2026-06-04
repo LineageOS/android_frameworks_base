@@ -16,6 +16,7 @@
 
 package android.hardware.usb;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -56,8 +57,8 @@ public class UsbDeviceConnection {
 
     /**
      * UsbDevice should only be instantiated by UsbService implementation
-     * @hide
      */
+    @Hide
     public UsbDeviceConnection(UsbDevice device) {
         mDevice = device;
     }
@@ -85,9 +86,8 @@ public class UsbDeviceConnection {
 
     /**
      * @return The application context the connection was created for.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable Context getContext() {
         return mContext;
     }

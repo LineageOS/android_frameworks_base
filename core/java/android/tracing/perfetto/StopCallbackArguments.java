@@ -15,9 +15,9 @@
  */
 
 package android.tracing.perfetto;
+import android.annotation.Hide;
 
-/**
- * @hide
- */
+
+@Hide
 public class StopCallbackArguments {
 }

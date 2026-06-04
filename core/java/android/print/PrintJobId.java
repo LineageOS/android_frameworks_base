@@ -16,6 +16,7 @@
 
 package android.print;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -33,9 +34,8 @@ public final class PrintJobId implements Parcelable {
 
     /**
      * Creates a new instance.
-     *
-     * @hide
      */
+    @Hide
     public PrintJobId() {
         this(UUID.randomUUID().toString());
     }
@@ -44,9 +44,8 @@ public final class PrintJobId implements Parcelable {
      * Creates a new instance.
      *
      * @param value The internal value.
-     *
-     * @hide
      */
+    @Hide
     public PrintJobId(@NonNull String value) {
         mValue = value;
     }
@@ -91,9 +90,8 @@ public final class PrintJobId implements Parcelable {
      * Flattens this id to a string.
      *
      * @return The flattened id.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull String flattenToString() {
         return mValue;
     }
@@ -103,9 +101,8 @@ public final class PrintJobId implements Parcelable {
      *
      * @param string The string.
      * @return The unflattened id, or null if the string is malformed.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull PrintJobId unflattenFromString(@NonNull String string) {
         return new PrintJobId(string);
     }

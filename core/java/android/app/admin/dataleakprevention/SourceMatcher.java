@@ -16,6 +16,7 @@
 
 package android.app.admin.dataleakprevention;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -25,9 +26,8 @@ import java.util.Objects;
 
 /**
  * Defines source criteria for DLP.
- *
- * @hide
  */
+@Hide
 public final class SourceMatcher implements Parcelable {
     private final AppMatcher mAppMatcher;
 

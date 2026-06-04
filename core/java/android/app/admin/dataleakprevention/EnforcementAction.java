@@ -16,6 +16,7 @@
 
 package android.app.admin.dataleakprevention;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -28,9 +29,8 @@ import java.util.Objects;
 
 /**
  * Represents the outcome of a rule match.
- *
- * @hide
  */
+@Hide
 public final class EnforcementAction implements Parcelable {
 
     @Retention(RetentionPolicy.SOURCE)

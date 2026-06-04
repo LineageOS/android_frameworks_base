@@ -16,6 +16,7 @@
 
 package android.tracing.perfetto;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.proto.ProtoInputStream;
@@ -33,9 +34,8 @@ import java.util.Set;
  *                                 this DataSource type.
  * @param <TlsStateType> The type of the custom TLS state, if any is used.
  * @param <IncrementalStateType> The type of the custom incremental state, if any is used.
- *
- * @hide
  */
+@Hide
 public abstract class DataSource<DataSourceInstanceType extends DataSourceInstance,
         TlsStateType, IncrementalStateType> {
     protected final long mNativeObj;

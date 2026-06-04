@@ -19,6 +19,7 @@ package android.preference;
 import static android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT;
 
 import android.animation.LayoutTransition;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
 import android.annotation.XmlRes;
@@ -766,8 +767,8 @@ public abstract class PreferenceActivity extends ListActivity implements
 
     /**
      * Returns the Header list
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public List<Header> getHeaders() {
         return mHeaders;
@@ -1623,11 +1624,13 @@ public abstract class PreferenceActivity extends ListActivity implements
     }
 
     // give subclasses access to the Next button
-    /** @hide */
+
+    @Hide
     protected boolean hasNextButton() {
         return mNextButton != null;
     }
-    /** @hide */
+
+    @Hide
     protected Button getNextButton() {
         return mNextButton;
     }

@@ -17,6 +17,7 @@
 package android.print;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -45,7 +46,7 @@ import java.util.Arrays;
  */
 public final class PrintJobInfo implements Parcelable {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATE_" }, value = {
             STATE_CREATED,
             STATE_QUEUED,
@@ -61,31 +62,27 @@ public final class PrintJobInfo implements Parcelable {
 
     /**
      * Constant for matching any print job state.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_ANY = -1;
 
     /**
      * Constant for matching any print job state.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_ANY_VISIBLE_TO_CLIENTS = -2;
 
     /**
      * Constant for matching any active print job state.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_ANY_ACTIVE = -3;
 
     /**
      * Constant for matching any scheduled, i.e. delivered to a print
      * service, print job state.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_ANY_SCHEDULED = -4;
 
     /**
@@ -203,12 +200,12 @@ public final class PrintJobInfo implements Parcelable {
     /** Whether we are trying to cancel this print job. */
     private boolean mCanceling;
 
-    /** @hide*/
+    @Hide
     public PrintJobInfo() {
         mProgress = -1;
     }
 
-    /** @hide */
+    @Hide
     public PrintJobInfo(PrintJobInfo other) {
         mId = other.mId;
         mLabel = other.mLabel;
@@ -274,9 +271,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the unique print job id.
      *
      * @param id The job id.
-     *
-     * @hide
      */
+    @Hide
     public void setId(@NonNull PrintJobId id) {
         this.mId = id;
     }
@@ -294,9 +290,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the human readable job label.
      *
      * @param label The label.
-     *
-     * @hide
      */
+    @Hide
     public void setLabel(@NonNull String label) {
         mLabel = label;
     }
@@ -314,9 +309,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the unique target printer id.
      *
      * @param printerId The target printer id.
-     *
-     * @hide
      */
+    @Hide
     public void setPrinterId(@NonNull PrinterId printerId) {
         mPrinterId = printerId;
     }
@@ -325,9 +319,8 @@ public final class PrintJobInfo implements Parcelable {
      * Gets the name of the target printer.
      *
      * @return The printer name.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable String getPrinterName() {
         return mPrinterName;
     }
@@ -336,9 +329,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the name of the target printer.
      *
      * @param printerName The printer name.
-     *
-     * @hide
      */
+    @Hide
     public void setPrinterName(@NonNull String printerName) {
         mPrinterName = printerName;
     }
@@ -364,9 +356,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the current job state.
      *
      * @param state The job state.
-     *
-     * @hide
      */
+    @Hide
     public void setState(int state) {
         mState = state;
     }
@@ -375,9 +366,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the progress of the print job.
      *
      * @param progress the progress of the job
-     *
-     * @hide
      */
+    @Hide
     public void setProgress(@FloatRange(from=0.0, to=1.0) float progress) {
         Preconditions.checkArgumentInRange(progress, 0, 1, "progress");
 
@@ -388,9 +378,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the status of the print job.
      *
      * @param status the status of the job, can be null
-     *
-     * @hide
      */
+    @Hide
     public void setStatus(@Nullable CharSequence status) {
         mStatusRes = 0;
         mStatusResAppPackageName = null;
@@ -403,9 +392,8 @@ public final class PrintJobInfo implements Parcelable {
      *
      * @param status The new status as a string resource
      * @param appPackageName App package name the resource belongs to
-     *
-     * @hide
      */
+    @Hide
     public void setStatus(@StringRes int status, @NonNull CharSequence appPackageName) {
         mStatus = null;
 
@@ -417,9 +405,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the owning application id.
      *
      * @return The owning app id.
-     *
-     * @hide
      */
+    @Hide
     public int getAppId() {
         return mAppId;
     }
@@ -428,9 +415,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the owning application id.
      *
      * @param appId The owning app id.
-     *
-     * @hide
      */
+    @Hide
     public void setAppId(int appId) {
         mAppId = appId;
     }
@@ -439,9 +425,8 @@ public final class PrintJobInfo implements Parcelable {
      * Gets the optional tag assigned by a print service.
      *
      * @return The tag.
-     *
-     * @hide
      */
+    @Hide
     public String getTag() {
         return mTag;
     }
@@ -450,9 +435,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the optional tag assigned by a print service.
      *
      * @param tag The tag.
-     *
-     * @hide
      */
+    @Hide
     public void setTag(String tag) {
         mTag = tag;
     }
@@ -470,9 +454,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the wall time in milliseconds when this print job was created.
      *
      * @param creationTime The creation time in milliseconds.
-     *
-     * @hide
      */
+    @Hide
     public void setCreationTime(long creationTime) {
         if (creationTime < 0) {
             throw new IllegalArgumentException("creationTime must be non-negative.");
@@ -493,9 +476,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the number of copies.
      *
      * @param copyCount The number of copies.
-     *
-     * @hide
      */
+    @Hide
     public void setCopies(int copyCount) {
         if (copyCount < 1) {
             throw new IllegalArgumentException("Copies must be more than one.");
@@ -516,9 +498,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the included pages.
      *
      * @param pageRanges The included pages.
-     *
-     * @hide
      */
+    @Hide
     public void setPages(PageRange[] pageRanges) {
         mPageRanges = pageRanges;
     }
@@ -536,9 +517,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the print job attributes.
      *
      * @param attributes The attributes.
-     *
-     * @hide
      */
+    @Hide
     public void setAttributes(PrintAttributes attributes) {
         mAttributes = attributes;
     }
@@ -547,9 +527,8 @@ public final class PrintJobInfo implements Parcelable {
      * Gets the info describing the printed document.
      *
      * @return The document info.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public PrintDocumentInfo getDocumentInfo() {
         return mDocumentInfo;
@@ -559,9 +538,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the info describing the printed document.
      *
      * @param info The document info.
-     *
-     * @hide
      */
+    @Hide
     public void setDocumentInfo(PrintDocumentInfo info) {
         mDocumentInfo = info;
     }
@@ -570,9 +548,8 @@ public final class PrintJobInfo implements Parcelable {
      * Gets whether this print is being cancelled.
      *
      * @return True if the print job is being cancelled.
-     *
-     * @hide
      */
+    @Hide
     public boolean isCancelling() {
         return mCanceling;
     }
@@ -581,18 +558,16 @@ public final class PrintJobInfo implements Parcelable {
      * Sets whether this print is being cancelled.
      *
      * @param cancelling True if the print job is being cancelled.
-     *
-     * @hide
      */
+    @Hide
     public void setCancelling(boolean cancelling) {
         mCanceling = cancelling;
     }
 
     /**
      * If the print job is actively processed, i.e. the device needs to stay on.
-     *
-     * @hide
      */
+    @Hide
     public boolean shouldStayAwake() {
         return mCanceling || mState == STATE_STARTED || mState == STATE_QUEUED;
     }
@@ -638,9 +613,8 @@ public final class PrintJobInfo implements Parcelable {
      * Gets the advanced options.
      *
      * @return The advanced options.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public Bundle getAdvancedOptions() {
         return mAdvancedOptions;
@@ -650,9 +624,8 @@ public final class PrintJobInfo implements Parcelable {
      * Sets the advanced options.
      *
      * @param options The advanced options.
-     *
-     * @hide
      */
+    @Hide
     public void setAdvancedOptions(Bundle options) {
         mAdvancedOptions = options;
     }
@@ -713,7 +686,7 @@ public final class PrintJobInfo implements Parcelable {
         return builder.toString();
     }
 
-    /** @hide */
+    @Hide
     public static String stateToString(int state) {
         switch (state) {
             case STATE_CREATED: {
@@ -823,8 +796,8 @@ public final class PrintJobInfo implements Parcelable {
          * Sets the progress of the print job.
          *
          * @param progress the progress of the job
-         * @hide
          */
+        @Hide
         public void setProgress(@FloatRange(from=0.0, to=1.0) float progress) {
             Preconditions.checkArgumentInRange(progress, 0, 1, "progress");
 
@@ -835,8 +808,8 @@ public final class PrintJobInfo implements Parcelable {
          * Sets the status of the print job.
          *
          * @param status the status of the job, can be null
-         * @hide
          */
+        @Hide
         public void setStatus(@Nullable CharSequence status) {
             mPrototype.mStatus = status;
         }

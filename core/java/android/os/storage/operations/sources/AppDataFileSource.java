@@ -17,6 +17,7 @@
 package android.os.storage.operations.sources;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
@@ -117,20 +118,20 @@ public final class AppDataFileSource extends OperationSource {
      * Reconstructs an {@link AppDataFileSource} from a Bundle.
      *
      * @param b The Bundle containing the source data.
-     * @hide
      */
+    @Hide
     AppDataFileSource(@NonNull Bundle b) {
         super(b);
         mPath = b.getString(KEY_PATH);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getSourceType() {
         return TYPE_APP_DATA_FILE;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @NonNull
     Bundle getDataBundle() {
@@ -152,8 +153,8 @@ public final class AppDataFileSource extends OperationSource {
      * elements or unsafe characters, and resides within the application's internal data directory.
      *
      * @return {@code true} if the path is valid; {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @Override
     public boolean isValid() {
         // Use Path API for robust syntactic validation (no disk I/O)

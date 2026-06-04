@@ -16,6 +16,7 @@
 
 package android.database;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -243,7 +244,7 @@ public class MatrixCursor extends AbstractCursor {
             return this;
         }
 
-        /** @hide */
+        @Hide
         public final RowBuilder add(int columnIndex, Object value) {
             data[(row * columnCount) + columnIndex] = value;
             return this;
