@@ -27,7 +27,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
@@ -146,7 +145,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         // Tab over to the first tile
         composeRule.onRoot().performKeyInput { pressKey(Key.Tab) }
 
-        composeRule.onNodeWithContentDescription("tileA").performKeyInput { pressKey(Key.R) }
+        composeRule.onCurrentTile("tileA").performKeyInput { pressKey(Key.R) }
 
         assertTileHasWidth(listState.tiles, "tileA", 2)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[0].tileSpec)
@@ -175,7 +174,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
             pressKey(Key.Tab)
         }
 
-        composeRule.onNodeWithContentDescription("tileD_large").performKeyInput { pressKey(Key.R) }
+        composeRule.onCurrentTile("tileD_large").performKeyInput { pressKey(Key.R) }
 
         assertTileHasWidth(listState.tiles, "tileD_large", 1)
         assertThat(resizedAction!!.tileSpec).isEqualTo(TestEditTiles[3].tileSpec)
@@ -197,7 +196,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule.setEditContent(listState) { resizedAction = it }
 
         composeRule
-            .onNodeWithContentDescription("tileA")
+            .onCurrentTile("tileA")
             .performCustomAccessibilityActionWithLabel(
                 context.getString(R.string.accessibility_qs_edit_increase_tile_size_action)
             )
@@ -222,7 +221,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule.setEditContent(listState) { resizedAction = it }
 
         composeRule
-            .onNodeWithContentDescription("tileD_large")
+            .onCurrentTile("tileD_large")
             .performCustomAccessibilityActionWithLabel(
                 context.getString(R.string.accessibility_qs_edit_decrease_tile_size_action)
             )
@@ -247,7 +246,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule.setEditContent(listState) { resizedAction = it }
 
         composeRule
-            .onNodeWithContentDescription("tileA")
+            .onCurrentTile("tileA")
             .performClick() // Select
             .performTouchInput { // Tap on resizing handle
                 click(centerRight)
@@ -276,7 +275,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule.setEditContent(listState) { resizedAction = it }
 
         composeRule
-            .onNodeWithContentDescription("tileD_large")
+            .onCurrentTile("tileD_large")
             .performClick() // Select
             .performTouchInput { // Tap on resizing handle
                 click(centerRight)
@@ -305,7 +304,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule.setEditContent(listState) { resizedAction = it }
 
         composeRule
-            .onNodeWithContentDescription("tileA")
+            .onCurrentTile("tileA")
             .performClick() // Select
             .performTouchInput { // Resize up
                 swipeRight(startX = right, endX = right * 2)
@@ -334,7 +333,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule.setEditContent(listState) { resizedAction = it }
 
         composeRule
-            .onNodeWithContentDescription("tileD_large")
+            .onCurrentTile("tileD_large")
             .performClick() // Select
             .performTouchInput { // Resize down
                 swipeLeft()
@@ -371,7 +370,7 @@ class ResizingTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule.setEditContent(listState, testTiles) { resizedAction = it }
 
         composeRule
-            .onNodeWithContentDescription("tileD")
+            .onCurrentTile("tileD")
             .performClick() // Select
             .performTouchInput { // Tap on resizing handle
                 click(centerRight)
