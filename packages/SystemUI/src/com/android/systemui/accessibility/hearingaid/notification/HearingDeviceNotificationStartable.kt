@@ -236,9 +236,10 @@ constructor(
     }
 
     private fun updateNotification(device: CachedBluetoothDevice) {
+        val batteryLevel = getLowestBatteryLevel(device) ?: BluetoothDevice.BATTERY_LEVEL_UNKNOWN
         if (
             isValidForNotification(device) &&
-                dismissController.updateAndCheckNotification(device.address, device.batteryLevel)
+                dismissController.updateAndCheckNotification(device.address, batteryLevel)
         ) {
             postNotification(device)
         } else {
