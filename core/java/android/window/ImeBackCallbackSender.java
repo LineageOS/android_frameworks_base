@@ -16,7 +16,6 @@
 
 package android.window;
 
-import static android.view.inputmethod.Flags.backDispositionControlsBackInterception;
 import static android.window.ImeBackCallbackProxy.RESULT_CODE_REGISTER;
 import static android.window.ImeBackCallbackProxy.RESULT_CODE_UNREGISTER;
 import static android.window.ImeBackCallbackProxy.RESULT_KEY_CALLBACK;
@@ -108,9 +107,6 @@ public class ImeBackCallbackSender implements OnBackInvokedDispatcher {
      */
     @SuppressLint("WrongConstant")
     public void setSkipDefaultCallbackRegistration(boolean skip) {
-        if (!backDispositionControlsBackInterception()) {
-            return;
-        }
         if (skip == mSkipDefaultCallbackRegistration) return;
         mSkipDefaultCallbackRegistration = skip;
         if (mSystemCallback != null) {

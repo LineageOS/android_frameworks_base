@@ -20,13 +20,6 @@ flag {
 }
 
 flag {
-  name: "back_disposition_controls_back_interception"
-  namespace: "input_method"
-  description: "Setting ADJUST_NOTHING as back disposition causes back events to bypass IME"
-  bug: "454542168"
-}
-
-flag {
   name: "compute_ime_parent_null_ime_window"
   namespace: "input_method"
   description: "Allows computeImeParent to return a non-null value (i.e. the parent of the IME Container) even when the IME window is set to null."
