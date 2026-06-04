@@ -17,6 +17,7 @@
 package com.android.systemui.biometrics.ui.binder
 
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Outline
 import android.transition.AutoTransition
 import android.transition.TransitionManager
@@ -61,6 +62,7 @@ object BiometricViewSizeBinder {
         val isLargeScreen =
             !view.context.packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH) &&
                 !view.context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+        val isDesktop = view.context.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
         val windowManager = WindowManagerUtils.getWindowManager(view.context)
 
         val panelView = view.requireViewById<View>(R.id.panel)
@@ -267,6 +269,8 @@ object BiometricViewSizeBinder {
                             ConstraintSet.MATCH_CONSTRAINT,
                         )
                         nextConstraintSet.setVerticalBias(activeViewId, 0.5f)
+                        nextConstraintSet.constrainedHeight(activeViewId, true)
+                        nextConstraintSet.constrainedWidth(activeViewId, true)
 
                         nextConstraintSet.connect(
                             R.id.panel,
@@ -294,9 +298,16 @@ object BiometricViewSizeBinder {
                         )
 
                         // Set the max width and height
+                        val isLandscape =
+                            view.context.resources.configuration.orientation ==
+                                Configuration.ORIENTATION_LANDSCAPE
                         val maxPanelWidth =
                             view.resources.getDimensionPixelSize(
-                                R.dimen.biometric_prompt_panel_max_width
+                                if (isDesktop && !isLandscape) {
+                                    R.dimen.biometric_dialog_width
+                                } else {
+                                    R.dimen.biometric_prompt_panel_max_width
+                                }
                             )
                         val verticalPaddingPx =
                             view.resources.getDimensionPixelSize(

@@ -16,6 +16,7 @@
 
 package com.android.systemui.biometrics.ui.view
 
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.hardware.biometrics.PromptInfo
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -359,6 +361,9 @@ private fun LandscapeCredentialLayout(
     onContentViewMoreOptionsButtonPressed: () -> Unit,
     focusRequester: FocusRequester,
 ) {
+    val context = LocalContext.current
+    val isDesktop =
+        remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_PC) }
     val scrollState = rememberScrollState()
 
     LaunchedEffect(scrollState.isScrollInProgress, isPin) {
@@ -367,93 +372,122 @@ private fun LandscapeCredentialLayout(
         }
     }
 
-    Row(
+    Box(
         modifier =
             Modifier.fillMaxWidth()
                 .fillMaxHeight()
                 .navigationBarsPadding()
                 .padding(24.dp)
-                .widthIn(max = 800.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.SpaceEvenly,
+                .widthIn(max = 800.dp)
     ) {
-        val headerPane =
-            @Composable {
-                Box(modifier = Modifier.weight(1f)) {
-                    Column(
-                        modifier = Modifier.fillMaxHeight(),
-                        horizontalAlignment = Alignment.Start,
-                    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            val headerPane =
+                @Composable {
+                    Box(modifier = Modifier.weight(1f)) {
                         Column(
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .weight(1f)
-                                    .drawScrollbar(
-                                        scrollState = scrollState,
-                                        trackColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        thumbColor = MaterialTheme.colorScheme.primary,
-                                        isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl,
-                                    )
-                                    .verticalScroll(scrollState)
-                                    .padding(
-                                        start = if (isReversed) 30.dp else 6.dp,
-                                        end = if (isReversed) 6.dp else 30.dp,
-                                    )
+                            modifier = Modifier.fillMaxHeight(),
+                            horizontalAlignment = Alignment.Start,
                         ) {
-                            PromptHeaderLandscape(
-                                header = header,
-                                onContentViewMoreOptionsButtonPressed =
-                                    onContentViewMoreOptionsButtonPressed,
-                            )
-                        }
-                        Box(
-                            modifier =
-                                Modifier.padding(
-                                    start = if (isReversed) 24.dp else 0.dp,
-                                    end = if (isReversed) 0.dp else 24.dp,
+                            Column(
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .weight(1f)
+                                        .drawScrollbar(
+                                            scrollState = scrollState,
+                                            trackColor =
+                                                MaterialTheme.colorScheme.secondaryContainer,
+                                            thumbColor = MaterialTheme.colorScheme.primary,
+                                            isRtl =
+                                                LocalLayoutDirection.current == LayoutDirection.Rtl,
+                                        )
+                                        .verticalScroll(scrollState)
+                                        .padding(
+                                            start = if (isReversed) 30.dp else 6.dp,
+                                            end = if (isReversed) 6.dp else 30.dp,
+                                        )
+                            ) {
+                                PromptHeaderLandscape(
+                                    header = header,
+                                    onContentViewMoreOptionsButtonPressed =
+                                        onContentViewMoreOptionsButtonPressed,
                                 )
-                        ) {
-                            footer()
+                            }
+                            Box(
+                                modifier =
+                                    Modifier.padding(
+                                        start = if (isReversed) 24.dp else 0.dp,
+                                        end = if (isReversed) 0.dp else 24.dp,
+                                    )
+                            ) {
+                                footer()
+                            }
+                        }
+
+                        if (!isDesktop) {
+                            FilledIconButton(
+                                onClick = onCancel,
+                                colors =
+                                    IconButtonDefaults.filledIconButtonColors(
+                                        containerColor =
+                                            MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                modifier =
+                                    Modifier.align(Alignment.TopEnd)
+                                        .padding(end = if (isReversed) 0.dp else 24.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.cancel),
+                                )
+                            }
                         }
                     }
+                }
 
-                    FilledIconButton(
-                        onClick = onCancel,
-                        colors =
-                            IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        modifier =
-                            Modifier.align(Alignment.TopEnd)
-                                .padding(end = if (isReversed) 0.dp else 24.dp),
+            val inputPane =
+                @Composable {
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxHeight().imePadding(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.cancel),
-                        )
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            content()
+                        }
                     }
                 }
-            }
 
-        val inputPane =
-            @Composable {
-                Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight().imePadding(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        content()
-                    }
-                }
+            if (isReversed) {
+                inputPane()
+                headerPane()
+            } else {
+                headerPane()
+                inputPane()
             }
+        }
 
-        if (isReversed) {
-            inputPane()
-            headerPane()
-        } else {
-            headerPane()
-            inputPane()
+        if (isDesktop) {
+            FilledIconButton(
+                onClick = onCancel,
+                colors =
+                    IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                modifier = Modifier.align(Alignment.TopEnd),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.cancel),
+                )
+            }
         }
     }
 }
