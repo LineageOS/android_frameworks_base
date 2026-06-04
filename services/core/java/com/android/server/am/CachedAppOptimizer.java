@@ -46,13 +46,14 @@ import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_UI_VISIBILITY;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_UNBIND_SERVICE;
 import static android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND;
 import static android.os.PerfettoCategories.FREEZER_CATEGORY;
+import static android.os.PerfettoCategories.FREEZER_TRACK_NAME;
 
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.FREEZER_EVENT;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.FROZEN_DUR_MS;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.PID;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.UNFROZEN_DUR_MS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.UNFREEZE_REASON;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.UNFROZEN_DUR_MS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.FREEZER_EVENT;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_COMPACTION;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_FREEZER;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_WRITEBACK;
@@ -2634,6 +2635,8 @@ public class CachedAppOptimizer {
 
                 if (frozen && android.os.Flags.perfettoSdkTracingV3()) {
                     PerfettoTrace.instant(FREEZER_CATEGORY, "freeze")
+                            .usingProcessNamedTrack(
+                                    FREEZER_TRACK_NAME.hashCode(), FREEZER_TRACK_NAME)
                             .beginProto()
                             .beginNested(FREEZER_EVENT)
                             .addField(UID, proc.uid)
@@ -2700,6 +2703,7 @@ public class CachedAppOptimizer {
 
             if (android.os.Flags.perfettoSdkTracingV3()) {
                 PerfettoTrace.instant(FREEZER_CATEGORY, "unfreeze")
+                        .usingProcessNamedTrack(FREEZER_TRACK_NAME.hashCode(), FREEZER_TRACK_NAME)
                         .beginProto()
                         .beginNested(FREEZER_EVENT)
                         .addField(UID, app.uid)

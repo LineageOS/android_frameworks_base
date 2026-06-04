@@ -65,6 +65,7 @@ import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_UI_VISIBILITY;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_UNBIND_SERVICE;
 import static android.os.PerfettoCategories.PROC_STATE_CATEGORY;
 import static android.os.PerfettoCategories.PROC_STATE_COUNTER_CATEGORY;
+import static android.os.PerfettoCategories.PROC_STATE_TRACK_NAME;
 import static android.os.Process.THREAD_GROUP_BACKGROUND;
 import static android.os.Process.THREAD_GROUP_DEFAULT;
 import static android.os.Process.THREAD_GROUP_FOREGROUND_WINDOW;
@@ -73,9 +74,6 @@ import static android.os.Process.THREAD_GROUP_TOP_APP;
 import static android.os.Process.THREAD_PRIORITY_DISPLAY;
 import static android.os.Process.THREAD_PRIORITY_TOP_APP_BOOST;
 
-import static com.android.internal.app.procstats.ProcessState.PROCESS_STATE_TO_STATE;
-import static com.android.internal.app.procstats.ProcessStats.STATE_COUNT;
-import static com.android.internal.app.procstats.ProcessStats.STATE_FROZEN;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.CPU_TIME_REASONS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.CUR_CAPABILITY_FLAGS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.CUR_OOM_SCORE;
@@ -89,6 +87,9 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidPro
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.SEQ_ID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.PROCESS_STATE_CHANGED_EVENT;
+import static com.android.internal.app.procstats.ProcessState.PROCESS_STATE_TO_STATE;
+import static com.android.internal.app.procstats.ProcessStats.STATE_COUNT;
+import static com.android.internal.app.procstats.ProcessStats.STATE_FROZEN;
 import static com.android.server.am.psc.Constants.BACKUP_APP_ADJ;
 import static com.android.server.am.psc.Constants.CACHED_APP_IMPORTANCE_LEVELS;
 import static com.android.server.am.psc.Constants.CACHED_APP_MAX_ADJ;
@@ -2346,14 +2347,16 @@ public abstract class OomAdjuster {
                 || oldCapability != state.getCurCapability()) {
             if (android.os.Flags.perfettoSdkTracingV3()) {
                 PerfettoTrace.instant(PROC_STATE_CATEGORY, "process_state_changed")
+                        .usingProcessNamedTrack(
+                                PROC_STATE_TRACK_NAME.hashCode(), PROC_STATE_TRACK_NAME)
                         .beginProto()
                         .beginNested(PROCESS_STATE_CHANGED_EVENT)
                         .addField(UID, state.uid)
                         .addField(PID, state.getPid())
                         .addField(PREV_PROC_STATE,
-                                  ActivityManager.processStateAmToProto(oldProcState))
+                                ActivityManager.processStateAmToProto(oldProcState))
                         .addField(CUR_PROC_STATE,
-                                  ActivityManager.processStateAmToProto(state.getCurProcState()))
+                                ActivityManager.processStateAmToProto(state.getCurProcState()))
                         .addField(PREV_OOM_SCORE, oldOomAdj)
                         .addField(CUR_OOM_SCORE, state.getCurAdj())
                         .addField(PREV_CAPABILITY_FLAGS, oldCapability)
