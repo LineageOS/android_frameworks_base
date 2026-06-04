@@ -17,7 +17,7 @@ Notable differences include:
 
 - Ravenwood uses bytecode modification to apply the Ravenwood annotations to build the Android runtime classes, all of which happens at the build time rather than at runtime, using the tool called `hoststubgen`.
 
-- The Ravenwood annotations are defined in `$ANDROID_BUILD_TOP/frameworks/libs/modules-utils/java/android/ravenwood/annotation`.
+- The Ravenwood annotations are defined in `$ANDROID_BUILD_TOP/frameworks/libs/modules-utils/java/android/ravenwood/annotation`. For more information about the annotations, see `$ANDROID_BUILD_TOP/frameworks/base/ravenwood/doc/Ravenwood-API-Annotations.md`.
 
 ### Running Ravenwood Tests
 
