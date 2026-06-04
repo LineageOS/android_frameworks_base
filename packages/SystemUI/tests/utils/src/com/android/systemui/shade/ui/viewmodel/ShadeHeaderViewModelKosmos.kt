@@ -28,7 +28,6 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.privacyChipInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
-import com.android.systemui.statusbar.domain.interactor.emptySystemStatusIconBlockListInteractor
 import com.android.systemui.statusbar.phone.domain.interactor.shadeDarkIconInteractor
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.batteryViewModelAlwaysShowPercentFactory
@@ -36,6 +35,9 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.fakeCarr
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.mobileIconsInteractor
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.mobileIconsViewModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.mobileIconsViewModelKairos
+import com.android.systemui.statusbar.systemstatusicons.domain.interactor.collapsedShadeHeaderStatusIconBlocklistInteractor
+import com.android.systemui.statusbar.systemstatusicons.domain.interactor.emptySystemStatusIconBlocklistInteractor
+import com.android.systemui.statusbar.systemstatusicons.domain.interactor.expandedShadeHeaderStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.systemStatusIconsViewModelFactory
 import com.android.systemui.statusbar.ui.systemBarUtilsState
 import org.mockito.kotlin.mock
@@ -65,7 +67,12 @@ val Kosmos.shadeHeaderViewModelFactory: ShadeHeaderViewModel.Factory by
                     desktopInteractor = desktopInteractor,
                     systemStatusIconsViewModelFactory = systemStatusIconsViewModelFactory,
                     systemBarUtilsState = systemBarUtilsState,
-                    systemStatusIconsBlockListInteractor = emptySystemStatusIconBlockListInteractor,
+                    collapsedShadeHeaderStatusIconBlocklistInteractor =
+                        collapsedShadeHeaderStatusIconBlocklistInteractor,
+                    expandedShadeHeaderStatusIconBlocklistInteractor =
+                        expandedShadeHeaderStatusIconBlocklistInteractor,
+                    emptySystemStatusIconBlocklistInteractor =
+                        emptySystemStatusIconBlocklistInteractor,
                     ignoreTestHarness = true,
                 )
             }

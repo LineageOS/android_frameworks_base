@@ -129,6 +129,7 @@ import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.ShadeCarrierG
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.ShadeCarrierGroupMobileIconViewModelKairos
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.composeWrapper
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
+import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusIcons
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusIconsLegacy
 import com.android.systemui.util.composable.kairos.ActivatedKairosSpec
@@ -286,6 +287,8 @@ fun ContentScope.CollapsedShadeHeader(
                         val paddingEnd = with(LocalDensity.current) { 3.sp.toDp() }
                         StatusIcons(
                             viewModel = viewModel,
+                            systemStatusIconBlocklistInteractor =
+                                viewModel.collapsedShadeHeaderStatusIconBlocklistInteractor,
                             useExpandedFormat = useExpandedTextFormat,
                             foregroundColor = textColor.toArgb(),
                             backgroundColor = ShadeHeader.Colors.inverseTextColor.toArgb(),
@@ -378,6 +381,8 @@ fun ContentScope.ExpandedShadeHeader(
                     val paddingEnd = with(LocalDensity.current) { 3.sp.toDp() }
                     StatusIcons(
                         viewModel = viewModel,
+                        systemStatusIconBlocklistInteractor =
+                            viewModel.expandedShadeHeaderStatusIconBlocklistInteractor,
                         useExpandedFormat = useExpandedFormat,
                         foregroundColor = textColor.toArgb(),
                         backgroundColor = ShadeHeader.Colors.inverseTextColor.toArgb(),
@@ -478,6 +483,8 @@ fun ContentScope.OverlayShadeHeader(
                     val paddingEnd = with(LocalDensity.current) { 3.sp.toDp() }
                     StatusIcons(
                         viewModel = viewModel,
+                        systemStatusIconBlocklistInteractor =
+                            viewModel.emptySystemStatusIconBlocklistInteractor,
                         useExpandedFormat = false,
                         modifier = Modifier.padding(end = paddingEnd).weight(1f, fill = false),
                         foregroundColor = quickSettingsHighlight.foregroundColor.toArgb(),
@@ -865,6 +872,7 @@ private fun ShadeCarrierGroupKairos(
 @Composable
 private fun ContentScope.StatusIcons(
     viewModel: ShadeHeaderViewModel,
+    systemStatusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
     useExpandedFormat: Boolean,
     @ColorInt foregroundColor: Int,
     @ColorInt backgroundColor: Int,
@@ -880,7 +888,7 @@ private fun ContentScope.StatusIcons(
     if (SystemStatusIconsInCompose.isEnabled) {
         SystemStatusIcons(
             viewModelFactory = viewModel.systemStatusIconsViewModelFactory,
-            systemStatusIconBlocklistInteractor = viewModel.systemStatusIconsBlockListInteractor,
+            systemStatusIconBlocklistInteractor = systemStatusIconBlocklistInteractor,
             tint = Color(foregroundColor),
             modifier = modifier,
         )
