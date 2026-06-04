@@ -62,6 +62,7 @@ public class UserManagerServiceUserPropertiesTest {
                 .setShowInSettings(45)
                 .setShowInSharingSurfaces(78)
                 .setShowInQuietMode(12)
+                .setShowInUserSwitcher(93)
                 .setInheritDevicePolicy(67)
                 .setUseParentsContacts(false)
                 .setCrossProfileIntentFilterAccessControl(10)
@@ -81,6 +82,7 @@ public class UserManagerServiceUserPropertiesTest {
         actualProps.setShowInSettings(32);
         actualProps.setShowInSharingSurfaces(46);
         actualProps.setShowInQuietMode(27);
+        actualProps.setShowInUserSwitcher(24);
         actualProps.setInheritDevicePolicy(51);
         actualProps.setUseParentsContacts(true);
         actualProps.setCrossProfileIntentFilterAccessControl(20);
@@ -132,6 +134,7 @@ public class UserManagerServiceUserPropertiesTest {
                 .setShowInLauncher(2145)
                 .setStartWithParent(true)
                 .setShowInSettings(3452)
+                .setShowInUserSwitcher(1829)
                 .setInheritDevicePolicy(1732)
                 .setMediaSharedWithParent(true)
                 .setDeleteAppWithParent(true)
@@ -145,6 +148,7 @@ public class UserManagerServiceUserPropertiesTest {
         orig.setShowInLauncher(2841);
         orig.setStartWithParent(false);
         orig.setShowInSettings(1437);
+        orig.setShowInUserSwitcher(3245);
         orig.setInheritDevicePolicy(9456);
         orig.setDeleteAppWithParent(false);
         orig.setAuthAlwaysRequiredToDisableQuietMode(true);
@@ -206,6 +210,8 @@ public class UserManagerServiceUserPropertiesTest {
                 copy::getUseParentsContacts, hasManagePermission);
         assertEqualGetterOrThrows(orig::isAuthAlwaysRequiredToDisableQuietMode,
                 copy::isAuthAlwaysRequiredToDisableQuietMode, hasManagePermission);
+        assertEqualGetterOrThrows(orig::getShowInUserSwitcher,
+                copy::getShowInUserSwitcher, hasManagePermission);
 
         // Items requiring hasQueryPermission - put them here using hasQueryPermission.
 
@@ -264,6 +270,7 @@ public class UserManagerServiceUserPropertiesTest {
                 actual.getShowInSharingSurfaces());
         assertThat(expected.getShowInQuietMode())
                 .isEqualTo(actual.getShowInQuietMode());
+        assertThat(expected.getShowInUserSwitcher()).isEqualTo(actual.getShowInUserSwitcher());
         assertThat(expected.getInheritDevicePolicy()).isEqualTo(actual.getInheritDevicePolicy());
         assertThat(expected.getUseParentsContacts()).isEqualTo(actual.getUseParentsContacts());
         assertThat(expected.getCrossProfileIntentFilterAccessControl())

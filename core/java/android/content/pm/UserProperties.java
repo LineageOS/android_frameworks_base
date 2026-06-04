@@ -52,6 +52,7 @@ public final class UserProperties implements Parcelable {
     private static final String ATTR_SHOW_IN_SETTINGS = "showInSettings";
     private static final String ATTR_SHOW_IN_QUIET_MODE = "showInQuietMode";
     private static final String ATTR_SHOW_IN_SHARING_SURFACES = "showInSharingSurfaces";
+    private static final String ATTR_SHOW_IN_USER_SWITCHER = "showInUserSwitcher";
     private static final String ATTR_INHERIT_DEVICE_POLICY = "inheritDevicePolicy";
     private static final String ATTR_USE_PARENTS_CONTACTS = "useParentsContacts";
     private static final String ATTR_UPDATE_CROSS_PROFILE_INTENT_FILTERS_ON_OTA =
@@ -96,7 +97,8 @@ public final class UserProperties implements Parcelable {
             INDEX_CROSS_PROFILE_CONTENT_SHARING_STRATEGY,
             INDEX_ALLOW_STOPPING_USER_WITH_DELAYED_LOCKING,
             INDEX_PROFILE_API_VISIBILITY,
-            INDEX_ITEMS_RESTRICTED_ON_HOME_SCREEN
+            INDEX_ITEMS_RESTRICTED_ON_HOME_SCREEN,
+            INDEX_SHOW_IN_USER_SWITCHER
     })
     @Retention(RetentionPolicy.SOURCE)
     private @interface PropertyIndex {
@@ -120,6 +122,7 @@ public final class UserProperties implements Parcelable {
     private static final int INDEX_ALLOW_STOPPING_USER_WITH_DELAYED_LOCKING = 16;
     private static final int INDEX_PROFILE_API_VISIBILITY = 17;
     private static final int INDEX_ITEMS_RESTRICTED_ON_HOME_SCREEN = 18;
+    private static final int INDEX_SHOW_IN_USER_SWITCHER = 19;
     /** A bit set, mapping each PropertyIndex to whether it is present (1) or absent (0). */
     private long mPropertiesPresent = 0;
 
@@ -203,6 +206,30 @@ public final class UserProperties implements Parcelable {
      * @hide
      */
     public static final int SHOW_IN_SETTINGS_NO = 2;
+
+    /**
+     * Possible values for whether to show this user in the user switcher UI.
+     * @hide
+     */
+    @IntDef(prefix = "SHOW_IN_USER_SWITCHER_", value = {
+            SHOW_IN_USER_SWITCHER_NO,
+            SHOW_IN_USER_SWITCHER_YES,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface ShowInUserSwitcher {
+    }
+
+    /**
+     * Suggests that the user switcher should display this full user.
+     * @hide
+     */
+    public static final int SHOW_IN_USER_SWITCHER_NO = 0;
+
+    /**
+     * Suggests that the user switcher should hide or filter out this full user.
+     * @hide
+     */
+    public static final int SHOW_IN_USER_SWITCHER_YES = 1;
 
     /**
      * Possible values for whether (and from whom) to inherit select user restrictions
@@ -545,6 +572,7 @@ public final class UserProperties implements Parcelable {
             setUseParentsContacts(orig.getUseParentsContacts());
             setAuthAlwaysRequiredToDisableQuietMode(
                     orig.isAuthAlwaysRequiredToDisableQuietMode());
+            setShowInUserSwitcher(orig.getShowInUserSwitcher());
         }
         if (hasQueryOrManagePermission) {
             // Add items that require QUERY_USERS or stronger.
@@ -684,6 +712,29 @@ public final class UserProperties implements Parcelable {
         setPresent(INDEX_SHOW_IN_SHARING_SURFACES);
     }
     private int mShowInSharingSurfaces;
+
+    /**
+     * Returns whether this user should be visible in the user switcher interface.
+     * <p>
+     * <b>Note:</b> This is only relevant for FULL users, since profiles don't appear
+     * in the user switcher anyway.
+     *
+     * @return {@link #SHOW_IN_USER_SWITCHER_YES} if this full user should be visible in the user
+     * switcher, {@link #SHOW_IN_USER_SWITCHER_NO} otherwise.
+     * @hide
+     */
+    @RequiresPermission(Manifest.permission.MANAGE_USERS)
+    public @ShowInUserSwitcher int getShowInUserSwitcher() {
+        if (isPresent(INDEX_SHOW_IN_USER_SWITCHER)) return mShowInUserSwitcher;
+        if (mDefaultProperties != null) return mDefaultProperties.mShowInUserSwitcher;
+        throw new SecurityException("You don't have permission to query showInUserSwitcher");
+    }
+    /** @hide */
+    public void setShowInUserSwitcher(@ShowInUserSwitcher int val) {
+        this.mShowInUserSwitcher = val;
+        setPresent(INDEX_SHOW_IN_USER_SWITCHER);
+    }
+    private @ShowInUserSwitcher int mShowInUserSwitcher;
 
     /**
      * Returns whether a profile should be started when its parent starts (unless in quiet mode).
@@ -1105,6 +1156,7 @@ public final class UserProperties implements Parcelable {
         s.append(getCrossProfileContentSharingStrategy());
         s.append(", mProfileApiVisibility="); s.append(getProfileApiVisibility());
         s.append(", mItemsRestrictedOnHomeScreen="); s.append(areItemsRestrictedOnHomeScreen());
+        s.append(", mShowInUserSwitcher="); s.append(getShowInUserSwitcher());
 
         return s;
     }
@@ -1141,6 +1193,7 @@ public final class UserProperties implements Parcelable {
                 + getCrossProfileContentSharingStrategy());
         pw.println(prefix + "    mProfileApiVisibility=" + getProfileApiVisibility());
         pw.println(prefix + "    mItemsRestrictedOnHomeScreen=" + areItemsRestrictedOnHomeScreen());
+        pw.println(prefix + "    mShowInUserSwitcher=" + getShowInUserSwitcher());
     }
 
     /**
@@ -1188,6 +1241,9 @@ public final class UserProperties implements Parcelable {
                     break;
                 case ATTR_SHOW_IN_SHARING_SURFACES:
                     setShowInSharingSurfaces(parser.getAttributeInt(i));
+                    break;
+                case ATTR_SHOW_IN_USER_SWITCHER:
+                    setShowInUserSwitcher(parser.getAttributeInt(i));
                     break;
                 case ATTR_INHERIT_DEVICE_POLICY:
                     setInheritDevicePolicy(parser.getAttributeInt(i));
@@ -1264,6 +1320,9 @@ public final class UserProperties implements Parcelable {
         if (isPresent(INDEX_SHOW_IN_SHARING_SURFACES)) {
             serializer.attributeInt(null, ATTR_SHOW_IN_SHARING_SURFACES, mShowInSharingSurfaces);
         }
+        if (isPresent(INDEX_SHOW_IN_USER_SWITCHER)) {
+            serializer.attributeInt(null, ATTR_SHOW_IN_USER_SWITCHER, mShowInUserSwitcher);
+        }
         if (isPresent(INDEX_INHERIT_DEVICE_POLICY)) {
             serializer.attributeInt(null, ATTR_INHERIT_DEVICE_POLICY,
                     mInheritDevicePolicy);
@@ -1332,6 +1391,7 @@ public final class UserProperties implements Parcelable {
         dest.writeInt(mShowInSettings);
         dest.writeInt(mShowInQuietMode);
         dest.writeInt(mShowInSharingSurfaces);
+        dest.writeInt(mShowInUserSwitcher);
         dest.writeInt(mInheritDevicePolicy);
         dest.writeBoolean(mUseParentsContacts);
         dest.writeBoolean(mUpdateCrossProfileIntentFiltersOnOTA);
@@ -1361,6 +1421,7 @@ public final class UserProperties implements Parcelable {
         mShowInSettings = source.readInt();
         mShowInQuietMode = source.readInt();
         mShowInSharingSurfaces = source.readInt();
+        mShowInUserSwitcher = source.readInt();
         mInheritDevicePolicy = source.readInt();
         mUseParentsContacts = source.readBoolean();
         mUpdateCrossProfileIntentFiltersOnOTA = source.readBoolean();
@@ -1407,6 +1468,7 @@ public final class UserProperties implements Parcelable {
                 SHOW_IN_QUIET_MODE_PAUSED;
         private @ShowInSharingSurfaces int mShowInSharingSurfaces =
                 SHOW_IN_SHARING_SURFACES_SEPARATE;
+        private @ShowInUserSwitcher int mShowInUserSwitcher = SHOW_IN_USER_SWITCHER_YES;
         private @InheritDevicePolicy int mInheritDevicePolicy = INHERIT_DEVICE_POLICY_NO;
         private boolean mUseParentsContacts = false;
         private boolean mUpdateCrossProfileIntentFiltersOnOTA = false;
@@ -1469,6 +1531,12 @@ public final class UserProperties implements Parcelable {
         @NonNull
         public Builder setShowInSharingSurfaces(@ShowInSharingSurfaces int showInSharingSurfaces) {
             mShowInSharingSurfaces = showInSharingSurfaces;
+            return this;
+        }
+
+        /** @hide */
+        public Builder setShowInUserSwitcher(@ShowInUserSwitcher int showInUserSwitcher) {
+            mShowInUserSwitcher = showInUserSwitcher;
             return this;
         }
 
@@ -1608,6 +1676,7 @@ public final class UserProperties implements Parcelable {
                     mShowInSettings,
                     mShowInQuietMode,
                     mShowInSharingSurfaces,
+                    mShowInUserSwitcher,
                     mInheritDevicePolicy,
                     mUseParentsContacts,
                     mUpdateCrossProfileIntentFiltersOnOTA,
@@ -1632,6 +1701,7 @@ public final class UserProperties implements Parcelable {
             @ShowInSettings int showInSettings,
             @ShowInQuietMode int showInQuietMode,
             @ShowInSharingSurfaces int showInSharingSurfaces,
+            @ShowInUserSwitcher int showInUserSwitcher,
             @InheritDevicePolicy int inheritDevicePolicy,
             boolean useParentsContacts, boolean updateCrossProfileIntentFiltersOnOTA,
             @CrossProfileIntentFilterAccessControlLevel int crossProfileIntentFilterAccessControl,
@@ -1651,6 +1721,7 @@ public final class UserProperties implements Parcelable {
         setShowInSettings(showInSettings);
         setShowInQuietMode(showInQuietMode);
         setShowInSharingSurfaces(showInSharingSurfaces);
+        setShowInUserSwitcher(showInUserSwitcher);
         setInheritDevicePolicy(inheritDevicePolicy);
         setUseParentsContacts(useParentsContacts);
         setUpdateCrossProfileIntentFiltersOnOTA(updateCrossProfileIntentFiltersOnOTA);
