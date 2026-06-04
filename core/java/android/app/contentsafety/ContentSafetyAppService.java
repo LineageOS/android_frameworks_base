@@ -54,7 +54,7 @@ import android.util.Slog;
  *      </service>}
  */
 @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
-public class ContentSafetyAppService extends Service {
+public abstract class ContentSafetyAppService extends Service {
     private static final String TAG = "ContentSafetyAppService";
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
@@ -144,8 +144,7 @@ public class ContentSafetyAppService extends Service {
      * @return the content classification result
      */
     @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
-    @Nullable
-    public ContentClassificationResult onClassifyContent(@NonNull ClassifiableContent content) {
-        return null;
-    }
+    @NonNull
+    public abstract ContentClassificationResult onClassifyContent(
+            @NonNull ClassifiableContent content);
 }
