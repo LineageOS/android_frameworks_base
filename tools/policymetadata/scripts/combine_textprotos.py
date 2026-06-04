@@ -57,15 +57,43 @@ def iterAllPolicies(metadata_lists):
       yield policy
 
 
+def iterAllGroups(metadata_lists):
+  for metadata_list in metadata_lists:
+    for group in metadata_list.policy_groups:
+      yield group
+
+
+def checkNoDuplicateGroups(groups):
+  # Check for duplicate groups based on package and class name.
+  seen_groups = set()
+  for group in groups:
+    key = (group.class_name.package_name, group.class_name.class_name)
+    if key in seen_groups:
+      raise ValueError(
+          'Duplicate group detected: '
+          f'{group.class_name.package_name}.{group.class_name.class_name}'
+      )
+    seen_groups.add(key)
+
+
 def combineTextProtos(policy_metadata_lists):
   all_policies = list(iterAllPolicies(policy_metadata_lists))
 
   # Sort policies alphabetically so the output is stable.
   all_policies.sort(key=lambda p: p.identifier.field_name)
 
+  all_groups = list(iterAllGroups(policy_metadata_lists))
+  checkNoDuplicateGroups(all_groups)
+
+  sorted_groups = list(all_groups)
+  sorted_groups.sort(
+      key=lambda g: (g.class_name.package_name, g.class_name.class_name)
+  )
+
   # Create the combined PolicyMetadataList
   combined = policy_metadata_pb2.PolicyMetadataList()
   combined.policy_metadata.extend(all_policies)
+  combined.policy_groups.extend(sorted_groups)
   return combined
 
 
