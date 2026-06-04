@@ -18,6 +18,7 @@ package android.telecom;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -344,14 +345,14 @@ public abstract class ConnectionService extends Service {
      * {@link TelecomManager#EXTRA_IS_HANDOVER}.  Telecom will match the phone numbers of the
      * handover call on the other device with ongoing calls for {@link ConnectionService}s which
      * support {@link PhoneAccount#EXTRA_SUPPORTS_HANDOVER_FROM}.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_IS_HANDOVER = TelecomManager.EXTRA_IS_HANDOVER;
 
     /**
      * Extra passed in when binding to a ConnectionService for the purpose of granting BAL.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_IS_BAL_BINDING = "android.telecom.extra.IS_BAL_BINDING";
 
     // Flag controlling whether PII is emitted into the logs
@@ -3738,19 +3739,17 @@ public abstract class ConnectionService extends Service {
      */
     public void onConnectionServiceFocusGained() {}
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean containsConference(Conference conference) {
         return mIdByConference.containsKey(conference);
     }
 
-    /** @hide */
+    @Hide
     void addRemoteConference(RemoteConference remoteConference) {
         onRemoteConferenceAdded(remoteConference);
     }
 
-    /** @hide */
+    @Hide
     void addRemoteExistingConnection(RemoteConnection remoteConnection) {
         onRemoteExistingConnectionAdded(remoteConnection);
     }
@@ -3801,7 +3800,7 @@ public abstract class ConnectionService extends Service {
         onConnectionAdded(connection);
     }
 
-    /** @hide */
+    @Hide
     protected void removeConnection(Connection connection) {
         connection.unsetConnectionService(this);
         connection.removeConnectionListener(mConnectionListener);
@@ -3948,8 +3947,8 @@ public abstract class ConnectionService extends Service {
 
     /**
      * Returns this handler, ONLY FOR TESTING.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public Handler getHandler() {
         return mHandler;
@@ -3957,8 +3956,8 @@ public abstract class ConnectionService extends Service {
 
     /**
      * Sets this {@link ConnectionService} ready for testing purposes.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void setReadyForTest() {
         mAreAccountsInitialized = true;

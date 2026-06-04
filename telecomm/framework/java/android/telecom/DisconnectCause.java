@@ -19,6 +19,7 @@ package android.telecom;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -96,9 +97,7 @@ public final class DisconnectCause implements Parcelable {
      */
     public static final int CALL_PULLED = 12;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(SOURCE)
     @FlaggedApi(Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
     @IntDef({
@@ -218,8 +217,8 @@ public final class DisconnectCause implements Parcelable {
      * @param telephonyDisconnectCause The Telephony disconnect cause.
      * @param telephonyPreciseDisconnectCause The Telephony precise disconnect cause.
      * @param imsReasonInfo The relevant {@link ImsReasonInfo}, or {@code null} if not available.
-     * @hide
      */
+    @Hide
     public DisconnectCause(@DisconnectCauseCode int code, @Nullable CharSequence label,
             @Nullable CharSequence description, @Nullable String reason,
             int toneToPlay, @Annotation.DisconnectCauses int telephonyDisconnectCause,
@@ -512,8 +511,8 @@ public final class DisconnectCause implements Parcelable {
      * Converts a disconnect code to a human readable string.
      * @param code the code
      * @return the string representation of the code
-     * @hide
      */
+    @Hide
     public static String disconnectCodeToString(int code) {
         switch (code) {
             case UNKNOWN:

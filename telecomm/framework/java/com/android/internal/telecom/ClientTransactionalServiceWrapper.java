@@ -18,6 +18,7 @@ package com.android.internal.telecom;
 
 import static android.telecom.TelecomManager.TELECOM_TRANSACTION_SUCCESS;
 
+import android.annotation.Hide;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.OutcomeReceiver;
@@ -43,9 +44,8 @@ import java.util.function.Consumer;
 /**
  * wraps {@link CallControlCallback}, {@link CallEventCallback}, and {@link CallControl} on a
  * per-{@link  android.telecom.PhoneAccountHandle} basis to track ongoing calls.
- *
- * @hide
  */
+@Hide
 public class ClientTransactionalServiceWrapper {
 
     private static final String TAG = ClientTransactionalServiceWrapper.class.getSimpleName();

@@ -20,6 +20,7 @@ import static android.Manifest.permission.MODIFY_PHONE_STATE;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -128,9 +129,8 @@ public final class PhoneAccount implements Parcelable {
      * not available. This extra is for device level support, {@link
      * android.telephony.CarrierConfigManager#KEY_ALLOW_VIDEO_CALLING_FALLBACK_BOOL} should also
      * be checked to ensure it is not disabled by individual carrier.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_SUPPORTS_VIDEO_CALLING_FALLBACK =
             "android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK";
 
@@ -582,8 +582,8 @@ public final class PhoneAccount implements Parcelable {
 
     /**
      * Indicating no icon tint is set.
-     * @hide
      */
+    @Hide
     public static final int NO_ICON_TINT = 0;
 
     /**
@@ -708,8 +708,8 @@ public final class PhoneAccount implements Parcelable {
          *
          * @param label The label of the phone account.
          * @return The builder.
-         * @hide
          */
+        @Hide
         public Builder setLabel(CharSequence label) {
             this.mLabel = label;
             return this;
@@ -860,8 +860,8 @@ public final class PhoneAccount implements Parcelable {
          *
          * @param isEnabled The enabled state.
          * @return The builder.
-         * @hide
          */
+        @Hide
         public Builder setIsEnabled(boolean isEnabled) {
             mIsEnabled = isEnabled;
             return this;
@@ -903,8 +903,8 @@ public final class PhoneAccount implements Parcelable {
          *
          * @param routes bit mask of available routes.
          * @return The builder.
-         * @hide
          */
+        @Hide
         public Builder setSupportedAudioRoutes(int routes) {
             mSupportedAudioRoutes = routes;
             return this;
@@ -1095,8 +1095,8 @@ public final class PhoneAccount implements Parcelable {
      *
      * @param route The routes to check.
      * @return {@code true} if the phone account has the routes.
-     * @hide
      */
+    @Hide
     public boolean hasAudioRoutes(int routes) {
         return (mSupportedAudioRoutes & routes) == routes;
     }
@@ -1142,9 +1142,8 @@ public final class PhoneAccount implements Parcelable {
 
     /**
      * The audio routes supported by this {@code PhoneAccount}.
-     *
-     * @hide
      */
+    @Hide
     public int getSupportedAudioRoutes() {
         return mSupportedAudioRoutes;
     }
@@ -1177,8 +1176,8 @@ public final class PhoneAccount implements Parcelable {
      * Only {@link PhoneAccount}s that share the same {@link ConnectionService} can be replaced.
      *
      * @return A non-empty String Id if this {@link PhoneAccount} belongs to a group.
-     * @hide
      */
+    @Hide
     public String getGroupId() {
         return mGroupId;
     }
@@ -1215,16 +1214,16 @@ public final class PhoneAccount implements Parcelable {
 
     /**
      * Sets the enabled state of the phone account.
-     * @hide
      */
+    @Hide
     public void setIsEnabled(boolean isEnabled) {
         mIsEnabled = isEnabled;
     }
 
     /**
      * @return {@code true} if the {@link PhoneAccount} is self-managed, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isSelfManaged() {
         return (mCapabilities & CAPABILITY_SELF_MANAGED) == CAPABILITY_SELF_MANAGED;
     }
@@ -1413,8 +1412,8 @@ public final class PhoneAccount implements Parcelable {
      * Generates a string representation of a capabilities bitmask.
      *
      * @return String representation of the capabilities bitmask.
-     * @hide
      */
+    @Hide
     public String capabilitiesToString() {
         StringBuilder sb = new StringBuilder();
         if (hasCapabilities(CAPABILITY_SELF_MANAGED)) {

@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.os.RemoteException;
 
 import com.android.internal.telecom.IStreamingCallAdapter;
@@ -27,15 +28,12 @@ import com.android.internal.telecom.IStreamingCallAdapter;
  * streaming app is notified of new ongoing streaming calls, it can execute
  * {@link StreamingCall#requestStreamingState(int)} for the ongoing streaming calls the user on the
  * receiver side would like to hold, unhold and disconnect.
- *
- * @hide
  */
+@Hide
 public final class StreamingCallAdapter {
     private final IStreamingCallAdapter mAdapter;
 
-    /**
-     * @hide
-     */
+    @Hide
     public StreamingCallAdapter(IStreamingCallAdapter adapter) {
         mAdapter = adapter;
     }

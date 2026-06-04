@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.content.ComponentName;
@@ -62,8 +63,8 @@ public final class StatusHints implements Parcelable {
 
     /**
      * @param icon
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public StatusHints(@Nullable Icon icon) {
         mLabel = null;
@@ -74,8 +75,8 @@ public final class StatusHints implements Parcelable {
     /**
      *
      * @param icon
-     * @hide
      */
+    @Hide
     public void setIcon(@Nullable Icon icon) {
         mIcon = icon;
     }
@@ -140,8 +141,8 @@ public final class StatusHints implements Parcelable {
      *
      * @param icon
      * @return icon (validated)
-     * @hide
      */
+    @Hide
     public static Icon validateAccountIconUserBoundary(Icon icon, UserHandle callingUserHandle) {
         // Refer to Icon#getUriString for context. The URI string is invalid for icons of
         // incompatible types.
@@ -163,8 +164,8 @@ public final class StatusHints implements Parcelable {
      * @param auth
      * @param defaultUserId
      * @return The user id from the given authority.
-     * @hide
      */
+    @Hide
     public static int getUserIdFromAuthority(String auth, int defaultUserId) {
         if (auth == null) return defaultUserId;
         int end = auth.lastIndexOf('@');

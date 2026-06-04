@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
@@ -39,9 +40,8 @@ import java.util.stream.Collectors;
 
 /**
  * Manages logging for the entire module.
- *
- * @hide
  */
+@Hide
 public class Log {
 
     private static final long EXTENDED_LOGGING_DURATION_MILLIS = 60000 * 30; // 30 minutes
@@ -298,8 +298,8 @@ public class Log {
     /**
      * Dumps the events in a timeline format.
      * @param pw The {@link IndentingPrintWriter} to write to.
-     * @hide
      */
+    @Hide
     public static void dumpEventsTimeline(IndentingPrintWriter pw) {
         // If the Events logger has not been initialized, then there have been no events logged.
         // Don't load it now!
@@ -556,8 +556,8 @@ public class Log {
      * E.g. com.android.phone becomes cap
      * @param componentName The component name to abbreviate.
      * @return Abbreviation of empty string if component is null.
-     * @hide
      */
+    @Hide
     public static String getPackageAbbreviation(ComponentName componentName) {
         if (componentName == null) {
             return "";
@@ -570,8 +570,8 @@ public class Log {
      * E.g. com.android.phone becomes cap
      * @param packageName The packageName name to abbreviate.
      * @return Abbreviation of empty string if package is null.
-     * @hide
      */
+    @Hide
     public static String getPackageAbbreviation(String packageName) {
         if (packageName == null) {
             return "";

@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.bluetooth.BluetoothDevice;
 import android.net.Uri;
@@ -40,15 +41,12 @@ import java.util.concurrent.Executor;
  * appropriate for calls in certain states; please consult each method for such limitations.
  * <p>
  * The adapter will stop functioning when there are no more calls.
- *
- * @hide
  */
+@Hide
 public final class InCallAdapter {
     private final IInCallAdapter mAdapter;
 
-    /**
-     * @hide
-     */
+    @Hide
     public InCallAdapter(IInCallAdapter adapter) {
         mAdapter = adapter;
     }
@@ -340,8 +338,8 @@ public final class InCallAdapter {
      * Instructs Telecom to conference the specified call.
      *
      * @param callId The unique ID of the call.
-     * @hide
      */
+    @Hide
     public void conference(String callId, String otherCallId) {
         try {
             mAdapter.conference(callId, otherCallId);
@@ -368,8 +366,8 @@ public final class InCallAdapter {
      * connected.
      *
      * @param callId The unique ID of the call.
-     * @hide
      */
+    @Hide
     public void splitFromConference(String callId) {
         try {
             mAdapter.splitFromConference(callId);

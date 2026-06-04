@@ -16,6 +16,7 @@
 
 package android.telecom.Logging;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.telecom.Log;
 import android.text.TextUtils;
@@ -44,8 +45,8 @@ import java.util.concurrent.LinkedBlockingQueue;
  * then relate those events to other events so that information can be extracted. For example, a
  * START and FINISH event can be defined and when a START and then FINISH occurs in a sequence, the
  * time it took to complete that sequence can be saved to be retrieved later.
- * @hide
  */
+@Hide
 
 public class EventManager {
 
@@ -325,8 +326,8 @@ public class EventManager {
     /**
      * Dumps events in a timeline format.
      * @param pw The {@link IndentingPrintWriter} to output the timeline to.
-     * @hide
      */
+    @Hide
     public void dumpEventsTimeline(IndentingPrintWriter pw) {
         pw.println("Historical Events (sorted by time):");
 

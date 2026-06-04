@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -39,9 +40,8 @@ import java.util.UUID;
 
 /**
  * Remote connection service which other connection services can use to place calls on their behalf.
- *
- * @hide
  */
+@Hide
 final class RemoteConnectionService {
 
     // Note: Casting null to avoid ambiguous constructor reference.

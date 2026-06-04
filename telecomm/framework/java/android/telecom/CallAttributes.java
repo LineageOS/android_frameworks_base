@@ -17,6 +17,7 @@
 package android.telecom;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -74,16 +75,16 @@ public final class CallAttributes implements Parcelable {
      */
     private final Uri mContactUri;
 
-    /** @hide **/
+    @Hide
     public static final String CALL_CAPABILITIES_KEY = "TelecomCapabilities";
 
-    /** @hide **/
+    @Hide
     public static final String DISPLAY_NAME_KEY = "DisplayName";
 
-    /** @hide **/
+    @Hide
     public static final String CALLER_PID_KEY = "CallerPid";
 
-    /** @hide **/
+    @Hide
     public static final String CALLER_UID_KEY = "CallerUid";
 
     private CallAttributes(@NonNull PhoneAccountHandle phoneAccountHandle,
@@ -106,7 +107,7 @@ public final class CallAttributes implements Parcelable {
         mContactUri = contactUri;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(value = {DIRECTION_INCOMING, DIRECTION_OUTGOING})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Direction {
@@ -120,7 +121,7 @@ public final class CallAttributes implements Parcelable {
      */
     public static final int DIRECTION_OUTGOING = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {AUDIO_CALL, VIDEO_CALL, MESSAGING})
     @Retention(RetentionPolicy.SOURCE)
     public @interface CallType {
@@ -141,7 +142,7 @@ public final class CallAttributes implements Parcelable {
     @FlaggedApi(android.telecom.flags.Flags.FLAG_INTEGRATED_CALL_LOGS_STAGE2)
     public static final int MESSAGING = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {SUPPORTS_SET_INACTIVE, SUPPORTS_STREAM, SUPPORTS_TRANSFER,
             SUPPORTS_VIDEO_CALLING}, flag = true)
     @Retention(RetentionPolicy.SOURCE)
@@ -296,7 +297,7 @@ public final class CallAttributes implements Parcelable {
                     mCallType, mCallCapabilities, mIsLogExcluded, mIsGroupCall, mContactUri);
         }
 
-        /** @hide */
+        @Hide
         private boolean isInRange(int floor, int ceiling, int value) {
             return value >= floor && value <= ceiling;
         }
@@ -480,10 +481,10 @@ public final class CallAttributes implements Parcelable {
     /**
      * Validates the uri to ensure that it will resolve to a valid VoIP contact directory or CP2
      * contact URI. Also ensure that URIs are not passed across user boundaries.
-     * @hide
      * @param uri VoIP contact URI to validate
      * @throws IllegalArgumentException if the uri is invalid
      */
+    @Hide
     public static void validateVoipContactUri(Uri uri) {
         String errorMsg = String.format("The contact URI passed in, %s, is not"
                 + " a valid URI. This must be a valid CP2 contact or VoIP contact "

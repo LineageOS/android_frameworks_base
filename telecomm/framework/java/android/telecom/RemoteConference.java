@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -148,13 +149,13 @@ public final class RemoteConference {
     private int mConnectionProperties;
     private Bundle mExtras;
 
-    /** @hide */
+    @Hide
     RemoteConference(String id, IConnectionService connectionService) {
         mId = id;
         mConnectionService = connectionService;
     }
 
-    /** @hide */
+    @Hide
     RemoteConference(DisconnectCause disconnectCause) {
         mId = "NULL";
         mConnectionService = null;
@@ -162,12 +163,12 @@ public final class RemoteConference {
         mDisconnectCause = disconnectCause;
     }
 
-    /** @hide */
+    @Hide
     String getId() {
         return mId;
     }
 
-    /** @hide */
+    @Hide
     void setDestroyed() {
         for (RemoteConnection connection : mChildConnections) {
             connection.setConference(null);
@@ -184,7 +185,7 @@ public final class RemoteConference {
         }
     }
 
-    /** @hide */
+    @Hide
     void setState(final int newState) {
         if (newState != Connection.STATE_ACTIVE &&
                 newState != Connection.STATE_HOLDING &&
@@ -210,7 +211,7 @@ public final class RemoteConference {
         }
     }
 
-    /** @hide */
+    @Hide
     void addConnection(final RemoteConnection connection) {
         if (!mChildConnections.contains(connection)) {
             mChildConnections.add(connection);
@@ -228,7 +229,7 @@ public final class RemoteConference {
         }
     }
 
-    /** @hide */
+    @Hide
     void removeConnection(final RemoteConnection connection) {
         if (mChildConnections.contains(connection)) {
             mChildConnections.remove(connection);
@@ -246,7 +247,7 @@ public final class RemoteConference {
         }
     }
 
-    /** @hide */
+    @Hide
     void setConnectionCapabilities(final int connectionCapabilities) {
         if (mConnectionCapabilities != connectionCapabilities) {
             mConnectionCapabilities = connectionCapabilities;
@@ -264,7 +265,7 @@ public final class RemoteConference {
         }
     }
 
-    /** @hide */
+    @Hide
     void setConnectionProperties(final int connectionProperties) {
         if (mConnectionProperties != connectionProperties) {
             mConnectionProperties = connectionProperties;
@@ -282,7 +283,7 @@ public final class RemoteConference {
         }
     }
 
-    /** @hide */
+    @Hide
     void setConferenceableConnections(List<RemoteConnection> conferenceableConnections) {
         mConferenceableConnections.clear();
         mConferenceableConnections.addAll(conferenceableConnections);
@@ -299,7 +300,7 @@ public final class RemoteConference {
         }
     }
 
-    /** @hide */
+    @Hide
     void setDisconnected(final DisconnectCause disconnectCause) {
         if (mState != Connection.STATE_DISCONNECTED) {
             mDisconnectCause = disconnectCause;
@@ -317,7 +318,7 @@ public final class RemoteConference {
         }
     }
 
-    /** @hide */
+    @Hide
     void putExtras(final Bundle extras) {
         if (extras == null) {
             return;
@@ -330,7 +331,7 @@ public final class RemoteConference {
         notifyExtrasChanged();
     }
 
-    /** @hide */
+    @Hide
     void removeExtras(List<String> keys) {
         if (mExtras == null || keys == null || keys.isEmpty()) {
             return;
@@ -597,8 +598,8 @@ public final class RemoteConference {
      *
      * @param disconnectCause The disconnect cause.
      * @return a failed {@link RemoteConference}
-     * @hide
      */
+    @Hide
     public static RemoteConference failure(DisconnectCause disconnectCause) {
         return new RemoteConference(disconnectCause);
     }

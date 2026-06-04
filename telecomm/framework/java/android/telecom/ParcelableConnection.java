@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.net.Uri;
 import android.os.BadParcelableException;
 import android.os.Bundle;
@@ -31,8 +32,8 @@ import java.util.List;
  * Information about a connection that is used between Telecom and the ConnectionService.
  * This is used to send initial Connection information to Telecom when the connection is
  * first created.
- * @hide
  */
+@Hide
 public final class ParcelableConnection implements Parcelable {
     private final PhoneAccountHandle mPhoneAccount;
     private final int mState;
@@ -57,7 +58,7 @@ public final class ParcelableConnection implements Parcelable {
     private @Call.Details.CallDirection int mCallDirection;
     private @Annotation.VerificationStatus int mCallerNumberVerificationStatus;
 
-    /** @hide */
+    @Hide
     public ParcelableConnection(
             PhoneAccountHandle phoneAccount,
             int state,
@@ -90,7 +91,7 @@ public final class ParcelableConnection implements Parcelable {
         mCallDirection = callDirection;
     }
 
-    /** @hide */
+    @Hide
     public ParcelableConnection(
             PhoneAccountHandle phoneAccount,
             int state,

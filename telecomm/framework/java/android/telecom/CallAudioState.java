@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -39,7 +40,8 @@ import java.util.stream.Collectors;
  *  routing and mute.
  */
 public final class CallAudioState implements Parcelable {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value={ROUTE_EARPIECE, ROUTE_BLUETOOTH, ROUTE_WIRED_HEADSET, ROUTE_SPEAKER},
             flag=true)
@@ -68,9 +70,8 @@ public final class CallAudioState implements Parcelable {
 
     /**
      * Bit mask of all possible audio routes.
-     *
-     * @hide
-     **/
+     */
+    @Hide
     public static final int ROUTE_ALL = ROUTE_EARPIECE | ROUTE_BLUETOOTH | ROUTE_WIRED_HEADSET |
             ROUTE_SPEAKER | ROUTE_STREAMING;
 
@@ -114,7 +115,7 @@ public final class CallAudioState implements Parcelable {
         this.supportedBluetoothDevices = supportedBluetoothDevices;
     }
 
-    /** @hide */
+    @Hide
     public CallAudioState(CallAudioState state) {
         isMuted = state.isMuted();
         route = state.getRoute();
@@ -123,7 +124,7 @@ public final class CallAudioState implements Parcelable {
         supportedBluetoothDevices = state.getSupportedBluetoothDevices();
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("deprecation")
     public CallAudioState(AudioState state) {
         isMuted = state.isMuted();
@@ -199,9 +200,8 @@ public final class CallAudioState implements Parcelable {
 
     /**
      * @return Bit mask of all routes supported by this call, won't be changed by streaming state.
-     *
-     * @hide
      */
+    @Hide
     @CallAudioRoute
     public int getRawSupportedRouteMask() {
         return supportedRouteMask;

@@ -16,13 +16,13 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
+
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * @hide
- */
+@Hide
 public abstract class TimedEvent<T> {
     public abstract long getTime();
     public abstract T getKey();

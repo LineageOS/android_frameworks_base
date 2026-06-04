@@ -16,14 +16,15 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.telecom.flags.Flags;
 
 /**
  * Parcelable version of {@link CallScreeningService.CallResponse} used to do IPC.
- * @hide
  */
+@Hide
 public class ParcelableCallResponse implements Parcelable {
     private final boolean mShouldDisallowCall;
     private final boolean mShouldRejectCall;

@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -221,8 +222,8 @@ public final class ConnectionRequest implements Parcelable {
      *                                 {@code true} if the {@link ConnectionService} should show its
      *                                 own incoming call UI for an incoming call.  When
      *                                 {@code false}, Telecom shows the incoming call UI.
-     * @hide
      */
+    @Hide
     public ConnectionRequest(
             PhoneAccountHandle accountHandle,
             Uri handle,
@@ -337,8 +338,8 @@ public final class ConnectionRequest implements Parcelable {
      *
      * @return {@code true} if the {@link ConnectionService} should show its own incoming call UI.
      * When {@code false}, Telecom shows the incoming call UI for the call.
-     * @hide
      */
+    @Hide
     public boolean shouldShowIncomingCallUi() {
         return mShouldShowIncomingCallUi;
     }
@@ -358,8 +359,8 @@ public final class ConnectionRequest implements Parcelable {
      * Only text data encoded using UTF-8 should be written into this {@link ParcelFileDescriptor}.
      * @return The {@link ParcelFileDescriptor} that should be used for communication.
      * Do not un-hide -- only for use by Telephony
-     * @hide
      */
+    @Hide
     public ParcelFileDescriptor getRttPipeToInCall() {
         return mRttPipeToInCall;
     }
@@ -373,8 +374,8 @@ public final class ConnectionRequest implements Parcelable {
      * UTF-8.
      * @return The {@link ParcelFileDescriptor} that should be used for communication
      * Do not un-hide -- only for use by Telephony
-     * @hide
      */
+    @Hide
     public ParcelFileDescriptor getRttPipeFromInCall() {
         return mRttPipeFromInCall;
     }

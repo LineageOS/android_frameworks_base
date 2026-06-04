@@ -16,6 +16,7 @@
 
 package android.telecom.Logging;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.content.ContentResolver;
@@ -45,8 +46,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * the log is not synchronized because we should not clean up a session chain while printing from
  * another Thread. Either the Session chain is still active and can not be cleaned up yet, or the
  * Session chain has ended and we are cleaning up.
- * @hide
  */
+@Hide
 public class SessionManager {
 
     // Currently using 3 letters, So don't exceed 64^3

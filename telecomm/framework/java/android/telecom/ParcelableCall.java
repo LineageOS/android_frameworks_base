@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -36,8 +37,8 @@ import java.util.List;
 
 /**
  * Information about a call that is used between InCallService and Telecom.
- * @hide
  */
+@Hide
 public final class ParcelableCall implements Parcelable {
 
     public static class ParcelableCallBuilder {

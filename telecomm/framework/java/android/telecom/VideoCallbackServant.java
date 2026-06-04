@@ -16,6 +16,8 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
+
 import com.android.internal.os.SomeArgs;
 import com.android.internal.telecom.IVideoCallback;
 
@@ -28,9 +30,8 @@ import android.os.RemoteException;
  * posting incoming messages on the main thread on a client-supplied delegate object.
  *
  * TODO: Generate this and similar classes using a compiler starting from AIDL interfaces.
- *
- * @hide
  */
+@Hide
 final class VideoCallbackServant {
     private static final int MSG_RECEIVE_SESSION_MODIFY_REQUEST = 0;
     private static final int MSG_RECEIVE_SESSION_MODIFY_RESPONSE = 1;

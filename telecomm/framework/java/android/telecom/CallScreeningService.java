@@ -18,6 +18,7 @@ package android.telecom;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -200,7 +201,7 @@ public abstract class CallScreeningService extends Service {
          */
         public static final int CALL_COMPOSER_ATTACHMENT_PRIORITY = 1 << 3;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = "CALL_COMPOSER_ATTACHMENT_", flag = true,
                 value = {
@@ -295,8 +296,8 @@ public abstract class CallScreeningService extends Service {
         /**
          * @return Whether we should enter the {@link Call#STATE_AUDIO_PROCESSING} state to allow
          * for further screening of the call.
-         * @hide
          */
+        @Hide
         public boolean getShouldScreenCallViaAudioProcessing() {
             return mShouldScreenCallViaAudioProcessing;
         }
@@ -316,7 +317,7 @@ public abstract class CallScreeningService extends Service {
             return mShouldRejectAsMissed;
         }
 
-        /** @hide */
+        @Hide
         public ParcelableCallResponse toParcelable() {
             return new ParcelableCallResponse(
                     mShouldDisallowCall,
