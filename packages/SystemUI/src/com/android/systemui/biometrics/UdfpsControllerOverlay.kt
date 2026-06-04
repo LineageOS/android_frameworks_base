@@ -340,9 +340,10 @@ constructor(
         Log.d(TAG, "hideUdfpsControllerOverlay wasShowing=$wasShowing")
         udfpsOverlayInteractor.stopHandlingTouches()
         udfpsDisplayModeProvider.disable(null)
+        val touchListenerToRemove = overlayTouchListener
         getTouchOverlay()?.let { view ->
             if (UdfpsDedicatedWindowThread.isEnabled) {
-                udfpsUiHandler.post { removeViewAndCleanUp(view) }
+                udfpsUiHandler.post { removeViewAndCleanUp(view, touchListenerToRemove) }
             } else {
                 removeViewAndCleanUp(view)
             }
@@ -427,7 +428,10 @@ constructor(
         return this
     }
 
-    private fun removeViewAndCleanUp(view: View) {
+    private fun removeViewAndCleanUp(
+        view: View,
+        touchListener: TouchExplorationStateChangeListener? = overlayTouchListener,
+    ) {
         if (view.parent != null) {
             if (Build.IS_DEBUGGABLE) {
                 Log.d(TAG, "removing view=$view")
@@ -439,7 +443,7 @@ constructor(
         view.setOnTouchListener(null)
         view.setOnHoverListener(null)
         overlayAttachStateListener?.let { view.removeOnAttachStateChangeListener(it) }
-        overlayTouchListener?.let {
+        touchListener?.let {
             accessibilityManager.removeTouchExplorationStateChangeListener(it)
         }
     }
