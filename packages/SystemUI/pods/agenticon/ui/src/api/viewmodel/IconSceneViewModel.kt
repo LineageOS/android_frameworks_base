@@ -22,10 +22,20 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 
 /** View model for the icon scene. */
 interface IconSceneViewModel {
+
+    /** The icon to display */
     val icon: UntrustedIconModel?
-    val animateIndefinitely: Boolean
 
-    fun onClick()
+    /**
+     * Launches the intent for the icon, which should show the agent UI.
+     *
+     * TODO: b/514310130 - Send on-screen coordinates of clicked agent icon.
+     */
+    fun launchAgentIntent()
 
-    suspend fun loadDrawable(context: Context): Drawable?
+    /**
+     * Loads the icon drawable on the background thread. May return null if no icon is set or if the
+     * icon could not be loaded.
+     */
+    suspend fun loadIconDrawable(context: Context): Drawable?
 }

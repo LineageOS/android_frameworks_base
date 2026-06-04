@@ -17,7 +17,6 @@
 package com.android.systemui.agenticon.ui.composable
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -26,7 +25,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.transitions
-import com.android.systemui.agenticon.shared.model.AgentIconModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import javax.inject.Inject
@@ -51,19 +49,7 @@ private fun AgentUi(
     onAgentIconWidthChanged: (Dp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val model = viewModel.agentIconState
     val density = LocalDensity.current
-
-    LaunchedEffect(model) {
-        val targetScene =
-            when (model) {
-                is AgentIconModel.Icon -> AgentIconStl.Scenes.Icon
-                is AgentIconModel.Whisper -> AgentIconStl.Scenes.Whisper
-                is AgentIconModel.Gone -> AgentIconStl.Scenes.Gone
-            }
-        viewModel.stlState.uiBoundState?.setTargetScene(targetScene)
-            ?: viewModel.stlState.snapTo(targetScene)
-    }
 
     SceneTransitionLayout(
         state = viewModel.stlState,

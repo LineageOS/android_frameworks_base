@@ -22,10 +22,21 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 
 /** View model for the whisper text scene. */
 interface WhisperSceneViewModel {
+    /** The text to display */
     val text: String?
+
     val background: UntrustedIconModel?
 
-    fun onClick()
+    /**
+     * Launches the intent for the whisper, which should show the agent UI.
+     *
+     * TODO: b/514310130 - Send on-screen coordinates of clicked agent whisper.
+     */
+    fun launchAgentIntent()
 
-    suspend fun loadBackground(context: Context): Drawable?
+    /**
+     * Loads the background drawable on the background thread. May return null if no background is
+     * set or if the background could not be loaded.
+     */
+    suspend fun loadBackgroundDrawable(context: Context): Drawable?
 }

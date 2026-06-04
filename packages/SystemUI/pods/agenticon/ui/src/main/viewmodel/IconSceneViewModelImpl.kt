@@ -24,7 +24,6 @@ import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.plugins.ActivityStarter
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.withContext
 
 class IconSceneViewModelImpl
 @Inject
@@ -36,19 +35,11 @@ constructor(
     override val icon: UntrustedIconModel?
         get() = interactor.icon
 
-    override val animateIndefinitely: Boolean
-        get() = interactor.animateIndefinitely
-
-    override fun onClick() {
+    override fun launchAgentIntent() {
         interactor.clickIntent?.let { activityStarter.postStartActivityDismissingKeyguard(it) }
     }
 
-    override suspend fun loadDrawable(context: Context): Drawable? {
-        val currentIcon = icon ?: return null
-        return withContext(uiBackgroundCoroutineContext) {
-            currentIcon.icon.loadDrawable(
-                context.createPackageContext(currentIcon.appPackageName, /* flags= */ 0)
-            )
-        }
+    override suspend fun loadIconDrawable(context: Context): Drawable? {
+        return icon?.loadDrawable(context, uiBackgroundCoroutineContext)
     }
 }

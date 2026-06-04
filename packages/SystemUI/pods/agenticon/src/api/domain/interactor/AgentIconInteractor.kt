@@ -16,17 +16,21 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import android.agenticon.AgentTaskOutcome
+import android.agenticon.AgentTaskUpdate
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
-import com.android.systemui.agenticon.shared.model.AgentIconModel
 
 /**
  * Interactor for the agent icon state in the status bar, which shows the status of agentic
  * processes.
  */
 interface AgentIconInteractor {
-    /** The current state of the agent icon. */
-    val agentIconState: AgentIconModel
-
     /** State for the SceneTransitionLayout of the agent icon. */
     val stlState: HoistedSceneTransitionLayoutState
+
+    /** Sets the next agent task update. */
+    fun setAgentTask(request: AgentTaskUpdate): AgentTaskOutcome
+
+    /** Clears the current agent task state and transitions the icon to Gone. */
+    fun clearAgentTask()
 }

@@ -61,7 +61,7 @@ class AgentIconDemoCommandRepositoryTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_textParam_setsWhisperTextState() =
+    fun execute_textParam_setsWhisperState() =
         kosmos.runTest {
             underTest.start()
 
@@ -74,7 +74,7 @@ class AgentIconDemoCommandRepositoryTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_iconCake_setsIconOnlyState() =
+    fun execute_iconCake_setsIconState() =
         kosmos.runTest {
             underTest.start()
 
