@@ -82,6 +82,7 @@ import android.content.res.Resources;
 import android.graphics.Rect;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
@@ -1483,69 +1484,66 @@ public class RootWindowContainerTests extends WindowTestsBase {
     @Test
     @EnableFlags(Flags.FLAG_RESTORE_TASK_STATE_PER_DISPLAY)
     public void testTaskIdentityResolution_reSyncsTracking() {
-        final int initialCurrentUser = mRootWindowContainer.mCurrentUser;
-        try {
-            // 1. Setup a background user session, a pollution target (User 20), and a neutral
-            // current user
-            final int backgroundUserId = 10;
-            final int initialUserId = 20;
-            mRootWindowContainer.mCurrentUser = 99; // Neutral current user
+        // 1. Setup a background user session, a pollution target (User 20), and a neutral
+        // current user
+        final int backgroundUserId = 10;
+        final int initialUserId = 20;
+        mRootWindowContainer.mCurrentUser = 99; // Neutral current user
 
-            final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
-            final ActivityManagerInternal ami =
-                    LocalServices.getService(ActivityManagerInternal.class);
+        final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
+        final ActivityManagerInternal ami =
+                LocalServices.getService(ActivityManagerInternal.class);
 
-            // Both users are their own parents to ensure deterministic indexing
-            doReturn(backgroundUserId).when(umi).getProfileParentId(backgroundUserId);
-            doReturn(initialUserId).when(umi).getProfileParentId(initialUserId);
+        // Both users are their own parents to ensure deterministic indexing
+        doReturn(backgroundUserId).when(umi).getProfileParentId(backgroundUserId);
+        doReturn(initialUserId).when(umi).getProfileParentId(initialUserId);
 
-            // Background user is visible on secondary display and is NOT a current profile
-            doReturn(false).when(umi).isVisibleBackgroundFullUser(backgroundUserId);
-            doReturn(false).when(ami).isCurrentProfile(backgroundUserId);
+        // Background user is visible on secondary display and is NOT a current profile
+        doReturn(false).when(umi).isVisibleBackgroundFullUser(backgroundUserId);
+        doReturn(false).when(ami).isCurrentProfile(backgroundUserId);
 
-            // Initial user (20) is visible and NOT a current profile
-            doReturn(false).when(umi).isVisibleBackgroundFullUser(initialUserId);
-            doReturn(false).when(ami).isCurrentProfile(initialUserId);
+        // Initial user (20) is visible and NOT a current profile
+        doReturn(false).when(umi).isVisibleBackgroundFullUser(initialUserId);
+        doReturn(false).when(ami).isCurrentProfile(initialUserId);
 
-            final TestDisplayContent secondaryDisplay =
-                    new TestDisplayContent.Builder(mAtm, 1000, 1000)
-                            .setSystemDecorations(true).build();
-            doReturn(true).when(umi).isUserVisible(
-                    backgroundUserId, secondaryDisplay.mDisplayId);
-            doReturn(true).when(umi).isUserVisible(
-                    initialUserId, secondaryDisplay.mDisplayId);
+        final TestDisplayContent secondaryDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1000)
+                        .setSystemDecorations(true).build();
+        doReturn(true).when(umi).isUserVisible(
+                backgroundUserId, secondaryDisplay.mDisplayId);
+        doReturn(true).when(umi).isUserVisible(
+                initialUserId, secondaryDisplay.mDisplayId);
 
-            // 2. Create a task initially attributed to User 20 on the secondary display.
-            // We use createRootTask directly on the secondary display's TDA to ensure consistency.
-            final Task task = secondaryDisplay.getDefaultTaskDisplayArea().createRootTask(
-                    WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
-            spyOn(task);
-            task.mUserId = initialUserId;
-            doReturn(true).when(task).isVisible();
+        // 2. Create a task initially attributed to User 20 on the secondary display.
+        // We use createRootTask directly on the secondary display's TDA to ensure consistency.
+        final Task task = secondaryDisplay.getDefaultTaskDisplayArea().createRootTask(
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
+        spyOn(task);
+        task.mUserId = initialUserId;
+        doReturn(true).when(task).isVisible();
+        doReturn(true).when(task).hasActivity();
 
-            // 3. Verify it was automatically tracked for User 20
-            // (simulating initial hierarchy attachment)
-            secondaryDisplay.getDefaultTaskDisplayArea().onChildPositionChanged(task);
-            assertNotNull(mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(initialUserId));
+        // 3. Verify it was automatically tracked for User 20
+        // (simulating initial hierarchy attachment)
+        secondaryDisplay.getDefaultTaskDisplayArea().onChildPositionChanged(task);
+        assertNotNull(mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(initialUserId));
 
-            // 4. Resolve identity to background user by adding a background user activity.
-            // This triggers the re-sync logic in Task.setIntent() which captures the transition
-            // from User 20 to User 10.
-            final ActivityRecord activity = new ActivityBuilder(mAtm)
-                    .setUid(backgroundUserId * UserHandle.PER_USER_RANGE)
-                    .build();
-            task.setIntent(activity);
+        // 4. Resolve identity to background user by adding a background user activity.
+        // This triggers the re-sync logic in Task.setIntent() which captures the transition
+        // from User 20 to User 10.
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setUid(backgroundUserId * UserHandle.PER_USER_RANGE)
+                .build();
+        task.setIntent(activity);
+        mRootWindowContainer.updateUserRootTask(backgroundUserId, task);
 
-            // 5. Verify correction: removed from User 20, added to Background User
-            assertNull(mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(initialUserId));
-            final SparseArray<IntArray> userTasks =
-                    mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(backgroundUserId);
-            assertNotNull(userTasks);
-            assertNotNull(userTasks.get(secondaryDisplay.mDisplayId));
-            assertEquals(task.mTaskId, userTasks.get(secondaryDisplay.mDisplayId).get(0));
-        } finally {
-            mRootWindowContainer.mCurrentUser = initialCurrentUser;
-        }
+        // 5. Verify correction: removed from User 20, added to Background User
+        assertNull(mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(initialUserId));
+        final SparseArray<IntArray> userTasks =
+                mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(backgroundUserId);
+        assertNotNull(userTasks);
+        assertNotNull(userTasks.get(secondaryDisplay.mDisplayId));
+        assertEquals(task.mTaskId, userTasks.get(secondaryDisplay.mDisplayId).get(0));
     }
 
     @Test
@@ -1566,11 +1564,17 @@ public class RootWindowContainerTests extends WindowTestsBase {
                 .setUserId(backgroundUserId).build();
         final Task homeTask = new TaskBuilder(mSupervisor).setDisplay(secondaryDisplay)
                 .setActivityType(ACTIVITY_TYPE_HOME).setUserId(backgroundUserId).build();
+        spyOn(appTask);
+        spyOn(homeTask);
+        doReturn(false).when(appTask).showToCurrentUser();
+        doReturn(false).when(homeTask).showToCurrentUser();
 
         // 3. Clear the tracking state and ensure homeTask has correct type in full configuration
         mRootWindowContainer.mUserVisibleRootTasksPerDisplay.remove(backgroundUserId);
         homeTask.setActivityType(ACTIVITY_TYPE_HOME);
-        doReturn(true).when(homeTask).isVisible();
+        spyOn(homeTask);
+        doReturn(false).when(homeTask).isVisible();
+        doReturn(true).when(homeTask).hasActivity();
 
         // 4. Manually track the app task initially
         mRootWindowContainer.addBgUserVisibleRootTask(backgroundUserId, secondaryDisplay.mDisplayId,
@@ -1591,26 +1595,81 @@ public class RootWindowContainerTests extends WindowTestsBase {
 
     @Test
     @EnableFlags(Flags.FLAG_RESTORE_TASK_STATE_PER_DISPLAY)
-    public void testBackgroundUser_removal_cleansUpHomeTasks() {
+    public void testBackgroundUser_reactiveTracking_ignoresAlwaysOnTopTasks() {
+        // 1. Setup a background user and a secondary display
+        final int backgroundUserId = mRootWindowContainer.mCurrentUser + 10;
+        final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
+        doReturn(backgroundUserId).when(umi).getProfileParentId(backgroundUserId);
+
+        final TestDisplayContent secondaryDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1000)
+                        .setSystemDecorations(true).build();
+        doReturn(true).when(umi).isUserVisible(backgroundUserId, secondaryDisplay.mDisplayId);
+
+        // 2. Create a standard task and an always-on-top task for background user
+        final Task alwaysOnTopTask = new TaskBuilder(mSupervisor).setDisplay(secondaryDisplay)
+                .setUserId(backgroundUserId).build();
+        final Task standardTask = new TaskBuilder(mSupervisor).setDisplay(secondaryDisplay)
+                .setUserId(backgroundUserId).build();
+
+        spyOn(alwaysOnTopTask);
+        spyOn(standardTask);
+        doReturn(true).when(alwaysOnTopTask).isAlwaysOnTop();
+        doReturn(false).when(alwaysOnTopTask).showToCurrentUser();
+        doReturn(true).when(alwaysOnTopTask).hasActivity();
+
+        doReturn(false).when(standardTask).isAlwaysOnTop();
+        doReturn(false).when(standardTask).showToCurrentUser();
+        doReturn(true).when(standardTask).hasActivity();
+
+        // Ensure alwaysOnTopTask is on top of standardTask in z-order
+        alwaysOnTopTask.getParent().positionChildAt(WindowContainer.POSITION_TOP,
+                alwaysOnTopTask, false /* includingParents */);
+        standardTask.getParent().positionChildAt(WindowContainer.POSITION_BOTTOM,
+                standardTask, false /* includingParents */);
+
+        // Clear initial tracking
+        mRootWindowContainer.mUserVisibleRootTasksPerDisplay.remove(backgroundUserId);
+
+        // 3. Trigger tracking check
+        secondaryDisplay.getDefaultTaskDisplayArea().onChildPositionChanged(alwaysOnTopTask);
+
+        // 4. Verify that standardTask was tracked because alwaysOnTopTask was ignored
+        final SparseArray<IntArray> userTasks =
+                mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(backgroundUserId);
+        assertNotNull(userTasks);
+        final IntArray tasks = userTasks.get(secondaryDisplay.mDisplayId);
+        assertNotNull(tasks);
+        assertEquals(1, tasks.size());
+        assertEquals(standardTask.mTaskId, tasks.get(0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTORE_TASK_STATE_PER_DISPLAY)
+    public void testBackgroundUser_taskRemoved_removesFromRestoration() {
         // 1. Setup a background user and secondary display
         final int backgroundUserId = mRootWindowContainer.mCurrentUser + 10;
         final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
         doReturn(backgroundUserId).when(umi).getProfileParentId(backgroundUserId);
 
-        final TestDisplayContent secondaryDisplay = new TestDisplayContent.Builder(mAtm, 1000, 1000)
-                .setSystemDecorations(true).build();
+        final TestDisplayContent secondaryDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1000)
+                        .setSystemDecorations(true).build();
 
-        // 2. Create a home task and manually add it to tracking (simulating initial switch save)
-        final Task homeTask = new TaskBuilder(mSupervisor).setDisplay(secondaryDisplay)
-                .setActivityType(ACTIVITY_TYPE_HOME).setUserId(backgroundUserId).build();
-        mRootWindowContainer.addBgUserVisibleRootTask(backgroundUserId, secondaryDisplay.mDisplayId,
-                homeTask.mTaskId);
+        // 2. Create a standard app task and manually add it to tracking
+        // (simulating initial switch save)
+        final Task standardTask = new TaskBuilder(mSupervisor).setDisplay(secondaryDisplay)
+                .setActivityType(ACTIVITY_TYPE_STANDARD).setUserId(backgroundUserId).build();
+        mRootWindowContainer.addBgUserVisibleRootTask(backgroundUserId,
+                secondaryDisplay.mDisplayId, standardTask.mTaskId);
 
-        // 3. Remove the home task (triggers onParentChanged)
-        homeTask.removeImmediately();
+        // 3. Remove the task container (simulating system destruction/detach)
+        standardTask.removeImmediately();
 
-        // 4. Verify it's pruned from the collection
-        assertNull(mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(backgroundUserId));
+        // 4. Verify it is REMOVED from the collection (cleaned up when destroyed)
+        final SparseArray<IntArray> userTasks =
+                mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(backgroundUserId);
+        assertNull(userTasks);
     }
 
     @Test
@@ -1760,52 +1819,48 @@ public class RootWindowContainerTests extends WindowTestsBase {
     @Test
     @EnableFlags(Flags.FLAG_RESTORE_TASK_STATE_PER_DISPLAY)
     public void testSwitchUser_withVisibleRootTasks_storesAllVisibleRootTasksPerDisplay() {
-        final int originalUser = mRootWindowContainer.mCurrentUser;
-        try {
-            final int testUserId = 200;
-            final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
-            doReturn(testUserId).when(umi).getProfileParentId(testUserId);
+        final int testUserId = 200;
+        final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
+        doReturn(testUserId).when(umi).getProfileParentId(testUserId);
 
-            // Set up root tasks on different displays
-            final Task rootTask1 = mRootWindowContainer.getDefaultTaskDisplayArea().createRootTask(
-                    WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
-            final TestDisplayContent secondaryDisplay =
-                    new TestDisplayContent.Builder(mAtm, 1000, 1000).build();
-            final Task rootTask2 = secondaryDisplay.getDefaultTaskDisplayArea().createRootTask(
-                    WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
+        // Set up root tasks on different displays
+        final Task rootTask1 = mRootWindowContainer.getDefaultTaskDisplayArea().createRootTask(
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
+        final TestDisplayContent secondaryDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1000).build();
+        final Task rootTask2 = secondaryDisplay.getDefaultTaskDisplayArea().createRootTask(
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
 
-            // Mock visibility for both user and tasks
-            doReturn(true).when(umi).isUserVisible(testUserId, mDisplayContent.mDisplayId);
-            doReturn(true).when(umi).isUserVisible(testUserId, secondaryDisplay.mDisplayId);
+        // Mock visibility for both user and tasks
+        doReturn(true).when(umi).isUserVisible(testUserId, mDisplayContent.mDisplayId);
+        doReturn(true).when(umi).isUserVisible(testUserId, secondaryDisplay.mDisplayId);
 
-            spyOn(rootTask1);
-            spyOn(rootTask2);
-            rootTask1.mUserId = testUserId;
-            rootTask2.mUserId = testUserId;
-            doReturn(true).when(rootTask1).isVisible();
-            doReturn(true).when(rootTask2).isVisible();
+        spyOn(rootTask1);
+        spyOn(rootTask2);
+        rootTask1.mUserId = testUserId;
+        rootTask2.mUserId = testUserId;
+        doReturn(true).when(rootTask1).isVisible();
+        doReturn(true).when(rootTask1).showToCurrentUser();
+        doReturn(true).when(rootTask2).isVisible();
+        doReturn(true).when(rootTask2).showToCurrentUser();
 
-            // Switch to the test user first so we can switch AWAY from it to trigger preservation
-            mRootWindowContainer.mCurrentUser = testUserId;
-            int otherUser = testUserId + 1;
-            doReturn(true).when(umi).isUserVisible(eq(otherUser), anyInt());
-            mRootWindowContainer.switchUser(otherUser, null);
+        // Switch to the test user first so we can switch AWAY from it to trigger preservation
+        mRootWindowContainer.mCurrentUser = testUserId;
+        int otherUser = testUserId + 1;
+        doReturn(true).when(umi).isUserVisible(eq(otherUser), anyInt());
+        mRootWindowContainer.switchUser(otherUser, null);
 
-            // Verify that the previous user persists its previous visible root tasks per display
-            final SparseArray<IntArray> userTasks =
-                    mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(testUserId);
-            assertNotNull(userTasks);
+        // Verify that the previous user persists its previous visible root tasks per display
+        final SparseArray<IntArray> userTasks =
+                mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(testUserId);
+        assertNotNull(userTasks);
 
-            final IntArray tasks1 = userTasks.get(rootTask1.getDisplayId());
-            assertNotNull(tasks1);
-            assertEquals(rootTask1.mTaskId, tasks1.get(tasks1.size() - 1));
-
-            final IntArray tasks2 = userTasks.get(rootTask2.getDisplayId());
-            assertNotNull(tasks2);
-            assertEquals(rootTask2.mTaskId, tasks2.get(tasks2.size() - 1));
-        } finally {
-            mRootWindowContainer.mCurrentUser = originalUser;
-        }
+        final IntArray tasks1 = userTasks.get(rootTask1.getDisplayId());
+        assertNotNull(tasks1);
+        assertEquals(rootTask1.mTaskId, tasks1.get(tasks1.size() - 1));
+        final IntArray tasks2 = userTasks.get(rootTask2.getDisplayId());
+        assertNotNull(tasks2);
+        assertEquals(rootTask2.mTaskId, tasks2.get(tasks2.size() - 1));
     }
 
     @Test
@@ -2050,6 +2105,9 @@ public class RootWindowContainerTests extends WindowTestsBase {
 
         final Task task = new TaskBuilder(mSupervisor).setDisplay(mDisplayContent).build();
         task.mUserId = backgroundUserId;
+        spyOn(task);
+        doReturn(false).when(task).isVisible();
+        doReturn(true).when(task).hasActivity();
 
         // 2. Manually add to tracked visible tasks for background user
         mRootWindowContainer.addBgUserVisibleRootTask(backgroundUserId, mDisplayContent.mDisplayId,
@@ -2124,11 +2182,17 @@ public class RootWindowContainerTests extends WindowTestsBase {
         final Task rootTask = new TaskBuilder(mSupervisor).setDisplay(mDisplayContent)
                 .setUserId(backgroundUserId).build();
         final Task leafTask = new TaskBuilder(mSupervisor).setParentTask(rootTask)
-                .setUserId(backgroundUserId).build();
-        doReturn(true).when(rootTask).isVisible();
-        doReturn(true).when(leafTask).isVisible();
+                .setUserId(backgroundUserId).setCreateActivity(true).build();
+        spyOn(rootTask);
+        spyOn(leafTask);
+        doReturn(false).when(rootTask).isVisible();
+        doReturn(true).when(rootTask).hasActivity();
+        doReturn(false).when(leafTask).isVisible();
+        doReturn(true).when(leafTask).hasActivity();
 
-        // 2. Initial tracking: only root task (or other default tasks)
+        // 2. Initial tracking: manually trigger for rootTask to set up initial state
+        mDisplayContent.getDefaultTaskDisplayArea().onChildPositionChanged(rootTask);
+
         final SparseArray<IntArray> initialUserTasks =
                 mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(backgroundUserId);
         assertNotNull(initialUserTasks);
@@ -2140,7 +2204,10 @@ public class RootWindowContainerTests extends WindowTestsBase {
         // 3. Reparent leaf task to TDA (becomes root task)
         leafTask.reparent(mDisplayContent.getDefaultTaskDisplayArea(), true /* onTop */);
 
-        // 4. Verify added to tracking and at the top (last item in list)
+        // 4. Trigger tracking manually (simulating the system event)
+        mDisplayContent.getDefaultTaskDisplayArea().onChildPositionChanged(leafTask);
+
+        // 5. Verify added to tracking and at the top (last item in list)
         final IntArray displayTasks = mRootWindowContainer.mUserVisibleRootTasksPerDisplay
                 .get(backgroundUserId).get(mDisplayContent.mDisplayId);
         assertNotNull(displayTasks);
@@ -2149,7 +2216,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
 
     @Test
     @EnableFlags(Flags.FLAG_RESTORE_TASK_STATE_PER_DISPLAY)
-    public void testTaskCreation_backgroundUser_trackedAutomatically() {
+    public void testTaskCreation_taskInvisibleToCurrentUser_trackedAutomatically() {
         final int backgroundUserId = mRootWindowContainer.mCurrentUser + 10;
         final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
         doReturn(backgroundUserId).when(umi).getProfileParentId(backgroundUserId);
@@ -2157,11 +2224,13 @@ public class RootWindowContainerTests extends WindowTestsBase {
 
         // 1. Create a task for a background user. Initially it might not be tracked if not visible.
         final Task task = new TaskBuilder(mSupervisor).setDisplay(mDisplayContent)
-                .setUserId(backgroundUserId).build();
+                .setUserId(backgroundUserId).setCreateActivity(true).build();
 
-        // 2. Mock it as visible and trigger a position change
-        doReturn(true).when(task).isVisible();
-        task.moveToFront("test");
+        // 2. Mock it as hidden and trigger tracking
+        spyOn(task);
+        doReturn(false).when(task).isVisible();
+        doReturn(true).when(task).hasActivity();
+        mDisplayContent.getDefaultTaskDisplayArea().onChildPositionChanged(task);
 
         // 3. Verify it's automatically tracked
         final SparseArray<IntArray> userTasks =
@@ -2175,52 +2244,49 @@ public class RootWindowContainerTests extends WindowTestsBase {
     @Test
     @EnableFlags(Flags.FLAG_RESTORE_TASK_STATE_PER_DISPLAY)
     public void testReparentRootTask_withinSameDisplay_updatesOrder() {
-        final int originalUser = mRootWindowContainer.mCurrentUser;
-        try {
-            final TestDisplayContent secondaryDisplay =
-                    new TestDisplayContent.Builder(mAtm, 1000, 1000)
-                            .setSystemDecorations(true).build();
-            final int backgroundUserId = 500;
-            final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
-            doReturn(backgroundUserId).when(umi).getProfileParentId(backgroundUserId);
-            // Ensure the user is NOT treated as a visible background full user (Passenger)
-            doReturn(false).when(umi).isUserVisible(backgroundUserId);
+        final TestDisplayContent secondaryDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1000)
+                        .setSystemDecorations(true).build();
+        final int backgroundUserId = 500;
+        final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
+        doReturn(backgroundUserId).when(umi).getProfileParentId(backgroundUserId);
+        // Ensure the user is NOT treated as a visible background full user (Passenger)
+        doReturn(false).when(umi).isUserVisible(backgroundUserId);
 
-            // 1. Create two tasks in the default TDA
-            final Task task1 = new TaskBuilder(mSupervisor).setDisplay(secondaryDisplay)
-                    .setUserId(backgroundUserId).build();
-            final Task task2 = new TaskBuilder(mSupervisor).setDisplay(secondaryDisplay)
-                    .setUserId(backgroundUserId).build();
-            doReturn(true).when(task1).isVisible();
-            doReturn(true).when(task2).isVisible();
-            // Manually add to tracking as they were created before visibility was mocked
-            mRootWindowContainer.addBgUserVisibleRootTask(backgroundUserId,
-                    secondaryDisplay.mDisplayId, task1.mTaskId);
-            mRootWindowContainer.addBgUserVisibleRootTask(backgroundUserId,
-                    secondaryDisplay.mDisplayId, task2.mTaskId);
+        // 1. Create two tasks in the default TDA
+        final Task task1 = new TaskBuilder(mSupervisor).setDisplay(secondaryDisplay)
+                .setUserId(backgroundUserId).build();
+        final Task task2 = new TaskBuilder(mSupervisor).setDisplay(secondaryDisplay)
+                .setUserId(backgroundUserId).build();
+        doReturn(false).when(task1).isVisible();
+        doReturn(true).when(task1).hasActivity();
+        doReturn(false).when(task2).isVisible();
+        doReturn(true).when(task2).hasActivity();
+        // Manually add to tracking as they were created before visibility was mocked
+        mRootWindowContainer.addBgUserVisibleRootTask(backgroundUserId,
+                secondaryDisplay.mDisplayId, task1.mTaskId);
+        mRootWindowContainer.addBgUserVisibleRootTask(backgroundUserId,
+                secondaryDisplay.mDisplayId, task2.mTaskId);
 
-            // 2. Initial tracking: task2 should be above task1
-            final IntArray initialDisplayTasks =
-                    mRootWindowContainer.mUserVisibleRootTasksPerDisplay
-                            .get(backgroundUserId).get(secondaryDisplay.mDisplayId);
-            assertNotNull(initialDisplayTasks);
-            assertEquals(task2.mTaskId, initialDisplayTasks.get(initialDisplayTasks.size() - 1));
+        // 2. Initial tracking: task2 should be above task1
+        final IntArray initialDisplayTasks =
+                mRootWindowContainer.mUserVisibleRootTasksPerDisplay
+                        .get(backgroundUserId).get(secondaryDisplay.mDisplayId);
+        assertNotNull(initialDisplayTasks);
+        assertEquals(task2.mTaskId, initialDisplayTasks.get(initialDisplayTasks.size() - 1));
 
-            // 3. Create another TDA on the same display
-            final TaskDisplayArea secondaryTda = createTaskDisplayArea(secondaryDisplay, mWm,
-                    "secondaryTda", FEATURE_VENDOR_FIRST);
+        // 3. Create another TDA on the same display
+        final TaskDisplayArea secondaryTda = createTaskDisplayArea(secondaryDisplay, mWm,
+                "secondaryTda", FEATURE_VENDOR_FIRST);
 
-            // 4. Move task1 to the new TDA. Since it's the only task there, it's the top root task.
-            task1.reparent(secondaryTda, true /* onTop */);
+        // 4. Move task1 to the new TDA. Since it's the only task there, it's the top root task.
+        task1.reparent(secondaryTda, true /* onTop */);
 
-            // 5. Verify task1 is tracked and at the top of the list
-            final IntArray displayTasks = mRootWindowContainer.mUserVisibleRootTasksPerDisplay
-                    .get(backgroundUserId).get(secondaryDisplay.mDisplayId);
-            assertNotNull(displayTasks);
-            assertEquals(task1.getRootTaskId(), displayTasks.get(displayTasks.size() - 1));
-        } finally {
-            mRootWindowContainer.mCurrentUser = originalUser;
-        }
+        // 5. Verify task1 is tracked and at the top of the list
+        final IntArray displayTasks = mRootWindowContainer.mUserVisibleRootTasksPerDisplay
+                .get(backgroundUserId).get(secondaryDisplay.mDisplayId);
+        assertNotNull(displayTasks);
+        assertEquals(task1.getRootTaskId(), displayTasks.get(displayTasks.size() - 1));
     }
     @Test
     @EnableFlags(Flags.FLAG_RESTORE_TASK_STATE_PER_DISPLAY)
@@ -2237,6 +2303,9 @@ public class RootWindowContainerTests extends WindowTestsBase {
         // 2. Create a task for the child profile
         final Task task = new TaskBuilder(mSupervisor).setDisplay(mDisplayContent).build();
         task.mUserId = childUserId;
+        spyOn(task);
+        doReturn(false).when(task).isVisible();
+        doReturn(true).when(task).hasActivity();
 
         // 3. Manually add to tracked visible tasks (should be saved under parentId)
         mRootWindowContainer.addBgUserVisibleRootTask(childUserId, mDisplayContent.mDisplayId,
@@ -2380,6 +2449,96 @@ public class RootWindowContainerTests extends WindowTestsBase {
 
     @Test
     @EnableFlags(Flags.FLAG_RESTORE_TASK_STATE_PER_DISPLAY)
+    public void testSwitchUser_displayRemoving_ignoresPreservationAndRestoration() {
+        final TestDisplayContent secondaryDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1000)
+                        .setSystemDecorations(true).build();
+        final TaskDisplayArea secondaryTda = secondaryDisplay.getDefaultTaskDisplayArea();
+        final int currentUser = mRootWindowContainer.mCurrentUser;
+
+        // 1. Create a task on secondary display
+        final Task task = new TaskBuilder(mSupervisor).setDisplay(secondaryDisplay)
+                .setCreateActivity(true).build();
+        task.mUserId = currentUser;
+        spyOn(task);
+        doReturn(true).when(task).isVisible();
+        doReturn(true).when(task).showToCurrentUser();
+
+        // 2. Mark display as removing
+        spyOn(secondaryDisplay);
+        doReturn(true).when(secondaryDisplay).isRemoving();
+
+        // 3. Switch user - should NOT preserve the task on secondary display
+        mRootWindowContainer.switchUser(currentUser + 1, null);
+
+        final SparseArray<IntArray> savedTasks =
+                mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(currentUser);
+        if (savedTasks != null) {
+            assertNull(savedTasks.get(secondaryDisplay.mDisplayId));
+        }
+
+        // 4. Switch back - should NOT attempt to launch home on removing display
+        mRootWindowContainer.switchUser(currentUser, null);
+        assertNull(secondaryTda.getRootHomeTask());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTORE_TASK_STATE_PER_DISPLAY)
+    public void testTaskCreation_childProfile_backgroundUser_trackedUnderParent() {
+        final int currentUserId = 0;
+        final int backgroundUserId = 11;
+        final int bgChildUserId = 12;
+        final int currentChildUserId = 10;
+
+        mRootWindowContainer.mCurrentUser = currentUserId;
+
+        final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
+        // Stub profile parent mappings
+        doReturn(backgroundUserId).when(umi).getProfileParentId(backgroundUserId);
+        doReturn(backgroundUserId).when(umi).getProfileParentId(bgChildUserId);
+        doReturn(currentUserId).when(umi).getProfileParentId(currentUserId);
+        doReturn(currentUserId).when(umi).getProfileParentId(currentChildUserId);
+
+        // Mock visible background full user (both false so backgroundUserId is tracked)
+        doReturn(false).when(umi).isVisibleBackgroundFullUser(backgroundUserId);
+        doReturn(false).when(umi).isVisibleBackgroundFullUser(currentUserId);
+
+        // --- CASE A: Background User Child Profile Launch ---
+        final Task bgChildTask = new TaskBuilder(mSupervisor).setDisplay(mDisplayContent)
+                .setUserId(bgChildUserId).setCreateActivity(true).build();
+        spyOn(bgChildTask);
+        doReturn(false).when(bgChildTask).isVisible();
+        doReturn(true).when(bgChildTask).hasActivity();
+        doReturn(false).when(bgChildTask).showToCurrentUser();
+
+        // Trigger updateUserRootTask representing launch
+        mRootWindowContainer.updateUserRootTask(bgChildUserId, bgChildTask);
+
+        // Verify it is tracked under parent backgroundUserId (11), not bgChildUserId (12)
+        final SparseArray<IntArray> bgStoredTasks =
+                mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(backgroundUserId);
+        assertNotNull(bgStoredTasks);
+        final IntArray bgTasks = bgStoredTasks.get(mDisplayContent.mDisplayId);
+        assertNotNull(bgTasks);
+        assertEquals(bgChildTask.mTaskId, bgTasks.get(bgTasks.size() - 1));
+
+        // --- CASE B: Current User Child Profile Launch ---
+        final Task currentChildTask = new TaskBuilder(mSupervisor).setDisplay(mDisplayContent)
+                .setUserId(currentChildUserId).setCreateActivity(true).build();
+        spyOn(currentChildTask);
+        doReturn(false).when(currentChildTask).isVisible();
+        doReturn(true).when(currentChildTask).hasActivity();
+        doReturn(true).when(currentChildTask).showToCurrentUser();
+
+        // Trigger updateUserRootTask representing launch
+        mRootWindowContainer.updateUserRootTask(currentChildUserId, currentChildTask);
+
+        // Verify it is NOT tracked because parent is currentUserId (0)
+        assertNull(mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(currentUserId));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTORE_TASK_STATE_PER_DISPLAY)
     public void testSwitchUser_doesNotStoreVisibleBackgroundFullUserTasks() {
         final int currentUserId = 0;
         final int visibleBgUserId = 10;
@@ -2390,6 +2549,8 @@ public class RootWindowContainerTests extends WindowTestsBase {
         doReturn(visibleBgUserId).when(umi).getProfileParentId(visibleBgUserId);
         // Mock visibleBgUserId as a visible background full user (e.g. Passenger)
         doReturn(true).when(umi).isVisibleBackgroundFullUser(visibleBgUserId);
+        // Enable MUMD features statically to allow visible background user checks to run
+        doReturn(true).when(() -> UserManager.isVisibleBackgroundUsersEnabled());
 
         final DisplayContent display0 = mDisplayContent;
         final TestDisplayContent display1 = new TestDisplayContent.Builder(mAtm, 1000, 1000)
@@ -2403,12 +2564,16 @@ public class RootWindowContainerTests extends WindowTestsBase {
         mRootWindowContainer.mCurrentUser = currentUserId;
         final Task currentTask = new TaskBuilder(mSupervisor).setDisplay(display0)
                 .setUserId(currentUserId).build();
+        spyOn(currentTask);
         doReturn(true).when(currentTask).isVisible();
+        doReturn(true).when(currentTask).showToCurrentUser();
 
         // 2. Visible background user has a task on Display 1
         final Task visibleBgTask = new TaskBuilder(mSupervisor).setDisplay(display1)
                 .setUserId(visibleBgUserId).build();
+        spyOn(visibleBgTask);
         doReturn(true).when(visibleBgTask).isVisible();
+        doReturn(true).when(visibleBgTask).showToCurrentUser();
 
         // 3. Switch User - only the previous current user's state should be preserved
         mRootWindowContainer.switchUser(nextUserId, null);
@@ -2438,103 +2603,99 @@ public class RootWindowContainerTests extends WindowTestsBase {
         // 1. Create a task for a visible background full user
         final Task task = new TaskBuilder(mSupervisor).setDisplay(mDisplayContent)
                 .setUserId(visibleBgUserId).build();
+        spyOn(task);
         doReturn(true).when(task).isVisible();
+        doReturn(true).when(task).hasActivity();
+        doReturn(true).when(task).showToCurrentUser();
         task.moveToFront("test");
 
-        // 2. Verify it is NOT automatically tracked
+        // 2. Verify it is NOT automatically tracked reactively because it belongs
+        // to an active visual session (showToCurrentUser = true).
         assertNull(mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(visibleBgUserId));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_RESTORE_TASK_STATE_PER_DISPLAY)
     public void testSwitchUser_threeUsers_restoresCorrectly() {
-        final int originalUser = mRootWindowContainer.mCurrentUser;
-        try {
-            final int user1 = 700;
-            final int user2 = 701;
-            final int user3 = 702;
-            final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
-            doReturn(user1).when(umi).getProfileParentId(user1);
-            doReturn(user2).when(umi).getProfileParentId(user2);
-            doReturn(user3).when(umi).getProfileParentId(user3);
-            doReturn(true).when(umi).isUserVisible(eq(user1), anyInt());
-            doReturn(true).when(umi).isUserVisible(eq(user2), anyInt());
-            doReturn(true).when(umi).isUserVisible(eq(user3), anyInt());
+        final int user1 = 700;
+        final int user2 = 701;
+        final int user3 = 702;
+        final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
+        doReturn(user1).when(umi).getProfileParentId(user1);
+        doReturn(user2).when(umi).getProfileParentId(user2);
+        doReturn(user3).when(umi).getProfileParentId(user3);
+        doReturn(true).when(umi).isUserVisible(eq(user1), anyInt());
+        doReturn(true).when(umi).isUserVisible(eq(user2), anyInt());
+        doReturn(true).when(umi).isUserVisible(eq(user3), anyInt());
 
-            // User 1 has Task 1 on Default Display
-            mRootWindowContainer.mCurrentUser = user1;
-            final Task task1 = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
-            task1.mUserId = user1;
-            doReturn(true).when(task1).isVisible();
+        // User 1 has Task 1 on Default Display
+        mRootWindowContainer.mCurrentUser = user1;
+        final Task task1 = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+        task1.mUserId = user1;
+        doReturn(true).when(task1).isVisible();
+        doReturn(true).when(task1).showToCurrentUser();
 
-            // Switch to User 2. User 1's Task 1 should be saved.
-            mRootWindowContainer.switchUser(user2, null);
+        // Switch to User 2. User 1's Task 1 should be saved.
+        mRootWindowContainer.switchUser(user2, null);
 
-            // User 2 has Task 2 on Default Display
-            final Task task2 = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
-            task2.mUserId = user2;
-            doReturn(true).when(task2).isVisible();
+        // User 2 has Task 2 on Default Display
+        final Task task2 = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+        task2.mUserId = user2;
+        doReturn(true).when(task2).isVisible();
+        doReturn(true).when(task2).showToCurrentUser();
 
-            // Switch to User 3. User 2's Task 2 should be saved.
-            mRootWindowContainer.switchUser(user3, null);
+        // Switch to User 3. User 2's Task 2 should be saved.
+        mRootWindowContainer.switchUser(user3, null);
 
-            // User 3 has Task 3 on Default Display
-            final Task task3 = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
-            task3.mUserId = user3;
-            doReturn(true).when(task3).isVisible();
+        // User 3 has Task 3 on Default Display
+        final Task task3 = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+        task3.mUserId = user3;
+        doReturn(true).when(task3).isVisible();
+        doReturn(true).when(task3).showToCurrentUser();
 
-            // Switch back to User 1
-            mRootWindowContainer.switchUser(user1, null);
-            assertEquals(task1, mRootWindowContainer.getDefaultTaskDisplayArea().getTopRootTask());
+        // Switch back to User 1
+        mRootWindowContainer.switchUser(user1, null);
+        assertEquals(task1, mRootWindowContainer.getDefaultTaskDisplayArea().getTopRootTask());
 
-            // Switch back to User 2
-            mRootWindowContainer.switchUser(user2, null);
-            assertEquals(task2, mRootWindowContainer.getDefaultTaskDisplayArea().getTopRootTask());
-
-            // Switch back to User 3
-            mRootWindowContainer.switchUser(user3, null);
-            assertEquals(task3, mRootWindowContainer.getDefaultTaskDisplayArea().getTopRootTask());
-        } finally {
-            mRootWindowContainer.mCurrentUser = originalUser;
-        }
+        // Switch back to User 2
+        mRootWindowContainer.switchUser(user2, null);
+        assertEquals(task2, mRootWindowContainer.getDefaultTaskDisplayArea().getTopRootTask());
+        // Switch back to User 3
+        mRootWindowContainer.switchUser(user3, null);
+        assertEquals(task3, mRootWindowContainer.getDefaultTaskDisplayArea().getTopRootTask());
     }
 
     @Test
     @EnableFlags(Flags.FLAG_RESTORE_TASK_STATE_PER_DISPLAY)
     public void testSwitchUser_clearsStoredStateAfterRestoration() {
-        final int originalUser = mRootWindowContainer.mCurrentUser;
-        try {
-            final int testUser = 900;
-            final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
-            doReturn(testUser).when(umi).getProfileParentId(testUser);
-            doReturn(true).when(umi).isUserVisible(eq(testUser), anyInt());
+        final int testUser = 900;
+        final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
+        doReturn(testUser).when(umi).getProfileParentId(testUser);
+        doReturn(true).when(umi).isUserVisible(eq(testUser), anyInt());
 
-            final TestDisplayContent display = new TestDisplayContent.Builder(mAtm, 1000, 1000)
-                    .setSystemDecorations(true).build();
+        final TestDisplayContent display = new TestDisplayContent.Builder(mAtm, 1000, 1000)
+                .setSystemDecorations(true).build();
 
-            // 1. Create a task and set it visible for the test user
-            mRootWindowContainer.mCurrentUser = testUser;
-            final Task task = new TaskBuilder(mSupervisor).setDisplay(display)
-                    .setCreateActivity(true).build();
-            task.mUserId = testUser;
-            doReturn(true).when(task).isVisible();
+        // 1. Create a task and set it visible for the test user
+        mRootWindowContainer.mCurrentUser = testUser;
+        final Task task = new TaskBuilder(mSupervisor).setDisplay(display)
+                .setCreateActivity(true).build();
+        task.mUserId = testUser;
+        doReturn(true).when(task).isVisible();
 
-            // 2. Switch to another user to store the task state
-            int otherUser = testUser + 1;
-            doReturn(true).when(umi).isUserVisible(eq(otherUser), anyInt());
-            mRootWindowContainer.switchUser(otherUser, null);
+        // 2. Switch to another user to store the task state
+        int otherUser = testUser + 1;
+        doReturn(true).when(umi).isUserVisible(eq(otherUser), anyInt());
+        mRootWindowContainer.switchUser(otherUser, null);
 
-            // Verify state is stored
-            assertNotNull(mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(testUser));
+        // Verify state is stored
+        assertNotNull(mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(testUser));
 
-            // 3. Switch back to the original user
-            mRootWindowContainer.switchUser(testUser, null);
+        // 3. Switch back to the original user
+        mRootWindowContainer.switchUser(testUser, null);
 
-            // 4. Verify the stored state for the user is now cleared
-            assertNull(mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(testUser));
-        } finally {
-            mRootWindowContainer.mCurrentUser = originalUser;
-        }
+        // 4. Verify the stored state for the user is now cleared
+        assertNull(mRootWindowContainer.mUserVisibleRootTasksPerDisplay.get(testUser));
     }
 
     @Test

@@ -1969,6 +1969,10 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
             final SparseArray<IntArray> visibleRootTasksPerDisplay = new SparseArray<>();
             forAllDisplays(displayContent -> {
+                // Skip displays where we don't need to preserve task state.
+                if (shouldIgnoreDisplayForTaskRestoration(displayContent)) {
+                    return;
+                }
                 // Only capture state for displays the outgoing user is allowed to see.
                 // We cannot use mWmService.mUmInternal.isUserVisible here because the system-wide
                 // current user in UserManager may have already transitioned to the new user.
@@ -1979,14 +1983,9 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                 }
                 final IntArray visibleRootTasks = new IntArray();
                 displayContent.forAllRootTasks(rootTask -> {
-                    // Only track visible root tasks for the current user or their profiles.
-                    // This intentionally excludes background visible users (e.g. passengers in
-                    // Automotive) to ensure their restoration state remains isolated.
-                    // We use the top leaf task's userId to ensure that container root tasks
-                    // (e.g. Split screen) are correctly attributed to the user whose app is
-                    // actually visible, rather than defaulting to User 0.
-                    if (rootTask.isVisible()
-                            && isCurrentUserOrProfile(rootTask.getTopLeafTask().mUserId)) {
+                    // Only track visible root tasks. This captures the exact visual state
+                    // of the session being switched off.
+                    if (rootTask.isVisible()) {
                         visibleRootTasks.add(rootTask.getRootTaskId());
                     }
                 }, /* traverseTopToBottom */ false);
@@ -2045,6 +2044,10 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
             final SparseArray<IntArray> userTasks = mUserVisibleRootTasksPerDisplay.get(userId);
             forAllDisplays(display -> {
+                // Skip displays where we don't need to restore task state.
+                if (shouldIgnoreDisplayForTaskRestoration(display)) {
+                    return;
+                }
                 // Only restore state to displays the incoming user is allowed to see.
                 // At this point, the system-wide state should have caught up, so we can use
                 // isUserVisible for the target user.
@@ -2116,8 +2119,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     private boolean restoreRootTaskOnDisplay(int restoreRootTaskId, int displayId) {
         final Task rootTask = getRootTask(restoreRootTaskId);
 
-        if (rootTask != null && isCurrentUserOrProfile(rootTask.getTopLeafTask().mUserId)
-                && rootTask.getDisplayArea() != null
+        if (rootTask != null && rootTask.getDisplayArea() != null
                 && rootTask.getDisplayId() == displayId) {
             rootTask.moveToFront("switchUserOnDisplay");
             return true;
@@ -2136,7 +2138,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
      * Returns whether the given display is visible to the current user.
      * This check is optimized for the state-saving phase of a user switch.
      */
-    private boolean isDisplayVisibleToCurrentUser(int displayId) {
+    @VisibleForTesting
+    boolean isDisplayVisibleToCurrentUser(int displayId) {
         // The current user is always visible on the default display.
         if (displayId == DEFAULT_DISPLAY) {
             return true;
@@ -2153,11 +2156,13 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     }
 
     /**
-     * Returns whether the given {@code userId} is the current user or a profile of the
-     * current user.
+     * Returns true if the display should be ignored during user switch operations
+     * because we don't need to preserve (save) or restore visible tasks on it
+     * (e.g. if it is being removed, already removed, or cannot host tasks).
      */
-    boolean isCurrentUserOrProfile(@UserIdInt int userId) {
-        return getProfileParentId(userId) == mCurrentUser;
+    private boolean shouldIgnoreDisplayForTaskRestoration(@NonNull DisplayContent display) {
+        return display.isRemoving() || display.isRemoved()
+                || !display.mDisplay.canHostTasks();
     }
 
     private int getProfileParentId(@UserIdInt int userId) {
@@ -2196,6 +2201,9 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         final int parentId = getProfileParentId(userId);
         final SparseArray<IntArray> userTasks = getPreviousUserVisibleRootTasks(parentId);
         final IntArray tasks = userTasks.get(displayId, new IntArray());
+        if (tasks.size() > 0 && tasks.get(tasks.size() - 1) == rootTaskId) {
+            return;
+        }
 
         // Ensure the task is added to the top (end) of the list.
         final int index = tasks.indexOf(rootTaskId);
@@ -2243,8 +2251,27 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
      */
     void updateUserRootTask(int userId, Task rootTask) {
         if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
-            // Background user visible root tasks are now tracked reactively via
-            // Task#onParentChanged and TaskDisplayArea#onChildPositionChanged.
+            // Trigger tracking on launch for background users to bridge the gap:
+            // In production, when a task is first created, it is added to TDA before
+            // any activities are attached. During TDA#onChildPositionChanged, it has
+            // no activities (task.hasActivity() is false), so tracking is skipped.
+            //
+            // Additionally, new tasks are always initialized with mUserId = 0 first.
+            // For non-zero background users (e.g. User 11), setIntent() later updates the ID
+            // (0 -> 11), triggering setIntent's change check and tracking it there.
+            // But for User 0, setIntent sees no ID change (0 -> 0) and skips it.
+            //
+            // Since TDA is not notified when activities are later attached to the task,
+            // we manually trigger the tracking check here once the task is fully populated.
+            // We restrict this to non-current users (getProfileParentId(userId) != mCurrentUser)
+            // to avoid duplicate calls for the foreground active session.
+            final int parentId = getProfileParentId(userId);
+            if (parentId != mCurrentUser && rootTask != null) {
+                final TaskDisplayArea tda = rootTask.getDisplayArea();
+                if (tda != null) {
+                    trackBgUserVisibleTaskIfNeeded(tda);
+                }
+            }
             return;
         }
 
@@ -2266,6 +2293,31 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             }
             rootTasks.add(rootTask.getRootTaskId());
             mUserVisibleRootTasks.put(userId, rootTasks);
+        }
+    }
+
+    /**
+     * Tracks the topmost root task for a background user on the given display area.
+     */
+    void trackBgUserVisibleTaskIfNeeded(@NonNull TaskDisplayArea tda) {
+        // The reactive tracker is designed to capture only the frontmost visible task of the
+        // background user's session.
+        //
+        // We only track the topmost root task, ignoring always-on-top overlays (like PiP or
+        // bubbles) to ensure we capture the primary standard application task running underneath.
+        //
+        // If the topmost task does not satisfy the tracking criteria (e.g., it belongs to the
+        // current foreground user), it belongs to a different active session and is already
+        // captured during switchUser(). Looking deeper into the stack is unnecessary and would
+        // incorrectly capture covered, non-visible tasks.
+        final Task topRootTask = tda.getRootTask(t -> !t.isAlwaysOnTop());
+        if (topRootTask != null && topRootTask.hasActivity()
+                && !topRootTask.showToCurrentUser()) {
+            final int topLeafTaskUserId = topRootTask.getTopLeafTask().mUserId;
+            if (shouldTrackBgUserVisibleTasks(topLeafTaskUserId, tda.getDisplayId())) {
+                addBgUserVisibleRootTask(topLeafTaskUserId, tda.getDisplayId(),
+                        topRootTask.mTaskId);
+            }
         }
     }
 
