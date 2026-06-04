@@ -14,6 +14,7 @@ rule_a {
               ],
              g: {h: "i"},
              j: v,
+             k: [  "multi-item", "list"]
              },
   prop_addition: "abra" + "ca" + "dabra"
 }

@@ -16,5 +16,4 @@ import pathlib
 
 POD_DIRECTORIES = {
     "com.android.systemui.": pathlib.Path("frameworks/base/packages/SystemUI/pods"),
-    "com.google.android.systemui.": pathlib.Path("vendor/unbundled_google/packages/SystemUIGoogle/pods"),
 }

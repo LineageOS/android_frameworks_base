@@ -50,6 +50,7 @@ class TestParseAll(unittest.TestCase):
                     Property(Identifier("f"), List([String("baz")])),
                     Property(Identifier("g"), Map([Property(Identifier("h"), String("i"))])),
                     Property(Identifier("j"), Variable("v")),
+                    Property(Identifier("k"), List([String("multi-item"), String("list")])),
                 ])),
                 Property(Identifier("prop_addition"), String(Addition([
                     String("abra"),

@@ -55,9 +55,14 @@ class ModuleTypeRule(ModuleRule):
     def should_be_android(self, module):
         additional_manifest_prop = module.get("additional_manifests")
         manifest_prop = module.get("manifest")
+        package_name_prop = module.get("package_name")
         resource_dirs_prop = module.get("resource_dirs")
         resource_zips_prop = module.get("resource_zips")
-        return additional_manifest_prop or manifest_prop or resource_dirs_prop or resource_zips_prop
+        return (additional_manifest_prop or
+                manifest_prop or
+                package_name_prop or
+                resource_dirs_prop or
+                resource_zips_prop)
 
     def _check_inner(self, module, parsed, lint_collector, result_factory):
         if self.should_be_android(module):
@@ -97,6 +102,13 @@ class AlphabetizeListRule(ModuleRule):
             if prop and isinstance(prop.value, bp.parser.List):
                 lst = prop.value
                 values = []
+                if (not isinstance(lst[0], bp.parser.EndComment) or
+                    not isinstance(lst[-1], bp.parser.EndComment) or
+                    lst[0].text != "go/keep-sorted start" or
+                    lst[-1].text != "go/keep-sorted end"):
+                    lint_collector.add_error(result_factory(
+                        f"List property '{prop_name}' is not guarded by go/keep-sorted"
+                    ))
                 for item in lst:
                     if isinstance(item, bp.parser.String):
                         values.append(item.value)
