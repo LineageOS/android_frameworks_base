@@ -540,6 +540,8 @@ java_library {
     visibility: [
         "//frameworks/base:__subpackages__",
         "//packages/modules/NeuralNetworks:__subpackages__",
+        // TODO(b/429127828): Clean this up along with RELEASE_TELEPHONY_MODULE
+        "//packages/modules/Telephony:__subpackages__",
         "//packages/modules/Virtualization:__subpackages__",
     ],
     libs: select(release_flag("RELEASE_TELECOM_MAINLINE_MODULE"), {
