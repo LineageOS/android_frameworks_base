@@ -20,6 +20,7 @@ import static android.Manifest.permission.REMOTE_MULTISENSORY_PLAYBACK;
 import static android.os.Trace.TRACE_TAG_VIBRATOR;
 
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.RequiresNoPermission;
 import android.content.Context;
 import android.os.RemoteException;
@@ -43,9 +44,8 @@ import java.util.List;
 /**
  * The Multisensory system service in charge of playing audio-haptic feedback in the Multisensory
  * Design System
- *
- * @hide
  */
+@Hide
 public class MultisensoryService extends IMultisensoryService.Stub {
 
     public static final String TAG = "MultisensoryService";

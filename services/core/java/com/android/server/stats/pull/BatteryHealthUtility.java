@@ -16,6 +16,7 @@
 
 package com.android.server.stats.pull;
 
+import android.annotation.Hide;
 import android.util.StatsEvent;
 
 import com.android.internal.util.FrameworkStatsLog;
@@ -29,9 +30,8 @@ import java.util.Locale;
 
 /**
  * Utility class to redact Battery Health data from HealthServiceWrapper
- *
- * @hide
  */
+@Hide
 public abstract class BatteryHealthUtility {
     /**
      * Create a StatsEvent corresponding to the Battery Health data, the fields

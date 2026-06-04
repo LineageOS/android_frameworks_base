@@ -16,6 +16,7 @@
 
 package com.android.server.soundtrigger_middleware;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
@@ -31,9 +32,8 @@ import android.annotation.NonNull;
  * <p>
  * The reason why this is a RuntimeException is to allow it to go through interfaces defined by
  * AIDL, which we have no control over.
- *
- * @hide
  */
+@Hide
 public class RecoverableException extends RuntimeException {
     public final int errorCode;
 

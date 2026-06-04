@@ -25,6 +25,7 @@ import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NA
 import static com.android.server.am.PendingIntentRecord.CANCEL_REASON_OWNER_CANCELED;
 import static com.android.server.am.PendingIntentRecord.CANCEL_REASON_SUPERSEDED;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.Activity;
 import android.app.ActivityManagerInternal;
@@ -468,9 +469,8 @@ public class PendingIntentController {
      * Data about the pending intent queue is intended to be used for memory impact tracking.
      * Returned data (one per uid) will consist of instances of PendingIntentStats containing
      * (I) number of PendingIntents and (II) total size of all bundled extras in the PIs.
-     *
-     * @hide
      */
+    @Hide
     public List<PendingIntentStats> dumpPendingIntentStatsForStatsd() {
         List<PendingIntentStats> pendingIntentStats = new ArrayList<>();
 

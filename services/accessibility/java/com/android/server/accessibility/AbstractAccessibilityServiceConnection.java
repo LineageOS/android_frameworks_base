@@ -46,6 +46,7 @@ import android.accessibilityservice.IAccessibilityServiceConnection;
 import android.accessibilityservice.IBrailleDisplayController;
 import android.accessibilityservice.MagnificationConfig;
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -255,7 +256,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
      */
     private SparseArray<Long> mRequestTakeScreenshotOfWindowTimestampMs = new SparseArray<>();
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "DISPLAY_TYPE_" }, value = {
             DISPLAY_TYPE_DEFAULT,

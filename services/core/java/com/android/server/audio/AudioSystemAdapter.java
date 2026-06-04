@@ -16,6 +16,7 @@
 
 package com.android.server.audio;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -871,9 +872,8 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
      * Same as {@link AudioSystem#registerAudioVolumeGroupCallback(INativeAudioVolumeGroupCallback)}
      * @param callback to register
      * @return {@link #SUCCESS} if successfully registered.
-     *
-     * @hide
      */
+    @Hide
     public int registerAudioVolumeGroupCallback(INativeAudioVolumeGroupCallback callback) {
         return AudioSystem.registerAudioVolumeGroupCallback(callback);
     }
@@ -892,9 +892,8 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
      * {@link AudioSystem#unregisterAudioVolumeGroupCallback(INativeAudioVolumeGroupCallback)}.
      * @param callback to register
      * @return {@link #SUCCESS} if successfully registered.
-     *
-     * @hide
      */
+    @Hide
     public int unregisterAudioVolumeGroupCallback(INativeAudioVolumeGroupCallback callback) {
         return AudioSystem.unregisterAudioVolumeGroupCallback(callback);
     }

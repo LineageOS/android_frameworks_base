@@ -16,6 +16,7 @@
 
 package com.android.server.theming;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -64,9 +65,8 @@ import java.util.stream.Collectors;
  * Verifying overlay application: It checks if the applied overlays match the current theme
  * settings and forces an update if necessary, especially during boot complete.
  * </ol>
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class ThemeStateManager {
     private static final String TAG = "ThemeStateManager";

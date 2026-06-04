@@ -25,6 +25,7 @@ import static android.service.notification.NotificationListenerService.REASON_LO
 
 
 import android.annotation.DurationMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Notification;
@@ -50,8 +51,8 @@ import java.util.Objects;
 /**
  * Interface for writing NotificationReported atoms to statsd log. Use NotificationRecordLoggerImpl
  * in production.  Use NotificationRecordLoggerFake for testing.
- * @hide
  */
+@Hide
 interface NotificationRecordLogger {
 
     static final String TAG = "NotificationRecordLogger";

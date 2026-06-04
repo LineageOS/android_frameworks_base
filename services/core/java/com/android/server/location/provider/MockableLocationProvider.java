@@ -18,6 +18,7 @@ package com.android.server.location.provider;
 
 import static com.android.internal.util.ConcurrentUtils.DIRECT_EXECUTOR;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.location.Location;
 import android.location.LocationResult;
@@ -43,9 +44,8 @@ import java.util.Collections;
  * possibility that it can be obtained within both codepaths.
  *
  * Holding the given lock guarantees atomicity of any operations on this class for the duration.
- *
- * @hide
  */
+@Hide
 public class MockableLocationProvider extends AbstractLocationProvider {
 
     final Object mOwnerLock;

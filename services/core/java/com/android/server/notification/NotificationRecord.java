@@ -48,6 +48,7 @@ import static android.service.notification.Adjustment.KEY_USER_SENTIMENT;
 import static android.service.notification.NotificationListenerService.Ranking.USER_SENTIMENT_NEUTRAL;
 import static android.service.notification.NotificationListenerService.Ranking.USER_SENTIMENT_POSITIVE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -118,9 +119,8 @@ import java.util.Objects;
  * modification should be followed by a sorting of that list.</p>
  *
  * <p>Is sortable by {@link NotificationComparator}.</p>
- *
- * @hide
  */
+@Hide
 public final class NotificationRecord {
     static final String TAG = "NotificationRecord";
     static final boolean DBG = Log.isLoggable(TAG, Log.DEBUG);
@@ -139,41 +139,46 @@ public final class NotificationRecord {
 
     /**
      * Indicates that the notification does not reference any valid contacts.
-     * @hide
      */
+    @Hide
     public static final float CONTACT_LEVEL_NONE = 0f;
+
     /**
      * Affinity will be equal to or greater than this value on notifications
      * that reference a valid contact.
-     * @hide
      */
+    @Hide
     public static final float CONTACT_LEVEL_CONTACT = 0.5f;
+
     /**
      * Affinity will be equal to or greater than this value on notifications
      * that reference a starred contact.
-     * @hide
      */
+    @Hide
     public static final float CONTACT_LEVEL_STARRED_CONTACT = 1f;
+
     /**
      * Intended to bypass all other ranking, notification should be placed above all others.
      * In the automotive case, the notification would be used to tell a driver to pull over
      * immediately
-     * @hide
      */
+    @Hide
     public static final int CRITICALITY_CRITICAL = 0;
+
     /**
      * Indicates a notification should be place above all notifications except those marked as
      * critical. In the automotive case this is a check engine light.
-     * @hide
      */
+    @Hide
     public static final int CRITICALITY_LOW = 1;
+
     /**
      * Normal notification.
-     * @hide
      */
+    @Hide
     public static final int CRITICALITY_NORMAL = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"CRITICALITY_"}, value = {
             CRITICALITY_CRITICAL,
             CRITICALITY_LOW,

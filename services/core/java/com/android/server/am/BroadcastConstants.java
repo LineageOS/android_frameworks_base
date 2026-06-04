@@ -18,6 +18,7 @@ package com.android.server.am;
 
 import static android.provider.DeviceConfig.NAMESPACE_ACTIVITY_MANAGER_NATIVE_BOOT;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -96,8 +97,8 @@ public class BroadcastConstants {
     /**
      * The list of DEFER_BOOT_COMPLETED_BROADCAST types.
      * If multiple flags are selected, all conditions must be met to defer the broadcast.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "DEFER_BOOT_COMPLETED_BROADCAST_" }, value = {
             DEFER_BOOT_COMPLETED_BROADCAST_NONE,
             DEFER_BOOT_COMPLETED_BROADCAST_ALL,

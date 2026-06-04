@@ -21,6 +21,7 @@ import static android.content.theming.FieldColorSource.VALUE_HOME_WALLPAPER;
 import static android.content.theming.FieldColorSource.VALUE_PRESET;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -58,9 +59,8 @@ import java.util.Map;
  * Manages the loading, saving, and caching of theme settings.
  * This class handles the persistence of theme settings to and from the system settings,
  * and maintains an in-memory cache for quick access.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(android.server.Flags.FLAG_ENABLE_THEME_SERVICE)
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class ThemeSettingsManager {

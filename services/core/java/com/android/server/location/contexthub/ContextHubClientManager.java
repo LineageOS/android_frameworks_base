@@ -16,6 +16,7 @@
 
 package com.android.server.location.contexthub;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.app.PendingIntent;
 import android.chre.flags.Flags;
@@ -40,9 +41,8 @@ import java.util.function.Consumer;
 
 /**
  * A class that manages registration/unregistration of clients and manages messages to/from clients.
- *
- * @hide
  */
+@Hide
 /* package */ class ContextHubClientManager {
     private static final String TAG = "ContextHubClientManager";
 

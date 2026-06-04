@@ -16,6 +16,7 @@
 
 package com.android.server.theming;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.theming.ThemeSettings;
@@ -30,9 +31,8 @@ import com.google.ux.material.libmonet.dynamiccolor.DynamicScheme.Platform;
 
 /**
  * Immutable system configuration for the Theme Service.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public record ThemeConfig(
         /** The target platform for color generation (e.g., PHONE, WATCH). */

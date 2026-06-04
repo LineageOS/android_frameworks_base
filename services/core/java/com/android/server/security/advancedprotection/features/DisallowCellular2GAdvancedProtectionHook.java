@@ -20,6 +20,7 @@ import static android.security.advancedprotection.AdvancedProtectionManager.ADVA
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_CELLULAR_2G;
 import static android.security.advancedprotection.AdvancedProtectionManager.FeatureId;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.admin.DevicePolicyManager;
 import android.content.Context;
@@ -29,7 +30,7 @@ import android.security.advancedprotection.AdvancedProtectionFeature;
 import android.telephony.TelephonyManager;
 import android.util.Slog;
 
-/** @hide */
+@Hide
 public final class DisallowCellular2GAdvancedProtectionHook extends AdvancedProtectionHook {
     private static final String TAG = "AdvancedProtectionDisallowCellular2G";
 

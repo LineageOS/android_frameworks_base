@@ -17,6 +17,7 @@
 package com.android.server.theming;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.app.KeyguardManager;
@@ -53,9 +54,8 @@ import java.util.concurrent.Executor;
  *     <li>Device lock state changes</li>
  * </ul>
  * It forwards these events to the {@link ThemeManagerImpl}.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class ThemeEventObserver {
     private static final String TAG = "ThemeEventObserver";

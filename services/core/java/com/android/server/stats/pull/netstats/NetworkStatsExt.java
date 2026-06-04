@@ -18,6 +18,7 @@ package com.android.server.stats.pull.netstats;
 
 import static android.net.NetworkTemplate.OEM_MANAGED_ALL;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.NetworkStats;
@@ -28,9 +29,8 @@ import java.util.Objects;
 
 /**
  * A data class to store a NetworkStats object with information associated to it.
- *
- * @hide
  */
+@Hide
 public class NetworkStatsExt {
     @NonNull
     public final NetworkStats stats;

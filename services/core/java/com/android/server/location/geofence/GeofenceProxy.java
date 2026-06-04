@@ -15,6 +15,7 @@
  */
 package com.android.server.location.geofence;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.content.Context;
@@ -36,9 +37,7 @@ import com.android.server.servicewatcher.ServiceWatcher.ServiceListener;
 
 import java.util.Objects;
 
-/**
- * @hide
- */
+@Hide
 public final class GeofenceProxy implements ServiceListener<BoundServiceInfo> {
 
     private static final String TAG = "GeofenceProxy";

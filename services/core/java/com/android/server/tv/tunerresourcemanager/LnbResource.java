@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 package com.android.server.tv.tunerresourcemanager;
+import android.annotation.Hide;
+
 
 /**
  * An Lnb resource object used by the Tuner Resource Manager to record the tuner Lnb
  * information.
- *
- * @hide
  */
+@Hide
 public final class LnbResource extends TunerResourceBasic {
 
     private LnbResource(Builder builder) {

@@ -15,20 +15,20 @@
  */
 
 package com.android.server.locksettings.recoverablekeystore;
+import android.annotation.Hide;
+
 
 /**
  * Error thrown when the {@link PlatformDecryptionKey} instance has a different generation ID from
  * the {@link WrappedKey} instance.
- *
- * @hide
  */
+@Hide
 public class BadPlatformKeyException extends Exception {
 
     /**
      * A new instance with {@code message}.
-     *
-     * @hide
      */
+    @Hide
     public BadPlatformKeyException(String message) {
         super(message);
     }

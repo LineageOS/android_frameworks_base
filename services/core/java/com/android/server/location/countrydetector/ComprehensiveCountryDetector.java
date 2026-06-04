@@ -16,6 +16,7 @@
 
 package com.android.server.location.countrydetector;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.location.Country;
 import android.location.CountryListener;
@@ -52,9 +53,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * <p>
  * The country information will be refreshed every
  * {@link #LOCATION_REFRESH_INTERVAL} once the location based country is used.
- *
- * @hide
  */
+@Hide
 public class ComprehensiveCountryDetector extends CountryDetectorBase {
 
     private final static String TAG = "CountryDetector";

@@ -18,11 +18,12 @@ package com.android.server.security.advancedprotection.features;
 
 import static android.security.advancedprotection.AdvancedProtectionManager.FeatureId;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.security.advancedprotection.AdvancedProtectionFeature;
 
-/** @hide */
+@Hide
 public abstract class AdvancedProtectionHook {
     /** Called on boot phase PHASE_SYSTEM_SERVICES_READY */
     public AdvancedProtectionHook(@NonNull Context context, boolean enabled) {}

@@ -17,6 +17,7 @@ package com.android.server.input;
 
 import static com.android.hardware.input.Flags.supportPoemInputCustomization;
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -74,9 +75,8 @@ import java.util.Objects;
 /**
  * A component of {@link InputManagerService} responsible for managing peripheral input device
  * customizations.
- *
- * @hide
  */
+@Hide
 // TODO(b/494449948): Add validation.
 // TODO(b/494451824): Enforce vendor restrictions.
 final class PeripheralCustomizationController implements InputManager.InputDeviceListener {

@@ -16,6 +16,7 @@
 
 package com.android.server.soundtrigger_middleware;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.media.soundtrigger.ConfidenceLevel;
 import android.media.soundtrigger.ModelParameter;
@@ -35,9 +36,8 @@ import java.util.regex.Matcher;
  * Each of the methods below would throw an {@link IllegalArgumentException} if its input is
  * invalid. The input's validity is determined irrespective of any context. In cases where the valid
  * value space is further limited by state, it is the caller's responsibility to assert.
- *
- * @hide
  */
+@Hide
 public class ValidationUtil {
     static void validateUuid(@Nullable String uuid) {
         Objects.requireNonNull(uuid);

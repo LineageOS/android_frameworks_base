@@ -16,6 +16,7 @@
 
 package com.android.server.multisensory.playback;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -43,14 +44,13 @@ import java.util.concurrent.atomic.AtomicLong;
  * and managing its remote {@link android.os.Binder} connection
  *
  * <p>This class is not thread safe and its usage must be guarded by the caller.
- *
- * @hide
  */
+@Hide
 public final class MultisensoryRemotePlayerScope {
 
     private static final String TAG = "MultisensoryRemotePlayerScope";
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"LOAD_RESULT_"},
             value = {
@@ -64,7 +64,7 @@ public final class MultisensoryRemotePlayerScope {
     @Retention(RetentionPolicy.SOURCE)
     public @interface LoadResult {}
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"CAPABILITY_FLAG"},
             value = {

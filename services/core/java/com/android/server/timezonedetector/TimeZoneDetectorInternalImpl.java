@@ -16,6 +16,7 @@
 
 package com.android.server.timezonedetector;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.time.TimeZoneCapabilitiesAndConfig;
 import android.app.time.TimeZoneConfiguration;
@@ -27,9 +28,8 @@ import java.util.Objects;
 
 /**
  * The real {@link TimeZoneDetectorInternal} local service implementation.
- *
- * @hide
  */
+@Hide
 public final class TimeZoneDetectorInternalImpl implements TimeZoneDetectorInternal {
 
     @NonNull private final Context mContext;

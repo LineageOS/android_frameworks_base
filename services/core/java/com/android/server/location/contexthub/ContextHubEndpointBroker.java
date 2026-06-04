@@ -18,6 +18,7 @@ package com.android.server.location.contexthub;
 
 import static com.android.server.location.contexthub.ContextHubTransactionManager.RELIABLE_MESSAGE_DUPLICATE_DETECTION_TIMEOUT;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresNoPermission;
 import android.app.AppOpsManager;
@@ -75,9 +76,8 @@ import java.util.function.Consumer;
 /**
  * A class that represents a broker for the endpoint registered by the client app. This class
  * manages direct IContextHubEndpoint/IContextHubEndpointCallback API/callback calls.
- *
- * @hide
  */
+@Hide
 public class ContextHubEndpointBroker extends IContextHubEndpoint.Stub
         implements IBinder.DeathRecipient, AppOpsManager.OnOpChangedListener {
     private static final String TAG = "ContextHubEndpointBroker";

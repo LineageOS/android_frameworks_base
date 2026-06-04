@@ -15,12 +15,13 @@
  */
 
 package com.android.server.soundtrigger_middleware;
+import android.annotation.Hide;
+
 
 /**
  * A factory for creating instances of {@link ISoundTriggerHal}.
- *
- * @hide
  */
+@Hide
 public interface HalFactory {
     /**
      * @return An instance of {@link ISoundTriggerHal}.

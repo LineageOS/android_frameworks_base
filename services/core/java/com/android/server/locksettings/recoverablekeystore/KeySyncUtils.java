@@ -16,6 +16,7 @@
 
 package com.android.server.locksettings.recoverablekeystore;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.util.Pair;
 
@@ -43,9 +44,8 @@ import javax.crypto.SecretKey;
 
 /**
  * Utility functions for the flow where the RecoveryController syncs keys with remote storage.
- *
- * @hide
  */
+@Hide
 public class KeySyncUtils {
 
     private static final String PUBLIC_KEY_FACTORY_ALGORITHM = "EC";
@@ -79,9 +79,8 @@ public class KeySyncUtils {
      * @throws NoSuchAlgorithmException if any SecureBox algorithm is unavailable.
      * @throws InvalidKeyException if the public key or the lock screen could not be used to encrypt
      *     the data.
-     *
-     * @hide
      */
+    @Hide
     public static byte[] thmEncryptRecoveryKey(
             PublicKey publicKey,
             byte[] lockScreenHash,
@@ -104,9 +103,8 @@ public class KeySyncUtils {
      * @param lockScreenHash The lock screen hash.
      * @return The hash.
      * @throws NoSuchAlgorithmException if SHA-256 is unavailable (should never happen).
-     *
-     * @hide
      */
+    @Hide
     public static byte[] calculateThmKfHash(byte[] lockScreenHash)
             throws NoSuchAlgorithmException {
         MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
@@ -136,9 +134,8 @@ public class KeySyncUtils {
 
     /**
      * Returns a new random 256-bit AES recovery key.
-     *
-     * @hide
      */
+    @Hide
     public static SecretKey generateRecoveryKey() throws NoSuchAlgorithmException {
         KeyGenerator keyGenerator = KeyGenerator.getInstance(RECOVERY_KEY_ALGORITHM);
         keyGenerator.init(RECOVERY_KEY_SIZE_BITS, new SecureRandom());
@@ -153,9 +150,8 @@ public class KeySyncUtils {
      * @return The encrypted key material, indexed by aliases.
      * @throws NoSuchAlgorithmException if any of the SecureBox algorithms are unavailable.
      * @throws InvalidKeyException if the recovery key is not appropriate for encrypting the keys.
-     *
-     * @hide
      */
+    @Hide
     public static Map<String, byte[]> encryptKeysWithRecoveryKey(
             SecretKey recoveryKey, Map<String, Pair<SecretKey, byte[]>> keys)
             throws NoSuchAlgorithmException, InvalidKeyException {
@@ -187,9 +183,8 @@ public class KeySyncUtils {
 
     /**
      * Returns a random 16-byte key claimant.
-     *
-     * @hide
      */
+    @Hide
     public static byte[] generateKeyClaimant() {
         SecureRandom secureRandom = new SecureRandom();
         byte[] key = new byte[KEY_CLAIMANT_LENGTH_BYTES];
@@ -208,9 +203,8 @@ public class KeySyncUtils {
      * @return The encrypted recovery claim, to be sent to the remote server.
      * @throws NoSuchAlgorithmException if any SecureBox algorithm is not present.
      * @throws InvalidKeyException if the {@code publicKey} could not be used to encrypt.
-     *
-     * @hide
      */
+    @Hide
     public static byte[] encryptRecoveryClaim(
             PublicKey publicKey,
             byte[] vaultParams,

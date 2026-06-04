@@ -16,6 +16,7 @@
 
 package com.android.server.notification;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 import com.android.internal.logging.InstanceId;
@@ -25,8 +26,8 @@ import com.android.internal.util.FrameworkStatsLog;
 
 /**
  * Standard implementation of NotificationRecordLogger interface.
- * @hide
  */
+@Hide
 class NotificationRecordLoggerImpl implements NotificationRecordLogger {
 
     private UiEventLogger mUiEventLogger = new UiEventLoggerImpl();

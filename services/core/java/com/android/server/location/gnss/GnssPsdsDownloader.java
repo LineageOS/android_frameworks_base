@@ -16,6 +16,7 @@
 
 package com.android.server.location.gnss;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.net.TrafficStats;
 import android.util.Log;
@@ -33,9 +34,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * A class for downloading GNSS PSDS data.
- *
- * @hide
  */
+@Hide
 class GnssPsdsDownloader {
 
     // how often to request PSDS download, in milliseconds

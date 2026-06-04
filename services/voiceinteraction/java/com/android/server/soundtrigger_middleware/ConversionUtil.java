@@ -16,6 +16,7 @@
 
 package com.android.server.soundtrigger_middleware;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.audio.common.V2_0.Uuid;
@@ -51,9 +52,8 @@ import java.util.regex.Matcher;
 /**
  * Utilities for type conversion between SoundTrigger HAL types and SoundTriggerMiddleware service
  * types.
- *
- * @hide
  */
+@Hide
 class ConversionUtil {
     static @NonNull
     Properties hidl2aidlProperties(

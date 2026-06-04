@@ -15,6 +15,7 @@
  */
 package com.android.server.timezonedetector.ftzd;
 
+import android.annotation.Hide;
 import android.os.SystemClock;
 
 import java.time.Duration;
@@ -25,9 +26,8 @@ import java.util.Objects;
  * {@link FusedTimeZone}.
  *
  * <p>This class is not thread-safe.
- *
- * @hide
  */
+@Hide
 public final class OriginInfo {
     /** The timestamp when the origin was created. */
     private final long mTimestampCreated;

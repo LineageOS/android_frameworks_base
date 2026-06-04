@@ -16,6 +16,7 @@
 
 package com.android.server.location.gnss;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.StatsManager;
 import android.content.Context;
@@ -45,9 +46,8 @@ import java.util.List;
 
 /**
  * GnssMetrics: Is used for logging GNSS metrics
- *
- * @hide
  */
+@Hide
 public class GnssMetrics {
 
     private static final String TAG = "GnssMetrics";

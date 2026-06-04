@@ -16,13 +16,13 @@
 
 package com.android.server.theming;
 
+import android.annotation.Hide;
 import android.app.WallpaperColors;
 
 /**
  * Interface for delegating system theme events from observers to the core implementation.
- *
- * @hide
  */
+@Hide
 public interface ThemeEventDispatcher {
     /**
      * Called when a user starts.

@@ -15,6 +15,7 @@
  */
 package com.android.server.multisensory.playback;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Binder;
 import android.os.VibrationAttributes;
@@ -32,9 +33,8 @@ import com.android.server.vibrator.VibratorManagerInternal;
  * <p>The player is specifically designed to deliver haptics without the need of the VIBRATE
  * permission, and its usage is strictly restricted to the {@link
  * com.android.server.multisensory.MultisensoryService}.
- *
- * @hide
  */
+@Hide
 public final class MultisensoryPlayerDefault {
     private static final String TAG = "MultisensoryPlayerDefault";
     private final int mVibratorId;

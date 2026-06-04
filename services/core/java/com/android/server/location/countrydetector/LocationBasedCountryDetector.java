@@ -16,6 +16,7 @@
 
 package com.android.server.location.countrydetector;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.location.Address;
 import android.location.Country;
@@ -43,9 +44,8 @@ import java.util.TimerTask;
  * thrown if there is a ongoing query.
  * <p>
  * The current query can be stopped by {@link #stop()}
- *
- * @hide
  */
+@Hide
 public class LocationBasedCountryDetector extends CountryDetectorBase {
     private final static String TAG = "LocationBasedCountryDetector";
     private final static long QUERY_LOCATION_TIMEOUT = 1000 * 60 * 5; // 5 mins

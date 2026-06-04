@@ -18,6 +18,7 @@ package com.android.server.soundtrigger_middleware;
 
 import static android.Manifest.permission.SOUNDTRIGGER_DELEGATE_IDENTITY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.content.PermissionChecker;
@@ -63,9 +64,8 @@ import java.util.Objects;
  * <code><pre>
  * mSystemServiceManager.startService(SoundTriggerMiddlewareService.Lifecycle.class);
  * </pre></code>
- *
- * @hide
  */
+@Hide
 public class SoundTriggerMiddlewareService extends ISoundTriggerMiddlewareService.Stub {
     static private final String TAG = "SoundTriggerMiddlewareService";
 

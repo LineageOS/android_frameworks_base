@@ -21,6 +21,7 @@ import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGI
 import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGIN_TELEPHONY;
 import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.Origin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -83,8 +84,8 @@ import java.util.TimeZone;
  * @see TimeZoneDetectorStrategy
  * @see QualifiedTelephonyTimeZoneSuggestion
  * @see LocationAlgorithmEvent
- * @hide
  */
+@Hide
 public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
 
     private static final int MAX_HISTORY_SIZE_DEFAULT = 20;

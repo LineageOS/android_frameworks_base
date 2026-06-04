@@ -16,6 +16,7 @@
 
 package com.android.server.biometrics.sensors;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.biometrics.AuthenticationStateListener;
 import android.hardware.biometrics.events.AuthenticationAcquiredInfo;
@@ -36,7 +37,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * Low-level callback interface between BiometricManager and AuthService. Allows core system
  * services (e.g. SystemUI) to register and unregister listeners for updates about the current
  * state of biometric authentication.
- * @hide */
+ */
+@Hide
 public class AuthenticationStateListeners implements IBinder.DeathRecipient {
 
     private static final String TAG = "AuthenticationStateListeners";

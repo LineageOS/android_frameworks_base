@@ -16,6 +16,7 @@
 
 package com.android.server.utils;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -181,7 +182,7 @@ public class EventLogger {
             return printLog(ALOGI, tag);
         }
 
-        /** @hide */
+        @Hide
         @IntDef(flag = false, value = {
                 ALOGI,
                 ALOGE,

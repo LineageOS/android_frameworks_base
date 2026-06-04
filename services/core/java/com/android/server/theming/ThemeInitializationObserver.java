@@ -17,6 +17,7 @@
 package com.android.server.theming;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.app.WallpaperColors;
 import android.content.BroadcastReceiver;
@@ -42,9 +43,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * It listens for the first wallpaper color event to trigger system initialization
  * and the first overlay change event to confirm the theme is applied before
  * signaling the system is ready.
- *
- * @hide
  */
+@Hide
 class ThemeInitializationObserver {
     private static final String TAG = "ThemeInitializationObserver";
     private static final int WALLPAPER_TIMEOUT_MS = 15000;

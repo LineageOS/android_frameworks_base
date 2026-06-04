@@ -16,6 +16,7 @@
 
 package com.android.server.notification;
 
+import android.annotation.Hide;
 import android.app.Notification;
 import android.content.Context;
 import android.os.Handler;
@@ -48,9 +49,8 @@ import java.util.Set;
  * those involving durations, are updated as the notification is canceled.</p>
  *
  * <p>This class is thread-safe.</p>
- *
- * @hide
  */
+@Hide
 public class NotificationUsageStats {
     private static final String TAG = "NotificationUsageStats";
 

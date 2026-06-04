@@ -18,6 +18,7 @@ package com.android.server.locksettings.recoverablekeystore;
 
 import static android.security.keystore.recovery.KeyChainProtectionParams.TYPE_LOCKSCREEN;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -60,9 +61,8 @@ import javax.crypto.SecretKey;
 
 /**
  * Task to sync application keys to a remote vault service.
- *
- * @hide
  */
+@Hide
 public class KeySyncTask implements Runnable {
     private static final String TAG = "KeySyncTask";
 

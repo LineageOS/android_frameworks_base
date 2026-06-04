@@ -15,6 +15,7 @@
  */
 package com.android.server.multisensory.repository;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ContentResolver;
@@ -29,9 +30,8 @@ import com.android.server.multisensory.repository.sound.MultisensorySoundData;
 
 /**
  * The repository that contains and manages multisensory data
- *
- * @hide
  */
+@Hide
 public class MultisensoryRepository {
 
     private final SparseArray<MultisensoryHapticEffect> mHapticEffects = new SparseArray<>();

@@ -16,6 +16,7 @@
 
 package com.android.server.utils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.SparseBooleanArray;
@@ -205,7 +206,7 @@ public class WatchedSparseBooleanArray extends WatchableImpl
         }
     }
 
-    /** @hide */
+    @Hide
     public void setKeyAt(int index, int key) {
         if (mStorage.keyAt(index) != key) {
             mStorage.setKeyAt(index, key);

@@ -15,6 +15,8 @@
  */
 package com.android.server.timezonedetector;
 
+import android.annotation.Hide;
+
 import java.util.List;
 
 /**
@@ -25,9 +27,8 @@ import java.util.List;
  * are typically immutable, the counter is an exception to allow for efficient state tracking.
  *
  * <p>This class is not thread-safe.
- *
- * @hide
  */
+@Hide
 public final class TimeZoneDisagreementCandidate {
     private final int mOrigin;
     private final List<String> mZoneIds;

@@ -27,6 +27,7 @@ import android.aconfigd.Aconfigd.StorageRequestMessage;
 import android.aconfigd.Aconfigd.StorageRequestMessages;
 import android.aconfigd.Aconfigd.StorageReturnMessage;
 import android.aconfigd.Aconfigd.StorageReturnMessages;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ContentResolver;
 import android.database.ContentObserver;
@@ -58,8 +59,8 @@ import java.util.HashSet;
 /**
  * Maps system settings to system properties.
  * <p>The properties are dynamically updated when settings change.
- * @hide
  */
+@Hide
 public class SettingsToPropertiesMapper {
 
     private static final String TAG = "SettingsToPropertiesMapper";

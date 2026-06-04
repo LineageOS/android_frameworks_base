@@ -16,6 +16,7 @@
 
 package com.android.server.location.contexthub;
 
+import android.annotation.Hide;
 import android.hardware.contexthub.HubEndpointInfo;
 import android.os.Process;
 
@@ -26,9 +27,8 @@ import java.util.stream.Collectors;
 
 /**
  * A singleton class to manage an access list for Private Compute Core (PCC) clients.
- *
- * @hide
  */
+@Hide
 public class PccAccessList {
     private static volatile PccAccessList sInstance;
 

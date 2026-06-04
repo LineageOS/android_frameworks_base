@@ -16,6 +16,7 @@
 
 package com.android.server.locksettings.recoverablekeystore.storage;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.SystemClock;
 import android.text.format.DateUtils;
@@ -31,9 +32,8 @@ import java.util.ArrayList;
 
 /**
  * Memory based storage for keyPair used to send encrypted credentials from a remote device.
- *
- * @hide
  */
+@Hide
 public class RemoteLockscreenValidationSessionStorage {
 
     private static final long SESSION_TIMEOUT_MILLIS = 10L * DateUtils.MINUTE_IN_MILLIS;
@@ -48,9 +48,8 @@ public class RemoteLockscreenValidationSessionStorage {
      *
      * @param userId The user id
      * @return The session info.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public LockscreenVerificationSession get(int userId) {
         synchronized (mSessionsByUserId) {
@@ -63,9 +62,8 @@ public class RemoteLockscreenValidationSessionStorage {
      *
      * Session will be automatically removed after 10 minutes of inactivity.
      * @param userId The user id
-     *
-     * @hide
      */
+    @Hide
     public LockscreenVerificationSession startSession(int userId) {
         synchronized (mSessionsByUserId) {
             if (mSessionsByUserId.get(userId) != null) {
@@ -104,16 +102,13 @@ public class RemoteLockscreenValidationSessionStorage {
 
     /**
      * Holder for KeyPair used by remote lock screen validation.
-     *
-     * @hide
      */
+    @Hide
     public class LockscreenVerificationSession {
         private final KeyPair mKeyPair;
         private final long mElapsedStartTime;
 
-        /**
-         * @hide
-         */
+        @Hide
         LockscreenVerificationSession(KeyPair keyPair, long elapsedStartTime) {
             mKeyPair = keyPair;
             mElapsedStartTime = elapsedStartTime;

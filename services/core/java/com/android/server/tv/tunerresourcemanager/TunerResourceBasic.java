@@ -14,15 +14,16 @@
  * limitations under the License.
  */
 package com.android.server.tv.tunerresourcemanager;
+import android.annotation.Hide;
+
 
 import static android.media.tv.tunerresourcemanager.TunerResourceManager.INVALID_OWNER_ID;
 
 /**
  * A Tuner resource basic object used by the Tuner Resource Manager to record the resource
  * information.
- *
- * @hide
  */
+@Hide
 public class TunerResourceBasic {
     /**
      * Handle of the current resource. Should not be changed and should be aligned with the driver

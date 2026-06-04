@@ -16,6 +16,7 @@
 
 package com.android.server.multisensory.repository.sound;
 
+import android.annotation.Hide;
 import android.os.multisensory.MultisensoryManager;
 import android.provider.Settings;
 import android.util.SparseArray;
@@ -23,9 +24,8 @@ import android.util.SparseArray;
 /**
  * A static container of sound data in the {@link
  * com.android.server.multisensory.repository.MultisensoryRepository}
- *
- * @hide
  */
+@Hide
 public class MultisensorySoundData {
 
     public static final SparseArray<String> TOKEN_SOUND_NAMES = new SparseArray<>();

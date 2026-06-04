@@ -18,6 +18,7 @@ package com.android.server.tv.tunerresourcemanager;
 
 import static android.media.tv.flags.Flags.setResourceHolderRetain;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -66,9 +67,8 @@ import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * This class provides a system service that manages the TV tuner resources.
- *
- * @hide
  */
+@Hide
 public class TunerResourceManagerService extends SystemService implements IBinder.DeathRecipient {
     private static final String TAG = "TunerResourceManagerService";
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);

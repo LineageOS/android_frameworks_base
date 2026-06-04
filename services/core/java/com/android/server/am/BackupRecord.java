@@ -16,10 +16,11 @@
 
 package com.android.server.am;
 
+import android.annotation.Hide;
 import android.app.backup.BackupAnnotations.BackupDestination;
 import android.content.pm.ApplicationInfo;
 
-/** @hide */
+@Hide
 final class BackupRecord {
     // backup/restore modes
     public static final int BACKUP_NORMAL = 0;

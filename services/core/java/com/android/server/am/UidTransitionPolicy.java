@@ -16,6 +16,7 @@
 
 package com.android.server.am;
 
+import android.annotation.Hide;
 import android.util.Log;
 import android.util.Slog;
 
@@ -46,9 +47,8 @@ import java.util.List;
  *
  * <p>This class is thread-safe. Since the underlying policy file exists in securityfs,
  * no FileLock is needed to ensure exclusive access.
- *
- * @hide
  */
+@Hide
 public final class UidTransitionPolicy {
 
     private static final String TAG = "UidTransitionPolicy";

@@ -15,6 +15,7 @@
  */
 package com.android.server.input.data;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.input.CustomizationAction;
@@ -26,9 +27,8 @@ import java.util.Map;
 /**
  * A container for holding the customizations (e.g., key remappings, future gestures)
  * for a specific peripheral input device.
- *
- * @hide
  */
+@Hide
 public record PeripheralCustomizationRecord(
         // TODO(b/494449948): Add gesture map parameter when implementing gesture customization.
         int vendorId,

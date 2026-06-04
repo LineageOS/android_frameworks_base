@@ -20,6 +20,7 @@ import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGI
 import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGIN_TELEPHONY;
 import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.Origin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.ArrayMap;
@@ -48,9 +49,8 @@ import java.util.stream.Collectors;
  * </ul>
  *
  * <p>This class is not thread-safe.
- *
- * @hide
  */
+@Hide
 public final class FusedSignals {
 
     /** The primary time zone ID. */

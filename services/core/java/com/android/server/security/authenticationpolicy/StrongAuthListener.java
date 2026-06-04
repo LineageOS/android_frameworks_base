@@ -16,6 +16,7 @@
 
 package com.android.server.security.authenticationpolicy;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.biometrics.AuthenticationStateListener;
 import android.hardware.biometrics.events.AuthenticationAcquiredInfo;
@@ -35,9 +36,8 @@ import java.util.function.IntConsumer;
 /**
  * Internal helper class for subscribing to  strong auth methods across various
  * system services, such as LockSettings and BiometricManager.
- *
- * @hide
  */
+@Hide
 public class StrongAuthListener {
 
     private static final String TAG = "StrongAuthListener";

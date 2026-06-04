@@ -18,6 +18,7 @@ package com.android.server.stats.binder;
 
 import static android.os.binder.flags.Flags.binderStatsV3;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.content.Context;
@@ -47,9 +48,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * <p>The binder stats are collected in libbinder and sent to this service. This service then
  * forwards the stats to statsd via socket using {@link FrameworkStatsLog} class.
- *
- * @hide
  */
+@Hide
 public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub {
     private static final String TAG = "BinderStatsConsumerService";
     private static final boolean DEBUG = false;

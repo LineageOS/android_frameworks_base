@@ -16,6 +16,7 @@
 
 package com.android.server.soundtrigger_middleware;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
@@ -27,9 +28,8 @@ import android.annotation.NonNull;
  * <p>
  * The reason why this is a RuntimeException, even though the HAL interface allows returning them
  * is because we expect none of them to actually occur as part of correct usage of the HAL.
- *
- * @hide
  */
+@Hide
 public class HalException extends RuntimeException {
     public final int errorCode;
 

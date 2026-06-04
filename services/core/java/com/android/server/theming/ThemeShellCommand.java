@@ -16,6 +16,7 @@
 
 package com.android.server.theming;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.pm.UserInfo;
 import android.content.theming.ThemeInfo;
@@ -37,9 +38,8 @@ import java.util.stream.Collectors;
 
 /**
  * Shell command implementation for the ThemeManagerService.
- *
- * @hide
  */
+@Hide
 public class ThemeShellCommand extends ShellCommand {
 
     private final ThemeManagerInternal mService;

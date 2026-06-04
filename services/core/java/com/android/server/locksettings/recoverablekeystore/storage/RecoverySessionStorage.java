@@ -16,6 +16,7 @@
 
 package com.android.server.locksettings.recoverablekeystore.storage;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.util.SparseArray;
 
@@ -28,9 +29,8 @@ import javax.security.auth.Destroyable;
 /**
  * Stores pending recovery sessions in memory. We do not write these to disk, as it contains hashes
  * of the user's lock screen.
- *
- * @hide
  */
+@Hide
 public class RecoverySessionStorage implements Destroyable {
 
     private final SparseArray<ArrayList<Entry>> mSessionsByUid = new SparseArray<>();
@@ -41,9 +41,8 @@ public class RecoverySessionStorage implements Destroyable {
      * @param uid The uid of the recovery agent who created the session.
      * @param sessionId The unique identifier for the session.
      * @return The session info.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Entry get(int uid, String sessionId) {
         ArrayList<Entry> userEntries = mSessionsByUid.get(uid);
@@ -63,9 +62,8 @@ public class RecoverySessionStorage implements Destroyable {
      *
      * @param uid The uid of the recovery agent who created the session.
      * @param entry The session info.
-     *
-     * @hide
      */
+    @Hide
     public void add(int uid, Entry entry) {
         if (mSessionsByUid.get(uid) == null) {
             mSessionsByUid.put(uid, new ArrayList<>());
@@ -87,9 +85,8 @@ public class RecoverySessionStorage implements Destroyable {
      * Removes all sessions associated with the given recovery agent uid.
      *
      * @param uid The uid of the recovery agent whose sessions to remove.
-     *
-     * @hide
      */
+    @Hide
     public void remove(int uid) {
         ArrayList<Entry> entries = mSessionsByUid.get(uid);
         if (entries == null) {
@@ -103,9 +100,8 @@ public class RecoverySessionStorage implements Destroyable {
 
     /**
      * Returns the total count of pending sessions.
-     *
-     * @hide
      */
+    @Hide
     public int size() {
         int size = 0;
         int numberOfUsers = mSessionsByUid.size();
@@ -118,9 +114,8 @@ public class RecoverySessionStorage implements Destroyable {
 
     /**
      * Wipes the memory of any sensitive information (i.e., lock screen hashes and key claimants).
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void destroy() {
         int numberOfUids = mSessionsByUid.size();
@@ -134,18 +129,15 @@ public class RecoverySessionStorage implements Destroyable {
 
     /**
      * Information about a recovery session.
-     *
-     * @hide
      */
+    @Hide
     public static class Entry implements Destroyable {
         private final byte[] mLskfHash;
         private final byte[] mKeyClaimant;
         private final byte[] mVaultParams;
         private final String mSessionId;
 
-        /**
-         * @hide
-         */
+        @Hide
         public Entry(String sessionId, byte[] lskfHash, byte[] keyClaimant, byte[] vaultParams) {
             mLskfHash = lskfHash;
             mSessionId = sessionId;
@@ -155,9 +147,8 @@ public class RecoverySessionStorage implements Destroyable {
 
         /**
          * Returns the hash of the lock screen associated with the recovery attempt.
-         *
-         * @hide
          */
+        @Hide
         public byte[] getLskfHash() {
             return mLskfHash;
         }
@@ -165,27 +156,24 @@ public class RecoverySessionStorage implements Destroyable {
         /**
          * Returns the key generated for this recovery attempt (used to decrypt data returned by
          * the server).
-         *
-         * @hide
          */
+        @Hide
         public byte[] getKeyClaimant() {
             return mKeyClaimant;
         }
 
         /**
          * Returns the vault params associated with the session.
-         *
-         * @hide
          */
+        @Hide
         public byte[] getVaultParams() {
             return mVaultParams;
         }
 
         /**
          * Overwrites the memory for the lskf hash and key claimant.
-         *
-         * @hide
          */
+        @Hide
         @Override
         public void destroy() {
             ArrayUtils.zeroize(mLskfHash);

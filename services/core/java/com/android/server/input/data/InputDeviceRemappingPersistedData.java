@@ -16,6 +16,7 @@
 
 package com.android.server.input.data;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.input.InputDeviceIdentifier;
 import android.util.ArrayMap;
@@ -34,9 +35,8 @@ import java.util.Map;
 
 /**
  * {@link PersistedData} implementation for InputDeviceRemappingData.
- *
- * @hide
  */
+@Hide
 final class InputDeviceRemappingPersistedData extends PersistedData<InputDeviceRemappingData> {
 
     private static final String TAG = "InputDeviceRemappingPersistedData";

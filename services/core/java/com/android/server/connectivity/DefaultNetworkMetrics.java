@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -33,8 +34,8 @@ import java.util.List;
 
 /**
  * Tracks events related to the default network for the purpose of default network metrics.
- * @hide
  */
+@Hide
 public class DefaultNetworkMetrics {
 
     private static final int ROLLING_LOG_SIZE = 64;

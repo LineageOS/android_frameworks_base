@@ -16,6 +16,7 @@
 
 package com.android.server.theming;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -29,9 +30,8 @@ import java.io.PrintWriter;
 
 /**
  * Interface for the internal implementation of the theme manager.
- *
- * @hide
  */
+@Hide
 public interface ThemeManagerInternal {
     /**
      * Generates dynamic overlays based on the current theme state of the user.

@@ -16,6 +16,7 @@
 
 package com.android.server.location.altitude;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.frameworks.location.altitude.AddMslAltitudeToLocationRequest;
 import android.frameworks.location.altitude.AddMslAltitudeToLocationResponse;
@@ -34,9 +35,8 @@ import java.io.IOException;
 /**
  * Manages altitude information exchange through the HAL, e.g., geoid height requests such that
  * vendors can perform altitude conversions.
- *
- * @hide
  */
+@Hide
 public class AltitudeService extends IAltitudeService.Stub {
 
     private static final String TAG = "AltitudeService";
@@ -44,7 +44,7 @@ public class AltitudeService extends IAltitudeService.Stub {
     private final AltitudeConverter mAltitudeConverter = new AltitudeConverter();
     private final Context mContext;
 
-    /** @hide */
+    @Hide
     public AltitudeService(Context context) {
         mContext = context;
     }
@@ -95,7 +95,7 @@ public class AltitudeService extends IAltitudeService.Stub {
         return IAltitudeService.VERSION;
     }
 
-    /** @hide */
+    @Hide
     public static class Lifecycle extends SystemService {
 
         private static final String SERVICE_NAME = IAltitudeService.DESCRIPTOR + "/default";

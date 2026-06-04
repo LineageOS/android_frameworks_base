@@ -16,6 +16,7 @@
 
 package com.android.server.accessibility.gestures;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.Handler;
 import android.view.MotionEvent;
@@ -24,8 +25,8 @@ import android.view.ViewConfiguration;
 /**
  * This class matches multi-tap gestures. The number of taps for each instance is specified in the
  * constructor.
- * @hide
  */
+@Hide
 public class MultiTap extends GestureMatcher {
 
     // Maximum reasonable number of taps.

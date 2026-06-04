@@ -19,6 +19,7 @@ package com.android.server.theming;
 import static android.app.Flags.earlyWallpaperColorsCaching;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.UserIdInt;
@@ -63,9 +64,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * <p>This class handles the calculation of color schemes and notification management,
  * providing the functional base for the {@link ThemeManagerInternal} interface.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatcher {
     private static final String TAG = "ThemeManagerInternal";

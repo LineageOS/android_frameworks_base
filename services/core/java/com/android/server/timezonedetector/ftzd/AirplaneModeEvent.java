@@ -15,6 +15,7 @@
  */
 package com.android.server.timezonedetector.ftzd;
 
+import android.annotation.Hide;
 import android.os.SystemClock;
 import java.time.Duration;
 
@@ -22,9 +23,8 @@ import java.time.Duration;
  * Represents an airplane mode event with a start and end time.
  *
  * <p>This class is not thread-safe.
- *
- * @hide
  */
+@Hide
 public final class AirplaneModeEvent {
     private final long mStartTimeMillis;
     private long mEndTimeMillis;

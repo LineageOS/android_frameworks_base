@@ -16,6 +16,7 @@
 
 package com.android.server.theming;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -36,9 +37,8 @@ import com.android.server.SystemService;
  * <p>
  * This class listens for when users start, switch, or complete actions.
  * It then tells the ThemeStateManager to update the theme if needed.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class ThemeUserLifecycle {
     private static final String TAG = "ThemeUserLifecycle";

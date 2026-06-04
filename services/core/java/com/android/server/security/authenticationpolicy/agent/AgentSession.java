@@ -16,13 +16,13 @@
 
 package com.android.server.security.authenticationpolicy.agent;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * Immutable metadata for a connected agent.
- *
- * @hide
  */
+@Hide
 public class AgentSession {
 
     private final int mUserId;

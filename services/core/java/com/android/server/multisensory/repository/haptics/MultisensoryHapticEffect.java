@@ -15,6 +15,7 @@
  */
 package com.android.server.multisensory.repository.haptics;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.VibrationEffect;
 import android.os.multisensory.MultisensoryContinuousEffect;
@@ -23,9 +24,8 @@ import com.android.server.multisensory.repository.MultisensoryRepository;
 
 /**
  * A haptic effect description for the haptic feedback stored in the {@link MultisensoryRepository}
- *
- * @hide
  */
+@Hide
 public interface MultisensoryHapticEffect {
 
     /**

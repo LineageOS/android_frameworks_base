@@ -18,6 +18,7 @@ package com.android.server.input.data;
 
 import static com.android.internal.util.Preconditions.checkArgument;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.hardware.input.AidlAppAction;
@@ -47,9 +48,8 @@ import java.util.Map;
 /**
  * {@link PersistedData} implementation for PeripheralCustomizationRecord,
  * designed to be used with device-specific XML files.
- *
- * @hide
  */
+@Hide
 public final class PeripheralCustomizationPersistedData
         extends PersistedData<PeripheralCustomizationRecord> {
 

@@ -17,6 +17,7 @@
 package com.android.server.am;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -40,8 +41,8 @@ public final class ForegroundServiceDelegationParams {
 
     /**
      * Used for special purposes like testing.
-     * @hide
      */
+    @Hide
     public static final int DELEGATION_REASON_SPECIAL_USE = 0;
 
     /**
@@ -51,8 +52,8 @@ public final class ForegroundServiceDelegationParams {
 
     /**
      * The reason for the delegation.
-     * @hide
      */
+    @Hide
     // LINT.IfChange(delegationReasons)
     @IntDef(flag = false, prefix = { "DELEGATION_REASON_" }, value = {
             DELEGATION_REASON_SPECIAL_USE,
@@ -64,48 +65,48 @@ public final class ForegroundServiceDelegationParams {
 
     /**
      * The actual app's PID
-     * @hide
      */
+    @Hide
     public final int clientPid;
 
     /**
      * The actual app's UID
-     * @hide
      */
+    @Hide
     public final int clientUid;
 
     /**
      * The actual app's package name
-     * @hide
      */
+    @Hide
     @NonNull
     public final String clientPackageName;
 
     /**
      * Whether it is a sticky service or not.
-     * @hide
      */
+    @Hide
     public final boolean sticky;
 
     /**
      * The delegation service's instance name which is to identify the delegate.
-     * @hide
      */
+    @Hide
     @NonNull
     public String clientInstanceName;
 
     /**
      * The foreground service types it consists of.
-     * @hide
      */
+    @Hide
     public final int foregroundServiceTypes;
 
     /**
      * The delegation reason identifying the service such as MediaSessionService, VOIP.
      * This is the internal module's name which actually starts the FGS delegate on behalf of
      * the client app.
-     * @hide
      */
+    @Hide
     public final @DelegationReason int delegationReason;
 
     /**
@@ -144,8 +145,8 @@ public final class ForegroundServiceDelegationParams {
 
     /**
      * @return a {@link ForegroundServiceDelegationOptions} object corresponding to this object.
-     * @hide
      */
+    @Hide
     public ForegroundServiceDelegationOptions getForegroundServiceDelegationOptions() {
         return new ForegroundServiceDelegationOptions(this.clientPid,
                 this.clientUid,
@@ -159,8 +160,8 @@ public final class ForegroundServiceDelegationParams {
 
     /**
      * @return corresponding {@link DelegationService} from this object.
-     * @hide
      */
+    @Hide
     // LINT.IfChange(delegationReasonsConverter)
     private @DelegationService int getDelegationService() {
         return switch (this.delegationReason) {

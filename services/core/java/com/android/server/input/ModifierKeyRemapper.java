@@ -16,6 +16,7 @@
 
 package com.android.server.input;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -27,9 +28,8 @@ import java.util.Map;
 
 /**
  * A component of {@link InputManagerService} responsible for managing global modifier key remapping
- *
- * @hide
  */
+@Hide
 final class ModifierKeyRemapper {
 
     private static final int MSG_UPDATE_EXISTING_KEY_REMAPPING = 1;

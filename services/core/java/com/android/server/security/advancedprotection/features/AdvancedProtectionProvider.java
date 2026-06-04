@@ -18,13 +18,14 @@ package com.android.server.security.advancedprotection.features;
 
 import static android.security.advancedprotection.AdvancedProtectionManager.FeatureId;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.security.advancedprotection.AdvancedProtectionFeature;
 
 import java.util.List;
 
-/** @hide */
+@Hide
 public abstract class AdvancedProtectionProvider {
     /** The list of features provided */
     public abstract @NonNull @FeatureId List<Integer> getFeatureIds(@NonNull Context context);

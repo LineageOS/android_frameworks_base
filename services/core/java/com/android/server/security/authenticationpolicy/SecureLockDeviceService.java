@@ -34,6 +34,7 @@ import static android.security.authenticationpolicy.AuthenticationPolicyManager.
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.PRIMARY_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE;
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_BIOMETRIC_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresNoPermission;
 import android.app.ActivityManager;
@@ -99,8 +100,8 @@ import java.util.Objects;
  * @see AuthenticationPolicyService
  * @see AuthenticationPolicyManager#enableSecureLockDevice
  * @see AuthenticationPolicyManager#disableSecureLockDevice
- * @hide
  */
+@Hide
 public class SecureLockDeviceService extends SecureLockDeviceServiceInternal {
     private static final String TAG = "SecureLockDeviceService";
     private static final boolean DEBUG = Build.IS_DEBUGGABLE;
@@ -454,9 +455,9 @@ public class SecureLockDeviceService extends SecureLockDeviceServiceInternal {
      * @param user {@link UserHandle} to check that secure lock device is available fo
      * @return {@link GetSecureLockDeviceAvailabilityRequestStatus} int indicating whether secure
      * lock device is available for the calling user
-     * @hide
      * @see AuthenticationPolicyManager#getSecureLockDeviceAvailability()
      */
+    @Hide
     @Override
     @GetSecureLockDeviceAvailabilityRequestStatus
     public int getSecureLockDeviceAvailability(UserHandle user) {
@@ -547,9 +548,9 @@ public class SecureLockDeviceService extends SecureLockDeviceServiceInternal {
      *               to the secure lock device request
      * @return {@link EnableSecureLockDeviceRequestStatus} int indicating the result of the
      * secure lock device request
-     * @hide
      * @see AuthenticationPolicyManager#enableSecureLockDevice
      */
+    @Hide
     @Override
     @EnableSecureLockDeviceRequestStatus
     public int enableSecureLockDevice(UserHandle user, EnableSecureLockDeviceParams params) {
@@ -608,9 +609,9 @@ public class SecureLockDeviceService extends SecureLockDeviceServiceInternal {
      *               to the secure lock device request
      * @return {@link DisableSecureLockDeviceRequestStatus} int indicating the result of the
      * secure lock device request
-     * @hide
      * @see AuthenticationPolicyManager#disableSecureLockDevice
      */
+    @Hide
     @Override
     @DisableSecureLockDeviceRequestStatus
     public int disableSecureLockDevice(UserHandle user, DisableSecureLockDeviceParams params) {
@@ -698,9 +699,8 @@ public class SecureLockDeviceService extends SecureLockDeviceServiceInternal {
      * strong biometric authentication, and confirmed the biometric auth when necessary.
      *
      * @param user that performed the successful biometric authentication
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void onStrongBiometricAuthenticationSuccess(UserHandle user) {
         Slog.d(TAG, "Received strong biometric authentication success for user " + user + ".");
@@ -732,8 +732,8 @@ public class SecureLockDeviceService extends SecureLockDeviceServiceInternal {
      * Returns true if the user has completed successful two-factor primary authentication + strong
      * biometric authentication, false otherwise.
      * @param user to check for two-factor authentication completion
-     * @hide
      */
+    @Hide
     @Override
     public boolean hasUserCompletedTwoFactorAuthentication(UserHandle user) {
         synchronized (mDisableStateLock) {

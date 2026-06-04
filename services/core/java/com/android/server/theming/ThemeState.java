@@ -16,6 +16,7 @@
 
 package com.android.server.theming;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.theming.ThemeStyle;
 
@@ -49,8 +50,8 @@ import java.util.stream.Collectors;
  * @param style         The theme style, e.g., TONAL_SPOT, VIBRANT.
  * @param childProfiles A set of user IDs for associated profiles.
  * @param timeStamp     A timestamp also used to force updates.
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public record ThemeState(
         int userId,

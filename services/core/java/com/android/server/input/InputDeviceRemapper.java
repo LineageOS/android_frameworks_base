@@ -16,6 +16,7 @@
 
 package com.android.server.input;
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -57,9 +58,8 @@ import java.util.Objects;
  * {@link InputDevice}.
  *
  * <p> This class is source of truth for all per-device remapping.</p>
- *
- * @hide
  */
+@Hide
 final class InputDeviceRemapper implements InputManager.InputDeviceListener {
 
     private static final String TAG = "InputDeviceRemapper";

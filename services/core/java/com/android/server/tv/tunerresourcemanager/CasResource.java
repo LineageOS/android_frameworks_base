@@ -15,6 +15,8 @@
  */
 package com.android.server.tv.tunerresourcemanager;
 
+import android.annotation.Hide;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -22,9 +24,8 @@ import java.util.Set;
 /**
  * A Cas resource object used by the Tuner Resource Manager to record the cas
  * information.
- *
- * @hide
  */
+@Hide
 public class CasResource {
     /**
      * Handle of the current resource. Should not be changed and should be aligned with the driver

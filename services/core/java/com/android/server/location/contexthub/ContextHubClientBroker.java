@@ -21,6 +21,7 @@ import static android.hardware.location.ContextHubManager.AUTHORIZATION_DENIED_G
 import static android.hardware.location.ContextHubManager.AUTHORIZATION_GRANTED;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.AppOpsManager;
 import android.app.PendingIntent;
@@ -105,9 +106,8 @@ import java.util.function.Supplier;
  * permissions or gain required permissions.
  *
  * <p>TODO: Consider refactoring this class via inheritance
- *
- * @hide
  */
+@Hide
 public class ContextHubClientBroker extends IContextHubClient.Stub
         implements IBinder.DeathRecipient,
                 AppOpsManager.OnOpChangedListener,

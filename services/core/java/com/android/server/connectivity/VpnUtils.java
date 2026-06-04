@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
@@ -26,9 +27,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Utility class used for VPN.
- *
- * @hide
  */
+@Hide
 public class VpnUtils {
 
     /**

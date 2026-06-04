@@ -18,6 +18,7 @@ package com.android.server.multisensory;
 
 import static android.os.Trace.TRACE_TAG_VIBRATOR;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
@@ -45,9 +46,8 @@ import com.android.server.multisensory.repository.MultisensoryRepository;
  * The scope under which the {@link MultisensoryService} operates. It serves as an environment that
  * contains registered {@link IMultisensoryPlayer}s and any shared environment data for the
  * operation of the service.
- *
- * @hide
  */
+@Hide
 public class MultisensoryServiceScope {
 
     private static final String TAG = "MultisensoryServiceScope";
