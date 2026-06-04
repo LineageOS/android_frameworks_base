@@ -27,6 +27,7 @@ import android.annotation.CallbackExecutor;
 import android.annotation.ColorInt;
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -115,11 +116,13 @@ public class SubscriptionManager {
     public static final int INVALID_SUBSCRIPTION_ID = -1;
 
     /** Base value for placeholder SUBSCRIPTION_ID's. */
-    /** @hide */
+
+    @Hide
     public static final int PLACEHOLDER_SUBSCRIPTION_ID_BASE = INVALID_SUBSCRIPTION_ID - 1;
 
     /** An invalid phone identifier */
-    /** @hide */
+
+    @Hide
     public static final int INVALID_PHONE_INDEX = -1;
 
     /** Indicates invalid sim slot. This can be returned by {@link #getSlotIndex(int)}. */
@@ -130,23 +133,26 @@ public class SubscriptionManager {
 
     /**
      * Indicates the default phone id.
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_PHONE_INDEX = Integer.MAX_VALUE;
 
     /** Indicates the default slot index. */
-    /** @hide */
+
+    @Hide
     public static final int DEFAULT_SIM_SLOT_INDEX = Integer.MAX_VALUE;
 
     /** Minimum possible subid that represents a subscription */
-    /** @hide */
+
+    @Hide
     public static final int MIN_SUBSCRIPTION_ID_VALUE = 0;
 
     /** Maximum possible subid that represents a subscription */
-    /** @hide */
+
+    @Hide
     public static final int MAX_SUBSCRIPTION_ID_VALUE = DEFAULT_SUBSCRIPTION_ID - 1;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final Uri CONTENT_URI = SimInfo.CONTENT_URI;
 
@@ -154,19 +160,18 @@ public class SubscriptionManager {
     private static final String CACHE_KEY_SUBSCRIPTION_MANAGER_SERVICE_PROPERTY =
             "cache_key.telephony.subscription_manager_service";
 
-    /** @hide */
+    @Hide
     public static final String GET_SIM_SPECIFIC_SETTINGS_METHOD_NAME = "getSimSpecificSettings";
 
-    /** @hide */
+    @Hide
     public static final String RESTORE_SIM_SPECIFIC_SETTINGS_METHOD_NAME =
             "restoreSimSpecificSettings";
 
     /**
      * The key of the boolean flag indicating whether restoring subscriptions actually changes
      * the subscription database or not.
-     *
-     * @hide
      */
+    @Hide
     public static final String RESTORE_SIM_SPECIFIC_SETTINGS_DATABASE_UPDATED =
             "restoreSimSpecificSettingsDatabaseUpdated";
 
@@ -174,9 +179,8 @@ public class SubscriptionManager {
      * Key to the backup & restore data byte array in the Bundle that is returned by {@link
      * #getAllSimSpecificSettingsForBackup()} or to be pass in to {@link
      * #restoreAllSimSpecificSettingsFromBackup(byte[])}.
-     *
-     * @hide
      */
+    @Hide
     public static final String KEY_SIM_SPECIFIC_SETTINGS_DATA = "KEY_SIM_SPECIFIC_SETTINGS_DATA";
 
     private static final int MAX_CACHE_SIZE = 4;
@@ -312,8 +316,8 @@ public class SubscriptionManager {
      * on the given subscriptionId
      * @param subscriptionId the subscriptionId to receive updates on
      * @return the Uri used to observe carrier identity changes
-     * @hide
      */
+    @Hide
     public static Uri getUriForSubscriptionId(int subscriptionId) {
         return Uri.withAppendedPath(CONTENT_URI, String.valueOf(subscriptionId));
     }
@@ -431,8 +435,8 @@ public class SubscriptionManager {
      * <p>
      * See {@link #GET_SIM_SPECIFIC_SETTINGS_METHOD_NAME} and {@link
      * #RESTORE_SIM_SPECIFIC_SETTINGS_METHOD_NAME} for information on what method to call.
-     * @hide
      */
+    @Hide
     @NonNull
     public static final Uri SIM_INFO_BACKUP_AND_RESTORE_CONTENT_URI = Uri.withAppendedPath(
             CONTENT_URI, "backup_and_restore");
@@ -440,8 +444,8 @@ public class SubscriptionManager {
     /**
      * A content {@link uri} used to notify contentobservers listening to siminfo restore during
      * SuW.
-     * @hide
      */
+    @Hide
     @NonNull
     public static final Uri SIM_INFO_SUW_RESTORE_CONTENT_URI = Uri.withAppendedPath(
             SIM_INFO_BACKUP_AND_RESTORE_CONTENT_URI, "suw_restore");
@@ -469,7 +473,8 @@ public class SubscriptionManager {
      * TelephonyProvider unique key column name is the subscription id.
      * <P>Type: TEXT (String)</P>
      */
-    /** @hide */
+
+    @Hide
     public static final String UNIQUE_KEY_SUBSCRIPTION_ID =
             SimInfo.COLUMN_UNIQUE_KEY_SUBSCRIPTION_ID;
 
@@ -479,24 +484,27 @@ public class SubscriptionManager {
      * on Local SIMs. and Mac-address for Remote-SIM Subscriptions for Bluetooth devices.
      * <P>Type: TEXT (String)</P>
      */
-    /** @hide */
+
+    @Hide
     public static final String ICC_ID = SimInfo.COLUMN_ICC_ID;
 
     /**
      * TelephonyProvider column name for user SIM_SlOT_INDEX
      * <P>Type: INTEGER (int)</P>
      */
-    /** @hide */
+
+    @Hide
     public static final String SIM_SLOT_INDEX = SimInfo.COLUMN_SIM_SLOT_INDEX;
 
     /** SIM is not inserted */
-    /** @hide */
+
+    @Hide
     public static final int SIM_NOT_INSERTED = SimInfo.SIM_NOT_INSERTED;
 
     /**
      * The slot-index for Bluetooth Remote-SIM subscriptions
-     * @hide
      */
+    @Hide
     public static final int SLOT_INDEX_FOR_REMOTE_SIM_SUB = -2;
 
     /**
@@ -505,15 +513,16 @@ public class SubscriptionManager {
      * {@link #SUBSCRIPTION_TYPE_REMOTE_SIM} for Remote-SIM Subscriptions.
      * Default value is 0.
      */
-    /** @hide */
+
+    @Hide
     public static final String SUBSCRIPTION_TYPE = SimInfo.COLUMN_SUBSCRIPTION_TYPE;
 
     /**
      * TelephonyProvider column name for last used TP - message Reference
      * <P>Type: INTEGER (int)</P> with -1 as default value
      * TP - Message Reference valid range [0 - 255]
-     * @hide
      */
+    @Hide
     public static final String TP_MESSAGE_REF = SimInfo.COLUMN_TP_MESSAGE_REF;
 
     /**
@@ -521,12 +530,12 @@ public class SubscriptionManager {
      * A list of mobile data policies, each of which represented by an integer and joint by ",".
      *
      * Default value is empty string.
-     * @hide
      */
+    @Hide
     public static final String ENABLED_MOBILE_DATA_POLICIES =
             SimInfo.COLUMN_ENABLED_MOBILE_DATA_POLICIES;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SUBSCRIPTION_TYPE_"},
         value = {
@@ -572,28 +581,29 @@ public class SubscriptionManager {
      * TelephonyProvider column name for user displayed name.
      * <P>Type: TEXT (String)</P>
      */
-    /** @hide */
+
+    @Hide
     public static final String DISPLAY_NAME = SimInfo.COLUMN_DISPLAY_NAME;
 
     /**
      * TelephonyProvider column name for the service provider name for the SIM.
      * <P>Type: TEXT (String)</P>
      */
-    /** @hide */
+
+    @Hide
     public static final String CARRIER_NAME = SimInfo.COLUMN_CARRIER_NAME;
 
     /**
      * Default name resource
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_NAME_RES = com.android.internal.R.string.unknownName;
 
     /**
      * TelephonyProvider column name for source of the user displayed name.
      * <P>Type: INT (int)</P> with one of the NAME_SOURCE_XXXX values below
-     *
-     * @hide
      */
+    @Hide
     public static final String NAME_SOURCE = SimInfo.COLUMN_NAME_SOURCE;
 
     /**
@@ -639,7 +649,7 @@ public class SubscriptionManager {
     @FlaggedApi(Flags.FLAG_ENABLE_NEW_DISPLAY_NAME_APIS)
     public static final int NAME_SOURCE_SIM_PNN = SimInfo.NAME_SOURCE_SIM_PNN;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"NAME_SOURCE_"},
             value = {
@@ -672,7 +682,7 @@ public class SubscriptionManager {
      */
     public static final int D2D_SHARING_ALL = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"D2D_SHARING_"},
             value = {
@@ -700,21 +710,24 @@ public class SubscriptionManager {
      * TelephonyProvider column name for the color of a SIM.
      * <P>Type: INTEGER (int)</P>
      */
-    /** @hide */
+
+    @Hide
     public static final String HUE = SimInfo.COLUMN_COLOR;
 
     /**
      * TelephonyProvider column name for the phone number of a SIM.
      * <P>Type: TEXT (String)</P>
      */
-    /** @hide */
+
+    @Hide
     public static final String NUMBER = SimInfo.COLUMN_NUMBER;
 
     /**
      * TelephonyProvider column name for whether data roaming is enabled.
      * <P>Type: INTEGER (int)</P>
      */
-    /** @hide */
+
+    @Hide
     public static final String DATA_ROAMING = SimInfo.COLUMN_DATA_ROAMING;
 
     /** Indicates that data roaming is enabled for a subscription */
@@ -723,7 +736,7 @@ public class SubscriptionManager {
     /** Indicates that data roaming is disabled for a subscription */
     public static final int DATA_ROAMING_DISABLE = SimInfo.DATA_ROAMING_DISABLE;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"DATA_ROAMING_"},
             value = {
@@ -736,79 +749,81 @@ public class SubscriptionManager {
      * TelephonyProvider column name for subscription carrier id.
      * @see TelephonyManager#getSimCarrierId()
      * <p>Type: INTEGER (int) </p>
-     * @hide
      */
+    @Hide
     public static final String CARRIER_ID = SimInfo.COLUMN_CARRIER_ID;
 
     /**
-     * @hide A comma-separated list of EHPLMNs associated with the subscription
+     * A comma-separated list of EHPLMNs associated with the subscription
      * <P>Type: TEXT (String)</P>
      */
+    @Hide
     public static final String EHPLMNS = SimInfo.COLUMN_EHPLMNS;
 
     /**
-     * @hide A comma-separated list of HPLMNs associated with the subscription
+     * A comma-separated list of HPLMNs associated with the subscription
      * <P>Type: TEXT (String)</P>
      */
+    @Hide
     public static final String HPLMNS = SimInfo.COLUMN_HPLMNS;
 
     /**
      * TelephonyProvider column name for the MCC associated with a SIM, stored as a string.
      * <P>Type: TEXT (String)</P>
-     * @hide
      */
+    @Hide
     public static final String MCC_STRING = SimInfo.COLUMN_MCC_STRING;
 
     /**
      * TelephonyProvider column name for the MNC associated with a SIM, stored as a string.
      * <P>Type: TEXT (String)</P>
-     * @hide
      */
+    @Hide
     public static final String MNC_STRING = SimInfo.COLUMN_MNC_STRING;
 
     /**
      * TelephonyProvider column name for the MCC associated with a SIM.
      * <P>Type: INTEGER (int)</P>
-     * @hide
      */
+    @Hide
     public static final String MCC = SimInfo.COLUMN_MCC;
 
     /**
      * TelephonyProvider column name for the MNC associated with a SIM.
      * <P>Type: INTEGER (int)</P>
-     * @hide
      */
+    @Hide
     public static final String MNC = SimInfo.COLUMN_MNC;
 
     /**
      * TelephonyProvider column name for the iso country code associated with a SIM.
      * <P>Type: TEXT (String)</P>
-     * @hide
      */
+    @Hide
     public static final String ISO_COUNTRY_CODE = SimInfo.COLUMN_ISO_COUNTRY_CODE;
 
     /**
      * TelephonyProvider column name for whether a subscription is embedded (that is, present on an
      * eSIM).
      * <p>Type: INTEGER (int), 1 for embedded or 0 for non-embedded.
-     * @hide
      */
+    @Hide
     public static final String IS_EMBEDDED = SimInfo.COLUMN_IS_EMBEDDED;
 
     /**
      * TelephonyProvider column name for SIM card identifier. For UICC card it is the ICCID of the
      * current enabled profile on the card, while for eUICC card it is the EID of the card.
      * <P>Type: TEXT (String)</P>
-     * @hide
      */
+    @Hide
     public static final String CARD_ID = SimInfo.COLUMN_CARD_ID;
 
     /**
      * TelephonyProvider column name for the encoded {@link UiccAccessRule}s from
      * {@link UiccAccessRule#encodeRules}. Only present if {@link #IS_EMBEDDED} is 1.
      * <p>TYPE: BLOB
-     * @hide
      */
+    @Hide
     public static final String ACCESS_RULES = SimInfo.COLUMN_ACCESS_RULES;
 
     /**
@@ -816,8 +831,8 @@ public class SubscriptionManager {
      * {@link UiccAccessRule#encodeRules} but for the rules that come from CarrierConfigs.
      * Only present if there are access rules in CarrierConfigs
      * <p>TYPE: BLOB
-     * @hide
      */
+    @Hide
     public static final String ACCESS_RULES_FROM_CARRIER_CONFIGS =
             SimInfo.COLUMN_ACCESS_RULES_FROM_CARRIER_CONFIGS;
 
@@ -827,83 +842,83 @@ public class SubscriptionManager {
      * Otherwise, they will remain accessible unless explicitly deleted. Only present if
      * {@link #IS_EMBEDDED} is 1.
      * <p>TYPE: INTEGER (int), 1 for removable or 0 for non-removable.
-     * @hide
      */
+    @Hide
     public static final String IS_REMOVABLE = SimInfo.COLUMN_IS_REMOVABLE;
 
     /**
      *  TelephonyProvider column name for extreme threat in CB settings
-     * @hide
      */
+    @Hide
     public static final String CB_EXTREME_THREAT_ALERT =
             SimInfo.COLUMN_CB_EXTREME_THREAT_ALERT;
 
     /**
      * TelephonyProvider column name for severe threat in CB settings
-     *@hide
      */
+    @Hide
     public static final String CB_SEVERE_THREAT_ALERT = SimInfo.COLUMN_CB_SEVERE_THREAT_ALERT;
 
     /**
      * TelephonyProvider column name for amber alert in CB settings
-     *@hide
      */
+    @Hide
     public static final String CB_AMBER_ALERT = SimInfo.COLUMN_CB_AMBER_ALERT;
 
     /**
      * TelephonyProvider column name for emergency alert in CB settings
-     *@hide
      */
+    @Hide
     public static final String CB_EMERGENCY_ALERT = SimInfo.COLUMN_CB_EMERGENCY_ALERT;
 
     /**
      * TelephonyProvider column name for alert sound duration in CB settings
-     *@hide
      */
+    @Hide
     public static final String CB_ALERT_SOUND_DURATION =
             SimInfo.COLUMN_CB_ALERT_SOUND_DURATION;
 
     /**
      * TelephonyProvider column name for alert reminder interval in CB settings
-     *@hide
      */
+    @Hide
     public static final String CB_ALERT_REMINDER_INTERVAL =
             SimInfo.COLUMN_CB_ALERT_REMINDER_INTERVAL;
 
     /**
      * TelephonyProvider column name for enabling vibrate in CB settings
-     *@hide
      */
+    @Hide
     public static final String CB_ALERT_VIBRATE = SimInfo.COLUMN_CB_ALERT_VIBRATE;
 
     /**
      * TelephonyProvider column name for enabling alert speech in CB settings
-     *@hide
      */
+    @Hide
     public static final String CB_ALERT_SPEECH = SimInfo.COLUMN_CB_ALERT_SPEECH;
 
     /**
      * TelephonyProvider column name for ETWS test alert in CB settings
-     *@hide
      */
+    @Hide
     public static final String CB_ETWS_TEST_ALERT = SimInfo.COLUMN_CB_ETWS_TEST_ALERT;
 
     /**
      * TelephonyProvider column name for enable channel50 alert in CB settings
-     *@hide
      */
+    @Hide
     public static final String CB_CHANNEL_50_ALERT = SimInfo.COLUMN_CB_CHANNEL_50_ALERT;
 
     /**
      * TelephonyProvider column name for CMAS test alert in CB settings
-     *@hide
      */
+    @Hide
     public static final String CB_CMAS_TEST_ALERT = SimInfo.COLUMN_CB_CMAS_TEST_ALERT;
 
     /**
      * TelephonyProvider column name for Opt out dialog in CB settings
-     *@hide
      */
+    @Hide
     public static final String CB_OPT_OUT_DIALOG = SimInfo.COLUMN_CB_OPT_OUT_DIALOG;
 
     /**
@@ -911,53 +926,52 @@ public class SubscriptionManager {
      *
      * If this setting is not initialized (set to -1)  then we use the Carrier Config value
      * {@link CarrierConfigManager#KEY_ENHANCED_4G_LTE_ON_BY_DEFAULT_BOOL}.
-     *@hide
      */
+    @Hide
     public static final String ENHANCED_4G_MODE_ENABLED =
             SimInfo.COLUMN_ENHANCED_4G_MODE_ENABLED;
 
     /**
      * TelephonyProvider column name for enable VT (Video Telephony over IMS)
-     *@hide
      */
+    @Hide
     public static final String VT_IMS_ENABLED = SimInfo.COLUMN_VT_IMS_ENABLED;
 
     /**
      * TelephonyProvider column name for enable Wifi calling
-     *@hide
      */
+    @Hide
     public static final String WFC_IMS_ENABLED = SimInfo.COLUMN_WFC_IMS_ENABLED;
 
     /**
      * TelephonyProvider column name for Wifi calling mode
-     *@hide
      */
+    @Hide
     public static final String WFC_IMS_MODE = SimInfo.COLUMN_WFC_IMS_MODE;
 
     /**
      * TelephonyProvider column name for Wifi calling mode in roaming
-     *@hide
      */
+    @Hide
     public static final String WFC_IMS_ROAMING_MODE = SimInfo.COLUMN_WFC_IMS_ROAMING_MODE;
 
     /**
      * TelephonyProvider column name for enable Wifi calling in roaming
-     *@hide
      */
+    @Hide
     public static final String WFC_IMS_ROAMING_ENABLED = SimInfo.COLUMN_WFC_IMS_ROAMING_ENABLED;
 
     /**
      * Determines if the user has enabled IMS RCS User Capability Exchange (UCE) for this
      * subscription.
-     * @hide
      */
+    @Hide
     public static final String IMS_RCS_UCE_ENABLED = SimInfo.COLUMN_IMS_RCS_UCE_ENABLED;
 
     /**
      * Determines if the user has enabled cross SIM calling for this subscription.
-     *
-     * @hide
      */
+    @Hide
     public static final String CROSS_SIM_CALLING_ENABLED = SimInfo.COLUMN_CROSS_SIM_CALLING_ENABLED;
 
     /**
@@ -965,70 +979,67 @@ public class SubscriptionManager {
      * whether the network it connects to is limited in functionality or coverage.
      * For example, CBRS.
      * <p>Type: INTEGER (int), 1 for opportunistic or 0 for non-opportunistic.
-     * @hide
      */
+    @Hide
     public static final String IS_OPPORTUNISTIC = SimInfo.COLUMN_IS_OPPORTUNISTIC;
 
     /**
      * TelephonyProvider column name for whether a subscription is for private network.
      * <p>Type: INTEGER (int), 1 for private network or 0 for not.
-     * @hide
      */
+    @Hide
     public static final String IS_PRIVATE_NETWORK = SimInfo.COLUMN_IS_PRIVATE_NETWORK;
 
     /**
      * TelephonyProvider column name for group ID. Subscriptions with same group ID
      * are considered bundled together, and should behave as a single subscription at
      * certain scenarios.
-     *
-     * @hide
      */
+    @Hide
     public static final String GROUP_UUID = SimInfo.COLUMN_GROUP_UUID;
 
     /**
      * TelephonyProvider column name for group owner. It's the package name who created
      * the subscription group.
-     *
-     * @hide
      */
+    @Hide
     public static final String GROUP_OWNER = SimInfo.COLUMN_GROUP_OWNER;
 
     /**
      * TelephonyProvider column name for the profile class of a subscription
      * Only present if {@link #IS_EMBEDDED} is 1.
      * <P>Type: INTEGER (int)</P>
-     * @hide
      */
+    @Hide
     public static final String PROFILE_CLASS = SimInfo.COLUMN_PROFILE_CLASS;
 
     /**
      * TelephonyProvider column name for the port index of the active UICC port.
      * <P>Type: INTEGER (int)</P>
-     * @hide
      */
+    @Hide
     public static final String PORT_INDEX = SimInfo.COLUMN_PORT_INDEX;
 
     /**
      * TelephonyProvider column name for VoIMS opt-in status.
      *
      * <P>Type: INTEGER (int)</P>
-     * @hide
      */
+    @Hide
     public static final String VOIMS_OPT_IN_STATUS = SimInfo.COLUMN_VOIMS_OPT_IN_STATUS;
 
     /**
      * TelephonyProvider column name for NR Advanced calling
      * Determines if the user has enabled VoNR settings for this subscription.
-     *
-     * @hide
      */
+    @Hide
     public static final String NR_ADVANCED_CALLING_ENABLED =
             SimInfo.COLUMN_NR_ADVANCED_CALLING_ENABLED;
 
     /**
      * Profile class of the subscription
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "PROFILE_CLASS_" }, value = {
             SimInfo.PROFILE_CLASS_TESTING,
@@ -1081,37 +1092,37 @@ public class SubscriptionManager {
     /**
      * IMSI (International Mobile Subscriber Identity).
      * <P>Type: TEXT </P>
-     * @hide
      */
+    @Hide
     //TODO: add @SystemApi
     public static final String IMSI = SimInfo.COLUMN_IMSI;
 
     /**
      * Whether uicc applications is set to be enabled or disabled. By default it's enabled.
-     * @hide
      */
+    @Hide
     public static final String UICC_APPLICATIONS_ENABLED = SimInfo.COLUMN_UICC_APPLICATIONS_ENABLED;
 
     /**
      * Indicate which network type is allowed.
-     * @hide
      */
+    @Hide
     public static final String ALLOWED_NETWORK_TYPES =
             SimInfo.COLUMN_ALLOWED_NETWORK_TYPES_FOR_REASONS;
 
     /**
      * TelephonyProvider column name for user handle associated with a sim.
      * <P>Type: INTEGER (int)</P>
-     * @hide
      */
+    @Hide
     public static final String USER_HANDLE = SimInfo.COLUMN_USER_HANDLE;
 
     /**
      * TelephonyProvider column name for satellite enabled.
      * By default, it's disabled.
      * <P>Type: INTEGER (int)</P>
-     * @hide
      */
+    @Hide
     public static final String SATELLITE_ENABLED = SimInfo.COLUMN_SATELLITE_ENABLED;
 
     /**
@@ -1119,8 +1130,8 @@ public class SubscriptionManager {
      * column is set based on user settings.
      * By default, it's enabled.
      * <P>Type: INTEGER (int)</P>
-     * @hide
      */
+    @Hide
     public static final String SATELLITE_ATTACH_ENABLED_FOR_CARRIER =
             SimInfo.COLUMN_SATELLITE_ATTACH_ENABLED_FOR_CARRIER;
 
@@ -1128,24 +1139,24 @@ public class SubscriptionManager {
      * TelephonyProvider column name to identify eSIM profile of a non-terrestrial network.
      * By default, it's disabled.
      * <P>Type: INTEGER (int)</P>
-     * @hide
      */
+    @Hide
     public static final String IS_ONLY_NTN = SimInfo.COLUMN_IS_ONLY_NTN;
 
     /**
      * TelephonyProvider column name to identify service capabilities.
      * Disabled by default.
      * <P>Type: INTEGER (int)</P>
-     * @hide
      */
+    @Hide
     public static final String SERVICE_CAPABILITIES = SimInfo.COLUMN_SERVICE_CAPABILITIES;
 
     /**
      * TelephonyProvider column name to identify eSIM's transfer status.
      * By default, it's disabled.
      * <P>Type: INTEGER (int)</P>
-     * @hide
      */
+    @Hide
     public static final String TRANSFER_STATUS = SimInfo.COLUMN_TRANSFER_STATUS;
 
     /**
@@ -1153,9 +1164,8 @@ public class SubscriptionManager {
      * set based on entitlement query result for satellite configuration.
      * By default, it's disabled.
      * <P>Type: INTEGER (int)</P>
-     *
-     * @hide
      */
+    @Hide
     public static final String SATELLITE_ENTITLEMENT_STATUS =
             SimInfo.COLUMN_SATELLITE_ENTITLEMENT_STATUS;
 
@@ -1164,9 +1174,8 @@ public class SubscriptionManager {
      * set based on entitlement query result for satellite configuration.
      * By default, it's empty.
      * <P>Type: TEXT </P>
-     *
-     * @hide
      */
+    @Hide
     public static final String SATELLITE_ENTITLEMENT_PLMNS =
             SimInfo.COLUMN_SATELLITE_ENTITLEMENT_PLMNS;
 
@@ -1175,18 +1184,16 @@ public class SubscriptionManager {
      * column is set based on {@link CarrierConfigManager#KEY_SATELLITE_ESOS_SUPPORTED_BOOL}.
      * By default, it's disabled.
      * <P>Type: INTEGER (int)</P>
-     *
-     * @hide
      */
+    @Hide
     public static final String SATELLITE_ESOS_SUPPORTED = SimInfo.COLUMN_SATELLITE_ESOS_SUPPORTED;
 
     /**
      * TelephonyProvider column name for satellite provisioned status. The value of this
      * column is set based on whether carrier roaming NB-IOT satellite service is provisioned or
      * not. By default, it's disabled.
-     *
-     * @hide
      */
+    @Hide
     public static final String IS_SATELLITE_PROVISIONED_FOR_NON_IP_DATAGRAM =
             SimInfo.COLUMN_IS_SATELLITE_PROVISIONED_FOR_NON_IP_DATAGRAM;
 
@@ -1195,9 +1202,8 @@ public class SubscriptionManager {
      * column is set based on entitlement query result for satellite configuration.
      * By default, it's empty.
      * <P>Type: TEXT </P>
-     *
-     * @hide
      */
+    @Hide
     public static final String SATELLITE_ENTITLEMENT_BARRED_PLMNS =
             SimInfo.COLUMN_SATELLITE_ENTITLEMENT_BARRED_PLMNS;
 
@@ -1206,9 +1212,8 @@ public class SubscriptionManager {
      * of this column is set based on entitlement query result for satellite configuration.
      * By default, it's empty.
      * <P>Type: TEXT </P>
-     *
-     * @hide
      */
+    @Hide
     public static final String SATELLITE_ENTITLEMENT_DATA_PLAN_PLMNS =
             SimInfo.COLUMN_SATELLITE_ENTITLEMENT_DATA_PLAN_PLMNS;
 
@@ -1217,9 +1222,8 @@ public class SubscriptionManager {
      * this column is set based on entitlement query result for satellite configuration.
      * By default, it's empty.
      * <P>Type: TEXT </P>
-     *
-     * @hide
      */
+    @Hide
     public static final String SATELLITE_ENTITLEMENT_SERVICE_TYPE_MAP =
             SimInfo.COLUMN_SATELLITE_ENTITLEMENT_SERVICE_TYPE_MAP;
 
@@ -1228,9 +1232,8 @@ public class SubscriptionManager {
      * of this column is set based on entitlement query result for satellite configuration.
      * By default, it's empty.
      * <P>Type: TEXT </P>
-     *
-     * @hide
      */
+    @Hide
     public static final String SATELLITE_ENTITLEMENT_DATA_SERVICE_POLICY =
             SimInfo.COLUMN_SATELLITE_ENTITLEMENT_DATA_SERVICE_POLICY;
 
@@ -1239,9 +1242,8 @@ public class SubscriptionManager {
      * of this column is set based on entitlement query result for satellite configuration.
      * By default, it's empty.
      * <P>Type: TEXT </P>
-     *
-     * @hide
      */
+    @Hide
     public static final String SATELLITE_ENTITLEMENT_VOICE_SERVICE_POLICY =
             SimInfo.COLUMN_SATELLITE_ENTITLEMENT_VOICE_SERVICE_POLICY;
 
@@ -1257,9 +1259,8 @@ public class SubscriptionManager {
      * <p>
      * The value may be {@link android.telephony.SubscriptionPlan#BITRATE_UNKNOWN} if this
      * information is not available from the carrier or not applicable to the plan.
-     *
-     * @hide
      */
+    @Hide
     public static final String STREAMING_APP_MAX_DOWNLINK_KBPS =
             SimInfo.COLUMN_STREAMING_APP_MAX_DOWNLINK_KBPS;
 
@@ -1275,13 +1276,12 @@ public class SubscriptionManager {
      * <p>
      * The value may be {@link android.telephony.SubscriptionPlan#BITRATE_UNKNOWN} if this
      * information is not available from the carrier or not applicable to the plan.
-     *
-     * @hide
      */
+    @Hide
     public static final String STREAMING_APP_MAX_UPLINK_KBPS =
             SimInfo.COLUMN_STREAMING_APP_MAX_UPLINK_KBPS;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"USAGE_SETTING_"},
         value = {
@@ -1347,9 +1347,8 @@ public class SubscriptionManager {
      * 0 - Default - If the value has not been explicitly set, it will be "default"
      * 1 - Voice-centric
      * 2 - Data-centric
-     *
-     * @hide
      */
+    @Hide
     public static final String USAGE_SETTING = SimInfo.COLUMN_USAGE_SETTING;
 
     /**
@@ -1357,8 +1356,8 @@ public class SubscriptionManager {
      * data, phone calls, or sms</p>
      *
      * TODO: Change to a listener
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String SUB_DEFAULT_CHANGED_ACTION =
             "android.intent.action.SUB_DEFAULT_CHANGED";
@@ -1589,7 +1588,7 @@ public class SubscriptionManager {
     @FlaggedApi(Flags.FLAG_GET_PHONE_NUMBER_TS43_API)
     public static final int PHONE_NUMBER_SOURCE_TS43 = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"PHONE_NUMBER_SOURCE"},
             value = {
@@ -1600,7 +1599,7 @@ public class SubscriptionManager {
             })
     public @interface PhoneNumberSource {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SERVICE_CAPABILITY"},
             value = {
@@ -1652,28 +1651,28 @@ public class SubscriptionManager {
 
     /**
      * Maximum value of service capabilities supported so far.
-     * @hide
      */
+    @Hide
     public static final int SERVICE_CAPABILITY_MAX = SERVICE_CAPABILITY_DATA;
 
     /**
      * Bitmask for {@link #SERVICE_CAPABILITY_VOICE}.
-     * @hide
      */
+    @Hide
     public static final int SERVICE_CAPABILITY_VOICE_BITMASK =
             serviceCapabilityToBitmask(SERVICE_CAPABILITY_VOICE);
 
     /**
      * Bitmask for {@link #SERVICE_CAPABILITY_SMS}.
-     * @hide
      */
+    @Hide
     public static final int SERVICE_CAPABILITY_SMS_BITMASK =
             serviceCapabilityToBitmask(SERVICE_CAPABILITY_SMS);
 
     /**
      * Bitmask for {@link #SERVICE_CAPABILITY_DATA}.
-     * @hide
      */
+    @Hide
     public static final int SERVICE_CAPABILITY_DATA_BITMASK =
             serviceCapabilityToBitmask(SERVICE_CAPABILITY_DATA);
 
@@ -1714,7 +1713,8 @@ public class SubscriptionManager {
     @FlaggedApi(Flags.FLAG_SUPPORT_PSIM_TO_ESIM_CONVERSION)
     @SystemApi
     public static final int TRANSFER_STATUS_CONVERTED = 2;
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"TRANSFER_STATUS"},
             value = {
@@ -1753,9 +1753,7 @@ public class SubscriptionManager {
          */
         private final Looper mCreatorLooper;
 
-        /**
-         * @hide
-         */
+        @Hide
         public Looper getCreatorLooper() {
             return mCreatorLooper;
         }
@@ -1788,8 +1786,8 @@ public class SubscriptionManager {
         /**
          * Allow a listener to be created with a custom looper
          * @param looper the non-null Looper that the underlining handler should run on
-         * @hide
          */
+        @Hide
         public OnSubscriptionsChangedListener(@NonNull Looper looper) {
             Objects.requireNonNull(looper);
             mCreatorLooper = looper;
@@ -1810,8 +1808,8 @@ public class SubscriptionManager {
          * {@link SubscriptionManager#addOnSubscriptionsChangedListener(
          * OnSubscriptionsChangedListener)} fails to complete due to the
          * {@link Context#TELEPHONY_REGISTRY_SERVICE} being unavailable.
-         * @hide
          */
+        @Hide
         public void onAddListenerFailed() {
             Rlog.w(LOG_TAG, "onAddListenerFailed not overridden");
         }
@@ -1831,7 +1829,7 @@ public class SubscriptionManager {
      */
     private final boolean mIsForAllUserProfiles;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public SubscriptionManager(Context context) {
         this(context, false /*isForAllUserProfiles*/);
@@ -2278,9 +2276,8 @@ public class SubscriptionManager {
     /**
     * This is similar to {@link #getActiveSubscriptionInfoList()}, but if userVisibleOnly
     * is true, it will filter out the hidden subscriptions.
-    *
-    * @hide
     */
+    @Hide
     public @NonNull List<SubscriptionInfo> getActiveSubscriptionInfoList(boolean userVisibleOnly) {
         List<SubscriptionInfo> activeList = null;
 
@@ -2503,8 +2500,8 @@ public class SubscriptionManager {
      * @param iccId the IccId of the SIM card
      * @param slotIndex the slot which the SIM is inserted
      * @return the URL of the newly created row or the updated row
-     * @hide
      */
+    @Hide
     public Uri addSubscriptionInfoRecord(String iccId, int slotIndex) {
         if (VDBG) logd("[addSubscriptionInfoRecord]+ iccId:" + iccId + " slotIndex:" + slotIndex);
         if (iccId == null) {
@@ -2610,8 +2607,8 @@ public class SubscriptionManager {
      * @param tint the RGB value of icon tint color of the SIM
      * @param subId the unique subscription ID in database
      * @return the number of records updated
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     public int setIconTint(@ColorInt int tint, int subId) {
         if (VDBG) logd("[setIconTint]+ tint:" + tint + " subId:" + subId);
@@ -2627,8 +2624,8 @@ public class SubscriptionManager {
      * @param nameSource SIM display name source
      * @return the number of records updated or < 0 if invalid subId
      * @throws NullPointerException if {@code displayName} is {@code null}.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     public int setDisplayName(@Nullable String displayName, int subId,
             @SimDisplayNameSource int nameSource) {
@@ -2696,8 +2693,8 @@ public class SubscriptionManager {
      * @param number the phone number of the SIM
      * @param subId the unique SubscriptionInfo index in database
      * @return the number of records updated
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int setDisplayNumber(String number, int subId) {
         if (number == null) {
@@ -2714,8 +2711,8 @@ public class SubscriptionManager {
      * @param roaming 0:Don't allow data when roaming, 1:Allow data when roaming
      * @param subId the unique SubscriptionInfo index in database
      * @return the number of records updated
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int setDataRoaming(int roaming, int subId) {
         if (VDBG) logd("[setDataRoaming]+ roaming:" + roaming + " subId:" + subId);
@@ -2769,8 +2766,8 @@ public class SubscriptionManager {
      * be returned. {@code null} if the provided {@code slotIndex} is not valid.
      *
      * @deprecated Use {@link #getSubscriptionId(int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static int[] getSubId(int slotIndex) {
         if (!isValidOrRemoteSlotIndex(slotIndex)) {
@@ -2795,7 +2792,7 @@ public class SubscriptionManager {
         return sGetSubIdCache.query(slotIndex);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public static int getPhoneId(int subId) {
         return sGetPhoneIdCache.query(subId);
@@ -2882,8 +2879,8 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
+    @Hide
     public void setDefaultVoiceSubId(int subId) {
         setDefaultVoiceSubscriptionId(subId);
     }
@@ -2894,14 +2891,14 @@ public class SubscriptionManager {
      * Will return null on data only devices, or on error.
      *
      * @return the SubscriptionInfo for the default voice subscription.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public SubscriptionInfo getDefaultVoiceSubscriptionInfo() {
         return getActiveSubscriptionInfo(getDefaultVoiceSubscriptionId());
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static int getDefaultVoicePhoneId() {
         return getPhoneId(getDefaultVoiceSubscriptionId());
@@ -2986,8 +2983,8 @@ public class SubscriptionManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public SubscriptionInfo getDefaultDataSubscriptionInfo() {
         return getActiveSubscriptionInfo(getDefaultDataSubscriptionId());
@@ -3026,14 +3023,14 @@ public class SubscriptionManager {
     /**
      * @return true if subId is an usable subId value else false. A
      * usable subId means its neither a INVALID_SUBSCRIPTION_ID nor a DEFAULT_SUB_ID.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public static boolean isUsableSubIdValue(int subId) {
         return subId >= MIN_SUBSCRIPTION_ID_VALUE && subId <= MAX_SUBSCRIPTION_ID_VALUE;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public static boolean isValidSlotIndex(int slotIndex) {
         return slotIndex >= 0 && slotIndex < TelephonyManager.getDefault().getActiveModemCount();
@@ -3043,7 +3040,7 @@ public class SubscriptionManager {
         return slotIndex == SLOT_INDEX_FOR_REMOTE_SIM_SUB || isValidSlotIndex(slotIndex);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static boolean isValidPhoneId(int phoneId) {
         return phoneId >= 0 && phoneId < TelephonyManager.getDefault().getActiveModemCount();
@@ -3053,16 +3050,15 @@ public class SubscriptionManager {
      * Puts phone ID and subscription ID into the {@code intent}.
      *
      * <p>If the subscription ID is not valid, only puts phone ID into the {@code intent}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public static void putPhoneIdAndSubIdExtra(Intent intent, int phoneId) {
         int subId = SubscriptionManager.getSubscriptionId(phoneId);
         putPhoneIdAndMaybeSubIdExtra(intent, phoneId, subId);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static void putPhoneIdAndSubIdExtra(Intent intent, int phoneId, int subId) {
         if (VDBG) logd("putPhoneIdAndSubIdExtra: phoneId=" + phoneId + " subId=" + subId);
@@ -3075,9 +3071,8 @@ public class SubscriptionManager {
      * Puts phone ID and subscription ID into the {@code intent}.
      *
      * <p>If the subscription ID is not valid, only puts phone ID into the {@code intent}.
-     *
-     * @hide
      */
+    @Hide
     public static void putPhoneIdAndMaybeSubIdExtra(Intent intent, int phoneId, int subId) {
         if (isValidSubscriptionId(subId)) {
             putPhoneIdAndSubIdExtra(intent, phoneId, subId);
@@ -3125,9 +3120,8 @@ public class SubscriptionManager {
 
     /**
      * @return a non-null list of subId's that are active.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull int[] getActiveSubscriptionIdList(boolean visibleOnly) {
         try {
             ISub iSub = TelephonyManager.getSubscriptionService();
@@ -3172,9 +3166,8 @@ public class SubscriptionManager {
      * @throws SecurityException if callers do not hold the required permission.
      *
      * @see android.provider.Telephony.SimInfo for all the columns.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     public static void setSubscriptionProperty(int subscriptionId, @NonNull String columnName,
             @NonNull String value) {
@@ -3190,8 +3183,8 @@ public class SubscriptionManager {
 
     /**
      * Serialize list of contacts uri to string
-     * @hide
      */
+    @Hide
     public static String serializeUriLists(List<Uri> uris) {
         List<String> contacts = new ArrayList<>();
         for (Uri uri : uris) {
@@ -3223,9 +3216,8 @@ public class SubscriptionManager {
      * @throws IllegalArgumentException if the field is not exposed.
      *
      * @see android.provider.Telephony.SimInfo for all the columns.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     @RequiresPermission(anyOf = {
             Manifest.permission.READ_PHONE_STATE,
@@ -3262,9 +3254,8 @@ public class SubscriptionManager {
      * exposed.
      *
      * @see android.provider.Telephony.SimInfo for all the columns.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             Manifest.permission.READ_PHONE_STATE,
             Manifest.permission.READ_PRIVILEGED_PHONE_STATE,
@@ -3298,9 +3289,8 @@ public class SubscriptionManager {
      * exposed.
      *
      * @see android.provider.Telephony.SimInfo for all the columns.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             Manifest.permission.READ_PHONE_STATE,
             Manifest.permission.READ_PRIVILEGED_PHONE_STATE,
@@ -3334,9 +3324,8 @@ public class SubscriptionManager {
      * exposed.
      *
      * @see android.provider.Telephony.SimInfo for all the columns.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             Manifest.permission.READ_PHONE_STATE,
             Manifest.permission.READ_PRIVILEGED_PHONE_STATE,
@@ -3380,8 +3369,8 @@ public class SubscriptionManager {
      * @param subId Subscription Id of Subscription who's resources are required
      * @param useRootLocale if root locale should be used. Localized locale is used if false.
      * @return Resources associated with Subscription.
-     * @hide
      */
+    @Hide
     @NonNull
     public static Resources getResourcesForSubId(Context context, int subId,
             boolean useRootLocale) {
@@ -3460,8 +3449,8 @@ public class SubscriptionManager {
     /**
      * @return true if the sub ID is active. i.e. The sub ID corresponds to a known subscription
      * and the SIM providing the subscription is present in a slot and in "LOADED" state.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isActiveSubId(int subId) {
         try {
@@ -3830,8 +3819,8 @@ public class SubscriptionManager {
      * @return whether the app is authorized to manage this subscription per its access rules.
      *
      * @see android.telephony.TelephonyManager#hasCarrierPrivileges
-     * @hide
      */
+    @Hide
     public boolean canManageSubscriptionAsUser(@NonNull SubscriptionInfo info,
             @NonNull String packageName, @NonNull UserHandle user) {
         if (!Flags.downloadableSubscriptionIncludeCarrierIdentifierInternal()) {
@@ -3939,10 +3928,8 @@ public class SubscriptionManager {
      *
      * @return preferred subscription id for cellular data. {@link DEFAULT_SUBSCRIPTION_ID} if
      * there's no prefered subscription.
-     *
-     * @hide
-     *
      */
+    @Hide
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     public int getPreferredDataSubscriptionId() {
         int preferredSubId = SubscriptionManager.DEFAULT_SUBSCRIPTION_ID;
@@ -4279,9 +4266,8 @@ public class SubscriptionManager {
      * @param info the subscriptionInfo to check against.
      *
      * @return {@code true} if this subscription should be visible to the API caller.
-     *
-     * @hide
      */
+    @Hide
     public boolean isSubscriptionVisible(SubscriptionInfo info) {
         if (info == null) return false;
         // If subscription is NOT grouped opportunistic subscription, it's visible.
@@ -4303,9 +4289,8 @@ public class SubscriptionManager {
      * Permissions android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE is required
      * for getSelectableSubscriptionInfoList to be invoked.
      * @return list of user selectable subscriptions.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable List<SubscriptionInfo> getSelectableSubscriptionInfoList() {
         List<SubscriptionInfo> availableList = getAvailableSubscriptionInfoList();
         if (availableList == null) {
@@ -4626,24 +4611,22 @@ public class SubscriptionManager {
      * we can remove PhoneConstants.SUBSCRIPTION_KEY.
      * @param intent Intent to put sub id on.
      * @param subId SubscriptionId to put on intent.
-     *
-     * @hide
      */
+    @Hide
     public static void putSubscriptionIdExtra(Intent intent, int subId) {
         intent.putExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX, subId);
         intent.putExtra(PhoneConstants.SUBSCRIPTION_KEY, subId);
     }
 
-    /** @hide */
+    @Hide
     public static void invalidateSubscriptionManagerServiceCaches() {
         PropertyInvalidatedCache.invalidateCache(CACHE_KEY_SUBSCRIPTION_MANAGER_SERVICE_PROPERTY);
     }
 
     /**
      * Allows a test process to disable client-side caching operations.
-     *
-     * @hide
      */
+    @Hide
     public static void disableCaching() {
         sGetDefaultSubIdCacheAsUser.disableLocal();
         sGetDefaultDataSubIdCache.disableLocal();
@@ -4656,8 +4639,8 @@ public class SubscriptionManager {
 
     /**
      * Clears all process-local binder caches.
-     *
-     * @hide */
+     */
+    @Hide
     public static void clearCaches() {
         sGetDefaultSubIdCacheAsUser.clear();
         sGetDefaultDataSubIdCache.clear();
@@ -4687,9 +4670,8 @@ public class SubscriptionManager {
      * Called to retrieve the platform-managed SIM PINs to be backed up.
      *
      * @return data in byte[] to be backed up.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     @RequiresPermission(Manifest.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT)
     public byte[] getAllPlatformManagedPins() {
@@ -4745,9 +4727,8 @@ public class SubscriptionManager {
     /**
      * Called during Setup Wizard to restore platform-managed SIM PINs.
      * @param data Platform-managed SIM PINs blob.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT)
     public void restorePlatformManagedSimPinsFromBackup(@NonNull byte[] data) {
         try {
@@ -4955,9 +4936,8 @@ public class SubscriptionManager {
      * @throws SecurityException if the caller doesn't have permissions required.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.READ_PHONE_NUMBERS,
             android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE,
@@ -5038,9 +5018,8 @@ public class SubscriptionManager {
      * or that the calling app has CarrierPrivileges for the given subscription.
      *
      * Note: This method will not allow the setting of USAGE_SETTING_UNKNOWN.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     void setUsageSetting(int subscriptionId, @UsageSetting int usageSetting) {
         if (VDBG) logd("[setUsageSetting]+ setting:" + usageSetting + " subId:" + subscriptionId);
@@ -5055,9 +5034,8 @@ public class SubscriptionManager {
      * @param source The phone name source.
      *
      * @return The phone name source in string format.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static String phoneNumberSourceToString(@PhoneNumberSource int source) {
         switch (source) {
@@ -5075,9 +5053,8 @@ public class SubscriptionManager {
      *
      * @param source The display name source.
      * @return The display name source in string format.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static String displayNameSourceToString(
             @SubscriptionManager.SimDisplayNameSource int source) {
@@ -5098,9 +5075,8 @@ public class SubscriptionManager {
      *
      * @param type The subscription type.
      * @return The subscription type in string format.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static String subscriptionTypeToString(@SubscriptionManager.SubscriptionType int type) {
         switch (type) {
@@ -5116,9 +5092,8 @@ public class SubscriptionManager {
      *
      * @param usageSetting Usage setting.
      * @return The usage setting in string format.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static String usageSettingToString(@SubscriptionManager.UsageSetting int usageSetting) {
         switch (usageSetting) {
@@ -5138,9 +5113,8 @@ public class SubscriptionManager {
      * @param groupOwner The group owner to assign to the subscription
      *
      * @throws SecurityException if caller is not authorized.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     public void setGroupOwner(int subscriptionId, @NonNull String groupOwner) {
         try {
@@ -5170,9 +5144,8 @@ public class SubscriptionManager {
      * @throws IllegalArgumentException if subscription is invalid.
      * @throws SecurityException if the caller doesn't have permissions required.
      * @throws IllegalStateException if subscription service is not available.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_SUBSCRIPTION_USER_ASSOCIATION)
     public void setSubscriptionUserHandle(int subscriptionId, @Nullable UserHandle userHandle) {
         if (!isValidSubscriptionId(subscriptionId)) {
@@ -5204,9 +5177,8 @@ public class SubscriptionManager {
      *
      * @throws IllegalArgumentException if subscription is invalid.
      * @throws SecurityException if the caller doesn't have permissions required.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_SUBSCRIPTION_USER_ASSOCIATION)
     public @Nullable UserHandle getSubscriptionUserHandle(int subscriptionId) {
         if (!isValidSubscriptionId(subscriptionId)) {
@@ -5237,9 +5209,8 @@ public class SubscriptionManager {
      *
      * @throws IllegalArgumentException if subscription doesn't exist.
      * @throws SecurityException if the caller doesn't have permissions required.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_SUBSCRIPTION_USER_ASSOCIATION)
     public boolean isSubscriptionAssociatedWithUser(int subscriptionId,
             @NonNull UserHandle userHandle) {
@@ -5305,9 +5276,8 @@ public class SubscriptionManager {
      *
      * @throws SecurityException if the caller doesn't have permissions required.
      * @throws IllegalStateException if subscription service is not available.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_SUBSCRIPTION_USER_ASSOCIATION)
     public @NonNull List<SubscriptionInfo> getSubscriptionInfoListAssociatedWithUser(
             @NonNull UserHandle userHandle) {
@@ -5327,8 +5297,8 @@ public class SubscriptionManager {
 
     /**
      * @return the bitmasks combination of all service capabilities.
-     * @hide
      */
+    @Hide
     public static int getAllServiceCapabilityBitmasks() {
         return SERVICE_CAPABILITY_VOICE_BITMASK | SERVICE_CAPABILITY_SMS_BITMASK
                 | SERVICE_CAPABILITY_DATA_BITMASK;
@@ -5336,8 +5306,8 @@ public class SubscriptionManager {
 
     /**
      * @return The set of service capability from a bitmask combined one.
-     * @hide
      */
+    @Hide
     @NonNull
     @ServiceCapability
     public static Set<Integer> getServiceCapabilitiesSet(int combinedServiceCapabilities) {
@@ -5353,8 +5323,8 @@ public class SubscriptionManager {
 
     /**
      * @return The service capability bitmask from a {@link ServiceCapability} value.
-     * @hide
      */
+    @Hide
     public static int serviceCapabilityToBitmask(@ServiceCapability int capability) {
         return 1 << (capability - 1);
     }

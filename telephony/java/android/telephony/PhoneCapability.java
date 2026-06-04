@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -38,13 +39,15 @@ import java.util.Objects;
 @SystemApi
 public final class PhoneCapability implements Parcelable {
     // Hardcoded default DSDS capability.
-    /** @hide */
+
+    @Hide
     public static final PhoneCapability DEFAULT_DSDS_CAPABILITY;
     // Hardcoded default Single SIM single standby capability.
-    /** @hide */
+
+    @Hide
     public static final PhoneCapability DEFAULT_SSSS_CAPABILITY;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "DEVICE_NR_CAPABILITY_" }, value = {
             DEVICE_NR_CAPABILITY_NSA,
@@ -90,46 +93,41 @@ public final class PhoneCapability implements Parcelable {
      * for a dual sim dual active (DSDA) device, or a DSDS device that supports "virtual DSDA" (
      * using the data line of 1 SIM to temporarily provide IMS voice connectivity to the other SIM)
      * it would be 2.
-     *
-     * @hide
      */
+    @Hide
     private final int mMaxActiveVoiceSubscriptions;
 
     /**
      * mMaxActiveDataSubscriptions defines the maximum subscriptions that can support
      * simultaneous data connections.
      * For example, for dual sim dual active L+L device it should be 2.
-     *
-     * @hide
      */
+    @Hide
     private final int mMaxActiveDataSubscriptions;
 
     /**
      * Whether modem supports both internet PDN up so
      * that we can do ping test before tearing down the
      * other one.
-     *
-     * @hide
      */
+    @Hide
     private final boolean mNetworkValidationBeforeSwitchSupported;
 
     /**
      * List of logical modem information.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     private final List<ModemInfo> mLogicalModemList;
 
     /**
      * Device NR capabilities.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     private final int[] mDeviceNrCapabilities;
 
-    /** @hide */
+    @Hide
     public PhoneCapability(int maxActiveVoiceSubscriptions, int maxActiveDataSubscriptions,
             List<ModemInfo> logicalModemList, boolean networkValidationBeforeSwitchSupported,
             int[] deviceNrCapabilities) {
@@ -251,17 +249,16 @@ public final class PhoneCapability implements Parcelable {
     /**
      * @return Check whether the Citizens Broadband Radio Service(CBRS) network validation before
      * CBRS switch is supported or not.
-     *
-     * @hide
      */
+    @Hide
     public boolean isNetworkValidationBeforeSwitchSupported() {
         return mNetworkValidationBeforeSwitchSupported;
     }
 
     /**
      * @return The list of logical modem information.
-     * @hide
      */
+    @Hide
     public List<ModemInfo> getLogicalModemList() {
         return mLogicalModemList;
     }
@@ -282,50 +279,45 @@ public final class PhoneCapability implements Parcelable {
 
     /**
      * Builder for {@link PhoneCapability}.
-     *
-     * @hide
      */
+    @Hide
     public static class Builder {
+
         /**
          * mMaxActiveVoiceSubscriptions defines the maximum subscriptions that can support
          * simultaneous voice calls. For a dual sim dual standby (DSDS) device it would be one, but
          * for a dual sim dual active (DSDA) device, or a DSDS device that supports "virtual DSDA"
          * (using the data line of 1 SIM to temporarily provide IMS voice connectivity to the other
          * SIM) it would be 2.
-         *
-         * @hide
          */
+        @Hide
         private int mMaxActiveVoiceSubscriptions = 0;
 
         /**
          * mMaxActiveDataSubscriptions defines the maximum subscriptions that can support
          * simultaneous data connections. For example, for L+L device it should be 2.
-         *
-         * @hide
          */
+        @Hide
         private int mMaxActiveDataSubscriptions = 0;
 
         /**
          * Whether modem supports both internet PDN up so that we can do ping test before tearing
          * down the other one.
-         *
-         * @hide
          */
+        @Hide
         private boolean mNetworkValidationBeforeSwitchSupported = false;
 
         /**
          * List of logical modem information.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         private List<ModemInfo> mLogicalModemList = new ArrayList<>();
 
         /**
          * Device NR capabilities.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         private int[] mDeviceNrCapabilities = new int[0];
 

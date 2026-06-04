@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -92,7 +93,7 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
     @FlaggedApi(Flags.FLAG_DRB_SECURITY_TRANSPARENCY)
     public static final int CONNECTION_EVENT_AS_SIGNALLING_5G_NON_DRB = 19;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CONNECTION_EVENT_"}, value = {CONNECTION_EVENT_CS_SIGNALLING_GSM,
             CONNECTION_EVENT_PS_SIGNALLING_GPRS, CONNECTION_EVENT_CS_SIGNALLING_3G,
@@ -205,7 +206,7 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
     /** Proprietary algorithms */
     public static final int SECURITY_ALGORITHM_ORYX = 124;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CONNECTION_EVENT_"}, value = {SECURITY_ALGORITHM_A50, SECURITY_ALGORITHM_A51,
             SECURITY_ALGORITHM_A52, SECURITY_ALGORITHM_A53,

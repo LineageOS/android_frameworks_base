@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -72,7 +73,7 @@ public final class PreciseDataConnectionState implements Parcelable {
     private final Qos mDefaultQos;
     private final @NetworkValidationStatus int mNetworkValidationStatus;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "NETWORK_VALIDATION_", value = {
             NETWORK_VALIDATION_UNSUPPORTED,
             NETWORK_VALIDATION_NOT_REQUESTED,
@@ -170,9 +171,8 @@ public final class PreciseDataConnectionState implements Parcelable {
 
     /**
      * Construct a PreciseDataConnectionState object from the given parcel.
-     *
-     * @hide
      */
+    @Hide
     private PreciseDataConnectionState(Parcel in) {
         mTransportType = in.readInt();
         mId = in.readInt();
@@ -239,8 +239,8 @@ public final class PreciseDataConnectionState implements Parcelable {
 
     /**
      * @return the current TelephonyNetworkAgent ID. {@code -1} if no network agent.
-     * @hide
      */
+    @Hide
     public int getNetId() {
         return mNetId;
     }
@@ -336,9 +336,8 @@ public final class PreciseDataConnectionState implements Parcelable {
      * for LTE, then it will be an {@link android.telephony.data.EpsQos EpsQos}. If the value is
      * reported for 5G, then it will be an {@link android.telehpony.data.NrQos NrQos}. Otherwise it
      * shall always be {@code null}.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable Qos getDefaultQos() {
         return mDefaultQos;
     }
@@ -433,9 +432,8 @@ public final class PreciseDataConnectionState implements Parcelable {
      *
      * @param networkValidationStatus network validation status.
      * @return string of validation status.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static String networkValidationStatusToString(
             @NetworkValidationStatus int networkValidationStatus) {
@@ -451,9 +449,8 @@ public final class PreciseDataConnectionState implements Parcelable {
 
     /**
      * {@link PreciseDataConnectionState} builder
-     *
-     * @hide
      */
+    @Hide
     public static final class Builder {
         /** The transport type of the data connection */
         private @TransportType int mTransportType = AccessNetworkConstants.TRANSPORT_TYPE_INVALID;
@@ -589,8 +586,8 @@ public final class PreciseDataConnectionState implements Parcelable {
          * @param qos The qos information, if any, associated with the default bearer of the
          * data connection.
          * @return The builder
-         * @hide
          */
+        @Hide
         public @NonNull Builder setDefaultQos(@Nullable Qos qos) {
             mDefaultQos = qos;
             return this;

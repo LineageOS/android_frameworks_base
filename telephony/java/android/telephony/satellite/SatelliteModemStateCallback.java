@@ -16,6 +16,7 @@
 
 package android.telephony.satellite;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 
 /**
@@ -33,9 +34,8 @@ public interface SatelliteModemStateCallback {
      * Called when the satellite emergency mode has changed.
      *
      * @param isEmergency {@code true} enabled for emergency mode, {@code false} otherwise.
-     *
-     * @hide
      */
+    @Hide
     default void onEmergencyModeChanged(boolean isEmergency) {};
 
     /**
@@ -43,15 +43,15 @@ public interface SatelliteModemStateCallback {
      *
      * @param causeCode the primary failure cause code of the procedure.
      *                  For LTE (EMM), cause codes are TS 24.301 Sec 9.9.3.9
-     * @hide
      */
+    @Hide
     default void onRegistrationFailure(int causeCode) {};
 
     /**
      * Indicates that the background search for terrestrial network is finished with result
      *
      * @param isAvailable True means there's terrestrial network and false means there's not.
-     * @hide
      */
+    @Hide
     default void onTerrestrialNetworkAvailableChanged(boolean isAvailable) {};
 }

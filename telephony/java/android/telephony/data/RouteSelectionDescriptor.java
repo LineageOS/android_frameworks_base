@@ -16,6 +16,7 @@
 
 package android.telephony.data;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -34,16 +35,17 @@ import java.util.Objects;
  * 3GPP TS 24.526.
  */
 public final class RouteSelectionDescriptor implements Parcelable {
+
     /**
      * The min acceptable value for the precedence of a route selection descriptor.
-     * @hide
      */
+    @Hide
     public static final int MIN_ROUTE_PRECEDENCE = 0;
 
     /**
      * The max acceptable value for the precedence of a route selection descriptor.
-     * @hide
      */
+    @Hide
     public static final int MAX_ROUTE_PRECEDENCE = 255;
 
     /**
@@ -61,7 +63,7 @@ public final class RouteSelectionDescriptor implements Parcelable {
      */
     public static final int SESSION_TYPE_IPV4V6 = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SESSION_TYPE_" }, value = {
             SESSION_TYPE_IPV4,
             SESSION_TYPE_IPV6,
@@ -90,17 +92,17 @@ public final class RouteSelectionDescriptor implements Parcelable {
 
     /**
      * The min acceptable value for the SSC mode of a route selection descriptor.
-     * @hide
      */
+    @Hide
     public static final int MIN_ROUTE_SSC_MODE = ROUTE_SSC_MODE_1;
 
     /**
      * The max acceptable value for the SSC mode of a route selection descriptor.
-     * @hide
      */
+    @Hide
     public static final int MAX_ROUTE_SSC_MODE = ROUTE_SSC_MODE_3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ROUTE_SSC_MODE_" }, value = {
             ROUTE_SSC_MODE_1,
             ROUTE_SSC_MODE_2,
@@ -119,7 +121,7 @@ public final class RouteSelectionDescriptor implements Parcelable {
     private final List<NetworkSliceInfo> mSliceInfo;
     private final List<String> mDnn;
 
-    /** @hide */
+    @Hide
     public RouteSelectionDescriptor(int precedence, int sessionType, int sscMode,
             List<NetworkSliceInfo> sliceInfo, List<String> dnn) {
         mPrecedence = precedence;

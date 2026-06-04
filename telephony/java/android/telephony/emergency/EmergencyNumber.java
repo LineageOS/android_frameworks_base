@@ -16,6 +16,7 @@
 
 package android.telephony.emergency;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
@@ -63,9 +64,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
      * it has one or more defined emergency service categories.
      *
      * Reference: 3gpp 22.101, Section 10 - Emergency Calls
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "EMERGENCY_SERVICE_CATEGORY_" }, value = {
             EMERGENCY_SERVICE_CATEGORY_UNSPECIFIED,
             EMERGENCY_SERVICE_CATEGORY_POLICE,
@@ -153,9 +153,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
      * The emergency number has one or more defined emergency number sources.
      *
      * Reference: 3gpp 22.101, Section 10 - Emergency Calls
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "EMERGENCY_NUMBER_SOURCE_" }, value = {
             EMERGENCY_NUMBER_SOURCE_NETWORK_SIGNALING,
             EMERGENCY_NUMBER_SOURCE_SIM,
@@ -231,9 +230,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
 
     /**
      * The routing to tell how to handle the call for the corresponding emergency number.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = false, prefix = { "EMERGENCY_CALL_ROUTING_" }, value = {
             EMERGENCY_CALL_ROUTING_UNKNOWN,
             EMERGENCY_CALL_ROUTING_EMERGENCY,
@@ -262,7 +260,7 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
         EMERGENCY_NUMBER_SOURCE_PRECEDENCE[3] = EMERGENCY_NUMBER_SOURCE_MODEM_CONFIG;
     }
 
-    /** @hide */
+    @Hide
     public EmergencyNumber(@NonNull String number, @NonNull String countryIso, @NonNull String mnc,
                            @EmergencyServiceCategories int emergencyServiceCategories,
                            @NonNull List<String> emergencyUrns,
@@ -277,7 +275,7 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
         this.mEmergencyCallRouting = emergencyCallRouting;
     }
 
-    /** @hide */
+    @Hide
     public EmergencyNumber(Parcel source) {
         mNumber = source.readString();
         mCountryIso = source.readString();
@@ -288,7 +286,7 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
         mEmergencyCallRouting = source.readInt();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeString(mNumber);
@@ -350,9 +348,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
      * Returns the bitmask of emergency service categories of the emergency number.
      *
      * @return bitmask of the emergency service categories
-     *
-     * @hide
      */
+    @Hide
     public @EmergencyServiceCategories int getEmergencyServiceCategoryBitmask() {
         return mEmergencyServiceCategoryBitmask;
     }
@@ -362,9 +359,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
      * internal dialing.
      *
      * @return bitmask of the emergency service categories
-     *
-     * @hide
      */
+    @Hide
     public @EmergencyServiceCategories int getEmergencyServiceCategoryBitmaskInternalDial() {
         if (mEmergencyNumberSourceBitmask == EMERGENCY_NUMBER_SOURCE_DATABASE) {
             return EMERGENCY_SERVICE_CATEGORY_UNSPECIFIED;
@@ -445,9 +441,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
      * Returns the bitmask of the sources of the emergency number.
      *
      * @return bitmask of the emergency number sources
-     *
-     * @hide
      */
+    @Hide
     public @EmergencyNumberSources int getEmergencyNumberSourceBitmask() {
         return mEmergencyNumberSourceBitmask;
     }
@@ -492,7 +487,7 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
         return mEmergencyCallRouting;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
@@ -692,9 +687,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
      * for the same EmergencyNumber.
      *
      * @param emergencyNumberList the emergency number list to process
-     *
-     * @hide
      */
+    @Hide
     public static void mergeSameNumbersInEmergencyNumberList(
             List<EmergencyNumber> emergencyNumberList) {
         mergeSameNumbersInEmergencyNumberList(emergencyNumberList, false);
@@ -713,9 +707,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
      * @param emergencyNumberList the emergency number list to process
      * @param mergeServiceCategoriesAndUrns {@code true} determine service category and urns
      * from most precedent number. {@code false} compare those fields for determing duplicate.
-     *
-     * @hide
      */
+    @Hide
     public static void mergeSameNumbersInEmergencyNumberList(
             @NonNull List<EmergencyNumber> emergencyNumberList,
             boolean mergeServiceCategoriesAndUrns) {
@@ -766,9 +759,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
      * and Urns so that they can be determined from most precedent number. {@code false} compare
      * those fields for determing duplicate.
      * @return true if they are the same EmergencyNumbers; false otherwise.
-     *
-     * @hide
      */
+    @Hide
     public static boolean areSameEmergencyNumbers(@NonNull EmergencyNumber first,
             @NonNull EmergencyNumber second, boolean ignoreServiceCategoryAndUrns) {
         if (!first.getNumber().equals(second.getNumber())) {
@@ -805,9 +797,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
      * @param first first EmergencyNumber to compare
      * @param second second EmergencyNumber to compare
      * @return a merged EmergencyNumber or null if they are not the same EmergencyNumber
-     *
-     * @hide
      */
+    @Hide
     public static EmergencyNumber mergeSameEmergencyNumbers(@NonNull EmergencyNumber first,
                                                             @NonNull EmergencyNumber second) {
         if (areSameEmergencyNumbers(first, second, false)) {
@@ -834,9 +825,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
      * @param firstEmergencyUrns first number's Urns
      * @param secondEmergencyUrns second number's Urns
      * @return a merged Urns
-     *
-     * @hide
      */
+    @Hide
     private static List<String> mergeEmergencyUrns(@NonNull List<String> firstEmergencyUrns,
             @NonNull List<String> secondEmergencyUrns) {
         List<String> mergedUrns = new ArrayList<String>();
@@ -858,9 +848,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
      * with key as highest precedence source
      * @param urnsArray Array to store the list of Urns of the given EmergencyNumber
      * with key as highest precedence source
-     *
-     * @hide
      */
+    @Hide
     private static void fillServiceCategoryAndUrns(@NonNull EmergencyNumber num,
             @NonNull SparseIntArray serviceCategoryArray,
             @NonNull SparseArray<List<String>> urnsArray) {
@@ -888,9 +877,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
      * Urns : merge from both with first priority from most precedence source number
      * {@code false} then call {@link #mergeSameEmergencyNumbers} to merge.
      * @return a merged EmergencyNumber or null if they are not the same EmergencyNumber
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull EmergencyNumber mergeSameEmergencyNumbers(
             @NonNull EmergencyNumber first, @NonNull EmergencyNumber second,
             boolean mergeServiceCategoriesAndUrns) {
@@ -939,9 +927,8 @@ public final class EmergencyNumber implements Parcelable, Comparable<EmergencyNu
     /**
      * Validate Emergency Number address that only contains the dialable character
      * {@link PhoneNumberUtils#isDialable(char)}
-     *
-     * @hide
      */
+    @Hide
     public static boolean validateEmergencyNumberAddress(String address) {
         if (address == null) {
             return false;

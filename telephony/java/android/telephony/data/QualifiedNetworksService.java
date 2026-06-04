@@ -17,6 +17,7 @@
 package android.telephony.data;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.Service;
@@ -86,7 +87,7 @@ public abstract class QualifiedNetworksService extends Service {
 
     private final SparseArray<NetworkAvailabilityProvider> mProviders = new SparseArray<>();
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public final IQualifiedNetworksServiceWrapper mBinder = new IQualifiedNetworksServiceWrapper();
 
@@ -205,9 +206,8 @@ public abstract class QualifiedNetworksService extends Service {
          *
          * <p> If one of the element is invalid, for example, {@link AccessNetworkType#UNKNOWN},
          * then this operation becomes a no-op.
-         *
-         * @hide
          */
+        @Hide
         public final void reconnectQualifiedNetworkType(@ApnType int apnTypes,
                 @AccessNetworkConstants.RadioAccessNetworkType int qualifiedNetworkType) {
             mHandler.obtainMessage(QNS_RECONNECT_QUALIFIED_NETWORK, mSlotIndex, apnTypes,
@@ -428,7 +428,7 @@ public abstract class QualifiedNetworksService extends Service {
     @NonNull
     public abstract NetworkAvailabilityProvider onCreateNetworkAvailabilityProvider(int slotIndex);
 
-    /** @hide */
+    @Hide
     @Override
     public IBinder onBind(Intent intent) {
         if (intent == null || !QUALIFIED_NETWORKS_SERVICE_INTERFACE.equals(intent.getAction())) {
@@ -438,14 +438,14 @@ public abstract class QualifiedNetworksService extends Service {
         return mBinder;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean onUnbind(Intent intent) {
         mHandler.obtainMessage(QNS_REMOVE_ALL_NETWORK_AVAILABILITY_PROVIDERS).sendToTarget();
         return false;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onDestroy() {
         mHandlerThread.quit();

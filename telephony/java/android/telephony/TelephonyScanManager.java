@@ -18,6 +18,7 @@ package android.telephony;
 
 import static com.android.internal.util.Preconditions.checkNotNull;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.RequiresFeature;
 import android.content.pm.PackageManager;
@@ -49,21 +50,25 @@ public final class TelephonyScanManager {
 
     private static final String TAG = "TelephonyScanManager";
 
-    /** @hide */
+    @Hide
     public static final String SCAN_RESULT_KEY = "scanResult";
 
-    /** @hide */
+    @Hide
     public static final int CALLBACK_SCAN_RESULTS = 1;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_SCAN_ERROR = 2;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_SCAN_COMPLETE = 3;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_RESTRICTED_SCAN_RESULTS = 4;
-    /** @hide */
+
+    @Hide
     public static final int CALLBACK_TELEPHONY_DIED = 5;
 
-    /** @hide */
+    @Hide
     public static final int INVALID_SCAN_ID = -1;
 
     /**
@@ -240,8 +245,8 @@ public final class TelephonyScanManager {
      * @param callingPackage The package name of the caller
      * @param callingFeatureId The feature id inside of the calling package
      * @return A NetworkScan obj which contains a callback which can stop the scan.
-     * @hide
      */
+    @Hide
     public NetworkScan requestNetworkScan(int subId,
             boolean renounceFineLocationAccess,
             NetworkScanRequest request, Executor executor, NetworkScanCallback callback,

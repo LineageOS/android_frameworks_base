@@ -1,5 +1,6 @@
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.net.NetworkAgent;
 import android.net.NetworkCapabilities;
@@ -13,9 +14,8 @@ import java.lang.annotation.RetentionPolicy;
  * Telephony Annotations.
  * Telephony sdk is a mainline module and others cannot reference hidden @IntDef. Moving some
  * telephony annotations to a separate class to allow others statically link to it.
- *
- * @hide
  */
+@Hide
 public class Annotation {
     @IntDef(prefix = {"DATA_"}, value = {
             TelephonyManager.DATA_ACTIVITY_NONE,
@@ -765,7 +765,7 @@ public class Annotation {
     @Retention(RetentionPolicy.SOURCE)
     public @interface TtyMode {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "NET_CAPABILITY_ENTERPRISE_SUB_LEVEL" }, value = {
             NetworkCapabilities.NET_ENTERPRISE_ID_1,

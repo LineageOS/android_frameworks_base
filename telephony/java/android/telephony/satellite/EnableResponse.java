@@ -16,6 +16,7 @@
 
 package android.telephony.satellite;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.FlaggedApi;
@@ -68,9 +69,8 @@ public final class EnableResponse implements Parcelable {
      * @param isEmergencyMode Whether satellite is enabled for emergency mode.
      * @param isDemoMode Whether satellite is enabled in demo mode.
      * @param requestReasons The reasons for satellite enablement request.
-     *
-     * @hide
      */
+    @Hide
     public EnableResponse(boolean isEnabled, boolean isEmergencyMode,
             boolean isDemoMode, @NonNull @SatelliteManager.SatelliteEnablementRequestReason
             int[] requestReasons) {

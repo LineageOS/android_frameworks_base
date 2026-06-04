@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -58,7 +59,8 @@ import java.util.regex.Pattern;
  * Various utilities for dealing with phone number strings.
  */
 public class PhoneNumberUtils {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "BCD_EXTENDED_TYPE_", value = {
             BCD_EXTENDED_TYPE_EF_ADN,
             BCD_EXTENDED_TYPE_CALLED_PARTY,
@@ -317,9 +319,8 @@ public class PhoneNumberUtils {
      * This function is equivalent to extractNetworkPortion(), except
      * for allowing the PLUS character to occur at arbitrary positions
      * in the address portion, not just the first position.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static String extractNetworkPortionAlt(String phoneNumber) {
         if (phoneNumber == null) {
@@ -381,9 +382,8 @@ public class PhoneNumberUtils {
      *
      * @see #convertKeypadLettersToDigits(String)
      * @see #stripSeparators(String)
-     *
-     * @hide
      */
+    @Hide
     public static String convertAndStrip(String phoneNumber) {
         return stripSeparators(convertKeypadLettersToDigits(phoneNumber));
     }
@@ -392,8 +392,8 @@ public class PhoneNumberUtils {
      * Converts pause and tonewait pause characters
      * to Android representation.
      * RFC 3601 says pause is 'p' and tonewait is 'w'.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static String convertPreDial(String phoneNumber) {
         if (phoneNumber == null) {
@@ -509,8 +509,9 @@ public class PhoneNumberUtils {
     }
 
     /**
-     * @hide only for testing.
+     * only for testing.
      */
+    @Hide
     @UnsupportedAppUsage
     public static boolean compare(String a, String b, boolean useStrictComparation) {
         return (useStrictComparation ? compareStrictly(a, b) : compareLoosely(a, b));
@@ -527,9 +528,8 @@ public class PhoneNumberUtils {
      *
      * Note that this method does not return false even when the two phone numbers
      * are not exactly same; rather; we can call this method "similar()", not "equals()".
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static boolean
     compareLoosely(String a, String b) {
@@ -626,18 +626,14 @@ public class PhoneNumberUtils {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public static boolean
     compareStrictly(String a, String b) {
         return compareStrictly(a, b, true);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public static boolean
     compareStrictly(String a, String b, boolean acceptInvalidCCCPrefix) {
@@ -1327,10 +1323,9 @@ public class PhoneNumberUtils {
      * @param defaultFormattingType The default formatting rules to apply if the number does
      * not begin with +[country_code]
      * @return The phone number formatted with the given formatting type.
-     *
-     * @hide
      * @deprecated Use link #formatNumber(String phoneNumber, String defaultCountryIso) instead
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static String formatNumber(String source, int defaultFormattingType) {
@@ -1615,8 +1610,8 @@ public class PhoneNumberUtils {
      * @param phoneNumber The phone number.
      * @param defaultCountryIso The current country ISO.
      * @return {@code true} if the number is international, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public static boolean isInternationalNumber(String phoneNumber, String defaultCountryIso) {
         // If no phone number is provided, it can't be international.
         if (TextUtils.isEmpty(phoneNumber)) {
@@ -1812,9 +1807,8 @@ public class PhoneNumberUtils {
      *
      * @deprecated Please use {@link TelephonyManager#isEmergencyNumber(String)}
      *             instead.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static boolean isEmergencyNumber(int subId, String number) {
@@ -1829,8 +1823,8 @@ public class PhoneNumberUtils {
      * @param subId the subscription id of the SIM.
      * @param number the number to look up.
      * @return true if the number is an emergency number for the specified country.
-     * @hide
      */
+    @Hide
     private static boolean isEmergencyNumberInternal(int subId, String number) {
         //TODO: remove subid later. Keep it for now in case we need it later.
         try {
@@ -1881,8 +1875,8 @@ public class PhoneNumberUtils {
      * @return true if the number is in the list of voicemail. False
      * otherwise, including if the caller does not have the permission
      * to read the VM number.
-     * @hide
      */
+    @Hide
     public static boolean isVoiceMailNumber(int subId, String number) {
         return isVoiceMailNumber(null, subId, number);
     }
@@ -2044,9 +2038,8 @@ public class PhoneNumberUtils {
      * string returns.
      *
      * This API is for CDMA only
-     *
-     * @hide TODO: pending API Council approval
      */
+    @Hide
     @UnsupportedAppUsage
     public static String cdmaCheckAndProcessPlusCode(String dialStr) {
         if (!TextUtils.isEmpty(dialStr)) {
@@ -2070,8 +2063,8 @@ public class PhoneNumberUtils {
      *
      * @param dialStr the original dial string
      * @return the converted dial string
-     * @hide for internal use
      */
+    @Hide
     public static String cdmaCheckAndProcessPlusCodeForSms(String dialStr) {
         if (!TextUtils.isEmpty(dialStr)) {
             if (isReallyDialable(dialStr.charAt(0)) && isNonSeparator(dialStr)) {
@@ -2109,9 +2102,8 @@ public class PhoneNumberUtils {
      * @return the converted dial string if the current/default countries belong to NANP,
      * and if there is the "+" in the original dial string. Otherwise, the original dial
      * string returns.
-     *
-     * @hide
      */
+    @Hide
     public static String
     cdmaCheckAndProcessPlusCodeByNumberFormat(String dialStr,int currFormat,int defaultFormat) {
         String retStr = dialStr;
@@ -2223,9 +2215,8 @@ public class PhoneNumberUtils {
      * @param phoneNumber A {@code CharSequence} the entirety of which represents a phone number.
      * @return A {@code CharSequence} with appropriate annotations.
      * @deprecated Renamed {@link #createTtsSpannable}.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static CharSequence ttsSpanAsPhoneNumber(CharSequence phoneNumber) {
@@ -2241,9 +2232,8 @@ public class PhoneNumberUtils {
      * @param end The ending character position of the phone number in {@code s}.
      *
      * @deprecated Renamed {@link #addTtsSpan}.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     public static void ttsSpanAsPhoneNumber(Spannable s, int start, int end) {
         addTtsSpan(s, start, end);
@@ -2337,8 +2327,8 @@ public class PhoneNumberUtils {
     /**
      * This function checks if the passed in string conforms to the NANP format
      * i.e. NXX-NXX-XXXX, N is any digit 2-9 and X is any digit 0-9
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static boolean isNanp (String dialStr) {
         boolean retVal = false;
@@ -2424,9 +2414,8 @@ public class PhoneNumberUtils {
      *
      * @param source The {@link Uri} to convert.
      * @return The equivalent {@code tel} scheme {@link Uri}.
-     *
-     * @hide
      */
+    @Hide
     public static Uri convertSipUriToTelUri(Uri source) {
         // A valid SIP uri has the format: sip:user:password@host:port;uri-parameters?headers
         // Per RFC3261, the "user" can be a telephone number.
@@ -2853,9 +2842,8 @@ public class PhoneNumberUtils {
      * @param context a context to use for accessing resources
      * @return The converted emergency number if the number matches conversion map,
      * otherwise original number.
-     *
-     * @hide
      */
+    @Hide
     public static String convertToEmergencyNumber(Context context, String number) {
         if (context == null || TextUtils.isEmpty(number)) {
             return number;

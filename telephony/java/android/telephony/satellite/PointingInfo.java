@@ -17,6 +17,7 @@
 package android.telephony.satellite;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -37,9 +38,7 @@ public final class PointingInfo implements Parcelable {
     /** Satellite elevation in degrees */
     private float mSatelliteElevationDegrees;
 
-    /**
-     * @hide
-     */
+    @Hide
     public PointingInfo(float satelliteAzimuthDegrees, float satelliteElevationDegrees) {
         mSatelliteAzimuthDegrees = satelliteAzimuthDegrees;
         mSatelliteElevationDegrees = satelliteElevationDegrees;

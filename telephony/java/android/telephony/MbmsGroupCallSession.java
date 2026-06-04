@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -84,7 +85,7 @@ public class MbmsGroupCallSession implements AutoCloseable {
     private final Context mContext;
     private int mSubscriptionId;
 
-    /** @hide */
+    @Hide
     private MbmsGroupCallSession(Context context, Executor executor, int subscriptionId,
             MbmsGroupCallSessionCallback callback) {
         mContext = context;
@@ -239,7 +240,7 @@ public class MbmsGroupCallSession implements AutoCloseable {
         return serviceForApp;
     }
 
-    /** @hide */
+    @Hide
     public void onGroupCallStopped(GroupCall service) {
         mKnownActiveGroupCalls.remove(service);
     }

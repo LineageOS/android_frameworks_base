@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.text.TextUtils;
@@ -43,8 +44,8 @@ public class CbGeoUtils {
 
     /**
      * This class is never instantiated
-     * @hide
      */
+    @Hide
     private CbGeoUtils() {}
 
     /** Geometric interface. */
@@ -60,30 +61,35 @@ public class CbGeoUtils {
     /**
      * Tolerance for determining if the value is 0. If the absolute value of a value is less than
      * this tolerance, it will be treated as 0.
-     * @hide
      */
+    @Hide
     public static final double EPS = 1e-7;
 
     /**
      * The radius of earth.
-     * @hide
      */
+    @Hide
     public static final int EARTH_RADIUS_METER = 6371 * 1000;
 
     private static final String TAG = "CbGeoUtils";
 
     // The TLV tags of WAC, defined in ATIS-0700041 5.2.3 WAC tag coding.
-    /** @hide */
+
+    @Hide
     public static final int GEO_FENCING_MAXIMUM_WAIT_TIME = 0x01;
-    /** @hide */
+
+    @Hide
     public static final int GEOMETRY_TYPE_POLYGON = 0x02;
-    /** @hide */
+
+    @Hide
     public static final int GEOMETRY_TYPE_CIRCLE = 0x03;
 
     // The identifier of geometry in the encoded string.
-    /** @hide */
+
+    @Hide
     private static final String CIRCLE_SYMBOL = "circle";
-    /** @hide */
+
+    @Hide
     private static final String POLYGON_SYMBOL = "polygon";
 
     /** A point represented by (latitude, longitude). */
@@ -128,9 +134,7 @@ public class CbGeoUtils {
             return "(" + lat + "," + lng + ")";
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public boolean equals(Object o) {
             if (o == this) {
@@ -273,7 +277,7 @@ public class CbGeoUtils {
             return a.x * b.y - a.y * b.x;
         }
 
-        /** @hide */
+        @Hide
         static final class Point {
             public final double x;
             public final double y;
@@ -297,9 +301,7 @@ public class CbGeoUtils {
             return str;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public boolean equals(Object o) {
             if (o == this) {
@@ -378,9 +380,7 @@ public class CbGeoUtils {
             return str;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public boolean equals(Object o) {
             if (o == this) {
@@ -400,8 +400,8 @@ public class CbGeoUtils {
     /**
      * Parse the geometries from the encoded string {@code str}. The string must follow the
      * geometry encoding specified by {@link android.provider.Telephony.CellBroadcasts#GEOMETRIES}.
-     * @hide
      */
+    @Hide
     @NonNull
     public static List<Geometry> parseGeometriesFromString(@NonNull String str) {
         List<Geometry> geometries = new ArrayList<>();
@@ -432,8 +432,8 @@ public class CbGeoUtils {
      *
      * @param geometries the list of geometry objects need to be encoded.
      * @return the encoded string.
-     * @hide
      */
+    @Hide
     @NonNull
     public static String encodeGeometriesToString(List<Geometry> geometries) {
         if (geometries == null || geometries.isEmpty()) return "";
@@ -449,8 +449,8 @@ public class CbGeoUtils {
      * {@link android.provider.Telephony.CellBroadcasts#GEOMETRIES}.
      * @param geometry the geometry object need to be encoded.
      * @return the encoded string.
-     * @hide
      */
+    @Hide
     @NonNull
     private static String encodeGeometryToString(@NonNull Geometry geometry) {
         StringBuilder sb = new StringBuilder();
@@ -488,8 +488,8 @@ public class CbGeoUtils {
      *
      * @param str encoded lat/lng string.
      * @Return {@link LatLng} object.
-     * @hide
      */
+    @Hide
     @NonNull
     public static LatLng parseLatLngFromString(@NonNull String str) {
         String[] latLng = str.split("\\s*,\\s*");
@@ -499,8 +499,8 @@ public class CbGeoUtils {
     /**
      * @Return the sign of the given value {@code value} with the specified tolerance. Return 1
      * means the sign is positive, -1 means negative, 0 means the value will be treated as 0.
-     * @hide
      */
+    @Hide
     public static int sign(double value) {
         if (value > EPS) return 1;
         if (value < -EPS) return -1;

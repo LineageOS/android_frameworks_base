@@ -18,6 +18,7 @@ package android.telephony;
 
 import static android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -86,7 +87,7 @@ public class MbmsStreamingSession implements AutoCloseable {
     private final Context mContext;
     private int mSubscriptionId = INVALID_SUBSCRIPTION_ID;
 
-    /** @hide */
+    @Hide
     private MbmsStreamingSession(Context context, Executor executor, int subscriptionId,
             MbmsStreamingSessionCallback callback) {
         mContext = context;
@@ -281,7 +282,7 @@ public class MbmsStreamingSession implements AutoCloseable {
         return serviceForApp;
     }
 
-    /** @hide */
+    @Hide
     public void onStreamingServiceStopped(StreamingService service) {
         mKnownActiveStreamingServices.remove(service);
     }

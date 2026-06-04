@@ -16,14 +16,13 @@
 
 package com.android.internal.telephony;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.sysprop.TelephonyProperties;
 
 import java.util.Optional;
 
-/**
- * @hide
- */
+@Hide
 public interface RILConstants {
     // From the top of ril.cpp
     int RIL_ERRNO_INVALID_RESPONSE = -1;

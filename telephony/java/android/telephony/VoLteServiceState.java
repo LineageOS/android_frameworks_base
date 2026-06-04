@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Bundle;
@@ -28,8 +29,8 @@ import com.android.telephony.Rlog;
  * Contains LTE network state related information.
  * @deprecated Only contains SRVCC state, which isn't specific to LTE handovers. For SRVCC
  * indications, use {@link PhoneStateListener#onSrvccStateChanged(int)}.
- * @hide
  */
+@Hide
 @Deprecated
 public final class VoLteServiceState implements Parcelable {
 
@@ -57,9 +58,8 @@ public final class VoLteServiceState implements Parcelable {
      *
      * @param m Bundle from intent notifier
      * @return newly created VoLteServiceState
-     *
-     * @hide
      */
+    @Hide
     public static VoLteServiceState newFromBundle(Bundle m) {
         VoLteServiceState ret;
         ret = new VoLteServiceState();
@@ -69,18 +69,16 @@ public final class VoLteServiceState implements Parcelable {
 
     /**
      * Empty constructor
-     *
-     * @hide
      */
+    @Hide
     public VoLteServiceState() {
         initialize();
     }
 
     /**
      * Constructor
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public VoLteServiceState(int srvccState) {
         initialize();
@@ -92,34 +90,29 @@ public final class VoLteServiceState implements Parcelable {
      * Copy constructors
      *
      * @param s Source VoLteServiceState
-     *
-     * @hide
      */
+    @Hide
     public VoLteServiceState(VoLteServiceState s) {
         copyFrom(s);
     }
 
     /**
      * Initialize values to defaults.
-     *
-     * @hide
      */
+    @Hide
     private void initialize() {
         mSrvccState = INVALID;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected void copyFrom(VoLteServiceState s) {
         mSrvccState = s.mSrvccState;
     }
 
     /**
      * Construct a VoLteServiceState object from the given parcel.
-     *
-     * @hide
      */
+    @Hide
     public VoLteServiceState(Parcel in) {
         if (DBG) log("Size of VoLteServiceState parcel:" + in.dataSize());
 
@@ -142,9 +135,8 @@ public final class VoLteServiceState implements Parcelable {
 
     /**
      * {@link Parcelable.Creator}
-     *
-     * @hide
      */
+    @Hide
     public static final @android.annotation.NonNull Parcelable.Creator<VoLteServiceState> CREATOR = new Parcelable.Creator() {
         public VoLteServiceState createFromParcel(Parcel in) {
             return new VoLteServiceState(in);
@@ -162,8 +154,8 @@ public final class VoLteServiceState implements Parcelable {
      *
      * @return
      *      Valid values for all fields
-     * @hide
      */
+    @Hide
     public void validateInput() {
     }
 
@@ -205,8 +197,8 @@ public final class VoLteServiceState implements Parcelable {
      * Set VoLteServiceState based on intent notifier map
      *
      * @param m intent notifier map
-     * @hide
      */
+    @Hide
     private void setFromNotifierBundle(Bundle m) {
         mSrvccState = m.getInt("mSrvccState");
     }
@@ -215,8 +207,8 @@ public final class VoLteServiceState implements Parcelable {
      * Set intent notifier Bundle based on VoLteServiceState
      *
      * @param m intent notifier Bundle
-     * @hide
      */
+    @Hide
     public void fillInNotifierBundle(Bundle m) {
         m.putInt("mSrvccState", mSrvccState);
     }

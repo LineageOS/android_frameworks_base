@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -75,7 +76,7 @@ import java.util.List;
 @SystemApi
 public final class SmsCbMessage implements Parcelable {
 
-    /** @hide */
+    @Hide
     public static final String LOG_TAG = "SMSCB";
 
     /** Cell wide geographical scope with immediate display (GSM/UMTS only). */
@@ -90,7 +91,7 @@ public final class SmsCbMessage implements Parcelable {
     /** Cell wide geographical scope (GSM/UMTS only). */
     public static final int GEOGRAPHICAL_SCOPE_CELL_WIDE = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "GEOGRAPHICAL_SCOPE_" }, value = {
             GEOGRAPHICAL_SCOPE_CELL_WIDE_IMMEDIATE,
             GEOGRAPHICAL_SCOPE_PLMN_WIDE,
@@ -106,7 +107,7 @@ public final class SmsCbMessage implements Parcelable {
     /** CDMA format cell broadcast. */
     public static final int MESSAGE_FORMAT_3GPP2 = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "MESSAGE_FORMAT_" }, value = {
             MESSAGE_FORMAT_3GPP,
             MESSAGE_FORMAT_3GPP2
@@ -126,7 +127,7 @@ public final class SmsCbMessage implements Parcelable {
     /** Emergency message priority. */
     public static final int MESSAGE_PRIORITY_EMERGENCY = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "MESSAGE_PRIORITY_" }, value = {
             MESSAGE_PRIORITY_NORMAL,
             MESSAGE_PRIORITY_INTERACTIVE,
@@ -213,8 +214,8 @@ public final class SmsCbMessage implements Parcelable {
 
     /**
      * Create a new SmsCbMessage with the specified data.
-     * @hide
      */
+    @Hide
     public SmsCbMessage(int messageFormat, int geographicalScope, int serialNumber,
             @NonNull SmsCbLocation location, int serviceCategory, @Nullable String language,
             @Nullable String body, int priority, @Nullable SmsCbEtwsInfo etwsWarningInfo,
@@ -256,8 +257,8 @@ public final class SmsCbMessage implements Parcelable {
 
     /**
      * Create a new SmsCbMessage object from a Parcel.
-     * @hide
      */
+    @Hide
     public SmsCbMessage(@NonNull Parcel in) {
         mMessageFormat = in.readInt();
         mGeographicalScope = in.readInt();

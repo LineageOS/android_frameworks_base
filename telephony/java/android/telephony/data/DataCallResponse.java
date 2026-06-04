@@ -18,6 +18,7 @@
 package android.telephony.data;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -52,7 +53,7 @@ import java.util.Set;
 @SystemApi
 public final class DataCallResponse implements Parcelable {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "LINK_STATUS_", value = {
             LINK_STATUS_UNKNOWN,
             LINK_STATUS_INACTIVE,
@@ -74,7 +75,7 @@ public final class DataCallResponse implements Parcelable {
     /** Indicates the data connection is active with physical link up. */
     public static final int LINK_STATUS_ACTIVE = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "HANDOVER_FAILURE_MODE_", value = {
             HANDOVER_FAILURE_MODE_UNKNOWN,
             HANDOVER_FAILURE_MODE_LEGACY,
@@ -241,7 +242,7 @@ public final class DataCallResponse implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public DataCallResponse(Parcel source) {
         mCause = source.readInt();
@@ -424,9 +425,8 @@ public final class DataCallResponse implements Parcelable {
 
     /**
      * @return default QOS of the data connection received from the network
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Qos getDefaultQos() {
         return mDefaultQos;
@@ -435,9 +435,8 @@ public final class DataCallResponse implements Parcelable {
     /**
      * @return All the dedicated bearer QOS sessions of the data connection received from the
      * network.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public List<QosBearerSession> getQosBearerSessions() {
         return Collections.unmodifiableList(mQosBearerSessions);
@@ -623,9 +622,8 @@ public final class DataCallResponse implements Parcelable {
      *
      * @param handoverFailureMode Handover failure mode
      * @return Handover failure mode in string
-     *
-     * @hide
      */
+    @Hide
     public static String failureModeToString(@HandoverFailureMode int handoverFailureMode) {
         switch (handoverFailureMode) {
             case HANDOVER_FAILURE_MODE_UNKNOWN: return "unknown";
@@ -914,9 +912,8 @@ public final class DataCallResponse implements Parcelable {
          * @param defaultQos QOS (Quality Of Service) received from network.
          *
          * @return The same instance of the builder.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder setDefaultQos(@Nullable Qos defaultQos) {
             mDefaultQos = defaultQos;
             return this;
@@ -929,9 +926,8 @@ public final class DataCallResponse implements Parcelable {
          * from network.
          *
          * @return The same instance of the builder.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder setQosBearerSessions(
                 @NonNull List<QosBearerSession> qosBearerSessions) {
             Objects.requireNonNull(qosBearerSessions);

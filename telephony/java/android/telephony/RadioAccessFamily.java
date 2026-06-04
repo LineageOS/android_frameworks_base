@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -29,9 +30,8 @@ import java.util.Locale;
 
 /**
  * Object to indicate the phone radio type and access technology.
- *
- * @hide
  */
+@Hide
 public class RadioAccessFamily implements Parcelable {
 
     /**

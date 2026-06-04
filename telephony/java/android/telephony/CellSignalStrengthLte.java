@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -61,21 +62,20 @@ public final class CellSignalStrengthLte extends CellSignalStrength implements P
 
     /**
      * Indicates RSRP is considered for {@link #getLevel()} and reported from modem.
-     *
-     * @hide
      */
+    @Hide
     public static final int USE_RSRP = 1 << 0;
+
     /**
      * Indicates RSRQ is considered for {@link #getLevel()} and reported from modem.
-     *
-     * @hide
      */
+    @Hide
     public static final int USE_RSRQ = 1 << 1;
+
     /**
      * Indicates RSSNR is considered for {@link #getLevel()} and reported from modem.
-     *
-     * @hide
      */
+    @Hide
     public static final int USE_RSSNR = 1 << 2;
 
     @UnsupportedAppUsage(maxTargetSdk = android.os.Build.VERSION_CODES.P)
@@ -117,7 +117,7 @@ public final class CellSignalStrengthLte extends CellSignalStrength implements P
      */
     private int mParametersUseForLevel;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public CellSignalStrengthLte() {
         setDefaultValues();
@@ -135,7 +135,8 @@ public final class CellSignalStrengthLte extends CellSignalStrength implements P
      * @param timingAdvance [0, 1282], {@link CellInfo#UNAVAILABLE}
      *
      */
-    /** @hide */
+
+    @Hide
     public CellSignalStrengthLte(int rssi, int rsrp, int rsrq, int rssnr, int cqiTableIndex,
             int cqi, int timingAdvance) {
         mRssi = inRangeOrUnavailable(rssi, -113, -51);
@@ -160,18 +161,19 @@ public final class CellSignalStrengthLte extends CellSignalStrength implements P
      * @param timingAdvance [0, 1282], {@link CellInfo#UNAVAILABLE}
      *
      */
-    /** @hide */
+
+    @Hide
     public CellSignalStrengthLte(int rssi, int rsrp, int rsrq, int rssnr, int cqi,
             int timingAdvance) {
         this(rssi, rsrp, rsrq, rssnr, CellInfo.UNAVAILABLE, cqi, timingAdvance);
     }
 
-    /** @hide */
+    @Hide
     public CellSignalStrengthLte(CellSignalStrengthLte s) {
         copyFrom(s);
     }
 
-    /** @hide */
+    @Hide
     protected void copyFrom(CellSignalStrengthLte s) {
         mSignalStrength = s.mSignalStrength;
         mRssi = s.mRssi;
@@ -185,13 +187,13 @@ public final class CellSignalStrengthLte extends CellSignalStrength implements P
         mParametersUseForLevel = s.mParametersUseForLevel;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public CellSignalStrengthLte copy() {
         return new CellSignalStrengthLte(this);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setDefaultValues() {
         mSignalStrength = CellInfo.UNAVAILABLE;
@@ -252,13 +254,13 @@ public final class CellSignalStrengthLte extends CellSignalStrength implements P
         return (parameterType & mParametersUseForLevel) == parameterType;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void updateLevel(PersistableBundle cc, ServiceState ss) {
         updateLevel(cc, ss, false);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void updateLevel(@Nullable PersistableBundle cc, @Nullable ServiceState ss,
             boolean isInNtnCarrierRoamingMode) {
@@ -513,7 +515,7 @@ public final class CellSignalStrengthLte extends CellSignalStrength implements P
 
     private static final CellSignalStrengthLte sInvalid = new CellSignalStrengthLte();
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isValid() {
         return !this.equals(sInvalid);
@@ -615,12 +617,12 @@ public final class CellSignalStrengthLte extends CellSignalStrength implements P
         Rlog.w(LOG_TAG, s);
     }
 
-    /** @hide */
+    @Hide
     public static int convertRssnrUnitFromTenDbToDB(int rssnr) {
         return (int) Math.floor((float) rssnr / 10);
     }
 
-    /** @hide */
+    @Hide
     public static int convertRssiAsuToDBm(int rssiAsu) {
         if (rssiAsu == SIGNAL_STRENGTH_LTE_RSSI_ASU_UNKNOWN || rssiAsu == Integer.MAX_VALUE) {
             return CellInfo.UNAVAILABLE;

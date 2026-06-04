@@ -15,6 +15,7 @@
  */
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.Context;
@@ -125,11 +126,12 @@ public final class DataFailCause {
     public static final int UNSUPPORTED_QCI_VALUE = 0x3B;
     /** Procedure requested by the UE was rejected because the bearer handling is not supported. */
     public static final int BEARER_HANDLING_NOT_SUPPORTED = 0x3C;
+
     /**
      * This cause is used to report a service or option not available event only when no other
      * cause in the service or option not available class applies.
-     * @hide // TODO: Unhide in U.
      */
+    @Hide
     public static final int SERVICE_OR_OPTION_NOT_AVAILABLE = 0x3F;
     /** Max number of Packet Data Protocol (PDP) context reached. */
     public static final int ACTIVE_PDP_CONTEXT_MAX_NUMBER_REACHED = 0x41;
@@ -1014,56 +1016,56 @@ public final class DataFailCause {
     public static final int IWLAN_DNS_RESOLUTION_TIMEOUT = 0x4005;
     /** Expected to update or bring down an ePDG tunnel, but no tunnel found*/
     public static final int IWLAN_TUNNEL_NOT_FOUND = 0x4006;
+
     /**
      * Failed to apply tunnel transform
-     *
-     * @hide
      */
+    @Hide
     public static final int IWLAN_TUNNEL_TRANSFORM_FAILED = 0x4007;
+
     /**
      * IWLAN PDN setup failed due to Wi-Fi lost during IKE tunnel setup,
      * match exception reported by IKE module
-     *
-     * @hide
      */
+    @Hide
     public static final int IWLAN_IKE_NETWORK_LOST_EXCEPTION = 0x4008;
+
     /**
      * Carrier-specific error codes during IKEv2 SA setup
-     *
-     * @hide
      */
+    @Hide
     public static final int IWLAN_IKE_PRIVATE_PROTOCOL_ERROR = 0x4009;
+
     /**
      * IKE Session closed before child session opened
-     *
-     * @hide
      */
+    @Hide
     public static final int IWLAN_IKE_SESSION_CLOSED_BEFORE_CHILD_SESSION_OPENED = 0x400A;
+
     /**
      * IKE Init timeout, no response from EPDG
-     *
-     * @hide
      */
+    @Hide
     public static final int IWLAN_IKE_INIT_TIMEOUT = 0x400B;
+
     /**
      * DPD message does not get an ack after the re-tx attempts and duration, i.e., times out.
-     *
-     * @hide
      */
+    @Hide
     public static final int IWLAN_IKE_DPD_TIMEOUT = 0x400C;
+
     /**
      * The Wi-Fi to Wi-Fi handover of the IMS PDN fails because the network does not respond to the
      * MOBIKE/rekey mobility message in the expected manner
-     *
-     * @hide
      */
+    @Hide
     public static final int IWLAN_IKE_MOBILITY_TIMEOUT = 0x400D;
+
     /**
      * IKE client sent "IKE AUTH request 3" to the network but got "Internal address failure" from
      * the network since no internal addresses can be assigned.
-     *
-     * @hide
      */
+    @Hide
     public static final int IWLAN_EPDG_INTERNAL_ADDRESS_FAILURE = 0x400E;
 
     // OEM sepecific error codes. To be used by OEMs when they don't
@@ -1116,44 +1118,38 @@ public final class DataFailCause {
 
     /**
      * Data handover failed.
-     *
-     * @hide
      */
+    @Hide
     public static final int HANDOVER_FAILED = 0x10006;
 
     /**
      * Enterprise setup failure: duplicate CID in DataCallResponse.
-     *
-     * @hide
      */
+    @Hide
     public static final int DUPLICATE_CID = 0x10007;
 
     /**
      * Enterprise setup failure: no default data connection set up yet.
-     *
-     * @hide
      */
+    @Hide
     public static final int NO_DEFAULT_DATA = 0x10008;
 
     /**
      * Data service is temporarily unavailable.
-     *
-     * @hide
      */
+    @Hide
     public static final int SERVICE_TEMPORARILY_UNAVAILABLE = 0x10009;
 
     /**
      * The request is not supported by the vendor.
-     *
-     * @hide
      */
+    @Hide
     public static final int REQUEST_NOT_SUPPORTED = 0x1000A;
 
     /**
      * An internal setup data error initiated by telephony that no retry should be performed.
-     *
-     * @hide
      */
+    @Hide
     public static final int NO_RETRY_FAILURE = 0x1000B;
 
     private static final Map<Integer, String> sFailCauseMap;
@@ -1620,9 +1616,8 @@ public final class DataFailCause {
      * @param cause data disconnect cause
      * @param subId subscription index
      * @return true if the fail cause code needs platform to trigger a modem restart.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isRadioRestartFailure(@NonNull Context context,
                                                 @DataFailureCause int cause,
                                                 int subId) {
@@ -1651,7 +1646,7 @@ public final class DataFailCause {
         return false;
     }
 
-    /** @hide */
+    @Hide
     // TODO: Migrated to DataConfigManager
     public static boolean isPermanentFailure(@NonNull Context context,
                                              @DataFailureCause int failCause,
@@ -1714,7 +1709,7 @@ public final class DataFailCause {
         }
     }
 
-    /** @hide */
+    @Hide
     public static boolean isEventLoggable(@DataFailureCause int dataFailCause) {
         return (dataFailCause == OPERATOR_BARRED) || (dataFailCause == INSUFFICIENT_RESOURCES)
                 || (dataFailCause == UNKNOWN_PDP_ADDRESS_TYPE)
@@ -1734,13 +1729,13 @@ public final class DataFailCause {
                 || (dataFailCause == UNACCEPTABLE_NETWORK_PARAMETER);
     }
 
-    /** @hide */
+    @Hide
     public static String toString(@DataFailureCause int dataFailCause) {
         return sFailCauseMap.getOrDefault(dataFailCause, "UNKNOWN") + "(0x"
                 + Integer.toHexString(dataFailCause) + ")";
     }
 
-    /** @hide */
+    @Hide
     public static int getFailCause(@DataFailureCause int failCause) {
         if (sFailCauseMap.containsKey(failCause)) {
             return failCause;
@@ -1749,7 +1744,7 @@ public final class DataFailCause {
         }
     }
 
-    /** @hide */
+    @Hide
     public static boolean isFailCauseExisting(@DataFailureCause int failCause) {
         return sFailCauseMap.containsKey(failCause);
     }

@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -41,34 +42,35 @@ public final class CallState implements Parcelable {
      * TelephonyCallback#CallAttributesListener#onCallAttributesChanged}, Since these will be
      * removed when the deprecated API is removed, they should not be opened.
      */
+
     /**
      * Call classification is not valid. It should not be opened.
-     * @hide
      */
+    @Hide
     public static final int CALL_CLASSIFICATION_UNKNOWN = -1;
 
     /**
      * Call classification indicating foreground call
-     * @hide
      */
+    @Hide
     public static final int CALL_CLASSIFICATION_RINGING = 0;
 
     /**
      * Call classification indicating background call
-     * @hide
      */
+    @Hide
     public static final int CALL_CLASSIFICATION_FOREGROUND = 1;
 
     /**
      * Call classification indicating ringing call
-     * @hide
      */
+    @Hide
     public static final int CALL_CLASSIFICATION_BACKGROUND = 2;
 
     /**
      * Call classification Max value.
-     * @hide
      */
+    @Hide
     public static final int CALL_CLASSIFICATION_MAX = CALL_CLASSIFICATION_BACKGROUND + 1;
 
     @PreciseCallStates
@@ -194,8 +196,8 @@ public final class CallState implements Parcelable {
 
     /**
      * Returns the call classification.
-     * @hide
      */
+    @Hide
     public int getCallClassification() {
         return mCallClassification;
     }
@@ -344,8 +346,8 @@ public final class CallState implements Parcelable {
          *
          * @param classification call classification type defined in this class.
          * @return The same instance of the builder.
-         * @hide
          */
+        @Hide
         @NonNull
         public CallState.Builder setCallClassification(int classification) {
             this.mCallClassification = classification;

@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 
@@ -31,7 +32,7 @@ import java.lang.annotation.RetentionPolicy;
 @SystemApi
 public final class PreciseDisconnectCause {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "NOT_VALID", "NO_DISCONNECT_CAUSE_AVAILABLE", "UNOBTAINABLE_NUMBER",
             "NO_ROUTE_TO_DESTINATION", "CHANNEL_UNACCEPTABLE", "OPERATOR_DETERMINED_BARRING",

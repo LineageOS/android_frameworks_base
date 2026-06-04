@@ -17,6 +17,7 @@
 package android.telephony.data;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -28,12 +29,11 @@ import java.util.Objects;
 
 /**
  * Class that stores information specific to QOS.
- *
- * @hide
  */
+@Hide
 public abstract class Qos implements Parcelable {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "QOS_TYPE_",
             value = {QOS_TYPE_EPS, QOS_TYPE_NR})
@@ -144,9 +144,8 @@ public abstract class Qos implements Parcelable {
 
     /**
      * Used by child classes for parceling.
-     *
-     * @hide
      */
+    @Hide
     @CallSuper
     public void writeToParcel(@QosType int type, Parcel dest, int flags) {
         dest.writeInt(type);
@@ -154,7 +153,7 @@ public abstract class Qos implements Parcelable {
         dest.writeParcelable(uplink, flags);
     }
 
-    /** @hide */
+    @Hide
     public @QosType int getType() {
         return type;
     }

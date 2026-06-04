@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -40,7 +41,8 @@ import java.util.Objects;
  */
 public final class PhysicalChannelConfig implements Parcelable {
     // TODO(b/72993578) consolidate these enums in a central location.
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({CONNECTION_PRIMARY_SERVING, CONNECTION_SECONDARY_SERVING, CONNECTION_UNKNOWN})
     public @interface ConnectionStatus {}
@@ -200,8 +202,8 @@ public final class PhysicalChannelConfig implements Parcelable {
      * physical channel has no data call mapped to it.
      *
      * @return an integer list indicates the data call ids,
-     * @hide
      */
+    @Hide
     public int[] getContextIds() {
         return mContextIds;
     }
@@ -213,8 +215,8 @@ public final class PhysicalChannelConfig implements Parcelable {
      * @see {@link ServiceState#FREQUENCY_RANGE_MID}
      * @see {@link ServiceState#FREQUENCY_RANGE_HIGH}
      * @see {@link ServiceState#FREQUENCY_RANGE_MMWAVE}
-     * @hide
      */
+    @Hide
     @ServiceState.FrequencyRange
     public int getFrequencyRange() {
         return mFrequencyRange;
@@ -328,16 +330,16 @@ public final class PhysicalChannelConfig implements Parcelable {
 
     /**
      * Return a copy of this PhysicalChannelConfig object but redact all the location info.
-     * @hide
      */
+    @Hide
     public PhysicalChannelConfig createLocationInfoSanitizedCopy() {
         return new Builder(this).setPhysicalCellId(PHYSICAL_CELL_ID_UNKNOWN).build();
     }
 
     /**
      * @return String representation of the connection status
-     * @hide
      */
+    @Hide
     private String getConnectionStatusString() {
         switch(mCellConnectionStatus) {
             case CONNECTION_PRIMARY_SERVING:
@@ -558,8 +560,8 @@ public final class PhysicalChannelConfig implements Parcelable {
 
     /**
      * The builder of {@code PhysicalChannelConfig}.
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private int mNetworkType;
         private int mFrequencyRange;
@@ -587,8 +589,8 @@ public final class PhysicalChannelConfig implements Parcelable {
 
         /**
          * Builder object constructed from existing PhysicalChannelConfig object.
-         * @hide
          */
+        @Hide
         public Builder(PhysicalChannelConfig config) {
             mNetworkType = config.getNetworkType();
             mFrequencyRange = config.getFrequencyRange();

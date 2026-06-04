@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -60,7 +61,7 @@ public final class SmsCbCmasInfo implements Parcelable {
     /** CMAS category for warning types that are reserved for future extension. */
     public static final int CMAS_CLASS_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CMAS_CLASS_"},
             value = {
@@ -119,7 +120,7 @@ public final class SmsCbCmasInfo implements Parcelable {
      */
     public static final int CMAS_CATEGORY_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CMAS_CATEORY_"},
             value = {
@@ -171,7 +172,7 @@ public final class SmsCbCmasInfo implements Parcelable {
      */
     public static final int CMAS_RESPONSE_TYPE_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CMAS_RESPONSE_TYPE_"},
             value = {
@@ -202,7 +203,7 @@ public final class SmsCbCmasInfo implements Parcelable {
      */
     public static final int CMAS_SEVERITY_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CMAS_SEVERITY_"},
             value = {
@@ -227,7 +228,7 @@ public final class SmsCbCmasInfo implements Parcelable {
      */
     public static final int CMAS_URGENCY_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CMAS_URGENCY_"},
             value = {
@@ -252,7 +253,7 @@ public final class SmsCbCmasInfo implements Parcelable {
      */
     public static final int CMAS_CERTAINTY_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CMAS_CERTAINTY_"},
             value = {

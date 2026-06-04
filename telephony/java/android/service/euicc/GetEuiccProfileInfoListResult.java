@@ -15,6 +15,7 @@
  */
 package android.service.euicc;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -43,9 +44,9 @@ public final class GetEuiccProfileInfoListResult implements Parcelable {
             };
 
     /**
-     * @hide
      * @deprecated - Do no use. Use getResult() instead.
      */
+    @Hide
     @Deprecated
     public final int result;
 
@@ -124,10 +125,10 @@ public final class GetEuiccProfileInfoListResult implements Parcelable {
     }
 
     /**
-     * @hide
      *
      * @return String representation of {@link GetEuiccProfileInfoListResult}
      */
+    @Hide
     @Override
     public String toString() {
         return "[GetEuiccProfileInfoListResult: result=" + EuiccService.resultToString(result)

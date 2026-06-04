@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -36,7 +37,7 @@ public final class ClosedSubscriberGroupInfo implements Parcelable {
 
     private final int mCsgIdentity;
 
-    /** @hide */
+    @Hide
     public ClosedSubscriberGroupInfo(boolean csgIndicator, @Nullable String homeNodebName,
             int csgIdentity) {
         mCsgIndicator = csgIndicator;
@@ -143,7 +144,7 @@ public final class ClosedSubscriberGroupInfo implements Parcelable {
                 }
             };
 
-    /** @hide */
+    @Hide
     protected static ClosedSubscriberGroupInfo createFromParcelBody(Parcel in) {
         return new ClosedSubscriberGroupInfo(in);
     }

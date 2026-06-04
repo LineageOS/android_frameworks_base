@@ -18,6 +18,7 @@ package android.telephony;
 
 import static android.service.messaging.AlternativeMessageTransportService.UPGRADE_STATUS_REJECTED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.PendingIntent;
@@ -44,9 +45,8 @@ import java.util.function.Consumer;
  * Checks if message upgrade is supported and enables android system to bind with the
  * available {@link android.service.messaging.AlternativeMessageTransportService} in the default
  * SMS app to upgrade SMS/MMS messages to richer protocols like RCS etc.
- *
- * @hide
  */
+@Hide
 public final class MessageUpgradeController {
     private static final String TAG = MessageUpgradeController.class.getSimpleName();
     private static final SparseArray<MessageUpgradeWorker> sUpgradeWorkers = new SparseArray<>();

@@ -16,6 +16,7 @@
 
 package android.telephony.data;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -32,16 +33,15 @@ import java.util.Objects;
 /**
  * Class that stores QOS filter parameters as defined in
  * 3gpp 24.008 10.5.6.12 and 3gpp 24.501 9.11.4.13.
- *
- * @hide
  */
+@Hide
 public final class QosBearerFilter implements Parcelable {
     private @NonNull List<LinkAddress> localAddresses;
     private @NonNull List<LinkAddress> remoteAddresses;
     private @Nullable PortRange localPort;
     private @Nullable PortRange remotePort;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "QOS_PROTOCOL_",
             value = {QOS_PROTOCOL_UNSPECIFIED, QOS_PROTOCOL_TCP, QOS_PROTOCOL_UDP,
@@ -66,7 +66,7 @@ public final class QosBearerFilter implements Parcelable {
     /** IPSec security parameter index */
     private long securityParameterIndex;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "QOS_FILTER_DIRECTION_",
             value = {QOS_FILTER_DIRECTION_DOWNLINK, QOS_FILTER_DIRECTION_UPLINK,

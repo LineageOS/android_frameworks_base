@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -30,16 +31,14 @@ import java.util.List;
 
 /**
  * CarrierInfo that is used to represent the carrier lock information details.
- *
- * @hide
  */
+@Hide
 public final class CarrierInfo implements Parcelable {
 
     /**
      * Used to create a {@link CarrierInfo} from a {@link Parcel}.
-     *
-     * @hide
      */
+    @Hide
     public static final @android.annotation.NonNull Creator<CarrierInfo> CREATOR =
             new Creator<CarrierInfo>() {
                 /**
@@ -88,49 +87,49 @@ public final class CarrierInfo implements Parcelable {
     @Nullable
     private String mImpi;
 
-    /** @hide */
+    @Hide
     @NonNull
     public String getMcc() {
         return mMcc;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public String getMnc() {
         return mMnc;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public String getSpn() {
         return mSpn;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public String getGid1() {
         return mGid1;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public String getGid2() {
         return mGid2;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public String getImsiPrefix() {
         return mImsiPrefix;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public String getIccid() {
         return mIccid;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public String getImpi() {
         return mImpi;
@@ -140,14 +139,14 @@ public final class CarrierInfo implements Parcelable {
      * Returns the list of EHPLMN.
      *
      * @return List of String that represent Ehplmn.
-     * @hide
      */
+    @Hide
     @NonNull
     public List<String> getEhplmn() {
         return mEhplmn;
     }
 
-    /** @hide */
+    @Hide
     public CarrierInfo(@NonNull String mcc, @NonNull String mnc, @Nullable String spn,
             @Nullable String gid1, @Nullable String gid2, @Nullable String imsi,
             @Nullable String iccid, @Nullable String impi, @Nullable List<String> plmnArrayList) {
@@ -171,8 +170,8 @@ public final class CarrierInfo implements Parcelable {
      *
      * @return a bitmask indicating the set of special object types marshaled
      * by this Parcelable object instance.
-     * @hide
      */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
@@ -184,8 +183,8 @@ public final class CarrierInfo implements Parcelable {
      * @param dest  The Parcel in which the object should be written.
      * @param flags Additional flags about how the object should be written.
      *              May be 0 or {@link #PARCELABLE_WRITE_RETURN_VALUE}.
-     * @hide
      */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString8(mMcc);
@@ -199,7 +198,7 @@ public final class CarrierInfo implements Parcelable {
         dest.writeStringList(mEhplmn);
     }
 
-    /** @hide */
+    @Hide
     public CarrierInfo(Parcel in) {
         mEhplmn = new ArrayList<String>();
         mMcc = in.readString8();
@@ -214,7 +213,7 @@ public final class CarrierInfo implements Parcelable {
     }
 
 
-    /** @hide */
+    @Hide
     @android.annotation.NonNull
     @Override
     public String toString() {

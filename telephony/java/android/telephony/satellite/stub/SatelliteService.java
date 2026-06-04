@@ -16,6 +16,7 @@
 
 package android.telephony.satellite.stub;
 
+import android.annotation.Hide;
 import android.annotation.SdkConstant;
 import android.app.Service;
 import android.content.Intent;
@@ -42,17 +43,15 @@ import com.android.telephony.Rlog;
  *
  * The telephony framework will then bind to the SatelliteService defined in the manifest if it is
  * the default SatelliteService defined in the device overlay "config_satellite_service_package".
- * @hide
  */
+@Hide
 public class SatelliteService extends Service {
     private static final String TAG = "SatelliteService";
 
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
     public static final String SERVICE_INTERFACE = "android.telephony.satellite.SatelliteService";
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public IBinder onBind(Intent intent) {
         if (SERVICE_INTERFACE.equals(intent.getAction())) {

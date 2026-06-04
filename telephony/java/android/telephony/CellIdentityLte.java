@@ -18,6 +18,7 @@ package android.telephony;
 
 import static android.text.TextUtils.formatSimple;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -64,9 +65,7 @@ public final class CellIdentityLte extends CellIdentity {
 
     private ClosedSubscriberGroupInfo mCsgInfo;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public CellIdentityLte() {
         super(TAG, CellInfo.TYPE_LTE, null, null, null, null);
@@ -88,9 +87,8 @@ public final class CellIdentityLte extends CellIdentity {
      * @param ci 28-bit Cell Identity
      * @param pci Physical Cell Id 0..503
      * @param tac 16-bit Tracking Area Code
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public CellIdentityLte(int mcc, int mnc, int ci, int pci, int tac) {
         this(ci, pci, tac, CellInfo.UNAVAILABLE, new int[] {}, CellInfo.UNAVAILABLE,
@@ -111,9 +109,8 @@ public final class CellIdentityLte extends CellIdentity {
      * @param alphas short alpha Operator Name String or Enhanced Operator Name String
      * @param additionalPlmns a list of additional PLMN IDs broadcast by the cell
      * @param csgInfo info about the closed subscriber group broadcast by the cell
-     *
-     * @hide
      */
+    @Hide
     public CellIdentityLte(int ci, int pci, int tac, int earfcn, @NonNull int[] bands,
             int bandwidth, @Nullable String mccStr, @Nullable String mncStr,
             @Nullable String alphal, @Nullable String alphas,
@@ -141,7 +138,7 @@ public final class CellIdentityLte extends CellIdentity {
                 cid.mMncStr, cid.mAlphaLong, cid.mAlphaShort, cid.mAdditionalPlmns, cid.mCsgInfo);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public @NonNull CellIdentityLte sanitizeLocationInfo() {
         return new CellIdentityLte(CellInfo.UNAVAILABLE, CellInfo.UNAVAILABLE, CellInfo.UNAVAILABLE,
@@ -153,7 +150,7 @@ public final class CellIdentityLte extends CellIdentity {
         return new CellIdentityLte(this);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void updateGlobalCellId() {
         mGlobalCellId = null;
@@ -261,7 +258,7 @@ public final class CellIdentityLte extends CellIdentity {
         return (mMccStr == null || mMncStr == null) ? null : mMccStr + mMncStr;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getChannelNumber() {
         return mEarfcn;
@@ -292,9 +289,8 @@ public final class CellIdentityLte extends CellIdentity {
      *   LAC = TAC field
      *   CID = CI field
      *   PSC = 0.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     @Override
     public GsmCellLocation asCellLocation() {
@@ -401,7 +397,7 @@ public final class CellIdentityLte extends CellIdentity {
                 }
             };
 
-    /** @hide */
+    @Hide
     protected static CellIdentityLte createFromParcelBody(Parcel in) {
         return new CellIdentityLte(in);
     }

@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -25,8 +26,8 @@ import java.util.Objects;
 
 /**
  * Class that stores information specific to voice network registration.
- * @hide
  */
+@Hide
 public class VoiceSpecificRegistrationInfo implements Parcelable{
     /**
      * oncurrent services support indicator. if
@@ -69,8 +70,8 @@ public class VoiceSpecificRegistrationInfo implements Parcelable{
      * Constructor from another voice specific registration info
      *
      * @param vsri another voice specific registration info
-     * @hide
      */
+    @Hide
     VoiceSpecificRegistrationInfo(VoiceSpecificRegistrationInfo vsri) {
         cssSupported = vsri.cssSupported;
         roamingIndicator = vsri.roamingIndicator;

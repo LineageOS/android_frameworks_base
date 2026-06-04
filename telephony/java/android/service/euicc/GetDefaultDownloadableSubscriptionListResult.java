@@ -15,6 +15,7 @@
  */
 package android.service.euicc;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -46,9 +47,9 @@ public final class GetDefaultDownloadableSubscriptionListResult implements Parce
     };
 
     /**
-     * @hide
      * @deprecated - Do no use. Use getResult() instead.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final int result;

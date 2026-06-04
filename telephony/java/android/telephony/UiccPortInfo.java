@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -83,9 +84,8 @@ public final class UiccPortInfo implements Parcelable{
      * @param portIndex The port index is an enumeration of the ports available on the UICC.
      * @param logicalSlotIndex is unique index referring to a logical SIM slot.
      * @param isActive is flag to check if port was tied to a modem stack.
-     *
-     * @hide
      */
+    @Hide
     public UiccPortInfo(String iccId, int portIndex, int logicalSlotIndex, boolean isActive) {
         this.mIccId = iccId;
         this.mPortIndex = portIndex;
@@ -140,9 +140,8 @@ public final class UiccPortInfo implements Parcelable{
 
     /**
      * Return a copy of the current UiccPortInfo but with sensitive info (ICCID) redacted.
-     *
-     * @hide
      */
+    @Hide
     public UiccPortInfo createSensitiveInfoSanitizedCopy() {
         return new UiccPortInfo(
                 UiccPortInfo.ICCID_REDACTED,

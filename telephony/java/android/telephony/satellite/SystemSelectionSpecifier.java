@@ -17,6 +17,7 @@
 package android.telephony.satellite;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -76,18 +77,14 @@ public final class SystemSelectionSpecifier implements Parcelable {
     @NonNull
     private String[] mMccMncs = new String[0];
 
-    /**
-     * @hide
-     */
+    @Hide
     public SystemSelectionSpecifier(@NonNull String mccmnc, @NonNull IntArray bands,
             @NonNull IntArray earfcns, @Nullable SatelliteInfo[] satelliteInfos,
             @Nullable IntArray tagIds) {
         this(mccmnc, bands, earfcns, satelliteInfos, tagIds, "", new String[0]);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public SystemSelectionSpecifier(@NonNull String mccmnc, @NonNull IntArray bands,
             @NonNull IntArray earfcns, @Nullable SatelliteInfo[] satelliteInfos,
             @Nullable IntArray tagIds, @NonNull String iccId, @NonNull String[] mccMncs) {
@@ -100,9 +97,7 @@ public final class SystemSelectionSpecifier implements Parcelable {
         mMccMncs = mccMncs;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public SystemSelectionSpecifier(Builder builder) {
         mMccMnc = builder.mMccMnc;
         mBands = builder.mBands;

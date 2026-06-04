@@ -16,6 +16,7 @@
 
 package android.telephony.mbms;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.RemoteException;
@@ -38,8 +39,8 @@ public class GroupCall implements AutoCloseable {
     /**
      * The state of a group call, reported via
      * {@link GroupCallCallback#onGroupCallStateChanged(int, int)}
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "STATE_" }, value = {STATE_STOPPED, STATE_STARTED, STATE_STALLED})
     public @interface GroupCallState {}
@@ -68,8 +69,8 @@ public class GroupCall implements AutoCloseable {
     /**
      * The reason for a call state change, reported via
      * {@link GroupCallCallback#onGroupCallStateChanged(int, int)}
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "REASON_" },
             value = {REASON_BY_USER_REQUEST, REASON_FREQUENCY_CONFLICT,
@@ -116,9 +117,7 @@ public class GroupCall implements AutoCloseable {
     private final InternalGroupCallCallback mCallback;
     private IMbmsGroupCallService mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public GroupCall(int subscriptionId,
             IMbmsGroupCallService service,
             MbmsGroupCallSession session,
@@ -185,7 +184,7 @@ public class GroupCall implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     public InternalGroupCallCallback getCallback() {
         return mCallback;
     }

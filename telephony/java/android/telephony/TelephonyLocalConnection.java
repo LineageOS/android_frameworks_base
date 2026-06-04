@@ -16,14 +16,16 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
+
 import java.util.UUID;
 
 /**
  * Shim used for code in frameworks/opt/telephony to be able to call code in
  * packages/services/Telephony. A singleton instance of this class is set when the phone process
  * is brought up.
- * @hide
  */
+@Hide
 public class TelephonyLocalConnection {
     public interface ConnectionImpl {
         String getCallComposerServerUrlForHandle(int subscriptionId, UUID uuid);

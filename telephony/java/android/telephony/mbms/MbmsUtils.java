@@ -16,6 +16,7 @@
 
 package android.telephony.mbms;
 
+import android.annotation.Hide;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -31,9 +32,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
-/**
- * @hide
- */
+@Hide
 public class MbmsUtils {
     private static final String LOG_TAG = "MbmsUtils";
 

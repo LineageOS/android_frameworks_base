@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -50,8 +51,8 @@ public final class CallQuality implements Parcelable {
 
     /**
      * Call quality
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "CALL_QUALITY_" }, value = {
             CALL_QUALITY_EXCELLENT,
             CALL_QUALITY_GOOD,
@@ -87,7 +88,7 @@ public final class CallQuality implements Parcelable {
     private int mNumRtpSidPacketsReceived;
     private int mNumRtpDuplicatePackets;
 
-    /** @hide **/
+    @Hide
     public CallQuality(Parcel in) {
         mDownlinkCallQualityLevel = in.readInt();
         mUplinkCallQualityLevel = in.readInt();
@@ -112,7 +113,7 @@ public final class CallQuality implements Parcelable {
         mNumRtpDuplicatePackets = in.readInt();
     }
 
-    /** @hide **/
+    @Hide
     public CallQuality() {
     }
 

@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -28,9 +29,8 @@ import java.util.Objects;
  * Contains Carrier-specific (and opaque) Protocol configuration Option
  * Data.  In general this is only passed on to carrier-specific applications
  * for interpretation.
- *
- * @hide
  */
+@Hide
 public class PcoData implements Parcelable {
 
     public final int cid;
@@ -71,9 +71,8 @@ public class PcoData implements Parcelable {
 
     /**
      * {@link Parcelable.Creator}
-     *
-     * @hide
      */
+    @Hide
     public static final @android.annotation.NonNull Parcelable.Creator<PcoData> CREATOR = new Parcelable.Creator() {
         public PcoData createFromParcel(Parcel in) {
             return new PcoData(in);

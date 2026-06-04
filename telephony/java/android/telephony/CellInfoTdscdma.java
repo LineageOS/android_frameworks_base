@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -39,21 +40,21 @@ public final class CellInfoTdscdma extends CellInfo implements Parcelable {
     private CellIdentityTdscdma mCellIdentityTdscdma;
     private CellSignalStrengthTdscdma mCellSignalStrengthTdscdma;
 
-    /** @hide */
+    @Hide
     public CellInfoTdscdma() {
         super();
         mCellIdentityTdscdma = new CellIdentityTdscdma();
         mCellSignalStrengthTdscdma = new CellSignalStrengthTdscdma();
     }
 
-    /** @hide */
+    @Hide
     public CellInfoTdscdma(CellInfoTdscdma ci) {
         super(ci);
         this.mCellIdentityTdscdma = ci.mCellIdentityTdscdma.copy();
         this.mCellSignalStrengthTdscdma = ci.mCellSignalStrengthTdscdma.copy();
     }
 
-    /** @hide */
+    @Hide
     public CellInfoTdscdma(int connectionStatus, boolean registered, long timeStamp,
             CellIdentityTdscdma cellIdentityTdscdma,
             CellSignalStrengthTdscdma cellSignalStrengthTdscdma) {
@@ -70,7 +71,7 @@ public final class CellInfoTdscdma extends CellInfo implements Parcelable {
         return mCellIdentityTdscdma;
     }
 
-    /** @hide */
+    @Hide
     public void setCellIdentity(CellIdentityTdscdma cid) {
         mCellIdentityTdscdma = cid;
     }
@@ -83,7 +84,7 @@ public final class CellInfoTdscdma extends CellInfo implements Parcelable {
         return mCellSignalStrengthTdscdma;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public CellInfo sanitizeLocationInfo() {
         CellInfoTdscdma result = new CellInfoTdscdma(this);
@@ -91,7 +92,7 @@ public final class CellInfoTdscdma extends CellInfo implements Parcelable {
         return result;
     }
 
-    /** @hide */
+    @Hide
     public void setCellSignalStrength(CellSignalStrengthTdscdma css) {
         mCellSignalStrengthTdscdma = css;
     }
@@ -170,7 +171,7 @@ public final class CellInfoTdscdma extends CellInfo implements Parcelable {
         }
     };
 
-    /** @hide */
+    @Hide
     protected static CellInfoTdscdma createFromParcelBody(Parcel in) {
         return new CellInfoTdscdma(in);
     }

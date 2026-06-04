@@ -16,6 +16,7 @@
 
 package android.telephony.satellite;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -32,9 +33,7 @@ public final class SatelliteDatagram implements Parcelable {
      */
     @NonNull private byte[] mData;
 
-    /**
-     * @hide
-     */
+    @Hide
     public SatelliteDatagram(@NonNull byte[] data) {
         mData = data;
     }

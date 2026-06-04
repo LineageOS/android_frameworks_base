@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -97,8 +98,8 @@ public final class EmergencyRegistrationResult implements Parcelable {
      * @param mcc Mobile country code, empty string if unknown.
      * @param mnc Mobile network code, empty string if unknown.
      * @param iso The ISO-3166-1 alpha-2 country code equivalent, empty string if unknown.
-     * @hide
      */
+    @Hide
     public EmergencyRegistrationResult(
             @AccessNetworkConstants.RadioAccessNetworkType int accessNetwork,
             @NetworkRegistrationInfo.RegistrationState int regState,
@@ -121,8 +122,8 @@ public final class EmergencyRegistrationResult implements Parcelable {
      * Copy constructors
      *
      * @param s Source emergency scan result
-     * @hide
      */
+    @Hide
     public EmergencyRegistrationResult(@NonNull EmergencyRegistrationResult s) {
         mAccessNetworkType = s.mAccessNetworkType;
         mRegState = s.mRegState;

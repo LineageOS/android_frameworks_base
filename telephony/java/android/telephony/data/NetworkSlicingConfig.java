@@ -16,6 +16,7 @@
 
 package android.telephony.data;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -37,14 +38,14 @@ public final class NetworkSlicingConfig implements Parcelable {
         mSliceInfo = new ArrayList<>();
     }
 
-    /** @hide */
+    @Hide
     public NetworkSlicingConfig(List<UrspRule> urspRules, List<NetworkSliceInfo> sliceInfo) {
         this();
         mUrspRules.addAll(urspRules);
         mSliceInfo.addAll(sliceInfo);
     }
 
-    /** @hide */
+    @Hide
     public NetworkSlicingConfig(Parcel p) {
         mUrspRules = p.createTypedArrayList(UrspRule.CREATOR);
         mSliceInfo = p.createTypedArrayList(NetworkSliceInfo.CREATOR);

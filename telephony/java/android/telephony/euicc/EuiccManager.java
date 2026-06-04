@@ -17,6 +17,7 @@ package android.telephony.euicc;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -162,8 +163,8 @@ public class EuiccManager {
 
     /**
      * Intent action to handle a resolvable error.
-     * @hide
      */
+    @Hide
     public static final String ACTION_RESOLVE_ERROR =
             "android.telephony.euicc.action.RESOLVE_ERROR";
 
@@ -369,24 +370,24 @@ public class EuiccManager {
     /**
      * Key for an extra set on {@link PendingIntent} result callbacks providing the resolution
      * pending intent for {@link #EMBEDDED_SUBSCRIPTION_RESULT_RESOLVABLE_ERROR}s.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_EMBEDDED_SUBSCRIPTION_RESOLUTION_INTENT =
             "android.telephony.euicc.extra.EMBEDDED_SUBSCRIPTION_RESOLUTION_INTENT";
 
     /**
      * Key for an extra set on the {@link #EXTRA_EMBEDDED_SUBSCRIPTION_RESOLUTION_INTENT} intent
      * containing the EuiccService action to launch for resolution.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_EMBEDDED_SUBSCRIPTION_RESOLUTION_ACTION =
             "android.telephony.euicc.extra.EMBEDDED_SUBSCRIPTION_RESOLUTION_ACTION";
 
     /**
      * Key for an extra set on the {@link #EXTRA_EMBEDDED_SUBSCRIPTION_RESOLUTION_INTENT} intent
      * providing the callback to execute after resolution is completed.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_EMBEDDED_SUBSCRIPTION_RESOLUTION_CALLBACK_INTENT =
             "android.telephony.euicc.extra.EMBEDDED_SUBSCRIPTION_RESOLUTION_CALLBACK_INTENT";
 
@@ -475,9 +476,8 @@ public class EuiccManager {
     /**
      * Euicc activation type which will be included in {@link #EXTRA_ACTIVATION_TYPE} and used to
      * decide which kind of activation flow should be lauched.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"EUICC_ACTIVATION_"}, value = {
             EUICC_ACTIVATION_TYPE_DEFAULT,
@@ -522,9 +522,8 @@ public class EuiccManager {
     /**
      * The activation flow of eSIM transfer to block the transfer process before B&R flow.
      * This is needed to avoid connection overlapping between eSIM connection B&R connection.
-     *
-     * @hide
      */
+    @Hide
      // TODO(b/329212614): add system api annotation during the allowed api timeline.
      public static final int EUICC_ACTIVATION_TYPE_TRANSFER_FINAL_HOLD = 5;
 
@@ -577,9 +576,8 @@ public class EuiccManager {
     /**
      * List of OperationCode corresponding to {@link #EXTRA_EMBEDDED_SUBSCRIPTION_DETAILED_CODE}'s
      * value, an integer. @see #EXTRA_EMBEDDED_SUBSCRIPTION_DETAILED_CODE for details
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"OPERATION_"}, value = {
             OPERATION_SYSTEM,
@@ -692,8 +690,8 @@ public class EuiccManager {
     /**
      * List of ErrorCode corresponding to {@link #EXTRA_EMBEDDED_SUBSCRIPTION_DETAILED_CODE}
      * @see #EXTRA_EMBEDDED_SUBSCRIPTION_DETAILED_CODE for details
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"ERROR_"}, value = {
             ERROR_CARRIER_LOCKED,
@@ -840,8 +838,8 @@ public class EuiccManager {
     /**
      * Apps targeting on Android T and beyond will get exception whenever switchToSubscription
      * without portIndex is called for disable subscription.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     public static final long SWITCH_WITHOUT_PORT_INDEX_EXCEPTION_ON_DISABLE = 218393363L;
@@ -852,8 +850,8 @@ public class EuiccManager {
      * switchToSubscription or download API without specifying the port index, we should
      * keep the existing behaviour by always use port index 0 even the device itself has MEP eUICC,
      * this is for carrier app's backward compatibility.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     public static final long SHOULD_RESOLVE_PORT_INDEX_FOR_APPS = 224562872L;
@@ -862,8 +860,8 @@ public class EuiccManager {
      * Starting with Android U, a port is available if it is active without an enabled profile
      * on it or calling app can activate a new profile on the selected port without any user
      * interaction.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     public static final long INACTIVE_PORT_AVAILABILITY_CHECK = 240273417L;
@@ -871,13 +869,13 @@ public class EuiccManager {
     private final Context mContext;
     private int mCardId;
 
-    /** @hide */
+    @Hide
     public EuiccManager(Context context) {
         mContext = context;
         mCardId = getCardIdForDefaultEuicc();
     }
 
-    /** @hide */
+    @Hide
     private EuiccManager(Context context, int cardId) {
         mContext = context;
         mCardId = cardId;
@@ -1494,8 +1492,8 @@ public class EuiccManager {
      * permission. This is for internal system use only.
      *
      * @param callbackIntent a PendingIntent to launch when the operation completes.
-     * @hide
      */
+    @Hide
     public void retainSubscriptionsForFactoryReset(PendingIntent callbackIntent) {
         if (!isEnabled()) {
             sendUnavailableError(callbackIntent);

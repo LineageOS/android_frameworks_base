@@ -16,6 +16,7 @@
 
 package android.telephony.mbms;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -48,7 +49,7 @@ public class ServiceInfo {
     private final Date sessionStartTime;
     private final Date sessionEndTime;
 
-    /** @hide */
+    @Hide
     public ServiceInfo(Map<Locale, String> newNames, String newClassName, List<Locale> newLocales,
             String newServiceId, Date start, Date end) {
         if (newNames == null || newClassName == null
@@ -72,7 +73,7 @@ public class ServiceInfo {
         sessionEndTime = (Date)end.clone();
     }
 
-    /** @hide */
+    @Hide
     protected ServiceInfo(Parcel in) {
         int mapCount = in.readInt();
         if (mapCount > MAP_LIMIT || mapCount < 0) {
@@ -99,7 +100,7 @@ public class ServiceInfo {
         sessionEndTime = (java.util.Date) in.readSerializable(java.util.Date.class.getClassLoader(), java.util.Date.class);
     }
 
-    /** @hide */
+    @Hide
     public void writeToParcel(Parcel dest, int flags) {
         Set<Locale> keySet = names.keySet();
         dest.writeInt(keySet.size());

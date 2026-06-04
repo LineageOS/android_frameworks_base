@@ -4,6 +4,7 @@ import static android.telephony.ServiceState.DUPLEX_MODE_FDD;
 import static android.telephony.ServiceState.DUPLEX_MODE_TDD;
 import static android.telephony.ServiceState.DUPLEX_MODE_UNKNOWN;
 
+import android.annotation.Hide;
 import android.telephony.AccessNetworkConstants.EutranBand;
 import android.telephony.AccessNetworkConstants.EutranBandArfcnFrequency;
 import android.telephony.AccessNetworkConstants.GeranBand;
@@ -20,9 +21,8 @@ import java.util.Set;
 
 /**
  * Utilities to map between radio constants.
- *
- * @hide
  */
+@Hide
 public class AccessNetworkUtils {
 
     // do not instantiate

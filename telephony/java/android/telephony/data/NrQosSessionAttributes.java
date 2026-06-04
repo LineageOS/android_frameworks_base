@@ -16,6 +16,7 @@
 
 package android.telephony.data;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -159,9 +160,8 @@ public final class NrQosSessionAttributes implements Parcelable, QosSessionAttri
      * @param guaranteedUplinkBitRate the guaranteed uplink bit rate in kbps
      * @param averagingWindow the averaging window duration in milliseconds
      * @param remoteAddresses the remote addresses that the uplink bit rates apply to
-     *
-     * @hide
      */
+    @Hide
     public NrQosSessionAttributes(final int fiveQi, final int qfi,
             final long maxDownlinkBitRate, final long maxUplinkBitRate,
             final long guaranteedDownlinkBitRate, final long guaranteedUplinkBitRate,

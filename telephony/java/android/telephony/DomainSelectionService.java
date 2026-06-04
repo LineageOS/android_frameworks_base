@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -96,12 +97,11 @@ public abstract class DomainSelectionService extends Service {
     /**
      * The intent that must be defined as an intent-filter in the AndroidManifest of the
      * {@link DomainSelectionService}.
-     *
-     * @hide
      */
+    @Hide
     public static final String SERVICE_INTERFACE = "android.telephony.DomainSelectionService";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "SELECTOR_TYPE_",
             value = {
@@ -123,7 +123,7 @@ public abstract class DomainSelectionService extends Service {
     /** Indicates that the modem will scan for emergency service in full service mode. */
     public static final int SCAN_TYPE_FULL_SERVICE = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "SCAN_TYPE_",
             value = {
@@ -190,8 +190,8 @@ public abstract class DomainSelectionService extends Service {
          * Copy constructor.
          *
          * @param s Source selection attributes.
-         * @hide
          */
+        @Hide
         public SelectionAttributes(@NonNull SelectionAttributes s) {
             mSlotIndex = s.mSlotIndex;
             mSubId = s.mSubId;
@@ -836,7 +836,7 @@ public abstract class DomainSelectionService extends Service {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final @Nullable IBinder onBind(@Nullable Intent intent) {
         if (intent == null) return null;
@@ -864,8 +864,8 @@ public abstract class DomainSelectionService extends Service {
      * This method should be private when this service is implemented in a separated process
      * other than telephony framework.
      * @return {@link Executor} instance.
-     * @hide
      */
+    @Hide
     public final @NonNull Executor getCachedExecutor() {
         synchronized (mExecutorLock) {
             if (mExecutor == null) {
@@ -880,8 +880,8 @@ public abstract class DomainSelectionService extends Service {
      * Returns a string representation of the domain.
      * @param domain The domain.
      * @return The name of the domain.
-     * @hide
      */
+    @Hide
     public static @NonNull String getDomainName(@NetworkRegistrationInfo.Domain int domain) {
         return NetworkRegistrationInfo.domainToString(domain);
     }

@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -37,8 +38,8 @@ import com.android.internal.telephony.util.TelephonyUtils;
 
 /**
  * Helper for performing location access checks.
- * @hide
  */
+@Hide
 public final class LocationAccessPolicy {
     private static final String TAG = "LocationAccessPolicy";
     private static final boolean DBG = false;

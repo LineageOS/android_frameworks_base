@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -52,13 +53,13 @@ public final class CellSignalStrengthGsm extends CellSignalStrength implements P
     private int mTimingAdvance; // range from 0-219 or CellInfo.UNAVAILABLE if unknown
     private int mLevel;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public CellSignalStrengthGsm() {
         setDefaultValues();
     }
 
-    /** @hide */
+    @Hide
     public CellSignalStrengthGsm(int rssi, int ber, int ta) {
         mRssi = inRangeOrUnavailable(rssi, GSM_RSSI_MIN, GSM_RSSI_MAX);
         mBitErrorRate = inRangeOrUnavailable(ber, 0, 7, 99);
@@ -66,12 +67,12 @@ public final class CellSignalStrengthGsm extends CellSignalStrength implements P
         updateLevel(null, null);
     }
 
-    /** @hide */
+    @Hide
     public CellSignalStrengthGsm(CellSignalStrengthGsm s) {
         copyFrom(s);
     }
 
-    /** @hide */
+    @Hide
     protected void copyFrom(CellSignalStrengthGsm s) {
         mRssi = s.mRssi;
         mBitErrorRate = s.mBitErrorRate;
@@ -79,13 +80,13 @@ public final class CellSignalStrengthGsm extends CellSignalStrength implements P
         mLevel = s.mLevel;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public CellSignalStrengthGsm copy() {
         return new CellSignalStrengthGsm(this);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setDefaultValues() {
         mRssi = CellInfo.UNAVAILABLE;
@@ -101,7 +102,7 @@ public final class CellSignalStrengthGsm extends CellSignalStrength implements P
         return mLevel;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void updateLevel(PersistableBundle cc, ServiceState ss) {
         int[] rssiThresholds;
@@ -183,7 +184,7 @@ public final class CellSignalStrengthGsm extends CellSignalStrength implements P
 
     private static final CellSignalStrengthGsm sInvalid = new CellSignalStrengthGsm();
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isValid() {
         return !this.equals(sInvalid);

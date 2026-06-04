@@ -17,6 +17,7 @@
 package android.telephony.data;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,7 +46,6 @@ import java.util.regex.Pattern;
 public final class TrafficDescriptor implements Parcelable {
 
     /**
-     * @hide
      * Constants defining the connection capabilities of the traffic.
      * These are defined in 3GPP TS 124.526 table 5.2.1.
      *   Bits
@@ -67,6 +67,7 @@ public final class TrafficDescriptor implements Parcelable {
      *   1 0 1 0 1 0 1 0 Time critical communications
      *   1 0 1 0 1 0 1 1 Low latency loss tolerant communications in unacknowledged mode
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "CONNECTION_CAPABILITY_" }, value = {
             CONNECTION_CAPABILITY_UNKNOWN,
@@ -188,9 +189,8 @@ public final class TrafficDescriptor implements Parcelable {
 
     /**
      * The OS/App id
-     *
-     * @hide
      */
+    @Hide
     public static final class OsAppId {
         /**
          * OSId for "Android", using UUID version 5 with namespace ISO OSI.
@@ -373,9 +373,8 @@ public final class TrafficDescriptor implements Parcelable {
      * Create a traffic descriptor, as defined in 3GPP TS 24.526 Section 5.2
      * @param dnn optional DNN, which must be used for traffic matching, if present
      * @param osAppIdRawBytes Raw bytes of OsId + osAppId of the traffic descriptor
-     *
-     * @hide
      */
+    @Hide
     public TrafficDescriptor(String dnn, @Nullable byte[] osAppIdRawBytes) {
         this(dnn, osAppIdRawBytes, CONNECTION_CAPABILITY_UNKNOWN);
     }
@@ -385,9 +384,8 @@ public final class TrafficDescriptor implements Parcelable {
      * @param dnn optional DNN, which must be used for traffic matching, if present
      * @param osAppIdRawBytes Raw bytes of OsId + osAppId of the traffic descriptor
      * @param connectionCapability The connection capability of the traffic.
-     *
-     * @hide
      */
+    @Hide
     private TrafficDescriptor(String dnn, @Nullable byte[] osAppIdRawBytes,
             @ConnectionCapability int connectionCapability) {
         mDnn = dnn;

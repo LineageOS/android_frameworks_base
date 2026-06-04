@@ -16,6 +16,7 @@
 
 package android.telephony.mbms.vendor;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.content.Intent;
@@ -59,8 +60,8 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
 
     /**
      * Actual AIDL implementation that hides the callback AIDL from the middleware.
-     * @hide
      */
+    @Hide
     @Override
     public final int initialize(final IMbmsStreamingSessionCallback callback,
             final int subscriptionId) throws RemoteException {
@@ -159,8 +160,8 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
     /**
      * Actual AIDL implementation of startStreaming that hides the callback AIDL from the
      * middleware.
-     * @hide
      */
+    @Hide
     @Override
     public int startStreaming(final int subscriptionId, String serviceId,
             final IStreamingServiceCallback callback) throws RemoteException {

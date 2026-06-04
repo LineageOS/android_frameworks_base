@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -24,8 +25,8 @@ import java.util.Objects;
 /**
  * Information of a single logical modem indicating
  * its id, supported rats and whether it supports voice or data, etc.
- * @hide
  */
+@Hide
 public class ModemInfo implements Parcelable {
     public final int modemId;
     public final int rat; /* bitset */

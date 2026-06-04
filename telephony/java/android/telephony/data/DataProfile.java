@@ -19,6 +19,7 @@ package android.telephony.data;
 import static android.telephony.data.ApnSetting.ProtocolType;
 
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,7 +46,8 @@ import java.util.Objects;
  */
 @SystemApi
 public final class DataProfile implements Parcelable {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"TYPE_"},
             value = {
@@ -193,9 +195,8 @@ public final class DataProfile implements Parcelable {
 
     /**
      * @return The period in seconds to limit the maximum connections.
-     *
-     * @hide
      */
+    @Hide
     public int getMaxConnectionsTime() {
         if (mApnSetting != null) {
             return mApnSetting.getMaxConnsTime();
@@ -205,9 +206,8 @@ public final class DataProfile implements Parcelable {
 
     /**
      * @return The maximum connections allowed.
-     *
-     * @hide
      */
+    @Hide
     public int getMaxConnections() {
         if (mApnSetting != null) {
             return mApnSetting.getMaxConns();
@@ -219,9 +219,8 @@ public final class DataProfile implements Parcelable {
      * @return The required wait time in seconds after a successful UE initiated disconnect of a
      * given PDN connection before the device can send a new PDN connection request for that given
      * PDN.
-     *
-     * @hide
      */
+    @Hide
     public int getWaitTime() {
         if (mApnSetting != null) {
             return mApnSetting.getWaitTime();
@@ -327,8 +326,8 @@ public final class DataProfile implements Parcelable {
      * Set the preferred flag for the data profile.
      *
      * @param preferred {@code true} if this data profile is preferred for internet.
-     * @hide
      */
+    @Hide
     public void setPreferred(boolean preferred) {
         mPreferred = preferred;
     }
@@ -365,8 +364,8 @@ public final class DataProfile implements Parcelable {
      * will be ignored.
      *
      * @return {@code true} if this data profile can satisfy the given network capabilities.
-     * @hide
      */
+    @Hide
     public boolean canSatisfy(@NonNull @NetCapability int[] networkCapabilities) {
         if (mApnSetting != null) {
             for (int netCap : networkCapabilities) {
@@ -385,8 +384,8 @@ public final class DataProfile implements Parcelable {
      * @param networkCapability The network capability. Note that the non-APN-type capability
      * will always be satisfied.
      * @return {@code true} if this data profile can satisfy the given network capability.
-     * @hide
      */
+    @Hide
     public boolean canSatisfy(@NetCapability int networkCapability) {
         return mApnSetting != null && mApnSetting.canHandleType(
                 networkCapabilityToApnType(networkCapability));
@@ -397,8 +396,8 @@ public final class DataProfile implements Parcelable {
      *
      * @param networkCapability Network capability.
      * @return APN type.
-     * @hide
      */
+    @Hide
     private static @ApnType int networkCapabilityToApnType(@NetCapability int networkCapability) {
         switch (networkCapability) {
             case NetworkCapabilities.NET_CAPABILITY_MMS:
@@ -438,18 +437,16 @@ public final class DataProfile implements Parcelable {
 
     /**
      * Set the timestamp of this data profile being used for data network setup.
-     *
-     * @hide
      */
+    @Hide
     public void setLastSetupTimestamp(@ElapsedRealtimeLong long timestamp) {
         mSetupTimestamp = timestamp;
     }
 
     /**
      * @return the timestamp of this data profile being used for data network setup.
-     *
-     * @hide
      */
+    @Hide
     public @ElapsedRealtimeLong long getLastSetupTimestamp() {
         return mSetupTimestamp;
     }
@@ -568,9 +565,8 @@ public final class DataProfile implements Parcelable {
          * Construct a Builder from an existing DataProfile.
          *
          * @param dataProfile The DataProfile object to copy data from.
-         *
-         * @hide
          */
+        @Hide
         public Builder(@NonNull DataProfile dataProfile) {
             mApnSetting = dataProfile.mApnSetting;
             mTrafficDescriptor = dataProfile.mTrafficDescriptor;

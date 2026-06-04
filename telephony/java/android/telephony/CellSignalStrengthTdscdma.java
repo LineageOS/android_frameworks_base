@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -55,7 +56,7 @@ public final class CellSignalStrengthTdscdma extends CellSignalStrength implemen
 
     private int mLevel;
 
-    /** @hide */
+    @Hide
     public CellSignalStrengthTdscdma() {
         setDefaultValues();
     }
@@ -64,9 +65,8 @@ public final class CellSignalStrengthTdscdma extends CellSignalStrength implemen
      * @param rssi in dBm [-113, -51] or UNAVAILABLE
      * @param ber [0-7], 99 or UNAVAILABLE
      * @param rscp in dBm [-120, -24] or UNAVAILABLE
-     *
-     * @hide
      */
+    @Hide
     public CellSignalStrengthTdscdma(int rssi, int ber, int rscp) {
         mRssi = inRangeOrUnavailable(rssi, -113, -51);
         mBitErrorRate = inRangeOrUnavailable(ber, 0, 7, 99);
@@ -74,12 +74,12 @@ public final class CellSignalStrengthTdscdma extends CellSignalStrength implemen
         updateLevel(null, null);
     }
 
-    /** @hide */
+    @Hide
     public CellSignalStrengthTdscdma(CellSignalStrengthTdscdma s) {
         copyFrom(s);
     }
 
-    /** @hide */
+    @Hide
     protected void copyFrom(CellSignalStrengthTdscdma s) {
         mRssi = s.mRssi;
         mBitErrorRate = s.mBitErrorRate;
@@ -87,13 +87,13 @@ public final class CellSignalStrengthTdscdma extends CellSignalStrength implemen
         mLevel = s.mLevel;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public CellSignalStrengthTdscdma copy() {
         return new CellSignalStrengthTdscdma(this);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setDefaultValues() {
         mRssi = CellInfo.UNAVAILABLE;
@@ -110,7 +110,7 @@ public final class CellSignalStrengthTdscdma extends CellSignalStrength implemen
         return mLevel;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void updateLevel(PersistableBundle cc, ServiceState ss) {
         if (mRscp > TDSCDMA_RSCP_MAX) mLevel = SIGNAL_STRENGTH_NONE_OR_UNKNOWN;
@@ -138,17 +138,16 @@ public final class CellSignalStrengthTdscdma extends CellSignalStrength implemen
 
     /**
      * Get the RSSI as dBm value -113..-51dBm or {@link CellInfo#UNAVAILABLE UNAVAILABLE}.
-     *
-     * @hide
      */
+    @Hide
     public int getRssi() {
         return mRssi;
     }
 
     /**
      * Get the BER as an ASU value 0..7, 99, or {@link CellInfo#UNAVAILABLE UNAVAILABLE}.
-     * @hide
      */
+    @Hide
     public int getBitErrorRate() {
         return mBitErrorRate;
     }
@@ -176,7 +175,7 @@ public final class CellSignalStrengthTdscdma extends CellSignalStrength implemen
 
     private static final CellSignalStrengthTdscdma sInvalid = new CellSignalStrengthTdscdma();
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isValid() {
         return !this.equals(sInvalid);

@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -44,9 +45,8 @@ public final class BarringInfo implements Parcelable {
 
     /**
      * Barring Service Type
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "BARRING_SERVICE_TYPE_", value = {
             BARRING_SERVICE_TYPE_CS_SERVICE,
@@ -101,10 +101,11 @@ public final class BarringInfo implements Parcelable {
 
     /** Describe the current barring configuration of a cell */
     public static final class BarringServiceInfo implements Parcelable {
+
         /**
          * Barring Type
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = "BARRING_TYPE_", value =
                     {BARRING_TYPE_NONE,
@@ -132,7 +133,7 @@ public final class BarringInfo implements Parcelable {
         private final int mConditionalBarringFactor;
         private final int mConditionalBarringTimeSeconds;
 
-        /** @hide */
+        @Hide
         public BarringServiceInfo(@BarringType int type) {
             this(type, false, 0, 0);
         }
@@ -222,7 +223,7 @@ public final class BarringInfo implements Parcelable {
                     + ", mConditionalBarringTimeSeconds=" + mConditionalBarringTimeSeconds + "}";
         }
 
-        /** @hide */
+        @Hide
         public BarringServiceInfo(Parcel p) {
             mBarringType = p.readInt();
             mIsConditionallyBarred = p.readBoolean();
@@ -319,7 +320,7 @@ public final class BarringInfo implements Parcelable {
         return new BarringInfo(mCellIdentity.sanitizeLocationInfo(), mBarringServiceInfos);
     }
 
-    /** @hide */
+    @Hide
     public BarringInfo(Parcel p) {
         mCellIdentity = p.readParcelable(CellIdentity.class.getClassLoader(), android.telephony.CellIdentity.class);
         mBarringServiceInfos = p.readSparseArray(BarringServiceInfo.class.getClassLoader(), android.telephony.BarringInfo.BarringServiceInfo.class);

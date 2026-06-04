@@ -19,6 +19,7 @@ package android.telephony;
 import static android.text.TextUtils.formatSimple;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -413,9 +414,8 @@ public class SubscriptionInfo implements Parcelable {
 
     /**
      * @return The source of the {@link #getDisplayName()}.
-     *
-     * @hide
      */
+    @Hide
     @SimDisplayNameSource
     public int getDisplayNameSource() {
         return mDisplayNameSource;
@@ -581,9 +581,8 @@ public class SubscriptionInfo implements Parcelable {
 
     /**
      * @return {@code true} if the subscription is from the actively used SIM.
-     *
-     * @hide
      */
+    @Hide
     public boolean isActive() {
         return mSimSlotIndex >= 0 || mType == SubscriptionManager.SUBSCRIPTION_TYPE_REMOTE_SIM;
     }
@@ -602,18 +601,14 @@ public class SubscriptionInfo implements Parcelable {
         return mGroupUuid;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     public List<String> getEhplmns() {
         return Collections.unmodifiableList(mEhplmns == null
                 ? Collections.emptyList() : Arrays.asList(mEhplmns));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     public List<String> getHplmns() {
         return Collections.unmodifiableList(mHplmns == null
@@ -622,9 +617,8 @@ public class SubscriptionInfo implements Parcelable {
 
     /**
      * @return The owner package of group the subscription belongs to.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public String getGroupOwner() {
         return mGroupOwner;
@@ -661,9 +655,9 @@ public class SubscriptionInfo implements Parcelable {
      *
      * @param context Context of the application to check.
      * @return Whether the app is authorized to manage this subscription per its metadata.
-     * @hide
      * @deprecated - Do not use.
      */
+    @Hide
     @Deprecated
     public boolean canManageSubscription(Context context) {
         return canManageSubscription(context, context.getPackageName());
@@ -676,9 +670,9 @@ public class SubscriptionInfo implements Parcelable {
      * @param context Any context.
      * @param packageName Package name of the app to check.
      * @return whether the app is authorized to manage this subscription per its metadata.
-     * @hide
      * @deprecated - Do not use.
      */
+    @Hide
     @Deprecated
     public boolean canManageSubscription(Context context, String packageName) {
         List<UiccAccessRule> allAccessRules = getAccessRules();
@@ -722,9 +716,8 @@ public class SubscriptionInfo implements Parcelable {
 
     /**
      * @return a list of {@link UiccAccessRule}s that are stored in eUICC profile metadata.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public List<UiccAccessRule> getNativeAccessRules() {
         return ArrayUtils.isEmpty(mNativeAccessRules) ? null : List.of(mNativeAccessRules);
@@ -744,9 +737,8 @@ public class SubscriptionInfo implements Parcelable {
      * @return The card string of the SIM card which contains the subscription or an empty string
      * if these requirements are not met. The card string is the ICCID for UICCs or the EID for
      * eUICCs.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public String getCardString() {
         return mCardString;
@@ -812,8 +804,8 @@ public class SubscriptionInfo implements Parcelable {
      *
      * @return {@code true} if the subscription supports ESOS over Carrier Roaming NB-IOT Satellite,
      * {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isSatelliteESOSSupported() {
         return mIsSatelliteESOSSupported;
     }
@@ -1023,9 +1015,8 @@ public class SubscriptionInfo implements Parcelable {
      *
      * @param id The raw id (e.g. ICCID, IMSI, etc...).
      * @return The stripped string.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public static String getPrintableId(@Nullable String id) {
         String idToPrint = null;
@@ -1133,9 +1124,8 @@ public class SubscriptionInfo implements Parcelable {
 
     /**
      * The builder class of {@link SubscriptionInfo}.
-     *
-     * @hide
      */
+    @Hide
     public static class Builder {
         /**
          * The subscription id.

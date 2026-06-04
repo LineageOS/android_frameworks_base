@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -35,7 +36,7 @@ public final class CellInfoGsm extends CellInfo implements Parcelable {
     private CellIdentityGsm mCellIdentityGsm;
     private CellSignalStrengthGsm mCellSignalStrengthGsm;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public CellInfoGsm() {
         super();
@@ -43,14 +44,14 @@ public final class CellInfoGsm extends CellInfo implements Parcelable {
         mCellSignalStrengthGsm = new CellSignalStrengthGsm();
     }
 
-    /** @hide */
+    @Hide
     public CellInfoGsm(CellInfoGsm ci) {
         super(ci);
         mCellIdentityGsm = ci.mCellIdentityGsm.copy();
         mCellSignalStrengthGsm = ci.mCellSignalStrengthGsm.copy();
     }
 
-    /** @hide */
+    @Hide
     public CellInfoGsm(int cellConnectionStatus, boolean registered, long timeStamp,
             CellIdentityGsm cellIdentityGsm, CellSignalStrengthGsm cellSignalStrengthGsm) {
         super(cellConnectionStatus, registered, timeStamp);
@@ -66,7 +67,7 @@ public final class CellInfoGsm extends CellInfo implements Parcelable {
         return mCellIdentityGsm;
     }
 
-    /** @hide */
+    @Hide
     public void setCellIdentity(CellIdentityGsm cid) {
         mCellIdentityGsm = cid;
     }
@@ -79,7 +80,7 @@ public final class CellInfoGsm extends CellInfo implements Parcelable {
         return mCellSignalStrengthGsm;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public CellInfo sanitizeLocationInfo() {
         CellInfoGsm result = new CellInfoGsm(this);
@@ -87,7 +88,7 @@ public final class CellInfoGsm extends CellInfo implements Parcelable {
         return result;
     }
 
-    /** @hide */
+    @Hide
     public void setCellSignalStrength(CellSignalStrengthGsm css) {
         mCellSignalStrengthGsm = css;
     }
@@ -165,7 +166,7 @@ public final class CellInfoGsm extends CellInfo implements Parcelable {
         }
     };
 
-    /** @hide */
+    @Hide
     protected static CellInfoGsm createFromParcelBody(Parcel in) {
         return new CellInfoGsm(in);
     }

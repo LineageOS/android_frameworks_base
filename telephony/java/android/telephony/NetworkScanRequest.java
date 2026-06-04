@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,28 +39,38 @@ import java.util.Objects;
 public final class NetworkScanRequest implements Parcelable {
 
     // Below size limits for RAN/Band/Channel are for pre-treble modems and will be removed later.
-    /** @hide */
+
+    @Hide
     public static final int MAX_RADIO_ACCESS_NETWORKS = 8;
-    /** @hide */
+
+    @Hide
     public static final int MAX_BANDS = 8;
-    /** @hide */
+
+    @Hide
     public static final int MAX_CHANNELS = 32;
-    /** @hide */
+
+    @Hide
     public static final int MAX_MCC_MNC_LIST_SIZE = 20;
-    /** @hide */
+
+    @Hide
     public static final int MIN_SEARCH_PERIODICITY_SEC = 5;
-    /** @hide */
+
+    @Hide
     public static final int MAX_SEARCH_PERIODICITY_SEC = 300;
-    /** @hide */
+
+    @Hide
     public static final int MIN_SEARCH_MAX_SEC = 60;
-    /** @hide */
+
+    @Hide
     public static final int MAX_SEARCH_MAX_SEC = 3600;
-    /** @hide */
+
+    @Hide
     public static final int MIN_INCREMENTAL_PERIODICITY_SEC = 1;
-    /** @hide */
+
+    @Hide
     public static final int MAX_INCREMENTAL_PERIODICITY_SEC = 10;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         SCAN_TYPE_ONE_SHOT,

@@ -20,6 +20,7 @@ import static android.telephony.TelephonyManager.UNKNOWN_CARRIER_ID;
 
 import static com.android.internal.telephony.TelephonyStatsLog.TELEPHONY_ANOMALY_DETECTED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.content.Context;
@@ -52,9 +53,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>This surface is not intended to enable a diagnostic monitor, nor is it intended to support
  * streaming logs.
- *
- * @hide
  */
+@Hide
 public final class AnomalyReporter {
     private static final String TAG = "AnomalyReporter";
 

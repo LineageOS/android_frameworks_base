@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -79,9 +80,8 @@ public final class VisualVoicemailSms implements Parcelable {
 
     /**
      * Builder for the {@link VisualVoicemailSms}. Internal use only.
-     *
-     * @hide
      */
+    @Hide
     public static class Builder {
 
         private PhoneAccountHandle mPhoneAccountHandle;

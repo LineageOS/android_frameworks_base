@@ -17,6 +17,7 @@
 package android.telephony.satellite;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -43,9 +44,7 @@ public final class SatelliteSubscriptionInfo implements Parcelable {
      */
     @NonNull private final String mNiddApn;
 
-    /**
-     * @hide
-     */
+    @Hide
     public SatelliteSubscriptionInfo(@NonNull String iccId, @NonNull String niddApn) {
         mIccId = iccId;
         mNiddApn = niddApn;

@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -46,8 +47,8 @@ public abstract class CellInfo implements Parcelable {
 
     /**
      * Cell identity type
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "TYPE_",
             value = {TYPE_GSM, TYPE_CDMA, TYPE_LTE, TYPE_WCDMA, TYPE_TDSCDMA, TYPE_NR})
@@ -55,65 +56,69 @@ public abstract class CellInfo implements Parcelable {
 
     /**
      * Unknown cell identity type
-     * @hide
      */
+    @Hide
     public static final int TYPE_UNKNOWN = 0;
 
     /**
      * GSM cell identity type
-     * @hide
      */
+    @Hide
     public static final int TYPE_GSM = 1;
 
     /**
      * CDMA cell identity type
-     * @hide
      */
+    @Hide
     public static final int TYPE_CDMA = 2;
 
     /**
      * LTE cell identity type
-     * @hide
      */
+    @Hide
     public static final int TYPE_LTE = 3;
 
     /**
      * WCDMA cell identity type
-     * @hide
      */
+    @Hide
     public static final int TYPE_WCDMA = 4;
 
     /**
      * TD-SCDMA cell identity type
-     * @hide
      */
+    @Hide
     public static final int TYPE_TDSCDMA = 5;
 
     /**
      * 5G cell identity type
-     * @hide
      */
+    @Hide
     public static final int TYPE_NR = 6;
 
     // Type to distinguish where time stamp gets recorded.
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static final int TIMESTAMP_TYPE_UNKNOWN = 0;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int TIMESTAMP_TYPE_ANTENNA = 1;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int TIMESTAMP_TYPE_MODEM = 2;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int TIMESTAMP_TYPE_OEM_RIL = 3;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int TIMESTAMP_TYPE_JAVA_RIL = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         CONNECTION_NONE,
@@ -148,21 +153,21 @@ public abstract class CellInfo implements Parcelable {
     // Observation time stamped as type in nanoseconds since boot
     private long mTimeStamp;
 
-    /** @hide */
+    @Hide
     protected CellInfo(int cellConnectionStatus, boolean registered, long timestamp) {
         mCellConnectionStatus = cellConnectionStatus;
         mRegistered = registered;
         mTimeStamp = timestamp;
     }
 
-    /** @hide */
+    @Hide
     protected CellInfo() {
         this.mRegistered = false;
         this.mTimeStamp = Long.MAX_VALUE;
         this.mCellConnectionStatus = CONNECTION_NONE;
     }
 
-    /** @hide */
+    @Hide
     protected CellInfo(CellInfo ci) {
         this.mRegistered = ci.mRegistered;
         this.mTimeStamp = ci.mTimeStamp;
@@ -177,7 +182,7 @@ public abstract class CellInfo implements Parcelable {
         return mRegistered;
     }
 
-    /** @hide */
+    @Hide
     public void setRegistered(boolean registered) {
         mRegistered = registered;
     }
@@ -203,7 +208,7 @@ public abstract class CellInfo implements Parcelable {
         return mTimeStamp;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public void setTimeStamp(long ts) {
         mTimeStamp = ts;
@@ -221,7 +226,7 @@ public abstract class CellInfo implements Parcelable {
     @NonNull
     public abstract CellSignalStrength getCellSignalStrength();
 
-    /** @hide */
+    @Hide
     public CellInfo sanitizeLocationInfo() {
         return null;
     }
@@ -240,7 +245,8 @@ public abstract class CellInfo implements Parcelable {
     public int getCellConnectionStatus() {
         return mCellConnectionStatus;
     }
-    /** @hide */
+
+    @Hide
     public void setCellConnectionStatus(@CellConnectionStatus int cellConnectionStatus) {
         mCellConnectionStatus = cellConnectionStatus;
     }
@@ -285,9 +291,8 @@ public abstract class CellInfo implements Parcelable {
 
     /**
      * Used by child classes for parceling.
-     *
-     * @hide
      */
+    @Hide
     protected void writeToParcel(Parcel dest, int flags, int type) {
         dest.writeInt(type);
         dest.writeInt(mRegistered ? 1 : 0);
@@ -297,9 +302,8 @@ public abstract class CellInfo implements Parcelable {
 
     /**
      * Used by child classes for parceling
-     *
-     * @hide
      */
+    @Hide
     protected CellInfo(Parcel in) {
         mRegistered = (in.readInt() == 1) ? true : false;
         mTimeStamp = in.readLong();

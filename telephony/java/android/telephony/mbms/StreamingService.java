@@ -16,6 +16,7 @@
 
 package android.telephony.mbms;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.net.Uri;
@@ -38,8 +39,8 @@ public class StreamingService implements AutoCloseable {
 
     /**
      * The state of a stream, reported via {@link StreamingServiceCallback#onStreamStateUpdated}
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "STATE_" }, value = {STATE_STOPPED, STATE_STARTED, STATE_STALLED})
     public @interface StreamingState {}
@@ -50,8 +51,8 @@ public class StreamingService implements AutoCloseable {
     /**
      * The reason for a stream state change, reported via
      * {@link StreamingServiceCallback#onStreamStateUpdated}
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "REASON_" },
             value = {REASON_BY_USER_REQUEST, REASON_END_OF_SESSION, REASON_FREQUENCY_CONFLICT,
@@ -110,9 +111,7 @@ public class StreamingService implements AutoCloseable {
 
     private IMbmsStreamingService mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public StreamingService(int subscriptionId,
             IMbmsStreamingService service,
             MbmsStreamingSession session,
@@ -179,7 +178,7 @@ public class StreamingService implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     public InternalStreamingServiceCallback getCallback() {
         return mCallback;
     }
