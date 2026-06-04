@@ -21,6 +21,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.view.WindowMetrics;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -53,6 +54,8 @@ public final class MemoryBudget implements Parcelable {
     // Permit at most 256 characters in a feature string, to protect against DoS attacks.
     public static final int MAX_FEATURE_LENGTH = 256;
 
+    private static final long BYTES_PER_MB = 1024 * 1024L;
+
     private final int mMaxMb;
     private final @State int mState;
     // Additional memory needed for each display pixel.  This allows the budget to scale with
@@ -65,27 +68,34 @@ public final class MemoryBudget implements Parcelable {
     // the object matches any feature, if the no more specific budget is in the manifest.
     private final @NonNull String mFeature;
 
-    @Hide
+    /**
+     * Calculate the memory budget represented by this MemoryBudget in bytes. The caller is
+     * responsible for providing a WindowMetrics that is representative of the app's expected UI
+     * size (e.g. WindowManager.getCurrentWindowMetrics(), WindowManager.getMaximumWindowMetrics()).
+     */
+    public long calculateBudgetInBytes(@NonNull WindowMetrics wm) {
+        long area = (long) wm.getBounds().width() * wm.getBounds().height();
+        return mMaxMb * BYTES_PER_MB
+                + mAdditionalBytesPerDisplayPixel * area
+                + (long) ((double) mAdditionalMbPerDensity * wm.getDensity() * BYTES_PER_MB);
+    }
+
     public int getMaxMb() {
         return mMaxMb;
     }
 
-    @Hide
     public @State int getState() {
         return mState;
     }
 
-    @Hide
     public int getAdditionalBytesPerDisplayPixel() {
         return mAdditionalBytesPerDisplayPixel;
     }
 
-    @Hide
     public int getAdditionalMbPerDensity() {
         return mAdditionalMbPerDensity;
     }
 
-    @Hide
     public @NonNull String getFeature() {
         return mFeature;
     }
