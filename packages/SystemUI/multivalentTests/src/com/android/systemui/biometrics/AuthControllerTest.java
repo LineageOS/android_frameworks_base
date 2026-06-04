@@ -73,7 +73,6 @@ import android.os.Handler;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.testing.TestableContext;
@@ -1160,7 +1159,6 @@ public class AuthControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_LARGE_SCREEN_BP)
     public void testShowDialog_usesFocusedDisplay_whenFeaturePC() {
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(true);
 
@@ -1182,7 +1180,6 @@ public class AuthControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_LARGE_SCREEN_BP)
     public void testShowDialog_usesDefaultDisplay_whenNotPC_evenIfFocusedDisplayChanges() {
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(false);
 

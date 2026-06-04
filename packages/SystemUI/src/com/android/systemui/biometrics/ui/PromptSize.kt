@@ -22,8 +22,6 @@ enum class PromptSize {
     SMALL,
     /** Normal-sized biometric UI, showing title, icon, buttons, etc. */
     MEDIUM,
-    /** Full-screen credential UI. */
-    LARGE,
 }
 
 val PromptSize?.isSmall: Boolean
@@ -37,6 +35,3 @@ val PromptSize?.isNullOrNotSmall: Boolean
 
 val PromptSize?.isMedium: Boolean
     get() = this != null && this == PromptSize.MEDIUM
-
-val PromptSize?.isLarge: Boolean
-    get() = this != null && this == PromptSize.LARGE

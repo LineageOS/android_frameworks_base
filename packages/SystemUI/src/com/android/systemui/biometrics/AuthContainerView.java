@@ -65,7 +65,6 @@ import com.android.app.animation.Interpolators;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.widget.LockPatternUtils;
-import com.android.systemui.Flags;
 import com.android.systemui.biometrics.AuthController.ScaleFactorProvider;
 import com.android.systemui.biometrics.domain.interactor.PromptSelectorInteractor;
 import com.android.systemui.biometrics.plugins.AuthContextPlugins;
@@ -445,7 +444,7 @@ public class AuthContainerView extends LinearLayout
         final PackageManager pm = mContext.getPackageManager();
         final boolean isWatchOrCar = pm.hasSystemFeature(PackageManager.FEATURE_WATCH)
                 || pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
-        if (Flags.largeScreenBp() && !isWatchOrCar) {
+        if (!isWatchOrCar) {
             ComposeView credentialView = mLayout.findViewById(R.id.compose_credential_view);
             mCredentialView = credentialView;
             CredentialViewBinder.bindCompose(credentialView, mCredentialViewModelFactory,
