@@ -18,7 +18,7 @@
       "allocations": [
         {
           "name": "frameworks_base",
-          "comment": ["fw/base TracePacket extensions (app_wakelock)"],
+          "comment": ["fw/base TracePacket extensions"],
           "ranges": [[116, 116]],
           "proto": "frameworks/base/proto/tracing/frameworks_base_trace_packet.proto"
         }
@@ -26,12 +26,12 @@
     },
     {
       "scope": "perfetto.protos.InternedData",
-      "ranges": [[42, 42]],
+      "ranges": [[42, 42], [44, 44]],
       "allocations": [
         {
           "name": "frameworks_base",
-          "comment": ["fw/base InternedData extensions (app_wakelock)"],
-          "ranges": [[42, 42]],
+          "comment": ["fw/base InternedData extensions"],
+          "ranges": [[42, 42], [44, 44]],
           "proto": "frameworks/base/proto/tracing/frameworks_base_interned_data.proto"
         }
       ]
