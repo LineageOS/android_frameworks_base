@@ -154,10 +154,10 @@ public class SupervisionManager {
      *
      * <p>A result code of {@link android.app.Activity#RESULT_OK} indicates successful supervision
      * approval confirmation.
-     *
-     * @hide
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ENABLE_CONFIRM_SUPERVISION_APPROVAL_API)
     public static final String ACTION_CONFIRM_SUPERVISION_APPROVAL =
             "android.app.supervision.action.CONFIRM_SUPERVISION_APPROVAL";
 
