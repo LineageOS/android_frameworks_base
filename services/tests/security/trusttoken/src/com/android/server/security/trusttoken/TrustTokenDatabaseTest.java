@@ -18,12 +18,12 @@ package com.android.server.security.trusttoken;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
-import android.security.trusttoken.TrustAnchorUnavailableException;
 import android.security.trusttoken.TrustConfiguration;
 import android.security.trusttoken.TrustTokenUnavailableException;
 
@@ -113,9 +113,11 @@ public final class TrustTokenDatabaseTest {
                 mDatabase.getTrustTokenSet(TrustTokenSet.TYPE_VERIFIED_DEVICE);
         assertThat(Arrays.asList(result1, result2)).containsExactly(token1, token2);
 
-        assertThrows(
-                TrustTokenUnavailableException.class,
-                () -> mDatabase.getTrustTokenSet(TrustTokenSet.TYPE_VERIFIED_DEVICE));
+        var e =
+                assertThrows(
+                        TrustTokenUnavailableException.class,
+                        () -> mDatabase.getTrustTokenSet(TrustTokenSet.TYPE_VERIFIED_DEVICE));
+        assertEquals(e.getErrorCode(), TrustTokenUnavailableException.ERROR_TOKEN_EXHAUSTED);
     }
 
     @Test
@@ -175,9 +177,11 @@ public final class TrustTokenDatabaseTest {
 
         mDatabase.addTrustTokenSets(Arrays.asList(token1, token2));
 
-        assertThrows(
-                TrustTokenUnavailableException.class,
-                () -> mDatabase.getTrustTokenSet(TrustTokenSet.TYPE_VERIFIED_DEVICE));
+        var e =
+                assertThrows(
+                        TrustTokenUnavailableException.class,
+                        () -> mDatabase.getTrustTokenSet(TrustTokenSet.TYPE_VERIFIED_DEVICE));
+        assertEquals(e.getErrorCode(), TrustTokenUnavailableException.ERROR_TOKEN_EXHAUSTED);
     }
 
     @Test
@@ -189,9 +193,11 @@ public final class TrustTokenDatabaseTest {
         mDatabase.addTrustTokenSets(Arrays.asList(token1));
 
         // Requesting a different type
-        assertThrows(
-                TrustTokenUnavailableException.class,
-                () -> mDatabase.getTrustTokenSet(TrustTokenSet.TYPE_VERIFIED_IDENTITIES));
+        var e =
+                assertThrows(
+                        TrustTokenUnavailableException.class,
+                        () -> mDatabase.getTrustTokenSet(TrustTokenSet.TYPE_VERIFIED_IDENTITIES));
+        assertEquals(e.getErrorCode(), TrustTokenUnavailableException.ERROR_TOKEN_EXHAUSTED);
     }
 
     @Test
@@ -287,8 +293,7 @@ public final class TrustTokenDatabaseTest {
 
     @Test
     public void trustConfiguration() throws Exception {
-        assertThrows(
-                TrustAnchorUnavailableException.class, () -> mDatabase.getTrustConfiguration());
+        assertThat(mDatabase.getTrustConfiguration()).isNull();
         var config =
                 new TrustConfiguration.Builder()
                         .addRootKey("some-key".getBytes())

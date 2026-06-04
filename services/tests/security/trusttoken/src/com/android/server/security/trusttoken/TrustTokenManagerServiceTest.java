@@ -25,6 +25,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -50,7 +51,6 @@ import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.security.trusttoken.ITrustTokenManager;
-import android.security.trusttoken.TrustAnchorUnavailableException;
 import android.security.trusttoken.TrustConfiguration;
 import android.security.trusttoken.TrustToken;
 import android.security.trusttoken.TrustTokenManager;
@@ -276,9 +276,11 @@ public final class TrustTokenManagerServiceTest {
     public void acquireVerifiedDeviceToken_success() throws Exception {
         setProviderResult(TRUST_CONFIGURATION_1, List.of());
         mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
-        assertThrows(
-                TrustTokenUnavailableException.class,
-                () -> mManager.acquireVerifiedDeviceToken(CHALLENGE));
+        var e =
+                assertThrows(
+                        TrustTokenUnavailableException.class,
+                        () -> mManager.acquireVerifiedDeviceToken(CHALLENGE));
+        assertEquals(e.getErrorCode(), TrustTokenUnavailableException.ERROR_TOKEN_EXHAUSTED);
         AcquireTrustTokenCalled log =
                 getLogEvent(TrustTokenExtensionAtomsProto.acquireTrustTokenCalled);
         assertThat(log.getTokenType()).isEqualTo(TrustTokenType.TRUST_TOKEN_TYPE_DEVICE);
@@ -292,9 +294,11 @@ public final class TrustTokenManagerServiceTest {
         assertThat(log.getTokenType()).isEqualTo(TrustTokenType.TRUST_TOKEN_TYPE_DEVICE);
         assertThat(log.getOutcome()).isEqualTo(AcquireTrustTokenCalled.Outcome.OUTCOME_SUCCESS);
 
-        assertThrows(
-                TrustTokenUnavailableException.class,
-                () -> mManager.acquireVerifiedDeviceToken(CHALLENGE));
+        e =
+                assertThrows(
+                        TrustTokenUnavailableException.class,
+                        () -> mManager.acquireVerifiedDeviceToken(CHALLENGE));
+        assertEquals(e.getErrorCode(), TrustTokenUnavailableException.ERROR_TOKEN_EXHAUSTED);
     }
 
     @Test
@@ -343,11 +347,15 @@ public final class TrustTokenManagerServiceTest {
     @Test
     @RequiresFlagsEnabled(android.security.Flags.FLAG_ENABLE_TALISMAN_SERVICE)
     public void verifyTrustTokenAndChallenge_trustConfigurationUnavailable() throws Exception {
-        assertThrows(
-                TrustAnchorUnavailableException.class,
-                () ->
-                        mManager.verifyTrustToken(
-                                new TrustToken(TRUST_TOKEN_1), "".getBytes(), "".getBytes()));
+        var e =
+                assertThrows(
+                        TrustTokenUnavailableException.class,
+                        () ->
+                                mManager.verifyTrustToken(
+                                        new TrustToken(TRUST_TOKEN_1),
+                                        "".getBytes(),
+                                        "".getBytes()));
+        assertEquals(e.getErrorCode(), TrustTokenUnavailableException.ERROR_NO_VALID_ANCHOR);
         VerifyTrustTokenCalled log =
                 getLogEvent(TrustTokenExtensionAtomsProto.verifyTrustTokenCalled);
         assertThat(log.getOutcome())

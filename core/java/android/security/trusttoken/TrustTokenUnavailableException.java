@@ -16,11 +16,47 @@
 
 package android.security.trusttoken;
 
-/** @hide */
-public class TrustTokenUnavailableException extends IllegalStateException {
-    public TrustTokenUnavailableException() {}
+import android.annotation.IntDef;
 
-    public TrustTokenUnavailableException(String message) {
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+
+/**
+ * The exception is thrown when the TrustToken service is temporarily unavailable.
+ *
+ * @hide
+ */
+public class TrustTokenUnavailableException extends IllegalStateException {
+    /** @hide */
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = "ERROR_",
+            value = {ERROR_NO_VALID_ANCHOR, ERROR_TOKEN_EXHAUSTED, ERROR_INVALID_TOKENS})
+    public @interface ErrorCode {}
+
+    public static final int ERROR_NO_VALID_ANCHOR = 1;
+    public static final int ERROR_TOKEN_EXHAUSTED = 2;
+    public static final int ERROR_INVALID_TOKENS = 3;
+
+    private final @ErrorCode int mErrorCode;
+
+    public TrustTokenUnavailableException(@ErrorCode int errorCode) {
+        super();
+        mErrorCode = errorCode;
+    }
+
+    public TrustTokenUnavailableException(@ErrorCode int errorCode, String message) {
         super(message);
+        mErrorCode = errorCode;
+    }
+
+    public TrustTokenUnavailableException(
+            @ErrorCode int errorCode, String message, Throwable cause) {
+        super(message, cause);
+        mErrorCode = errorCode;
+    }
+
+    public @ErrorCode int getErrorCode() {
+        return mErrorCode;
     }
 }

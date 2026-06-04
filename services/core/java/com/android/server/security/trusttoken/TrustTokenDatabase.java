@@ -17,6 +17,7 @@
 package com.android.server.security.trusttoken;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.security.trusttoken.TrustConfiguration;
 import android.security.trusttoken.TrustTokenUnavailableException;
 
@@ -63,14 +64,9 @@ abstract class TrustTokenDatabase {
     abstract int cleanUpTrustTokenSets(
             @TrustTokenSet.Type int type, int maxTokenNum, Predicate<TrustTokenSet> verifier);
 
-    /**
-     * Gets the TrustConfiguration from the database.
-     *
-     * @throws TrustConfigurationUnavailableException if the configuration is not available.
-     */
-    @NonNull
-    abstract TrustConfiguration getTrustConfiguration()
-            throws TrustConfigurationUnavailableException;
+    /** Gets the TrustConfiguration from the database. */
+    @Nullable
+    abstract TrustConfiguration getTrustConfiguration();
 
     /** Updates the TrustConfiguration in the database. */
     abstract void updateTrustConfiguration(@NonNull TrustConfiguration configuration);

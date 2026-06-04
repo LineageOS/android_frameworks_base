@@ -17,6 +17,7 @@
 package com.android.server.security.trusttoken;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
@@ -24,7 +25,6 @@ import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 import android.database.sqlite.SQLiteOpenHelper;
-import android.security.trusttoken.TrustAnchorUnavailableException;
 import android.security.trusttoken.TrustConfiguration;
 import android.security.trusttoken.TrustTokenUnavailableException;
 import android.util.Pair;
@@ -68,7 +68,9 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
                                     Instant.ofEpochMilli(mClock.currentTimeMillis())
                                             .plus(MINIMUM_VALID_DURATION));
                     if (tokenAndRowId == null) {
-                        throw new TrustTokenUnavailableException();
+                        throw new TrustTokenUnavailableException(
+                                TrustTokenUnavailableException.ERROR_TOKEN_EXHAUSTED,
+                                "no more valid token of type " + type);
                     }
                     db.deleteTrustToken(tokenAndRowId.second);
                     return tokenAndRowId.first;
@@ -138,14 +140,10 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
     }
 
     @Override
-    @NonNull
-    TrustConfiguration getTrustConfiguration() throws TrustAnchorUnavailableException {
+    @Nullable
+    TrustConfiguration getTrustConfiguration() {
         DatabaseHelper db = getWritableDatabase();
-        TrustConfiguration config = db.getTrustConfiguration();
-        if (config == null) {
-            throw new TrustAnchorUnavailableException();
-        }
-        return config;
+        return db.getTrustConfiguration();
     }
 
     @Override
