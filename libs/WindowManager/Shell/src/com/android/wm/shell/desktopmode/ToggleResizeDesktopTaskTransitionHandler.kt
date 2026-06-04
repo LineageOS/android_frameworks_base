@@ -141,6 +141,9 @@ class ToggleResizeDesktopTaskTransitionHandler(
                     BOUNDS_PROPERTY,
                     Keyframe.ofObject(0f, startBounds),
                     Keyframe.ofObject(1f, endBounds).apply {
+                        // Note: Keyframe interpolators are compounded with the base animator
+                        // interpolator. The base animator must be set to LINEAR for this to
+                        // behave as pure EMPHASIZED.
                         interpolator = Interpolators.EMPHASIZED
                     },
                 )
@@ -152,6 +155,10 @@ class ToggleResizeDesktopTaskTransitionHandler(
             ValueAnimator.ofPropertyValuesHolder(*holders)
                 .setDuration(animationConfig.getToggleResizeDuration(taskInfo.displayId))
                 .apply {
+                    // Use a linear interpolator as the base so that keyframe-level interpolators
+                    // do not get compounded with the default AccelerateDecelerateInterpolator of
+                    // ValueAnimator.
+                    interpolator = Interpolators.LINEAR
                     addListener(
                         onEnd = {
                             finishTransaction
