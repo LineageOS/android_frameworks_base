@@ -122,18 +122,22 @@ public class Paint {
      */
     public  int         mBidiFlags = BIDI_DEFAULT_LTR;
 
-    static final Style[] sStyleArray = {
-        Style.FILL, Style.STROKE, Style.FILL_AND_STROKE
-    };
-    static final Cap[] sCapArray = {
-        Cap.BUTT, Cap.ROUND, Cap.SQUARE
-    };
-    static final Join[] sJoinArray = {
-        Join.MITER, Join.ROUND, Join.BEVEL
-    };
-    static final Align[] sAlignArray = {
-        Align.LEFT, Align.CENTER, Align.RIGHT
-    };
+    // Use a holder to defer enum init that might be sensitive to static init ordering and dex
+    // layout optimizations.
+    private static class ClassAttributesHolder {
+        static final Style[] sStyleArray = {
+            Style.FILL, Style.STROKE, Style.FILL_AND_STROKE
+        };
+        static final Cap[] sCapArray = {
+            Cap.BUTT, Cap.ROUND, Cap.SQUARE
+        };
+        static final Join[] sJoinArray = {
+            Join.MITER, Join.ROUND, Join.BEVEL
+        };
+        static final Align[] sAlignArray = {
+            Align.LEFT, Align.CENTER, Align.RIGHT
+        };
+    }
 
     /** @hide */
     @Retention(RetentionPolicy.SOURCE)
@@ -1166,7 +1170,7 @@ public class Paint {
      * @return the paint's style setting (Fill, Stroke, StrokeAndFill)
      */
     public Style getStyle() {
-        return sStyleArray[nGetStyle(mNativePaint)];
+        return ClassAttributesHolder.sStyleArray[nGetStyle(mNativePaint)];
     }
 
     /**
@@ -1335,7 +1339,7 @@ public class Paint {
      *         style is Stroke or StrokeAndFill.
      */
     public Cap getStrokeCap() {
-        return sCapArray[nGetStrokeCap(mNativePaint)];
+        return ClassAttributesHolder.sCapArray[nGetStrokeCap(mNativePaint)];
     }
 
     /**
@@ -1354,7 +1358,7 @@ public class Paint {
      * @return the paint's Join.
      */
     public Join getStrokeJoin() {
-        return sJoinArray[nGetStrokeJoin(mNativePaint)];
+        return ClassAttributesHolder.sJoinArray[nGetStrokeJoin(mNativePaint)];
     }
 
     /**
@@ -1750,7 +1754,7 @@ public class Paint {
      * @return the paint's Align value for drawing text.
      */
     public Align getTextAlign() {
-        return sAlignArray[nGetTextAlign(mNativePaint)];
+        return ClassAttributesHolder.sAlignArray[nGetTextAlign(mNativePaint)];
     }
 
     /**

@@ -34,7 +34,13 @@ class ShortcutKeyExtensionsTest(private val params: TestParams) : SysuiTestCase(
     data class TestParams(
         val shortcutKey: ShortcutKey,
         val expectedDescriptionFetcher: (Context) -> String,
-    )
+    ) {
+        override fun toString(): String {
+            // Ensure a stable test name using the shortcut key, avoiding instability from synthetic
+            // data class signatures.
+            return "shortcutKey=$shortcutKey"
+        }
+    }
 
     @Test
     fun toContentDescription_returnsExpectedDescription() {
