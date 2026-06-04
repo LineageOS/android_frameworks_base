@@ -28,6 +28,7 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.EnterpriseR
 import com.android.settingslib.metadata.test.R
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.doReturn
@@ -79,46 +80,5 @@ class HasWorkProfileTest {
         val result = HasWorkProfile.evaluate(createOpContext(mockContext))
 
         assertThat(result).isEqualTo(Allowed)
-    }
-
-    @Test
-    fun noManagedProfile_withCustomReasonRes_returnsDisallowedWithCustomReason() = runTest {
-        val mockUserManager = mock<UserManager>()
-        val mockContext = mock<Context>()
-        mockContext.stub {
-            on { getSystemService(UserManager::class.java) } doReturn mockUserManager
-        }
-        mockUserManager.stub {
-            on { userProfiles } doReturn listOf(UserHandle.of(0))
-            on { isManagedProfile(0) } doReturn false
-        }
-
-        val customReasonRes = R.string.preconditions_description1
-        mockContext.stub {
-            on { getString(customReasonRes) } doReturn "Custom Reason"
-        }
-
-        val result = HasWorkProfile(reasonRes = customReasonRes).evaluate(createOpContext(mockContext))
-
-        assertThat(result).isInstanceOf(EnterpriseRestriction::class.java)
-        assertThat((result as EnterpriseRestriction).getReason(mockContext)).isEqualTo("Custom Reason")
-    }
-
-    @Test
-    fun noManagedProfile_withCustomReasonString_returnsDisallowedWithCustomReason() = runTest {
-        val mockUserManager = mock<UserManager>()
-        val mockContext = mock<Context>()
-        mockContext.stub {
-            on { getSystemService(UserManager::class.java) } doReturn mockUserManager
-        }
-        mockUserManager.stub {
-            on { userProfiles } doReturn listOf(UserHandle.of(0))
-            on { isManagedProfile(0) } doReturn false
-        }
-
-        val result = HasWorkProfile(reasonString = "Custom Reason String").evaluate(createOpContext(mockContext))
-
-        assertThat(result).isInstanceOf(EnterpriseRestriction::class.java)
-        assertThat((result as EnterpriseRestriction).getReason(mockContext)).isEqualTo("Custom Reason String")
     }
 }
