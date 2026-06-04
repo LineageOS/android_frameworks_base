@@ -978,8 +978,9 @@ static jobjectArray nativeGetDbConfig(JNIEnv* env, jclass, jlong connectionPtr) 
     std::string sync;
     rc = sqlite3_step(statement);
     if (rc == SQLITE_ROW) {
-        journal = android::base::StringPrintf("%s", sqlite3_column_text(statement, 0));
-        sync = android::base::StringPrintf("%d", sqlite3_column_int(statement, 1));
+        const char* pjournal = reinterpret_cast<const char*>(sqlite3_column_text(statement, 0));
+        journal = pjournal ? pjournal : "(null)";
+        sync = std::to_string(sqlite3_column_int(statement, 1));
     }
     sqlite3_finalize(statement);
     if (rc != SQLITE_ROW) {
