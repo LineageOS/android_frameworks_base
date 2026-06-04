@@ -320,7 +320,8 @@ public class AppStandbyController
     static final int MSG_INFORM_LISTENERS = 3;
     static final int MSG_FORCE_IDLE_STATE = 4;
     static final int MSG_CHECK_IDLE_STATES = 5;
-    static final int MSG_TRIGGER_LISTENER_QUOTA_BUMP = 7;
+    // Unused id 6
+    // Unused id 7
     static final int MSG_REPORT_CONTENT_PROVIDER_USAGE = 8;
     static final int MSG_PAROLE_STATE_CHANGED = 9;
     static final int MSG_ONE_TIME_CHECK_IDLE_STATES = 10;
@@ -349,12 +350,6 @@ public class AppStandbyController
     long mSlicePinnedTimeoutMillis = ConstantsObserver.DEFAULT_SLICE_PINNED_TIMEOUT;
     /** The standby bucket that an app will be promoted on a notification-seen event */
     int mNotificationSeenPromotedBucket = STANDBY_BUCKET_WORKING_SET;
-    /**
-     * If {@code true}, tell each {@link AppIdleStateChangeListener} to give quota bump for each
-     * notification seen event.
-     */
-    private boolean mTriggerQuotaBumpOnNotificationSeen =
-            ConstantsObserver.DEFAULT_TRIGGER_QUOTA_BUMP_ON_NOTIFICATION_SEEN;
     /**
      * If {@code true}, we will retain the pre-T impact of notification signal on apps targeting
      * pre-T sdk levels regardless of other flag changes.
@@ -854,16 +849,6 @@ public class AppStandbyController
                 appUsage.bucketingReason, false);
     }
 
-    /** Trigger a quota bump in the listeners. */
-    private void triggerListenerQuotaBump(String packageName, int userId) {
-        if (!mAppIdleEnabled) return;
-
-        synchronized (mPackageAccessListeners) {
-            for (AppIdleStateChangeListener listener : mPackageAccessListeners) {
-                listener.triggerTemporaryQuotaBump(packageName, userId);
-            }
-        }
-    }
 
     @VisibleForTesting
     void setChargingState(boolean isCharging) {
@@ -1194,10 +1179,6 @@ public class AppStandbyController
                 notificationSeenTimeoutMillis =
                         NOTIFICATION_SEEN_HOLD_DURATION_FOR_PRE_T_APPS;
             } else {
-                if (mTriggerQuotaBumpOnNotificationSeen) {
-                    mHandler.obtainMessage(MSG_TRIGGER_LISTENER_QUOTA_BUMP, userId, -1, pkg)
-                            .sendToTarget();
-                }
                 notificationSeenPromotedBucket = mNotificationSeenPromotedBucket;
                 notificationSeenTimeoutMillis = mNotificationSeenTimeoutMillis;
             }
@@ -2490,9 +2471,6 @@ public class AppStandbyController
         pw.print("  mNotificationSeenPromotedBucket=");
         pw.print(standbyBucketToString(mNotificationSeenPromotedBucket));
         pw.println();
-        pw.print("  mTriggerQuotaBumpOnNotificationSeen=");
-        pw.print(mTriggerQuotaBumpOnNotificationSeen);
-        pw.println();
         pw.print("  mRetainNotificationSeenImpactForPreTApps=");
         pw.print(mRetainNotificationSeenImpactForPreTApps);
         pw.println();
@@ -2940,9 +2918,6 @@ public class AppStandbyController
                     checkIdleStates(UserHandle.USER_ALL);
                     break;
 
-                case MSG_TRIGGER_LISTENER_QUOTA_BUMP:
-                    triggerListenerQuotaBump((String) msg.obj, msg.arg1);
-                    break;
 
                 case MSG_REPORT_CONTENT_PROVIDER_USAGE:
                     ContentProviderUsageRecord record = (ContentProviderUsageRecord) msg.obj;
@@ -3033,8 +3008,6 @@ public class AppStandbyController
                 "notification_seen_promoted_bucket";
         private static final String KEY_RETAIN_NOTIFICATION_SEEN_IMPACT_FOR_PRE_T_APPS =
                 "retain_notification_seen_impact_for_pre_t_apps";
-        private static final String KEY_TRIGGER_QUOTA_BUMP_ON_NOTIFICATION_SEEN =
-                "trigger_quota_bump_on_notification_seen";
         private static final String KEY_SLICE_PINNED_HOLD_DURATION =
                 "slice_pinned_duration";
         private static final String KEY_SYSTEM_UPDATE_HOLD_DURATION =
@@ -3101,7 +3074,6 @@ public class AppStandbyController
 
         private static final int DEFAULT_NOTIFICATION_SEEN_PROMOTED_BUCKET = STANDBY_BUCKET_RARE;
         public static final boolean DEFAULT_RETAIN_NOTIFICATION_SEEN_IMPACT_FOR_PRE_T_APPS = false;
-        public static final boolean DEFAULT_TRIGGER_QUOTA_BUMP_ON_NOTIFICATION_SEEN = false;
         public static final long DEFAULT_SYSTEM_UPDATE_TIMEOUT =
                 COMPRESS_TIME ? 2 * ONE_MINUTE : 2 * ONE_HOUR;
         public static final long DEFAULT_SYSTEM_INTERACTION_TIMEOUT =
@@ -3208,11 +3180,6 @@ public class AppStandbyController
                             mRetainNotificationSeenImpactForPreTApps = properties.getBoolean(
                                     KEY_RETAIN_NOTIFICATION_SEEN_IMPACT_FOR_PRE_T_APPS,
                                     DEFAULT_RETAIN_NOTIFICATION_SEEN_IMPACT_FOR_PRE_T_APPS);
-                            break;
-                        case KEY_TRIGGER_QUOTA_BUMP_ON_NOTIFICATION_SEEN:
-                            mTriggerQuotaBumpOnNotificationSeen = properties.getBoolean(
-                                    KEY_TRIGGER_QUOTA_BUMP_ON_NOTIFICATION_SEEN,
-                                    DEFAULT_TRIGGER_QUOTA_BUMP_ON_NOTIFICATION_SEEN);
                             break;
                         case KEY_SLICE_PINNED_HOLD_DURATION:
                             mSlicePinnedTimeoutMillis = properties.getLong(

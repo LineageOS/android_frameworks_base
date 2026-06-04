@@ -192,9 +192,7 @@ public class AppStandbyControllerTests {
     private AppStandbyController mController;
 
     private CountDownLatch mStateChangedLatch = new CountDownLatch(1);
-    private CountDownLatch mQuotaBumpLatch = new CountDownLatch(1);
     private String mLatchPkgName = null;
-    private int mLatchUserId = -1;
     private AppIdleStateChangeListener mListener = new AppIdleStateChangeListener() {
         @Override
         public void onAppIdleStateChanged(String packageName, int userId,
@@ -202,16 +200,6 @@ public class AppStandbyControllerTests {
             // Ignore events not related to mLatchPkgName, if set.
             if (mLatchPkgName != null && !mLatchPkgName.equals(packageName)) return;
             mStateChangedLatch.countDown();
-        }
-
-        @Override
-        public void triggerTemporaryQuotaBump(String packageName, int userId) {
-            // Ignore events not related to mLatchPkgName, if set.
-            if ((mLatchPkgName != null && !mLatchPkgName.equals(packageName))
-                    || (mLatchUserId != -1 && mLatchUserId != userId)) {
-                return;
-            }
-            mQuotaBumpLatch.countDown();
         }
     };
 
@@ -971,27 +959,6 @@ public class AppStandbyControllerTests {
         waitAndAssertBucket(STANDBY_BUCKET_FREQUENT, PACKAGE_1);
     }
 
-    @Test
-    public void testNotificationEvent_quotaBump() throws Exception {
-        mInjector.mSettingsBuilder
-                .setBoolean("trigger_quota_bump_on_notification_seen", true);
-        mInjector.mSettingsBuilder
-                .setInt(KEY_NOTIFICATION_SEEN_PROMOTED_BUCKET, STANDBY_BUCKET_NEVER);
-        mInjector.mPropertiesChangedListener
-                .onPropertiesChanged(mInjector.getDeviceConfigProperties());
-
-        reportEvent(mController, USER_INTERACTION, 0, PACKAGE_1);
-        waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
-        mInjector.mElapsedRealtime = RARE_THRESHOLD * 2;
-        setAndAssertBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_RARE, REASON_MAIN_FORCED_BY_SYSTEM);
-
-        rearmQuotaBumpLatch(PACKAGE_1, USER_ID);
-        mInjector.mElapsedRealtime += 1;
-
-        reportEvent(mController, NOTIFICATION_SEEN, mInjector.mElapsedRealtime, PACKAGE_1);
-        assertTrue(mQuotaBumpLatch.await(1, TimeUnit.SECONDS));
-        waitAndAssertBucket(STANDBY_BUCKET_RARE, PACKAGE_1);
-    }
 
     @Test
     public void testSlicePinnedEvent() throws Exception {
@@ -2221,11 +2188,6 @@ public class AppStandbyControllerTests {
         rearmLatch(null);
     }
 
-    private void rearmQuotaBumpLatch(String pkgName, int userId) {
-        mLatchPkgName = pkgName;
-        mLatchUserId = userId;
-        mQuotaBumpLatch = new CountDownLatch(1);
-    }
 
     private void flushHandler(AppStandbyController controller) {
         assertTrue("Failed to flush handler!", controller.flushHandler(FLUSH_TIMEOUT_MILLISECONDS));
