@@ -2426,6 +2426,14 @@ public class BubbleController implements ConfigurationChangeListener,
         }
     }
 
+    /**
+     * Clears all overflow bubbles from memory and the persistent database.
+     */
+    @MainThread
+    public void clearOverflowBubbles() {
+        mBubbleData.clearOverflowBubbles();
+    }
+
     private void onEntryAdded(BubbleEntry entry) {
         if (canLaunchInTaskView(mContext, entry)) {
             mLogger.logEntryPoint(isShowingAsBubbleBar(), EntryPoint.NOTIFICATION,
