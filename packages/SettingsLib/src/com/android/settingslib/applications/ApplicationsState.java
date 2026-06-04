@@ -133,8 +133,8 @@ public class ApplicationsState {
     final IPackageManager mIpm;
     final UserManager mUm;
     final StorageStatsManager mStats;
-    final int mAdminRetrieveFlags;
-    final int mRetrieveFlags;
+    final long mAdminRetrieveFlags;
+    final long mRetrieveFlags;
     PackageIntentReceiver mPackageIntentReceiver;
     PackageIntentReceiver mClonePackageIntentReceiver;
 
@@ -221,11 +221,13 @@ public class ApplicationsState {
         mBackgroundHandler = new BackgroundHandler(mThread.getLooper());
 
         // Only the owner can see all apps.
-        mAdminRetrieveFlags = PackageManager.MATCH_ANY_USER |
-                PackageManager.MATCH_DISABLED_COMPONENTS |
-                PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS;
-        mRetrieveFlags = PackageManager.MATCH_DISABLED_COMPONENTS |
-                PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS;
+        mAdminRetrieveFlags = PackageManager.MATCH_ANY_USER
+                | PackageManager.MATCH_DISABLED_COMPONENTS
+                | PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS
+                | getAppLockInfoFlag();
+        mRetrieveFlags = PackageManager.MATCH_DISABLED_COMPONENTS
+                | PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS
+                | getAppLockInfoFlag();
 
         if (!Flags.removeHiddenModuleUsage()) {
             final List<ModuleInfo> moduleInfos = mPm.getInstalledModules(0 /* flags */);
@@ -809,13 +811,24 @@ public class ApplicationsState {
         return null;
     }
 
-    private int getFlagsForApplicationInfo(int userId) {
+    private long getFlagsForApplicationInfo(int userId) {
         if (android.multiuser.Flags.dontShowOtherUsersAppsToAdmin()
                 && UserManager.isMultipleAdminEnabled()) {
             return mRetrieveFlags;
         } else {
             return mUm.isUserAdmin(userId) ? mAdminRetrieveFlags : mRetrieveFlags;
         }
+    }
+
+    private long getAppLockInfoFlag() {
+        // Passing GET_APP_LOCK_INFO without having the LOCK_APPS permission will result in a
+        // SecurityException. Since SettingsLib is a library built into an app, it's not guaranteed
+        // to always have the LOCK_APPS permission, hence GET_APP_LOCK_INFO should be added when the
+        // current context has the permission.
+        return android.security.Flags.appLockApis() && android.security.Flags.appLockCore()
+                && mContext.checkPermission(android.Manifest.permission.LOCK_APPS, Process.myPid(),
+                Process.myUid()) == PackageManager.PERMISSION_GRANTED
+                ? PackageManager.GET_APP_LOCK_INFO : 0L;
     }
 
     private static boolean isAppIconCacheEnabled(Context context) {
