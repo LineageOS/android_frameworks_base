@@ -187,9 +187,7 @@ constructor(
                 } else {
                     "${instanceKey}_TRANSPARENT_LIGHT"
                 },
-            createDrawable = {
-                it.createIconDrawable(themed = true, outlined = Flags.aodNotifIconOutline())
-            },
+            createDrawable = { it.createIconDrawable(themed = true, outlined = false) },
         ) {
             fetchAppIconBitmapInfo(transparentIconFactory, packageName, userHandle)
         }
