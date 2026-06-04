@@ -140,3 +140,10 @@ flag {
     description: "Keep BootingSuspendBlocker held until ACTION_LOCKED_BOOT_COMPLETED is broadcast in quiescent boots to prevent early suspend."
     bug: "534390214"
 }
+
+flag {
+    name: "pm_asm_is_device_idle_mode"
+    namespace: "watch_software_performance"
+    description: "Use ASM for PowerManager.isDeviceIdleMode()"
+    bug: "459374889"
+}

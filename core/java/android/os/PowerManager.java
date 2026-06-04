@@ -19,6 +19,7 @@ package android.os;
 import static android.app.PropertyInvalidatedCache.MODULE_SYSTEM;
 
 import static com.android.server.power.feature.flags.Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS;
+import static com.android.server.power.feature.flags.Flags.pmAsmIsDeviceIdleMode;
 
 import android.Manifest.permission;
 import android.annotation.CallbackExecutor;
@@ -30,6 +31,7 @@ import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RemovedFromApi;
+import android.annotation.RequiresNoPermission;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SuppressLint;
@@ -51,6 +53,7 @@ import android.view.Display;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.os.ApplicationSharedMemory;
 import com.android.internal.util.Preconditions;
 
 import java.lang.annotation.ElementType;
@@ -2584,7 +2587,12 @@ public final class PowerManager {
      * device is in a long-term idle mode but currently running a maintenance window where
      * restrictions have been lifted.
      */
+    @RequiresNoPermission
     public boolean isDeviceIdleMode() {
+        if (pmAsmIsDeviceIdleMode()) {
+            return ApplicationSharedMemory.getInstance().getBitFlag(
+                    ApplicationSharedMemory.FLAG_PM_IS_DEVICE_IDLE_MODE);
+        }
         try {
             return mService.isDeviceIdleMode();
         } catch (RemoteException e) {

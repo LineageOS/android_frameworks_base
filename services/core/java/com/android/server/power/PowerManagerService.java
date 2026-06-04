@@ -345,6 +345,7 @@ public final class PowerManagerService extends SystemService
     @Nullable
     private final BatterySaverStateMachine mBatterySaverStateMachine;
     private final LowPowerStandbyController mLowPowerStandbyController;
+    private final PowerManagerASM mPowerManagerASM;
     private final AttentionDetector mAttentionDetector;
     private final FaceDownDetector mFaceDownDetector;
     private final ScreenUndimDetector mScreenUndimDetector;
@@ -1295,6 +1296,7 @@ public final class PowerManagerService extends SystemService
 
         mLowPowerStandbyController = mInjector.createLowPowerStandbyController(mContext,
                 Looper.getMainLooper());
+        mPowerManagerASM = new PowerManagerASM(this);
         mInattentiveSleepWarningOverlayController =
                 mInjector.createInattentiveSleepWarningController();
         mPermissionCheckerWrapper = mInjector.createPermissionCheckerWrapper();
@@ -1553,6 +1555,7 @@ public final class PowerManagerService extends SystemService
                     addScreenTimeoutPolicyListenerInternal(listener.first, listener.second);
                 }
             }
+            mPowerManagerASM.systemReady();
         }
 
         final ContentResolver resolver = mContext.getContentResolver();
@@ -4577,6 +4580,7 @@ public final class PowerManagerService extends SystemService
                 return false;
             }
             mDeviceIdleMode = enabled;
+            mPowerManagerASM.onDeviceIdleModeChanged(enabled);
             updateWakeLockDisabledStatesLocked();
             setPowerModeInternal(MODE_DEVICE_IDLE, mDeviceIdleMode || mLightDeviceIdleMode);
         }
