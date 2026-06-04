@@ -90,8 +90,8 @@ import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.FunctionalUtils.RemoteExceptionIgnoringConsumer;
 import com.android.internal.util.IndentingPrintWriter;
-import com.android.server.LockGuard;
 import com.android.server.LocalServices;
+import com.android.server.LockGuard;
 import com.android.server.ServiceThread;
 import com.android.server.SystemService;
 import com.android.server.appbinding.AppBindingService;
@@ -827,15 +827,15 @@ public class SupervisionService extends ISupervisionManager.Stub {
         }
     }
 
-    /**
-     * Upgrades supervision settings from an older version. This is a one-way migration.
-     *
-     * @return {@code true} if the upgrade was successful.
-     */
-    private boolean doUpgrade(int fromVersion, int toVersion) {
-
+    /** Upgrades supervision settings from an older version. This is a one-way migration. */
+    private void doUpgrade(int fromVersion, int toVersion) {
         final Context context = mInjector.context;
-        return new SupervisionPolicyMigrator(context, mUserManagerInternal, mDpmInternal)
+        new SupervisionPolicyMigrator(
+                        context,
+                        mUserManagerInternal,
+                        mDpmInternal,
+                        mPackageManagerInternal,
+                        mRoleManager)
                 .upgrade(fromVersion, toVersion);
     }
 
@@ -851,7 +851,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
         }
         if (Flags.enableSupervisionManagerPolicyApis()) {
             final int fromVersion;
-            final int toVersion = SupervisionSettings.VERSION;
+            final int toVersion = SupervisionSettings.getTargetVersion();
 
             synchronized (getLockObject()) {
                 fromVersion = mSupervisionSettings.getVersion();
@@ -861,12 +861,10 @@ public class SupervisionService extends ISupervisionManager.Stub {
                 // The lock is released before calling doUpgrade and re-acquired after. This is a
                 // non-obvious but important pattern to avoid holding locks for long-running
                 // operations.
-                final boolean success = doUpgrade(fromVersion, toVersion);
-                if (success) {
-                    synchronized (getLockObject()) {
-                        mSupervisionSettings.setVersion(toVersion);
-                        mSupervisionSettings.saveUserData();
-                    }
+                doUpgrade(fromVersion, toVersion);
+                synchronized (getLockObject()) {
+                    mSupervisionSettings.setVersion(toVersion);
+                    mSupervisionSettings.saveUserData();
                 }
             }
         }
@@ -1105,6 +1103,10 @@ public class SupervisionService extends ISupervisionManager.Stub {
         allSupervisionPackages.addAll(systemSupervisionPackage);
 
         clearSuspendedPackagesFor(userId, allSupervisionPackages);
+        if (Flags.enableSupervisionPackageUsageApis()) {
+            mPackageManagerInternal.unsuspendForSuspendingPackage(
+                    SupervisionManager.SUPERVISION_SYSTEM_ENTITY, userId, userId);
+        }
         if (!Flags.removeRoleAfterEventDispatch()) {
             removeSupervisionRoleHolders(user, supervisionPackages);
         }

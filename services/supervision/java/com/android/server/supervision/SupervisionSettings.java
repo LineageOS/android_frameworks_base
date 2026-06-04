@@ -54,8 +54,13 @@ import java.util.function.BiConsumer;
  * data and recovery info.
  */
 public class SupervisionSettings {
-    /** Current version of the supervision settings XML file. */
-    public static final int VERSION = 2;
+    /** Returns the target version of the settings file based on feature flags. */
+    public static int getTargetVersion() {
+        if (Flags.enableSupervisionPackageUsageApis()) {
+            return 3;
+        }
+        return 2;
+    }
 
     private static SupervisionSettings sInstance;
     private static final Object sLock = new Object();
@@ -411,7 +416,7 @@ public class SupervisionSettings {
      * services are ready.
      */
     private void maybePerformDataMigration() {
-        if (mVersion < VERSION) {
+        if (mVersion < getTargetVersion()) {
             mPreviousVersion = mVersion;
         }
     }
