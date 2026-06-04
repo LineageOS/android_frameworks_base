@@ -194,6 +194,8 @@ public class PackageParserTest {
             "PackageParserTestBackupAgentProcessNotSpecified.apk";
     private static final String TEST_APP_MEMORY_BUDGET_APK =
             "PackageParserTestAppMemoryBudget.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_WITH_FEATURES_APK =
+            "PackageParserTestAppMemoryBudgetWithFeatures.apk";
     private static final String TEST_APP_MEMORY_BUDGET_FUTURE_ATTRIBUTE_APK =
             "PackageParserTestAppMemoryBudgetFutureAttribute.apk";
     private static final String TEST_APP_MEMORY_BUDGET_NO_STATE_APK =
@@ -204,6 +206,8 @@ public class PackageParserTest {
             "PackageParserTestAppMemoryBudgetInvalidAdditionalBytes.apk";
     private static final String TEST_APP_MEMORY_BUDGET_INVALID_DENSITY_APK =
             "PackageParserTestAppMemoryBudgetInvalidAdditionalMbPerDensity.apk";
+    private static final String TEST_APP_MEMORY_BUDGET_INVALID_FEATURE_APK =
+            "PackageParserTestAppMemoryBudgetInvalidFeature.apk";
     private static final String TEST_APP_MEMORY_BUDGET_DUPLICATE_STATE_APK =
             "PackageParserTestAppMemoryBudgetDuplicateState.apk";
     private static final String TEST_APP_MEMORY_BUDGET_PER_PROCESS_APK =
@@ -854,7 +858,7 @@ public class PackageParserTest {
             assertEquals(MemoryBudget.STATE_PERCEPTIBLE, b1.getState());
             assertEquals(10, b1.getAdditionalBytesPerDisplayPixel());
             assertEquals(2, b1.getAdditionalMbPerDensity());
-            assertEquals("my_feature_1", b1.getFeature());
+            assertEquals("android.hardware.type.automotive", b1.getFeature());
 
             MemoryBudget b2 = pkg.getMemoryBudgets().get(1);
             assertEquals(200, b2.getMaxMb());
@@ -862,6 +866,46 @@ public class PackageParserTest {
             assertEquals(20, b2.getAdditionalBytesPerDisplayPixel());
             assertEquals(3, b2.getAdditionalMbPerDensity());
             assertEquals("", b2.getFeature());
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetWithFeatures() throws Exception {
+        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_WITH_FEATURES_APK);
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertEquals(4, pkg.getMemoryBudgets().size());
+
+            MemoryBudget b1 = pkg.getMemoryBudgets().get(0);
+            assertEquals(200, b1.getMaxMb());
+            assertEquals(MemoryBudget.STATE_PERCEPTIBLE, b1.getState());
+            assertEquals(10, b1.getAdditionalBytesPerDisplayPixel());
+            assertEquals(4, b1.getAdditionalMbPerDensity());
+            assertEquals("", b1.getFeature());
+
+            MemoryBudget b2 = pkg.getMemoryBudgets().get(1);
+            assertEquals(100, b2.getMaxMb());
+            assertEquals(MemoryBudget.STATE_PERCEPTIBLE, b2.getState());
+            assertEquals(8, b2.getAdditionalBytesPerDisplayPixel());
+            assertEquals(3, b2.getAdditionalMbPerDensity());
+            assertEquals("android.hardware.type.automotive", b2.getFeature());
+
+            MemoryBudget b3 = pkg.getMemoryBudgets().get(2);
+            assertEquals(50, b3.getMaxMb());
+            assertEquals(MemoryBudget.STATE_PERCEPTIBLE, b3.getState());
+            assertEquals(6, b3.getAdditionalBytesPerDisplayPixel());
+            assertEquals(2, b3.getAdditionalMbPerDensity());
+            assertEquals("android.software.leanback", b3.getFeature());
+
+            MemoryBudget b4 = pkg.getMemoryBudgets().get(3);
+            assertEquals(25, b4.getMaxMb());
+            assertEquals(MemoryBudget.STATE_PERCEPTIBLE, b4.getState());
+            assertEquals(4, b4.getAdditionalBytesPerDisplayPixel());
+            assertEquals(1, b4.getAdditionalMbPerDensity());
+            assertEquals("android.hardware.type.watch", b4.getFeature());
         } finally {
             testFile.delete();
         }
@@ -948,6 +992,20 @@ public class PackageParserTest {
         } catch (PackageParserException e) {
             assertThat(e.getMessage()).contains("additionalMbPerDensity must be a "
                     + "non-negative integer, got: -5");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MEMORY_BUDGET_MANIFEST)
+    public void testParseMemoryBudgetInvalidFeature() throws Exception {
+        final File testFile = extractFile(TEST_APP_MEMORY_BUDGET_INVALID_FEATURE_APK);
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Parsing should have failed for an invalid feature");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage()).contains("feature must be in the set of");
         } finally {
             testFile.delete();
         }

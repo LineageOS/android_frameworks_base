@@ -22,7 +22,7 @@
             androidprv:state="perceptible"
             androidprv:additionalBytesPerDisplayPixel="10"
             androidprv:additionalMbPerDensity="2"
-            androidprv:feature="my_feature_1" />
+            androidprv:feature="android.hardware.type.automotive" />
         <memory-budget
             androidprv:maxMb="200"
             androidprv:state="background"
