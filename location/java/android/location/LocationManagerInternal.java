@@ -16,6 +16,7 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.location.util.identity.CallerIdentity;
@@ -23,9 +24,8 @@ import android.os.PackageTagsList;
 
 /**
  * Location manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class LocationManagerInternal {
 
     /**

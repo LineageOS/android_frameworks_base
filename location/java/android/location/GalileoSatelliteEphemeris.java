@@ -18,6 +18,7 @@ package android.location;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -218,9 +219,8 @@ public final class GalileoSatelliteEphemeris implements Parcelable {
 
         /**
          * Galileo data validity status.
-         *
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef({DATA_STATUS_DATA_VALID, DATA_STATUS_WORKING_WITHOUT_GUARANTEE})
         public @interface GalileoDataValidityStatus {}
@@ -238,9 +238,8 @@ public final class GalileoSatelliteEphemeris implements Parcelable {
 
         /**
          * Galileo signal health status.
-         *
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef({
             HEALTH_STATUS_OK,
@@ -484,9 +483,8 @@ public final class GalileoSatelliteEphemeris implements Parcelable {
 
         /**
          * The type of the satellite clock.
-         *
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef({TYPE_UNDEFINED, TYPE_FNAV, TYPE_INAV})
         public @interface SatelliteClockType {}

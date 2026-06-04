@@ -16,6 +16,7 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -56,9 +57,8 @@ public final class Country implements Parcelable {
 
     /**
      * Country source type
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"COUNTRY_SOURCE_"},
             value = {
@@ -118,7 +118,7 @@ public final class Country implements Parcelable {
         mTimestamp = timestamp;
     }
 
-    /** @hide */
+    @Hide
     public Country(Country country) {
         mCountryIso = country.mCountryIso;
         mSource = country.mSource;
@@ -128,10 +128,9 @@ public final class Country implements Parcelable {
     /**
      * @return the ISO 3166-1 two letters country code
      *
-     * @hide
-     *
      * @deprecated clients using getCountryIso should use the {@link #getCountryCode()} API instead.
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public String getCountryIso() {
@@ -166,9 +165,8 @@ public final class Country implements Parcelable {
     /**
      * Returns the time that this object was created (which we assume to be the time that the source
      * was consulted).
-     *
-     * @hide
      */
+    @Hide
     public long getTimestamp() {
         return mTimestamp;
     }
@@ -234,9 +232,8 @@ public final class Country implements Parcelable {
      * @param country the country to compare
      * @return true if the specified country's countryIso field is equal to this
      *         country's, false otherwise.
-     *
-     * @hide
      */
+    @Hide
     public boolean equalsIgnoreSource(Country country) {
         return country != null && mCountryIso.equals(country.getCountryIso());
     }

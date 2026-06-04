@@ -16,6 +16,7 @@
 
 package android.location.util.identity;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.os.Binder;
@@ -31,9 +32,8 @@ import java.util.Objects;
 
 /**
  * Identifying information on a caller.
- *
- * @hide
  */
+@Hide
 public final class CallerIdentity {
 
     /**

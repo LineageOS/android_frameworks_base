@@ -18,6 +18,7 @@ package android.location;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -72,7 +73,7 @@ public final class GnssStatus implements Parcelable {
     /** Constellation type constant for IRNSS. */
     public static final int CONSTELLATION_IRNSS = 7;
 
-    /** @hide */
+    @Hide
     public static final int CONSTELLATION_COUNT = 8;
 
     private static final int SVID_FLAGS_NONE = 0;
@@ -115,9 +116,8 @@ public final class GnssStatus implements Parcelable {
 
     /**
      * Constellation type.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         CONSTELLATION_UNKNOWN,
@@ -155,8 +155,8 @@ public final class GnssStatus implements Parcelable {
      * @param elapsedRealtimeUncertaintyNanos Array of elapsed real-time uncertainty values in
      *     nanoseconds for each satellite.
      * @return A new {@link GnssStatus} object wrapping the provided data.
-     * @hide
      */
+    @Hide
     @NonNull
     public static GnssStatus create(
             int svCount,
@@ -469,8 +469,8 @@ public final class GnssStatus implements Parcelable {
      *
      * @param constellationType the constellation type.
      * @return the string representation.
-     * @hide
      */
+    @Hide
     @NonNull
     public static String constellationTypeToString(@ConstellationType int constellationType) {
         switch (constellationType) {

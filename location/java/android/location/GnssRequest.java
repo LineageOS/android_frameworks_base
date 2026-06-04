@@ -16,6 +16,7 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -54,8 +55,8 @@ public final class GnssRequest implements Parcelable {
 
     /**
      * Converts the {@link GnssRequest} into a {@link GnssMeasurementRequest}.
-     * @hide
      */
+    @Hide
     @NonNull
     public GnssMeasurementRequest toGnssMeasurementRequest() {
         return new GnssMeasurementRequest.Builder().setFullTracking(isFullTracking()).build();

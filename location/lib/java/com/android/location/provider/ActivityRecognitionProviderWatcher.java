@@ -16,6 +16,7 @@
 
 package com.android.location.provider;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.location.IActivityRecognitionHardware;
@@ -30,8 +31,8 @@ import android.util.Log;
  * A watcher class for Activity-Recognition instances.
  *
  * @deprecated use {@link ActivityRecognitionProviderClient} instead.
- * @hide
  */
+@Hide
 @Deprecated
 public class ActivityRecognitionProviderWatcher {
     private static final String TAG = "ActivityRecognitionProviderWatcher";

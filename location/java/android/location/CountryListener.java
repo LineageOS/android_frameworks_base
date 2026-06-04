@@ -16,6 +16,7 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import java.util.function.Consumer;
@@ -23,9 +24,8 @@ import java.util.function.Consumer;
 /**
  * The listener for receiving the notification when the country is detected or
  * changed
- *
- * @hide
  */
+@Hide
 public interface CountryListener extends Consumer<Country> {
     /**
      * @param country the changed or detected country.

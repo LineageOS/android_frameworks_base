@@ -29,6 +29,7 @@ import static com.android.internal.util.ConcurrentUtils.DIRECT_EXECUTOR;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresFeature;
@@ -102,9 +103,8 @@ public class LocationManager {
     /**
      * For apps targeting Android S and above, immutable PendingIntents passed into location APIs
      * will generate an IllegalArgumentException.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.R)
     public static final long BLOCK_IMMUTABLE_PENDING_INTENTS = 171317480L;
@@ -112,9 +112,8 @@ public class LocationManager {
     /**
      * For apps targeting Android S and above, LocationRequest system APIs may not be used with
      * PendingIntent location requests.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.R)
     public static final long BLOCK_PENDING_INTENT_SYSTEM_API_USAGE = 169887240L;
@@ -122,9 +121,8 @@ public class LocationManager {
     /**
      * For apps targeting Android S and above, location clients may receive historical locations
      * (from before the present time) under some circumstances.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.R)
     public static final long DELIVER_HISTORICAL_LOCATIONS = 73144566L;
@@ -132,9 +130,8 @@ public class LocationManager {
     /**
      * For apps targeting Android R and above, {@link #getProvider(String)} will no longer throw any
      * security exceptions.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.Q)
     public static final long GET_PROVIDER_SECURITY_EXCEPTIONS = 150935354L;
@@ -142,9 +139,8 @@ public class LocationManager {
     /**
      * For apps targeting Android K and above, supplied {@link PendingIntent}s must be targeted to a
      * specific package.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.JELLY_BEAN)
     public static final long BLOCK_UNTARGETED_PENDING_INTENTS = 148963590L;
@@ -152,9 +148,8 @@ public class LocationManager {
     /**
      * For apps targeting Android K and above, incomplete locations may not be passed to
      * {@link #setTestProviderLocation}.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.JELLY_BEAN)
     public static final long BLOCK_INCOMPLETE_LOCATIONS = 148964793L;
@@ -162,9 +157,8 @@ public class LocationManager {
     /**
      * For apps targeting Android S and above, all {@link GpsStatus} API usage must be replaced with
      * {@link GnssStatus} APIs.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.R)
     public static final long BLOCK_GPS_STATUS_USAGE = 144027538L;
@@ -363,10 +357,9 @@ public class LocationManager {
      * has either started or stopped being active.  The current state of
      * active location requests should be read from AppOpsManager using
      * {@code OP_MONITOR_HIGH_POWER_LOCATION}.
-     *
-     * @hide
      * @deprecated This action is unnecessary from Android S forward.
      */
+    @Hide
     @Deprecated
     public static final String HIGH_POWER_REQUEST_CHANGE_ACTION =
             "android.location.HIGH_POWER_REQUEST_CHANGE";
@@ -410,9 +403,8 @@ public class LocationManager {
      *
      * <p>This broadcast receiver will never actually be invoked. See also
      * {#METADATA_SETTINGS_FOOTER_STRING}.
-     *
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_FOOTER_DISPLAYED_ACTION =
             "com.android.settings.location.DISPLAYED_FOOTER";
 
@@ -422,9 +414,8 @@ public class LocationManager {
      * only by apps that are included in the system image.
      *
      * <p>See {@link #SETTINGS_FOOTER_DISPLAYED_ACTION} for more detail on how to use.
-     *
-     * @hide
      */
+    @Hide
     public static final String METADATA_SETTINGS_FOOTER_STRING =
             "com.android.settings.location.FOOTER_STRING";
 
@@ -436,9 +427,8 @@ public class LocationManager {
      * ignored.
      *
      * <p>See {@link #SETTINGS_FOOTER_DISPLAYED_ACTION} for more detail on how to use.
-     *
-     * @hide
      */
+    @Hide
     public static final String METADATA_SETTINGS_FOOTER_HTML =
             "com.android.settings.location.FOOTER_HTML";
 
@@ -485,9 +475,7 @@ public class LocationManager {
     final Context mContext;
     final ILocationManager mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public LocationManager(@NonNull Context context, @NonNull ILocationManager service) {
         mContext = Objects.requireNonNull(context);
         mService = Objects.requireNonNull(service);
@@ -818,9 +806,8 @@ public class LocationManager {
      * @return the last known location, or null if not available
      *
      * @throws SecurityException if no suitable location permission is present
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     @RequiresPermission(anyOf = {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION})
     public Location getLastLocation() {
@@ -3657,16 +3644,12 @@ public class LocationManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void invalidateLocalLocationEnabledCaches() {
         PropertyInvalidatedCache.invalidateCache(CACHE_KEY_LOCATION_ENABLED_PROPERTY);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void disableLocalLocationEnabledCaches() {
         sLocationEnabledCache = null;
     }

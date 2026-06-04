@@ -19,6 +19,7 @@ package android.location;
 import static android.Manifest.permission.LOCATION_BYPASS;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresFeature;
 import android.annotation.RequiresPermission;
@@ -87,9 +88,8 @@ public final class LastLocationRequest implements Parcelable {
 
     /**
      * Returns true if any bypass flag is set on this request. For internal use only.
-     *
-     * @hide
      */
+    @Hide
     public boolean isBypass() {
         return mAdasGnssBypass || mLocationSettingsIgnored;
     }

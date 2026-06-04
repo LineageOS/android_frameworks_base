@@ -16,6 +16,7 @@
 
 package com.android.location.provider;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.location.IActivityRecognitionHardware;
 import android.hardware.location.IActivityRecognitionHardwareClient;
@@ -27,8 +28,8 @@ import android.util.Log;
 
 /**
  * A client class for interaction with an Activity-Recognition provider.
- * @hide
  */
+@Hide
 public abstract class ActivityRecognitionProviderClient {
     private static final String TAG = "ArProviderClient";
 

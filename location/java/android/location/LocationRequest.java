@@ -23,6 +23,7 @@ import static java.lang.Math.min;
 
 import android.Manifest;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -55,9 +56,8 @@ public final class LocationRequest implements Parcelable {
      * For apps targeting Android S and above, all LocationRequest objects marked as low power will
      * throw exceptions if the caller does not have the LOCATION_HARDWARE permission, instead of
      * silently dropping the low power part of the request.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.R)
     public static final long LOW_POWER_EXCEPTIONS = 168936375L;
@@ -70,7 +70,7 @@ public final class LocationRequest implements Parcelable {
      */
     public static final long PASSIVE_INTERVAL = Long.MAX_VALUE;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({QUALITY_LOW_POWER, QUALITY_BALANCED_POWER_ACCURACY, QUALITY_HIGH_ACCURACY})
     public @interface Quality {}
@@ -467,9 +467,7 @@ public final class LocationRequest implements Parcelable {
         return mDurationMillis;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public long getExpirationRealtimeMs(long startRealtimeMs) {
         long expirationRealtimeMs;
         // Check for > Long.MAX_VALUE overflow (elapsedRealtime > 0):
@@ -651,9 +649,8 @@ public final class LocationRequest implements Parcelable {
 
     /**
      * Returns true if any bypass flag is set on this request. For internal use only.
-     *
-     * @hide
      */
+    @Hide
     public boolean isBypass() {
         return mAdasGnssBypass || mBypass;
     }
@@ -959,9 +956,7 @@ public final class LocationRequest implements Parcelable {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public @NonNull Builder setQuality(@NonNull Criteria criteria) {
             switch (criteria.getAccuracy()) {
                 case Criteria.ACCURACY_COARSE:

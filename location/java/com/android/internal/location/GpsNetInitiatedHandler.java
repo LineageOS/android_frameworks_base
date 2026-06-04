@@ -17,6 +17,7 @@
 package com.android.internal.location;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -31,9 +32,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * A GPS Network-initiated Handler class used by LocationManager.
- *
- * @hide
  */
+@Hide
 public class GpsNetInitiatedHandler {
 
     private static final String TAG = "GpsNetInitiatedHandler";

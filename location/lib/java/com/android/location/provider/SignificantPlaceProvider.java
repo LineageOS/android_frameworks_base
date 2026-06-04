@@ -16,6 +16,7 @@
 
 package com.android.location.provider;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.trust.TrustManager;
 import android.hardware.location.ISignificantPlaceProvider;
@@ -30,7 +31,7 @@ import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
 
-/** @hide */
+@Hide
 public abstract class SignificantPlaceProvider {
 
     public static final String ACTION = TrustManager.ACTION_BIND_SIGNIFICANT_PLACE_PROVIDER;

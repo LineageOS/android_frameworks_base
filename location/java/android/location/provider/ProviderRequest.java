@@ -20,6 +20,7 @@ import static android.location.LocationRequest.QUALITY_BALANCED_POWER_ACCURACY;
 import static android.location.LocationRequest.QUALITY_HIGH_ACCURACY;
 import static android.location.LocationRequest.QUALITY_LOW_POWER;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -138,9 +139,8 @@ public final class ProviderRequest implements Parcelable {
      * this, in order to enable automotive safety features. This field is only respected on
      * automotive devices, and only if the client is recognized as a legitimate ADAS (Advanced
      * Driving Assistance Systems) application.
-     *
-     * @hide
      */
+    @Hide
     public boolean isAdasGnssBypass() {
         return mAdasGnssBypass;
     }
@@ -156,9 +156,8 @@ public final class ProviderRequest implements Parcelable {
 
     /**
      * Returns true if any bypass flag is set on this request.
-     *
-     * @hide
      */
+    @Hide
     public boolean isBypass() {
         return mAdasGnssBypass || mLocationSettingsIgnored;
     }
@@ -337,9 +336,8 @@ public final class ProviderRequest implements Parcelable {
 
         /**
          * Sets whether this ADAS request should bypass GNSS settings. False by default.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder setAdasGnssBypass(boolean adasGnssBypass) {
             this.mAdasGnssBypass = adasGnssBypass;
             return this;

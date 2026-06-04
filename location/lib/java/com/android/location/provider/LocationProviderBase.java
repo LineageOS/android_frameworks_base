@@ -16,6 +16,7 @@
 
 package com.android.location.provider;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -104,8 +105,8 @@ public abstract class LocationProviderBase {
      *
      * @deprecated Do not use this field! Use LocationManager APIs instead. If you use this field
      * you may be broken in the future.
-     * @hide
      */
+    @Hide
     @Deprecated
     protected final ILocationManager mLocationManager;
 

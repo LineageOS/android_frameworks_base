@@ -16,6 +16,7 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Service;
 import android.content.Context;
@@ -113,23 +114,20 @@ public abstract class SettingInjectorService extends Service {
     /**
      * Name of the bundle key for the string specifying the summary for the setting (e.g., "ON" or
      * "OFF").
-     *
-     * @hide
      */
+    @Hide
     public static final String SUMMARY_KEY = "summary";
 
     /**
      * Name of the bundle key for the string specifying whether the setting is currently enabled.
-     *
-     * @hide
      */
+    @Hide
     public static final String ENABLED_KEY = "enabled";
 
     /**
      * Name of the intent key used to specify the messenger
-     *
-     * @hide
      */
+    @Hide
     public static final String MESSENGER_KEY = "messenger";
 
     private final String mName;

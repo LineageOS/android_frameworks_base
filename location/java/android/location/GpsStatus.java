@@ -16,6 +16,7 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.SparseArray;
 
@@ -153,9 +154,8 @@ public final class GpsStatus {
 
     /**
      * Builds an empty GpsStatus. Should only be used for legacy reasons.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     static GpsStatus createEmpty() {
         return new GpsStatus();
@@ -164,9 +164,7 @@ public final class GpsStatus {
     private GpsStatus() {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void setStatus(GnssStatus status, int timeToFirstFix) {
         for (int i = 0; i < mSatellites.size(); i++) {
             mSatellites.valueAt(i).mValid = false;

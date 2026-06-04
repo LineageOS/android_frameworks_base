@@ -22,6 +22,7 @@ import static android.hardware.gnss.measurement_corrections.SingleSatCorrection.
 import static android.hardware.gnss.measurement_corrections.SingleSatCorrection.SINGLE_SAT_CORRECTION_HAS_SAT_IS_LOS_PROBABILITY;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -82,9 +83,8 @@ public final class GnssSingleSatCorrection implements Parcelable {
 
     /**
      * Gets a bitmask of fields present in this object.
-     *
-     * @hide
      */
+    @Hide
     public int getSingleSatelliteCorrectionFlags() {
         return mSingleSatCorrectionFlags;
     }

@@ -15,12 +15,13 @@
  */
 
 package android.location;
+import android.annotation.Hide;
+
 
 /**
  * DeviceConfig keys within the location namespace.
- *
- * @hide
  */
+@Hide
 public final class LocationDeviceConfig {
 
     /**

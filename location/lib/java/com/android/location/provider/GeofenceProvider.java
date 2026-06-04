@@ -16,6 +16,7 @@
 
 package com.android.location.provider;
 
+import android.annotation.Hide;
 import android.hardware.location.GeofenceHardware;
 import android.hardware.location.IGeofenceHardware;
 import android.os.IBinder;
@@ -31,8 +32,8 @@ import android.location.IGeofenceProvider;
  * <p>IMPORTANT: This class is effectively a public API for unbundled
  * applications, and must remain API stable. See README.txt in the root
  * of this package for more information.
- * @hide
  */
+@Hide
 public abstract class GeofenceProvider {
 
     private GeofenceHardware mGeofenceHardware;
