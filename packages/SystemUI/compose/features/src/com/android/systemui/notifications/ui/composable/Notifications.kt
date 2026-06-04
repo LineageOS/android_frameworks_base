@@ -467,8 +467,10 @@ fun ContentScope.NestedScrollingNotificationPanel(
                 .element(Notifications.Elements.NotificationScrim)
                 // Only apply visual effects when the background is drawn.
                 .thenIf(shouldDrawScrimBackground) {
-                    // Apply overscroll visuals (visuals only, no event handling):
-                    Modifier.thenIf(useVerticalOverscrollEffect) {
+                    // When the background is not drawn, this tag is applied to the outer container.
+                    Modifier.sysuiResTag("notifications_container")
+                        // Apply overscroll visuals (visuals only, no event handling):
+                        .thenIf(useVerticalOverscrollEffect) {
                             // SceneContainer transitions
                             Modifier.overscroll(verticalOverscrollEffect)
                         }

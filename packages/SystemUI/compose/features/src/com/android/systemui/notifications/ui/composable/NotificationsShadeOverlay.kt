@@ -50,6 +50,7 @@ import com.android.compose.ui.graphics.container
 import com.android.compose.ui.graphics.drawInContainer
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.blur.ui.composable.blur
+import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.composable.elements.LockscreenElements
 import com.android.systemui.lifecycle.rememberViewModel
@@ -199,9 +200,10 @@ constructor(
 
             Column(
                 modifier =
-                    Modifier.focusRequester(focusRequester).focusable().semantics {
-                        paneTitle = accessibilityTitle
-                    }
+                    Modifier.focusRequester(focusRequester)
+                        .focusable()
+                        .semantics { paneTitle = accessibilityTitle }
+                        .sysuiResTag("notifications_container")
             ) {
                 if (isFullWidth) {
                     Box(
