@@ -4415,7 +4415,11 @@ public final class ActiveServices {
 
             IBinder binder = connection.asBinder();
             s.addConnection(binder, c);
-            b.connections.add(c);
+            if (b.connections.add(c)) {
+                if (c.hasFlag(Context.BIND_AUTO_CREATE)) {
+                    b.intent.mAutoCreateCount.incrementAndGet();
+                }
+            }
             if (activity != null) {
                 activity.addConnection(c);
             }
@@ -7140,7 +7144,11 @@ public final class ActiveServices {
                 s.removeConnection(binder);
             }
         }
-        b.connections.remove(c);
+        if (b.connections.remove(c)) {
+            if (c.hasFlag(Context.BIND_AUTO_CREATE)) {
+                b.intent.mAutoCreateCount.decrementAndGet();
+            }
+        }
         c.stopAssociation();
         if (c.activity != null && c.activity != skipAct) {
             c.activity.removeConnection(c);

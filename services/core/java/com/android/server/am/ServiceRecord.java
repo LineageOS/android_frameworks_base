@@ -1101,7 +1101,7 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
                 IntentBindRecord b = bindings.valueAt(i);
                 pw.print(prefix); pw.print("* IntentBindRecord{");
                         pw.print(Integer.toHexString(System.identityHashCode(b)));
-                        if ((b.collectFlags()&Context.BIND_AUTO_CREATE) != 0) {
+                        if (b.mAutoCreateCount.get() > 0) {
                             pw.append(" CREATE");
                         }
                         pw.println("}:");
