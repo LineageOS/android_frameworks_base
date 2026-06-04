@@ -276,13 +276,13 @@ constructor(
     }
 
     fun onClose(event: ShareScreenEvent) {
+        _sharingState.value = SharingState.Denied
         uiEventLogger.log(event, uid, packageName)
         mediaProjectionHelper.setReviewedConsentIfNeeded(
             ReviewGrantedConsentResult.RECORD_CANCEL,
             reviewGrantedConsentRequired,
             projection,
         )
-        _sharingState.value = SharingState.Denied
     }
 
     companion object {

@@ -787,7 +787,6 @@
             android:showForAllUsers="true"
             android:exported="true"
             android:theme="@style/Theme.SystemUI.ShareScreenTranslucent"
-            android:launchMode="singleTop"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:excludeFromRecents="true"
             android:visibleToInstantApps="true"/>

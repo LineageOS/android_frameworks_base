@@ -29,6 +29,10 @@ val Kosmos.mockAsyncActivityLauncher: AsyncActivityLauncher by Fixture { mock() 
 val Kosmos.fakeMediaProjectionServiceHelperWrapper:
     FakeMediaProjectionServiceHelperWrapper by Fixture { FakeMediaProjectionServiceHelperWrapper() }
 
+val Kosmos.shareScreenSessionManager: ShareScreenSessionManager by Fixture {
+    ShareScreenSessionManager()
+}
+
 val Kosmos.shareScreenUiInteractor: ShareScreenUiInteractor by Fixture {
     ShareScreenUiInteractor(
         recentTaskInteractor = screenCaptureRecentTaskInteractor,
