@@ -9907,7 +9907,6 @@ package android.app.contentsafety {
     method @FlaggedApi("android.app.contentsafety.flags.content_safety_api_v2") @RequiresPermission("android.permission.CHECK_CONTENT_SAFETY") public void cancelClassification(@NonNull java.util.List<android.content.LocusId>);
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @Nullable public android.content.Intent createContentRestrictedIntent(@NonNull android.content.LocusId);
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public boolean isContentSafetyEnabled();
-    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void requestClassification(@NonNull android.app.contentsafety.ClassifiableContent, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, Exception>);
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void requestContentClassification(@NonNull android.app.contentsafety.ClassifiableContent, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.app.contentsafety.ContentClassificationResult, Exception>);
     field public static final String ACTION_SHOW_RESTRICTED_CONTENT_DETAILS = "android.app.contentsafety.action.SHOW_RESTRICTED_CONTENT_DETAILS";
     field public static final String EXTRA_CONTENT_LOCUS_ID = "android.app.contentsafety.extra.CONTENT_LOCUS_ID";

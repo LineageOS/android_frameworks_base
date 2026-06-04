@@ -618,40 +618,6 @@ public final class ContentSafetyManager {
     @Target({ElementType.PARAMETER, ElementType.FIELD})
     public @interface CheckContentParams {}
 
-    /**
-     * Whether the content is allowed or should be blocked.
-     *
-     * <p>When content safety is enabled, this method determines if the specified content is
-     * appropriate based on the user's settings.
-     *
-     * <p>If the content is allowed or the content safety settings are disabled, the result provide
-     * to the callback will be {@code true}. If the content is blocked, the value will be {@code
-     * false}.
-     *
-     * @param content the content to be classified
-     * @param executor the executor on which to run the callback
-     * @param callback the callback for whether the content is allowed
-     */
-    @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
-    public void requestClassification(
-            @NonNull ClassifiableContent content,
-            @NonNull @CallbackExecutor Executor executor,
-            @NonNull OutcomeReceiver<Boolean, Exception> callback) {
-        requestContentClassification(
-                content,
-                executor,
-                new OutcomeReceiver<ContentClassificationResult, Exception>() {
-                    @Override
-                    public void onResult(ContentClassificationResult result) {
-                        callback.onResult(result != null && result.isAllowed());
-                    }
-
-                    @Override
-                    public void onError(Exception error) {
-                        callback.onError(error);
-                    }
-                });
-    }
 
     /**
      * Requests classification of the specified content.
