@@ -35,7 +35,7 @@ import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 
 import java.io.IOException;
-import java.util.Collection;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiConsumer;
@@ -132,17 +132,39 @@ public class TaskContinuityMessenger {
     }
 
     @NonNull
-    public Collection<AssociationInfo> getConnectedAssociations() {
-        synchronized (this) {
-            return List.copyOf(mConnectedAssociations.values());
+    public List<AssociationInfo> getConnectedAssociations() {
+        CompanionDeviceManager companionDeviceManager =
+                (CompanionDeviceManager)
+                        mContext.getSystemService(Context.COMPANION_DEVICE_SERVICE);
+        List<AssociationInfo> associationsWithTransports =
+                companionDeviceManager.getAllAssociationsWithTransports();
+        List<AssociationInfo> connectedAssociations = new ArrayList<>();
+        for (AssociationInfo associationInfo : associationsWithTransports) {
+            boolean isFeatureEnabled = (associationInfo.getSystemDataSyncFlags() & mFlags) != 0;
+
+            boolean isAssociationAvailableToUser =
+                    LocalServices.getService(PackageManagerInternal.class)
+                                    .getPackageUid(associationInfo.getPackageName(), 0, mUserId)
+                            >= 0;
+
+            if (isFeatureEnabled && isAssociationAvailableToUser) {
+                connectedAssociations.add(associationInfo);
+            }
         }
+
+        return connectedAssociations;
     }
 
     @Nullable
     public AssociationInfo getAssociationInfo(int associationId) {
-        synchronized (this) {
-            return mConnectedAssociations.get(associationId);
+        List<AssociationInfo> connectedAssociations = getConnectedAssociations();
+        for (AssociationInfo associationInfo : connectedAssociations) {
+            if (associationInfo.getId() == associationId) {
+                return associationInfo;
+            }
         }
+
+        return null;
     }
 
     public enum SendMessageResult {
@@ -228,33 +250,18 @@ public class TaskContinuityMessenger {
     }
 
     private void checkIfTransportsChanged(List<AssociationInfo> associationInfos) {
-        ArraySet<Integer> oldAssociationIds = null;
+        List<AssociationInfo> currentAssociationInfos = getConnectedAssociations();
+        ArraySet<Integer> oldAssociationIds;
         synchronized (this) {
-            CompanionDeviceManager companionDeviceManager =
-                    (CompanionDeviceManager)
-                            mContext.getSystemService(Context.COMPANION_DEVICE_SERVICE);
-            List<AssociationInfo> currentAssociationInfos =
-                    companionDeviceManager.getAllAssociationsWithTransports();
             oldAssociationIds = new ArraySet<>(mConnectedAssociations.keySet());
             for (AssociationInfo associationInfo : currentAssociationInfos) {
-                boolean isFeatureEnabled = (associationInfo.getSystemDataSyncFlags() & mFlags) != 0;
-
-                boolean isAssociationAvailableToUser =
-                        LocalServices.getService(PackageManagerInternal.class)
-                                        .getPackageUid(associationInfo.getPackageName(), 0, mUserId)
-                                >= 0;
-
-                if (isFeatureEnabled && isAssociationAvailableToUser) {
-                    // Only notify listeners of a new association if it was not already connected.
-                    if (!oldAssociationIds.remove(associationInfo.getId())) {
-                        mConnectedAssociations.put(associationInfo.getId(), associationInfo);
-                        Slog.i(
-                                TAG,
-                                "Transport connected for association: " + associationInfo.getId());
-                        synchronized (mListeners) {
-                            for (Listener listener : mListeners) {
-                                listener.onAssociationConnected(associationInfo);
-                            }
+                // Only notify listeners of a new association if it was not already connected.
+                if (!oldAssociationIds.remove(associationInfo.getId())) {
+                    mConnectedAssociations.put(associationInfo.getId(), associationInfo);
+                    Slog.i(TAG, "Transport connected for association: " + associationInfo.getId());
+                    synchronized (mListeners) {
+                        for (Listener listener : mListeners) {
+                            listener.onAssociationConnected(associationInfo);
                         }
                     }
                 }
