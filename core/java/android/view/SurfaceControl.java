@@ -1107,6 +1107,12 @@ public final class SurfaceControl implements Parcelable {
      */
     private static final int SURFACE_OPAQUE = 0x02;
 
+    /**
+     * Surface flag: The surface would be opaque if not for client-drawn rounded corners.
+     * @hide
+     */
+    public static final int SURFACE_WOULD_BE_OPAQUE_IF_NOT_FOR_CLIENT_ROUNDED_CORNERS = 0x8000;
+
     /* flags used with setDisplayFlags() (keep in sync with DisplayDevice.h) */
 
     /**
@@ -4613,6 +4619,24 @@ public final class SurfaceControl implements Parcelable {
                 nativeSetFlags(mNativeObject, sc.mNativeObject, SURFACE_OPAQUE, SURFACE_OPAQUE);
             } else {
                 nativeSetFlags(mNativeObject, sc.mNativeObject, 0, SURFACE_OPAQUE);
+            }
+            return this;
+        }
+
+        /**
+         * @hide
+         */
+        @NonNull
+        public Transaction setWouldBeOpaqueIfNotForClientRoundedCorners(
+                @NonNull SurfaceControl sc, boolean wouldBeOpaque) {
+            checkPreconditions(sc);
+            if (wouldBeOpaque) {
+                nativeSetFlags(mNativeObject, sc.mNativeObject,
+                        SURFACE_WOULD_BE_OPAQUE_IF_NOT_FOR_CLIENT_ROUNDED_CORNERS,
+                        SURFACE_WOULD_BE_OPAQUE_IF_NOT_FOR_CLIENT_ROUNDED_CORNERS);
+            } else {
+                nativeSetFlags(mNativeObject, sc.mNativeObject, 0,
+                        SURFACE_WOULD_BE_OPAQUE_IF_NOT_FOR_CLIENT_ROUNDED_CORNERS);
             }
             return this;
         }
