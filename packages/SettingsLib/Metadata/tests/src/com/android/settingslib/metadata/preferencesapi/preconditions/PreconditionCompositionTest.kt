@@ -49,8 +49,11 @@ class PreconditionCompositionTest {
 
     @Test
     fun description_isCombinedCorrectly() {
-        val composite = allowedPrecondition and disallowedPrecondition
-        assertThat(composite.getDescription(context)).isEqualTo("(Allowed) and (Disallowed)")
+        val compositeAnd = allowedPrecondition and disallowedPrecondition
+        assertThat(compositeAnd.getDescription(context)).isEqualTo("(Allowed) and (Disallowed)")
+
+        val compositeOr = allowedPrecondition or disallowedPrecondition
+        assertThat(compositeOr.getDescription(context)).isEqualTo("(Allowed) or (Disallowed)")
     }
 
     @Test
@@ -93,6 +96,58 @@ class PreconditionCompositionTest {
     }
 
     @Test
+    fun evaluate_allowedOrAllowed_returnsAllowed_andShortCircuits() = runTest {
+        val p1 = FakePrecondition("P1", Allowed)
+        val p2 = FakePrecondition("P2", Allowed)
+        val composite = p1 or p2
+
+        val result = composite.evaluate(apiOperationContext)
+
+        assertThat(result).isEqualTo(Allowed)
+        assertThat(p1.evaluateCalled).isEqualTo(1)
+        assertThat(p2.evaluateCalled).isEqualTo(0)
+    }
+
+    @Test
+    fun evaluate_disallowedOrAllowed_returnsAllowed() = runTest {
+        val p1 = FakePrecondition("Left", Custom("LeftFailed", PreconditionStability.UNSTABLE))
+        val p2 = FakePrecondition("Right", Allowed)
+        val composite = p1 or p2
+
+        val result = composite.evaluate(apiOperationContext)
+
+        assertThat(result).isEqualTo(Allowed)
+        assertThat(p1.evaluateCalled).isEqualTo(1)
+        assertThat(p2.evaluateCalled).isEqualTo(1)
+    }
+
+    @Test
+    fun evaluate_allowedOrDisallowed_returnsAllowed_andShortCircuits() = runTest {
+        val p1 = FakePrecondition("Left", Allowed)
+        val p2 = FakePrecondition("Right", Custom("RightFailed", PreconditionStability.UNSTABLE))
+        val composite = p1 or p2
+
+        val result = composite.evaluate(apiOperationContext)
+
+        assertThat(result).isEqualTo(Allowed)
+        assertThat(p1.evaluateCalled).isEqualTo(1)
+        assertThat(p2.evaluateCalled).isEqualTo(0)
+    }
+
+    @Test
+    fun evaluate_disallowedOrDisallowed_returnsLeftDisallowed() = runTest {
+        val p1 = FakePrecondition("Left", Custom("LeftFailed", PreconditionStability.UNSTABLE))
+        val p2 = FakePrecondition("Right", Custom("RightFailed", PreconditionStability.UNSTABLE))
+        val composite = p1 or p2
+
+        val result = composite.evaluate(apiOperationContext)
+
+        assertThat(result).isEqualTo(p1.result)
+        assertThat(p1.evaluateCalled).isEqualTo(1)
+        assertThat(p2.evaluateCalled).isEqualTo(1)
+    }
+
+    @Test
     fun not_description_isNegated() {
         val negated = !allowedPrecondition
         assertThat(negated.getDescription(context)).isEqualTo("Not (Allowed)")
@@ -122,7 +177,7 @@ class PreconditionCompositionTest {
     }
 
     @Test
-    fun dsl_acceptsCompositePrecondition() = runTest {
+    fun dsl_acceptsCompositeAndPrecondition() = runTest {
         val p1 = FakePrecondition("P1", Allowed)
         val p2 = FakePrecondition("P2", Allowed)
 
@@ -143,6 +198,33 @@ class PreconditionCompositionTest {
         assertThat(preference.preconditions.size).isEqualTo(1)
         val composite = preference.preconditions.first()
         assertThat(composite.getDescription(context)).isEqualTo("(P1) and (P2)")
+
+        val result = composite.evaluate(apiOperationContext)
+        assertThat(result).isEqualTo(Allowed)
+    }
+
+    @Test
+    fun dsl_acceptsCompositeOrPrecondition() = runTest {
+        val p1 = FakePrecondition("P1", Allowed)
+        val p2 = FakePrecondition("P2", Allowed)
+
+        val preference = ApiPreferenceConfigBuilder(
+            "key",
+            R.string.preference_purpose1,
+            AnyBoolean,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            { null }
+        ).apply {
+            precondition(p1 or p2)
+            get { execute { true } }
+        }.build()
+
+        assertThat(preference.preconditions.size).isEqualTo(1)
+        val composite = preference.preconditions.first()
+        assertThat(composite.getDescription(context)).isEqualTo("(P1) or (P2)")
 
         val result = composite.evaluate(apiOperationContext)
         assertThat(result).isEqualTo(Allowed)
