@@ -236,8 +236,8 @@ fun ContentScope.ScrollingNotificationPanel(
         shadeSession.rememberSaveableSession(saver = ScrollState.Saver, key = "ScrollState") {
             ScrollState(initial = 0)
         },
-    isEmptySpaceClickable: Boolean,
-    onEmptySpaceClick: (TransitionState) -> Unit,
+    isEmptySpaceClickable: Boolean = false,
+    onEmptySpaceClick: (TransitionState) -> Unit = {},
     scrollableContent: @Composable () -> Unit,
     fixedContent: @Composable () -> Unit = {},
 ) {

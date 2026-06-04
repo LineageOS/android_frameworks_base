@@ -248,10 +248,8 @@ private fun ContentScope.ShadeScene(
     modifier: Modifier = Modifier,
     shadeSession: SaveableSession,
 ) {
-    val isEmptySpaceClickable: Boolean by
-        remember(viewModel) {
-            derivedStateOf { viewModel.isEmptySpaceClickable(layoutState.transitionState) }
-        }
+    val isEmptySpaceClickable: Boolean =
+        viewModel.isEmptySpaceClickable(layoutState.transitionState)
 
     if (viewModel.shadeMode is ShadeMode.Split) {
         SplitShade(
@@ -300,7 +298,7 @@ private fun ContentScope.SingleShade(
 
     val cutoutLocation = LocalDisplayCutout.current().location
 
-    val cutoutInsets = WindowInsets.Companion.displayCutout
+    val cutoutInsets = WindowInsets.displayCutout
 
     val tileSquishiness by
         animateContentFloatAsState(
@@ -530,6 +528,8 @@ private fun ContentScope.SingleShade(
                     contentScrollState = scrollState,
                     scrollingContentOverscrollEffect = scrollingContentOverscrollEffect,
                     shortContentOverscrollEffect = shortContentOverscrollEffect,
+                    isEmptySpaceClickable = isEmptySpaceClickable,
+                    onEmptySpaceClick = viewModel::onEmptySpaceClicked,
                     modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
                     allowSwipeToExpandChildren = isScrimAtRest,
                     animatedScrimCornerRadius = { animatedScrimCornerRadius },
@@ -557,8 +557,6 @@ private fun ContentScope.SingleShade(
                             stackTopPadding = notificationStackPadding,
                         )
                     },
-                    isEmptySpaceClickable = isEmptySpaceClickable,
-                    onEmptySpaceClick = viewModel::onEmptySpaceClicked,
                 )
             },
             cutoutInsetsProvider = {
