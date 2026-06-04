@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 
@@ -154,9 +155,9 @@ public class SparseArray<E> implements Cloneable {
     }
 
     /**
-     * @hide
      * Removes the mapping from the specified key, if there was any, returning the old value.
      */
+    @Hide
     public E removeReturnOld(int key) {
         int i = ContainerHelpers.binarySearch(mKeys, mSize, key);
 
@@ -420,8 +421,8 @@ public class SparseArray<E> implements Cloneable {
      * and that multiple keys can map to the same value and this will
      * find only one of them.
      * <p>Note also that this method uses {@code equals} unlike {@code indexOfValue}.
-     * @hide
      */
+    @Hide
     public int indexOfValueByValue(E value) {
         if (mGarbage) {
             gc();

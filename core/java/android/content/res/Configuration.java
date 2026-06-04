@@ -43,6 +43,7 @@ import static android.internal.perfetto.protos.Configuration.ResourcesConfigurat
 import static android.internal.perfetto.protos.Configuration.ResourcesConfigurationProto.SCREEN_WIDTH_PX;
 import static android.internal.perfetto.protos.Configuration.ResourcesConfigurationProto.SDK_VERSION;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -92,7 +93,8 @@ import java.util.Locale;
  */
 @RavenwoodKeepWholeClass
 public final class Configuration implements Parcelable, Comparable<Configuration> {
-    /** @hide */
+
+    @Hide
     public static final Configuration EMPTY = new Configuration();
 
     private static final String TAG = "Configuration";
@@ -148,8 +150,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     /**
      * Locale should persist on setting.  This is hidden because it is really
      * questionable whether this is the right way to expose the functionality.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean userSetLocale;
 
@@ -158,7 +160,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      */
     private int mGrammaticalGender;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "GRAMMATICAL_GENDER_" }, value = {
             GRAMMATICAL_GENDER_NOT_SPECIFIED,
             GRAMMATICAL_GENDER_NEUTRAL,
@@ -171,8 +173,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     /**
      * Constant for grammatical gender: to indicate that the grammatical gender is undefined.
      * Only for internal usage.
-     * @hide
      */
+    @Hide
     public static final int GRAMMATICAL_GENDER_UNDEFINED = -1;
 
     /**
@@ -330,7 +332,11 @@ public final class Configuration implements Parcelable, Comparable<Configuration
 
     /** Constant for {@link #screenLayout}: bits that encode roundness of the screen. */
     public static final int SCREENLAYOUT_ROUND_MASK = 0x300;
-    /** @hide Constant for {@link #screenLayout}: bit shift to get to screen roundness bits */
+
+    /**
+     * Constant for {@link #screenLayout}: bit shift to get to screen roundness bits
+     */
+    @Hide
     public static final int SCREENLAYOUT_ROUND_SHIFT = 8;
     /**
      * Constant for {@link #screenLayout}: a {@link #SCREENLAYOUT_ROUND_MASK} value indicating
@@ -361,8 +367,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * Special flag we generate to indicate that the screen layout requires
      * us to use a compatibility mode for apps that are not modern layout
      * aware.
-     * @hide
      */
+    @Hide
     public static final int SCREENLAYOUT_COMPAT_NEEDED = 0x10000000;
 
     /**
@@ -416,14 +422,14 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     @TestApi
     public final WindowConfiguration windowConfiguration = new WindowConfiguration();
 
-    /** @hide */
+    @Hide
     static public int resetScreenLayout(int curLayout) {
         return (curLayout&~(SCREENLAYOUT_LONG_MASK | SCREENLAYOUT_SIZE_MASK
                         | SCREENLAYOUT_COMPAT_NEEDED))
                 | (SCREENLAYOUT_LONG_YES | SCREENLAYOUT_SIZE_XLARGE);
     }
 
-    /** @hide */
+    @Hide
     static public int reduceScreenLayout(int curLayout, int longSizeDp, int shortSizeDp) {
         int screenLayoutSize;
         boolean screenLayoutLong;
@@ -486,7 +492,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
         return curLayout;
     }
 
-    /** @hide */
+    @Hide
     public static String configurationDiffToString(int diff) {
         ArrayList<String> list = new ArrayList<>();
         if ((diff & ActivityInfo.CONFIG_MCC) != 0) {
@@ -619,10 +625,11 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * <a href="{@docRoot}guide/topics/resources/providing-resources.html#KeyboardAvailQualifier">keyshidden</a>
      * resource qualifier. */
     public static final int KEYBOARDHIDDEN_YES = 2;
+
     /**
      * Constant matching actual resource implementation.
-     * @hide
      */
+    @Hide
     public static final int KEYBOARDHIDDEN_SOFT = 3;
 
     /**
@@ -696,7 +703,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      */
     public int navigationHidden;
 
-    /** @hide **/
+    @Hide
     @IntDef(prefix = {"ORIENTATION_"}, value = {
             ORIENTATION_UNDEFINED,
             ORIENTATION_PORTRAIT,
@@ -932,14 +939,14 @@ public final class Configuration implements Parcelable, Comparable<Configuration
 
     /**
      * Value for {@link #densityDpi} for resources that scale to any density (vector drawables).
-     * @hide
      */
+    @Hide
     public static final int DENSITY_DPI_ANY = 0xfffe;
 
     /**
      * Value for {@link #densityDpi} for resources that are not meant to be scaled.
-     * @hide
      */
+    @Hide
     public static final int DENSITY_DPI_NONE = 0xffff;
 
     /**
@@ -951,17 +958,28 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      */
     public int densityDpi;
 
-    /** @hide Hack to get this information from WM to app running in compat mode. */
+    /**
+     * Hack to get this information from WM to app running in compat mode.
+     */
+    @Hide
     public int compatScreenWidthDp;
-    /** @hide Hack to get this information from WM to app running in compat mode. */
+
+    /**
+     * Hack to get this information from WM to app running in compat mode.
+     */
+    @Hide
     public int compatScreenHeightDp;
-    /** @hide Hack to get this information from WM to app running in compat mode. */
+
+    /**
+     * Hack to get this information from WM to app running in compat mode.
+     */
+    @Hide
     public int compatSmallestScreenWidthDp;
 
     /**
      * An undefined assetsSeq. This will not override an existing assetsSeq.
-     * @hide
      */
+    @Hide
     public static final int ASSETS_SEQ_UNDEFINED = 0;
 
     /**
@@ -975,12 +993,13 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     public int assetsSeq;
 
     /**
-     * @hide Internal book-keeping.
+     * Internal book-keeping.
      */
+    @Hide
     @UnsupportedAppUsage
     public int seq;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "NATIVE_CONFIG_" }, value = {
             NATIVE_CONFIG_MCC,
             NATIVE_CONFIG_MNC,
@@ -1003,42 +1022,109 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     @Retention(RetentionPolicy.SOURCE)
     public @interface NativeConfig {}
 
-    /** @hide Native-specific bit mask for MCC config; DO NOT USE UNLESS YOU ARE SURE. */
+    /**
+     * Native-specific bit mask for MCC config; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_MCC = 0x0001;
-    /** @hide Native-specific bit mask for MNC config; DO NOT USE UNLESS YOU ARE SURE. */
+
+    /**
+     * Native-specific bit mask for MNC config; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_MNC = 0x0002;
-    /** @hide Native-specific bit mask for LOCALE config; DO NOT USE UNLESS YOU ARE SURE. */
+
+    /**
+     * Native-specific bit mask for LOCALE config; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_LOCALE = 0x0004;
-    /** @hide Native-specific bit mask for TOUCHSCREEN config; DO NOT USE UNLESS YOU ARE SURE. */
+
+    /**
+     * Native-specific bit mask for TOUCHSCREEN config; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_TOUCHSCREEN = 0x0008;
-    /** @hide Native-specific bit mask for KEYBOARD config; DO NOT USE UNLESS YOU ARE SURE. */
+
+    /**
+     * Native-specific bit mask for KEYBOARD config; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_KEYBOARD = 0x0010;
-    /** @hide Native-specific bit mask for KEYBOARD_HIDDEN config; DO NOT USE UNLESS YOU
-     * ARE SURE. */
+
+    /**
+     * Native-specific bit mask for KEYBOARD_HIDDEN config; DO NOT USE UNLESS YOU
+     * ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_KEYBOARD_HIDDEN = 0x0020;
-    /** @hide Native-specific bit mask for NAVIGATION config; DO NOT USE UNLESS YOU ARE SURE. */
+
+    /**
+     * Native-specific bit mask for NAVIGATION config; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_NAVIGATION = 0x0040;
-    /** @hide Native-specific bit mask for ORIENTATION config; DO NOT USE UNLESS YOU ARE SURE. */
+
+    /**
+     * Native-specific bit mask for ORIENTATION config; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_ORIENTATION = 0x0080;
-    /** @hide Native-specific bit mask for DENSITY config; DO NOT USE UNLESS YOU ARE SURE. */
+
+    /**
+     * Native-specific bit mask for DENSITY config; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_DENSITY = 0x0100;
-    /** @hide Native-specific bit mask for SCREEN_SIZE config; DO NOT USE UNLESS YOU ARE SURE. */
+
+    /**
+     * Native-specific bit mask for SCREEN_SIZE config; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_SCREEN_SIZE = 0x0200;
-    /** @hide Native-specific bit mask for VERSION config; DO NOT USE UNLESS YOU ARE SURE. */
+
+    /**
+     * Native-specific bit mask for VERSION config; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_VERSION = 0x0400;
-    /** @hide Native-specific bit mask for SCREEN_LAYOUT config; DO NOT USE UNLESS YOU ARE SURE. */
+
+    /**
+     * Native-specific bit mask for SCREEN_LAYOUT config; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_SCREEN_LAYOUT = 0x0800;
-    /** @hide Native-specific bit mask for UI_MODE config; DO NOT USE UNLESS YOU ARE SURE. */
+
+    /**
+     * Native-specific bit mask for UI_MODE config; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_UI_MODE = 0x1000;
-    /** @hide Native-specific bit mask for SMALLEST_SCREEN_SIZE config; DO NOT USE UNLESS YOU
-     * ARE SURE. */
+
+    /**
+     * Native-specific bit mask for SMALLEST_SCREEN_SIZE config; DO NOT USE UNLESS YOU
+     * ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_SMALLEST_SCREEN_SIZE = 0x2000;
-    /** @hide Native-specific bit mask for LAYOUTDIR config ; DO NOT USE UNLESS YOU ARE SURE.*/
+
+    /**
+     * Native-specific bit mask for LAYOUTDIR config ; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_LAYOUTDIR = 0x4000;
-    /** @hide Native-specific bit mask for COLOR_MODE config ; DO NOT USE UNLESS YOU ARE SURE.*/
+
+    /**
+     * Native-specific bit mask for COLOR_MODE config ; DO NOT USE UNLESS YOU ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_COLOR_MODE = 0x10000;
-    /** @hide Native-specific bit mask for GRAMMATICAL_GENDER config; DO NOT USE UNLESS YOU
-     * ARE SURE.*/
+
+    /**
+     * Native-specific bit mask for GRAMMATICAL_GENDER config; DO NOT USE UNLESS YOU
+     * ARE SURE.
+     */
+    @Hide
     public static final int NATIVE_CONFIG_GRAMMATICAL_GENDER = 0x20000;
 
     /**
@@ -1311,8 +1397,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * @param fieldId           Field Id of the Configuration as defined in the parent message
      * @param persisted         Note if this proto will be persisted to disk
      * @param critical          If true, reduce amount of data written.
-     * @hide
      */
+    @Hide
     public void dumpDebug(ProtoOutputStream protoOutputStream, long fieldId, boolean persisted,
             boolean critical) {
         final long token = protoOutputStream.start(fieldId);
@@ -1354,8 +1440,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      *
      * @param protoOutputStream Stream to write the Configuration object to.
      * @param fieldId           Field Id of the Configuration as defined in the parent message
-     * @hide
      */
+    @Hide
     public void dumpDebug(ProtoOutputStream protoOutputStream, long fieldId) {
         dumpDebug(protoOutputStream, fieldId, false /* persisted */, false /* critical */);
     }
@@ -1368,8 +1454,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * @param protoOutputStream Stream to write the Configuration object to.
      * @param fieldId           Field Id of the Configuration as defined in the parent message
      * @param critical          If true, reduce amount of data written.
-     * @hide
      */
+    @Hide
     public void dumpDebug(ProtoOutputStream protoOutputStream, long fieldId, boolean critical) {
         dumpDebug(protoOutputStream, fieldId, false /* persisted */, critical);
     }
@@ -1381,8 +1467,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      *
      * @param protoInputStream Stream to read the Configuration object from.
      * @param fieldId          Field Id of the Configuration as defined in the parent message
-     * @hide
      */
+    @Hide
     public void readFromProto(ProtoInputStream protoInputStream, long fieldId) throws IOException {
         final long token = protoInputStream.start(fieldId);
         final List<Locale> list = new ArrayList();
@@ -1531,8 +1617,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * @param protoOutputStream Stream to write the Configuration object to.
      * @param fieldId           Field Id of the Configuration as defined in the parent message
      * @param metrics           Current display information
-     * @hide
      */
+    @Hide
     public void writeResConfigToProto(ProtoOutputStream protoOutputStream, long fieldId,
             DisplayMetrics metrics) {
         final int width, height;
@@ -1556,8 +1642,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
 
     /**
      * Convert the UI mode to a human readable format.
-     * @hide
      */
+    @Hide
     public static String uiModeToString(int uiMode) {
         switch (uiMode) {
             case UI_MODE_TYPE_UNDEFINED:
@@ -1613,14 +1699,14 @@ public final class Configuration implements Parcelable, Comparable<Configuration
 
     /**
      * Set this object to completely undefined.
-     * @hide
      */
+    @Hide
     public void unset() {
         setToDefaults();
         fontScale = 0;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated public void makeDefault() {
         setToDefaults();
@@ -1823,8 +1909,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     /**
      * Copies the fields specified by mask from delta into this Configuration object. This will
      * copy anything allowed by the mask (including undefined values).
-     * @hide
      */
+    @Hide
     public void setTo(@NonNull Configuration delta, @Config int mask,
             @WindowConfiguration.WindowConfig int windowMask) {
         if ((mask & ActivityInfo.CONFIG_FONT_SCALE) != 0) {
@@ -1920,17 +2006,16 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * @param delta {@link Configuration} to compare to.
      *
      * TODO(b/36812336): Remove once appBounds has been moved out of Configuration.
-     * @hide
      */
+    @Hide
     public int diffPublicOnly(Configuration delta) {
         return diff(delta, false /* compareUndefined */, true /* publicOnly */);
     }
 
     /**
      * Variation of {@link #diff(Configuration)} with an option to skip checks for undefined values.
-     *
-     * @hide
      */
+    @Hide
     public int diff(Configuration delta, boolean compareUndefined, boolean publicOnly) {
         int changed = 0;
         if ((compareUndefined || delta.fontScale > 0) && fontScale != delta.fontScale) {
@@ -2066,10 +2151,11 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     }
 
     /**
-     * @hide Return true if the sequence of 'other' is better than this.  Assumes
+     * Return true if the sequence of 'other' is better than this.  Assumes
      * that 'this' is your current sequence and 'other' is a new one you have
      * received some how and want to compare with what you have.
      */
+    @Hide
     public boolean isOtherSeqNewer(Configuration other) {
         if (other == null) {
             // Validation check.
@@ -2331,8 +2417,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     /**
      * Internal getter of grammatical gender, to get the raw value of grammatical gender,
      * which include {@link #GRAMMATICAL_GENDER_UNDEFINED}.
-     * @hide
      */
+    @Hide
 
     public int getGrammaticalGenderRaw() {
         return mGrammaticalGender;
@@ -2344,8 +2430,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * use {@link GrammaticalInflectionManager#setRequestedApplicationGrammaticalGender(int)}.
      *
      * @param grammaticalGender The preferred grammatical gender.
-     * @hide
      */
+    @Hide
     public void setGrammaticalGender(@GrammaticalGender int grammaticalGender) {
         mGrammaticalGender = grammaticalGender;
     }
@@ -2395,10 +2481,10 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     }
 
     /**
-     * @hide
      *
      * Clears the locale without changing layout direction.
      */
+    @Hide
     public void clearLocales() {
         mLocaleList = LocaleList.getEmptyLocaleList();
         locale = null;
@@ -2473,9 +2559,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     }
 
     /**
-     *
-     * @hide
      */
+    @Hide
     public static String localesToResourceQualifier(LocaleList locs) {
         final StringBuilder sb = new StringBuilder();
         for (int i = 0; i < locs.size(); i++) {
@@ -2522,9 +2607,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     /**
      * Returns a string representation of the configuration that can be parsed
      * by build tools (like AAPT), without display metrics included
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static String resourceQualifierString(Configuration config) {
         return resourceQualifierString(config, null);
@@ -2533,9 +2617,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     /**
      * Returns a string representation of the configuration that can be parsed
      * by build tools (like AAPT).
-     *
-     * @hide
      */
+    @Hide
     public static String resourceQualifierString(Configuration config, DisplayMetrics metrics) {
         ArrayList<String> parts = new ArrayList<String>();
 
@@ -2799,9 +2882,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
         return TextUtils.join("-", parts);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String getUiModeTypeString(int uiModeType) {
         switch (uiModeType) {
             case Configuration.UI_MODE_TYPE_APPLIANCE:
@@ -2978,8 +3059,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      *
      * @param parser The Xml parser from which to read attributes.
      * @param configOut The Configuration to populate from the Xml attributes.
-     * @hide
      */
+    @Hide
     public static void readXmlAttrs(XmlPullParser parser, Configuration configOut)
             throws XmlPullParserException, IOException {
         configOut.fontScale = Float.intBitsToFloat(

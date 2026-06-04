@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -973,7 +974,7 @@ public abstract class AdapterView<T extends Adapter> extends ViewGroup {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean dispatchPopulateAccessibilityEventInternal(AccessibilityEvent event) {
         View selectedView = getSelectedView();
@@ -984,7 +985,7 @@ public abstract class AdapterView<T extends Adapter> extends ViewGroup {
         return false;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean onRequestSendAccessibilityEventInternal(View child, AccessibilityEvent event) {
         if (super.onRequestSendAccessibilityEventInternal(child, event)) {
@@ -1004,7 +1005,7 @@ public abstract class AdapterView<T extends Adapter> extends ViewGroup {
         return AdapterView.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
@@ -1015,7 +1016,7 @@ public abstract class AdapterView<T extends Adapter> extends ViewGroup {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
         super.onInitializeAccessibilityEventInternal(event);
@@ -1289,7 +1290,7 @@ public abstract class AdapterView<T extends Adapter> extends ViewGroup {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
         super.encodeProperties(encoder);
@@ -1313,7 +1314,7 @@ public abstract class AdapterView<T extends Adapter> extends ViewGroup {
         super.onProvideAutofillStructure(structure, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void onProvideStructure(@NonNull ViewStructure structure,
             @ViewStructureType int viewFor, int flags) {

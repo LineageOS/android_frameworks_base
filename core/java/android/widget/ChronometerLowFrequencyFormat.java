@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.res.Resources;
 import android.icu.text.MeasureFormat;
@@ -32,8 +33,8 @@ import java.util.Locale;
 
 /**
  * Helper class for formatting Chronometer display in low frequency mode.
- * @hide
  */
+@Hide
 public final class ChronometerLowFrequencyFormat {
     private static final Object sLock = new Object();
 

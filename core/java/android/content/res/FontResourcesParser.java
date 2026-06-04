@@ -15,6 +15,7 @@
  */
 package android.content.res;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Typeface;
@@ -35,8 +36,8 @@ import java.util.List;
 
 /**
  * Parser for xml type font resources.
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class FontResourcesParser {
     private static final String TAG = "FontResourcesParser";

@@ -17,6 +17,7 @@
 package android.content.res;
 
 import android.annotation.AnyThread;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -32,14 +33,13 @@ import com.android.internal.annotations.VisibleForTesting;
  * android.util.TypedValue#applyDimension(int, float, DisplayMetrics)} directly and it will do the
  * scaling conversion for you. But for UI frameworks or other situations where you need to do the
  * conversion without an Android Context, you can use this class.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class FontScaleConverterFactory {
     private static final float SCALE_KEY_MULTIPLIER = 100f;
 
-    /** @hide */
+    @Hide
     // GuardedBy("LOOKUP_TABLES_WRITE_LOCK") but only for writes!
     @VisibleForTesting
     @NonNull

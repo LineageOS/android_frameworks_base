@@ -23,6 +23,7 @@ import static com.android.text.flags.Flags.noBreakNoHyphenationSpan;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -86,9 +87,8 @@ import java.util.function.Function;
 
 /**
  * This class provides serialization for certain types used within RemoteViews.
- *
- * @hide
  */
+@Hide
 public class RemoteViewsSerializers {
     private static final String TAG = "RemoteViews";
 

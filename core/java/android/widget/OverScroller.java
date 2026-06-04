@@ -19,6 +19,7 @@ package android.widget;
 import static android.view.flags.Flags.physicalScrolling;
 import static android.view.flags.Flags.physicalScrollingFeature;
 
+import android.annotation.Hide;
 import android.companion.virtualdevice.flags.Flags;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -80,14 +81,14 @@ public class OverScroller {
      * @param interpolator The scroll interpolator. If null, a default (viscous) interpolator will
      * be used.
      * @param flywheel If true, successive fling motions will keep on increasing scroll speed.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public OverScroller(Context context, Interpolator interpolator, boolean flywheel) {
         this(context, interpolator, flywheel, AnimationUtils::currentAnimationTimeMillis);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public OverScroller(Context context, Interpolator interpolator, boolean flywheel,
             LongSupplier clock) {
@@ -249,9 +250,8 @@ public class OverScroller {
      * Returns how long the scroll event will take, in milliseconds.
      *
      * @return The duration of the scroll in milliseconds.
-     *
-     * @hide
      */
+    @Hide
     public final int getDuration() {
         return Math.max(mScrollerX.mDuration, mScrollerY.mDuration);
     }
@@ -263,9 +263,8 @@ public class OverScroller {
      * @param extend Additional time to scroll in milliseconds.
      * @see #setFinalX(int)
      * @see #setFinalY(int)
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void extendDuration(int extend) {
         mScrollerX.extendDuration(extend);
@@ -278,9 +277,8 @@ public class OverScroller {
      * @param newX The new X offset as an absolute distance from the origin.
      * @see #extendDuration(int)
      * @see #setFinalY(int)
-     *
-     * @hide
      */
+    @Hide
     public void setFinalX(int newX) {
         mScrollerX.setFinalPosition(newX);
     }
@@ -291,9 +289,8 @@ public class OverScroller {
      * @param newY The new Y offset as an absolute distance from the origin.
      * @see #extendDuration(int)
      * @see #setFinalX(int)
-     *
-     * @hide
      */
+    @Hide
     public void setFinalY(int newY) {
         mScrollerY.setFinalPosition(newY);
     }
@@ -533,18 +530,15 @@ public class OverScroller {
      * Returns the time elapsed since the beginning of the scrolling.
      *
      * @return The elapsed time in milliseconds.
-     *
-     * @hide
      */
+    @Hide
     public int timePassed() {
         final long time = mClock.getAsLong();
         final long startTime = Math.min(mScrollerX.mStartTime, mScrollerY.mStartTime);
         return (int) (time - startTime);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public boolean isScrollingInDirection(float xvel, float yvel) {
         final int dx = mScrollerX.mFinal - mScrollerX.mStart;

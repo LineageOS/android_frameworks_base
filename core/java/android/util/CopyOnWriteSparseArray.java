@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -31,10 +32,9 @@ import java.util.function.BiFunction;
  * <p>
  * If the value is present during {@link #put}, it is simply updated. If the value is missing
  * during {@link #remove}, then nothing happens.
- *
- * @hide
  * @param <T> type of the objects container stores.
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class CopyOnWriteSparseArray<T> {
     private volatile SparseArray<T> mContainer = new SparseArray<>(0);

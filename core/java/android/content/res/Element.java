@@ -18,6 +18,7 @@ package android.content.res;
 
 import static android.os.SystemProperties.PROP_VALUE_MAX;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Pools.SimplePool;
@@ -31,9 +32,8 @@ import java.util.Set;
 
 /**
  * Defines the string attribute length and child tag count restrictions for a xml element.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class Element {
     private static final int DEFAULT_MAX_STRING_ATTR_LENGTH = 32_768;

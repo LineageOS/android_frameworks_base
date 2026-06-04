@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -35,7 +36,8 @@ import java.util.stream.Collectors;
  */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class DebugUtils {
-    /** @hide */ public DebugUtils() {}
+
+    @Hide public DebugUtils() {}
 
     /**
      * <p>Filters objects against the <code>ANDROID_OBJECT_FILTER</code>
@@ -115,7 +117,7 @@ public class DebugUtils {
         return match;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public static void buildShortClassTag(Object cls, StringBuilder out) {
         if (cls == null) {
@@ -135,7 +137,7 @@ public class DebugUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     public static void printSizeValue(PrintWriter pw, long number) {
         float result = number;
         String suffix = "";
@@ -173,7 +175,7 @@ public class DebugUtils {
         pw.print(suffix);
     }
 
-    /** @hide */
+    @Hide
     public static String sizeValueToString(long number, StringBuilder outBuilder) {
         if (outBuilder == null) {
             outBuilder = new StringBuilder(32);
@@ -218,9 +220,8 @@ public class DebugUtils {
     /**
      * Use prefixed constants (static final values) on given class to turn value
      * into human-readable string.
-     *
-     * @hide
      */
+    @Hide
     public static String valueToString(Class<?> clazz, String prefix, int value) {
         for (Field field : clazz.getDeclaredFields()) {
             final int modifiers = field.getModifiers();
@@ -240,9 +241,8 @@ public class DebugUtils {
     /**
      * Use prefixed constants (static final values) on given class to turn flags
      * into human-readable string.
-     *
-     * @hide
      */
+    @Hide
     public static String flagsToString(Class<?> clazz, String prefix, long flags) {
         final StringBuilder res = new StringBuilder();
         boolean flagsWasZero = flags == 0;
@@ -288,9 +288,8 @@ public class DebugUtils {
 
     /**
      * Gets human-readable representation of constants (static final values).
-     *
-     * @hide
      */
+    @Hide
     public static String constantToString(Class<?> clazz, String prefix, int value) {
         for (Field field : clazz.getDeclaredFields()) {
             final int modifiers = field.getModifiers();
@@ -313,9 +312,8 @@ public class DebugUtils {
     /**
      * Returns method names from current stack trace, where {@link StackTraceElement#getClass}
      * starts with the given classes name
-     *
-     * @hide
      */
+    @Hide
     public static List<String> callersWithin(Class<?> cls, int offset) {
         List<String> result = Arrays.stream(Thread.currentThread().getStackTrace())
                 .skip(offset + 3)

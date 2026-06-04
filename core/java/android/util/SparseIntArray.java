@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import com.android.internal.util.ArrayUtils;
@@ -275,9 +276,8 @@ public class SparseIntArray implements Cloneable {
 
     /**
      * Provides a copy of keys.
-     *
-     * @hide
-     * */
+     */
+    @Hide
     public int[] copyKeys() {
         if (size() == 0) {
             return null;

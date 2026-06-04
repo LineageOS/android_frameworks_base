@@ -16,6 +16,7 @@
 
 package android.content.res;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.StyleableRes;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -30,9 +31,8 @@ import java.util.ArrayDeque;
 /**
  * Validates manifest files by ensuring that tag counts and the length of string attributes are
  * restricted.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class Validator {
 

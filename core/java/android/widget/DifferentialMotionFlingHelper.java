@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.view.MotionEvent;
@@ -40,9 +41,8 @@ import com.android.internal.annotations.VisibleForTesting;
  * As such, it works independently of horizontal/vertical orientations. It requests its client to
  * start/stop fling, and it's up to the client to choose the fling direction based on its specific
  * internal configurations and/or preferences.
- *
- * @hide
  */
+@Hide
 public class DifferentialMotionFlingHelper {
     private final Context mContext;
     private final DifferentialMotionFlingTarget mTarget;

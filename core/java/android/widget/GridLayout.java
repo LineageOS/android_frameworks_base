@@ -30,6 +30,7 @@ import static android.view.View.MeasureSpec.makeMeasureSpec;
 import static java.lang.Math.max;
 import static java.lang.Math.min;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -176,7 +177,7 @@ public class GridLayout extends ViewGroup {
 
     // Public constants
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "HORIZONTAL", "VERTICAL" }, value = {
             HORIZONTAL,
             VERTICAL
@@ -205,7 +206,7 @@ public class GridLayout extends ViewGroup {
      */
     public static final int UNDEFINED = Integer.MIN_VALUE;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ALIGN_" }, value = {
             ALIGN_BOUNDS,
             ALIGN_MARGINS
@@ -623,9 +624,8 @@ public class GridLayout extends ViewGroup {
      * @see #setPrinter(android.util.Printer)
      *
      * @return the printer associated with this view
-     *
-     * @hide
      */
+    @Hide
     public Printer getPrinter() {
         return mPrinter;
     }
@@ -637,9 +637,8 @@ public class GridLayout extends ViewGroup {
      * @param printer the printer associated with this layout
      *
      * @see #getPrinter()
-     *
-     * @hide
      */
+    @Hide
     public void setPrinter(Printer printer) {
         this.mPrinter = (printer == null) ? NO_PRINTER : printer;
     }
@@ -841,7 +840,7 @@ public class GridLayout extends ViewGroup {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void onSetLayoutParams(View child, ViewGroup.LayoutParams layoutParams) {
         super.onSetLayoutParams(child, layoutParams);
@@ -927,9 +926,7 @@ public class GridLayout extends ViewGroup {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void onDebugDrawMargins(Canvas canvas, Paint paint) {
         // Apply defaults, so as to remove UNDEFINED values
@@ -945,9 +942,7 @@ public class GridLayout extends ViewGroup {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void onDebugDraw(Canvas canvas) {
         Paint paint = new Paint();
@@ -995,9 +990,8 @@ public class GridLayout extends ViewGroup {
     /**
      * We need to call invalidateStructure() when a child's GONE flag changes state.
      * This implementation is a catch-all, invalidating on any change in the visibility flags.
-     *
-     * @hide
      */
+    @Hide
     @Override
     protected void onChildVisibilityChanged(View child, int oldVisibility, int newVisibility) {
         super.onChildVisibilityChanged(child, oldVisibility, newVisibility);

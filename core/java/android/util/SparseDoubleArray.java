@@ -15,6 +15,8 @@
  */
 
 package android.util;
+import android.annotation.Hide;
+
 
 /**
  * SparseDoubleArrays map integers to doubles.  Unlike a normal array of doubles,
@@ -38,9 +40,8 @@ package android.util;
  * order in the case of <code>valueAt(int)</code>.</p>
  *
  * @see SparseLongArray
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SparseDoubleArray implements Cloneable {
     /**

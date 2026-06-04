@@ -18,6 +18,7 @@ package android.util;
 
 import android.annotation.AnyRes;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -108,7 +109,7 @@ public class TypedValue {
     private static final float INCHES_PER_PT = (1.0f / 72);
     private static final float INCHES_PER_MM = (1.0f / 25.4f);
 
-    /** @hide **/
+    @Hide
     @IntDef(prefix = "COMPLEX_UNIT_", value = {
             COMPLEX_UNIT_PX,
             COMPLEX_UNIT_DIP,
@@ -249,8 +250,8 @@ public class TypedValue {
 
     /**
      * Whether the value uses feature flags that need to be evaluated at runtime.
-     * @hide
      */
+    @Hide
     public boolean usesFeatureFlags = false;
 
     /* ------------------------------------------------------------ */
@@ -378,9 +379,10 @@ public class TypedValue {
     }
 
     /**
-     * @hide Was accidentally exposed in API level 1 for debugging purposes.
+     * Was accidentally exposed in API level 1 for debugging purposes.
      * Kept for compatibility just in case although the debugging code has been removed.
      */
+    @Hide
     @Deprecated
     public static float complexToDimensionNoisy(int data, DisplayMetrics metrics)
     {
@@ -404,9 +406,8 @@ public class TypedValue {
      * #createComplexDimension(int, int)} etc.
      *
      * @return The complex unit type.
-     *
-     * @hide
      */
+    @Hide
     public static int getUnitFromComplexDimension(int complexDimension) {
         return COMPLEX_UNIT_MASK & (complexDimension >> TypedValue.COMPLEX_UNIT_SHIFT);
     }
@@ -580,8 +581,8 @@ public class TypedValue {
      * @param mantissa an integer representing the mantissa.
      * @param radix a radix option, e.g. {@link TypedValue#COMPLEX_RADIX_23p0}.
      * @return A complex data integer representing the value.
-     * @hide
      */
+    @Hide
     private static int createComplex(@IntRange(from = -0x800000, to = 0x7FFFFF) int mantissa,
             int radix) {
         if (!isValidMantissa(mantissa)) {
@@ -599,8 +600,8 @@ public class TypedValue {
      *
      * @param mantissa an integer representing the mantissa.
      * @return true if the mantissa is within the valid range, false otherwise.
-     * @hide
      */
+    @Hide
     private static boolean isValidMantissa(@IntRange(from = -0x800000, to = 0x7FFFFF) int mantissa) {
         return mantissa >= -0x800000 && mantissa < 0x800000;
     }
@@ -614,8 +615,8 @@ public class TypedValue {
      *
      * @param value An integer value.
      * @return A complex data integer representing the value.
-     * @hide
      */
+    @Hide
     public static int intToComplex(int value) {
         if (value < -0x800000 || value >= 0x800000) {
             throw new IllegalArgumentException("Magnitude of the value is too large: " + value);
@@ -632,8 +633,8 @@ public class TypedValue {
      *
      * @param value A floating point value.
      * @return A complex data integer representing the value.
-     * @hide
      */
+    @Hide
     public static int floatToComplex(@FloatRange(from = -0x800000, to = 0x7FFFFF) float value) {
         // validate that the magnitude fits in this representation
         if (value < (float) -0x800000 - .5f || value >= (float) 0x800000 - .5f) {
@@ -684,8 +685,8 @@ public class TypedValue {
      * @param value the value of the dimension
      * @param units the units of the dimension, e.g. {@link TypedValue#COMPLEX_UNIT_DIP}
      * @return A complex data integer representing the value and units of the dimension.
-     * @hide
      */
+    @Hide
     public static int createComplexDimension(
             @IntRange(from = -0x800000, to = 0x7FFFFF) int value,
             @ComplexDimensionUnit int units) {
@@ -705,8 +706,8 @@ public class TypedValue {
      * @param value the value of the dimension
      * @param units the units of the dimension, e.g. {@link TypedValue#COMPLEX_UNIT_DIP}
      * @return A complex data integer representing the value and units of the dimension.
-     * @hide
      */
+    @Hide
     public static int createComplexDimension(
             @FloatRange(from = -0x800000, to = 0x7FFFFF) float value,
             @ComplexDimensionUnit int units) {
@@ -862,9 +863,8 @@ public class TypedValue {
     /**
      * A JNI interface so it can set all values in a single call, speeding up a
      * very common operation.
-     *
-     * @hide
      */
+    @Hide
     void setFields(int aType, int aAssetCookie, int aData, int aResourceId,
             int aChangingConfigurations, int aDensity, boolean aUsesFeatureFlags) {
         type = aType;

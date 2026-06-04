@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -35,8 +36,8 @@ import java.util.Arrays;
 
 /**
  * Helper functions applicable to packages.
- * @hide
  */
+@Hide
 public final class PackageUtils {
 
     private static final int LOW_RAM_BUFFER_SIZE_BYTES = 1 * 1000;            // 1 kB

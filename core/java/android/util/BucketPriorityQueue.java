@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -50,8 +51,8 @@ import java.util.Objects;
  * </ul>
  *
  * @param <T> The type of items held in this queue.
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class BucketPriorityQueue<T> {
     private static final String TAG = "BucketPriorityQueue";

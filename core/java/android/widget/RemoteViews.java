@@ -32,6 +32,7 @@ import android.annotation.ColorRes;
 import android.annotation.DimenRes;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.IntDef;
 import android.annotation.LayoutRes;
@@ -269,7 +270,7 @@ public class RemoteViews implements Parcelable, Filter {
     private static final int SET_ON_STYLUS_HANDWRITING_RESPONSE_TAG = 34;
     private static final int SET_DRAW_INSTRUCTION_TAG = 35;
 
-    /** @hide **/
+    @Hide
     @IntDef(prefix = "MARGIN_", value = {
             MARGIN_LEFT,
             MARGIN_TOP,
@@ -306,7 +307,7 @@ public class RemoteViews implements Parcelable, Filter {
     static final int VALUE_TYPE_RESOURCE = 3;
     static final int VALUE_TYPE_ATTRIBUTE = 4;
 
-    /** @hide **/
+    @Hide
     @IntDef(flag = true, value = {
             FLAG_REAPPLY_DISALLOWED,
             FLAG_WIDGET_IS_COLLECTION_CHILD,
@@ -314,26 +315,29 @@ public class RemoteViews implements Parcelable, Filter {
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ApplyFlags {}
+
     /**
      * Whether reapply is disallowed on this remoteview. This maybe be true if some actions modify
      * the layout in a way that isn't recoverable, since views are being removed.
-     * @hide
      */
+    @Hide
     public static final int FLAG_REAPPLY_DISALLOWED = 1;
+
     /**
      * This flag indicates whether this RemoteViews object is being created from a
      * RemoteViewsService for use as a child of a widget collection. This flag is used
      * to determine whether or not certain features are available, in particular,
      * setting on click extras and setting on click pending intents. The former is enabled,
      * and the latter disabled when this flag is true.
-     * @hide
      */
+    @Hide
     public static final int FLAG_WIDGET_IS_COLLECTION_CHILD = 2;
+
     /**
      * When this flag is set, the views is inflated with {@link #mLightBackgroundLayoutId} instead
      * of {link #mLayoutId}
-     * @hide
      */
+    @Hide
     public static final int FLAG_USE_LIGHT_BACKGROUND_LAYOUT = 4;
 
     /**
@@ -353,9 +357,8 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * Application that hosts the remote views.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public ApplicationInfo mApplication;
 
@@ -488,9 +491,7 @@ public class RemoteViews implements Parcelable, Filter {
      */
     private static final MethodKey sLookupKey = new MethodKey();
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setRemoteInputs(@IdRes int viewId, RemoteInput[] remoteInputs) {
         mActions.add(new SetRemoteInputsAction(viewId, remoteInputs));
     }
@@ -504,18 +505,16 @@ public class RemoteViews implements Parcelable, Filter {
      *
      * Note this only sets the factory to the top-level, use
      * {@link RemoteViews#visitRemoteViews(Consumer)} if nested RemoteViews also need to be set.
-     *
-     * @hide
      */
+    @Hide
     public void setLayoutInflaterFactory(@Nullable LayoutInflater.Factory2 factory) {
         mLayoutInflaterFactory2 = factory;
     }
 
     /**
      * Returns currently set {@link LayoutInflater.Factory2}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public LayoutInflater.Factory2 getLayoutInflaterFactory() {
         return mLayoutInflaterFactory2;
@@ -526,9 +525,8 @@ public class RemoteViews implements Parcelable, Filter {
      *
      * @param maxWidth the maximum width allowed
      * @param maxHeight the maximum height allowed
-     *
-     * @hide
      */
+    @Hide
     public void reduceImageSizes(int maxWidth, int maxHeight) {
         for (LocalImage image : mImageCache.mEntries) {
             Icon icon = image.getIcon();
@@ -541,9 +539,8 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * Sets an integer tag to the view.
-     *
-     * @hide
      */
+    @Hide
     public void setIntTag(@IdRes int viewId, @IdRes int key, int tag) {
         addAction(new SetIntTagAction(viewId, key, tag));
     }
@@ -569,9 +566,8 @@ public class RemoteViews implements Parcelable, Filter {
     /**
      * Set that it is disallowed to reapply another remoteview with the same layout as this view.
      * This should be done if an action is destroying the view tree of the base layout.
-     *
-     * @hide
      */
+    @Hide
     public void addFlags(@ApplyFlags int flags) {
         mApplyFlags = mApplyFlags | flags;
 
@@ -588,16 +584,12 @@ public class RemoteViews implements Parcelable, Filter {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasFlags(@ApplyFlags int flag) {
         return (mApplyFlags & flag) == flag;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setOriginalDensity(float originalDensity) {
         mOriginalDensity = originalDensity;
         if (hasSizedRemoteViews()) {
@@ -676,14 +668,12 @@ public class RemoteViews implements Parcelable, Filter {
             super(message);
         }
 
-        /** @hide */
+        @Hide
         public ActionException(String message, Throwable cause) {
             super(message, cause);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public ActionException(Throwable t) {
             super(t);
         }
@@ -691,10 +681,10 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * Handler for view interactions (such as clicks) within a RemoteViews.
-     *
-     * @hide
      */
+    @Hide
     public interface InteractionHandler {
+
         /**
          * Invoked when the user performs an interaction on the View.
          *
@@ -702,9 +692,8 @@ public class RemoteViews implements Parcelable, Filter {
          * @param pendingIntent the base PendingIntent associated with the view
          * @param response the response to the interaction, which knows how to fill in the
          *                 attached PendingIntent
-         *
-         * @hide
          */
+        @Hide
         boolean onInteraction(
                 View view,
                 PendingIntent pendingIntent,
@@ -713,9 +702,8 @@ public class RemoteViews implements Parcelable, Filter {
         /**
          * Invoked when an AbsListView is scrolled.
          * @param view view that was scrolled
-         *
-         * @hide
          */
+        @Hide
         default void onScroll(@NonNull AbsListView view) {}
     }
 
@@ -787,8 +775,8 @@ public class RemoteViews implements Parcelable, Filter {
 
         /**
          * Updates the transient references to the shared ImageCache.
-         * @hide
          */
+        @Hide
         public void updateActionImageCacheReferences(@NonNull ImageCache sharedCache) {
             // Do nothing by default
         }
@@ -840,9 +828,8 @@ public class RemoteViews implements Parcelable, Filter {
      * action-specific merge rules.
      *
      * @param newRv
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void mergeRemoteViews(RemoteViews newRv) {
         if (newRv == null) return;
@@ -887,18 +874,16 @@ public class RemoteViews implements Parcelable, Filter {
     /**
      * Return {@code true} only if this {@code RemoteViews} is a legacy list widget that uses
      * {@code Intent} for inflating child entries.
-     *
-     * @hide
      */
+    @Hide
     public boolean isLegacyListRemoteViews() {
         return mCollectionCache.mIdToUriMapping.size() > 0;
     }
 
     /**
      * A helper function to let the visitor visit this, and the nested RemoteViews recursively.
-     *
-     * @hide
      */
+    @Hide
     public void visitRemoteViews(@NonNull Consumer<RemoteViews> visitor) {
         visitor.accept(this);
         if (mActions != null) {
@@ -921,8 +906,8 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * Offloads bitmaps in this RemoteViews and all nested RemoteViews' ImageCaches.
-     * @hide
      */
+    @Hide
     public void offloadBitmaps(@NonNull Function<Bitmap, Uri> offloader) {
         if (!mIsRoot) {
             Log.w(LOG_TAG, "Not offloading bitmaps on non-root RemoteViews");
@@ -951,9 +936,8 @@ public class RemoteViews implements Parcelable, Filter {
      * contents.
      * See b/281044385 for more context and examples about what happens when this isn't done
      * correctly.
-     *
-     * @hide
      */
+    @Hide
     public void visitUris(@NonNull Consumer<Uri> visitor) {
         if (mActions != null) {
             for (int i = 0; i < mActions.size(); i++) {
@@ -975,8 +959,8 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * Note all {@link Icon} that are referenced internally.
-     * @hide
      */
+    @Hide
     public void visitIcons(@NonNull Consumer<Icon> visitor) {
         if (mActions != null) {
             for (int i = 0; i < mActions.size(); i++) {
@@ -997,9 +981,9 @@ public class RemoteViews implements Parcelable, Filter {
     }
 
     /**
-     * @hide
      * @return True if there is a change
      */
+    @Hide
     public boolean replaceRemoteCollections(int viewId) {
         boolean isActionReplaced = false;
         if (mActions != null) {
@@ -1038,8 +1022,8 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * @return True if has set remote adapter using service intent
-     * @hide
      */
+    @Hide
     public boolean hasLegacyLists() {
         if (mActions != null) {
             for (int i = 0; i < mActions.size(); i++) {
@@ -1592,21 +1576,18 @@ public class RemoteViews implements Parcelable, Filter {
      * for missing calculations of certain parameters (e.g. writing a RemoteCollectionItems to the
      * parcel will write its Id array as well, but that is missing when writing itschild RemoteViews
      * directly to the parcel as we did in RemoteViewsService)
-     *
-     * @hide
      */
+    @Hide
     private static final int MAX_SINGLE_PARCEL_SIZE = (int) (1_000_000 * 0.8);
 
-    /**
-     * @hide
-     */
+    @Hide
     public CompletableFuture<Void> collectAllIntents(int bitmapSizeLimit, boolean invalidateData,
             @NonNull ServiceCollectionCache collectionCache) {
         return mCollectionCache.collectAllIntentsNoComplete(this, bitmapSizeLimit,
                 invalidateData, collectionCache);
     }
 
-    /** @hide */
+    @Hide
     public void replaceAllIntentsWithEmptyList() {
         mCollectionCache.replaceAllIntentsWithEmptyList(this);
     }
@@ -2117,7 +2098,7 @@ public class RemoteViews implements Parcelable, Filter {
         }
     }
 
-    /** @hide **/
+    @Hide
     public static Rect getSourceBounds(View v) {
         final float appScale = v.getContext().getResources()
                 .getCompatibilityInfo().applicationScale;
@@ -2550,9 +2531,7 @@ public class RemoteViews implements Parcelable, Filter {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull ImageCache getImageCache() {
         return mImageCache;
     }
@@ -2674,8 +2653,8 @@ public class RemoteViews implements Parcelable, Filter {
 
         /**
          * Offloads all bitmap-backed icons in the cache by using the provided offloader.
-         * @hide
          */
+        @Hide
         public boolean offloadBitmaps(@NonNull Function<Bitmap, Uri> offloader) {
             boolean modified = false;
             for (int i = 0; i < mEntries.size(); i++) {
@@ -2727,8 +2706,8 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * Internal representation of an image (Icon or Bitmap) for caching and memory estimation.
-     * @hide
      */
+    @Hide
     static final class LocalImage {
         @Nullable private Icon mIcon;
         // We keep the original Bitmap reference for efficient identity-based deduplication
@@ -6488,9 +6467,8 @@ public class RemoteViews implements Parcelable, Filter {
      *
      * @param application The application whose content is shown by the views.
      * @param layoutId The id of the layout resource.
-     *
-     * @hide
      */
+    @Hide
     protected RemoteViews(ApplicationInfo application, @LayoutRes int layoutId) {
         mApplication = application;
         mLayoutId = layoutId;
@@ -6984,9 +6962,8 @@ public class RemoteViews implements Parcelable, Filter {
     /**
      * Returns an estimate of the bitmap heap memory usage by setBitmap and setImageViewBitmap in
      * this RemoteViews.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public long estimateMemoryUsage() {
         return mImageCache.getConvertedFromBitmapMemory();
@@ -6995,9 +6972,8 @@ public class RemoteViews implements Parcelable, Filter {
     /**
      * Returns an estimate of bitmap heap memory usage by setIcon and setImageViewIcon in this
      * RemoteViews.
-     *
-     * @hide
      */
+    @Hide
     public long estimateIconMemoryUsage() {
         return mImageCache.getIconBitmapMemory();
     }
@@ -7005,9 +6981,8 @@ public class RemoteViews implements Parcelable, Filter {
     /**
      * Returns an estimate of the bitmap heap memory usage for all Icon and Bitmap actions in this
      * RemoteViews.
-     *
-     * @hide
      */
+    @Hide
     public long estimateTotalBitmapMemoryUsage() {
         return mImageCache.getBitmapMemory();
     }
@@ -7077,9 +7052,8 @@ public class RemoteViews implements Parcelable, Filter {
      * @param viewId The id of the parent {@link ViewGroup} to add the child into.
      * @param nestedView {@link RemoteViews} of the child to add.
      * @param index The position at which to add the child.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void addView(@IdRes int viewId, RemoteViews nestedView, int index) {
         addAction(new ViewGroupActionAdd(viewId, nestedView, index));
@@ -7101,9 +7075,8 @@ public class RemoteViews implements Parcelable, Filter {
      *
      * @param viewId The id of the parent {@link ViewGroup} to remove children from.
      * @param viewIdToKeep The id of a child that should not be removed.
-     *
-     * @hide
      */
+    @Hide
     public void removeAllViewsExceptId(@IdRes int viewId, @IdRes int viewIdToKeep) {
         addAction(new ViewGroupActionRemove(viewId, viewIdToKeep));
     }
@@ -7113,9 +7086,8 @@ public class RemoteViews implements Parcelable, Filter {
      * This will do nothing if the viewId specifies the root view of this RemoteViews.
      *
      * @param viewId The id of the {@link View} to remove from its parent.
-     *
-     * @hide
      */
+    @Hide
     public void removeFromParent(@IdRes int viewId) {
         addAction(new RemoveFromParentAction(viewId));
     }
@@ -7228,9 +7200,8 @@ public class RemoteViews implements Parcelable, Filter {
      * @param top an Icon to place above the text, or 0
      * @param right an Icon to place to the right of the text, or 0
      * @param bottom an Icon to place below the text, or 0
-     *
-     * @hide
      */
+    @Hide
     public void setTextViewCompoundDrawables(@IdRes int viewId,
             Icon left, Icon top, Icon right, Icon bottom) {
         addAction(new TextViewDrawableAction(viewId, false, left, top, right, bottom));
@@ -7247,9 +7218,8 @@ public class RemoteViews implements Parcelable, Filter {
      * @param top an Icon to place above the text, or 0
      * @param end an Icon to place after the text, or 0
      * @param bottom an Icon to place below the text, or 0
-     *
-     * @hide
      */
+    @Hide
     public void setTextViewCompoundDrawablesRelative(@IdRes int viewId,
             Icon start, Icon top, Icon end, Icon bottom) {
         addAction(new TextViewDrawableAction(viewId, true, start, top, end, bottom));
@@ -7341,9 +7311,8 @@ public class RemoteViews implements Parcelable, Filter {
      * @param started True if you want the clock to be started, false if not.
      *
      * @see #setChronometerCountDown(int, boolean)
-     *
-     * @hide
      */
+    @Hide
     public void setChronometer(@IdRes int viewId, Instant base, String format, boolean started) {
         setInstant(viewId, "setBase", base);
         setString(viewId, "setFormat", format);
@@ -7359,9 +7328,8 @@ public class RemoteViews implements Parcelable, Filter {
      *
      * @param viewId The id of the {@link Chronometer} to change
      * @param pausedDuration the time that the {@link Chronometer} should display
-     *
-     * @hide
      */
+    @Hide
     public void setChronometerPaused(@IdRes int viewId, Duration pausedDuration) {
         setDuration(viewId, "setPausedDuration", pausedDuration);
     }
@@ -7543,7 +7511,6 @@ public class RemoteViews implements Parcelable, Filter {
     }
 
     /**
-     * @hide
      * Equivalent to calling
      * {@link Drawable#setColorFilter(int, android.graphics.PorterDuff.Mode)},
      * on the {@link Drawable} of a given view.
@@ -7562,13 +7529,13 @@ public class RemoteViews implements Parcelable, Filter {
      * @param mode Specify a PorterDuff mode for this drawable, or null to leave
      *            unchanged.
      */
+    @Hide
     public void setDrawableTint(@IdRes int viewId, boolean targetBackground,
             @ColorInt int colorFilter, @NonNull PorterDuff.Mode mode) {
         addAction(new SetDrawableTint(viewId, targetBackground, colorFilter, mode));
     }
 
     /**
-     * @hide
      * Equivalent to calling
      * {@link RippleDrawable#setColor(ColorStateList)} on the {@link Drawable} of a given view,
      * assuming it's a {@link RippleDrawable}.
@@ -7579,41 +7546,42 @@ public class RemoteViews implements Parcelable, Filter {
      * @param colorStateList Specify a color for a
      *            {@link ColorStateList} for this drawable.
      */
+    @Hide
     public void setRippleDrawableColor(@IdRes int viewId, ColorStateList colorStateList) {
         addAction(new SetRippleDrawableColor(viewId, colorStateList));
     }
 
     /**
-     * @hide
      * Equivalent to calling {@link android.widget.ProgressBar#setProgressTintList}.
      *
      * @param viewId The id of the view whose tint should change
      * @param tint the tint to apply, may be {@code null} to clear tint
      */
+    @Hide
     public void setProgressTintList(@IdRes int viewId, ColorStateList tint) {
         addAction(new ReflectionAction(viewId, "setProgressTintList",
                 BaseReflectionAction.COLOR_STATE_LIST, tint));
     }
 
     /**
-     * @hide
      * Equivalent to calling {@link android.widget.ProgressBar#setProgressBackgroundTintList}.
      *
      * @param viewId The id of the view whose tint should change
      * @param tint the tint to apply, may be {@code null} to clear tint
      */
+    @Hide
     public void setProgressBackgroundTintList(@IdRes int viewId, ColorStateList tint) {
         addAction(new ReflectionAction(viewId, "setProgressBackgroundTintList",
                 BaseReflectionAction.COLOR_STATE_LIST, tint));
     }
 
     /**
-     * @hide
      * Equivalent to calling {@link android.widget.ProgressBar#setIndeterminateTintList}.
      *
      * @param viewId The id of the view whose tint should change
      * @param tint the tint to apply, may be {@code null} to clear tint
      */
+    @Hide
     public void setProgressIndeterminateTintList(@IdRes int viewId, ColorStateList tint) {
         addAction(new ReflectionAction(viewId, "setIndeterminateTintList",
                 BaseReflectionAction.COLOR_STATE_LIST, tint));
@@ -7631,12 +7599,12 @@ public class RemoteViews implements Parcelable, Filter {
     }
 
     /**
-     * @hide
      * Equivalent to calling {@link android.widget.TextView#setTextColor(ColorStateList)}.
      *
      * @param viewId The id of the view whose text color should change
      * @param colors the text colors to set
      */
+    @Hide
     public void setTextColor(@IdRes int viewId, ColorStateList colors) {
         addAction(new ReflectionAction(viewId, "setTextColor",
                 BaseReflectionAction.COLOR_STATE_LIST, colors));
@@ -7691,10 +7659,9 @@ public class RemoteViews implements Parcelable, Filter {
      *      RemoteViews. This count cannot change during the life-cycle of a given widget, so this
      *      parameter should account for the maximum possible number of types that may appear in the
      *      See {@link Adapter#getViewTypeCount()}.
-     *
-     * @hide
      * @deprecated this appears to have no users outside of UnsupportedAppUsage?
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @Deprecated
     public void setRemoteAdapter(@IdRes int viewId, ArrayList<RemoteViews> list,
@@ -8394,9 +8361,8 @@ public class RemoteViews implements Parcelable, Filter {
      * @param viewId The id of the view on which to call the method.
      * @param methodName The name of the method to call.
      * @param value The value to pass to the method.
-     *
-     * @hide
      */
+    @Hide
     public void setInstant(@IdRes int viewId, String methodName, Instant value) {
         addAction(new ReflectionAction(viewId, methodName, BaseReflectionAction.INSTANT, value));
     }
@@ -8407,9 +8373,8 @@ public class RemoteViews implements Parcelable, Filter {
      * @param viewId The id of the view on which to call the method.
      * @param methodName The name of the method to call.
      * @param value The value to pass to the method.
-     *
-     * @hide
      */
+    @Hide
     public void setDuration(@IdRes int viewId, String methodName, Duration value) {
         addAction(new ReflectionAction(viewId, methodName, BaseReflectionAction.DURATION, value));
     }
@@ -8421,9 +8386,8 @@ public class RemoteViews implements Parcelable, Filter {
      * @param viewId The id of the view on which to call the method.
      * @param methodName The name of the method to call.
      * @param value The value to pass to the method.
-     *
-     * @hide
      */
+    @Hide
     public void setCharSequenceList(@IdRes int viewId, String methodName,
             @Nullable List<CharSequence> value) {
         addAction(new ReflectionAction(viewId, methodName, BaseReflectionAction.LIST_CHAR_SEQUENCE,
@@ -8559,8 +8523,8 @@ public class RemoteViews implements Parcelable, Filter {
     /**
      * If this view supports dark text versions, creates a copy representing that version,
      * otherwise returns itself.
-     * @hide
      */
+    @Hide
     public RemoteViews getDarkTextViews() {
         if (hasFlags(FLAG_USE_LIGHT_BACKGROUND_LAYOUT)) {
             return this;
@@ -8652,9 +8616,8 @@ public class RemoteViews implements Parcelable, Filter {
      * the one that fits in the widget (according to {@link RemoteViews#fitsIn}) and has the
      * diagonal the most similar to the widget. If no layout fits or the size of the widget is
      * not specified, the one with the smallest area will be chosen.
-     *
-     * @hide
      */
+    @Hide
     public RemoteViews getRemoteViewsToApply(@NonNull Context context,
             @Nullable SizeF widgetSize) {
         if (!hasSizedRemoteViews() || widgetSize == null) {
@@ -8666,9 +8629,8 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * Checks whether the change of size will lead to using a different {@link RemoteViews}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public RemoteViews getRemoteViewsToApplyIfDifferent(@Nullable SizeF oldSize,
             @NonNull SizeF newSize) {
@@ -8700,19 +8662,19 @@ public class RemoteViews implements Parcelable, Filter {
         return apply(context, parent, null);
     }
 
-    /** @hide */
+    @Hide
     public View apply(Context context, ViewGroup parent, InteractionHandler handler) {
         return apply(context, parent, handler, null);
     }
 
-    /** @hide */
+    @Hide
     public View apply(@NonNull Context context, @NonNull ViewGroup parent,
             @Nullable InteractionHandler handler, @Nullable SizeF size) {
         return apply(context, parent, size, new ActionApplyParams()
                 .withInteractionHandler(handler));
     }
 
-    /** @hide */
+    @Hide
     public View applyWithTheme(@NonNull Context context, @NonNull ViewGroup parent,
             @Nullable InteractionHandler handler, @StyleRes int applyThemeResId) {
         return apply(context, parent, null, new ActionApplyParams()
@@ -8720,7 +8682,7 @@ public class RemoteViews implements Parcelable, Filter {
                 .withThemeResId(applyThemeResId));
     }
 
-    /** @hide */
+    @Hide
     public View apply(Context context, ViewGroup parent, InteractionHandler handler,
             @Nullable SizeF size, @Nullable ColorResources colorResources) {
         return apply(context, parent, size, new ActionApplyParams()
@@ -8728,7 +8690,7 @@ public class RemoteViews implements Parcelable, Filter {
                 .withColorResources(colorResources));
     }
 
-    /** @hide **/
+    @Hide
     public View apply(Context context, ViewGroup parent, @Nullable SizeF size,
             ActionApplyParams params) {
         return apply(context, parent, parent, size, params);
@@ -8801,9 +8763,8 @@ public class RemoteViews implements Parcelable, Filter {
      * A static filter is much lighter than RemoteViews itself. It's optimized here only for
      * RemoteVies class. Subclasses should always override this and return true if not overriding
      * {@link this#onLoadClass(Class)}.
-     *
-     * @hide
      */
+    @Hide
     protected boolean shouldUseStaticFilter() {
         return this.getClass().equals(RemoteViews.class);
     }
@@ -8811,8 +8772,8 @@ public class RemoteViews implements Parcelable, Filter {
     /**
      * Implement this interface to receive a callback when
      * {@link #applyAsync} or {@link #reapplyAsync} is finished.
-     * @hide
      */
+    @Hide
     public interface OnViewAppliedListener {
         /**
          * Callback when the RemoteView has finished inflating,
@@ -8836,20 +8797,20 @@ public class RemoteViews implements Parcelable, Filter {
      * @param listener the callback to run when all actions have been applied. May be null.
      * @param executor The executor to use. If null {@link AsyncTask#THREAD_POOL_EXECUTOR} is used.
      * @return CancellationSignal
-     * @hide
      */
+    @Hide
     public CancellationSignal applyAsync(
             Context context, ViewGroup parent, Executor executor, OnViewAppliedListener listener) {
         return applyAsync(context, parent, executor, listener, null /* handler */);
     }
 
-    /** @hide */
+    @Hide
     public CancellationSignal applyAsync(Context context, ViewGroup parent,
             Executor executor, OnViewAppliedListener listener, InteractionHandler handler) {
         return applyAsync(context, parent, executor, listener, handler, null /* size */);
     }
 
-    /** @hide */
+    @Hide
     public CancellationSignal applyAsync(Context context, ViewGroup parent,
             Executor executor, OnViewAppliedListener listener, InteractionHandler handler,
             SizeF size) {
@@ -8857,7 +8818,7 @@ public class RemoteViews implements Parcelable, Filter {
                 null /* themeColors */);
     }
 
-    /** @hide */
+    @Hide
     public CancellationSignal applyAsync(Context context, ViewGroup parent, Executor executor,
             OnViewAppliedListener listener, InteractionHandler handler, SizeF size,
             ColorResources colorResources) {
@@ -9023,20 +8984,20 @@ public class RemoteViews implements Parcelable, Filter {
         reapply(context, v, null /* size */, new ActionApplyParams());
     }
 
-    /** @hide */
+    @Hide
     public void reapply(Context context, View v, InteractionHandler handler) {
         reapply(context, v, null /* size */,
                 new ActionApplyParams().withInteractionHandler(handler));
     }
 
-    /** @hide */
+    @Hide
     public void reapply(Context context, View v, InteractionHandler handler, SizeF size,
             ColorResources colorResources) {
         reapply(context, v, size, new ActionApplyParams()
                 .withInteractionHandler(handler).withColorResources(colorResources));
     }
 
-    /** @hide */
+    @Hide
     public void reapply(Context context, View v, @Nullable SizeF size, ActionApplyParams params) {
         reapply(context, v, (ViewGroup) v.getParent(), size, params, true);
     }
@@ -9059,7 +9020,7 @@ public class RemoteViews implements Parcelable, Filter {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean canRecycleView(@Nullable View v) {
         if (v == null || hasDrawInstructions()) {
             return false;
@@ -9119,20 +9080,20 @@ public class RemoteViews implements Parcelable, Filter {
      * @param listener the callback to run when all actions have been applied. May be null.
      * @param executor The executor to use. If null {@link AsyncTask#THREAD_POOL_EXECUTOR} is used
      * @return CancellationSignal
-     * @hide
      */
+    @Hide
     public CancellationSignal reapplyAsync(Context context, View v, Executor executor,
             OnViewAppliedListener listener) {
         return reapplyAsync(context, v, executor, listener, null);
     }
 
-    /** @hide */
+    @Hide
     public CancellationSignal reapplyAsync(Context context, View v, Executor executor,
             OnViewAppliedListener listener, InteractionHandler handler) {
         return reapplyAsync(context, v, executor, listener, handler, null, null);
     }
 
-    /** @hide */
+    @Hide
     public CancellationSignal reapplyAsync(Context context, View v, Executor executor,
             OnViewAppliedListener listener, InteractionHandler handler, SizeF size,
             ColorResources colorResources) {
@@ -9179,9 +9140,8 @@ public class RemoteViews implements Parcelable, Filter {
     /**
      * Returns true if the RemoteViews contains potentially costly operations and should be
      * applied asynchronously.
-     *
-     * @hide
      */
+    @Hide
     public boolean prefersAsyncApply() {
         if (mActions != null) {
             final int count = mActions.size();
@@ -9194,7 +9154,7 @@ public class RemoteViews implements Parcelable, Filter {
         return false;
     }
 
-    /** @hide */
+    @Hide
     public void updateAppInfo(@NonNull ApplicationInfo info) {
         ApplicationInfo existing = mApplicationInfoCache.get(mApplicationInfoCache.findId(info));
         if (existing != null && !existing.sourceDir.equals(info.sourceDir)) {
@@ -9269,8 +9229,8 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * Utility class to hold all the options when applying the remote views
-     * @hide
      */
+    @Hide
     public class ActionApplyParams {
         public InteractionHandler handler;
         public ColorResources colorResources;
@@ -9320,9 +9280,8 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * Object allowing the modification of a context to overload the system's dynamic colors.
-     *
-     * @hide
      */
+    @Hide
     public static final class ColorResources {
         // Set of valid colors resources.
         private static final int FIRST_RESOURCE_COLOR_ID = android.R.color.system_neutral1_0;
@@ -9412,9 +9371,8 @@ public class RemoteViews implements Parcelable, Filter {
          *
          * @param context Context of the view hosting the widget.
          * @param colorMapping Mapping of resources to color values.
-         *
-         * @hide
          */
+        @Hide
         @Nullable
         public static ColorResources create(Context context, SparseIntArray colorMapping) {
             try {
@@ -9455,9 +9413,8 @@ public class RemoteViews implements Parcelable, Filter {
          *
          * @param context Context of the view hosting the widget.
          * @param colorMapping Mapping of resources to color values.
-         *
-         * @hide
          */
+        @Hide
         @FlaggedApi(FLAG_SELF_TARGETING_ANDROID_RESOURCE_FRRO)
         @Nullable
         public static ColorResources createWithOverlay(Context context,
@@ -9484,9 +9441,8 @@ public class RemoteViews implements Parcelable, Filter {
          * @param context Context of the view hosting the widget.
          * @param seedColors List of seed colors for generating the overlay.
          * @param style The ThemeStyle for generating the overlay.
-         *
-         * @hide
          */
+        @Hide
         @FlaggedApi(FLAG_ENABLE_THEME_SERVICE)
         @Nullable
         public static ColorResources createWithOverlay(@NonNull Context context,
@@ -9562,9 +9518,8 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * Returns the number of actions in this RemoteViews. Can be used as a sequence number.
-     *
-     * @hide
      */
+    @Hide
     public int getSequenceNumber() {
         return (mActions == null) ? 0 : mActions.size();
     }
@@ -9688,9 +9643,8 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * Returns true if the {@link #mApplication} is same as the provided info.
-     *
-     * @hide
      */
+    @Hide
     public boolean hasSameAppInfo(ApplicationInfo info) {
         return mApplication == null || mApplication.packageName.equals(info.packageName)
                 && mApplication.uid == info.uid;
@@ -9878,16 +9832,18 @@ public class RemoteViews implements Parcelable, Filter {
      */
     public static class RemoteResponse {
 
-        /** @hide **/
+        @Hide
         @IntDef(prefix = "INTERACTION_TYPE_", value = {
                 INTERACTION_TYPE_CLICK,
                 INTERACTION_TYPE_CHECKED_CHANGE,
         })
         @Retention(RetentionPolicy.SOURCE)
         @interface InteractionType {}
-        /** @hide */
+
+        @Hide
         public static final int INTERACTION_TYPE_CLICK = 0;
-        /** @hide */
+
+        @Hide
         public static final int INTERACTION_TYPE_CHECKED_CHANGE = 1;
 
         private PendingIntent mPendingIntent;
@@ -9986,9 +9942,8 @@ public class RemoteViews implements Parcelable, Filter {
          *
          * @param type the type of interaction for which this is a response, such as clicking or
          *             checked state changing
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public RemoteResponse setInteractionType(@InteractionType int type) {
             mInteractionType = type;
@@ -10069,7 +10024,7 @@ public class RemoteViews implements Parcelable, Filter {
             return parent instanceof AdapterView<?> ? (AdapterView<?>) parent : null;
         }
 
-        /** @hide */
+        @Hide
         public Pair<Intent, ActivityOptions> getLaunchOptions(View view) {
             Intent intent = mFillIntent == null ? new Intent() : new Intent(mFillIntent);
             intent.setSourceBounds(getSourceBounds(view));
@@ -10133,7 +10088,7 @@ public class RemoteViews implements Parcelable, Filter {
         }
     }
 
-    /** @hide */
+    @Hide
     public static boolean startPendingIntent(View view, PendingIntent pendingIntent,
             Pair<Intent, ActivityOptions> options) {
         try {
@@ -10328,7 +10283,7 @@ public class RemoteViews implements Parcelable, Filter {
             dest.restoreAllowSquashing(prevAllowSquashing);
         }
 
-        /** @hide */
+        @Hide
         public void writeToProto(Context context, ProtoOutputStream out) {
             writeToProto(context, out, /* attached= */ false);
         }
@@ -10356,16 +10311,15 @@ public class RemoteViews implements Parcelable, Filter {
 
         /**
          * Overload used for testing unattached RemoteCollectionItems serialization.
-         *
-         * @hide
          */
+        @Hide
         public static RemoteCollectionItems createFromProto(Context context, ProtoInputStream in)
                 throws Exception {
             return createFromProto(in).create(context, context.getResources(), /* rootData= */
                     null, 0);
         }
 
-        /** @hide */
+        @Hide
         public static PendingResources<RemoteCollectionItems> createFromProto(ProtoInputStream in)
                 throws Exception {
             final LongSparseArray<Object> values = new LongSparseArray<>();
@@ -10582,9 +10536,8 @@ public class RemoteViews implements Parcelable, Filter {
             /**
              * Set if the {@code RemoteCollectionItems} has null items. This can only happen during
              * remote adapter conversion, and we will throw an exception when the action is applied.
-             *
-             * @hide
              */
+            @Hide
             @NonNull
             public Builder setHasLegacyNullItems(boolean hasLegacyNullItems) {
                 mHasLegacyNullItems = hasLegacyNullItems;
@@ -10736,8 +10689,8 @@ public class RemoteViews implements Parcelable, Filter {
      * Set the provider instance ID.
      *
      * This should only be used by {@link com.android.server.appwidget.AppWidgetService}.
-     * @hide
      */
+    @Hide
     public void setProviderInstanceId(long id) {
         mProviderInstanceId = id;
     }
@@ -10748,8 +10701,8 @@ public class RemoteViews implements Parcelable, Filter {
      * This should uniquely identifies {@link RemoteViews} coming from a given App Widget
      * Provider. This changes each time the App Widget provider update the {@link RemoteViews} of
      * its widget. Returns -1 if the {@link RemoteViews} doesn't come from an App Widget provider.
-     * @hide
      */
+    @Hide
     public long getProviderInstanceId() {
         return mProviderInstanceId;
     }
@@ -10786,9 +10739,8 @@ public class RemoteViews implements Parcelable, Filter {
      *
      * @param parent If the {@link RemoteViews} is not a root {@link RemoteViews}, this should be
      *              the parent that contains it.
-     *
-     * @hide
      */
+    @Hide
     public long computeUniqueId(@Nullable RemoteViews parent) {
         if (mIsRoot) {
             long viewId = getProviderInstanceId();
@@ -10838,8 +10790,8 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * Write this RemoteViews to proto.
-     * @hide
      */
+    @Hide
     @FlaggedApi(FLAG_REMOTE_VIEWS_PROTO)
     public void writePreviewToProto(@NonNull Context context, @NonNull ProtoOutputStream out) {
         if (mApplication != null) {
@@ -10910,8 +10862,8 @@ public class RemoteViews implements Parcelable, Filter {
 
     /**
      * Create a RemoteViews from proto input.
-     * @hide
      */
+    @Hide
     @FlaggedApi(FLAG_REMOTE_VIEWS_PROTO)
     public static RemoteViews createPreviewFromProto(Context context, ProtoInputStream in)
             throws Exception {

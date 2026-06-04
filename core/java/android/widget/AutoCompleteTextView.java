@@ -17,6 +17,7 @@
 package android.widget;
 
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -565,9 +566,8 @@ public class AutoCompleteTextView extends EditText implements Filter.FilterListe
      * @param animationStyle animation style to use when the drop-down appears
      *      and disappears.  Set to -1 for the default animation, 0 for no
      *      animation, or a resource identifier for an explicit animation.
-     *
-     * @hide Pending API council approval
      */
+     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void setDropDownAnimationStyle(int animationStyle) {
         mPopup.setAnimationStyle(animationStyle);
@@ -578,18 +578,16 @@ public class AutoCompleteTextView extends EditText implements Filter.FilterListe
      * </p>
      *
      * @return the animation style that is used when the drop-down list appears and disappears
-     *
-     * @hide Pending API council approval
      */
+    @Hide
     public int getDropDownAnimationStyle() {
         return mPopup.getAnimationStyle();
     }
 
     /**
      * @return Whether the drop-down is visible as long as there is {@link #enoughToFilter()}
-     *
-     * @hide Pending API council approval
      */
+    @Hide
     public boolean isDropDownAlwaysVisible() {
         return mPopup.isDropDownAlwaysVisible();
     }
@@ -604,9 +602,8 @@ public class AutoCompleteTextView extends EditText implements Filter.FilterListe
      * that is not used by the list.
      *
      * @param dropDownAlwaysVisible Whether to keep the drop-down visible.
-     *
-     * @hide Pending API council approval
      */
+    @Hide
     @UnsupportedAppUsage
     public void setDropDownAlwaysVisible(boolean dropDownAlwaysVisible) {
         mPopup.setDropDownAlwaysVisible(dropDownAlwaysVisible);
@@ -614,9 +611,8 @@ public class AutoCompleteTextView extends EditText implements Filter.FilterListe
 
     /**
      * Checks whether the drop-down is dismissed when a suggestion is clicked.
-     *
-     * @hide Pending API council approval
      */
+    @Hide
     public boolean isDropDownDismissedOnCompletion() {
         return mDropDownDismissedOnCompletion;
     }
@@ -626,9 +622,8 @@ public class AutoCompleteTextView extends EditText implements Filter.FilterListe
      * true by default.
      *
      * @param dropDownDismissedOnCompletion Whether to dismiss the drop-down.
-     *
-     * @hide Pending API council approval
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setDropDownDismissedOnCompletion(boolean dropDownDismissedOnCompletion) {
         mDropDownDismissedOnCompletion = dropDownDismissedOnCompletion;
@@ -1237,9 +1232,8 @@ public class AutoCompleteTextView extends EditText implements Filter.FilterListe
 
     /**
      * Issues a runnable to show the dropdown as soon as possible.
-     *
-     * @hide internal used only by SearchDialog
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void showDropDownAfterLayout() {
         mPopup.postShow();
@@ -1255,9 +1249,8 @@ public class AutoCompleteTextView extends EditText implements Filter.FilterListe
      * Use {@link #showDropDown()} to show the drop down immediately
      * A combination of {@link #isDropDownAlwaysVisible()} and {@link #enoughToFilter()} to decide
      * whether to manually trigger {@link #showDropDown()} or not.
-     *
-     * @hide internal used only here and SearchDialog
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123768913)
     public void ensureImeVisible(boolean visible) {
         mPopup.setInputMethodMode(visible
@@ -1269,9 +1262,8 @@ public class AutoCompleteTextView extends EditText implements Filter.FilterListe
 
     /**
      * This method is deprecated. Please use {@link #getInputMethodMode()} instead.
-     *
-     * @hide This API is not being used and can be removed.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean isInputMethodNotNeeded() {
         return mPopup.getInputMethodMode() == ListPopupWindow.INPUT_METHOD_NOT_NEEDED;
@@ -1279,9 +1271,8 @@ public class AutoCompleteTextView extends EditText implements Filter.FilterListe
 
     /**
      * The valid input method modes for the {@link AutoCompleteTextView}:
-     *
-     * @hide
      */
+    @Hide
     @IntDef({ListPopupWindow.INPUT_METHOD_FROM_FOCUSABLE,
             ListPopupWindow.INPUT_METHOD_NEEDED,
             ListPopupWindow.INPUT_METHOD_NOT_NEEDED})
@@ -1340,9 +1331,8 @@ public class AutoCompleteTextView extends EditText implements Filter.FilterListe
      * Forces outside touches to be ignored. Normally if {@link #isDropDownAlwaysVisible()} is
      * false, we allow outside touch to dismiss the dropdown. If this is set to true, then we
      * ignore outside touch even when the drop down is not set to always visible.
-     *
-     * @hide used only by SearchDialog
      */
+    @Hide
     @UnsupportedAppUsage
     public void setForceIgnoreOutsideTouch(boolean forceIgnoreOutsideTouch) {
         mPopup.setForceIgnoreOutsideTouch(forceIgnoreOutsideTouch);

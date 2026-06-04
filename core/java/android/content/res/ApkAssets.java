@@ -15,6 +15,7 @@
  */
 package android.content.res;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -46,8 +47,8 @@ import java.util.Objects;
  *
  * Since the ApkAssets instance is immutable, it can be reused and shared across AssetManagers,
  * making the creation of AssetManagers very cheap.
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class ApkAssets {
     private static final boolean DEBUG = false;
@@ -363,7 +364,7 @@ public final class ApkAssets {
         }
     }
 
-    /** @hide */
+    @Hide
     public @NonNull String getDebugName() {
         synchronized (this) {
             return mNativePtr == 0 ? "<destroyed>" : nativeGetDebugName(mNativePtr);
@@ -419,7 +420,7 @@ public final class ApkAssets {
         }
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public OverlayableInfo getOverlayableInfo(String overlayableName) throws IOException {
         synchronized (this) {
@@ -427,7 +428,7 @@ public final class ApkAssets {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean definesOverlayable() throws IOException {
         synchronized (this) {
             return nativeDefinesOverlayable(mNativePtr);

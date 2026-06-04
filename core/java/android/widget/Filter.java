@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -64,8 +65,8 @@ public abstract class Filter {
      * user holds down the delete key.
      *
      * @param delayer The delayer.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setDelayer(Delayer delayer) {
         synchronized (mLock) {
@@ -310,9 +311,7 @@ public abstract class Filter {
         FilterResults results;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public interface Delayer {
 
         /**

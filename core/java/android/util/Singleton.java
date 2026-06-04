@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import dalvik.annotation.optimization.NeverInline;
@@ -24,9 +25,8 @@ import dalvik.annotation.optimization.NeverInline;
  * Singleton helper class for lazily initialization.
  *
  * Modeled after frameworks/base/include/utils/Singleton.h
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class Singleton<T> {
 

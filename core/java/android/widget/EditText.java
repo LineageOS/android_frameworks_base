@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
@@ -91,7 +92,7 @@ public class EditText extends TextView {
     private static final int ID_ITALIC = android.R.id.italic;
     private static final int ID_UNDERLINE = android.R.id.underline;
 
-    /** @hide */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
     public static final long LINE_HEIGHT_FOR_LOCALE = 303326708L;
@@ -236,7 +237,7 @@ public class EditText extends TextView {
         return EditText.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected final boolean supportsAutoSizeText() {
         return false;

@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -1401,8 +1402,8 @@ public class ListView extends AbsListView {
     /**
      * @return True to recycle the views used to measure this ListView in
      *         UNSPECIFIED/AT_MOST modes, false otherwise.
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "list")
     protected boolean recycleOnMeasure() {
         return true;
@@ -3981,8 +3982,8 @@ public class ListView extends AbsListView {
      * be scrolled off.
      *
      * @see android.view.View#findViewByPredicate(Predicate)
-     * @hide
      */
+    @Hide
     @Override
     protected <T extends View> T findViewByPredicateTraversal(
             Predicate<View> predicate, View childToSkip) {
@@ -4145,7 +4146,7 @@ public class ListView extends AbsListView {
         return ListView.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
@@ -4172,7 +4173,7 @@ public class ListView extends AbsListView {
         return builder.build();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean performAccessibilityActionInternal(int action, Bundle arguments) {
         if (super.performAccessibilityActionInternal(action, arguments)) {
@@ -4208,7 +4209,7 @@ public class ListView extends AbsListView {
         info.setCollectionItemInfo(itemInfo);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
         super.encodeProperties(encoder);
@@ -4216,7 +4217,7 @@ public class ListView extends AbsListView {
         encoder.addProperty("recycleOnMeasure", recycleOnMeasure());
     }
 
-    /** @hide */
+    @Hide
     protected HeaderViewListAdapter wrapHeaderListAdapterInternal(
             ArrayList<ListView.FixedViewInfo> headerViewInfos,
             ArrayList<ListView.FixedViewInfo> footerViewInfos,
@@ -4224,12 +4225,12 @@ public class ListView extends AbsListView {
         return new HeaderViewListAdapter(headerViewInfos, footerViewInfos, adapter);
     }
 
-    /** @hide */
+    @Hide
     protected void wrapHeaderListAdapterInternal() {
         mAdapter = wrapHeaderListAdapterInternal(mHeaderViewInfos, mFooterViewInfos, mAdapter);
     }
 
-    /** @hide */
+    @Hide
     protected void dispatchDataSetObserverOnChangedInternal() {
         if (mDataSetObserver != null) {
             mDataSetObserver.onChanged();

@@ -16,16 +16,16 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
 /**
  * Interface that provides trusted time information, possibly coming from an NTP
  * server.
- *
- * @hide
  * @deprecated Only kept for UnsupportedAppUsage. Do not use. See {@link NtpTrustedTime}
  */
+@Hide
 public interface TrustedTime {
     /**
      * Force update with an external trusted time source, returning {@code true}

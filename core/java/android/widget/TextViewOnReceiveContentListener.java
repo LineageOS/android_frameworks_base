@@ -21,6 +21,7 @@ import static android.view.ContentInfo.FLAG_CONVERT_TO_PLAIN_TEXT;
 import static android.view.ContentInfo.SOURCE_AUTOFILL;
 import static android.view.ContentInfo.SOURCE_INPUT_METHOD;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.Compatibility;
@@ -56,9 +57,8 @@ import java.util.Arrays;
  * Default implementation for {@link View#onReceiveContent} for editable {@link TextView}
  * components. This class handles insertion of text (plain text, styled text, HTML, etc) but not
  * images or other content.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public final class TextViewOnReceiveContentListener implements OnReceiveContentListener {
     private static final String LOG_TAG = "ReceiveContent";
@@ -241,9 +241,8 @@ public final class TextViewOnReceiveContentListener implements OnReceiveContentL
      * <strong>for autofill purposes</strong>. This will be non-null only if fallback to the
      * keyboard image API {@link #isUsageOfImeCommitContentEnabled is enabled} and the view has an
      * {@link InputConnection} with {@link EditorInfo#contentMimeTypes} populated.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     @Nullable
     public String[] getFallbackMimeTypesForAutofill(@NonNull TextView view) {

@@ -16,6 +16,8 @@
 
 package android.util;
 
+import android.annotation.Hide;
+
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.Preconditions;
 
@@ -23,9 +25,8 @@ import java.util.Arrays;
 
 /**
  * Implements a growing array of int primitives.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class IntArray implements Cloneable {
     private static final int MIN_CAPACITY_INCREMENT = 12;

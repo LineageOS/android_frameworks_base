@@ -17,6 +17,7 @@
 package android.content.res;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -68,8 +69,8 @@ import java.util.Arrays;
  *
  * Also note if any color "item" element is defined, then startColor, centerColor and endColor will
  * be ignored.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class GradientColor extends ComplexColor {
     private static final String TAG = "GradientColor";
@@ -245,8 +246,8 @@ public class GradientColor extends ComplexColor {
 
     /**
      * The shader information will be applied to the native VectorDrawable's path.
-     * @hide
      */
+    @Hide
     public Shader getShader() {
         return mShader;
     }
@@ -496,8 +497,8 @@ public class GradientColor extends ComplexColor {
 
     /**
      * Similar to ColorStateList, setup constant state and its factory.
-     * @hide only for resource preloading
      */
+    @Hide
     @Override
     public ConstantState<ComplexColor> getConstantState() {
         if (mFactory == null) {
@@ -536,8 +537,8 @@ public class GradientColor extends ComplexColor {
      * @return a copy of the gradient color the theme applied, or the
      * gradient itself if there were no unresolved theme
      * attributes
-     * @hide only for resource preloading
      */
+    @Hide
     @Override
     public GradientColor obtainForTheme(Theme t) {
         if (t == null || !canApplyTheme()) {
@@ -592,8 +593,8 @@ public class GradientColor extends ComplexColor {
      * attributes.
      *
      * @return whether a theme can be applied to this gradient color.
-     * @hide only for resource preloading
      */
+    @Hide
     @Override
     public boolean canApplyTheme() {
         return mThemeAttrs != null || mItemsThemeAttrs != null;

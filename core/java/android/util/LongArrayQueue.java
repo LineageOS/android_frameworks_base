@@ -16,6 +16,8 @@
 
 package android.util;
 
+import android.annotation.Hide;
+
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.GrowingArrayUtils;
 
@@ -25,9 +27,8 @@ import java.util.NoSuchElementException;
  * A lightweight implementation for a queue with long values.
  * Additionally supports getting an element with a specified position from the head of the queue.
  * The queue grows in size if needed to accommodate new elements.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class LongArrayQueue {
 

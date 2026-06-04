@@ -15,12 +15,13 @@
  */
 
 package android.widget;
+import android.annotation.Hide;
+
 
 /**
  * {@link com.android.internal.logging.MetricsLogger} values for TextView.
- *
- * @hide
  */
+@Hide
 public final class TextViewMetrics {
 
     private TextViewMetrics() {}

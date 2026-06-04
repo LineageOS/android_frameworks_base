@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 
@@ -147,7 +148,7 @@ public class LongSparseArray<E> implements Cloneable {
         delete(key);
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("unchecked")
     public void removeIf(@NonNull LongObjPredicate<? super E> filter) {
         Objects.requireNonNull(filter);
@@ -213,8 +214,8 @@ public class LongSparseArray<E> implements Cloneable {
      * @param key The key for which to search the array.
      * @return The smallest {@code index} for which {@code (keyAt(index) >= key)} is
      * {@code true}, or {@link #size() size} if no such {@code index} exists.
-     * @hide
      */
+    @Hide
     public int firstIndexOnOrAfter(long key) {
         if (mGarbage) {
             gc();
@@ -229,8 +230,8 @@ public class LongSparseArray<E> implements Cloneable {
      * @param key The key for which to search the array.
      * @return The largest {@code index} for which {@code (keyAt(index) <= key)} is
      * {@code true}, or {@code -1} if no such {@code index} exists.
-     * @hide
      */
+    @Hide
     public int lastIndexOnOrBefore(long key) {
         final int index = firstIndexOnOrAfter(key);
 
@@ -409,8 +410,8 @@ public class LongSparseArray<E> implements Cloneable {
      * and that multiple keys can map to the same value and this will
      * find only one of them.
      * <p>Note also that this method uses {@code equals} unlike {@code indexOfValue}.
-     * @hide
      */
+    @Hide
     public int indexOfValueByValue(E value) {
         if (mGarbage) {
             gc();
@@ -497,9 +498,7 @@ public class LongSparseArray<E> implements Cloneable {
         return buffer.toString();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class StringParcelling implements
             com.android.internal.util.Parcelling<LongSparseArray<String>> {
         @Override

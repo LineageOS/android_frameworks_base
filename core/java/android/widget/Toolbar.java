@@ -18,6 +18,7 @@ package android.widget;
 
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.MenuRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -524,7 +525,7 @@ public class Toolbar extends ViewGroup {
         setLogo(getContext().getDrawable(resId));
     }
 
-    /** @hide */
+    @Hide
     public boolean canShowOverflowMenu() {
         return getVisibility() == VISIBLE && mMenuView != null && mMenuView.isOverflowReserved();
     }
@@ -539,7 +540,7 @@ public class Toolbar extends ViewGroup {
         return mMenuView != null && mMenuView.isOverflowMenuShowing();
     }
 
-    /** @hide */
+    @Hide
     public boolean isOverflowMenuShowPending() {
         return mMenuView != null && mMenuView.isOverflowMenuShowPending();
     }
@@ -562,7 +563,7 @@ public class Toolbar extends ViewGroup {
         return mMenuView != null && mMenuView.hideOverflowMenu();
     }
 
-    /** @hide */
+    @Hide
     public void setMenu(MenuBuilder menu, ActionMenuPresenter outerPresenter) {
         if (menu == null && mMenuView == null) {
             return;
@@ -607,7 +608,7 @@ public class Toolbar extends ViewGroup {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean isTitleTruncated() {
         if (mTitleTextView == null) {
             return false;
@@ -1603,9 +1604,7 @@ public class Toolbar extends ViewGroup {
         return true;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void onSetLayoutParams(View child, ViewGroup.LayoutParams lp) {
         /*
@@ -2216,7 +2215,7 @@ public class Toolbar extends ViewGroup {
         return ((LayoutParams) child.getLayoutParams()).mViewType == LayoutParams.CUSTOM;
     }
 
-    /** @hide */
+    @Hide
     public DecorToolbar getWrapper() {
         if (mWrapper == null) {
             mWrapper = new ToolbarWidgetWrapper(this, true);
@@ -2253,8 +2252,8 @@ public class Toolbar extends ViewGroup {
     /**
      * Force the toolbar to collapse to zero-height during measurement if
      * it could be considered "empty" (no visible elements with nonzero measured size)
-     * @hide
      */
+    @Hide
     public void setCollapsible(boolean collapsible) {
         mCollapsible = collapsible;
         requestLayout();
@@ -2262,8 +2261,8 @@ public class Toolbar extends ViewGroup {
 
     /**
      * Must be called before the menu is accessed
-     * @hide
      */
+    @Hide
     public void setMenuCallbacks(MenuPresenter.Callback pcb, MenuBuilder.Callback mcb) {
         mActionMenuPresenterCallback = pcb;
         mMenuBuilderCallback = mcb;

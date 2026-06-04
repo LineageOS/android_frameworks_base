@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -298,7 +299,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
         this(capacity, false);
     }
 
-    /** @hide */
+    @Hide
     public ArraySet(int capacity, boolean identityHashCode) {
         mIdentityHashCode = identityHashCode;
         if (capacity == 0) {
@@ -510,8 +511,8 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
     /**
      * Special fast path for appending items to the end of the array without validation.
      * The array must already be large enough to contain the item.
-     * @hide
      */
+    @Hide
     public void append(E value) {
         final int oSize = mSize;
         final int index = mSize;

@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -95,9 +96,8 @@ import java.util.Map;
  * <p>
  * <strong>Note:</strong> This class is thread safe.
  * </p>
- *
- * @hide
  */
+@Hide
 public class ActivityChooserModel extends DataSetObservable {
 
     /**

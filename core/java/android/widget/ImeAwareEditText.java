@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.view.View;
@@ -26,8 +27,8 @@ import android.view.inputmethod.InputMethodManager;
 /**
  * EditText that keeps track of the IME state, specifically its input connection. This is useful
  * for clients who request the IME before the system has established a connection.
- * @hide
  */
+@Hide
 public class ImeAwareEditText extends EditText {
     private boolean mHasPendingShowSoftInputRequest;
     final Runnable mRunShowSoftInputIfNecessary = () -> showSoftInputIfNecessary();

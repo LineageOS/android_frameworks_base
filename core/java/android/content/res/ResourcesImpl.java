@@ -21,6 +21,7 @@ import android.animation.Animator;
 import android.animation.StateListAnimator;
 import android.annotation.AnyRes;
 import android.annotation.AttrRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.PluralsRes;
@@ -80,9 +81,8 @@ import java.util.Locale;
  * {@link Resources} is just a thing wrapper around this class. When a configuration change
  * occurs, clients can retain the same {@link Resources} reference because the underlying
  * {@link ResourcesImpl} object will be updated or re-created.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class ResourcesImpl {
     static final String TAG = "Resources";
@@ -232,16 +232,12 @@ public class ResourcesImpl {
                 Build.VERSION.RESOURCES_SDK_INT_FULL);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void setLocaleConfig(LocaleConfig config) {
         mLocaleConfig = config;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     LocaleConfig getLocaleConfig() {
         return mLocaleConfig;
     }
@@ -1450,8 +1446,8 @@ public class ResourcesImpl {
     /**
      * Start preloading of resource data using this Resources object.  Only
      * for use by the zygote process for loading common system resources.
-     * @hide
      */
+    @Hide
     public final void startPreloading() {
         synchronized (sSync) {
             if (sPreloaded) {

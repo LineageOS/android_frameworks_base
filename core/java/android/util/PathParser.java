@@ -14,15 +14,14 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Path;
 import android.os.Build;
 
 import dalvik.annotation.optimization.FastNative;
 
-/**
- * @hide
- */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class PathParser {
     static final String LOGTAG = PathParser.class.getSimpleName();

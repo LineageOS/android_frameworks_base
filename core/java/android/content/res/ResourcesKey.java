@@ -18,6 +18,7 @@ package android.content.res;
 
 import static android.os.Build.VERSION_CODES.O;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -28,7 +29,7 @@ import android.text.TextUtils;
 import java.util.Arrays;
 import java.util.Objects;
 
-/** @hide */
+@Hide
 @RavenwoodKeepWholeClass
 public final class ResourcesKey {
     @Nullable

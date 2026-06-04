@@ -16,12 +16,13 @@
 package android.content.res;
 
 import android.annotation.AnyRes;
+import android.annotation.Hide;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Provides a set of utility methods for dealing with Resource IDs.
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class ResourceId {
     /**

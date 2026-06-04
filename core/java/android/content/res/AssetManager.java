@@ -23,6 +23,7 @@ import static android.content.res.Resources.ID_NULL;
 import android.annotation.AnyRes;
 import android.annotation.ArrayRes;
 import android.annotation.AttrRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
@@ -78,9 +79,7 @@ public final class AssetManager implements AutoCloseable {
     private static final String TAG = "AssetManager";
     private static final boolean DEBUG_REFS = false;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String FRAMEWORK_APK_PATH = getFrameworkApkPath();
     private static final String FRAMEWORK_APK_PATH_DEVICE = "/system/framework/framework-res.apk";
     private static final String FRAMEWORK_APK_PATH_RAVENWOOD = "ravenwood-data/framework-res.apk";
@@ -99,8 +98,8 @@ public final class AssetManager implements AutoCloseable {
     /**
      * Cookie value to use when the actual cookie is unknown. This value tells the system to search
      * all the ApkAssets for the asset.
-     * @hide
      */
+    @Hide
     public static final int COOKIE_UNKNOWN = -1;
 
     /**
@@ -147,8 +146,8 @@ public final class AssetManager implements AutoCloseable {
      * AssetManager must ensure there are system ApkAssets loaded at all times, which when combined
      * with the user's call to add additional ApkAssets, results in multiple calls to
      * {@link AssetManager#setApkAssets(ApkAssets[], boolean)}.
-     * @hide
      */
+    @Hide
     public static class Builder {
         private final ArrayList<ApkAssets> mUserApkAssets = new ArrayList<>();
         private final ArrayList<ResourcesLoader> mLoaders = new ArrayList<>();
@@ -235,8 +234,8 @@ public final class AssetManager implements AutoCloseable {
      * Applications will not generally use this method, instead retrieving the
      * appropriate asset manager with {@link Resources#getAssets}.    Not for
      * use by applications.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public AssetManager() {
         final ApkAssets[] assets;
@@ -270,8 +269,8 @@ public final class AssetManager implements AutoCloseable {
 
     /**
      * This must be called from Zygote so that system assets are shared by all applications.
-     * @hide
      */
+    @Hide
     @GuardedBy("sSync")
     @VisibleForTesting
     public static void createSystemAssetsInZygoteLocked(boolean reinitialize,
@@ -306,8 +305,8 @@ public final class AssetManager implements AutoCloseable {
     /**
      * Return a global shared asset manager that provides access to only
      * system assets (no application assets).
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static AssetManager getSystem() {
         synchronized (sSync) {
@@ -339,8 +338,8 @@ public final class AssetManager implements AutoCloseable {
      * @param invalidateCaches Whether to invalidate any caches. This should almost always be true.
      *                         Set this to false if you are appending new resources
      *                         (not new configurations).
-     * @hide
      */
+    @Hide
     public void setApkAssets(@NonNull ApkAssets[] apkAssets, boolean invalidateCaches) {
         Objects.requireNonNull(apkAssets, "apkAssets");
 
@@ -375,8 +374,8 @@ public final class AssetManager implements AutoCloseable {
 
     /**
      * Changes the {@link ResourcesLoader ResourcesLoaders} used in this AssetManager.
-     * @hide
      */
+    @Hide
     @RavenwoodThrow(blockedBy = ResourcesLoader.class)
     void setLoaders(@NonNull List<ResourcesLoader> newLoaders) {
         Objects.requireNonNull(newLoaders, "newLoaders");
@@ -423,8 +422,8 @@ public final class AssetManager implements AutoCloseable {
     /**
      * Returns the set of ApkAssets loaded by this AssetManager. If the AssetManager is closed, this
      * returns a 0-length array.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public @NonNull ApkAssets[] getApkAssets() {
         synchronized (this) {
@@ -454,8 +453,8 @@ public final class AssetManager implements AutoCloseable {
      * Returns a cookie for use with the other APIs of AssetManager.
      * @return 0 if the path was not found, otherwise a positive integer cookie representing
      * this path in the AssetManager.
-     * @hide
      */
+    @Hide
     public int findCookieForPath(@NonNull String path) {
         Objects.requireNonNull(path, "path");
         synchronized (this) {
@@ -472,8 +471,8 @@ public final class AssetManager implements AutoCloseable {
 
     /**
      * @deprecated Use {@link #setApkAssets(ApkAssets[], boolean)}
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public int addAssetPath(String path) {
@@ -482,8 +481,8 @@ public final class AssetManager implements AutoCloseable {
 
     /**
      * @deprecated Use {@link #setApkAssets(ApkAssets[], boolean)}
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public int addAssetPathAsSharedLibrary(String path) {
@@ -492,17 +491,15 @@ public final class AssetManager implements AutoCloseable {
 
     /**
      * @deprecated Use {@link #setApkAssets(ApkAssets[], boolean)}
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public int addOverlayPath(String path) {
         return addAssetPathInternal(List.of(new ApkKey(path, false, true)), false);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void addApkKeys(@NonNull List<ApkKey> keys, boolean presetAssets) {
         addAssetPathInternal(keys, presetAssets);
     }
@@ -602,7 +599,7 @@ public final class AssetManager implements AutoCloseable {
         return loadedAssets;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public List<ResourcesLoader> getLoaders() {
         return mLoaders == null ? Collections.emptyList() : Arrays.asList(mLoaders);
@@ -909,8 +906,8 @@ public final class AssetManager implements AutoCloseable {
      * To get the parent theme resource id according to the parameter theme resource id.
      * @param resId theme resource id.
      * @return the parent theme resource id.
-     * @hide
      */
+    @Hide
     @StyleRes
     int getParentThemeIdentifier(@StyleRes int resId) {
         synchronized (this) {
@@ -953,9 +950,8 @@ public final class AssetManager implements AutoCloseable {
     /**
      * Returns whether the {@code resources.arsc} of any loaded apk assets is allocated in RAM
      * (not mmapped).
-     *
-     * @hide
      */
+    @Hide
     public boolean containsAllocatedTable() {
         synchronized (this) {
             ensureValidLocked();
@@ -1064,8 +1060,8 @@ public final class AssetManager implements AutoCloseable {
      * @param fileName Name of the asset to retrieve.
      *
      * @see #open(String)
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public @NonNull InputStream openNonAsset(@NonNull String fileName) throws IOException {
         return openNonAsset(0, fileName, ACCESS_STREAMING);
@@ -1085,8 +1081,8 @@ public final class AssetManager implements AutoCloseable {
      * @see #ACCESS_RANDOM
      * @see #ACCESS_BUFFER
      * @see #open(String, int)
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public @NonNull InputStream openNonAsset(@NonNull String fileName, int accessMode)
             throws IOException {
@@ -1098,8 +1094,8 @@ public final class AssetManager implements AutoCloseable {
      *
      * @param cookie Identifier of the package to be opened.
      * @param fileName Name of the asset to retrieve.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public @NonNull InputStream openNonAsset(int cookie, @NonNull String fileName)
             throws IOException {
@@ -1112,8 +1108,8 @@ public final class AssetManager implements AutoCloseable {
      * @param cookie Identifier of the package to be opened.
      * @param fileName Name of the asset to retrieve.
      * @param accessMode Desired access mode for retrieving the data.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public @NonNull InputStream openNonAsset(int cookie, @NonNull String fileName, int accessMode)
             throws IOException {
@@ -1195,8 +1191,8 @@ public final class AssetManager implements AutoCloseable {
      * @param cookie Identifier of the package to be opened.
      * @param fileName The name of the file to retrieve.
      * @param hasFlags Whether the parser should check for flags on each element
-     * @hide
      */
+    @Hide
     public @NonNull XmlResourceParser openXmlResourceParser(int cookie, @NonNull String fileName,
             boolean hasFlags) throws IOException {
         try (XmlBlock block = openXmlBlockAsset(cookie, fileName, hasFlags)) {
@@ -1215,8 +1211,8 @@ public final class AssetManager implements AutoCloseable {
      * Retrieve a non-asset as a compiled XML file.  Not for use by applications.
      *
      * @param fileName The name of the file to retrieve.
-     * @hide
      */
+    @Hide
     @NonNull XmlBlock openXmlBlockAsset(@NonNull String fileName) throws IOException {
         return openXmlBlockAsset(0, fileName, true);
     }
@@ -1228,8 +1224,8 @@ public final class AssetManager implements AutoCloseable {
      * @param cookie Identifier of the package to be opened.
      * @param fileName Name of the asset to retrieve.
      * @param usesFeatureFlags Whether the resources uses feature flags
-     * @hide
      */
+    @Hide
     @NonNull XmlBlock openXmlBlockAsset(int cookie, @NonNull String fileName,
             boolean usesFeatureFlags) throws IOException {
         Objects.requireNonNull(fileName, "fileName");
@@ -1398,17 +1394,13 @@ public final class AssetManager implements AutoCloseable {
         private long mLength;
         private long mMarkPos;
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage
         public final int getAssetInt() {
             throw new UnsupportedOperationException();
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage
         public final long getNativeAsset() {
             return mAssetNativePtr;
@@ -1502,8 +1494,8 @@ public final class AssetManager implements AutoCloseable {
      * Determine whether the state in this asset manager is up-to-date with
      * the files on the filesystem.  If false is returned, you need to
      * instantiate a new AssetManager class to see the new data.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isUpToDate() {
         synchronized (this) {
@@ -1547,8 +1539,8 @@ public final class AssetManager implements AutoCloseable {
      * assets support Cherokee and French, getLocales() would return
      * [Cherokee, English, French, German], while getNonSystemLocales() would return
      * [Cherokee, French].
-     * @hide
      */
+    @Hide
     public String[] getNonSystemLocales() {
         synchronized (this) {
             ensureValidLocked();
@@ -1561,9 +1553,8 @@ public final class AssetManager implements AutoCloseable {
      * smallestScreenWidthDp, screenWidthDp, screenHeightDp, screenLayout, uiMode, keyboard,
      * navigation, touchscreen and colorMode.
      * Please note that this does not return all resource configurations.
-     *
-     * @hide
      */
+    @Hide
     Configuration[] getResourceConfigurations() {
         synchronized (this) {
             ensureValidLocked();
@@ -1574,8 +1565,8 @@ public final class AssetManager implements AutoCloseable {
     /**
      * Change the configuration used when retrieving resources.  Not for use by
      * applications.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setConfiguration(int mcc, int mnc, String defaultLocale, String[] locales,
             int orientation, int touchscreen, int density, int keyboard, int keyboardHidden,
@@ -1591,8 +1582,8 @@ public final class AssetManager implements AutoCloseable {
     /**
      * Change the configuration used when retrieving resources, and potentially force a refresh of
      * the state.  Not for use by applications.
-     * @hide
      */
+    @Hide
     void setConfigurationInternal(int mcc, int mnc, String defaultLocale, String[] locales,
             int orientation, int touchscreen, int density, int keyboard, int keyboardHidden,
             int navigation, int screenWidth, int screenHeight, int smallestScreenWidthDp,
@@ -1614,9 +1605,8 @@ public final class AssetManager implements AutoCloseable {
     /**
      * Passes the display id and device id to AssetManager, to filter out overlays based on
      * any {@link android.content.om.OverlayConstraint}.
-     *
-     * @hide
      */
+    @Hide
     public void setOverlayConstraints(int displayId, int deviceId) {
         if (!Flags.rroConstraints()) {
             return;
@@ -1628,17 +1618,13 @@ public final class AssetManager implements AutoCloseable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public SparseArray<String> getAssignedPackageIdentifiers() {
         return getAssignedPackageIdentifiers(true, true);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public SparseArray<String> getAssignedPackageIdentifiers(boolean includeOverlays,
             boolean includeLoaders) {
         synchronized (this) {
@@ -1647,9 +1633,7 @@ public final class AssetManager implements AutoCloseable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @GuardedBy("this")
     public @Nullable Map<String, String> getOverlayableMap(String packageName) {
         synchronized (this) {
@@ -1810,20 +1794,15 @@ public final class AssetManager implements AutoCloseable {
             @NonNull String packageName);
 
     // Global debug native methods.
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     public static native int getGlobalAssetCount();
 
-    /**
-     * @hide
-     */
+    @Hide
     public static native String getAssetAllocations();
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public static native int getGlobalAssetManagerCount();
 

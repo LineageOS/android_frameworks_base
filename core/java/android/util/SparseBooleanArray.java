@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 
@@ -223,7 +224,7 @@ public class SparseBooleanArray implements Cloneable {
         mValues[index] = value;
     }
 
-    /** @hide */
+    @Hide
     public void setKeyAt(int index, int key) {
         if (index >= mSize) {
             // The array might be slightly bigger than mSize, in which case, indexing won't fail.

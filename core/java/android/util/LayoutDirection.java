@@ -15,6 +15,8 @@
  */
 
 package android.util;
+import android.annotation.Hide;
+
 
 /**
  * A class for defining layout directions. A layout direction can be left-to-right (LTR)
@@ -28,8 +30,8 @@ public final class LayoutDirection {
 
     /**
      * An undefined layout direction.
-     * @hide
      */
+    @Hide
     public static final int UNDEFINED = -1;
 
     /**

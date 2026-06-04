@@ -21,6 +21,7 @@ import static android.text.format.DateUtils.SECOND_IN_MILLIS;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Flags;
 import android.content.Context;
@@ -137,7 +138,7 @@ public class Chronometer extends TextView {
                 defStyleAttr, defStyleRes);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public Chronometer(Context context, LongSupplier elapsedRealtimeClock,
             InstantSource systemClock, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
@@ -220,9 +221,8 @@ public class Chronometer extends TextView {
 
     /**
      * Set the {@link Instant} that the count-up timer is in reference to.
-     *
-     * @hide
      */
+    @Hide
     @android.view.RemotableViewMethod
     public void setBase(@NonNull Instant base) {
         mBaseInstant = base;
@@ -242,9 +242,8 @@ public class Chronometer extends TextView {
      * <p>
      * In this mode a positive duration will be shown as positive (and negative as negative)
      * regardless of the value of {@link #setCountDown}.
-     *
-     * @hide
      */
+    @Hide
     @android.view.RemotableViewMethod
     public void setPausedDuration(@NonNull Duration duration) {
         mPausedDuration = requireNonNull(duration);
@@ -280,16 +279,12 @@ public class Chronometer extends TextView {
         updateText();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isUseAdaptiveFormat() {
         return mUseAdaptiveFormat;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @android.view.RemotableViewMethod
     public void setUseAdaptiveFormat(boolean useAdaptiveFormat) {
         if (mUseAdaptiveFormat == useAdaptiveFormat) {
@@ -303,8 +298,8 @@ public class Chronometer extends TextView {
      * Sets whether the Chronometer is in Ambient mode (low frequency).
      * When in low frequency mode, the chronometer updates less often
      * and displays with reduced precision to save power.
-     * @hide
      */
+    @Hide
     @android.view.RemotableViewMethod
     public void setLowFrequency(boolean lowFrequency) {
         if (mLowFrequency == lowFrequency) {
@@ -366,8 +361,8 @@ public class Chronometer extends TextView {
 
     /**
      * The same as calling {@link #start} or {@link #stop}.
-     * @hide pending API council approval
      */
+    @Hide
     @android.view.RemotableViewMethod
     public void setStarted(boolean started) {
         mStarted = started;
@@ -394,7 +389,7 @@ public class Chronometer extends TextView {
         updateRunning();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public void updateText() {
         updateText(mPausedDuration != null ? 0 : mElapsedRealtimeClock.getAsLong());
@@ -479,7 +474,7 @@ public class Chronometer extends TextView {
         }
     }
 
-    /** @hide */
+    @Hide
     protected void setChronometerText(List<String> textVariants) {
         setText(textVariants.get(0));
     }

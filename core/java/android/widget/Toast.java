@@ -19,6 +19,7 @@ package android.widget;
 import static com.android.internal.util.Preconditions.checkNotNull;
 import static com.android.internal.util.Preconditions.checkState;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -93,7 +94,7 @@ public class Toast {
     static final String TAG = "Toast";
     static final boolean localLOGV = false;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "LENGTH_" }, value = {
             LENGTH_SHORT,
             LENGTH_LONG
@@ -165,8 +166,8 @@ public class Toast {
 
     /**
      * Constructs an empty Toast object.  If looper is null, Looper.myLooper() is used.
-     * @hide
      */
+    @Hide
     public Toast(@NonNull Context context, @Nullable Looper looper) {
         mContext = context;
         mToken = new Binder();
@@ -470,8 +471,8 @@ public class Toast {
 
     /**
      * Gets the LayoutParams for the Toast window.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Nullable public WindowManager.LayoutParams getWindowParams() {
         if (Compatibility.isChangeEnabled(CHANGE_TEXT_TOASTS_IN_THE_SYSTEM)) {
@@ -504,9 +505,8 @@ public class Toast {
     /**
      * Make a standard toast to display using the specified looper.
      * If looper is null, Looper.myLooper() is used.
-     *
-     * @hide
      */
+    @Hide
     public static Toast makeText(@NonNull Context context, @Nullable Looper looper,
             @NonNull CharSequence text, @Duration int duration) {
         Toast result = new Toast(context, looper);
@@ -528,9 +528,8 @@ public class Toast {
      * The toast will be a custom view that's rendered by the app (instead of by SystemUI).
      * In Android version R and above, non-system apps can only render the toast
      * when it's in the foreground.
-     *
-     * @hide
      */
+    @Hide
     public static Toast makeCustomToastWithIcon(@NonNull Context context, @Nullable Looper looper,
             @NonNull CharSequence text, @Duration int duration, @NonNull Drawable icon) {
         if (icon == null) {
@@ -594,8 +593,8 @@ public class Toast {
     /**
      * Get the Toast.TN ITransientNotification object
      * @return TN
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public TN getTn() {
         return mTN;
@@ -619,9 +618,7 @@ public class Toast {
         return sService;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public static class TN extends ITransientNotification.Stub {
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
@@ -780,8 +777,8 @@ public class Toast {
          * @see #setView(View)
          *
          * @return next view
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         public View getNextView() {
             return mNextView;

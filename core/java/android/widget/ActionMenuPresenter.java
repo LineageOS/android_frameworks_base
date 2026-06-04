@@ -20,6 +20,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -57,9 +58,8 @@ import java.util.List;
 
 /**
  * MenuPresenter for building action menus as seen in the action bar and action modes.
- *
- * @hide
  */
+@Hide
 public class ActionMenuPresenter extends BaseMenuPresenter
         implements ActionProvider.SubUiVisibilityListener {
     private static final int ITEM_ANIMATION_DURATION = 150;
@@ -904,7 +904,7 @@ public class ActionMenuPresenter extends BaseMenuPresenter
             return false;
         }
 
-    /** @hide */
+    @Hide
         @Override
         public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
             super.onInitializeAccessibilityNodeInfoInternal(info);

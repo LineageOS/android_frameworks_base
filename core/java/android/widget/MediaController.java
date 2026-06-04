@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -282,8 +283,8 @@ public class MediaController extends FrameLayout {
      * Create the view that holds the widgets that control playback.
      * Derived classes can override this to create their own.
      * @return The controller view.
-     * @hide This doesn't work as advertised
      */
+    @Hide
     protected View makeControllerView() {
         LayoutInflater inflate = (LayoutInflater) mContext.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         mRoot = inflate.inflate(com.android.internal.R.layout.media_controller, null);

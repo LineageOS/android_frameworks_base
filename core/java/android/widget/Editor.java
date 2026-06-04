@@ -21,6 +21,7 @@ import static android.widget.TextView.ACCESSIBILITY_ACTION_SMART_START_ID;
 
 import android.R;
 import android.animation.ValueAnimator;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -163,9 +164,8 @@ import java.util.Objects;
 
 /**
  * Helper class used by TextView to handle editable text views.
- *
- * @hide
  */
+@Hide
 public class Editor {
     private static final String TAG = "Editor";
     private static final boolean DEBUG_UNDO = false;
@@ -471,9 +471,7 @@ public class Editor {
     private final AccessibilitySmartActions mA11ySmartActions;
     private InsertModeController mInsertModeController;
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public Editor(TextView textView) {
         mTextView = textView;
@@ -3000,8 +2998,8 @@ public class Editor {
     /**
      *
      * @return whether the Blink runnable is blinking or not, if null return false.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean isBlinking() {
         if (mBlink == null) return false;
@@ -3249,7 +3247,7 @@ public class Editor {
         adjustIconSpacing(menu);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public void setTextContextMenuItems(ContextMenu menu) {
         final TypedArray a = mTextView.getContext().obtainStyledAttributes(new int[]{
@@ -3348,8 +3346,8 @@ public class Editor {
 
     /**
      * Adjust icon spacing to align the texts.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void adjustIconSpacing(ContextMenu menu) {
         int width = -1;
@@ -4479,8 +4477,8 @@ public class Editor {
 
     /**
      * Helper class for UI component (e.g. ActionMode and ContextMenu) with TextClassification.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public class AssistantCallbackHelper {
         private final Map<MenuItem, OnClickListener> mAssistClickHandlers = new HashMap<>();
@@ -8142,9 +8140,8 @@ public class Editor {
      * Accessibility helper for "smart" (i.e. textAssist) actions.
      * Helps ensure that "smart" actions are shown in the accessibility menu.
      * NOTE that these actions are only available when an action mode is live.
-     *
-     * @hide
      */
+    @Hide
     private static final class AccessibilitySmartActions {
 
         private final TextView mTextView;
