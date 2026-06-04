@@ -56,8 +56,6 @@ public class WebViewZygote {
      */
     public static IZygoteProcess getProcess() {
         synchronized (sLock) {
-            if (sZygote != null) return sZygote.getZygoteProcess();
-
             connectToZygoteIfNeededLocked();
             return sZygote.getZygoteProcess();
         }
