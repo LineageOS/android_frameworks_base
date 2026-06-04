@@ -2183,7 +2183,7 @@
     <dimen name="volume_dialog_background_surface_blur_radius">34dp</dimen>
 
     <dimen name="volume_dialog_window_margin">12dp</dimen>
-    <dimen name="volume_dialog_horizontal_window_margin">48dp</dimen>
+    <dimen name="volume_dialog_horizontal_window_margin">52dp</dimen>
     <dimen name="volume_dialog_components_spacing">4dp</dimen>
     <dimen name="volume_dialog_floating_sliders_spacing">8dp</dimen>
     <dimen name="volume_dialog_floating_sliders_vertical_padding_negative">
@@ -2199,7 +2199,7 @@
     <dimen name="volume_dialog_horizontal_background_corner_radius">28dp</dimen>
     <dimen name="volume_dialog_horizontal_background_margin_negative">-4dp</dimen>
     <dimen name="volume_dialog_horizontal_background_top_margin">-12dp</dimen>
-    <dimen name="volume_dialog_horizontal_slider_container_height">40dp</dimen>
+    <dimen name="volume_dialog_horizontal_slider_container_height">32dp</dimen>
     <dimen name="volume_dialog_horizontal_slider_width">296dp</dimen>
     <dimen name="volume_dialog_horizontal_slider_width_with_captions">252dp</dimen>
     <dimen name="volume_dialog_horizontal_slider_width_no_buttons">340dp</dimen>
