@@ -141,9 +141,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
                 this@HearingDeviceNotificationStartableTest.cachedBluetoothDeviceManager
         }
 
-        doReturn(mockPendingIntent)
-            .whenever(underTest)
-            .getDeviceDetailsPendingIntent(leftCachedDevice)
+        doReturn(mockPendingIntent).whenever(underTest).getDeviceDetailsPendingIntent(any())
         underTest.presetController = presetController
         underTest.ambientVolumeController = ambientVolumeController
     }
