@@ -229,10 +229,11 @@ public class DesktopModule {
             DisplayController displayController,
             TransactionSupplier transactionSupplier,
             @ShellAnimationThread ShellExecutor animExecutor,
-            @ShellMainThread ShellExecutor mainExecutor
+            @ShellMainThread ShellExecutor mainExecutor,
+            Context context
     ) {
         return new SlideToDeskFromFullscreenTransitionHandler(displayController,
-                transactionSupplier, animExecutor, mainExecutor);
+                transactionSupplier, animExecutor, mainExecutor, context);
     }
 
     @WMSingleton
