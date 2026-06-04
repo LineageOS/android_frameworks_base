@@ -50,15 +50,10 @@ class SideChannelEngagementModeListener implements EngagementModeUpdateListener 
 
     @VisibleForTesting
     EngagementModeClient createClient(Context context) {
-        if (com.android.window.flags.Flags.deviceEngagementMode()) {
-            final Context uiContext = getOrCreateUiContext(context);
-            assertUiContext(uiContext);
-            // Side channel engagement mode should be accessed from UI Context.
-            return new EngagementModeClientImpl(
-                    uiContext, new Handler(Looper.getMainLooper()));
-        } else {
-            return new NoOpEngagementModeClient();
-        }
+        final Context uiContext = getOrCreateUiContext(context);
+        assertUiContext(uiContext);
+        // Side channel engagement mode should be accessed from UI Context.
+        return new EngagementModeClientImpl(uiContext, new Handler(Looper.getMainLooper()));
     }
 
     @Override

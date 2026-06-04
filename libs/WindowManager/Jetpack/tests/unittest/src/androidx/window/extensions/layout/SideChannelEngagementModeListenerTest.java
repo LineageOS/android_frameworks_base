@@ -26,17 +26,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.Display;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -65,9 +61,6 @@ public class SideChannelEngagementModeListenerTest {
     private static final int DISPLAY_ID_1 = Display.DEFAULT_DISPLAY;
     private static final int DISPLAY_ID_2 = Display.DEFAULT_DISPLAY + 1;
 
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
     @Mock
     private EngagementModeClient mMockClient;
     @Mock
@@ -92,8 +85,7 @@ public class SideChannelEngagementModeListenerTest {
     }
 
     @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
-    public void testCreateClient_flagEnabled_returnsRealClient() {
+    public void testCreateClient_returnsRealClient() {
         Context mockContext = mock(Context.class);
         when(mockContext.isUiContext()).thenReturn(true);
         when(mockContext.getAssociatedDisplayId()).thenReturn(DISPLAY_ID_1);
@@ -103,18 +95,6 @@ public class SideChannelEngagementModeListenerTest {
         EngagementModeClient client = listener.createClient(mockContext);
 
         assertThat(client).isInstanceOf(EngagementModeClientImpl.class);
-    }
-
-    @Test
-    @DisableFlags(com.android.window.flags.Flags.FLAG_DEVICE_ENGAGEMENT_MODE)
-    public void testCreateClient_flagDisabled_returnsNoOpClient() {
-        Context mockContext = mock(Context.class);
-        SideChannelEngagementModeListener listener = new SideChannelEngagementModeListener(
-                mockContext, mMockCallback, mMockActiveDisplayIdsSupplier);
-
-        EngagementModeClient client = listener.createClient(mockContext);
-
-        assertThat(client).isInstanceOf(NoOpEngagementModeClient.class);
     }
 
     @Test

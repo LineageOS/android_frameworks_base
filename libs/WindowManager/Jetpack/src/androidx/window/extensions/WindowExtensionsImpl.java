@@ -79,12 +79,7 @@ class WindowExtensionsImpl implements WindowExtensions {
      */
     @VisibleForTesting
     static int getExtensionsVersionCurrentPlatform() {
-        if (Flags.deviceEngagementMode()) {
-            // Device engagement mode is the only major feature for v10.
-            return EXTENSIONS_VERSION_V10;
-        } else {
-            return EXTENSIONS_VERSION_V9;
-        }
+        return EXTENSIONS_VERSION_V10;
     }
 
     private String generateLogMessage() {
