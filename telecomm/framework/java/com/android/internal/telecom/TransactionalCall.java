@@ -16,6 +16,7 @@
 
 package com.android.internal.telecom;
 
+import android.annotation.Hide;
 import android.os.OutcomeReceiver;
 import android.telecom.CallAttributes;
 import android.telecom.CallControl;
@@ -25,9 +26,7 @@ import android.telecom.CallException;
 
 import java.util.concurrent.Executor;
 
-/**
- * @hide
- */
+@Hide
 public class TransactionalCall {
 
     private final String mCallId;

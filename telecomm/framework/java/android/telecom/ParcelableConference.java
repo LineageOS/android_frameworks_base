@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -29,8 +30,8 @@ import java.util.List;
 
 /**
  * A parcelable representation of a conference connection.
- * @hide
  */
+@Hide
 public final class ParcelableConference implements Parcelable {
 
     public static final class Builder {

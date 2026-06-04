@@ -16,13 +16,14 @@
 
 package android.telecom.Logging;
 
+import android.annotation.Hide;
 import android.telecom.Log;
 
 /**
  * Encapsulates session logging in a Runnable to reduce code duplication when continuing subsessions
  * in a handler/thread.
- * @hide
  */
+@Hide
 public abstract class Runnable {
 
     private Session mSubsession;

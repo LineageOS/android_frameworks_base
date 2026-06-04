@@ -16,14 +16,15 @@
 
 package com.android.internal.telecom;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.telecom.TelecomManager;
 
 /**
  * Enumerates Telecom's build time APEX dependencies and loads the correct
  * DependencyAdapter based on the build configuration.
- * @hide
  */
+@Hide
 public class TelecomDependencies {
 
     /**

@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SdkConstant;
@@ -174,9 +175,7 @@ public abstract class CallStreamingService extends Service {
     private StreamingCallAdapter mStreamingCallAdapter;
     private StreamingCall mCall;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"STREAMING_FAILED"},
             value = {
                     STREAMING_FAILED_UNKNOWN,

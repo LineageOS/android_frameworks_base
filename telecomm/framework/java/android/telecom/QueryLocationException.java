@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 package android.telecom;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.os.OutcomeReceiver;
@@ -32,7 +33,8 @@ import java.util.concurrent.Executor;
  * {@link Connection#queryLocationForEmergency(long, String, Executor, OutcomeReceiver)}
  */
 public final class QueryLocationException extends RuntimeException implements Parcelable {
-    /** @hide */
+
+    @Hide
     public static final String QUERY_LOCATION_ERROR = "QueryLocationErrorKey";
 
     /**
@@ -87,7 +89,8 @@ public final class QueryLocationException extends RuntimeException implements Pa
                     return new QueryLocationException[size];
                 }
             };
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({ERROR_REQUEST_TIME_OUT,
             ERROR_PREVIOUS_REQUEST_EXISTS,

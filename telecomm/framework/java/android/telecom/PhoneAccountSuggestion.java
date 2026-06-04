@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -27,7 +28,7 @@ import java.util.Objects;
 
 public final class PhoneAccountSuggestion implements Parcelable {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {REASON_NONE, REASON_INTRA_CARRIER, REASON_FREQUENT,
             REASON_USER_SET, REASON_OTHER}, prefix = { "REASON_" })

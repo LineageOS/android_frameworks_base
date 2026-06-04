@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -32,7 +33,8 @@ import java.lang.annotation.RetentionPolicy;
  * {@link CallEndpoint} change.
  */
 public final class CallEndpointException extends RuntimeException implements Parcelable {
-    /** @hide */
+
+    @Hide
     public static final String CHANGE_ERROR = "ChangeErrorKey";
 
     /**
@@ -85,7 +87,7 @@ public final class CallEndpointException extends RuntimeException implements Par
                 }
             };
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({ERROR_ENDPOINT_DOES_NOT_EXIST, ERROR_REQUEST_TIME_OUT, ERROR_ANOTHER_REQUEST,
             ERROR_UNSPECIFIED})

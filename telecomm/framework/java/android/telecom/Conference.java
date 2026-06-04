@@ -20,6 +20,7 @@ import static android.Manifest.permission.MODIFY_PHONE_STATE;
 
 import android.annotation.ElapsedRealtimeLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -53,7 +54,7 @@ public abstract class Conference extends Conferenceable {
      */
     public static final long CONNECT_TIME_NOT_SPECIFIED = 0;
 
-    /** @hide */
+    @Hide
     abstract static class Listener {
         public void onStateChanged(Conference conference, int oldState, int newState) {}
         public void onDisconnected(Conference conference, DisconnectCause disconnectCause) {}
@@ -168,8 +169,8 @@ public abstract class Conference extends Conferenceable {
      * Sets the telecom internal call ID associated with this conference.
      *
      * @param telecomCallId The telecom call ID.
-     * @hide
      */
+    @Hide
     public final void setTelecomCallId(String telecomCallId) {
         mTelecomCallId = telecomCallId;
     }
@@ -416,8 +417,8 @@ public abstract class Conference extends Conferenceable {
      * a request to accept.
      * For managed {@link ConnectionService}s, this will be called when the user answers a call via
      * the default dialer's {@link InCallService}.
-     * @hide
      */
+    @Hide
     public final void onAnswer() {
          onAnswer(VideoProfile.STATE_AUDIO_ONLY);
     }
@@ -712,8 +713,8 @@ public abstract class Conference extends Conferenceable {
      *
      * @param listener The new listener.
      * @return This conference.
-     * @hide
      */
+    @Hide
     final Conference addListener(Listener listener) {
         mListeners.add(listener);
         return this;
@@ -724,8 +725,8 @@ public abstract class Conference extends Conferenceable {
      *
      * @param listener The listener to remove.
      * @return This conference.
-     * @hide
      */
+    @Hide
     final Conference removeListener(Listener listener) {
         mListeners.remove(listener);
         return this;
@@ -849,8 +850,8 @@ public abstract class Conference extends Conferenceable {
      * Inform this Conference that the state of its audio output has been changed externally.
      *
      * @param state The new audio state.
-     * @hide
      */
+    @Hide
     final void setCallAudioState(CallAudioState state) {
         Log.d(this, "setCallAudioState %s", state);
         mCallAudioState = state;
@@ -862,8 +863,8 @@ public abstract class Conference extends Conferenceable {
      * Inform this Conference that the audio endpoint has been changed.
      *
      * @param endpoint The new call endpoint.
-     * @hide
      */
+    @Hide
     final void setCallEndpoint(CallEndpoint endpoint) {
         Log.d(this, "setCallEndpoint %s", endpoint);
         mCallEndpoint = endpoint;
@@ -874,8 +875,8 @@ public abstract class Conference extends Conferenceable {
      * Inform this Conference that the available call endpoints have been changed.
      *
      * @param availableEndpoints The available call endpoints.
-     * @hide
      */
+    @Hide
     final void setAvailableCallEndpoints(List<CallEndpoint> availableEndpoints) {
         Log.d(this, "setAvailableCallEndpoints");
         onAvailableCallEndpointsChanged(availableEndpoints);
@@ -885,8 +886,8 @@ public abstract class Conference extends Conferenceable {
      * Inform this Conference that its audio mute state has been changed.
      *
      * @param isMuted The new mute state.
-     * @hide
      */
+    @Hide
     final void setMuteState(boolean isMuted) {
         Log.d(this, "setMuteState %s", isMuted);
         onMuteStateChanged(isMuted);
@@ -1067,8 +1068,8 @@ public abstract class Conference extends Conferenceable {
      *
      * @param key The extra key.
      * @param value The value.
-     * @hide
      */
+    @Hide
     public final void putExtra(String key, boolean value) {
         Bundle newExtras = new Bundle();
         newExtras.putBoolean(key, value);
@@ -1080,8 +1081,8 @@ public abstract class Conference extends Conferenceable {
      *
      * @param key The extra key.
      * @param value The value.
-     * @hide
      */
+    @Hide
     public final void putExtra(String key, int value) {
         Bundle newExtras = new Bundle();
         newExtras.putInt(key, value);
@@ -1093,8 +1094,8 @@ public abstract class Conference extends Conferenceable {
      *
      * @param key The extra key.
      * @param value The value.
-     * @hide
      */
+    @Hide
     public final void putExtra(String key, String value) {
         Bundle newExtras = new Bundle();
         newExtras.putString(key, value);
@@ -1260,8 +1261,8 @@ public abstract class Conference extends Conferenceable {
      *     logging to the call log.</li>
      * </ol>
      * @return The address of the conference, or {@code null} if not applicable.
-     * @hide
      */
+    @Hide
     public final Uri getAddress() {
         return mAddress;
     }
@@ -1279,16 +1280,16 @@ public abstract class Conference extends Conferenceable {
      *     well as for logging to the call log.</li>
      * </ol>
      * @return The address presentation of the conference.
-     * @hide
      */
+    @Hide
     public final @Annotation.Presentation int getAddressPresentation() {
         return mAddressPresentation;
     }
 
     /**
      * @return The caller display name (CNAP).
-     * @hide
      */
+    @Hide
     public final String getCallerDisplayName() {
         return mCallerDisplayName;
     }
@@ -1296,8 +1297,8 @@ public abstract class Conference extends Conferenceable {
     /**
      * @return The presentation requirements for the handle.
      *         See {@link TelecomManager} for valid values.
-     * @hide
      */
+    @Hide
     public final int getCallerDisplayNamePresentation() {
         return mCallerDisplayNamePresentation;
     }
@@ -1305,8 +1306,8 @@ public abstract class Conference extends Conferenceable {
     /**
      * @return The call direction of this conference. Only applicable when
      * {@link #setConferenceState(boolean)} is set to false.
-     * @hide
      */
+    @Hide
     public final @Call.Details.CallDirection int getCallDirection() {
         return mCallDirection;
     }
@@ -1338,8 +1339,8 @@ public abstract class Conference extends Conferenceable {
      * Handles a change to extras received from Telecom.
      *
      * @param extras The new extras.
-     * @hide
      */
+    @Hide
     final void handleExtrasChanged(Bundle extras) {
         Bundle b = null;
         synchronized (mExtrasLock) {

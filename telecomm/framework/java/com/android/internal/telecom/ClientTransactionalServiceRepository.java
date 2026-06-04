@@ -16,14 +16,13 @@
 
 package com.android.internal.telecom;
 
+import android.annotation.Hide;
 import android.telecom.PhoneAccountHandle;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * @hide
- */
+@Hide
 public class ClientTransactionalServiceRepository {
 
     private static final Map<PhoneAccountHandle, ClientTransactionalServiceWrapper> LOOKUP_TABLE =

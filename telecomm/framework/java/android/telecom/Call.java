@@ -18,6 +18,7 @@ package android.telecom;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -145,9 +146,7 @@ public final class Call {
      */
     public static final int STATE_SIMULATED_RINGING = 13;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "STATE_" },
             value = {
                     STATE_NEW,
@@ -179,9 +178,7 @@ public final class Call {
     @FlaggedApi(android.telecom.flags.Flags.FLAG_ENABLE_AUDIO_PROCESSING_USE_CASE)
     public static final int AUDIO_PROCESSING_USE_CASE_ASK_TO_HOLD = 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = "AUDIO_PROCESSING_USE_CASE_",
         value = {
             AUDIO_PROCESSING_USE_CASE_UNKNOWN,
@@ -192,9 +189,7 @@ public final class Call {
     @Retention(RetentionPolicy.SOURCE)
     public @interface AudioProcessingUseCase {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = "CRS_MEDIA_TYPE_", value = {
             CRS_MEDIA_TYPE_NONE,
             CRS_MEDIA_TYPE_AUDIO,
@@ -443,16 +438,15 @@ public final class Call {
      */
     public static final int REJECT_REASON_UNWANTED = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "REJECT_REASON_" },
             value = {REJECT_REASON_DECLINED, REJECT_REASON_UNWANTED})
     @Retention(RetentionPolicy.SOURCE)
     public @interface RejectReason {};
 
     public static class Details {
-        /** @hide */
+
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(
                 prefix = { "DIRECTION_" },
@@ -501,9 +495,7 @@ public final class Call {
          */
         public static final int CAPABILITY_SWAP_CONFERENCE = 0x00000008;
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final int CAPABILITY_UNUSED_1 = 0x00000010;
 
         /** Call supports responding via text option. */
@@ -562,17 +554,17 @@ public final class Call {
 
         /**
          * Speed up audio setup for MT call.
-         * @hide
          */
+        @Hide
         public static final int CAPABILITY_SPEED_UP_MT_AUDIO = 0x00040000;
 
         /**
          * Call can be upgraded to a video call.
-         * @hide
          * @deprecated Use {@link #CAPABILITY_SUPPORTS_VT_LOCAL_BIDIRECTIONAL} and
          * {@link #CAPABILITY_SUPPORTS_VT_REMOTE_BIDIRECTIONAL} to indicate for a call
          * whether or not video calling is supported.
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 119305590)
         public static final int CAPABILITY_CAN_UPGRADE_TO_VIDEO = 0x00080000;
 
@@ -584,8 +576,8 @@ public final class Call {
 
         /**
          * Call sends responses through connection.
-         * @hide
          */
+        @Hide
         public static final int CAPABILITY_CAN_SEND_RESPONSE_VIA_CONNECTION = 0x00200000;
 
         /**
@@ -1110,9 +1102,8 @@ public final class Call {
 
         /**
          * @return a bitmask of the audio routes available for the call.
-         *
-         * @hide
          */
+        @Hide
         public int getSupportedAudioRoutes() {
             return mSupportedAudioRoutes;
         }
@@ -1306,7 +1297,7 @@ public final class Call {
                     mAssociatedUser);
         }
 
-        /** @hide */
+        @Hide
         public Details(
                 @CallState int state,
                 String telecomCallId,
@@ -1354,7 +1345,7 @@ public final class Call {
             mAssociatedUser = originatingUser;
         }
 
-        /** @hide */
+        @Hide
         public static Details createFromParcelableCall(ParcelableCall parcelableCall) {
             return new Details(
                     parcelableCall.getState(),
@@ -1425,9 +1416,8 @@ public final class Call {
      * {@link InCallService#onCallAdded(Call)}.
      */
     public static abstract class Callback {
-        /**
-         * @hide
-         */
+
+        @Hide
         @IntDef(prefix = { "HANDOVER_" },
                 value = {HANDOVER_FAILURE_DEST_APP_REJECTED, HANDOVER_FAILURE_NOT_SUPPORTED,
                 HANDOVER_FAILURE_USER_REJECTED, HANDOVER_FAILURE_ONGOING_EMERGENCY_CALL,
@@ -1675,15 +1665,16 @@ public final class Call {
      * party, if it is active.
      */
     public static final class RttCall {
-        /** @hide */
+
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef({RTT_MODE_INVALID, RTT_MODE_FULL, RTT_MODE_HCO, RTT_MODE_VCO})
         public @interface RttAudioMode {}
 
         /**
          * For metrics use. Default value in the proto.
-         * @hide
          */
+        @Hide
         public static final int RTT_MODE_INVALID = 0;
 
         /**
@@ -1713,9 +1704,7 @@ public final class Call {
         private final String mTelecomCallId;
         private char[] mReadBuffer = new char[READ_BUFFER_SIZE];
 
-        /**
-         * @hide
-         */
+        @Hide
         public RttCall(String telecomCallId, InputStreamReader receiveStream,
                 OutputStreamWriter transmitStream, int mode, InCallAdapter inCallAdapter) {
             mTelecomCallId = telecomCallId;
@@ -1804,8 +1793,8 @@ public final class Call {
 
         /**
          * Closes the underlying file descriptors
-         * @hide
          */
+        @Hide
         public void close() {
             try {
                 mReceiveStream.close();
@@ -2329,8 +2318,8 @@ public final class Call {
      *
      * @param key The extra key.
      * @param value The value.
-     * @hide
      */
+    @Hide
     public final void putExtra(String key, boolean value) {
         if (mExtras == null) {
             mExtras = new Bundle();
@@ -2344,8 +2333,8 @@ public final class Call {
      *
      * @param key The extra key.
      * @param value The value.
-     * @hide
      */
+    @Hide
     public final void putExtra(String key, int value) {
         if (mExtras == null) {
             mExtras = new Bundle();
@@ -2359,8 +2348,8 @@ public final class Call {
      *
      * @param key The extra key.
      * @param value The value.
-     * @hide
      */
+    @Hide
     public final void putExtra(String key, String value) {
         if (mExtras == null) {
             mExtras = new Bundle();
@@ -2644,7 +2633,7 @@ public final class Call {
         unregisterCallback(listener);
     }
 
-    /** @hide */
+    @Hide
     Call(Phone phone, String telecomCallId, InCallAdapter inCallAdapter, String callingPackage,
          int targetSdkVersion) {
         mPhone = phone;
@@ -2658,7 +2647,7 @@ public final class Call {
         }
     }
 
-    /** @hide */
+    @Hide
     Call(Phone phone, String telecomCallId, InCallAdapter inCallAdapter, int state,
             String callingPackage, int targetSdkVersion) {
         mPhone = phone;
@@ -2672,12 +2661,12 @@ public final class Call {
         }
     }
 
-    /** @hide */
+    @Hide
     final String internalGetCallId() {
         return mTelecomCallId;
     }
 
-    /** @hide */
+    @Hide
     final void internalUpdate(ParcelableCall parcelableCall, Map<String, Call> callIdMap) {
 
         // First, we update the internal state as far as possible before firing any updates.
@@ -2830,13 +2819,13 @@ public final class Call {
         }
     }
 
-    /** @hide */
+    @Hide
     final void internalSetPostDialWait(String remaining) {
         mRemainingPostDialSequence = remaining;
         firePostDialWait(mRemainingPostDialSequence);
     }
 
-    /** @hide */
+    @Hide
     final void internalSetDisconnected() {
         if (mState != Call.STATE_DISCONNECTED) {
             mState = Call.STATE_DISCONNECTED;
@@ -2871,12 +2860,12 @@ public final class Call {
         }
     }
 
-    /** @hide */
+    @Hide
     final void internalOnConnectionEvent(String event, Bundle extras) {
         fireOnConnectionEvent(event, extras);
     }
 
-    /** @hide */
+    @Hide
     final void internalOnRttUpgradeRequest(final int requestId) {
         for (CallbackRecord<Callback> record : mCallbackRecords) {
             final Call call = this;
@@ -2885,7 +2874,7 @@ public final class Call {
         }
     }
 
-    /** @hide */
+    @Hide
     final void internalOnRttInitiationFailure(int reason) {
         for (CallbackRecord<Callback> record : mCallbackRecords) {
             final Call call = this;
@@ -2894,7 +2883,7 @@ public final class Call {
         }
     }
 
-    /** @hide */
+    @Hide
     final void internalOnHandoverFailed(int error) {
         for (CallbackRecord<Callback> record : mCallbackRecords) {
             final Call call = this;
@@ -2903,7 +2892,7 @@ public final class Call {
         }
     }
 
-    /** @hide */
+    @Hide
     final void internalOnHandoverComplete() {
         for (CallbackRecord<Callback> record : mCallbackRecords) {
             final Call call = this;

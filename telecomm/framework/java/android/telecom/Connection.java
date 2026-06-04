@@ -22,6 +22,7 @@ import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.ElapsedRealtimeLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -122,7 +123,7 @@ import java.util.concurrent.Executor;
  */
 public abstract class Connection extends Conferenceable {
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "STATE_", value = {
             STATE_INITIALIZING,
@@ -219,7 +220,7 @@ public abstract class Connection extends Conferenceable {
      */
     public static final int VERIFICATION_STATUS_FAILED = 2;
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "VERIFICATION_STATUS_", value = {
             VERIFICATION_STATUS_NOT_VERIFIED,
@@ -259,9 +260,7 @@ public abstract class Connection extends Conferenceable {
      */
     public static final int CAPABILITY_SWAP_CONFERENCE = 0x00000008;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int CAPABILITY_UNUSED = 0x00000010;
 
     /** Connection supports responding via text option. */
@@ -320,26 +319,26 @@ public abstract class Connection extends Conferenceable {
 
     /**
      * Un-used.
-     * @hide
      */
+    @Hide
     public static final int CAPABILITY_UNUSED_2 = 0x00004000;
 
     /**
      * Un-used.
-     * @hide
      */
+    @Hide
     public static final int CAPABILITY_UNUSED_3 = 0x00008000;
 
     /**
      * Un-used.
-     * @hide
      */
+    @Hide
     public static final int CAPABILITY_UNUSED_4 = 0x00010000;
 
     /**
      * Un-used.
-     * @hide
      */
+    @Hide
     public static final int CAPABILITY_UNUSED_5 = 0x00020000;
 
     /**
@@ -674,7 +673,7 @@ public abstract class Connection extends Conferenceable {
      */
     public static final int AUDIO_CODEC_EVS_FB = ImsStreamMediaProfile.AUDIO_QUALITY_EVS_FB; // 20
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "AUDIO_CODEC_", value = {
             AUDIO_CODEC_NONE,
@@ -703,8 +702,8 @@ public abstract class Connection extends Conferenceable {
     /**
      * Contains the same value as {@link #getCallerNumberVerificationStatus()}, except will be
      * present in the {@link #getExtras()} using this key.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CALLER_NUMBER_VERIFICATION_STATUS =
             "android.telecom.extra.CALLER_NUMBER_VERIFICATION_STATUS";
 
@@ -785,8 +784,8 @@ public abstract class Connection extends Conferenceable {
      * <p>
      * This is an internal Telecom framework concept and is not exposed outside of the Telecom
      * framework.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_ORIGINAL_CONNECTION_ID =
             "android.telecom.extra.ORIGINAL_CONNECTION_ID";
 
@@ -798,8 +797,8 @@ public abstract class Connection extends Conferenceable {
      * service.  We stash this in the extras since connection managers will typically copy the
      * extras from a {@link RemoteConnection} to a {@link Connection} (there is ultimately not
      * other way to relate a {@link RemoteConnection} to a {@link Connection}.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_REMOTE_PHONE_ACCOUNT_HANDLE =
             "android.telecom.extra.REMOTE_PHONE_ACCOUNT_HANDLE";
 
@@ -813,8 +812,8 @@ public abstract class Connection extends Conferenceable {
      * This extra key is used to stack the ID of the conference to which the existing connection
      * will be added so that Telecom can link it up correctly when the {@link RemoteConference}
      * is added to Telecom by the connection manager.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_ADD_TO_CONFERENCE_ID =
             "android.telecom.extra.ADD_TO_CONFERENCE_ID";
 
@@ -825,8 +824,8 @@ public abstract class Connection extends Conferenceable {
      * {@link ConnectionService} with a means to know the package name of the requesting
      * {@link ConnectionService} so that {@link #EXTRA_REMOTE_PHONE_ACCOUNT_HANDLE} can be set for
      * better visibility in Telecom of where a connection ultimately originated.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_REMOTE_CONNECTION_ORIGINATING_PACKAGE_NAME =
             "android.telecom.extra.REMOTE_CONNECTION_ORIGINATING_PACKAGE_NAME";
 
@@ -1058,8 +1057,8 @@ public abstract class Connection extends Conferenceable {
 
     /**
      * Key to obtain location as a result of ({@code queryLocationForEmergency} from Bundle
-     * @hide
      */
+    @Hide
     public static final String EXTRA_KEY_QUERY_LOCATION =
             "android.telecom.extra.KEY_QUERY_LOCATION";
 
@@ -1082,8 +1081,8 @@ public abstract class Connection extends Conferenceable {
      *
      * @param capabilities A capability bit field.
      * @return A human readable string representation.
-     * @hide
      */
+    @Hide
     public static String capabilitiesToStringShort(int capabilities) {
         return capabilitiesToStringInternal(capabilities, false /* isLong */);
     }
@@ -1204,8 +1203,8 @@ public abstract class Connection extends Conferenceable {
      *
      * @param properties A property bit field.
      * @return A human readable string representation.
-     * @hide
      */
+    @Hide
     public static String propertiesToStringShort(int properties) {
         return propertiesToStringInternal(properties, false /* isLong */);
     }
@@ -1274,7 +1273,7 @@ public abstract class Connection extends Conferenceable {
         return builder.toString();
     }
 
-    /** @hide */
+    @Hide
     abstract static class Listener {
         public void onStateChanged(Connection c, int state) {}
         public void onAddressChanged(Connection c, Uri newAddress, int presentation) {}
@@ -1305,7 +1304,8 @@ public abstract class Connection extends Conferenceable {
         public void onRttInitiationFailure(Connection c, int reason) {}
         public void onRttSessionRemotelyTerminated(Connection c) {}
         public void onRemoteRttRequest(Connection c) {}
-        /** @hide */
+
+        @Hide
         public void onPhoneAccountChanged(Connection c, PhoneAccountHandle pHandle) {}
         public void onConnectionTimeReset(Connection c) {}
         public void onEndpointChanged(Connection c, CallEndpoint endpoint, Executor executor,
@@ -1328,9 +1328,7 @@ public abstract class Connection extends Conferenceable {
         private final FileInputStream mFromInCallFileInputStream;
         private char[] mReadBuffer = new char[READ_BUFFER_SIZE];
 
-        /**
-         * @hide
-         */
+        @Hide
         public RttTextStream(ParcelFileDescriptor toInCall, ParcelFileDescriptor fromInCall) {
             mFdFromInCall = fromInCall;
             mFdToInCall = toInCall;
@@ -1393,12 +1391,12 @@ public abstract class Connection extends Conferenceable {
             }
         }
 
-        /** @hide */
+        @Hide
         public ParcelFileDescriptor getFdFromInCall() {
             return mFdFromInCall;
         }
 
-        /** @hide */
+        @Hide
         public ParcelFileDescriptor getFdToInCall() {
             return mFdToInCall;
         }
@@ -1436,7 +1434,7 @@ public abstract class Connection extends Conferenceable {
         public static final int SESSION_MODIFY_REQUEST_REJECTED_BY_REMOTE = 5;
 
 
-        /**@hide*/
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = "SESSION_MODIFY_REQUEST_", value = {
                 SESSION_MODIFY_REQUEST_SUCCESS,
@@ -1759,8 +1757,8 @@ public abstract class Connection extends Conferenceable {
          * Creates an instance of the {@link VideoProvider}, specifying the looper to use.
          *
          * @param looper The looper.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public VideoProvider(Looper looper) {
             mBinder = new VideoProvider.VideoProviderBinder();
@@ -1769,8 +1767,8 @@ public abstract class Connection extends Conferenceable {
 
         /**
          * Returns binder object which can be used across IPC methods.
-         * @hide
          */
+        @Hide
         public final IVideoProvider getInterface() {
             return mBinder;
         }
@@ -1809,8 +1807,8 @@ public abstract class Connection extends Conferenceable {
          * @param callingUid The UID of the caller.
          * @param callingPid The PID of the caller.
          * @param targetSdkVersion The target SDK version of the caller.
-         * @hide
          */
+        @Hide
         public void onSetCamera(String cameraId, String callingPackageName, int callingUid,
                 int callingPid, int targetSdkVersion) {}
 
@@ -2074,8 +2072,8 @@ public abstract class Connection extends Conferenceable {
          *
          * @param dataUsage The updated data usage (in byes).
          * @deprecated - Use {@link #setCallDataUsage(long)} instead.
-         * @hide
          */
+        @Hide
         public void changeCallDataUsage(long dataUsage) {
             setCallDataUsage(dataUsage);
         }
@@ -2136,8 +2134,8 @@ public abstract class Connection extends Conferenceable {
          *
          * @param event A call session event passed to {@link #handleCallSessionEvent(int)}.
          * @return String representation of the call session event.
-         * @hide
          */
+        @Hide
         public static String sessionEventToString(int event) {
             switch (event) {
                 case SESSION_EVENT_CAMERA_FAILURE:
@@ -2430,9 +2428,8 @@ public abstract class Connection extends Conferenceable {
      *
      * @param l A listener.
      * @return This Connection.
-     *
-     * @hide
      */
+    @Hide
     final Connection addConnectionListener(Listener l) {
         mListeners.add(l);
         return this;
@@ -2443,9 +2440,8 @@ public abstract class Connection extends Conferenceable {
      *
      * @param l A Listener.
      * @return This Connection.
-     *
-     * @hide
      */
+    @Hide
     final Connection removeConnectionListener(Listener l) {
         if (l != null) {
             mListeners.remove(l);
@@ -2479,8 +2475,8 @@ public abstract class Connection extends Conferenceable {
      * Inform this Connection that the state of its audio output has been changed externally.
      *
      * @param state The new audio state.
-     * @hide
      */
+    @Hide
     final void setCallAudioState(CallAudioState state) {
         checkImmutable();
         Log.d(this, "setAudioState %s", state);
@@ -2493,8 +2489,8 @@ public abstract class Connection extends Conferenceable {
      * Inform this Connection that the audio endpoint has been changed.
      *
      * @param endpoint The new call endpoint.
-     * @hide
      */
+    @Hide
     final void setCallEndpoint(CallEndpoint endpoint) {
         checkImmutable();
         Log.d(this, "setCallEndpoint %s", endpoint);
@@ -2506,8 +2502,8 @@ public abstract class Connection extends Conferenceable {
      * Inform this Connection that the available call endpoints have been changed.
      *
      * @param availableEndpoints The available call endpoints.
-     * @hide
      */
+    @Hide
     final void setAvailableCallEndpoints(List<CallEndpoint> availableEndpoints) {
         checkImmutable();
         Log.d(this, "setAvailableCallEndpoints");
@@ -2518,8 +2514,8 @@ public abstract class Connection extends Conferenceable {
      * Inform this Connection that its audio mute state has been changed.
      *
      * @param isMuted The new mute state.
-     * @hide
      */
+    @Hide
     final void setMuteState(boolean isMuted) {
         checkImmutable();
         Log.d(this, "setMuteState %s", isMuted);
@@ -2574,9 +2570,8 @@ public abstract class Connection extends Conferenceable {
 
     /**
      * Returns the connection's supported audio routes.
-     *
-     * @hide
      */
+    @Hide
     public final int getSupportedAudioRoutes() {
         return mSupportedAudioRoutes;
     }
@@ -3028,9 +3023,7 @@ public abstract class Connection extends Conferenceable {
         return mUnmodifiableConferenceables;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public final void setConnectionService(ConnectionService connectionService) {
         checkImmutable();
         if (mConnectionService != null) {
@@ -3041,9 +3034,7 @@ public abstract class Connection extends Conferenceable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public final void unsetConnectionService(ConnectionService connectionService) {
         if (mConnectionService != connectionService) {
             Log.e(this, new Exception(), "Trying to remove ConnectionService from a Connection " +
@@ -3059,8 +3050,8 @@ public abstract class Connection extends Conferenceable {
      *
      * @param conference The conference.
      * @return {@code true} if the conference was successfully set.
-     * @hide
      */
+    @Hide
     public final boolean setConference(Conference conference) {
         checkImmutable();
         // We check to see if it is already part of another conference.
@@ -3076,8 +3067,8 @@ public abstract class Connection extends Conferenceable {
 
     /**
      * Resets the conference that this connection is a part of.
-     * @hide
      */
+    @Hide
     public final void resetConference() {
         if (mConference != null) {
             Log.d(this, "Conference reset");
@@ -3774,7 +3765,7 @@ public abstract class Connection extends Conferenceable {
             mCallScreeningComponent = callScreeningComponent;
         }
 
-        /** @hide */
+        @Hide
         protected CallFilteringCompletionInfo(Parcel in) {
             mIsBlocked = in.readByte() != 0;
             mIsInContacts = in.readByte() != 0;
@@ -3846,7 +3837,7 @@ public abstract class Connection extends Conferenceable {
                     '}';
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void writeToParcel(Parcel dest, int flags) {
             dest.writeByte((byte) (mIsBlocked ? 1 : 0));
@@ -3945,9 +3936,8 @@ public abstract class Connection extends Conferenceable {
      * Override to throw an {@link UnsupportedOperationException} if this {@code Connection} is
      * not intended to be mutated, e.g., if it is a marker for failure. Only for framework use;
      * this should never be un-@hide-den.
-     *
-     * @hide
      */
+    @Hide
     public void checkImmutable() {}
 
     /**
@@ -3994,8 +3984,8 @@ public abstract class Connection extends Conferenceable {
      * Handles a change to extras received from Telecom.
      *
      * @param extras The new extras.
-     * @hide
      */
+    @Hide
     final void handleExtrasChanged(Bundle extras) {
         Bundle b = null;
         synchronized (mExtrasLock) {
@@ -4021,8 +4011,8 @@ public abstract class Connection extends Conferenceable {
      * Notifies listeners when phone account is changed. For example, when the PhoneAccount is
      * changed due to an emergency call being redialed.
      * @param pHandle The new PhoneAccountHandle for this connection.
-     * @hide
      */
+    @Hide
     public void notifyPhoneAccountChanged(PhoneAccountHandle pHandle) {
         for (Listener l : mListeners) {
             l.onPhoneAccountChanged(this, pHandle);

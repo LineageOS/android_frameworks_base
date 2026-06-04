@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -51,9 +52,7 @@ import java.util.concurrent.Executor;
 @SystemApi
 public abstract class CallDiagnostics {
 
-    /**
-     * @hide
-     */
+    @Hide
     public interface Listener {
         /**
          * Used to inform the {@link CallDiagnosticService} of a request to send a D2d message
@@ -154,7 +153,7 @@ public abstract class CallDiagnostics {
      */
     public static final int MESSAGE_DEVICE_NETWORK_COVERAGE = 4;
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "MESSAGE_", value = {
             MESSAGE_CALL_NETWORK_TYPE,
@@ -192,9 +191,7 @@ public abstract class CallDiagnostics {
     private Listener mListener;
     private String mCallId;
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setListener(@NonNull Listener listener) {
         mListener = listener;
     }
@@ -202,16 +199,16 @@ public abstract class CallDiagnostics {
     /**
      * Sets the call ID for this {@link CallDiagnostics}.
      * @param callId
-     * @hide
      */
+    @Hide
     public void setCallId(@NonNull String callId) {
         mCallId = callId;
     }
 
     /**
      * @return the Telecom call ID for this {@link CallDiagnostics}.
-     * @hide
      */
+    @Hide
     public @NonNull String getCallId() {
         return mCallId;
     }
@@ -365,8 +362,8 @@ public abstract class CallDiagnostics {
      * Called by the {@link CallDiagnosticService} to update the call details for this
      * {@link CallDiagnostics} based on an update received from Telecom.
      * @param newDetails the new call details.
-     * @hide
      */
+    @Hide
     public void handleCallUpdated(@NonNull Call.Details newDetails) {
         onCallDetailsChanged(newDetails);
     }

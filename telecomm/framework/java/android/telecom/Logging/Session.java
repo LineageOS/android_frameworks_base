@@ -16,6 +16,7 @@
 
 package android.telecom.Logging;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -33,8 +34,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Stores information about a thread's point of entry into that should persist until that thread
  * exits.
- * @hide
  */
+@Hide
 public class Session {
 
     public static final String LOG_TAG = "Session";

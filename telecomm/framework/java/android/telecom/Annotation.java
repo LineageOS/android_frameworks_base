@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -26,8 +27,8 @@ import java.lang.annotation.RetentionPolicy;
  * Since IntDefs are defined as @hide, if another module uses the annotation,
  * it will not be available to that module. So, we must move these IntDefs to
  * another class that can be referenced directly by the source.
- * @hide
  */
+@Hide
 public class Annotation {
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -42,7 +43,7 @@ public class Annotation {
     )
     public @interface Presentation {}
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "VERIFICATION_STATUS_", value = {
             Connection.VERIFICATION_STATUS_NOT_VERIFIED,

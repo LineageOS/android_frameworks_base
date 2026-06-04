@@ -19,6 +19,7 @@ import static android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -123,8 +124,8 @@ public class TelecomManager {
      * Similar to {@link #ACTION_INCOMING_CALL}, but is used only by Telephony to add a new
      * sim-initiated MO call for carrier testing.
      * @deprecated Use {@link #addNewUnknownCall} instead.
-     * @hide
      */
+    @Hide
     public static final String ACTION_NEW_UNKNOWN_CALL = "android.telecom.action.NEW_UNKNOWN_CALL";
 
     /**
@@ -266,8 +267,8 @@ public class TelecomManager {
 
     /**
      * Used if the UI package can not be determined from the telecom service
-     * @hide
      */
+    @Hide
     public static final String DEFAULT_TELECOM_UI_PACKAGE = "com.android.server.telecomui";
 
     /**
@@ -545,8 +546,8 @@ public class TelecomManager {
     /**
      * Optional extra for incoming and outgoing calls containing a long which specifies the time the
      * call was created. This value is in milliseconds since boot.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CALL_CREATED_TIME_MILLIS =
             "android.telecom.extra.CALL_CREATED_TIME_MILLIS";
 
@@ -561,8 +562,8 @@ public class TelecomManager {
     /**
      * Optional extra for incoming containing a long which specifies the time the
      * call was answered by user. This value is in milliseconds.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CALL_ANSWERED_TIME_MILLIS =
             "android.telecom.extra.CALL_ANSWERED_TIME_MILLIS";
 
@@ -570,24 +571,24 @@ public class TelecomManager {
     /**
      * Optional extra for incoming and outgoing calls containing a long which specifies the Epoch
      * time the call was created.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CALL_CREATED_EPOCH_TIME_MILLIS =
             "android.telecom.extra.CALL_CREATED_EPOCH_TIME_MILLIS";
 
     /**
      * Optional extra for incoming and outgoing calls containing a long which specifies the time
      * telecom began routing the call. This value is in milliseconds since boot.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CALL_TELECOM_ROUTING_START_TIME_MILLIS =
             "android.telecom.extra.CALL_TELECOM_ROUTING_START_TIME_MILLIS";
 
     /**
      * Optional extra for incoming and outgoing calls containing a long which specifies the time
      * telecom finished routing the call. This value is in milliseconds since boot.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CALL_TELECOM_ROUTING_END_TIME_MILLIS =
             "android.telecom.extra.CALL_TELECOM_ROUTING_END_TIME_MILLIS";
 
@@ -608,8 +609,8 @@ public class TelecomManager {
     /**
      * A string value for {@link #EXTRA_CALL_DISCONNECT_MESSAGE}, indicates the call was dropped by
      * lower layers
-     * @hide
      */
+    @Hide
     public static final String CALL_AUTO_DISCONNECT_MESSAGE_STRING =
             "Call dropped by lower layers";
 
@@ -683,8 +684,8 @@ public class TelecomManager {
      * The number of milliseconds that Telecom should wait after disconnecting a call via the
      * ACTION_NEW_OUTGOING_CALL broadcast, in order to wait for the app which cancelled the call
      * to make a new one.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_NEW_OUTGOING_CALL_CANCEL_TIMEOUT =
             "android.telecom.extra.NEW_OUTGOING_CALL_CANCEL_TIMEOUT";
 
@@ -704,10 +705,10 @@ public class TelecomManager {
      * occurs on the initiating side of a handover.
      * <p>
      * The phone number of the call used by Telecom to determine which call should be handed over.
-     * @hide
      * @deprecated Use the public handover APIs.  See
      * {@link Call#handoverTo(PhoneAccountHandle, int, Bundle)} for more information.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 119305590)
     public static final String EXTRA_IS_HANDOVER = "android.telecom.extra.IS_HANDOVER";
 
@@ -717,8 +718,8 @@ public class TelecomManager {
      * {@link android.telecom.Call#handoverTo(PhoneAccountHandle, int, Bundle)} API as part of the
      * internal communication mechanism with the {@link android.telecom.ConnectionService}.  It is
      * not the same as the legacy {@link #EXTRA_IS_HANDOVER} extra.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_IS_HANDOVER_CONNECTION =
             "android.telecom.extra.IS_HANDOVER_CONNECTION";
 
@@ -726,8 +727,8 @@ public class TelecomManager {
      * Parcelable extra used with {@link #EXTRA_IS_HANDOVER} to indicate the source
      * {@link PhoneAccountHandle} when initiating a handover which {@link ConnectionService}
      * the handover is from.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_HANDOVER_FROM_PHONE_ACCOUNT =
             "android.telecom.extra.HANDOVER_FROM_PHONE_ACCOUNT";
 
@@ -736,8 +737,8 @@ public class TelecomManager {
      * {@link ConnectionService#onCreateOutgoingConnection(PhoneAccountHandle, ConnectionRequest)}
      * to inform the {@link ConnectionService} what the initial {@link CallAudioState} of the
      * {@link Connection} will be.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CALL_AUDIO_STATE = "android.telecom.extra.CALL_AUDIO_STATE";
 
     /**
@@ -827,22 +828,22 @@ public class TelecomManager {
     /**
      * The threshold between {@link #DURATION_VERY_SHORT} calls and {@link #DURATION_SHORT} calls in
      * milliseconds.
-     * @hide
      */
+    @Hide
     public static final long VERY_SHORT_CALL_TIME_MS = 3000;
 
     /**
      * The threshold between {@link #DURATION_SHORT} calls and {@link #DURATION_MEDIUM} calls in
      * milliseconds.
-     * @hide
      */
+    @Hide
     public static final long SHORT_CALL_TIME_MS = 60000;
 
     /**
      * The threshold between {@link #DURATION_MEDIUM} calls and {@link #DURATION_LONG} calls in
      * milliseconds.
-     * @hide
      */
+    @Hide
     public static final long MEDIUM_CALL_TIME_MS = 120000;
 
     /**
@@ -1091,18 +1092,16 @@ public class TelecomManager {
 
     /**
      * Intent action to trigger "switch to managed profile" dialog for call in SystemUI
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_SHOW_SWITCH_TO_WORK_PROFILE_FOR_CALL_DIALOG =
             "android.telecom.action.SHOW_SWITCH_TO_WORK_PROFILE_FOR_CALL_DIALOG";
 
     /**
      * Extra specifying the managed profile user id.
      * This is used with {@link TelecomManager#ACTION_SHOW_SWITCH_TO_WORK_PROFILE_FOR_CALL_DIALOG}
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_MANAGED_PROFILE_USER_ID =
             "android.telecom.extra.MANAGED_PROFILE_USER_ID";
 
@@ -1160,26 +1159,29 @@ public class TelecomManager {
      * 0 - Use the default audio routing strategy.
      * 1 - Disable the speaker. Route the audio to Headset or Bluetooth
      *     or Earpiece, based on the default audio routing strategy.
-     * @hide
      */
+    @Hide
     public static final String PROPERTY_VIDEOCALL_AUDIO_OUTPUT = "persist.radio.call.audio.output";
 
     /*
      * Values for the adb property "persist.radio.call.audio.output"
      */
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_OUTPUT_ENABLE_SPEAKER = 0;
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_OUTPUT_DISABLE_SPEAKER = 1;
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_OUTPUT_DEFAULT = AUDIO_OUTPUT_ENABLE_SPEAKER;
 
     /**
      * Enable READ_PHONE_STATE protection on APIs querying and notifying call state, such as
      * {@code TelecomManager#getCallState}, {@link TelephonyManager#getCallStateForSubscription()},
      * and {@link android.telephony.TelephonyCallback.CallStateListener}.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.S)
     // this magic number is a bug ID
@@ -1189,8 +1191,8 @@ public class TelecomManager {
     /**
      * Enable READ_PHONE_NUMBERS or READ_PRIVILEGED_PHONE_STATE protections on
      * {@link TelecomManager#getPhoneAccount(PhoneAccountHandle)}.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.S)
     // bug ID
@@ -1213,12 +1215,14 @@ public class TelecomManager {
 
     private final Boolean mIsTelephonyCallingSupported;
 
-    /** @hide **/
+    @Hide
     private final ClientTransactionalServiceRepository mTransactionalServiceRepository =
             new ClientTransactionalServiceRepository();
-    /** @hide **/
+
+    @Hide
     public static final int TELECOM_TRANSACTION_SUCCESS = 0;
-    /** @hide **/
+
+    @Hide
     public static final String TRANSACTION_CALL_ID_KEY = "TelecomCallId";
 
     /**
@@ -1265,7 +1269,7 @@ public class TelecomManager {
     public static final String PERMISSION_TELECOM_UI_ACCESS =
             "com.android.telephonycore.permission.TELECOM_UI_ACCESS";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_CONNECTED_INDICATOR_PREFERENCE)
     @IntDef(
@@ -1275,24 +1279,18 @@ public class TelecomManager {
                     CALL_CONNECTED_INDICATOR_VIBRATION})
     public @interface CallConnectedIndicator {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public static TelecomManager from(Context context) {
         return (TelecomManager) context.getSystemService(Context.TELECOM_SERVICE);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public TelecomManager(Context context) {
         this(context, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public TelecomManager(Context context, ITelecomService telecomServiceImpl) {
         Context appContext = context.getApplicationContext();
         if (appContext != null && Objects.equals(context.getAttributionTag(),
@@ -1440,10 +1438,9 @@ public class TelecomManager {
      * exists no SIM call manager {@link PhoneAccount} for the default voice subscription.
      *
      * @return The phone account handle of the current sim call manager.
-     *
-     * @hide
      * @deprecated Use {@link #getSimCallManager()}.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 119305590)
     public PhoneAccountHandle getSimCallManager(int userId) {
         ITelecomService service = getTelecomService();
@@ -1868,8 +1865,8 @@ public class TelecomManager {
 
     /**
      * Remove all Accounts that belong to the specified package from the system.
-     * @hide
      */
+    @Hide
     public void clearAccountsForPackage(String packageName) {
         ITelecomService service = getTelecomService();
         if (service != null) {
@@ -3168,8 +3165,8 @@ public class TelecomManager {
      * Handles {@link Intent#ACTION_CALL} intents trampolined from UserCallActivity.
      * @param intent The {@link Intent#ACTION_CALL} intent to handle.
      * @param callingPackageProxy The original package that called this before it was trampolined.
-     * @hide
      */
+    @Hide
     public void handleCallIntent(Intent intent, String callingPackageProxy) {
         ITelecomService service = getTelecomService();
         if (service != null) {

@@ -14,6 +14,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.app.role.RoleManager;
 import android.content.Context;
 import android.content.Intent;
@@ -37,9 +38,8 @@ import java.util.function.Consumer;
 /**
  * Class for managing the default dialer application that will receive incoming calls, and be
  * allowed to make emergency outgoing calls.
- *
- * @hide
  */
+@Hide
 public class DefaultDialerManager {
     private static final String TAG = "DefaultDialerManager";
 
@@ -50,9 +50,8 @@ public class DefaultDialerManager {
      *
      * @return {@code true} if the default dialer application was successfully changed,
      *         {@code false} otherwise.
-     *
-     * @hide
-     * */
+     */
+    @Hide
     public static boolean setDefaultDialerApplication(Context context, String packageName) {
         return setDefaultDialerApplication(context, packageName, Binder.getCallingUserHandle());
     }
@@ -64,9 +63,8 @@ public class DefaultDialerManager {
      *
      * @return {@code true} if the default dialer application was successfully changed,
      *         {@code false} otherwise.
-     *
-     * @hide
-     * */
+     */
+    @Hide
     public static boolean setDefaultDialerApplication(Context context, String packageName,
             UserHandle user) {
         final long identity = Binder.clearCallingIdentity();
@@ -102,9 +100,8 @@ public class DefaultDialerManager {
      * 3) Null
      *
      * The caller of this method needs to have permission to manage users on the device.
-     *
-     * @hide
-     * */
+     */
+    @Hide
     public static String getDefaultDialerApplication(Context context) {
         return getDefaultDialerApplication(context, context.getUser());
     }
@@ -119,9 +116,8 @@ public class DefaultDialerManager {
      * 3) Null
      *
      * The caller of this method needs to have permission to manage users on the device.
-     *
-     * @hide
-     * */
+     */
+    @Hide
     public static String getDefaultDialerApplication(Context context, UserHandle user) {
         final long identity = Binder.clearCallingIdentity();
         try {
@@ -142,9 +138,8 @@ public class DefaultDialerManager {
      *
      * 1) Empty scheme
      * 2) tel Uri scheme
-     *
-     * @hide
-     **/
+     */
+    @Hide
     public static List<String> getInstalledDialerApplications(Context context, UserHandle handle) {
         PackageManager packageManager = context.getPackageManager();
 

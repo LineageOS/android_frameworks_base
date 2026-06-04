@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -241,8 +242,8 @@ public final class PhoneAccountHandle implements Parcelable {
      * @return {@code true} if the two {@link PhoneAccountHandle}s passed in belong to the same
      * {@link ConnectionService} / package, {@code false} otherwise.  Note: {@code null} phone
      * account handles are considered equivalent to other {@code null} phone account handles.
-     * @hide
      */
+    @Hide
     public static boolean areFromSamePackage(@Nullable PhoneAccountHandle a,
             @Nullable PhoneAccountHandle b) {
         String aPackageName = a != null ? a.getComponentName().getPackageName() : null;

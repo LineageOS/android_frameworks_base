@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -36,9 +37,8 @@ import java.util.List;
  * posting incoming messages on the main thread on a client-supplied delegate object.
  *
  * TODO: Generate this and similar classes using a compiler starting from AIDL interfaces.
- *
- * @hide
  */
+@Hide
 final class ConnectionServiceAdapterServant {
     private static final int MSG_HANDLE_CREATE_CONNECTION_COMPLETE = 1;
     private static final int MSG_SET_ACTIVE = 2;

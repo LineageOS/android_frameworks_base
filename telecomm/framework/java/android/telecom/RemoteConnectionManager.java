@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.content.ComponentName;
 import android.os.RemoteException;
 
@@ -24,9 +25,7 @@ import com.android.internal.telecom.IConnectionService;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * @hide
- */
+@Hide
 public class RemoteConnectionManager {
     private final Map<ComponentName, RemoteConnectionService> mRemoteConnectionServices =
             new HashMap<>();

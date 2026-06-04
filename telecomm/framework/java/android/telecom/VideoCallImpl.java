@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.net.Uri;
 import android.os.Build;
@@ -39,9 +40,8 @@ import java.util.Objects;
  * Implementation of a Video Call, which allows InCallUi to communicate commands to the underlying
  * {@link Connection.VideoProvider}, and direct callbacks from the
  * {@link Connection.VideoProvider} to the appropriate {@link VideoCall.Listener}.
- *
- * @hide
  */
+@Hide
 public class VideoCallImpl extends VideoCall {
 
     private final IVideoProvider mVideoProvider;

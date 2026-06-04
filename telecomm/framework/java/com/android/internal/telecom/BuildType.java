@@ -16,12 +16,13 @@
 
 package com.android.internal.telecom;
 
+import android.annotation.Hide;
 import android.os.Build;
 
 /**
  * Helper functions for determining build type in a mainline friendly way.
- * @hide
  */
+@Hide
 public class BuildType {
     public static final boolean IS_USER = "user".equals(Build.TYPE);
 }

@@ -17,6 +17,7 @@
 package android.telecom;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.location.Location;
 import android.net.Uri;
@@ -39,9 +40,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Provides methods for IConnectionService implementations to interact with the system phone app.
- *
- * @hide
  */
+@Hide
 final class ConnectionServiceAdapter implements DeathRecipient {
     /**
      * ConcurrentHashMap constructor params: 8 is initial table size, 0.9f is

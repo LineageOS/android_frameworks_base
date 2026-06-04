@@ -20,6 +20,7 @@ import static android.telecom.CallException.TRANSACTION_EXCEPTION_KEY;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -57,7 +58,7 @@ public final class CallControl {
     private final String mCallId;
     private final ICallControl mServerInterface;
 
-    /** @hide */
+    @Hide
     public CallControl(@NonNull String callId, @NonNull ICallControl serverInterface) {
         mCallId = callId;
         mServerInterface = serverInterface;
@@ -462,9 +463,8 @@ public final class CallControl {
      * Since {@link OutcomeReceiver}s cannot be passed via AIDL, a ResultReceiver (which can) must
      * wrap the Clients {@link OutcomeReceiver} passed in and await for the Telecom Server side
      * response in {@link ResultReceiver#onReceiveResult(int, Bundle)}.
-     *
-     * @hide
      */
+    @Hide
     private class CallControlResultReceiver extends ResultReceiver {
         private final String mCallingMethod;
         private final Executor mExecutor;
@@ -497,7 +497,7 @@ public final class CallControl {
 
     }
 
-    /** @hide */
+    @Hide
     private CallException getTransactionException(Bundle resultData) {
         String message = "unknown error";
         if (resultData != null && resultData.containsKey(TRANSACTION_EXCEPTION_KEY)) {
@@ -507,7 +507,7 @@ public final class CallControl {
         return new CallException(message, CallException.CODE_ERROR_UNKNOWN);
     }
 
-    /** @hide */
+    @Hide
     private void validateDisconnectCause(DisconnectCause disconnectCause) {
         final int code = disconnectCause.getCode();
         if (code != DisconnectCause.LOCAL && code != DisconnectCause.REMOTE
@@ -520,7 +520,7 @@ public final class CallControl {
         }
     }
 
-    /** @hide */
+    @Hide
     private void validateCallType(@android.telecom.CallAttributes.CallType int callType) {
         if (callType != CallAttributes.AUDIO_CALL && callType != CallAttributes.VIDEO_CALL) {
             throw new IllegalArgumentException(String.format(

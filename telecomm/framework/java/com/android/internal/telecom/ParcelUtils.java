@@ -16,13 +16,14 @@
 
 package com.android.internal.telecom;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.text.TextUtils;
 
 /**
  * Utility functions for writing/reading well known values
- * @hide
  */
+@Hide
 public class ParcelUtils {
 
     /**
