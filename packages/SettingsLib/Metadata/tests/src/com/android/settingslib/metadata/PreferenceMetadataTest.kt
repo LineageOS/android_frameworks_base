@@ -29,7 +29,6 @@ import com.android.settingslib.metadata.preferencesapi.SetConfig
 import com.android.settingslib.metadata.preferencesapi.ValuePreconditionConfig
 import com.android.settingslib.metadata.preferencesapi.WarningConfig
 import com.android.settingslib.metadata.preferencesapi.category.Category
-import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.types.AnyString
 import com.google.common.truth.Truth.assertThat
@@ -272,6 +271,16 @@ class PreferenceMetadataTest {
         val result = preference.setWarningAsString(context)
 
         assertThat(result).isEqualTo("[Must show to user]: Set warning (if preconditions are met: Set preconditions).")
+    }
+
+    @Test
+    fun delegateKey_defaultsToNull() {
+        val preference = object : PreferenceMetadata {
+            override val key = "my_key"
+            override val purpose = 0
+        }
+
+        assertThat(preference.delegateKey).isNull()
     }
 
     private class TestApiPreference(
