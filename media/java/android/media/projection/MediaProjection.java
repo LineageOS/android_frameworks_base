@@ -69,9 +69,8 @@ public final class MediaProjection {
      * Handler) createVirtualDisplay}.
      *
      * <p>Enabled after version 33 (Android T), so applies to target SDK of 34+ (Android U+).
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
@@ -84,12 +83,12 @@ public final class MediaProjection {
     private final Map<Callback, CallbackRecord> mCallbacks = new ArrayMap<>();
     private final int mDisplayId;
 
-    /** @hide */
+    @Hide
     public MediaProjection(Context context, IMediaProjection impl) {
         this(context, impl, context.getSystemService(DisplayManager.class));
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public MediaProjection(Context context, IMediaProjection impl, DisplayManager displayManager) {
         mContext = context;
@@ -167,9 +166,7 @@ public final class MediaProjection {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public VirtualDisplay createVirtualDisplay(@NonNull String name,
             int width, int height, int dpi, boolean isSecure, @Nullable Surface surface,
@@ -279,8 +276,8 @@ public final class MediaProjection {
      *                {@link android.os.Looper}.
      *
      * @see android.hardware.display.VirtualDisplay
-     * @hide
      */
+    @Hide
     @Nullable
     public VirtualDisplay createVirtualDisplay(
             @NonNull VirtualDisplayConfig.Builder virtualDisplayConfig,
@@ -332,8 +329,8 @@ public final class MediaProjection {
 
     /**
      * Stops projection.
-     * @hide
      */
+    @Hide
     public void stop(@StopReason int stopReason) {
         try {
             Log.d(TAG, "Content Recording: stopping projection");
@@ -382,8 +379,8 @@ public final class MediaProjection {
 
     /**
      * Get the underlying IMediaProjection.
-     * @hide
      */
+    @Hide
     public IMediaProjection getProjection() {
         return mImpl;
     }

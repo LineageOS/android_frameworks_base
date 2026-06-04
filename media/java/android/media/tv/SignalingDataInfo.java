@@ -17,6 +17,7 @@
 package android.media.tv;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.media.tv.flags.Flags;
 import android.os.Parcelable;
@@ -64,9 +65,7 @@ public final class SignalingDataInfo implements Parcelable {
      */
     public static final String CONTENT_ENCODING_BASE64 = "Base64";
 
-    /**
-     * @hide
-     */
+    @Hide
     @android.annotation.StringDef(prefix = "CONTENT_ENCODING_", value = {
             CONTENT_ENCODING_UTF_8,
             CONTENT_ENCODING_BASE64

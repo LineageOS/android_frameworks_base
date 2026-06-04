@@ -16,6 +16,7 @@
 
 package android.media.tv.extension.scan;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.StringDef;
 
@@ -24,9 +25,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Constant definition for scan extension package.
- *
- * @hide
  */
+@Hide
 public final class ScanConstants {
     /*************************************** Broadcast Type****************************************/
     @IntDef({

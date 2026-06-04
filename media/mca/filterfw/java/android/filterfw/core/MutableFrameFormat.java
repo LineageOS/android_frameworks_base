@@ -17,13 +17,12 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import java.util.Arrays;
 
-/**
- * @hide
- */
+@Hide
 public class MutableFrameFormat extends FrameFormat {
 
     public MutableFrameFormat() {

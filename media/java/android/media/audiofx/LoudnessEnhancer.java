@@ -16,6 +16,7 @@
 
 package android.media.audiofx;
 
+import android.annotation.Hide;
 import android.media.AudioTrack;
 import android.media.MediaPlayer;
 import android.media.audiofx.AudioEffect;
@@ -85,7 +86,6 @@ public class LoudnessEnhancer extends AudioEffect {
     }
 
     /**
-     * @hide
      * Class constructor for the LoudnessEnhancer audio effect.
      * @param priority the priority level requested by the application for controlling the
      * LoudnessEnhancer engine. As the same engine can be shared by several applications,
@@ -100,6 +100,7 @@ public class LoudnessEnhancer extends AudioEffect {
      * @throws java.lang.UnsupportedOperationException
      * @throws java.lang.RuntimeException
      */
+    @Hide
     public LoudnessEnhancer(int priority, int audioSession)
             throws IllegalStateException, IllegalArgumentException,
                 UnsupportedOperationException, RuntimeException {
@@ -139,10 +140,10 @@ public class LoudnessEnhancer extends AudioEffect {
     }
 
     /**
-     * @hide
      * The OnParameterChangeListener interface defines a method called by the LoudnessEnhancer
      * when a parameter value has changed.
      */
+    @Hide
     public interface OnParameterChangeListener  {
         /**
          * Method called when a parameter value has changed. The method is called only if the
@@ -192,10 +193,10 @@ public class LoudnessEnhancer extends AudioEffect {
     }
 
     /**
-     * @hide
      * Registers an OnParameterChangeListener interface.
      * @param listener OnParameterChangeListener interface registered
      */
+    @Hide
     public void setParameterListener(OnParameterChangeListener listener) {
         synchronized (mParamListenerLock) {
             if (mParamListener == null) {
@@ -207,11 +208,11 @@ public class LoudnessEnhancer extends AudioEffect {
     }
 
     /**
-     * @hide
      * The Settings class regroups the LoudnessEnhancer parameters. It is used in
      * conjunction with the getProperties() and setProperties() methods to backup and restore
      * all parameters in a single call.
      */
+    @Hide
     public static class Settings {
         public int targetGainmB;
 
@@ -257,7 +258,6 @@ public class LoudnessEnhancer extends AudioEffect {
 
 
     /**
-     * @hide
      * Gets the LoudnessEnhancer properties. This method is useful when a snapshot of current
      * effect settings must be saved by the application.
      * @return a LoudnessEnhancer.Settings object containing all current parameters values
@@ -265,6 +265,7 @@ public class LoudnessEnhancer extends AudioEffect {
      * @throws IllegalArgumentException
      * @throws UnsupportedOperationException
      */
+    @Hide
     public LoudnessEnhancer.Settings getProperties()
     throws IllegalStateException, IllegalArgumentException, UnsupportedOperationException {
         Settings settings = new Settings();
@@ -275,7 +276,6 @@ public class LoudnessEnhancer extends AudioEffect {
     }
 
     /**
-     * @hide
      * Sets the LoudnessEnhancer properties. This method is useful when bass boost settings
      * have to be applied from a previous backup.
      * @param settings a LoudnessEnhancer.Settings object containing the properties to apply
@@ -283,6 +283,7 @@ public class LoudnessEnhancer extends AudioEffect {
      * @throws IllegalArgumentException
      * @throws UnsupportedOperationException
      */
+    @Hide
     public void setProperties(LoudnessEnhancer.Settings settings)
     throws IllegalStateException, IllegalArgumentException, UnsupportedOperationException {
         checkStatus(setParameter(PARAM_TARGET_GAIN_MB, settings.targetGainmB));

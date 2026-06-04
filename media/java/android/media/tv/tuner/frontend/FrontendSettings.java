@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.LongDef;
@@ -33,7 +34,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 @SystemApi
 public abstract class FrontendSettings {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "TYPE_",
             value = {TYPE_UNDEFINED, TYPE_ANALOG, TYPE_ATSC, TYPE_ATSC3, TYPE_DVBC, TYPE_DVBS,
                     TYPE_DVBT, TYPE_ISDBS, TYPE_ISDBS3, TYPE_ISDBT, TYPE_DTMB, TYPE_IPTV})
@@ -89,7 +91,7 @@ public abstract class FrontendSettings {
      */
     public static final int TYPE_IPTV = FrontendType.IPTV;
 
-    /** @hide */
+    @Hide
     @LongDef(prefix = "FEC_",
             value = {FEC_UNDEFINED, FEC_AUTO, FEC_1_2, FEC_1_3, FEC_1_4, FEC_1_5, FEC_2_3, FEC_2_5,
             FEC_2_9, FEC_3_4, FEC_3_5, FEC_4_5, FEC_4_15, FEC_5_6, FEC_5_9, FEC_6_7, FEC_7_8,
@@ -248,7 +250,7 @@ public abstract class FrontendSettings {
      */
     public static final long FEC_77_90 = FrontendInnerFec.FEC_77_90;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "FRONTEND_SPECTRAL_INVERSION_",
             value = {FRONTEND_SPECTRAL_INVERSION_UNDEFINED, FRONTEND_SPECTRAL_INVERSION_NORMAL,
                     FRONTEND_SPECTRAL_INVERSION_INVERTED})

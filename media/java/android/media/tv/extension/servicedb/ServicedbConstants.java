@@ -15,6 +15,7 @@
  */
 package android.media.tv.extension.servicedb;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.StringDef;
 import android.media.tv.TvContract.Channels;
@@ -22,9 +23,7 @@ import android.media.tv.TvContract.Channels;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/**
- * @hide
- */
+@Hide
 public final class ServicedbConstants {
     /***************************************Result*************************************************/
     @IntDef({RESULT_SUCCESS, RESULT_ERROR, RESULT_ERROR_LOCKED, RESULT_ERROR_SERVICE_NOT_EXIST})

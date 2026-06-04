@@ -22,6 +22,7 @@ import static android.media.audio.Flags.audioPolicyBuildersApi;
 import static android.media.audiopolicy.Flags.FLAG_ENABLE_FADE_MANAGER_CONFIGURATION;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -134,24 +135,29 @@ public class AudioPolicy {
 
     private final MediaProjection mProjection;
 
-    /** @hide */
+    @Hide
     public AudioPolicyConfig getConfig() { return mConfig; }
-    /** @hide */
+
+    @Hide
     public boolean hasFocusListener() { return mFocusListener != null; }
-    /** @hide */
+
+    @Hide
     public boolean isFocusPolicy() { return mIsFocusPolicy; }
-    /** @hide */
+
+    @Hide
     public boolean isTestFocusPolicy() {
         return mIsTestFocusPolicy;
     }
-    /** @hide */
+
+    @Hide
     public boolean isVolumeController() { return mVolCb != null; }
-    /** @hide */
+
+    @Hide
     public @Nullable MediaProjection getMediaProjection() {
         return mProjection;
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource getAttributionSource() {
         return getAttributionSource(mContext);
     }
@@ -170,8 +176,8 @@ public class AudioPolicy {
      * @param context the Context to use for resolution
      * @param deviceId the deviceId to resolve
      * @return the resolved deviceId
-     * @hide
      */
+    @Hide
     public static int resolveAudioOwnerVirtualDeviceId(@Nullable Context context, int deviceId) {
         if (deviceId == Context.DEVICE_ID_DEFAULT || context == null) {
             return Context.DEVICE_ID_DEFAULT;
@@ -335,9 +341,8 @@ public class AudioPolicy {
          *
          * A MediaProjection that can project audio allows to register an audio
          * policy LOOPBACK|RENDER without the MODIFY_AUDIO_ROUTING permission.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setMediaProjection(@NonNull MediaProjection projection) {
             if (projection == null) {
@@ -637,7 +642,7 @@ public class AudioPolicy {
         }
     }
 
-    /** @hide */
+    @Hide
     public void reset() {
         setRegistration(null);
     }
@@ -664,7 +669,7 @@ public class AudioPolicy {
         sendMsg(MSG_POLICY_STATUS_CHANGE);
     }
 
-    /**@hide*/
+    @Hide
     public String getRegistration() {
         return mRegistrationId;
     }
@@ -937,7 +942,6 @@ public class AudioPolicy {
     }
 
     /**
-     * @hide
      * Causes the given audio focus owner to lose audio focus with
      * {@link android.media.AudioManager#AUDIOFOCUS_LOSS}, and be removed from the focus stack.
      * Unlike {@link #sendFocusLoss(AudioFocusInfo)}, the method causes the focus stack
@@ -949,6 +953,7 @@ public class AudioPolicy {
      * @see #getFocusStack()
      * @see #sendFocusLoss(AudioFocusInfo)
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING)
     public void sendFocusLossAndUpdate(@NonNull AudioFocusInfo focusLoser)
             throws IllegalStateException {
@@ -1250,9 +1255,7 @@ public class AudioPolicy {
         return ab.build();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void invalidateCaptorsAndInjectors() {
         if (!policyReadyToUse()) {
             return;
@@ -1350,7 +1353,7 @@ public class AudioPolicy {
     //==================================================
     // Callback interface
 
-    /** @hide */
+    @Hide
     public IAudioPolicyCallback cb() { return mPolicyCb; }
 
     private final IAudioPolicyCallback mPolicyCb = new IAudioPolicyCallback.Stub() {
@@ -1514,7 +1517,7 @@ public class AudioPolicy {
         return (textDump);
     }
 
-    /** @hide */
+    @Hide
     @IntDef({
         POLICY_STATUS_REGISTERED,
         POLICY_STATUS_UNREGISTERED

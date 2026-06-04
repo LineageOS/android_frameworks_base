@@ -15,11 +15,10 @@
  */
 package android.media.tv.extension.teletext;
 
+import android.annotation.Hide;
 import android.annotation.StringDef;
 
-/**
- * @hide
- */
+@Hide
 public final class TeletextConstants {
     @StringDef({
             KEY_IS_TELETEXT_AVAILABLE,

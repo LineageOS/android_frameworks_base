@@ -17,6 +17,7 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.os.ConditionVariable;
 import android.util.Log;
 
@@ -25,9 +26,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/**
- * @hide
- */
+@Hide
 public class SyncRunner extends GraphRunner {
 
     private Scheduler mScheduler = null;

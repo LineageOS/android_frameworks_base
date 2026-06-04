@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.graphics.Rect;
@@ -37,9 +38,8 @@ import com.android.internal.os.SomeArgs;
 /**
  * Implements the internal ITvInputSession interface to convert incoming calls on to it back to
  * calls on the public TvInputSession interface, scheduling them on the main thread of the process.
- *
- * @hide
  */
+@Hide
 public class ITvInputSessionWrapper extends ITvInputSession.Stub implements HandlerCaller.Callback {
     private static final String TAG = "TvInputSessionWrapper";
 

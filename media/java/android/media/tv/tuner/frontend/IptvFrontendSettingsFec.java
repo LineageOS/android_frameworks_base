@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -30,7 +31,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 @SystemApi
 public final class IptvFrontendSettingsFec {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "FEC_TYPE_",
             value = {FEC_TYPE_UNDEFINED, FEC_TYPE_COLUMN, FEC_TYPE_ROW, FEC_TYPE_COLUMN_ROW})
     @Retention(RetentionPolicy.SOURCE)

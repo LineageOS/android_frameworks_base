@@ -18,6 +18,7 @@ package android.media.tv.interactive;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -517,8 +518,8 @@ public class TvInteractiveAppView extends ViewGroup {
      * @param type The type of the TV interactive app.
      * @param subtype The subtype of the TV interactive app.
      * @see android.media.tv.interactive.TvInteractiveAppManager#getTvInteractiveAppServiceList()
-     * @hide
      */
+    @Hide
     public void prepareInteractiveApp(
             @NonNull String iAppServiceId,
             @TvInteractiveAppServiceInfo.InteractiveAppType int type,
@@ -582,9 +583,8 @@ public class TvInteractiveAppView extends ViewGroup {
      * called before calling this API if there is an app currently running.
      *
      * @param handle the handle id of the interactive application.
-     *
-     * @hide
      */
+    @Hide
     public void startInteractiveApp(int handle) {
         if (DEBUG) {
             Log.d(TAG, "startInteractiveApp");
@@ -600,9 +600,8 @@ public class TvInteractiveAppView extends ViewGroup {
      * the host environment.
      *
      * @param handle the handle id of the interactive application.
-     *
-     * @hide
      */
+    @Hide
     public void stopInteractiveApp(int handle) {
         if (DEBUG) {
             Log.d(TAG, "stopInteractiveApp");
@@ -701,8 +700,8 @@ public class TvInteractiveAppView extends ViewGroup {
      *
      * @param type The type of the tracks. The type can be {@link TvTrackInfo#TYPE_AUDIO},
      *            {@link TvTrackInfo#TYPE_VIDEO} or {@link TvTrackInfo#TYPE_SUBTITLE}.
-     * @hide
      */
+    @Hide
     @Nullable
     public List<TvTrackInfo> getInteractiveAppStreamingTracks(int type) {
         if (mSession != null) {
@@ -717,8 +716,8 @@ public class TvInteractiveAppView extends ViewGroup {
      * is not selected.
      *
      * @return The ID of the selected track.
-     * @hide
      */
+    @Hide
     @Nullable
     public String getSelectedInteractiveAppStreamingTrack(int type) {
         if (mSession != null) {
@@ -737,8 +736,8 @@ public class TvInteractiveAppView extends ViewGroup {
      *                track for a given type.
      * @see #getInteractiveAppStreamingTracks(int)
      * @see #getSelectedInteractiveAppStreamingTrack(int)
-     * @hide
      */
+    @Hide
     public void selectInteractiveAppStreamingTrack(int type, @Nullable String trackId) {
         if (DEBUG) {
             Log.d(TAG, "selectInteractiveAppStreamingTrack type=" + type + ", trackId=" + trackId);
@@ -1031,8 +1030,8 @@ public class TvInteractiveAppView extends ViewGroup {
      *                    {@link #notifyRecordingStarted(String, String)}
      * @param inputId The ID of the TV input bound to the current TvRecordingClient.
      * @see android.media.tv.TvRecordingClient.RecordingCallback#onConnectionFailed(String)
-     * @hide
      */
+    @Hide
     public void notifyRecordingConnectionFailed(
             @NonNull String recordingId, @NonNull String inputId) {
         if (DEBUG) {
@@ -1052,8 +1051,8 @@ public class TvInteractiveAppView extends ViewGroup {
      *                    {@link #notifyRecordingStarted(String, String)}
      * @param inputId The ID of the TV input bound to the current TvRecordingClient.
      * @see android.media.tv.TvRecordingClient.RecordingCallback#onDisconnected(String)
-     * @hide
      */
+    @Hide
     public void notifyRecordingDisconnected(
             @NonNull String recordingId, @NonNull String inputId) {
         if (DEBUG) {
@@ -1073,8 +1072,8 @@ public class TvInteractiveAppView extends ViewGroup {
      *                    {@link #notifyRecordingStarted(String, String)}
      * @param channelUri The URI of the tuned channel.
      * @see android.media.tv.TvRecordingClient.RecordingCallback#onTuned(Uri)
-     * @hide
      */
+    @Hide
     public void notifyRecordingTuned(
             @NonNull String recordingId, @NonNull Uri channelUri) {
         if (DEBUG) {
@@ -1100,8 +1099,8 @@ public class TvInteractiveAppView extends ViewGroup {
      * <li>{@link TvInputManager#RECORDING_ERROR_RESOURCE_BUSY}
      * </ul>
      * @see android.media.tv.TvRecordingClient.RecordingCallback#onError(int)
-     * @hide
      */
+    @Hide
     public void notifyRecordingError(
             @NonNull String recordingId, @TvInputManager.RecordingError int err) {
         if (DEBUG) {
@@ -1166,8 +1165,8 @@ public class TvInteractiveAppView extends ViewGroup {
      * Notifies Interactive APP session when focus is changed.
      *
      * @param focusLost Whether or not the focus is lost.
-     * @hide
      */
+    @Hide
     public void notifyInteractiveAppFocusChanged(boolean focusLost) {
         if (DEBUG) {
             Log.d(TAG, "notifyInteractiveAppFocusChanged focusLost=" + focusLost);
@@ -1182,8 +1181,8 @@ public class TvInteractiveAppView extends ViewGroup {
      *
      * @param requestId The ID to identify the request.
      * @param granted {@code true} if the parental control approval is granted.
-     * @hide
      */
+    @Hide
     public void sendParentalControlApprovalResult(int requestId, boolean granted) {
         if (DEBUG) {
             Log.d(TAG, "sendParentalControlApprovalResult (requestId=" + requestId
@@ -1199,8 +1198,8 @@ public class TvInteractiveAppView extends ViewGroup {
      *
      * @param requestId The ID to identify the request.
      * @param result the PIN verification result.
-     * @hide
      */
+    @Hide
     public void sendVerifyParentalControlPinResult(int requestId,
             @TvInteractiveAppManager.PinVerificationResult int result) {
         if (DEBUG) {
@@ -1216,8 +1215,8 @@ public class TvInteractiveAppView extends ViewGroup {
      * Sends the parental control PIN length.
      *
      * @param length the PIN length.
-     * @hide
      */
+    @Hide
     public void sendParentalControlPinLength(int length) {
         if (DEBUG) {
             Log.d(TAG, "sendParentalControlPinLength (length=" + length + ")");
@@ -1231,8 +1230,8 @@ public class TvInteractiveAppView extends ViewGroup {
      * Sends the parental control PIN set result.
      *
      * @param result the PIN verification result.
-     * @hide
      */
+    @Hide
     public void sendSetParentalControlPinResult(
             @TvInteractiveAppManager.PinVerificationResult int result) {
         if (DEBUG) {
@@ -1295,7 +1294,7 @@ public class TvInteractiveAppView extends ViewGroup {
         }
     }
 
-    /** @hide */
+    @Hide
     public Session getInteractiveAppSession() {
         return mSession;
     }
@@ -1348,8 +1347,8 @@ public class TvInteractiveAppView extends ViewGroup {
 
     /**
      * Request a list of Web Service Clients.
-     * @hide
      */
+    @Hide
     public void requestWebServiceClients() {
         if (mSession != null) {
             mSession.requestWebServiceClients();
@@ -1360,8 +1359,8 @@ public class TvInteractiveAppView extends ViewGroup {
      * Updates the state of a specific Web Service Client.
      * @param handle The handle of the Web Service Client.
      * @param state The new state of the Web Service Client.
-     * @hide
      */
+    @Hide
     public void updateWebServiceClientState(int handle, int state) {
         if (mSession != null) {
             mSession.updateWebServiceClientState(handle, state);
@@ -1371,8 +1370,8 @@ public class TvInteractiveAppView extends ViewGroup {
     /**
      * Removes a Web Service Client.
      * @param handle The handle of the Web Service Client to be removed.
-     * @hide
      */
+    @Hide
     public void removeWebServiceClient(int handle) {
         if (mSession != null) {
             mSession.removeWebServiceClient(handle);
@@ -1381,8 +1380,8 @@ public class TvInteractiveAppView extends ViewGroup {
 
     /**
      * Requests the supported status of Operator App.
-     * @hide
      */
+    @Hide
     public void requestOperatorAppSupportedStatus() {
         if (DEBUG) {
             Log.d(TAG, "requestOperatorAppSupportedStatus");
@@ -1399,8 +1398,8 @@ public class TvInteractiveAppView extends ViewGroup {
      * @param startupLocation The startup location.
      * @param launchLocation The launch location.
      * @param extra The extra information.
-     * @hide
      */
+    @Hide
     public void startOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
             @NonNull String startupLocation, @NonNull String launchLocation,
             @Nullable Bundle extra) {
@@ -1416,8 +1415,8 @@ public class TvInteractiveAppView extends ViewGroup {
      * Stops Operator App.
      *
      * @param opAppInfo The information of the Operator App service.
-     * @hide
      */
+    @Hide
     public void stopOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo) {
         if (DEBUG) {
             Log.d(TAG, "stopOperatorApp");
@@ -1432,8 +1431,8 @@ public class TvInteractiveAppView extends ViewGroup {
      *
      * @param opAppInfo The information of the Operator App service.
      * @param state The app state.
-     * @hide
      */
+    @Hide
     public void switchOperatorAppState(@NonNull OperatorAppServiceInfo opAppInfo,
                     @OperatorAppServiceInfo.OperatorAppState int state) {
         if (DEBUG) {
@@ -1486,8 +1485,8 @@ public class TvInteractiveAppView extends ViewGroup {
          * @param challengeUser {@code true} if the user should be challenged for parental control
          *                      approval.
          * @param keyValues The key-value pairs of the parental control approval.
-         * @hide
          */
+        @Hide
         public void onRequestParentalControlApproval(
                 @NonNull String iAppServiceId,
                 int requestId,
@@ -1499,8 +1498,8 @@ public class TvInteractiveAppView extends ViewGroup {
          * This is called when the parental control approval is canceled.
          *
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
-         * @hide
          */
+        @Hide
         public void onCancelParentalControlApproval(@NonNull String iAppServiceId) {
         }
 
@@ -1510,8 +1509,8 @@ public class TvInteractiveAppView extends ViewGroup {
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
          * @param requestId The ID to identify the request.
          * @param pcPin The parental control PIN.
-         * @hide
          */
+        @Hide
         public void onVerifyParentalControlPinRequest(@NonNull String iAppServiceId, int requestId,
                 @NonNull String pcPin) {
         }
@@ -1520,8 +1519,8 @@ public class TvInteractiveAppView extends ViewGroup {
          * This is called when the parental control PIN length is requested.
          *
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
-         * @hide
          */
+        @Hide
         public void onParentalControlPinLengthRequest(@NonNull String iAppServiceId) {
         }
 
@@ -1531,8 +1530,8 @@ public class TvInteractiveAppView extends ViewGroup {
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
          * @param oldPcPin The old parental control PIN.
          * @param newPcPin The new parental control PIN.
-         * @hide
          */
+        @Hide
         public void onSetParentalControlPin(@NonNull String iAppServiceId, @NonNull String oldPcPin,
                 @NonNull String newPcPin) {
         }
@@ -1557,8 +1556,8 @@ public class TvInteractiveAppView extends ViewGroup {
          *
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
          * @param appInfo the interactive app info.
-         * @hide
          */
+        @Hide
         public void onInteractiveAppInfoChanged(@NonNull String iAppServiceId,
                 TvInteractiveAppInfo appInfo) {
         }
@@ -1869,8 +1868,8 @@ public class TvInteractiveAppView extends ViewGroup {
          *
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
          * @param list The list of Web Service Clients.
-         * @hide
          */
+        @Hide
         public void onSendWebServiceClientList(@NonNull String iAppServiceId,
                 @NonNull List<WebServiceClientInfo> list) {
         }
@@ -1882,8 +1881,8 @@ public class TvInteractiveAppView extends ViewGroup {
          *
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
          * @param tracks the current streaming tracks.
-         * @hide
          */
+        @Hide
         public void onInteractiveAppStreamingTracksChanged(@NonNull String iAppServiceId,
                 @NonNull List<TvTrackInfo> tracks) {
         }
@@ -1896,8 +1895,8 @@ public class TvInteractiveAppView extends ViewGroup {
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
          * @param type The type of the selected streaming track.
          * @param trackId The ID of the selected streaming track.
-         * @hide
          */
+        @Hide
         public void onInteractiveAppStreamingTrackSelected(@NonNull String iAppServiceId,
                 int type, @Nullable String trackId) {
         }
@@ -1909,8 +1908,8 @@ public class TvInteractiveAppView extends ViewGroup {
          *
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
          * @param status the current streaming playback status.
-         * @hide
          */
+        @Hide
         public void onStreamingPlaybackStatusChanged(@NonNull String iAppServiceId,
                 @TvInteractiveAppManager.StreamingPlaybackStatus int status) {
         }
@@ -1918,8 +1917,8 @@ public class TvInteractiveAppView extends ViewGroup {
 
     /**
      * Callback for Operator App events.
-     * @hide
      */
+    @Hide
     public abstract static class OperatorAppCallback extends TvInteractiveAppCallback {
         /**
          * This is called when Operator App supported status is received.

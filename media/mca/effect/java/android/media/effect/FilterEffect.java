@@ -17,6 +17,7 @@
 
 package android.media.effect;
 
+import android.annotation.Hide;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.GLFrame;
 import android.filterfw.core.Frame;
@@ -27,8 +28,8 @@ import android.filterfw.format.ImageFormat;
 /**
  * The FilterEffect class is the base class for all Effects based on Filters from the Mobile
  * Filter Framework (MFF).
- * @hide
  */
+@Hide
 public abstract class FilterEffect extends Effect {
 
     protected EffectContext mEffectContext;

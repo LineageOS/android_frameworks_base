@@ -17,14 +17,13 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import java.util.Arrays;
 import java.util.Map.Entry;
 
-/**
- * @hide
- */
+@Hide
 public class FrameFormat {
 
     public static final int TYPE_UNSPECIFIED = 0;

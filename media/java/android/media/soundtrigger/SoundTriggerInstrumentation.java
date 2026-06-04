@@ -18,6 +18,7 @@ package android.media.soundtrigger;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -551,9 +552,7 @@ public final class SoundTriggerInstrumentation {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_SOUND_TRIGGER)
     public SoundTriggerInstrumentation(ISoundTriggerService service,
             @CallbackExecutor @NonNull Executor executor,

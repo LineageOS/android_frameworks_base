@@ -15,14 +15,13 @@
  */
 package android.media.tv.extension.time;
 
+import android.annotation.Hide;
 import android.annotation.StringDef;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/**
- * @hide
- */
+@Hide
 public final class TimeConstants {
     @StringDef({
             KEY_LOCAL_TIME_OFFSET,

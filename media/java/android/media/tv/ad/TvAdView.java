@@ -18,6 +18,7 @@ package android.media.tv.ad;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -695,7 +696,7 @@ public class TvAdView extends ViewGroup {
         }
     }
 
-    /** @hide */
+    @Hide
     public TvAdManager.Session getAdSession() {
         return mSession;
     }

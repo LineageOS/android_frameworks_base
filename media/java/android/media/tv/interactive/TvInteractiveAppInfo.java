@@ -16,6 +16,7 @@
 
 package android.media.tv.interactive;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.graphics.Bitmap;
 import android.os.Bundle;
@@ -30,8 +31,8 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Parcelable to store metadata information about the broadcast interactive app that runs inside
  * the TV interactive app service engine.
- * @hide
  */
+@Hide
 public class TvInteractiveAppInfo implements Parcelable {
     @IntDef({
             CONTROL_CODE_AUTOSTART,

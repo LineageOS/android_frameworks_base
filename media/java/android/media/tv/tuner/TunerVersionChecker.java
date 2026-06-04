@@ -17,6 +17,7 @@
 package android.media.tv.tuner;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -37,7 +38,7 @@ public final class TunerVersionChecker {
 
     private TunerVersionChecker() {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TUNER_VERSION_",
             value = {TUNER_VERSION_UNKNOWN, TUNER_VERSION_1_0, TUNER_VERSION_1_1,
                     TUNER_VERSION_2_0, TUNER_VERSION_3_0, TUNER_VERSION_4_0})
@@ -135,7 +136,7 @@ public final class TunerVersionChecker {
         return (version & 0xFFFF);
     }
 
-    /** @hide */
+    @Hide
     public static boolean checkHigherOrEqualVersionTo(
             @TunerVersion int version, String methodName) {
         if (!TunerVersionChecker.isHigherOrEqualVersionTo(version)) {
@@ -148,7 +149,7 @@ public final class TunerVersionChecker {
         return true;
     }
 
-    /** @hide */
+    @Hide
     public static boolean checkSupportVersion(@TunerVersion int version, String methodName) {
         if (!TunerVersionChecker.supportTunerVersion(version)) {
             Log.e(TAG, "Current Tuner version "

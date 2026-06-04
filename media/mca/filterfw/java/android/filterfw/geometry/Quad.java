@@ -17,15 +17,14 @@
 
 package android.filterfw.geometry;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * @hide
- */
+@Hide
 public class Quad {
 
     @UnsupportedAppUsage

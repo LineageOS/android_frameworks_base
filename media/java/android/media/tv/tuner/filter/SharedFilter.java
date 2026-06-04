@@ -17,6 +17,7 @@
 package android.media.tv.tuner.filter;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,7 +36,8 @@ import java.util.concurrent.Executor;
  */
 @SystemApi
 public final class SharedFilter implements AutoCloseable {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "STATUS_", value = {STATUS_INACCESSIBLE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Status {}
@@ -112,7 +114,7 @@ public final class SharedFilter implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void setCallback(SharedFilterCallback cb, Executor executor) {
         synchronized (mCallbackLock) {
             mCallback = cb;
@@ -120,7 +122,7 @@ public final class SharedFilter implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     public SharedFilterCallback getCallback() {
         synchronized (mCallbackLock) { return mCallback; }
     }

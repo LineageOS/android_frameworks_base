@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.media.tv.tuner.frontend.FrontendSettings.Type;
@@ -150,7 +151,7 @@ public class FrontendInfo {
         return mFrontendCap;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -169,7 +170,7 @@ public class FrontendInfo {
                 && Arrays.equals(mStatusCaps, info.getStatusCapabilities());
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int hashCode() {
         return mId;

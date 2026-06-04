@@ -17,12 +17,11 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.Scheduler;
 
-/**
- * @hide
- */
+@Hide
 public class SimpleScheduler extends Scheduler {
 
     public SimpleScheduler(FilterGraph graph) {

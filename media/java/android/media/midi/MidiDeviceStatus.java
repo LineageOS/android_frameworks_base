@@ -16,6 +16,7 @@
 
 package android.media.midi;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -32,9 +33,7 @@ public final class MidiDeviceStatus implements Parcelable {
     // open counts for output ports
     private final int mOutputPortOpenCount[];
 
-    /**
-     * @hide
-     */
+    @Hide
     public MidiDeviceStatus(MidiDeviceInfo deviceInfo, boolean inputPortOpen[],
             int outputPortOpenCount[]) {
         // MidiDeviceInfo is immutable so we can share references
@@ -50,8 +49,8 @@ public final class MidiDeviceStatus implements Parcelable {
 
     /**
      * Creates a MidiDeviceStatus with zero for all port open counts
-     * @hide
      */
+    @Hide
     public MidiDeviceStatus(MidiDeviceInfo deviceInfo) {
         mDeviceInfo = deviceInfo;
         mInputPortOpen = new boolean[deviceInfo.getInputPortCount()];

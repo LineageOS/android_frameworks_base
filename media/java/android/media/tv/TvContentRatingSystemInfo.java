@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.content.ContentResolver;
 import android.content.pm.ApplicationInfo;
@@ -76,8 +77,8 @@ public final class TvContentRatingSystemInfo implements Parcelable {
 
     /**
      * Used to make this class parcelable.
-     * @hide
      */
+    @Hide
     public static final @android.annotation.NonNull Parcelable.Creator<TvContentRatingSystemInfo> CREATOR =
             new Parcelable.Creator<TvContentRatingSystemInfo>() {
         @Override

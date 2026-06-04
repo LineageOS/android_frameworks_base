@@ -16,6 +16,7 @@
 
 package android.media.tv.interactive;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -46,8 +47,8 @@ import java.util.List;
 
 /**
  * Implements the internal ITvInteractiveAppSession interface.
- * @hide
  */
+@Hide
 public class ITvInteractiveAppSessionWrapper
         extends ITvInteractiveAppSession.Stub implements HandlerCaller.Callback {
     private static final String TAG = "ITvInteractiveAppSessionWrapper";

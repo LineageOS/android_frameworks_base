@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -32,7 +33,8 @@ import java.lang.annotation.RetentionPolicy;
  * An advertisement request which can be sent to TV input to request AD operations.
  */
 public final class AdRequest implements Parcelable {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "REQUEST_TYPE_", value = {
             REQUEST_TYPE_START,
@@ -76,16 +78,16 @@ public final class AdRequest implements Parcelable {
      * The key for video metadata.
      *
      * @see #getMetadata()
-     * @hide
      */
+    @Hide
     public static final String KEY_VIDEO_METADATA = "key_video_metadata";
 
     /**
      * The key for audio metadata.
      *
      * @see #getMetadata()
-     * @hide
      */
+    @Hide
     public static final String KEY_AUDIO_METADATA = "key_audio_metadata";
 
     public AdRequest(int id, @RequestType int requestType,

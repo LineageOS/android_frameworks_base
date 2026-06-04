@@ -17,11 +17,10 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
-/**
- * @hide
- */
+@Hide
 public abstract class FrameManager {
 
     private FilterContext mContext;

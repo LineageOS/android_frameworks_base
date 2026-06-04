@@ -22,6 +22,7 @@ import static android.media.AudioSystem.getDeviceName;
 import static android.media.AudioSystem.isRemoteSubmixDevice;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -118,7 +119,8 @@ public class AudioMix implements Parcelable {
 
     // CALLBACK_FLAG_* values: keep in sync with AudioMix::kCbFlag* values defined
     // in frameworks/av/include/media/AudioPolicy.h
-    /** @hide */
+
+    @Hide
     public final static int CALLBACK_FLAG_NOTIFY_ACTIVITY = 0x1;
     // when adding new MIX_FLAG_* flags, add them to this mask of authorized masks:
     private final static int CALLBACK_FLAGS_ALL = CALLBACK_FLAG_NOTIFY_ACTIVITY;
@@ -147,27 +149,30 @@ public class AudioMix implements Parcelable {
      * The captured audio is an approximation of the played audio.
      * Effects and volume are not applied, and track are mixed with different delay then in the HAL.
      * As a result, this API is not suitable for echo cancelling.
-     * @hide
      */
+    @Hide
     public static final int ROUTE_FLAG_LOOP_BACK_RENDER = ROUTE_FLAG_LOOP_BACK | ROUTE_FLAG_RENDER;
 
     private static final int ROUTE_FLAG_SUPPORTED = ROUTE_FLAG_RENDER | ROUTE_FLAG_LOOP_BACK;
 
     // MIX_TYPE_* values to keep in sync with frameworks/av/include/media/AudioPolicy.h
+
     /**
-     * @hide
      * Invalid mix type, default value.
      */
+    @Hide
     public static final int MIX_TYPE_INVALID = -1;
+
     /**
-     * @hide
      * Mix type indicating playback streams are mixed.
      */
+    @Hide
     public static final int MIX_TYPE_PLAYERS = 0;
+
     /**
-     * @hide
      * Mix type indicating recording streams are mixed.
      */
+    @Hide
     public static final int MIX_TYPE_RECORDERS = 1;
 
 
@@ -204,22 +209,22 @@ public class AudioMix implements Parcelable {
     }
 
 
-    /** @hide */
+    @Hide
     public int getRouteFlags() {
         return mRouteFlags;
     }
 
-    /** @hide */
+    @Hide
     public AudioFormat getFormat() {
         return mFormat;
     }
 
-    /** @hide */
+    @Hide
     public AudioMixingRule getRule() {
         return mRule;
     }
 
-    /** @hide */
+    @Hide
     public int getMixType() {
         return mMixType;
     }
@@ -228,7 +233,7 @@ public class AudioMix implements Parcelable {
         mDeviceAddress = regId;
     }
 
-    /** @hide */
+    @Hide
     public void setAudioMixingRule(@NonNull AudioMixingRule rule) {
         if (mRule.getTargetMixType() != rule.getTargetMixType()) {
             throw new UnsupportedOperationException(
@@ -237,12 +242,12 @@ public class AudioMix implements Parcelable {
         mRule = Objects.requireNonNull(rule);
     }
 
-    /** @hide */
+    @Hide
     public String getRegistration() {
         return mDeviceAddress;
     }
 
-    /** @hide */
+    @Hide
     public boolean isAffectingUsage(int usage) {
         return mRule.isAffectingUsage(usage);
     }
@@ -250,14 +255,13 @@ public class AudioMix implements Parcelable {
     /**
       * Returns {@code true} if the rule associated with this mix contains a
       * RULE_MATCH_ATTRIBUTE_USAGE criterion for the given usage
-      *
-      * @hide
       */
+    @Hide
     public boolean containsMatchAttributeRuleForUsage(int usage) {
         return mRule.containsMatchAttributeRuleForUsage(usage);
     }
 
-    /** @hide */
+    @Hide
     public boolean isRoutedToDevice(int deviceType, @NonNull String deviceAddress) {
         if ((mRouteFlags & ROUTE_FLAG_RENDER) != ROUTE_FLAG_RENDER) {
             return false;
@@ -271,9 +275,11 @@ public class AudioMix implements Parcelable {
         return true;
     }
 
-    /** @return an error string if the format would not allow Privileged playbackCapture
+    /**
+     * @return an error string if the format would not allow Privileged playbackCapture
      *          null otherwise
-     * @hide */
+     */
+    @Hide
     public static String canBeUsedForPrivilegedMediaCapture(AudioFormat format) {
         int sampleRate = format.getSampleRate();
         if (sampleRate > PRIVILEDGED_CAPTURE_MAX_SAMPLE_RATE || sampleRate <= 0) {
@@ -318,17 +324,17 @@ public class AudioMix implements Parcelable {
         return mIsPersistent;
     }
 
-    /** @hide */
+    @Hide
     public boolean isForCallRedirection() {
         return mRule.isForCallRedirection();
     }
 
-    /** @hide */
+    @Hide
     public boolean matchesVirtualDeviceId(int deviceId) {
         return mVirtualDeviceId == deviceId;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -343,7 +349,7 @@ public class AudioMix implements Parcelable {
             && tokenMatch;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int hashCode() {
         return Objects.hash(mRouteFlags, mRule, mMixType, mFormat, mToken);
@@ -405,13 +411,13 @@ public class AudioMix implements Parcelable {
     /**
      * Updates the deviceId of the AudioMix to match with the AudioPolicy the mix is registered
      * through.
-     * @hide
      */
+    @Hide
     public void setVirtualDeviceId(int virtualDeviceId) {
         mVirtualDeviceId = virtualDeviceId;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true,
             value = { ROUTE_FLAG_RENDER, ROUTE_FLAG_LOOP_BACK } )
     @Retention(RetentionPolicy.SOURCE)
@@ -433,9 +439,9 @@ public class AudioMix implements Parcelable {
         private boolean mIsPersistent = false;
 
         /**
-         * @hide
          * Only used by AudioPolicyConfig, not a public API.
          */
+        @Hide
         Builder() { }
 
         /**
@@ -452,12 +458,12 @@ public class AudioMix implements Parcelable {
         }
 
         /**
-         * @hide
          * Only used by AudioPolicyConfig, not a public API.
          * @param rule
          * @return the same Builder instance.
          * @throws IllegalArgumentException
          */
+        @Hide
         @NonNull Builder setMixingRule(@NonNull AudioMixingRule rule)
                 throws IllegalArgumentException {
             if (rule == null) {
@@ -468,30 +474,30 @@ public class AudioMix implements Parcelable {
         }
 
         /**
-         * @hide
          * Only used by AudioMix internally.
          */
+        @Hide
         @NonNull Builder setToken(IBinder token) {
             mToken = token;
             return this;
         }
 
         /**
-         * @hide
          * Only used by AudioMix internally.
          */
+        @Hide
         @NonNull Builder setVirtualDeviceId(int virtualDeviceId) {
             mVirtualDeviceId = virtualDeviceId;
             return this;
         }
 
         /**
-         * @hide
          * Only used by AudioPolicyConfig, not a public API.
          * @param flags which callbacks are called from native
          * @return the same Builder instance.
          * @throws IllegalArgumentException
          */
+        @Hide
         @NonNull Builder setCallbackFlags(int flags) throws IllegalArgumentException {
             if ((flags != 0) && ((flags & CALLBACK_FLAGS_ALL) == 0)) {
                 throw new IllegalArgumentException("Illegal callback flags 0x"
@@ -502,12 +508,12 @@ public class AudioMix implements Parcelable {
         }
 
         /**
-         * @hide
          * Only used by AudioPolicyConfig, not a public API.
          * @param deviceType an AudioSystem.DEVICE_* value, not AudioDeviceInfo.TYPE_*
          * @param address
          * @return the same Builder instance.
          */
+        @Hide
         @VisibleForTesting
         public @NonNull Builder setDevice(int deviceType, String address) {
             mDeviceSystemType = deviceType;

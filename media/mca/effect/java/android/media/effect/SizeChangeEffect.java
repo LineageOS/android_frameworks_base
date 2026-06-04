@@ -16,6 +16,7 @@
 
 package android.media.effect;
 
+import android.annotation.Hide;
 import android.filterfw.core.Frame;
 import android.media.effect.EffectContext;
 
@@ -23,9 +24,8 @@ import android.media.effect.EffectContext;
  * Effect subclass for effects based on a single Filter with output size differnet
  * from input.  Subclasses need only invoke the constructor with the correct arguments
  * to obtain an Effect implementation.
- *
- * @hide
  */
+@Hide
 public class SizeChangeEffect extends SingleFilterEffect {
 
     public SizeChangeEffect(EffectContext context,

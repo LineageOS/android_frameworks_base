@@ -16,6 +16,7 @@
 
 package android.media.audiofx;
 
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.app.ActivityThread;
 import android.util.Log;
@@ -25,8 +26,8 @@ import java.util.UUID;
  * SourceDefaultEffect is a default effect that attaches automatically to all AudioRecord and
  * MediaRecorder instances of a given source type.
  * <p>see {@link android.media.audiofx.DefaultEffect} class for more details on default effects.
- * @hide
  */
+@Hide
 
 public class SourceDefaultEffect extends DefaultEffect {
     static {

@@ -17,6 +17,7 @@
 package android.media.projection;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.os.RemoteException;
 
 import com.android.media.projection.flags.Flags;
@@ -34,9 +35,7 @@ public class AppContentProjectionSession {
     private final IAppContentProjectionSession mSessionInternal;
     private final boolean mIsAudioRequested;
 
-    /**
-     * @hide
-     */
+    @Hide
     public AppContentProjectionSession(IAppContentProjectionSession sessionInternal,
             boolean isAudioRequested) {
         mSessionInternal = sessionInternal;

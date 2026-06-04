@@ -16,6 +16,7 @@
 
 package android.media.tv.extension;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.net.Uri;
 
@@ -24,10 +25,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * <p> This class has the definitions for data that is stored in tv_extension.db. </p>
- *
- * @hide
- *
  */
+@Hide
 public class TvExtensionContract {
     public static final String AUTHORITY = "android.media.tv.extension";
     public static final Uri AUTHORITY_URI = Uri.parse("content://" + AUTHORITY);
@@ -1314,20 +1313,23 @@ public class TvExtensionContract {
 
         /**
          * The value is a {@link AeasFilterAudience}.
-         * @hide
          */
+        @Hide
         public static final String COLUMN_AEAS_FILTER_AUDIENCE = "aeas_filter_audience";
 
-        /** @hide */
+        @Hide
         public static final int AEAS_FILTER_AUDIENCE_NONE = 0;
-        /** @hide */
+
+        @Hide
         public static final int AEAS_FILTER_AUDIENCE_PUBLIC = 1;
-        /** @hide */
+
+        @Hide
         public static final int AEAS_FILTER_AUDIENCE_RESTRICTED = 2;
-        /** @hide */
+
+        @Hide
         public static final int AEAS_FILTER_AUDIENCE_PRIVATE = 3;
 
-        /** @hide */
+        @Hide
         @IntDef({
             AEAS_FILTER_AUDIENCE_NONE,
             AEAS_FILTER_AUDIENCE_PUBLIC,
@@ -1339,24 +1341,29 @@ public class TvExtensionContract {
 
         /**
          * The value is a {@link AeasFilterPriority}.
-         * @hide
          */
+        @Hide
         public static final String COLUMN_AEAS_FILTER_PRIORITY = "aeas_filter_priority";
 
-        /** @hide */
+        @Hide
         public static final int AEAS_FILTER_PRIORITY_NONE = 0;
-        /** @hide */
+
+        @Hide
         public static final int AEAS_FILTER_PRIORITY_MINOR = 1;
-        /** @hide */
+
+        @Hide
         public static final int AEAS_FILTER_PRIORITY_LOW = 2;
-        /** @hide */
+
+        @Hide
         public static final int AEAS_FILTER_PRIORITY_MODERATE = 3;
-        /** @hide */
+
+        @Hide
         public static final int AEAS_FILTER_PRIORITY_HIGH = 4;
-        /** @hide */
+
+        @Hide
         public static final int AEAS_FILTER_PRIORITY_MAXIMUM = 5;
 
-        /** @hide */
+        @Hide
         @IntDef({
             AEAS_FILTER_PRIORITY_NONE,
             AEAS_FILTER_PRIORITY_MINOR,
@@ -1370,26 +1377,26 @@ public class TvExtensionContract {
 
         /**
          * Whether ATSC 3.0 is supported by hardware. Value is 0 (not supported) or 1 (supported).
-         * @hide
          */
+        @Hide
         public static final String COLUMN_IS_ATSC_3_0_SUPPORTED = "is_atsc_3_0_supported";
 
         /**
          * Whether AEAS is enabled. Value is 0 (disabled) or 1 (enabled).
-         * @hide
          */
+        @Hide
         public static final String COLUMN_IS_AEAS_ENABLED = "is_aeas_enabled";
 
         /**
          * Whether AEAS audio setting is enabled. Value is 0 (disabled, text only) or 1 (enabled).
-         * @hide
          */
+        @Hide
         public static final String COLUMN_IS_AEAS_AUDIO_ENABLED = "is_aeas_audio_enabled";
 
         /**
          * Whether signed signal check is enabled. Value is 0 (disabled) or 1 (enabled).
-         * @hide
          */
+        @Hide
         public static final String COLUMN_SIGNED_SIGNAL_CHECK_ENABLED =
                 "signed_signal_check_enabled";
     }

@@ -17,6 +17,7 @@
 
 package android.media.effect;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterFactory;
@@ -26,9 +27,8 @@ import android.filterfw.core.Frame;
 /**
  * Effect subclass for effects based on a single Filter. Subclasses need only invoke the
  * constructor with the correct arguments to obtain an Effect implementation.
- *
- * @hide
  */
+@Hide
 public class SingleFilterEffect extends FilterEffect {
 
     protected FilterFunction mFunction;

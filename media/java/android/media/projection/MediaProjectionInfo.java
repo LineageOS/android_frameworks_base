@@ -16,6 +16,7 @@
 
 package android.media.projection;
 
+import android.annotation.Hide;
 import android.app.ActivityOptions.LaunchCookie;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -23,7 +24,7 @@ import android.os.UserHandle;
 
 import java.util.Objects;
 
-/** @hide */
+@Hide
 public final class MediaProjectionInfo implements Parcelable {
     private final String mPackageName;
     private final UserHandle mUserHandle;

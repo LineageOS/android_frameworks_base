@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.filter;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -30,7 +31,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 @SystemApi
 public class AvSettings extends Settings {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "VIDEO_STREAM_TYPE_",
             value = {VIDEO_STREAM_TYPE_UNDEFINED, VIDEO_STREAM_TYPE_RESERVED,
                     VIDEO_STREAM_TYPE_MPEG1, VIDEO_STREAM_TYPE_MPEG2,
@@ -103,7 +105,7 @@ public class AvSettings extends Settings {
      */
     public static final int VIDEO_STREAM_TYPE_AVS2 = android.hardware.tv.tuner.VideoStreamType.AVS2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "AUDIO_STREAM_TYPE_",
             value = {AUDIO_STREAM_TYPE_UNDEFINED, AUDIO_STREAM_TYPE_PCM, AUDIO_STREAM_TYPE_MP3,
                     AUDIO_STREAM_TYPE_MPEG1, AUDIO_STREAM_TYPE_MPEG2, AUDIO_STREAM_TYPE_MPEGH,

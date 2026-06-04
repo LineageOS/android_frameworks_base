@@ -15,6 +15,7 @@
  */
 package android.media.tv.extension.pvr;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -22,9 +23,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Constant definition for PVR extension package.
- *
- * @hide
  */
+@Hide
 public final class RecordConstants {
     @IntDef({
             DELETION_RESULT_SUCCESS,

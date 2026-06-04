@@ -19,6 +19,7 @@ package android.media.soundtrigger;
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -78,9 +79,7 @@ public abstract class SoundTriggerDetectionService extends Service {
 
     private Handler mHandler;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected final void attachBaseContext(Context base) {
         super.attachBaseContext(base);
@@ -200,9 +199,7 @@ public abstract class SoundTriggerDetectionService extends Service {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public final IBinder onBind(Intent intent) {
         return new ISoundTriggerDetectionService.Stub() {

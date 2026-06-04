@@ -17,6 +17,7 @@
 package android.media.projection;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.util.Size;
 
 import androidx.annotation.NonNull;
@@ -49,8 +50,8 @@ public final class AppContentRequest {
      *                        requested.
      * @param contentConsumer The {@link Consumer} callback to be called when the content is
      *                        available.
-     * @hide
      */
+    @Hide
     public AppContentRequest(@NonNull Size thumbnailSize,
             @NonNull Size iconSize,
             @NonNull Consumer<MediaProjectionAppContent[]> contentConsumer) {

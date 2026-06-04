@@ -17,6 +17,7 @@
 package android.media.tv.tuner.dvr;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.media.tv.tuner.Tuner;
@@ -70,7 +71,7 @@ public class DvrRecorder implements AutoCloseable {
         sInstantId++;
     }
 
-    /** @hide */
+    @Hide
     public void setListener(
             @NonNull Executor executor, @NonNull OnRecordStatusChangedListener listener) {
         synchronized (mListenerLock) {

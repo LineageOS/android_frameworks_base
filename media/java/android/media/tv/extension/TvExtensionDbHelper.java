@@ -16,6 +16,7 @@
 
 package android.media.tv.extension;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
@@ -35,10 +36,8 @@ import android.util.Log;
  * <p>This class implements the {@link #onCreate}, {@link #onUpgrade} that is
  * inherited from SQLiteOpenHelper. The on create pre-creates the tv_extension.db
  * and populates it. </p>
- *
- * @hide
- *
  */
+@Hide
 public class TvExtensionDbHelper extends SQLiteOpenHelper {
     private static final int DATABASE_VERSION = 1;
     private static final String DATABASE_NAME = "tv_extension.db";

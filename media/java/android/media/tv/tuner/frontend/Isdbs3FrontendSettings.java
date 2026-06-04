@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -33,7 +34,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 @SystemApi
 public class Isdbs3FrontendSettings extends FrontendSettings {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "MODULATION_",
             value = {MODULATION_UNDEFINED, MODULATION_AUTO, MODULATION_MOD_BPSK,
             MODULATION_MOD_QPSK, MODULATION_MOD_8PSK, MODULATION_MOD_16APSK,
@@ -70,7 +72,7 @@ public class Isdbs3FrontendSettings extends FrontendSettings {
      */
     public static final int MODULATION_MOD_32APSK = FrontendIsdbs3Modulation.MOD_32APSK;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CODERATE_",
             value = {CODERATE_UNDEFINED, CODERATE_AUTO, CODERATE_1_3, CODERATE_2_5, CODERATE_1_2,
@@ -131,7 +133,7 @@ public class Isdbs3FrontendSettings extends FrontendSettings {
      */
     public static final int CODERATE_9_10 = FrontendIsdbs3Coderate.CODERATE_9_10;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "ROLLOFF_",
             value = {ROLLOFF_UNDEFINED, ROLLOFF_0_03})

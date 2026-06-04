@@ -16,6 +16,7 @@
 
 package android.media.tv.extension.rating;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -29,8 +30,8 @@ import java.util.List;
  * A region contains metadata (ID, Text, Version) and a list of dimensions
  * {@link RatingDimInfo} that define the rating structure for that region.
  * </p>
- * @hide
  */
+@Hide
 public final class RatingRegionInfo implements Parcelable {
     private int mRatingRegionId;
     private String mRatingRegionText;

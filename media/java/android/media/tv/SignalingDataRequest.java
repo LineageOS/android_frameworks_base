@@ -17,6 +17,7 @@
 package android.media.tv;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.media.tv.flags.Flags;
 import android.os.Parcel;
@@ -166,9 +167,7 @@ public final class SignalingDataRequest extends BroadcastInfoRequest implements 
      */
     public static final int SIGNALING_DATA_NO_GROUP_ID = -1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @android.annotation.StringDef(prefix = "SIGNALING_METADATA_", value = {
         SIGNALING_METADATA_APD,
         SIGNALING_METADATA_USBD,

@@ -16,6 +16,7 @@
 
 package android.media.midi;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresFeature;
@@ -74,8 +75,8 @@ public final class MidiManager {
 
     /**
      * @see MidiManager#getDevicesForTransport
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "TRANSPORT_" }, value = {
             TRANSPORT_MIDI_BYTE_STREAM,
             TRANSPORT_UNIVERSAL_MIDI_PACKETS
@@ -85,21 +86,21 @@ public final class MidiManager {
 
     /**
      * Intent for starting BluetoothMidiService
-     * @hide
      */
+    @Hide
     public static final String BLUETOOTH_MIDI_SERVICE_INTENT =
                 "android.media.midi.BluetoothMidiService";
 
     /**
      * BluetoothMidiService package name
-     * @hide
      */
+    @Hide
     public static final String BLUETOOTH_MIDI_SERVICE_PACKAGE = "com.android.bluetoothmidiservice";
 
     /**
      * BluetoothMidiService class name
-     * @hide
      */
+    @Hide
     public static final String BLUETOOTH_MIDI_SERVICE_CLASS =
                 "com.android.bluetoothmidiservice.BluetoothMidiService";
 
@@ -217,9 +218,7 @@ public final class MidiManager {
         abstract public void onDeviceOpened(MidiDevice device);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public MidiManager(IMidiManager service) {
         mService = service;
     }
@@ -442,7 +441,7 @@ public final class MidiManager {
         }
     }
 
-    /** @hide */ // for now
+    @Hide // for now
     public void closeBluetoothDevice(@NonNull MidiDevice midiDevice) {
         try {
             midiDevice.close();
@@ -451,7 +450,7 @@ public final class MidiManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public MidiDeviceServer createDeviceServer(MidiReceiver[] inputPortReceivers,
             int numOutputPorts, String[] inputPortNames, String[] outputPortNames,
             Bundle properties, int type, int defaultProtocol,

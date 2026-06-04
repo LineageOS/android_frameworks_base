@@ -17,11 +17,10 @@
 
 package android.filterfw.geometry;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
-/**
- * @hide
- */
+@Hide
 public class Point {
 
     @UnsupportedAppUsage

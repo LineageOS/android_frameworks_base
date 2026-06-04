@@ -17,6 +17,7 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.SurfaceTexture;
 import android.media.MediaRecorder;
@@ -24,9 +25,7 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.Surface;
 
-/**
- * @hide
- */
+@Hide
 public class GLEnvironment {
 
     private int glEnvId;

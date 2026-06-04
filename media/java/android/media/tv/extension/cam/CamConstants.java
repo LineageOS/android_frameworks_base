@@ -15,15 +15,14 @@
  */
 package android.media.tv.extension.cam;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.StringDef;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/**
- * @hide
- */
+@Hide
 public final class CamConstants {
     /************************************** Host Control ******************************************/
     @IntDef({

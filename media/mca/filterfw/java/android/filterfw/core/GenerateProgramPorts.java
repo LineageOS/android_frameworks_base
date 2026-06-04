@@ -17,11 +17,11 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
+
 import java.lang.annotation.*;
 
-/**
- * @hide
- */
+@Hide
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)
 public @interface GenerateProgramPorts {

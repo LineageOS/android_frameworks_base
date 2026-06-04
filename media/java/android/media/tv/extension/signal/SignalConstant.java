@@ -15,6 +15,7 @@
  */
 package android.media.tv.extension.signal;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.StringDef;
 
@@ -23,9 +24,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Constants for Signal Extension Package.
- *
- * @hide
  */
+@Hide
 public final class SignalConstant {
     @IntDef({FRONTEND_STATUS_UNTUNED, FRONTEND_STATUS_TUNING,
             FRONTEND_STATUS_LOCKED, FRONTEND_STATUS_UNLOCKED})

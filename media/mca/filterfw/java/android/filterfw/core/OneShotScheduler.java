@@ -17,6 +17,7 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.RoundRobinScheduler;
 import android.util.Log;
@@ -27,9 +28,8 @@ import java.util.HashMap;
  * This OneShotScheduler only schedules source filters at most once. All other
  * filters will be scheduled, and possibly repeatedly, until there is no filter
  * that can be scheduled.
- *
- * @hide
  */
+@Hide
 public class OneShotScheduler extends RoundRobinScheduler {
     private HashMap <String, Integer> scheduled;
 

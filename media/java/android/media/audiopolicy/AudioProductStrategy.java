@@ -22,6 +22,7 @@ import static android.media.audiopolicy.Flags.multiZoneAudio;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -52,10 +53,11 @@ import java.util.Objects;
  */
 @SystemApi
 public final class AudioProductStrategy implements Parcelable {
+
     /**
      * group value to use when introspection API fails.
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_GROUP = -1;
 
     /**
@@ -100,9 +102,8 @@ public final class AudioProductStrategy implements Parcelable {
 
     /**
      * Product strategy zone ID, default is {@code DEFAULT_ZONE_ID}.
-     *
-     * @hide
      */
+    @Hide
     private int mZoneId = DEFAULT_ZONE_ID;
 
     private static IAudioService sService;
@@ -123,9 +124,8 @@ public final class AudioProductStrategy implements Parcelable {
      * strategy associated to {@code DEFAULT_ATTRIBUTES}).
      * @return the highest matching score {@link AudioProductStrategy} if found, default if fallback
      * on default is set, {@code null} otherwise.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public static AudioProductStrategy getAudioProductStrategyForAudioAttributes(
             @NonNull AudioAttributes attributes, boolean fallbackOnDefault) {
@@ -164,9 +164,8 @@ public final class AudioProductStrategy implements Parcelable {
      * @param strategies audio product strategies to search
      * @param groupId to consider
      * @return the zone id for the given groupId if found, {@code #INVALID_ZONE_ID} otherwise.
-     *
-     * @hide
      */
+    @Hide
     public static int getZoneIdForAudioVolumeGroupId(List<AudioProductStrategy> strategies,
             int groupId) {
         for (AudioProductStrategy strategy : strategies) {
@@ -205,12 +204,12 @@ public final class AudioProductStrategy implements Parcelable {
     }
 
     /**
-     * @hide
      * Return the AudioProductStrategy object for the given strategy ID.
      * @param id the ID of the strategy to find
      * @return an AudioProductStrategy on which getId() would return id, null if no such strategy
      *     exists.
      */
+    @Hide
     public static @Nullable AudioProductStrategy getAudioProductStrategyWithId(int id) {
         List<AudioProductStrategy> strategies =
                 getAudioProductStrategiesFromService(/* filterInternal= */ true);
@@ -247,9 +246,8 @@ public final class AudioProductStrategy implements Parcelable {
      * @param streamType to match against AudioProductStrategy
      * @return the AudioAttributes for the first strategy found with the associated stream type
      *          If no match is found, returns AudioAttributes with unknown content_type and usage
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static AudioAttributes getAudioAttributesForStrategyWithLegacyStreamType(
             int streamType) {
@@ -265,9 +263,8 @@ public final class AudioProductStrategy implements Parcelable {
      * @param streamType to match against AudioProductStrategy
      * @return the AudioAttributes for the first strategy found with the associated stream type
      *          If no match is found, returns AudioAttributes with unknown content_type and usage
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static AudioAttributes getAudioAttributesForStrategyWithLegacyStreamType(
             List<AudioProductStrategy> strategies, int streamType) {
@@ -286,9 +283,8 @@ public final class AudioProductStrategy implements Parcelable {
      * @return legacy stream type associated with matched {@link AudioProductStrategy}. If no
      *              strategy found or found {@link AudioProductStrategy} does not have associated
      *              legacy stream defaults to {@link AudioSystem#STREAM_MUSIC}
-     *
-     * @hide
      */
+    @Hide
     public static int getLegacyStreamTypeForStrategyWithAudioAttributes(
             @NonNull AudioAttributes audioAttributes) {
         Objects.requireNonNull(audioAttributes, "AudioAttributes must not be null");
@@ -311,9 +307,8 @@ public final class AudioProductStrategy implements Parcelable {
      * <p>By convention, the product strategy with default attributes will be associated to the
      * default volume group (e.g. associated to {@link AudioManager#STREAM_MUSIC})
      * or {@code DEFAULT_VOLUME_GROUP} if not found.
-     *
-     * @hide
      */
+    @Hide
     public static int getVolumeGroupIdForAudioAttributes(
             @NonNull AudioAttributes attributes, boolean fallbackOnDefault) {
         return getVolumeGroupIdForAudioAttributes(attributes, DEFAULT_ZONE_ID, fallbackOnDefault);
@@ -350,9 +345,8 @@ public final class AudioProductStrategy implements Parcelable {
      * Filters internal product strategies.
      * @param strategies input list of product strategies that will be filtered
      * @return non-modifiable list of product strategies without internal strategies
-     *
-     * @hide
      */
+    @Hide
     public static List<AudioProductStrategy> filterNonInternalStrategies(
             List<AudioProductStrategy> strategies) {
         List<AudioProductStrategy> filteredStrategies = new ArrayList<>(strategies);
@@ -440,9 +434,8 @@ public final class AudioProductStrategy implements Parcelable {
      *
      * @return an immutable list of AudioProductStrategy discovered from platform configuration
      * file. or an empty list on error (if audioserver is unavailable).
-     *
-     * @hide
      */
+    @Hide
     public static native int native_list_audio_product_strategies(
             ArrayList<AudioProductStrategy> strategies);
 
@@ -460,9 +453,8 @@ public final class AudioProductStrategy implements Parcelable {
      * @return volume group id if the list of audio product strategies contains a matching legacy
      * stream, {*code DEFAULT_VOLUME_GROUP} if the legacy stream is not found in the product
      * strategies
-     *
-     * @hide
      */
+    @Hide
     public static int getVolumeGroupIdForStreamType(
             List<AudioProductStrategy> strategies, int stream) {
         Objects.requireNonNull(strategies, "Product strategies must not be null");
@@ -579,9 +571,8 @@ public final class AudioProductStrategy implements Parcelable {
      * @param streamType legacy stream type used for volume operation only
      * @return the {@link AudioAttributes} relevant for the given streamType.
      *         If none is found, it builds the default attributes.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public AudioAttributes getAudioAttributesForLegacyStreamType(int streamType) {
         AudioAttributesGroup aag = getAudioAttributeGroupForLegacyStreamType(streamType);
@@ -823,9 +814,9 @@ public final class AudioProductStrategy implements Parcelable {
     }
 
     /**
-     * @hide
      * Default attributes, with default source to be aligned with native.
      */
+    @Hide
     private static final @NonNull AudioAttributes DEFAULT_ATTRIBUTES =
             new AudioAttributes.Builder().build();
 
@@ -1099,9 +1090,7 @@ public final class AudioProductStrategy implements Parcelable {
 
     private static final String INDENT = "  ";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void dump(@NonNull PrintWriter pw) {
         pw.println("- AUDIO PRODUCT STRATEGIES:");
         List<AudioProductStrategy> strategies =

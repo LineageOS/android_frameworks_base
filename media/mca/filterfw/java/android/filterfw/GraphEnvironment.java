@@ -17,6 +17,7 @@
 
 package android.filterfw;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.filterfw.core.AsyncRunner;
@@ -41,9 +42,8 @@ import java.util.ArrayList;
  *   4. Obtain a GraphRunner instance using getRunner().
  *   5. Execute the obtained runner.
  * Note that it is possible to add multiple graphs and runners to a single GraphEnvironment.
- *
- * @hide
  */
+@Hide
 public class GraphEnvironment extends MffEnvironment {
 
     public static final int MODE_ASYNCHRONOUS = 1;

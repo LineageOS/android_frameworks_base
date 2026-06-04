@@ -17,6 +17,7 @@
 package android.media.tv.tuner.dvr;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -44,7 +45,7 @@ import java.util.concurrent.Executor;
 public class DvrPlayback implements AutoCloseable {
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "PLAYBACK_STATUS_",
             value = {PLAYBACK_STATUS_EMPTY, PLAYBACK_STATUS_ALMOST_EMPTY,
@@ -106,7 +107,7 @@ public class DvrPlayback implements AutoCloseable {
         sInstantId++;
     }
 
-    /** @hide */
+    @Hide
     public void setListener(
             @NonNull Executor executor, @NonNull OnPlaybackStatusChangedListener listener) {
         synchronized (mListenerLock) {

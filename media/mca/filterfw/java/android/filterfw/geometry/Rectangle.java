@@ -17,12 +17,11 @@
 
 package android.filterfw.geometry;
 
+import android.annotation.Hide;
 import android.filterfw.geometry.Point;
 import android.filterfw.geometry.Quad;
 
-/**
- * @hide
- */
+@Hide
 public class Rectangle extends Quad {
 
     public Rectangle() {

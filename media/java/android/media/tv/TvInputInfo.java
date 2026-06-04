@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.StringRes;
@@ -71,7 +72,7 @@ public final class TvInputInfo implements Parcelable {
     private static final boolean DEBUG = false;
     private static final String TAG = "TvInputInfo";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TYPE_TUNER, TYPE_OTHER, TYPE_COMPOSITE, TYPE_SVIDEO, TYPE_SCART, TYPE_COMPONENT,
             TYPE_VGA, TYPE_DVI, TYPE_HDMI, TYPE_DISPLAY_PORT})
@@ -323,8 +324,8 @@ public final class TvInputInfo implements Parcelable {
 
     /**
      * Returns the component of the service that implements this TV input.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ComponentName getComponent() {
         return new ComponentName(mService.serviceInfo.packageName, mService.serviceInfo.name);
@@ -441,8 +442,8 @@ public final class TvInputInfo implements Parcelable {
     /**
      * Returns the relative position of this HDMI input.
      * TODO(b/110094868): unhide for Q
-     * @hide
      */
+    @Hide
     @HdmiAddressRelativePosition
     public int getHdmiConnectionRelativePosition() {
         return mHdmiConnectionRelativePosition;
@@ -732,8 +733,8 @@ public final class TvInputInfo implements Parcelable {
          *
          * @param resolveInfo The ResolveInfo returned from the package manager about this TV input
          *            service.
-         * @hide
          */
+        @Hide
         public Builder(Context context, ResolveInfo resolveInfo) {
             if (context == null) {
                 throw new IllegalArgumentException("context cannot be null");

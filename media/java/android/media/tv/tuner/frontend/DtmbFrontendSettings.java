@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -40,7 +41,7 @@ import java.lang.annotation.RetentionPolicy;
 @SystemApi
 public final class DtmbFrontendSettings extends FrontendSettings {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "BANDWIDTH_",
             value = {BANDWIDTH_UNDEFINED, BANDWIDTH_AUTO, BANDWIDTH_6MHZ, BANDWIDTH_8MHZ})
     @Retention(RetentionPolicy.SOURCE)
@@ -64,7 +65,7 @@ public final class DtmbFrontendSettings extends FrontendSettings {
     public static final int BANDWIDTH_8MHZ = FrontendDtmbBandwidth.BANDWIDTH_8MHZ;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TIME_INTERLEAVE_MODE_",
             value = {TIME_INTERLEAVE_MODE_UNDEFINED, TIME_INTERLEAVE_MODE_AUTO,
                     TIME_INTERLEAVE_MODE_TIMER_INT_240, TIME_INTERLEAVE_MODE_TIMER_INT_720})
@@ -92,7 +93,7 @@ public final class DtmbFrontendSettings extends FrontendSettings {
             FrontendDtmbTimeInterleaveMode.TIMER_INT_720;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "GUARD_INTERVAL_",
             value = {GUARD_INTERVAL_UNDEFINED, GUARD_INTERVAL_AUTO,
             GUARD_INTERVAL_PN_420_VARIOUS, GUARD_INTERVAL_PN_595_CONST,
@@ -137,7 +138,7 @@ public final class DtmbFrontendSettings extends FrontendSettings {
     public static final int GUARD_INTERVAL_PN_RESERVED = FrontendDtmbGuardInterval.PN_RESERVED;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "MODULATION_",
             value = {MODULATION_CONSTELLATION_UNDEFINED, MODULATION_CONSTELLATION_AUTO,
                     MODULATION_CONSTELLATION_4QAM, MODULATION_CONSTELLATION_4QAM_NR,
@@ -180,7 +181,7 @@ public final class DtmbFrontendSettings extends FrontendSettings {
     public static final int MODULATION_CONSTELLATION_64QAM =
             FrontendDtmbModulation.CONSTELLATION_64QAM;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "CODERATE_",
             value = {CODERATE_UNDEFINED, CODERATE_AUTO, CODERATE_2_5, CODERATE_3_5, CODERATE_4_5})
     @Retention(RetentionPolicy.SOURCE)
@@ -207,7 +208,7 @@ public final class DtmbFrontendSettings extends FrontendSettings {
      */
     public static final int CODERATE_4_5 = FrontendDtmbCodeRate.CODERATE_4_5;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TRANSMISSION_MODE_",
             value = {TRANSMISSION_MODE_UNDEFINED, TRANSMISSION_MODE_AUTO,
                     TRANSMISSION_MODE_C1, TRANSMISSION_MODE_C3780})
