@@ -18,7 +18,6 @@ package com.android.packageinstaller.v2.model
 
 import android.Manifest
 import android.app.Activity
-import android.app.ActivityOptions
 import android.app.AppOpsManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -514,7 +513,6 @@ class UninstallRepository(private val context: Context) {
         legacyStatus: Int,
         message: String?,
         serviceId: Int,
-        resultIntent: Intent? = null,
         hasDeveloperVerificationFailure: Boolean = false
     ) {
         if (!this::intent.isInitialized) {
@@ -527,28 +525,6 @@ class UninstallRepository(private val context: Context) {
             uninstallResult.value = UninstallAborted(UninstallAborted.ABORT_REASON_GENERIC_ERROR)
             return
         }
-        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            val pendingIntent = resultIntent?.getParcelableExtra(
-                Intent.EXTRA_INTENT,
-                PendingIntent::class.java
-            )
-
-            if (pendingIntent != null) {
-                try {
-                    val options = ActivityOptions.makeBasic()
-                    options.setPendingIntentBackgroundActivityLaunchAllowed(true)
-                    pendingIntent.send(/* context= */ null, /* code= */ 0, /* intent= */ null,
-                            /* onFinished= */ null, /* handler= */ null,
-                            /* requiredPermission= */ null, options.toBundle())
-                } catch (e: PendingIntent.CanceledException) {
-                    Log.e(LOG_TAG, "PendingIntent for user action was canceled", e)
-                }
-            } else {
-                Log.e(LOG_TAG, "STATUS_PENDING_USER_ACTION received but EXTRA_INTENT is null")
-            }
-            return
-        }
-
         if (callback != null) {
             // The caller will be informed about the result via a callback
             callback!!.onUninstallComplete(targetPackageName!!, legacyStatus, message)
