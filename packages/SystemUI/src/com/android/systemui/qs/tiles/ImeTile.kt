@@ -92,9 +92,6 @@ constructor(
         }
     }
 
-    // TODO(b/501281399): If possible in this qs_new_tile=OFF code path, try to open the language
-    // settings page for the currently selected IME (before fallback to overall IME settings page
-    // here), once potential user-profile issues have been investigated & addressed (b/501278779).
     override fun getLongClickIntent(): Intent =
         ImeTileUserActionInteractor.OVERALL_IME_SETTINGS_INTENT
 
