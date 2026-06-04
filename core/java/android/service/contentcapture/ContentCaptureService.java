@@ -26,6 +26,7 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -99,9 +100,8 @@ public abstract class ContentCaptureService extends Service {
      * <p>To be supported, the service must also require the {@link
      * android.Manifest.permission#BIND_CONTENT_CAPTURE_SERVICE} permission so that other
      * applications can not abuse it.
-     *
-     * @hide
      */
+    @Hide
     public static final String PROTECTION_SERVICE_INTERFACE =
             "android.service.contentcapture.ContentProtectionService";
 
@@ -141,9 +141,8 @@ public abstract class ContentCaptureService extends Service {
     /**
      * Extras key to flag that the passed in {@link AssistContent} is sent only during Activity
      * start.
-     *
-     * @hide
      */
+    @Hide
     public static final String ASSIST_CONTENT_ACTIVITY_START_KEY = "activity_start_assist_content";
 
     /**
@@ -158,9 +157,8 @@ public abstract class ContentCaptureService extends Service {
      * Holds metrics that are waiting to be flushed.
      *
      * <p>Key is the session id.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public final SparseArray<PendingMetrics> mPendingMetrics = new SparseArray<>();
 
@@ -285,7 +283,7 @@ public abstract class ContentCaptureService extends Service {
         mHandler = new Handler(Looper.getMainLooper(), null, true);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final IBinder onBind(Intent intent) {
         if (SERVICE_INTERFACE.equals(intent.getAction())) {
@@ -830,8 +828,8 @@ public abstract class ContentCaptureService extends Service {
      * @param sessionState state of the session
      * @param binder handle to the {@code IContentCaptureDirectManager} object that resides in the
      * service.
-     * @hide
      */
+    @Hide
     public static void setClientState(@NonNull IResultReceiver clientReceiver,
             int sessionState, @Nullable IBinder binder) {
         try {
@@ -910,9 +908,8 @@ public abstract class ContentCaptureService extends Service {
 
     /**
      * Container for metrics that are batched before being flushed.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static class PendingMetrics {
         private final FlushMetrics metrics = new FlushMetrics();

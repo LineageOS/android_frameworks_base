@@ -22,6 +22,7 @@ import static android.hardware.devicestate.feature.flags.Flags.FLAG_DEVICE_STATE
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -66,31 +67,29 @@ public final class DeviceStateManager {
 
     /**
      * {@link DeviceState} to represent an invalid device state.
-     * @hide
      */
+    @Hide
     public static final DeviceState INVALID_DEVICE_STATE = new DeviceState(
             new DeviceState.Configuration.Builder(INVALID_DEVICE_STATE_IDENTIFIER,
                     "INVALID").build());
 
     /**
      * Intent needed to launch the rear display overlay activity from SysUI
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_SHOW_REAR_DISPLAY_OVERLAY =
             "com.android.intent.action.SHOW_REAR_DISPLAY_OVERLAY";
 
     /**
      * Intent extra sent to the rear display overlay activity of the current base state
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_ORIGINAL_DEVICE_BASE_STATE =
             "original_device_base_state";
 
     private final DeviceStateManagerGlobal mGlobal;
 
-    /** @hide */
+    @Hide
     public DeviceStateManager() {
         DeviceStateManagerGlobal global = DeviceStateManagerGlobal.getInstance();
         if (global == null) {
@@ -252,8 +251,8 @@ public final class DeviceStateManager {
      * Listens to changes in device state and reports the state as folded if the device state
      * matches the value in the {@link com.android.internal.R.integer.config_foldedDeviceState}
      * resource.
-     * @hide
      */
+    @Hide
     public static class FoldStateListener implements DeviceStateCallback {
         private final int[] mFoldedDeviceStates;
         private final Consumer<Boolean> mDelegate;

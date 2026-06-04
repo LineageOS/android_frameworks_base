@@ -16,13 +16,14 @@
 
 package android.os.incremental;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.PersistableBundle;
 
 /**
  * Provides methods to access metrics about an app installed via Incremental
- * @hide
  */
+@Hide
 public class IncrementalMetrics {
     @NonNull private final PersistableBundle mData;
 

@@ -15,6 +15,7 @@
  */
 package android.app.search;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,9 +39,7 @@ import java.util.Objects;
 @SystemApi
 public final class SearchTargetEvent implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"ACTION_"}, value = {
             ACTION_SURFACE_VISIBLE,
             ACTION_TAP,
@@ -55,9 +54,7 @@ public final class SearchTargetEvent implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ActionType {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"FLAG_"}, value = {
             FLAG_IME_SHOWN
     })

@@ -17,6 +17,7 @@
 package android.view.textservice;
 
 import android.annotation.BinderThread;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -114,8 +115,8 @@ public class SpellCheckerSession {
 
     /**
      * Constructor
-     * @hide
      */
+    @Hide
     public SpellCheckerSession(
             SpellCheckerInfo info, TextServicesManager tsm, SpellCheckerSessionListener listener,
             Executor executor) {
@@ -730,16 +731,12 @@ public class SpellCheckerSession {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ITextServicesSessionListener getTextServicesSessionListener() {
         return mInternalListener;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ISpellCheckerSessionListener getSpellCheckerSessionListener() {
         return mSpellCheckerSessionListenerImpl;
     }

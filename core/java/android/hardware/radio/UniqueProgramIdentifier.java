@@ -16,6 +16,7 @@
 
 package android.hardware.radio;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -31,9 +32,8 @@ import java.util.stream.Stream;
  *
  * This is a transport class used for internal communication between
  * Broadcast Radio Service and Radio Manager. Do not use it directly.
- *
- * @hide
  */
+@Hide
 public final class UniqueProgramIdentifier implements Parcelable {
 
     @NonNull private final ProgramSelector.Identifier mPrimaryId;

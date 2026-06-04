@@ -17,6 +17,7 @@
 package android.app.supervision;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -80,9 +81,8 @@ public final class SupervisionRecoveryInfo implements Parcelable {
 
     /**
      * An IntDef which describes the various states of the recovery information.
-     *
-     * @hide
      */
+    @Hide
     @Keep
     @IntDef({STATE_PENDING, STATE_VERIFIED})
     @Retention(RetentionPolicy.SOURCE)

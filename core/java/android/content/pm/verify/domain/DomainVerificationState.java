@@ -16,12 +16,11 @@
 
 package android.content.pm.verify.domain;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
-/**
- * @hide
- */
+@Hide
 public interface DomainVerificationState {
 
     @IntDef({

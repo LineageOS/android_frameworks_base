@@ -16,6 +16,7 @@
 
 package android.content.om;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -23,9 +24,8 @@ import android.annotation.SystemApi;
 /**
  * A subset of {@link OverlayInfo} fields that when changed cause the overlay's settings to be
  * completely reinitialized.
- *
- * @hide
  */
+@Hide
 public interface CriticalOverlayInfo {
 
     /**

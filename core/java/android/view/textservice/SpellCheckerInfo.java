@@ -16,6 +16,7 @@
 
 package android.view.textservice;
 
+import android.annotation.Hide;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -61,8 +62,8 @@ public final class SpellCheckerInfo implements Parcelable {
 
     /**
      * Constructor.
-     * @hide
      */
+    @Hide
     public SpellCheckerInfo(Context context, ResolveInfo service)
             throws XmlPullParserException, IOException {
         mService = service;
@@ -141,8 +142,8 @@ public final class SpellCheckerInfo implements Parcelable {
 
     /**
      * Constructor.
-     * @hide
      */
+    @Hide
     public SpellCheckerInfo(Parcel source) {
         mLabel = source.readInt();
         mId = source.readString();
@@ -271,9 +272,7 @@ public final class SpellCheckerInfo implements Parcelable {
         return 0;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void dump(final PrintWriter pw, final String prefix) {
         pw.println(prefix + "mId=" + mId);
         pw.println(prefix + "mSettingsActivityName=" + mSettingsActivityName);

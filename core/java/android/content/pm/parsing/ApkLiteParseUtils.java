@@ -20,6 +20,7 @@ import static android.content.pm.PackageManager.INSTALL_PARSE_FAILED_BAD_PACKAGE
 import static android.content.pm.PackageManager.INSTALL_PARSE_FAILED_MANIFEST_MALFORMED;
 import static android.os.Trace.TRACE_TAG_PACKAGE_MANAGER;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.admin.DeviceAdminReceiver;
 import android.content.pm.ApplicationInfo;
@@ -64,7 +65,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-/** @hide */
+@Hide
 public class ApkLiteParseUtils {
 
     private static final String TAG = "ApkLiteParseUtils";

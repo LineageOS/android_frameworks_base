@@ -16,6 +16,7 @@
 
 package android.service.quickaccesswallet;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -28,9 +29,8 @@ import android.util.Log;
 
 /**
  * Handles response from the {@link QuickAccessWalletService} for {@link GetWalletCardsRequest}
- *
- * @hide
  */
+@Hide
 final class GetWalletCardsCallbackImpl implements GetWalletCardsCallback {
 
     private static final String TAG = "QAWalletCallback";

@@ -16,6 +16,7 @@
 
 package android.app.smartspace;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -39,9 +40,8 @@ public final class SmartspaceSessionId implements Parcelable {
 
     /**
      * Creates a new id for a Smartspace session.
-     *
-     * @hide
      */
+    @Hide
     public SmartspaceSessionId(@NonNull final String id, @NonNull final UserHandle userHandle) {
         mId = id;
         mUserHandle = userHandle;

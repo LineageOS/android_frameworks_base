@@ -17,6 +17,7 @@ package android.app.permissionui;
 
 import static android.app.permissionui.LocationButtonProviderFactory.LocationButtonProviderImpl;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.res.Configuration;
 import android.os.IBinder;
@@ -28,9 +29,8 @@ import android.view.SurfaceControlViewHost;
  * The client-side implementation of {@link LocationButtonSession}. This class
  * wraps the {@link ILocationButtonSession} AIDL interface and provides a
  * concrete implementation of the session methods.
- *
- * @hide
  */
+@Hide
 final class LocationButtonSessionWrapper implements LocationButtonSession, IBinder.DeathRecipient {
     private final LocationButtonProviderImpl mProvider;
     private final LocationButtonSessionResponse mSessionResponse;

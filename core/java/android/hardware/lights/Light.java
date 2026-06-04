@@ -18,6 +18,7 @@ package android.hardware.lights;
 
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -42,10 +43,10 @@ public final class Light implements Parcelable {
     /** Type for lights that indicate microphone usage */
     public static final int LIGHT_TYPE_MICROPHONE = 8;
 
-    /** Type for lights that indicate camera usage
-     *
-     * @hide
+    /**
+     * Type for lights that indicate camera usage
      */
+    @Hide
     public static final int LIGHT_TYPE_CAMERA = 9;
 
     /**
@@ -76,14 +77,14 @@ public final class Light implements Parcelable {
 
     /**
      * Type for keyboard microphone mute light.
-     * @hide
      */
+    @Hide
     public static final int LIGHT_TYPE_KEYBOARD_MIC_MUTE = 10004;
 
     /**
      * Type for keyboard volume mute light.
-     * @hide
      */
+    @Hide
     public static final int LIGHT_TYPE_KEYBOARD_VOLUME_MUTE = 10005;
 
     /**
@@ -112,7 +113,7 @@ public final class Light implements Parcelable {
     @Deprecated
     public static final int LIGHT_CAPABILITY_RGB = 0;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"LIGHT_TYPE_"},
         value = {
@@ -126,7 +127,7 @@ public final class Light implements Parcelable {
         })
     public @interface LightType {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = {"LIGHT_CAPABILITY_"},
         value = {
@@ -148,9 +149,8 @@ public final class Light implements Parcelable {
 
     /**
      * Creates a new light with the given data.
-     *
-     * @hide
      */
+    @Hide
     public Light(int id, String name, int ordinal, int type, int capabilities,
             @Nullable int[] preferredBrightnessLevels) {
         this(id, name, ordinal, type, capabilities, preferredBrightnessLevels, 0);
@@ -172,9 +172,8 @@ public final class Light implements Parcelable {
 
     /**
      * Creates a new light with the given data.
-     *
-     * @hide
      */
+    @Hide
     public Light(int id, String name, int ordinal, int type, int capabilities,
             @Nullable int[] preferredBrightnessLevels, long minUpdatePeriodMillis) {
         mId = id;
@@ -331,9 +330,8 @@ public final class Light implements Parcelable {
      * backlight control using backlight up/down keys).
      *
      * The values in the preferred brightness level array are in the range [0, 255].
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public int[] getPreferredBrightnessLevels() {
         return mPreferredBrightnessLevels;
@@ -356,9 +354,8 @@ public final class Light implements Parcelable {
 
     /**
      * Builder for creating light objects.
-     *
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private int mId;
         private String mName;
@@ -370,8 +367,8 @@ public final class Light implements Parcelable {
 
         /**
          * Creates a new {@link Light.Builder}.
-         * @hide
          */
+        @Hide
         public Builder(int id, int ordinal, @LightType int type) {
             mId = id;
             mOrdinal = ordinal;
@@ -386,8 +383,8 @@ public final class Light implements Parcelable {
          * Set the name of the light;
          *
          * @return the updated instance of the {@link Builder}.
-         * @hide
          */
+        @Hide
         public Builder setName(String name) {
             mName = name;
             return this;
@@ -397,8 +394,8 @@ public final class Light implements Parcelable {
          * Set the capabilities associated with this light;
          *
          * @return the updated instance of the {@link Builder}.
-         * @hide
          */
+        @Hide
         public Builder setCapabilities(@LightCapability int capabilities) {
             mCapabilities = capabilities;
             return this;
@@ -408,8 +405,8 @@ public final class Light implements Parcelable {
          * Sets the preferred brightess levels for the light.
          *
          * @return the updated instance of the {@link Builder}.
-         * @hide
          */
+        @Hide
         public Builder setPreferredBrightnessLevels(@Nullable int[] preferredBrightnessLevels) {
             mPreferredBrightnessLevels = preferredBrightnessLevels;
             return this;
@@ -419,8 +416,8 @@ public final class Light implements Parcelable {
          * Sets the min update period for the light.
          *
          * @return the updated instance of the {@link Builder}.
-         * @hide
          */
+        @Hide
         public Builder setMinUpdatePeriodMillis(long minUpdatePeriodMillis) {
             mMinUpdatePeriodMillis = minUpdatePeriodMillis;
             return this;
@@ -430,8 +427,8 @@ public final class Light implements Parcelable {
          * Build the light from the provided parameters.
          *
          * @return Light object configured to the parameters provided.
-         * @hide
          */
+        @Hide
         public Light build() {
             return new Light(
                     mId,

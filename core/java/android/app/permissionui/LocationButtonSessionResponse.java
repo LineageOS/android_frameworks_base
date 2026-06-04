@@ -15,6 +15,7 @@
  */
 package android.app.permissionui;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -22,9 +23,8 @@ import android.view.SurfaceControlViewHost;
 
 /**
  * A class that contains the information about the  new Location Button session.
- *
- * @hide
  */
+@Hide
 public final class LocationButtonSessionResponse implements Parcelable {
     private final ILocationButtonSession mSession;
     private final SurfaceControlViewHost.SurfacePackage mSurfacePackage;

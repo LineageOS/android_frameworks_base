@@ -20,6 +20,7 @@ import static android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIM
 
 import android.annotation.CheckResult;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -112,14 +113,11 @@ public final class DomainVerificationManager {
 
     /**
      * Used to communicate through {@link ServiceSpecificException}. Should not be exposed as API.
-     *
-     * @hide
      */
+    @Hide
     public static final int INTERNAL_ERROR_NAME_NOT_FOUND = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"ERROR_"}, value = {
             ERROR_DOMAIN_SET_ID_INVALID,
             ERROR_UNKNOWN_DOMAIN,
@@ -149,9 +147,8 @@ public final class DomainVerificationManager {
      * {@link #getDomainVerificationUserState(String)} and calling
      * {@link #setDomainVerificationUserSelection(UUID, Set, boolean)} and
      * {@link #setDomainVerificationLinkHandlingAllowed(String, boolean)}.
-     *
-     * @hide
      */
+    @Hide
     public DomainVerificationManager(Context context,
             IDomainVerificationManager domainVerificationManager) {
         mContext = context;

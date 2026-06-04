@@ -16,6 +16,7 @@
 
 package android.app.slice;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.Uri;
@@ -54,9 +55,7 @@ public final class SliceSpec implements Parcelable {
         mRevision = revision;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public SliceSpec(Parcel source) {
         mType = source.readString();
         mRevision = source.readInt();

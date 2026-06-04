@@ -16,13 +16,13 @@
 
 package android.content.pm.dex;
 
+import android.annotation.Hide;
 import android.content.pm.ApplicationInfo;
 
 /**
  * Art manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class ArtManagerInternal {
 
     /**

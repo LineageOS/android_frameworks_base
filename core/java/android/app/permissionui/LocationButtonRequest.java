@@ -17,6 +17,7 @@ package android.app.permissionui;
 
 import android.annotation.ColorInt;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.res.Configuration;
 import android.os.Parcel;
@@ -119,8 +120,8 @@ public final class LocationButtonRequest implements Parcelable {
 
     /**
      * Returns true if the left padding was explicitly set.
-     * @hide
      */
+    @Hide
     public boolean hasPaddingLeft() {
         return (mPropertiesSet & PROPERTY_PADDING_LEFT) != 0;
     }
@@ -132,8 +133,8 @@ public final class LocationButtonRequest implements Parcelable {
 
     /**
      * Returns true if the right padding was explicitly set.
-     * @hide
      */
+    @Hide
     public boolean hasPaddingRight() {
         return (mPropertiesSet & PROPERTY_PADDING_RIGHT) != 0;
     }
@@ -145,8 +146,8 @@ public final class LocationButtonRequest implements Parcelable {
 
     /**
      * Returns true if the top padding was explicitly set.
-     * @hide
      */
+    @Hide
     public boolean hasPaddingTop() {
         return (mPropertiesSet & PROPERTY_PADDING_TOP) != 0;
     }
@@ -158,8 +159,8 @@ public final class LocationButtonRequest implements Parcelable {
 
     /**
      * Returns true if the bottom padding was explicitly set.
-     * @hide
      */
+    @Hide
     public boolean hasPaddingBottom() {
         return (mPropertiesSet & PROPERTY_PADDING_BOTTOM) != 0;
     }
@@ -172,8 +173,8 @@ public final class LocationButtonRequest implements Parcelable {
 
     /**
      * Returns true if the background color was explicitly set.
-     * @hide
      */
+    @Hide
     public boolean hasBackgroundColor() {
         return (mPropertiesSet & PROPERTY_BACKGROUND_COLOR) != 0;
     }
@@ -186,8 +187,8 @@ public final class LocationButtonRequest implements Parcelable {
 
     /**
      * Returns true if the stroke color was explicitly set.
-     * @hide
      */
+    @Hide
     public boolean hasStrokeColor() {
         return (mPropertiesSet & PROPERTY_STROKE_COLOR) != 0;
     }
@@ -199,8 +200,8 @@ public final class LocationButtonRequest implements Parcelable {
 
     /**
      * Returns true if the stroke width was explicitly set.
-     * @hide
      */
+    @Hide
     public boolean hasStrokeWidth() {
         return (mPropertiesSet & PROPERTY_STROKE_WIDTH) != 0;
     }
@@ -212,8 +213,8 @@ public final class LocationButtonRequest implements Parcelable {
 
     /**
      * Returns true if the corner radius was explicitly set.
-     * @hide
      */
+    @Hide
     public boolean hasCornerRadius() {
         return (mPropertiesSet & PROPERTY_CORNER_RADIUS) != 0;
     }
@@ -225,8 +226,8 @@ public final class LocationButtonRequest implements Parcelable {
 
     /**
      * Returns true if the pressed corner radius was explicitly set.
-     * @hide
      */
+    @Hide
     public boolean hasPressedCornerRadius() {
         return (mPropertiesSet & PROPERTY_PRESSED_CORNER_RADIUS) != 0;
     }
@@ -239,8 +240,8 @@ public final class LocationButtonRequest implements Parcelable {
 
     /**
      * Returns true if the icon tint was explicitly set.
-     * @hide
      */
+    @Hide
     public boolean hasIconTint() {
         return (mPropertiesSet & PROPERTY_ICON_TINT) != 0;
     }
@@ -252,8 +253,8 @@ public final class LocationButtonRequest implements Parcelable {
 
     /**
      * Returns true if the text type was explicitly set.
-     * @hide
      */
+    @Hide
     public boolean hasTextType() {
         return (mPropertiesSet & PROPERTY_TEXT_TYPE) != 0;
     }
@@ -266,8 +267,8 @@ public final class LocationButtonRequest implements Parcelable {
 
     /**
      * Returns true if the text color was explicitly set.
-     * @hide
      */
+    @Hide
     public boolean hasTextColor() {
         return (mPropertiesSet & PROPERTY_TEXT_COLOR) != 0;
     }

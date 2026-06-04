@@ -19,6 +19,7 @@ package android.app.slice;
 import static android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIME;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RestrictedForEnvironment;
@@ -75,9 +76,7 @@ public class SliceManager {
 
     private static final String TAG = "SliceManager";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String ACTION_REQUEST_SLICE_PERMISSION =
             "com.android.intent.action.REQUEST_SLICE_PERMISSION";
 
@@ -117,9 +116,7 @@ public class SliceManager {
     private final Context mContext;
     private final IBinder mToken = new Binder();
 
-    /**
-     * @hide
-     */
+    @Hide
     public SliceManager(Context context, Handler handler) throws ServiceNotFoundException {
         mContext = context;
         mService = ISliceManager.Stub.asInterface(
@@ -172,9 +169,7 @@ public class SliceManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasSliceAccess() {
         try {
             return mService.hasSliceAccess(mContext.getPackageName());
@@ -467,8 +462,8 @@ public class SliceManager {
 
     /**
      * Does the permission check to see if a caller has access to a specific slice.
-     * @hide
      */
+    @Hide
     public void enforceSlicePermission(Uri uri, int pid, int uid, String[] autoGrantPermissions) {
         try {
             if (UserHandle.isSameApp(uid, Process.myUid())) {
@@ -487,8 +482,8 @@ public class SliceManager {
 
     /**
      * Called by SystemUI to grant a slice permission after a dialog is shown.
-     * @hide
      */
+    @Hide
     public void grantPermissionFromUser(Uri uri, String pkg, boolean allSlices) {
         try {
             mService.grantPermissionFromUser(uri, pkg, mContext.getPackageName(), allSlices);

@@ -16,6 +16,7 @@
 package android.app.supervision;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.supervision.flags.Flags;
 
@@ -25,9 +26,8 @@ import java.util.Objects;
 
 /**
  * Represents the key of a supervision policy.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
 public final class PolicyKey {
     private final String mType;
@@ -42,8 +42,8 @@ public final class PolicyKey {
      * Returns the type of the policy.
      *
      * @return The policy type.
-     * @hide
      */
+    @Hide
     @NonNull
     public String getType() {
         return mType;
@@ -53,37 +53,36 @@ public final class PolicyKey {
      * Returns the package name of the policy.
      *
      * @return The package name of the policy or null if the policy is not package-specific.
-     * @hide
      */
+    @Hide
     public @Nullable String getPackageName() {
         return mPackageName;
     }
 
     /**
      * Returns a new PolicyKey builder instance.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static Builder builder() {
         return new Builder();
     }
 
-    /** @hide */
+    @Hide
     public static final class Builder {
         private String type;
         private @Nullable String packageName;
 
         private Builder() {}
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setType(@NonNull String type) {
             this.type = type;
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setPackageName(@NonNull String packageName) {
             this.packageName = packageName;

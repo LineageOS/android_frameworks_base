@@ -19,6 +19,7 @@ package android.content.pm.parsing;
 import static android.content.pm.PackageManager.INSTALL_PARSE_FAILED_INCONSISTENT_CERTIFICATES;
 
 import android.annotation.CheckResult;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -46,7 +47,7 @@ import java.security.spec.InvalidKeySpecException;
 import java.security.spec.X509EncodedKeySpec;
 
 
-/** @hide */
+@Hide
 public class FrameworkParsingPackageUtils {
 
     private static final String TAG = "FrameworkParsingPackageUtils";

@@ -17,6 +17,7 @@
 package android.net.http;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -230,8 +231,8 @@ public class X509TrustManagerExtensions {
      * Attach a {@link ConscryptNetworkSecurityPolicy} object to the TrustManager.
      *
      * @param policy the network security policy
-     * @hide
      */
+    @Hide
     //TODO(b/453608356): merge this method with the public one below.
     public void setNetworkSecurityPolicy(@NonNull ConscryptNetworkSecurityPolicy policy) {
         if (com.android.org.conscrypt.net.flags.Flags.dynamicNetworkSecurityPolicy()) {

@@ -17,6 +17,7 @@
 package android.app.supervision;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -58,7 +59,7 @@ public final class PackageUsagePolicy extends Policy {
     @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     public static final int TYPE_TIME_LIMIT = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"TYPE_"},
             value = {
@@ -97,8 +98,8 @@ public final class PackageUsagePolicy extends Policy {
      * when unmarshalling a parcel.
      *
      * @param in the source parcel
-     * @hide
      */
+    @Hide
     PackageUsagePolicy(@NonNull Parcel in) {
         super(in);
         mPackageName = in.readString8();
@@ -164,7 +165,7 @@ public final class PackageUsagePolicy extends Policy {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public PolicyKey getPolicyKey() {
         return PolicyKey.builder().setType(getIdentifier()).setPackageName(mPackageName).build();
@@ -204,7 +205,7 @@ public final class PackageUsagePolicy extends Policy {
         return Objects.hash(getVersion(), mPackageName, mType, mTimeLimit);
     }
 
-    /** @hide */
+    @Hide
     public static boolean isTypeValid(int type) {
         return type == TYPE_ALLOWED
                 || type == TYPE_BLOCKED
@@ -290,8 +291,8 @@ public final class PackageUsagePolicy extends Policy {
          *
          * @return the built {@link PackageUsagePolicy}
          * @throws IllegalStateException if the required fields have not been set
-         * @hide
          */
+        @Hide
         @NonNull
         @Override
         PackageUsagePolicy performBuild() {

@@ -16,15 +16,15 @@
 
 package android.service.contentcapture;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * Holds metrics for content capture events flushing.
- *
- * @hide
  */
+@Hide
 public final class FlushMetrics implements Parcelable {
     public int viewAppearedCount;
     public int viewDisappearedCount;

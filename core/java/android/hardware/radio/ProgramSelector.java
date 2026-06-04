@@ -16,6 +16,7 @@
 
 package android.hardware.radio;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -186,7 +187,7 @@ public final class ProgramSelector implements Parcelable {
      */
     public static final int SUB_CHANNEL_HD_8 = 1 << 7;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SUB_CHANNEL_HD_" }, value = {
             SUB_CHANNEL_HD_1,
             SUB_CHANNEL_HD_2,
@@ -685,7 +686,7 @@ public final class ProgramSelector implements Parcelable {
         return mPrimaryId.equals(other.getPrimaryId());
     }
 
-    /** @hide */
+    @Hide
     public boolean strictEquals(@Nullable Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof ProgramSelector)) return false;

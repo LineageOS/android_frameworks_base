@@ -17,6 +17,7 @@
 package android.app.supervision;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.StringDef;
 import android.annotation.SuppressLint;
@@ -36,20 +37,19 @@ import java.lang.annotation.RetentionPolicy;
 @SuppressLint({"ParcelNotFinal", "ParcelCreator"})
 @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
 public abstract class Policy implements Parcelable {
+
     /**
      * The identifier of the package policy. This is used to identify the policy type when
      * reconstructing the policy from storage, parcel or deserializing.
-     *
-     * @hide
      */
+    @Hide
     public static final String PACKAGE_POLICY_IDENTIFIER = "package";
 
     /**
      * The identifier of the policy. This is used to identify the policy type when reconstructing
      * the policy from storage, parcel or deserializing.
-     *
-     * @hide
      */
+    @Hide
     @StringDef({PACKAGE_POLICY_IDENTIFIER})
     @Retention(RetentionPolicy.SOURCE)
     public @interface PolicyIdentifier {}
@@ -58,9 +58,8 @@ public abstract class Policy implements Parcelable {
 
     /**
      * Increments the version of this policy.
-     *
-     * @hide
      */
+    @Hide
     public final void incrementVersion() {
         mVersion++;
     }
@@ -78,8 +77,8 @@ public abstract class Policy implements Parcelable {
      * Constructs a new policy.
      *
      * @param version the version of the policy
-     * @hide
      */
+    @Hide
     Policy(long version) {
         mVersion = version;
     }
@@ -91,17 +90,16 @@ public abstract class Policy implements Parcelable {
      * when unmarshalling a parcel.
      *
      * @param in the source parcel
-     * @hide
      */
+    @Hide
     Policy(@NonNull Parcel in) {
         mVersion = in.readLong();
     }
 
     /**
      * Returns the identifier of the policy to be used to identify the policy type.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public @PolicyIdentifier String getIdentifier() {
         return switch (this) {
@@ -120,9 +118,8 @@ public abstract class Policy implements Parcelable {
 
     /**
      * Returns the key of the policy.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public PolicyKey getPolicyKey() {
         return PolicyKey.builder().setType(getIdentifier()).build();
@@ -196,7 +193,7 @@ public abstract class Policy implements Parcelable {
             return performBuild();
         }
 
-        /** @hide */
+        @Hide
         abstract P performBuild();
     }
 }

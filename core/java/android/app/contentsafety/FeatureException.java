@@ -19,6 +19,7 @@ package android.app.contentsafety;
 import static android.app.contentsafety.flags.Flags.FLAG_ENABLE_CONTENTSAFETY;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
@@ -51,9 +52,7 @@ public class FeatureException extends Exception {
      */
     public static final int FEATURE_SETTINGS_SERVICE_UNAVAILABLE = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(
             value = {
                     FEATURE_SETTINGS_ERROR_UNKNOWN,

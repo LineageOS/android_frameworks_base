@@ -16,6 +16,7 @@
 
 package android.app.timezonedetector;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -38,9 +39,8 @@ import java.util.Objects;
  * record why the suggestion exists and how it was entered. This information exists only to aid in
  * debugging and therefore is used by {@link #toString()}, but it is not for use in detection logic
  * and is not considered in {@link #hashCode()} or {@link #equals(Object)}.
- *
- * @hide
  */
+@Hide
 public final class ManualTimeZoneSuggestion implements Parcelable {
 
     public static final @NonNull Creator<ManualTimeZoneSuggestion> CREATOR =
@@ -134,7 +134,7 @@ public final class ManualTimeZoneSuggestion implements Parcelable {
                 + '}';
     }
 
-    /** @hide */
+    @Hide
     public static ManualTimeZoneSuggestion parseCommandLineArg(@NonNull ShellCommand cmd) {
         String zoneId = null;
         String opt;
@@ -149,7 +149,7 @@ public final class ManualTimeZoneSuggestion implements Parcelable {
         return suggestion;
     }
 
-    /** @hide */
+    @Hide
     public static void printCommandLineOpts(@NonNull PrintWriter pw) {
         pw.println("Manual suggestion options:");
         pw.println("  --zone_id <Olson ID>");

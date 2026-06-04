@@ -16,6 +16,7 @@
 
 package android.app.timezonedetector;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -59,12 +60,11 @@ import java.util.Objects;
  * to determine the time zone or its absence. This information exists only to aid in debugging and
  * therefore is used by {@link #toString()}, but it is not for use in detection logic and is not
  * considered in {@link #hashCode()} or {@link #equals(Object)}.
- *
- * @hide
  */
+@Hide
 public final class TelephonyTimeZoneSuggestion implements Parcelable {
 
-    /** @hide */
+    @Hide
     @NonNull
     public static final Creator<TelephonyTimeZoneSuggestion> CREATOR =
             new Creator<>() {
@@ -87,7 +87,7 @@ public final class TelephonyTimeZoneSuggestion implements Parcelable {
         return new Builder(slotIndex).addDebugInfo(debugInfo).build();
     }
 
-    /** @hide */
+    @Hide
     @IntDef({
         MATCH_TYPE_NA,
         MATCH_TYPE_NETWORK_COUNTRY_ONLY,
@@ -120,7 +120,7 @@ public final class TelephonyTimeZoneSuggestion implements Parcelable {
      */
     public static final int MATCH_TYPE_TEST_NETWORK_OFFSET_ONLY = 5;
 
-    /** @hide */
+    @Hide
     @IntDef({
         QUALITY_NA,
         QUALITY_SINGLE_ZONE,
@@ -345,9 +345,8 @@ public final class TelephonyTimeZoneSuggestion implements Parcelable {
 
     /**
      * Builds {@link TelephonyTimeZoneSuggestion} instances.
-     *
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private final int mSlotIndex;
         @Nullable private String mZoneId;
@@ -480,7 +479,7 @@ public final class TelephonyTimeZoneSuggestion implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static TelephonyTimeZoneSuggestion parseCommandLineArg(@NonNull ShellCommand cmd)
             throws IllegalArgumentException {
         Integer slotIndex = null;
@@ -542,7 +541,7 @@ public final class TelephonyTimeZoneSuggestion implements Parcelable {
         };
     }
 
-    /** @hide */
+    @Hide
     public static void printCommandLineOpts(@NonNull PrintWriter pw) {
         pw.println("Telephony suggestion options:");
         pw.println("  --slot_index <number>");

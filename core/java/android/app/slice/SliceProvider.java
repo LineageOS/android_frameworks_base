@@ -17,6 +17,7 @@ package android.app.slice;
 
 import static android.app.slice.Slice.SUBTYPE_COLOR;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.PendingIntent;
 import android.content.ComponentName;
@@ -105,61 +106,47 @@ public abstract class SliceProvider extends ContentProvider {
     public static final String SLICE_TYPE = "vnd.android.slice";
 
     private static final String TAG = "SliceProvider";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String EXTRA_BIND_URI = "slice_uri";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String EXTRA_SUPPORTED_SPECS = "supported_specs";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String METHOD_SLICE = "bind_slice";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String METHOD_MAP_INTENT = "map_slice";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String METHOD_MAP_ONLY_INTENT = "map_only";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String METHOD_PIN = "pin";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String METHOD_UNPIN = "unpin";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String METHOD_GET_DESCENDANTS = "get_descendants";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String METHOD_GET_PERMISSIONS = "get_permissions";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String EXTRA_INTENT = "slice_intent";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String EXTRA_SLICE = "slice";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String EXTRA_SLICE_DESCENDANTS = "slice_descendants";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String EXTRA_PKG = "pkg";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String EXTRA_RESULT = "result";
 
     private static final boolean DEBUG = false;
@@ -429,9 +416,7 @@ public abstract class SliceProvider extends ContentProvider {
         return onBindSliceStrict(sliceUri, supportedSpecs);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Slice createPermissionSlice(Context context, Uri sliceUri,
             String callingPackage) {
         PendingIntent action = onCreatePermissionRequest(sliceUri);
@@ -462,9 +447,7 @@ public abstract class SliceProvider extends ContentProvider {
         return parent.addHints(Arrays.asList(Slice.HINT_PERMISSION_REQUEST)).build();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static PendingIntent createPermissionPendingIntent(Context context, Uri sliceUri,
             String callingPackage) {
         return PendingIntent.getActivity(context, 0,
@@ -472,9 +455,7 @@ public abstract class SliceProvider extends ContentProvider {
                 PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static Intent createPermissionIntent(Context context, Uri sliceUri,
             String callingPackage) {
         Intent intent = new Intent(SliceManager.ACTION_REQUEST_SLICE_PERMISSION);
@@ -488,9 +469,7 @@ public abstract class SliceProvider extends ContentProvider {
         return intent;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static CharSequence getPermissionString(Context context, String callingPackage) {
         PackageManager pm = context.getPackageManager();
         try {

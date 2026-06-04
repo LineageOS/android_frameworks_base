@@ -7,6 +7,7 @@ import static android.service.autofill.Flags.FLAG_AUTOFILL_CREDMAN_DEV_INTEGRATI
 import static android.service.autofill.Flags.FLAG_STRING_REBUILD_API;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -106,9 +107,8 @@ public class AssistStructure implements Parcelable {
      * <voice-interaction-service> } manifest block.
      *
      * It is an internal-only flag and is not part of the public SDK.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_OMIT_SCREEN_CONTENT = 0x80000000;
 
     private boolean mHaveData;
@@ -138,20 +138,20 @@ public class AssistStructure implements Parcelable {
     private static final int TRANSACTION_XFER = Binder.FIRST_CALL_TRANSACTION+1;
     private static final String DESCRIPTOR = "android.app.AssistStructure";
 
-    /** @hide */
+    @Hide
     public void setAcquisitionStartTime(long acquisitionStartTime) {
         mAcquisitionStartTime = acquisitionStartTime;
     }
 
-    /** @hide */
+    @Hide
     public void setAcquisitionEndTime(long acquisitionEndTime) {
         mAcquisitionEndTime = acquisitionEndTime;
     }
 
     /**
-     * @hide
      * Set the home activity flag.
      */
+    @Hide
     public void setHomeActivity(boolean isHomeActivity) {
         mIsHomeActivity = isHomeActivity;
     }
@@ -1339,7 +1339,7 @@ public class AssistStructure implements Parcelable {
             return mAutofillNoiseInjectedData;
         }
 
-        /** @hide **/
+        @Hide
         public void setAutofillOverlay(AutofillOverlay overlay) {
             mAutofillOverlay = overlay;
         }
@@ -1366,9 +1366,8 @@ public class AssistStructure implements Parcelable {
          * <p>It's only relevant when the {@link AssistStructure} is used for autofill purposes,
          * not for assist purposes.
          * TODO(b/303677885): add TestApi
-         *
-         * @hide
          */
+        @Hide
         public boolean isCredential() {
             return mIsCredential;
         }
@@ -1376,18 +1375,15 @@ public class AssistStructure implements Parcelable {
         /**
          * Returns the request associated with this node
          * @return
-         *
-         * @hide
          */
+        @Hide
         @FlaggedApi(FLAG_AUTOFILL_CREDMAN_DEV_INTEGRATION)
         @Nullable
         public GetCredentialRequest getPendingCredentialRequest() {
             return mGetCredentialRequest;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @FlaggedApi(FLAG_AUTOFILL_CREDMAN_DEV_INTEGRATION)
         @Nullable
         public ResultReceiver getPendingCredentialCallback() {
@@ -1403,7 +1399,7 @@ public class AssistStructure implements Parcelable {
             return mInputType;
         }
 
-        /** @hide */
+        @Hide
         public boolean isSanitized() {
             return mSanitized;
         }
@@ -1414,9 +1410,8 @@ public class AssistStructure implements Parcelable {
          * <p>Should be used just before sending the structure to the
          * {@link android.service.autofill.AutofillService} for saving, since it will override the
          * initial value.
-         *
-         * @hide
          */
+        @Hide
         public void updateAutofillValue(AutofillValue value) {
             mAutofillValue = value;
             if (value.isText()) {
@@ -1642,9 +1637,7 @@ public class AssistStructure implements Parcelable {
             return mWebDomain;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void setWebDomain(@Nullable String domain) {
             if (domain == null) return;
 
@@ -1924,9 +1917,8 @@ public class AssistStructure implements Parcelable {
      * A parcelable wrapper class around {@link ViewNode}.
      *
      * <p>This class, when parceled and unparceled, does not carry the child nodes.
-     *
-     * @hide
      */
+    @Hide
     public static final class ViewNodeParcelable implements Parcelable {
 
         @NonNull
@@ -1973,17 +1965,14 @@ public class AssistStructure implements Parcelable {
 
     /**
      * POJO used to override some autofill-related values when the node is parcelized.
-     *
-     * @hide
      */
+    @Hide
     static public class AutofillOverlay {
         public boolean focused;
         public AutofillValue value;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class ViewNodeBuilder extends ViewStructure {
         final AssistStructure mAssist;
         final ViewNode mNode;
@@ -2583,7 +2572,7 @@ public class AssistStructure implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public AssistStructure(Activity activity, boolean forAutoFill, int flags) {
         mHaveData = true;
         mFlags = flags;
@@ -2604,7 +2593,7 @@ public class AssistStructure implements Parcelable {
         mFlags = 0;
     }
 
-    /** @hide */
+    @Hide
     public AssistStructure(Parcel in) {
         mTaskId = in.readInt();
         mActivityComponent = ComponentName.readFromParcel(in);
@@ -2616,15 +2605,15 @@ public class AssistStructure implements Parcelable {
      * Helper method used to sanitize the structure before it's written to a parcel.
      *
      * <p>Used just on autofill.
-     * @hide
      */
+    @Hide
     public void sanitizeForParceling(
             boolean sanitize, @Nullable AutofillNoiseInjector autofillNoiseInjector) {
         mSanitizeOnWrite = sanitize;
         mAutofillNoiseInjector = autofillNoiseInjector;
     }
 
-    /** @hide */
+    @Hide
     public void dump(boolean showSensitive) {
         if (mActivityComponent == null) {
             Log.i(TAG, "dump(): calling ensureData() first");
@@ -2762,25 +2751,24 @@ public class AssistStructure implements Parcelable {
     /**
      * Sets the task id is associated with the activity from which this AssistStructure was
      * generated.
-     * @hide
      */
+    @Hide
     public void setTaskId(int taskId) {
         mTaskId = taskId;
     }
 
     /**
      * @return The task id for the associated activity.
-     *
-     * @hide
      */
+    @Hide
     public int getTaskId() {
         return mTaskId;
     }
 
     /**
      * Sets the activity that is associated with this AssistStructure.
-     * @hide
      */
+    @Hide
     public void setActivityComponent(ComponentName componentName) {
         mActivityComponent = componentName;
     }
@@ -2792,7 +2780,7 @@ public class AssistStructure implements Parcelable {
         return mActivityComponent;
     }
 
-    /** @hide */
+    @Hide
     public int getFlags() {
         return mFlags;
     }
@@ -2825,7 +2813,8 @@ public class AssistStructure implements Parcelable {
     }
 
     // TODO(b/35708678): temporary method that disable one-way warning flag on binder.
-    /** @hide */
+
+    @Hide
     public void ensureDataForAutofill() {
         if (mHaveData) {
             return;
@@ -2840,7 +2829,7 @@ public class AssistStructure implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void ensureData() {
         if (mHaveData) {
             return;
@@ -2871,7 +2860,7 @@ public class AssistStructure implements Parcelable {
         return !skipStructure;
     }
 
-    /** @hide */
+    @Hide
     public void clearSendChannel() {
         if (mSendChannel != null) {
             mSendChannel.mAssistStructure = null;

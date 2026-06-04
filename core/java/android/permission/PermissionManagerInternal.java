@@ -16,6 +16,7 @@
 
 package android.permission;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -24,9 +25,8 @@ import android.annotation.UserIdInt;
  * Internal interfaces to be used by other components within the system server.
  *
  * <p>Only for use within the system server.
- *
- * @hide
  */
+@Hide
 public interface PermissionManagerInternal {
     /**
      * Get the state of the runtime permissions as a blob.

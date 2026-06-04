@@ -17,6 +17,7 @@
 package android.uilatencystats;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SystemService;
@@ -30,15 +31,14 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * UiLatencyStatsManager provides APIs to report UI latency metrics.
- *
- * @hide
  */
+@Hide
 @SystemService(Context.UI_LATENCY_STATS_SERVICE)
 @FlaggedApi(com.android.server.ui_latency_stats.Flags.FLAG_UI_LATENCY_STATS_SERVICE)
 public class UiLatencyStatsManager {
     private final IUiLatencyStats mService;
 
-    /** @hide */
+    @Hide
     public UiLatencyStatsManager(Context context, IUiLatencyStats service) {
         mService = service;
     }
@@ -46,24 +46,21 @@ public class UiLatencyStatsManager {
     /**
      * Launcher apps report that they are "ready"; they are rendered to the user for the first time
      * in the app lifecycle.
-     *
-     * @hide
      */
+    @Hide
     public static final int EVENT_LAUNCHER_SHOWN = EventType.EVENT_LAUNCHER_SHOWN;
 
     /**
      * Reports that the lockscreen unlocking starts.
-     *
-     * @hide
      */
+    @Hide
     public static final int EVENT_LOCK_SCREEN_UNLOCK_START =
             EventType.EVENT_LOCK_SCREEN_UNLOCK_START;
 
     /**
      * Event type IDs which can be reported from clients outside of the system server.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"EVENT_"},
             value = {
@@ -78,8 +75,8 @@ public class UiLatencyStatsManager {
      * found.
      *
      * @param event The event to convert.
-     * @hide
      */
+    @Hide
     public static @Nullable EventType getEventType(@Event int event) {
         switch (event) {
             case EVENT_LAUNCHER_SHOWN:
@@ -96,8 +93,8 @@ public class UiLatencyStatsManager {
      *
      * @param event The event to report.
      * @param timestamp The elapsed time of the event in ms since boot.
-     * @hide
      */
+    @Hide
     public void reportEvent(@Event int event, long timestamp) {
         EventType eventType = getEventType(event);
         if (eventType != null) {
@@ -114,8 +111,8 @@ public class UiLatencyStatsManager {
      * Report an event with the current elapsed time.
      *
      * @param event The event to report.
-     * @hide
      */
+    @Hide
     public void reportEvent(@Event int event) {
         reportEvent(event, SystemClock.elapsedRealtime());
     }

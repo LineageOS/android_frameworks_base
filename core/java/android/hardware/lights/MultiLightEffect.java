@@ -17,6 +17,7 @@
 package android.hardware.lights;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.os.Parcel;
@@ -240,8 +241,8 @@ public final class MultiLightEffect implements Parcelable {
      * Returns the list of lights animated by this effect.
      *
      * @return Array of lightIds that will be animated in this effect.
-     * @hide
      */
+    @Hide
     @NonNull
     public int[] getLights() {
         return mLightIds;
@@ -251,8 +252,8 @@ public final class MultiLightEffect implements Parcelable {
      * Returns all the color sequences in this effect.
      *
      * @return Array of color sequences in the same order as the lightIds that use them.
-     * @hide
      */
+    @Hide
     @NonNull
     public ColorSequence[] getColorSequences() {
         return mColorSequences;
@@ -297,8 +298,8 @@ public final class MultiLightEffect implements Parcelable {
      * Calculates the estimated duration of a single iteration of the light effect.
      *
      * @return the estimated duration of one iteration of this light effect in milliseconds.
-     * @hide
      */
+    @Hide
     public long getIterationDurationMillis() {
         long duration = 0;
         for (ColorSequence sequence : mColorSequences) {
@@ -313,8 +314,8 @@ public final class MultiLightEffect implements Parcelable {
      * If this effect repeats indefinitely, this method returns 0.
      *
      * @return the estimated duration of this light effect.
-     * @hide
      */
+    @Hide
     public long getTotalDurationMillis() {
         return getIterationDurationMillis() * mIterations;
     }

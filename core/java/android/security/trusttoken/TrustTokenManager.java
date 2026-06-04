@@ -17,6 +17,7 @@
 package android.security.trusttoken;
 
 import android.annotation.CheckResult;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemService;
@@ -140,9 +141,8 @@ import java.util.List;
  *
  * <p>Anonymous "verified device" trust tokens are managed separately by the system, and {@link
  * #acquireVerifiedDeviceToken()} can be called as needed without prior declaration.
- *
- * @hide
  */
+@Hide
 @SystemService(Context.TRUST_TOKEN_SERVICE)
 public class TrustTokenManager {
     private final ITrustTokenManager mService;
@@ -159,7 +159,7 @@ public class TrustTokenManager {
     /** Verification failed for an unknown reason. */
     public static final int VERIFICATION_FAILURE_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"VERIFICATION_"},
             value = {
@@ -171,7 +171,7 @@ public class TrustTokenManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface VerificationResult {}
 
-    /** @hide */
+    @Hide
     public TrustTokenManager(ITrustTokenManager service) {
         mService = service;
     }

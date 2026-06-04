@@ -40,6 +40,7 @@ import static android.media.AudioSystem.MODE_IN_COMMUNICATION;
 import static android.location.flags.Flags.locationIndicatorsCurrentProfile;
 import static android.telephony.TelephonyManager.CARRIER_PRIVILEGE_STATUS_HAS_ACCESS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -80,9 +81,8 @@ import java.util.Objects;
  * A helper which gets all apps which have used microphone, camera, and possible location
  * permissions within a certain timeframe, as well as possible special attributions, and if the
  * usage is a phone call.
- *
- * @hide
  */
+@Hide
 public class PermissionUsageHelper implements AppOpsManager.OnOpActiveChangedListener,
         AppOpsManager.OnOpStartedListener {
 

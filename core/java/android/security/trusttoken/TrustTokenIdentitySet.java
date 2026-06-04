@@ -16,6 +16,7 @@
 
 package android.security.trusttoken;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -35,8 +36,8 @@ import java.util.Objects;
  * provide an identity trust token to prove an identity once more trust has been established.
  *
  * @see TrustTokenManager#getTrustTokenIdentitySet(String...)
- * @hide
  */
+@Hide
 public final class TrustTokenIdentitySet implements Parcelable {
 
     private final TrustTokenWithChallenge mVerifiedDeviceToken;

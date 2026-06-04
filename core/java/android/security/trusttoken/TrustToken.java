@@ -16,6 +16,7 @@
 
 package android.security.trusttoken;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -31,9 +32,8 @@ import java.util.Objects;
  * party.
  *
  * <p>Instances of this class are obtained from {@link TrustTokenManager}.
- *
- * @hide
  */
+@Hide
 public final class TrustToken implements Parcelable {
 
     private final byte[] mEncodedToken;

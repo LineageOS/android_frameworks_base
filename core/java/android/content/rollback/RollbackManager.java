@@ -16,6 +16,7 @@
 
 package android.content.rollback;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -63,7 +64,7 @@ public final class RollbackManager {
     public static final String PROPERTY_ROLLBACK_LIFETIME_MILLIS =
             "rollback_lifetime_in_millis";
 
-    /** @hide */
+    @Hide
     public RollbackManager(Context context, IRollbackManager binder) {
         mCallerPackageName = context.getPackageName();
         mBinder = binder;
@@ -136,9 +137,8 @@ public final class RollbackManager {
 
     /**
      * Status result of committing a rollback.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "STATUS_", value = {
             STATUS_SUCCESS,
             STATUS_FAILURE,

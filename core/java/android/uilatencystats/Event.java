@@ -16,6 +16,7 @@
 
 package android.uilatencystats;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.os.SystemClock;
@@ -25,9 +26,8 @@ import android.os.SystemClock;
  * com.android.server.uilatencystats.UiLatencyStatsService} will publish the event to registered
  * {@link android.uilatencystats.UiLatencyEventListener}s which process and convert them to statsd
  * metrics.
- *
- * @hide
  */
+@Hide
 public final class Event {
     private final long mTimestamp;
     private final EventType mEventType;
@@ -45,18 +45,16 @@ public final class Event {
 
     /**
      * Returns the elapsed time of the event in ms since boot.
-     *
-     * @hide
      */
+    @Hide
     public long getTimestamp() {
         return mTimestamp;
     }
 
     /**
      * Returns the type of the event.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public EventType getType() {
         return mEventType;
@@ -64,9 +62,8 @@ public final class Event {
 
     /**
      * Returns the user id of the event.
-     *
-     * @hide
      */
+    @Hide
     @UserIdInt
     public int getUserId() {
         return mUserId;

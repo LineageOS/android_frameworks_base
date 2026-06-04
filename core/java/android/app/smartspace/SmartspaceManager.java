@@ -16,6 +16,7 @@
 
 package android.app.smartspace;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.Context;
@@ -44,9 +45,7 @@ public final class SmartspaceManager {
 
     private final Context mContext;
 
-    /**
-     * @hide
-     */
+    @Hide
     public SmartspaceManager(Context context) {
         mContext = Objects.requireNonNull(context);
     }

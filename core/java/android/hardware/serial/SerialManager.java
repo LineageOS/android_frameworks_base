@@ -21,6 +21,7 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -48,32 +49,29 @@ import java.util.concurrent.Executor;
 @SystemService(Context.SERIAL_SERVICE)
 @FlaggedApi(android.hardware.serial.flags.Flags.FLAG_ENABLE_WIRED_SERIAL_API)
 public final class SerialManager extends android.hardware.SerialManager {
+
     /**
      * The request token for requesting serial port access.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_REQUEST_TOKEN = "android.hardware.serial.EXTRA_REQUEST_TOKEN";
 
     /**
      * The name of the serial port.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_PORT = "android.hardware.serial.EXTRA_PORT";
 
     /**
      * The package name of the application requesting serial port access.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_PACKAGE_NAME = "android.hardware.serial.EXTRA_PACKAGE_NAME";
 
     /**
      * The UID of the user requesting serial port access.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_UID = "android.hardware.serial.EXTRA_UID";
 
     private static final String TAG = "SerialManager";
@@ -90,7 +88,7 @@ public final class SerialManager extends android.hardware.SerialManager {
 
     private final Object mLock = new Object();
 
-    /** @hide */
+    @Hide
     public SerialManager(@NonNull Context context, @NonNull ISerialManager service) {
         // Passing null explicitly because when the new service is running none of the logic in the
         // old client works. Nulls help us find missing overrides.
@@ -120,8 +118,8 @@ public final class SerialManager extends android.hardware.SerialManager {
      * Backward compatible {@link android.hardware.SerialManager#getSerialPorts()}.
      * <p>
      * This method only returns paths of ports specified in the system configuration.
-     * @hide
      */
+    @Hide
     @Override
     @RequiresPermission(android.Manifest.permission.SERIAL_PORT)
     public String[] getSerialPorts() {
@@ -148,8 +146,8 @@ public final class SerialManager extends android.hardware.SerialManager {
      * @param speed at which to open the serial port
      * @return the opened port
      * @throws IOException when any operations fail
-     * @hide
      */
+    @Hide
     @Override
     @RequiresPermission("android.permission.SERIAL_PORT")
     public android.hardware.SerialPort openSerialPort(String path, int speed) throws IOException {

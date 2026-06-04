@@ -16,6 +16,7 @@
 
 package android.hardware.radio;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -47,7 +48,8 @@ public final class Announcement implements Parcelable {
     public static final int TYPE_SPORT = 7;
     /** All others. */
     public static final int TYPE_MISC = 8;
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = { "TYPE_" }, value = {
         TYPE_EMERGENCY,
         TYPE_WARNING,
@@ -79,7 +81,7 @@ public final class Announcement implements Parcelable {
     @Type private final int mType;
     @NonNull private final Map<String, String> mVendorInfo;
 
-    /** @hide */
+    @Hide
     public Announcement(@NonNull ProgramSelector selector, @Type int type,
             @NonNull Map<String, String> vendorInfo) {
         mSelector = Objects.requireNonNull(selector, "Program selector cannot be null");

@@ -17,6 +17,7 @@
 package android.app.supervision;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -47,11 +48,11 @@ import android.os.Looper;
  */
 @SystemApi
 public class SupervisionAppService extends Service {
+
     /**
      * Service Action: Action for a service that a supervision role holder must extend.
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.SERVICE_ACTION)
     public static final String ACTION_SUPERVISION_APP_SERVICE =
             "android.app.action.SUPERVISION_APP_SERVICE";

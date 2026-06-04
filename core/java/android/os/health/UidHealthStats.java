@@ -15,6 +15,8 @@
  */
 
 package android.os.health;
+import android.annotation.Hide;
+
 
 /**
  * Keys for {@link HealthStats} returned from
@@ -452,9 +454,7 @@ public final class UidHealthStats {
     @HealthKeys.Constant(type=HealthKeys.TYPE_MEASUREMENT)
     public static final int MEASUREMENT_CPU_POWER_MAMS = HealthKeys.BASE_UID + 64;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final HealthKeys.Constants CONSTANTS = new HealthKeys.Constants(UidHealthStats.class);
 }
 

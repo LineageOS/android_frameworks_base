@@ -16,6 +16,7 @@
 
 package android.hardware.soundtrigger;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -42,9 +43,8 @@ import java.io.IOException;
 /**
  * The SoundTriggerModule provides APIs to control sound models and sound detection
  * on a given sound trigger hardware module.
- *
- * @hide
  */
+@Hide
 public class SoundTriggerModule {
     private static final String TAG = "SoundTriggerModule";
 
@@ -250,8 +250,8 @@ public class SoundTriggerModule {
 
     /**
      * Same as above, but return a binder token associated with the session.
-     * @hide
      */
+    @Hide
     public synchronized IBinder startRecognitionWithToken(int soundModelHandle,
             SoundTrigger.RecognitionConfig config) throws RemoteException {
         return mService.startRecognition(soundModelHandle,

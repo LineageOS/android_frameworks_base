@@ -17,6 +17,7 @@
 package android.agenticon;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Flags;
@@ -34,9 +35,8 @@ import android.os.Parcelable;
  *       period of time. It is possible that in some circumstances, the text cannot be shown.
  *   <li>If both elements are {@code null}, no changes will be applied.
  * </ul>
- *
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
 public final class AgentTaskUpdate implements Parcelable {
 

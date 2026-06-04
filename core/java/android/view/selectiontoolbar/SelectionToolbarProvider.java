@@ -16,15 +16,15 @@
 
 package android.view.selectiontoolbar;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.concurrent.Executor;
 
 /**
  * The primary entry point for the Selection Toolbar API.
- *
- * @hide
  */
+@Hide
 public interface SelectionToolbarProvider {
 
     /**

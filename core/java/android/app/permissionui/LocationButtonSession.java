@@ -17,6 +17,7 @@ package android.app.permissionui;
 
 import android.annotation.ColorInt;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.content.res.Configuration;
@@ -60,7 +61,7 @@ public interface LocationButtonSession extends AutoCloseable {
     /** The button displays the text as "Near your precise location". */
     int TEXT_TYPE_NEAR_YOUR_PRECISE_LOCATION = 5;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "TEXT_TYPE_", value = {
             TEXT_TYPE_NONE,
