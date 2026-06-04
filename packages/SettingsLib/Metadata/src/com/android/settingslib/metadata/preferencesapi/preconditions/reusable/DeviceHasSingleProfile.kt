@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.settingslib.metadata.preferencesapi.preconditions
+package com.android.settingslib.metadata.preferencesapi.preconditions.reusable
 
 import android.content.Context
 import android.os.Build
@@ -22,6 +22,11 @@ import android.os.UserManager
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
+import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
+import com.android.settingslib.metadata.preferencesapi.preconditions.ApiPreconditions
+import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
+import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
+import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 
 /**
  * Precondition verifying that the device has only one profile active.
@@ -77,7 +82,7 @@ class DeviceHasSingleProfile private constructor(
 
         override val descriptionRes: Int?
             get() = defaultInstance.descriptionRes
-        
+
         override fun getDescription(context: Context): String =
             defaultInstance.getDescription(context)
 

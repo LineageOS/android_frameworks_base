@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.settingslib.metadata.preferencesapi.preconditions
+package com.android.settingslib.metadata.preferencesapi.preconditions.reusable
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
@@ -24,6 +24,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
+import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
+import com.android.settingslib.metadata.preferencesapi.preconditions.HardwareUnsupported
+import com.android.settingslib.metadata.test.R
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -98,7 +101,7 @@ class PackageIsEnabledTest {
     @Test
     fun packageDisabled_withCustomReasonRes_returnsDisallowedWithCustomReason() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val customReasonRes = com.android.settingslib.metadata.test.R.string.preconditions_description1
+        val customReasonRes = R.string.preconditions_description1
 
         val mockContext = mock<Context>()
         mockContext.stub {

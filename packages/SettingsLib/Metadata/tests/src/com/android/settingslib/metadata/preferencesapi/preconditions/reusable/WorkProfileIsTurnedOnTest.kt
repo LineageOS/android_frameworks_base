@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.settingslib.metadata.preferencesapi.preconditions
+package com.android.settingslib.metadata.preferencesapi.preconditions.reusable
 
 import android.content.Context
 import android.os.UserHandle
@@ -23,6 +23,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
+import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
+import com.android.settingslib.metadata.preferencesapi.preconditions.EnterpriseRestriction
+import com.android.settingslib.metadata.test.R
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -118,7 +121,7 @@ class WorkProfileIsTurnedOnTest {
             on { isQuietModeEnabled(mockWorkProfile) } doReturn true
         }
 
-        val customReasonRes = com.android.settingslib.metadata.test.R.string.preconditions_description1
+        val customReasonRes = R.string.preconditions_description1
         mockContext.stub {
             on { getString(customReasonRes) } doReturn "Custom Reason"
         }

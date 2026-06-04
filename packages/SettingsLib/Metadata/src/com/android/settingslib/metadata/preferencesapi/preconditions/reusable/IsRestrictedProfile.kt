@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.settingslib.metadata.preferencesapi.preconditions
+package com.android.settingslib.metadata.preferencesapi.preconditions.reusable
 
 import android.content.Context
 import android.os.Build
@@ -22,16 +22,21 @@ import android.os.UserManager
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
+import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
+import com.android.settingslib.metadata.preferencesapi.preconditions.ApiPreconditions
+import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
+import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
+import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 
 /**
- * Passes if a managed profile exists on the device.
+ * Precondition verifying that the current user profile is restricted.
  *
  * Supports:
- * - Object-like usage in DSL: `precondition(HasWorkProfile)`
- * - Instantiation with a custom reason resource: `precondition(HasWorkProfile(R.string.custom_reason))`
- * - Instantiation with a custom reason string: `precondition(HasWorkProfile("custom reason"))`
+ * - Object-like usage in DSL: `precondition(IsRestrictedProfile)`
+ * - Instantiation with a custom reason resource: `precondition(IsRestrictedProfile(R.string.custom_reason))`
+ * - Instantiation with a custom reason string: `precondition(IsRestrictedProfile("custom reason"))`
  */
-class HasWorkProfile private constructor(
+class IsRestrictedProfile private constructor(
     @StringRes private val reasonRes: Int? = null,
     private val reasonString: String? = null
 ) : Precondition {
@@ -42,25 +47,28 @@ class HasWorkProfile private constructor(
 
     constructor(reasonString: String) : this(null, reasonString)
 
-    override fun getDescription(context: Context) = "The device must have a work profile."
+    override fun getDescription(context: Context): String =
+        "The current profile must be restricted."
 
-    @RequiresApi(Build.VERSION_CODES.N)
+    @RequiresApi(Build.VERSION_CODES.P)
     override suspend fun evaluate(apiContext: ApiOperationContext): ApiPreconditions {
         val userManager = apiContext.context.getSystemService(UserManager::class.java)
-        val hasWorkProfile = userManager?.userProfiles?.any { userManager.isManagedProfile(it.identifier) } ?: false
-        return if (hasWorkProfile) {
+        return if (userManager?.isRestrictedProfile == true) {
             Allowed
         } else {
             if (reasonRes != null) {
-                EnterpriseRestriction(reasonRes)
+                Custom(reasonRes, PreconditionStability.UNSTABLE)
             } else {
-                EnterpriseRestriction(reasonString ?: getDescription(apiContext.context))
+                Custom(
+                    reasonString ?: getDescription(apiContext.context),
+                    PreconditionStability.UNSTABLE
+                )
             }
         }
     }
 
     companion object : Precondition {
-        private val defaultInstance = HasWorkProfile()
+        private val defaultInstance = IsRestrictedProfile()
 
         override val descriptionRes: Int?
             get() = defaultInstance.descriptionRes
@@ -68,7 +76,7 @@ class HasWorkProfile private constructor(
         override fun getDescription(context: Context): String =
             defaultInstance.getDescription(context)
 
-        @RequiresApi(Build.VERSION_CODES.N)
+        @RequiresApi(Build.VERSION_CODES.P)
         override suspend fun evaluate(apiContext: ApiOperationContext): ApiPreconditions =
             defaultInstance.evaluate(apiContext)
     }
