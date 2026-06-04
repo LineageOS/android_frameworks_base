@@ -22,10 +22,12 @@ java_library {
     name: "com.android.systemui.util.kotlin_api",
     defaults: ["sysui_api"],
     libs: [
+        // go/keep-sorted start
         "//frameworks/libs/systemui:tracinglib-platform",
         "com.android.systemui.util.time_api",
         "com_android_systemui_flags_lib",
         "kotlin-stdlib",
         "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
 }

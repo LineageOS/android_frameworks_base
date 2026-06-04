@@ -19,9 +19,15 @@ package {
 java_library {
     name: "com.android.systemui.compose.modifiers_api",
     defaults: ["sysui_api"],
-    static_libs: ["androidx.compose.runtime_runtime"],
     libs: [
+        // go/keep-sorted start
         "androidx.compose.runtime_runtime-annotation",
         "androidx.compose.ui_ui",
+        // go/keep-sorted end
+    ],
+    static_libs: [
+        // go/keep-sorted start
+        "androidx.compose.runtime_runtime",
+        // go/keep-sorted end
     ],
 }

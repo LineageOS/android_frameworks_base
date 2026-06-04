@@ -18,14 +18,18 @@ package {
 
 android_library {
     name: "com.android.systemui.qs.panels.shared_api",
-    package_name: "com.android.systemui.qs.panels.shared.api",
     defaults: ["sysui_api"],
-    static_libs: [
-        "com.android.systemui.flags_api",
-        "com_android_systemui_flags_lib",
-    ],
+    package_name: "com.android.systemui.qs.panels.shared.api",
     libs: [
+        // go/keep-sorted start
         "SystemUI-res",
         "androidx.annotation_annotation",
+        // go/keep-sorted end
+    ],
+    static_libs: [
+        // go/keep-sorted start
+        "com.android.systemui.flags_api",
+        "com_android_systemui_flags_lib",
+        // go/keep-sorted end
     ],
 }

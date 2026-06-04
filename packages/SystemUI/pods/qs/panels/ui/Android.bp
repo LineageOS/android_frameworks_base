@@ -21,9 +21,6 @@ android_library {
     name: "com.android.systemui.qs.panels.ui_api",
     defaults: ["sysui_api"],
     package_name: "com.android.systemui.qs.panels.ui.api",
-    static_libs: [
-        "androidx.compose.runtime_runtime",
-    ],
     libs: [
         // go/keep-sorted start
         "PlatformComposeCore",
@@ -42,12 +39,17 @@ android_library {
         "com.android.systemui.qs.panels.shared_api",
         // go/keep-sorted end
     ],
+    static_libs: [
+        // go/keep-sorted start
+        "androidx.compose.runtime_runtime",
+        // go/keep-sorted end
+    ],
 }
 
 android_library {
     name: "com.android.systemui.qs.panels.ui_main",
-    package_name: "com.android.systemui.qs.panels.ui",
     defaults: ["sysui_main"],
+    package_name: "com.android.systemui.qs.panels.ui",
     static_libs: [
         // go/keep-sorted start
         "PlatformComposeCore",
@@ -81,23 +83,11 @@ java_library {
     name: "com.android.systemui.qs.panels.ui_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.qs.panels.ui_api",
         "com.android.systemui.qs.panels.ui_main",
-    ],
-}
-
-java_library {
-    name: "com.android.systemui.qs.panels.ui_testlib",
-    defaults: ["sysui_testlib"],
-    static_libs: [
-        "com.android.systemui.lifecycle_api",
-        "com.android.systemui.qs.panels.data_api",
-        "com.android.systemui.qs.panels.domain_api",
-        "com.android.systemui.qs.panels.shared_api",
-        "com.android.systemui.qs.panels.ui_api",
-        "com.android.systemui.qs.panels.ui_main",
-        "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
     // TODO: This transitive export is a temporary compatibility bridge.
     // Legacy tests inside the monolith (SystemUI-tests) directly instantiate
@@ -126,8 +116,29 @@ android_library {
         "com.android.systemui.qs.panels.ui_main",
         // go/keep-sorted end
     ],
-    visibility: [
-        "//vendor:__subpackages__",
+    visibility: ["//vendor:__subpackages__"],
+}
+
+java_library {
+    name: "com.android.systemui.qs.panels.ui_testlib",
+    defaults: ["sysui_testlib"],
+    static_libs: [
+        // go/keep-sorted start
+        "com.android.systemui.lifecycle_api",
+        "com.android.systemui.qs.panels.data_api",
+        "com.android.systemui.qs.panels.domain_api",
+        "com.android.systemui.qs.panels.shared_api",
+        "com.android.systemui.qs.panels.ui_api",
+        "com.android.systemui.qs.panels.ui_main",
+        "kotlinx_coroutines",
+        // go/keep-sorted end
+    ],
+    // TODO: This transitive export is a temporary compatibility bridge.
+    // Legacy tests inside the monolith (SystemUI-tests) directly instantiate
+    // private classes from this pod. Ideally, those monolithic tests should be refactored
+    // to use Proper Fakes so we can stop exporting this private implementation.
+    exported_static_libs: [
+        "com.android.systemui.qs.panels.ui_main",
     ],
 }
 

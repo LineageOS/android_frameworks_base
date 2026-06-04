@@ -20,7 +20,9 @@ java_library {
     name: "com.android.systemui.qs.panels.data_api",
     defaults: ["sysui_api"],
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.qs.panels.shared_api",
+        // go/keep-sorted end
     ],
 }
 
@@ -28,9 +30,11 @@ java_library {
     name: "com.android.systemui.qs.panels.data_main",
     defaults: ["sysui_main"],
     static_libs: [
+        // go/keep-sorted start
+        "SystemUISharedLib",
         "com.android.systemui.qs.panels.data_api",
         "com.android.systemui.qs.panels.shared_api",
-        "SystemUISharedLib",
+        // go/keep-sorted end
     ],
 }
 
@@ -38,8 +42,10 @@ java_library {
     name: "com.android.systemui.qs.panels.data_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.qs.panels.data_api",
         "com.android.systemui.qs.panels.data_main",
+        // go/keep-sorted end
     ],
 }
 

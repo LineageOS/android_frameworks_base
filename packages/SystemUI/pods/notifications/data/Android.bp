@@ -52,9 +52,11 @@ java_library {
     name: "com.android.systemui.notifications.data_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        // go/keep-sorted start
         "SystemUILogLib",
         "com.android.systemui.notifications.data_api",
         "com.android.systemui.notifications.data_main",
+        // go/keep-sorted end
     ],
 }
 
@@ -62,15 +64,15 @@ java_library {
     name: "com.android.systemui.notifications.data_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.notifications.data_api",
         "com.android.systemui.notifications.data_main",
+        // go/keep-sorted end
     ],
     // TODO: This transitive export is a temporary compatibility bridge.
     // Legacy tests inside the monolith (SystemUI-tests) directly instantiate
     // ActiveNotificationListRepositoryImpl. Ideally, those monolithic tests should
     // be refactored to use FakeActiveNotificationListRepository from testFixtures
     // so we can stop exporting this private implementation.
-    exported_static_libs: [
-        "com.android.systemui.notifications.data_main",
-    ],
+    exported_static_libs: ["com.android.systemui.notifications.data_main"],
 }

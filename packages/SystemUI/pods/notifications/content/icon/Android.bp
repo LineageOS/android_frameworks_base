@@ -21,7 +21,9 @@ java_library {
     name: "com.android.systemui.notifications.content.icon_api",
     defaults: ["sysui_api"],
     static_libs: [
+        // go/keep-sorted start
         "androidx.annotation_annotation",
+        // go/keep-sorted end
     ],
 }
 
@@ -29,45 +31,47 @@ java_library {
     name: "com.android.systemui.notifications.content.icon_main",
     defaults: ["sysui_main"],
     static_libs: [
-        "com.android.systemui.notifications.content.icon_api",
-        "com.android.systemui.dump_api",
+        // go/keep-sorted start
+        "SettingsLib",
+        "SystemUILogLib",
+        "SystemUISharedLib",
+        "androidx.annotation_annotation",
         "com.android.systemui.dump.util_api",
+        "com.android.systemui.dump_api",
+        "com.android.systemui.notifications.content.icon_api",
         "com.android.systemui.shade_api",
         "com.android.systemui.util.dimens_api",
         "com.android.systemui.util.time_api",
         "com_android_systemui_flags_lib",
-        "SystemUISharedLib",
-        "SystemUILogLib",
-        "SettingsLib",
-        "androidx.annotation_annotation",
         "iconloader_base",
+        // go/keep-sorted end
     ],
-    visibility: [
-        "//vendor:__subpackages__",
-    ],
+    visibility: ["//vendor:__subpackages__"],
 }
 
 java_library {
     name: "com.android.systemui.notifications.content.icon_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        // go/keep-sorted start
         "SystemUILogLib",
         "SystemUISharedLib",
         "com.android.systemui.notifications.content.icon_api",
         "com.android.systemui.notifications.content.icon_main",
+        // go/keep-sorted end
     ],
-    visibility: [
-        "//vendor:__subpackages__",
-    ],
+    visibility: ["//vendor:__subpackages__"],
 }
 
 java_library {
     name: "com.android.systemui.notifications.content.icon_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        // go/keep-sorted start
         "SystemUILogLib",
         "com.android.systemui.notifications.content.icon_main",
         "com.android.systemui.util.time_api",
+        // go/keep-sorted end
     ],
 }
 

@@ -19,10 +19,14 @@ package {
 java_library {
     name: "com.android.systemui.qs.panels.domain_api",
     defaults: ["sysui_api"],
-    static_libs: [
-        "com.android.systemui.qs.panels.shared_api",
-    ],
     libs: [
+        // go/keep-sorted start
         "kotlinx_coroutines",
+        // go/keep-sorted end
+    ],
+    static_libs: [
+        // go/keep-sorted start
+        "com.android.systemui.qs.panels.shared_api",
+        // go/keep-sorted end
     ],
 }

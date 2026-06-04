@@ -21,7 +21,9 @@ java_library {
     name: "com.android.systemui.headline.shared_api",
     defaults: ["sysui_api"],
     libs: [
+        // go/keep-sorted start
         "com.android.systemui.flags_api",
         "com_android_systemui_flags_lib",
+        // go/keep-sorted end
     ],
 }

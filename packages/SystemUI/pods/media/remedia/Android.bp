@@ -21,10 +21,12 @@ java_library {
     name: "com.android.systemui.media.remedia_api",
     defaults: ["sysui_api"],
     libs: [
+        // go/keep-sorted start
         "androidx.annotation_annotation",
-        "com.android.systemui.media.controls_api",
-        "com.android.systemui.common.shared.model_api",
         "androidx.compose.ui_ui-graphics",
+        "com.android.systemui.common.shared.model_api",
+        "com.android.systemui.media.controls_api",
+        // go/keep-sorted end
     ],
 }
 
@@ -32,7 +34,9 @@ java_library {
     name: "com.android.systemui.media.remedia_main",
     defaults: ["sysui_main"],
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.media.remedia_api",
+        // go/keep-sorted end
     ],
 }
 
@@ -40,6 +44,8 @@ java_library {
     name: "com.android.systemui.media.remedia_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.media.remedia_main",
+        // go/keep-sorted end
     ],
 }

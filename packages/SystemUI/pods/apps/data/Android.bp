@@ -21,6 +21,8 @@ java_library {
     name: "com.android.systemui.apps.data_api",
     defaults: ["sysui_api"],
     libs: [
+        // go/keep-sorted start
         "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
 }

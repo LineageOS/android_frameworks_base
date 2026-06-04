@@ -23,7 +23,9 @@ java_library {
     defaults: ["sysui_api"],
 
     static_libs: [
+        // go/keep-sorted start
         "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
 }
 
@@ -32,15 +34,17 @@ java_library {
     defaults: ["sysui_main"],
 
     static_libs: [
-        "dagger2",
+        // go/keep-sorted start
+        "SystemUI-shared-utils",
+        "SystemUILogLib",
+        "SystemUISharedLib",
         "com.android.systemui.log.table_api",
         "com.android.systemui.statusbar.pipeline.airplane_api",
         "com.android.systemui.util.kotlin_api",
         "com.android.systemui.util.settings_api",
+        "dagger2",
         "kotlinx_coroutines",
-        "SystemUILogLib",
-        "SystemUISharedLib",
-        "SystemUI-shared-utils",
+        // go/keep-sorted end
     ],
 }
 
@@ -49,10 +53,12 @@ java_library {
     defaults: ["sysui_dagger"],
 
     static_libs: [
-        "com.android.systemui.statusbar.pipeline.airplane_api",
-        "com.android.systemui.statusbar.pipeline.airplane_main",
+        // go/keep-sorted start
         "SystemUILogLib",
         "SystemUISharedLib",
+        "com.android.systemui.statusbar.pipeline.airplane_api",
+        "com.android.systemui.statusbar.pipeline.airplane_main",
+        // go/keep-sorted end
     ],
 }
 
@@ -61,12 +67,13 @@ java_library {
     defaults: ["sysui_testlib"],
 
     static_libs: [
+        // go/keep-sorted start
+        "SystemUILogLib",
+        "SystemUISharedLib",
         "com.android.systemui.statusbar.pipeline.airplane_api",
         "com.android.systemui.statusbar.pipeline.airplane_main",
-
         "com.android.systemui.util.settings_api",
         "kotlinx_coroutines",
-        "SystemUISharedLib",
-        "SystemUILogLib",
+        // go/keep-sorted end
     ],
 }

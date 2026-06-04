@@ -21,8 +21,10 @@ java_library {
     name: "com.android.systemui.common.ui.icons_api",
     defaults: ["sysui_api"],
     libs: [
+        // go/keep-sorted start
         "androidx.compose.ui_ui",
         "androidx.compose.ui_ui-graphics",
         "androidx.compose.ui_ui-unit",
+        // go/keep-sorted end
     ],
 }

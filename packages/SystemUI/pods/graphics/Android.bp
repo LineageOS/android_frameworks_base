@@ -26,24 +26,26 @@ java_library {
     name: "com.android.systemui.graphics_main",
     defaults: ["sysui_main"],
     static_libs: [
-        "com.android.systemui.graphics_api",
+        // go/keep-sorted start
         "SystemUISharedLib",
         "androidx.annotation_annotation",
         "androidx.core_core",
+        "com.android.systemui.graphics_api",
         "kotlinx_coroutines",
         "tracinglib-platform",
+        // go/keep-sorted end
     ],
-    visibility: [
-        "//vendor:__subpackages__",
-    ],
+    visibility: ["//vendor:__subpackages__"],
 }
 
 java_library {
     name: "com.android.systemui.graphics_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.graphics_api",
         "com.android.systemui.graphics_main",
+        // go/keep-sorted end
     ],
 }
 
@@ -51,14 +53,14 @@ java_library {
     name: "com.android.systemui.graphics_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.graphics_api",
         "com.android.systemui.graphics_main",
+        // go/keep-sorted end
     ],
     // TODO: This transitive export is a temporary compatibility bridge.
     // Legacy tests inside the monolith (SystemUI-tests) directly instantiate
     // ImageLoaderImpl. Ideally, those monolithic tests should be refactored to use
     // FakeImageLoader from testFixtures so we can stop exporting this private implementation.
-    exported_static_libs: [
-        "com.android.systemui.graphics_main",
-    ],
+    exported_static_libs: ["com.android.systemui.graphics_main"],
 }
