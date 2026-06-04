@@ -312,13 +312,13 @@ final class IInputMethodManagerGlobalInvoker {
 
     @AnyThread
     static void showInputMethodPickerFromClient(@NonNull IInputMethodClient client,
-            int auxiliarySubtypeMode) {
+            int auxiliarySubtypeMode, @InputMethodManager.IMPickerEntryPoint int entryPoint) {
         final IInputMethodManager service = getService();
         if (service == null) {
             return;
         }
         try {
-            service.showInputMethodPickerFromClient(client, auxiliarySubtypeMode);
+            service.showInputMethodPickerFromClient(client, auxiliarySubtypeMode, entryPoint);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

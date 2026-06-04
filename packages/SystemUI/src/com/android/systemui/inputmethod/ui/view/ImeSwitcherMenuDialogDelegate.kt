@@ -151,12 +151,19 @@ constructor(
 
     /** Resolves the gravity for the IME Switcher Menu. */
     private fun resolveGravity(@IMPickerEntryPoint entryPoint: Int, buttonGravity: Int): Int {
-        val layoutDir = context.resources.configuration.layoutDirection
-        return if (Flags.imeSwitcherMenuPosition()) {
-            Gravity.getAbsoluteGravity(buttonGravity, layoutDir)
-        } else {
-            Gravity.getAbsoluteGravity(Gravity.BOTTOM or Gravity.END, layoutDir)
-        }
+        val gravity =
+            if (Flags.imeSwitcherMenuPosition()) {
+                when (entryPoint) {
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_SYSUI_NAVIGATION_BAR -> buttonGravity
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_IMS_NAVIGATION_BAR -> {
+                        Gravity.BOTTOM or Gravity.END
+                    }
+                    else -> Gravity.CENTER
+                }
+            } else {
+                Gravity.BOTTOM or Gravity.END
+            }
+        return Gravity.getAbsoluteGravity(gravity, context.resources.configuration.layoutDirection)
     }
 
     override fun dump(pw: IndentingPrintWriter, description: String) {
