@@ -2291,8 +2291,7 @@ public class CachedAppOptimizer {
                         long zramUsedKbBefore = getUsedZramMemory();
                         long startCpuTime = threadCpuTimeNs();
 
-                        if (Flags.useMemcgForCompaction() &&
-                                profileValidForMemcg(resolvedProfile)) {
+                        if (profileValidForMemcg(resolvedProfile)) {
                             mProcessDependencies.performMemcgCompaction(resolvedProfile, uid, pid);
                         } else {
                             mProcessDependencies.performCompaction(resolvedProfile, pid);
@@ -2360,11 +2359,7 @@ public class CachedAppOptimizer {
                 case COMPACT_SYSTEM_MSG: {
                     Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "compactSystem");
                     long memFreedBefore = getMemoryFreedCompaction();
-                    if (Flags.useMemcgForCompaction()) {
-                        compactSystemWithMemcg();
-                    } else {
-                        compactSystem();
-                    }
+                    compactSystemWithMemcg();
                     long memFreedAfter = getMemoryFreedCompaction();
                     long memFreed = memFreedAfter - memFreedBefore;
                     mCompactStatsManager.logSystemCompactionPerformed(memFreed);
@@ -2379,11 +2374,7 @@ public class CachedAppOptimizer {
                                     + " type=" + compactProfile.name());
                     Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "compactNative");
                     try {
-                        if (Flags.useMemcgForCompaction()) {
-                            mProcessDependencies.performNativeCompaction(compactProfile, pid);
-                        } else {
-                            mProcessDependencies.performCompaction(compactProfile, pid);
-                        }
+                        mProcessDependencies.performNativeCompaction(compactProfile, pid);
                     } catch (Exception e) {
                         Slog.d(TAG_AM, "Failed compacting native pid= " + pid);
                     }
