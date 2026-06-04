@@ -61,12 +61,14 @@ import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -209,6 +211,25 @@ class AppHandleControllerTests : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_WINDOW_DECORATION_REFACTOR)
+    fun createHandleMenu_usesMainScopeImmediate() = runTest {
+        val immediateDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val immediateScope = TestScope(immediateDispatcher)
+
+        desktopState.overrideDesktopModeSupportPerDisplay[taskInfo.displayId] = false
+
+        val controller = createAppHandleController(taskInfo, mainScopeImmediate = immediateScope)
+        controller.relayout(taskInfo)
+
+        controller.createHandleMenu(minimumInstancesFound = true)
+
+        // Because we use UnconfinedTestDispatcher for mainScopeImmediate, the coroutine
+        // should start immediately and create the handle menu without waiting for the
+        // main test scheduler to advance.
+        mockHandleMenuFactory.verifyHandleMenuCreated(appToWebData = { it == null })
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER)
     fun shouldShowCaption_forceShow_returnsTrue() {
         isStatusBarVisible = false
@@ -266,7 +287,10 @@ class AppHandleControllerTests : ShellTestCase() {
         assertFalse(result.isCaptionVisible)
     }
 
-    private fun createAppHandleController(taskInfo: RunningTaskInfo) =
+    private fun createAppHandleController(
+        taskInfo: RunningTaskInfo,
+        mainScopeImmediate: CoroutineScope = testScope,
+    ) =
         AppHandleController(
             taskInfo = taskInfo,
             windowDecorViewHostSupplier = mockViewHostSupplier,
@@ -281,6 +305,7 @@ class AppHandleControllerTests : ShellTestCase() {
             mainHandler = testHandler,
             mainDispatcher = mock(),
             mainScope = testScope,
+            mainScopeImmediate = mainScopeImmediate,
             bgScope = testScope,
             windowManagerWrapper = mockWindowManagerWrapper,
             multiInstanceHelper = mockMultiInstanceHelper,

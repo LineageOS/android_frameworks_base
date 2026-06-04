@@ -62,6 +62,7 @@ class AppPinnedControllerTest : ShellTestCase() {
     private val mockTaskOrganizer = mock<ShellTaskOrganizer>()
     private val mockBgScope = CoroutineScope(EmptyCoroutineContext)
     private val mockMainScope = CoroutineScope(EmptyCoroutineContext)
+    private val mockMainScopeImmediate = CoroutineScope(EmptyCoroutineContext)
     private val mockDecorThemeUtilFactory = mock<DecorThemeUtil.Factory>()
 
     private fun createController() =
@@ -77,6 +78,7 @@ class AppPinnedControllerTest : ShellTestCase() {
             mockTaskResourceLoader,
             mockTaskOrganizer,
             mockMainScope,
+            mockMainScopeImmediate,
             mockBgScope,
             mockDecorThemeUtilFactory,
         )

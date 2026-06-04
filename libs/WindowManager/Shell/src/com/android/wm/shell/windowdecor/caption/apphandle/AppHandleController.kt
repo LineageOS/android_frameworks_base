@@ -55,6 +55,7 @@ import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
+import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT
@@ -105,6 +106,7 @@ class AppHandleController(
     @ShellMainThread private val mainHandler: Handler,
     @ShellMainThread private val mainDispatcher: MainCoroutineDispatcher,
     @ShellMainThread mainScope: CoroutineScope,
+    @ShellMainThreadImmediate mainScopeImmediate: CoroutineScope,
     @ShellBackgroundThread bgScope: CoroutineScope,
     private val windowManagerWrapper: WindowManagerWrapper,
     private val multiInstanceHelper: MultiInstanceHelper,
@@ -136,6 +138,7 @@ class AppHandleController(
         taskOrganizer,
         bgScope,
         mainScope,
+        mainScopeImmediate,
     ),
     HandleMenuController,
     ManageWindowsMenuController {
@@ -406,7 +409,7 @@ class AppHandleController(
         // Only enable app App-to-Web if desktop state is supported on the display
         val isAppToWebEnabled = desktopState.isDesktopModeSupportedOnDisplay(taskInfo.displayId)
         handleMenuCreationJob =
-            mainControllerScope.launch {
+            mainControllerScopeImmediate.launch {
                 val appToWebData =
                     if (isAppToWebEnabled) {
                         val isBrowserApp = isBrowserApp()

@@ -30,6 +30,7 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
+import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
 import com.android.wm.shell.windowdecor.WindowDecorLinearLayout
 import com.android.wm.shell.windowdecor.WindowDecoration2
 import com.android.wm.shell.windowdecor.WindowDecorationActions
@@ -58,6 +59,7 @@ class AppPinnedController(
     private val taskResourceLoader: WindowDecorTaskResourceLoader,
     taskOrganizer: ShellTaskOrganizer,
     @ShellMainThread mainScope: CoroutineScope,
+    @ShellMainThreadImmediate mainScopeImmediate: CoroutineScope,
     @ShellBackgroundThread bgScope: CoroutineScope,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) :
@@ -67,6 +69,7 @@ class AppPinnedController(
         taskOrganizer,
         bgScope,
         mainScope,
+        mainScopeImmediate,
     ) {
 
     private lateinit var viewHolder: AppPinnedViewHolder

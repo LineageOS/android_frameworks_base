@@ -36,6 +36,7 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
+import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
 import com.android.wm.shell.windowdecor.HandleMenuController
 import com.android.wm.shell.windowdecor.LayoutMenuController
 import com.android.wm.shell.windowdecor.ManageWindowsMenuController
@@ -64,10 +65,16 @@ abstract class CaptionController<T>(
     protected val taskOrganizer: ShellTaskOrganizer,
     @field:ShellBackgroundThread protected val bgScope: CoroutineScope,
     mainScope: CoroutineScope,
+    @field:ShellMainThreadImmediate protected val mainScopeImmediate: CoroutineScope,
 ) where T : View, T : TaskFocusStateConsumer {
 
     protected val mainControllerScope =
         CoroutineScope(mainScope.coroutineContext + SupervisorJob(mainScope.coroutineContext[Job]))
+
+    protected val mainControllerScopeImmediate =
+        CoroutineScope(
+            mainScopeImmediate.coroutineContext + mainControllerScope.coroutineContext[Job]!!
+        )
 
     private var captionInsets: WindowDecorationInsets? = null
     private val insetsOwner = Binder()

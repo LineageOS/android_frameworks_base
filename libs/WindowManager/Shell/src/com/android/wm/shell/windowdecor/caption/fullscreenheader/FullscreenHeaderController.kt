@@ -53,6 +53,7 @@ import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
 import com.android.wm.shell.shared.FocusTransitionListener
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
+import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.transition.FocusTransitionObserver
@@ -120,6 +121,7 @@ class FullscreenHeaderController(
     @ShellMainThread private val mainHandler: Handler,
     @ShellMainThread private val mainDispatcher: MainCoroutineDispatcher,
     @ShellMainThread mainScope: CoroutineScope,
+    @ShellMainThreadImmediate mainScopeImmediate: CoroutineScope,
     @ShellBackgroundThread bgScope: CoroutineScope,
     private val syncQueue: SyncTransactionQueue,
     private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
@@ -156,6 +158,7 @@ class FullscreenHeaderController(
         taskOrganizer,
         bgScope,
         mainScope,
+        mainScopeImmediate,
     ),
     LayoutMenuController,
     HandleMenuController,
@@ -249,7 +252,7 @@ class FullscreenHeaderController(
     private var lastShowCaption: Boolean = initialShowCaption
 
     init {
-        mainControllerScope.launch {
+        mainControllerScopeImmediate.launch {
             shouldShowCaptionFlow.collect { showCaption ->
                 if (showCaption != lastShowCaption) {
                     lastShowCaption = showCaption
@@ -515,7 +518,7 @@ class FullscreenHeaderController(
     override fun createHandleMenu(minimumInstancesFound: Boolean) {
         if (isHandleMenuActive || handleMenuCreationJob?.isActive == true) return
         handleMenuCreationJob =
-            mainControllerScope.launch {
+            mainControllerScopeImmediate.launch {
                 val isBrowserApp = isBrowserApp()
                 val appToWebIntent =
                     if (canShowAppLinks(display, desktopState)) {
@@ -702,7 +705,7 @@ class FullscreenHeaderController(
             )
 
         viewHolder = fullscreenHeaderViewHolder
-        mainControllerScope.launch {
+        mainControllerScopeImmediate.launch {
             val (name, icon) = taskResourceLoader.getNameAndHeaderIcon(taskInfo)
             viewHolder.setAppName(name)
             viewHolder.setAppIcon(icon)

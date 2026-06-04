@@ -299,6 +299,54 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
     }
 
     @Test
+    fun createCaptionView_usesMainScopeImmediate() = runTest {
+        val immediateDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val immediateScope = TestScope(immediateDispatcher)
+
+        val taskInfo = createFullscreenTask()
+        val mockLoader = mock<WindowDecorTaskResourceLoader>()
+        whenever(mockLoader.getNameAndHeaderIcon(taskInfo)).thenReturn(Pair("Test", mock()))
+
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo,
+                taskResourceLoader = mockLoader,
+                mainScopeImmediate = immediateScope,
+            )
+
+        // Trigger relayout which launches a coroutine to fetch the name and icon
+        controller.relayout(taskInfo)
+
+        // Because we use UnconfinedTestDispatcher for mainScopeImmediate, the coroutine
+        // should start immediately and call getNameAndHeaderIcon without waiting for the
+        // main test scheduler to advance.
+        verify(mockLoader, atLeastOnce()).getNameAndHeaderIcon(taskInfo)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_WINDOW_DECORATION_REFACTOR)
+    fun createHandleMenu_usesMainScopeImmediate() = runTest {
+        val immediateDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val immediateScope = TestScope(immediateDispatcher)
+        val taskInfo = createFullscreenTask()
+
+        desktopState.overrideDesktopModeSupportPerDisplay[taskInfo.displayId] = false
+
+        val controller =
+            createFullscreenHeaderController(taskInfo, mainScopeImmediate = immediateScope)
+        controller.relayout(taskInfo)
+
+        controller.createHandleMenu(minimumInstancesFound = true)
+
+        // Because we use UnconfinedTestDispatcher for mainScopeImmediate, the coroutine
+        // should start immediately and create the handle menu without waiting for the
+        // main test scheduler to advance.
+        mockHandleMenuFactory.verifyHandleMenuCreated(
+            appToWebData = { it != null && it.openInAppOrBrowserIntent == null }
+        )
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
     fun instantiation_doesNotTriggerCaptionVisibilityListener() = runTest {
         val taskInfo = createFullscreenTask()
@@ -540,6 +588,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         statusBarHoverResolver: (Int) -> Boolean = { false },
         onCaptionVisibilityChangedListener: () -> Unit = {},
         mainScope: CoroutineScope = testScope,
+        mainScopeImmediate: CoroutineScope = testScope,
         taskResourceLoader: WindowDecorTaskResourceLoader = testTaskResourceLoader,
         initialShowCaption: Boolean = statusBarHoverResolver(taskInfo.displayId),
     ) =
@@ -558,6 +607,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             mainHandler = testHandler,
             mainDispatcher = mock(),
             mainScope = mainScope,
+            mainScopeImmediate = mainScopeImmediate,
             bgScope = testScope,
             windowManagerWrapper = mockWindowManagerWrapper,
             multiInstanceHelper = mockMultiInstanceHelper,
