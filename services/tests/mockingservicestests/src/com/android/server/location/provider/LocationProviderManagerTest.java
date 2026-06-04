@@ -99,6 +99,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.R;
 import com.android.server.FgThread;
+import com.android.server.IoThread;
 import com.android.server.LocalServices;
 import com.android.server.location.fudger.LocationFudgerCache;
 import com.android.server.location.injector.FakeEmergencyHelper;
@@ -246,6 +247,12 @@ public class LocationProviderManagerTest {
         while (++count < 10 && !latch.await(10, TimeUnit.MILLISECONDS)) {
             FgThread.get().getLooper().getThread().interrupt();
         }
+    }
+
+    private void waitForIoThread() throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        IoThread.getExecutor().execute(latch::countDown);
+        assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
     }
 
     @Test
@@ -1537,7 +1544,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location to capture.
         ILocationListener listener = createMockLocationListener();
@@ -1564,7 +1571,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location with no vertical accuracy to capture.
         ILocationListener listener = createMockLocationListener();
@@ -1592,7 +1599,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location with no altitude to capture.
         ILocationListener listener = createMockLocationListener();
@@ -1620,7 +1627,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location with invalid altitude to capture.
         ILocationListener listener = createMockLocationListener();
@@ -1648,7 +1655,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location to capture.
         ILocationListener listener = createMockLocationListener();
