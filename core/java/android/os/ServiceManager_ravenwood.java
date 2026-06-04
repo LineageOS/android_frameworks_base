@@ -16,11 +16,15 @@
 
 package android.os;
 
+import static android.platform.test.ravenwood.RavenwoodProxyHelper.newProxy;
+import static android.platform.test.ravenwood.RavenwoodProxyHelper.sNotImplementedHandler;
+
+import android.platform.test.ravenwood.RavenwoodErrorHandler;
 import android.util.ArrayMap;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.internal.util.Preconditions;
 
+import java.util.Collections;
 import java.util.Map;
 
 public class ServiceManager_ravenwood {
@@ -30,25 +34,59 @@ public class ServiceManager_ravenwood {
     private static final Object sLock = new Object();
 
     @GuardedBy("sLock")
-    private static Map<String, IBinder> sCache;
+    private static final ArrayMap<String, IBinder> sCache = new ArrayMap<>();
 
-    /** Called by RavenwoodDriver for initialization. */
-    public static void init() {
-        synchronized (sLock) {
-            sCache = new ArrayMap<>();
-        }
-    }
+    @GuardedBy("sLock")
+    private static Map<String, String> sDescriptorMap = Collections.emptyMap();
 
     static IBinder getService(String name) {
-        synchronized (ServiceManager.class) {
-            return Preconditions.requireNonNullViaRavenwoodRule(sCache).get(name);
+        synchronized (sLock) {
+            // The reason why we use indexOfKey here is to actually distinguish between
+            // a missing value vs a null value. It's possible that createStubBinderService
+            // returns null, and we do not want to go through lazy initialization again.
+            int idx = sCache.indexOfKey(name);
+            if (idx < 0) {
+                // Attempt to lazy initialize the service
+                var svc = createStubBinderService(name);
+                sCache.put(name, svc);
+                return svc;
+            }
+            return sCache.valueAt(idx);
         }
     }
 
     static void addService(String name, IBinder service, boolean allowIsolated,
             int dumpPriority) {
-        synchronized (ServiceManager.class) {
-            Preconditions.requireNonNullViaRavenwoodRule(sCache).put(name, service);
+        synchronized (sLock) {
+            sCache.put(name, service);
         }
+    }
+
+    public static void setDescriptorMap(Map<String, String> descriptorMap) {
+        synchronized (sLock) {
+            sDescriptorMap = descriptorMap;
+        }
+    }
+
+    private static IBinder createStubBinderService(String name) {
+        String descriptor = sDescriptorMap.get(name);
+        if (descriptor == null) {
+            return null;
+        }
+        try {
+            var clz = Class.forName(descriptor);
+            if (IInterface.class.isAssignableFrom(clz)) {
+                // Double check that the class implements IInterface
+                var proxy = newProxy((Class<? extends IInterface>) clz, descriptor,
+                        sNotImplementedHandler);
+                RavenwoodErrorHandler.onWarningDetected(
+                        "Missing binder service: " + name + " " + descriptor);
+                return proxy.asBinder();
+            }
+        } catch (ClassNotFoundException e) {
+            // Ignore if we cannot find the class using the descriptor, meaning either
+            // the service is not a standard AIDL generated interface, or it was removed.
+        }
+        return null;
     }
 }

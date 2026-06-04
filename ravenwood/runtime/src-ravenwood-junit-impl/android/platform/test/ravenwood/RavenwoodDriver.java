@@ -260,7 +260,6 @@ public class RavenwoodDriver {
 
         assertMockitoVersion();
 
-        ServiceManager_ravenwood.init();
         LocalServices.removeAllServicesForTest();
         ActivityManager_ravenwood.init(SYSTEM.getIdentifier());
 
