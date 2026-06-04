@@ -999,16 +999,48 @@ public class PersonalContextManagerService extends SystemService {
                     "Package %s is not valid for uid %s", packageName, callingUid));
         }
 
+        private <T> T executeServiceImplementation(
+                PersonalContextManagerMetadata metadata,
+                ServiceCallImplementation<T> impl) {
+            // Verify that the metadata we got was valid.
+            verifyUser(metadata.getUserId());
+            verifyCallerPackageName(metadata.getPackageName(), Binder.getCallingUid());
+
+            final PersonalContextManagerService service = getService();
+            final int callingUid = getCallingUid();
+
+            // Execute the implementation on the executor with a clean binder.
+            try {
+                return service.mExecutor.submit(() -> Binder.withCleanCallingIdentity(
+                        () -> impl.execute(callingUid, service))).get();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }
+
+        private interface ServiceCallImplementation<T> {
+            T execute(
+                    int callingUid,
+                    PersonalContextManagerService service);
+        }
+
         @PermissionManuallyEnforced
         @Override
         public boolean isPersonalContextModeEnabled(
                 PersonalContextManagerMetadata metadata,
                 String packageName) {
-            final int callingUid = Binder.getCallingUid();
+            if (Flags.serviceExecutor()) {
+                return Boolean.TRUE.equals(executeServiceImplementation(
+                        metadata,
+                        (callingUid, service) -> service.isPersonalContextModeEnabled(
+                                packageName, callingUid, metadata.getUserId())));
+            } else {
+                final int callingUid = Binder.getCallingUid();
 
-            return Boolean.TRUE.equals(Binder.withCleanCallingIdentity(() ->
-                    getService().isPersonalContextModeEnabled(
-                            packageName, callingUid, metadata.getUserId())));
+                return Boolean.TRUE.equals(Binder.withCleanCallingIdentity(() ->
+                        getService().isPersonalContextModeEnabled(
+                                packageName, callingUid, metadata.getUserId())));
+            }
         }
 
         private boolean enforcePermissions(int userId) {
@@ -1046,10 +1078,16 @@ public class PersonalContextManagerService extends SystemService {
         @RequiresNoPermission
         @Override
         public boolean isEnabled(PersonalContextManagerMetadata metadata) {
-            verifyMetadata(metadata);
-            return Boolean.TRUE.equals(
-                    Binder.withCleanCallingIdentity(
-                            () -> getService().isEnabledForUser(metadata.getUserId())));
+            if (Flags.serviceExecutor()) {
+                return Boolean.TRUE.equals(executeServiceImplementation(
+                        metadata,
+                        (callingUid, service) -> service.isEnabledForUser(metadata.getUserId())));
+            } else {
+                verifyMetadata(metadata);
+                return Boolean.TRUE.equals(
+                        Binder.withCleanCallingIdentity(
+                                () -> getService().isEnabledForUser(metadata.getUserId())));
+            }
         }
 
         // Suppressing warning as enforcement is currently behind a flag
