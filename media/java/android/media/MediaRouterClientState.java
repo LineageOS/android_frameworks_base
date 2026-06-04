@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -26,8 +27,8 @@ import java.util.ArrayList;
  * a particular client and the routes that are available to it.
  *
  * Clients must not modify the contents of this object.
- * @hide
  */
+@Hide
 public final class MediaRouterClientState implements Parcelable {
     /**
      * A list of all known routes.

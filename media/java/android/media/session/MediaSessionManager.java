@@ -19,6 +19,7 @@ package android.media.session;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -119,9 +120,7 @@ public final class MediaSessionManager {
     private OnVolumeKeyLongPressListenerImpl mOnVolumeKeyLongPressListener;
     private OnMediaKeyListenerImpl mOnMediaKeyListener;
 
-    /**
-     * @hide
-     */
+    @Hide
     public MediaSessionManager(Context context) {
         // Consider rewriting like DisplayManagerGlobal
         // Decide if we need context
@@ -146,8 +145,8 @@ public final class MediaSessionManager {
      * @param sessionInfo A bundle for additional information about this session.
      * @param overridePackageName The package name override for the session.
      * @return The binder object from the system
-     * @hide
      */
+    @Hide
     @NonNull
     @RequiresPermission(
             value = android.Manifest.permission.OVERRIDE_MEDIA_SESSION_OWNER,
@@ -695,8 +694,8 @@ public final class MediaSessionManager {
      * @param userHandle The userHandle to listen for changes on
      * @param listener The listener to add
      * @param executor The executor on which the listener should be invoked
-     * @hide
      */
+    @Hide
     @SuppressLint("UserHandle")
     public void addOnSession2TokensChangedListener(@NonNull UserHandle userHandle,
             @NonNull OnSession2TokensChangedListener listener, @NonNull Executor executor) {
@@ -953,8 +952,8 @@ public final class MediaSessionManager {
      *            relevant stream
      * @param direction The direction to adjust volume in.
      * @param flags Any flags to include with the volume change.
-     * @hide
      */
+    @Hide
     public void dispatchAdjustVolume(int suggestedStream, int direction, int flags) {
         try {
             mService.dispatchAdjustVolume(mContext.getPackageName(), mContext.getOpPackageName(),
@@ -994,9 +993,8 @@ public final class MediaSessionManager {
     /**
      * Check if the global priority session is currently active. This can be
      * used to decide if media keys should be sent to the session or to the app.
-     *
-     * @hide
      */
+    @Hide
     public boolean isGlobalPriorityActive() {
         try {
             return mService.isGlobalPriorityActive();
@@ -1179,9 +1177,8 @@ public final class MediaSessionManager {
      * {@link com.android.server.media.MediaKeyDispatcher} class. Set to null to restore to the
      * custom {@link com.android.server.media.MediaKeyDispatcher} class name retrieved from the
      * config value.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void setCustomMediaKeyDispatcher(@Nullable String name) {
         try {
@@ -1196,9 +1193,8 @@ public final class MediaSessionManager {
      * {@link com.android.server.media.MediaSessionPolicyProvider} class. Set to null to restore to
      * the custom {@link com.android.server.media.MediaSessionPolicyProvider} class name retrieved
      * from the config value.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void setCustomMediaSessionPolicyProvider(@Nullable String name) {
         try {
@@ -1211,9 +1207,8 @@ public final class MediaSessionManager {
     /**
      * Get the component name for the custom {@link com.android.server.media.MediaKeyDispatcher}
      * class.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean hasCustomMediaKeyDispatcher(@NonNull String componentName) {
         Objects.requireNonNull(componentName, "componentName shouldn't be null");
@@ -1229,9 +1224,8 @@ public final class MediaSessionManager {
     /**
      * Get the component name for the custom
      * {@link com.android.server.media.MediaSessionPolicyProvider} class.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean hasCustomMediaSessionPolicyProvider(@NonNull String componentName) {
         Objects.requireNonNull(componentName, "componentName shouldn't be null");
@@ -1246,9 +1240,8 @@ public final class MediaSessionManager {
 
     /**
      * Get session policies of the specified {@link MediaSession.Token}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public int getSessionPolicies(@NonNull MediaSession.Token token) {
         try {
@@ -1261,9 +1254,8 @@ public final class MediaSessionManager {
 
     /**
      * Set new session policies to the specified {@link MediaSession.Token}.
-     *
-     * @hide
      */
+    @Hide
     public void setSessionPolicies(@NonNull MediaSession.Token token, @Nullable int policies) {
         try {
             mService.setSessionPolicies(token, policies);

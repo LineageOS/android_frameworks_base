@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -52,7 +53,7 @@ public class AudioDescriptor implements Parcelable {
      */
     public static final int STANDARD_VSADB = 3;
 
-    /** @hide */
+    @Hide
     @IntDef({
             STANDARD_NONE,
             STANDARD_EDID,

@@ -18,6 +18,7 @@ package android.media.musicrecognition;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -64,9 +65,8 @@ public abstract class MusicRecognitionService extends Service {
 
     /**
      * Action used to start this service.
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_MUSIC_SEARCH_LOOKUP =
             "android.service.musicrecognition.MUSIC_RECOGNITION";
 
@@ -129,9 +129,7 @@ public abstract class MusicRecognitionService extends Service {
             @NonNull AudioFormat audioFormat,
             @NonNull Callback callback);
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     @Override
     public IBinder onBind(@NonNull Intent intent) {

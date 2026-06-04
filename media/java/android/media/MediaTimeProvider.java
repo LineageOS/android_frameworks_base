@@ -15,8 +15,10 @@
  */
 
 package android.media;
+import android.annotation.Hide;
 
-/** @hide */
+
+@Hide
 public interface MediaTimeProvider {
     // we do not allow negative media time
     /**
@@ -64,7 +66,7 @@ public interface MediaTimeProvider {
     public long getCurrentTimeUs(boolean precise, boolean monotonic)
             throws IllegalStateException;
 
-    /** @hide */
+    @Hide
     public static interface OnMediaTimeListener {
         /**
          * Called when the registered time was reached naturally.

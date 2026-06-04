@@ -16,6 +16,7 @@
 
 package android.media.session;
 
+import android.annotation.Hide;
 import android.app.PendingIntent;
 import android.app.PendingIntent.CanceledException;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -42,9 +43,8 @@ import android.view.KeyEvent;
  * Helper for connecting existing APIs up to the new session APIs. This can be
  * used by RCC, AudioFocus, etc. to create a single session that translates to
  * all those components.
- *
- * @hide
  */
+@Hide
 public class MediaSessionLegacyHelper {
     private static final String TAG = "MediaSessionHelper";
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);

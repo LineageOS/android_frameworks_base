@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 
@@ -35,9 +36,7 @@ public final class TimedMetaData {
     private long mTimestampUs;
     private byte[] mMetaData;
 
-    /**
-     * @hide
-     */
+    @Hide
     static TimedMetaData createTimedMetaDataFromParcel(Parcel parcel) {
         return new TimedMetaData(parcel);
     }

@@ -16,14 +16,15 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.os.Handler;
 
 /**
  * Helper class {@link AudioTrack}, {@link AudioRecord}, {@link MediaPlayer} and {@link MediaRecorder}
  * to handle the forwarding of native events to the appropriate listener
  * (potentially) handled in a different thread.
- * @hide
  */
+@Hide
 class NativeRoutingEventHandlerDelegate {
     private AudioRouting mAudioRouting;
     private AudioRouting.OnRoutingChangedListener mOnRoutingChangedListener;

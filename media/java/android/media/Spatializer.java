@@ -20,6 +20,7 @@ import static android.media.audio.Flags.FLAG_SPATIALIZER_CAPABILITIES;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -59,10 +60,10 @@ public class Spatializer {
     private static final String TAG = "Spatializer";
 
     /**
-     * @hide
      * Constructor with AudioManager acting as proxy to AudioService
      * @param am a non-null AudioManager
      */
+    @Hide
     protected Spatializer(@NonNull AudioManager am) {
         mAm = Objects.requireNonNull(am);
     }
@@ -224,7 +225,7 @@ public class Spatializer {
         mHeadTrackerListenerMgr.removeListener(listener, "removeOnHeadTrackerAvailableListener");
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, value = {
             SPATIALIZER_IMMERSIVE_LEVEL_OTHER,
             SPATIALIZER_IMMERSIVE_LEVEL_NONE,
@@ -254,14 +255,14 @@ public class Spatializer {
     public static final int SPATIALIZER_IMMERSIVE_LEVEL_MULTICHANNEL = 1;
 
     /**
-     * @hide
      * Constant indicating the {@code Spatializer} on this device supports the spatialization of
      * multichannel bed plus objects.
      * @see #getImmersiveAudioLevel()
      */
+    @Hide
     public static final int SPATIALIZER_IMMERSIVE_LEVEL_MCHAN_BED_PLUS_OBJECTS = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, value = {
             HEAD_TRACKING_MODE_UNSUPPORTED,
             HEAD_TRACKING_MODE_DISABLED,
@@ -271,7 +272,7 @@ public class Spatializer {
     @Retention(RetentionPolicy.SOURCE)
     public @interface HeadTrackingMode {};
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, value = {
             HEAD_TRACKING_MODE_DISABLED,
             HEAD_TRACKING_MODE_RELATIVE_WORLD,
@@ -280,7 +281,7 @@ public class Spatializer {
     @Retention(RetentionPolicy.SOURCE)
     public @interface HeadTrackingModeSet {};
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, value = {
             HEAD_TRACKING_MODE_RELATIVE_WORLD,
             HEAD_TRACKING_MODE_RELATIVE_DEVICE,
@@ -332,11 +333,11 @@ public class Spatializer {
     public static final int HEAD_TRACKING_MODE_RELATIVE_DEVICE = 2;
 
     /**
-     * @hide
      * Head tracking mode to string conversion
      * @param mode a valid head tracking mode
      * @return a string containing the matching constant name
      */
+    @Hide
     public static final String headtrackingModeToString(int mode) {
         switch(mode) {
             case HEAD_TRACKING_MODE_UNSUPPORTED:

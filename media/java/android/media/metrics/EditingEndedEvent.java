@@ -19,6 +19,7 @@ import static com.android.media.editing.flags.Flags.FLAG_ADD_MEDIA_METRICS_EDITI
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.LongDef;
@@ -50,7 +51,7 @@ public final class EditingEndedEvent extends Event implements Parcelable {
     /** The editing operation failed due to an error. */
     public static final int FINAL_STATE_ERROR = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"FINAL_STATE_"},
             value = {
@@ -130,7 +131,7 @@ public final class EditingEndedEvent extends Event implements Parcelable {
     /** Caused by a failure while muxing media samples. */
     public static final int ERROR_CODE_MUXING_FAILED = 19;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"ERROR_CODE_"},
             value = {
@@ -172,7 +173,7 @@ public final class EditingEndedEvent extends Event implements Parcelable {
     private final ArrayList<MediaItemInfo> mInputMediaItemInfos;
     @Nullable private final MediaItemInfo mOutputMediaItemInfo;
 
-    /** @hide */
+    @Hide
     @LongDef(
             prefix = {"OPERATION_TYPE_"},
             flag = true,
@@ -561,7 +562,7 @@ public final class EditingEndedEvent extends Event implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public ReportedEditingEndedEvent toReportable() {
 
         ReportedEditingEndedEvent reportable =

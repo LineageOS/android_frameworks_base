@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.graphics.Bitmap;
 import android.media.session.MediaSession;
 import android.os.Bundle;
@@ -33,9 +34,8 @@ import android.util.SparseIntArray;
 @Deprecated public abstract class MediaMetadataEditor {
 
     private final static String TAG = "MediaMetadataEditor";
-    /**
-     * @hide
-     */
+
+    @Hide
     protected MediaMetadataEditor() {
     }
 
@@ -65,9 +65,9 @@ import android.util.SparseIntArray;
     public final static int RATING_KEY_BY_USER = 0x10000001;
 
     /**
-     * @hide
      * Editable key mask
      */
+    @Hide
     public final static int KEY_EDITABLE_MASK = 0x1FFFFFFF;
 
 
@@ -80,39 +80,27 @@ import android.util.SparseIntArray;
 
 
     /**
-     * @hide
      * Mask of editable keys.
      */
+    @Hide
     protected long mEditableKeys;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected boolean mMetadataChanged = false;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected boolean mApplied = false;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected boolean mArtworkChanged = false;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected Bitmap mEditorArtwork;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected Bundle mEditorMetadata;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected MediaMetadata.Builder mMetadataBuilder;
 
     /**
@@ -410,33 +398,22 @@ import android.util.SparseIntArray;
     }
 
 
-    /**
-     * @hide
-     */
+    @Hide
     protected static final int METADATA_TYPE_INVALID = -1;
-    /**
-     * @hide
-     */
+
+    @Hide
     protected static final int METADATA_TYPE_LONG = 0;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected static final int METADATA_TYPE_STRING = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected static final int METADATA_TYPE_BITMAP = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected static final int METADATA_TYPE_RATING = 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected static final SparseIntArray METADATA_KEYS_TYPE;
 
     static {

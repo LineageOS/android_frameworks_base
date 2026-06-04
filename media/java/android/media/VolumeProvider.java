@@ -15,6 +15,7 @@
  */
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.media.MediaRouter2.RoutingController;
@@ -33,9 +34,7 @@ import java.lang.annotation.RetentionPolicy;
  */
 public abstract class VolumeProvider {
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({VOLUME_CONTROL_FIXED, VOLUME_CONTROL_RELATIVE, VOLUME_CONTROL_ABSOLUTE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface ControlType {}
@@ -177,16 +176,16 @@ public abstract class VolumeProvider {
 
     /**
      * Sets a callback to receive volume changes.
-     * @hide
      */
+    @Hide
     public void setCallback(Callback callback) {
         mCallback = callback;
     }
 
     /**
      * Listens for changes to the volume.
-     * @hide
      */
+    @Hide
     public abstract static class Callback {
         /**
          * Called when volume changed.

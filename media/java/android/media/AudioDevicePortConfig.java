@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -27,8 +28,8 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
  * It is used to specify a sink or source when creating a connection with
  * AudioManager.connectAudioPatch().
  * An AudioDevicePortConfig is obtained from AudioDevicePort.buildConfig().
- * @hide
  */
+@Hide
 
 @RavenwoodKeepWholeClass
 public class AudioDevicePortConfig extends AudioPortConfig {

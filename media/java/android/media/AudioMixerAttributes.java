@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -43,7 +44,7 @@ public final class AudioMixerAttributes implements Parcelable {
      */
     public static final int MIXER_BEHAVIOR_BIT_PERFECT = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "MIXER_BEHAVIOR_", value = {
             MIXER_BEHAVIOR_DEFAULT,
             MIXER_BEHAVIOR_BIT_PERFECT

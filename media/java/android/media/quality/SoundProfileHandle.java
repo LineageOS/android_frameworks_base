@@ -17,6 +17,7 @@
 package android.media.quality;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.media.tv.flags.Flags;
@@ -39,7 +40,7 @@ public final class SoundProfileHandle implements Parcelable {
 
     private final long mId;
 
-    /** @hide */
+    @Hide
     public SoundProfileHandle(long id) {
         mId = id;
     }

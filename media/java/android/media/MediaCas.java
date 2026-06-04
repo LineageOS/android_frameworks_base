@@ -20,6 +20,7 @@ import static android.media.tv.flags.Flags.FLAG_MEDIACAS_UPDATE_CLIENT_PROFILE_P
 import static android.media.tv.flags.Flags.FLAG_SET_RESOURCE_HOLDER_RETAIN;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -141,9 +142,8 @@ public final class MediaCas implements AutoCloseable {
 
     /**
      * Scrambling modes used to open cas sessions.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = "SCRAMBLING_MODE_",
             value = {
@@ -225,9 +225,8 @@ public final class MediaCas implements AutoCloseable {
 
     /**
      * Usages used to open cas sessions.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "SESSION_USAGE_",
             value = {SESSION_USAGE_LIVE, SESSION_USAGE_PLAYBACK, SESSION_USAGE_RECORD,
             SESSION_USAGE_TIMESHIFT})
@@ -251,9 +250,8 @@ public final class MediaCas implements AutoCloseable {
 
     /**
      * Plugin status events sent from cas system.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "PLUGIN_STATUS_",
             value = {PLUGIN_STATUS_PHYSICAL_MODULE_CHANGED, PLUGIN_STATUS_SESSION_NUMBER_CHANGED})
     @Retention(RetentionPolicy.SOURCE)

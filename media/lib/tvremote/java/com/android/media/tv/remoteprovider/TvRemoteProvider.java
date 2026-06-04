@@ -17,6 +17,7 @@
 package com.android.media.tv.remoteprovider;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressAutoDoc;
 import android.content.Context;
@@ -49,7 +50,7 @@ import java.util.Objects;
 
 public abstract class TvRemoteProvider {
 
-    /** @hide */
+    @Hide
     @IntDef({
          KeyEvent.KEYCODE_BUTTON_A,
          KeyEvent.KEYCODE_BUTTON_B,
@@ -91,7 +92,7 @@ public abstract class TvRemoteProvider {
     public @interface GamepadKeyCode {
     }
 
-    /** @hide */
+    @Hide
     @IntDef({
          MotionEvent.AXIS_X,
          MotionEvent.AXIS_Y,

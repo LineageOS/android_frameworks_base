@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -53,7 +54,7 @@ public class AudioProfile implements Parcelable {
      */
     public static final int AUDIO_ENCAPSULATION_TYPE_PCM = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({
             AUDIO_ENCAPSULATION_TYPE_NONE,
             AUDIO_ENCAPSULATION_TYPE_IEC61937,
@@ -84,9 +85,7 @@ public class AudioProfile implements Parcelable {
                 encapsulationType);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public AudioProfile(int format, @NonNull int[] samplingRates,
                  @NonNull AudioFormat.ChannelMasksArray channelMasks, int encapsulationType) {
         mFormat = format;

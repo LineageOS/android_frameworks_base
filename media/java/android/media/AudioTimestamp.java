@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -49,7 +50,7 @@ public final class AudioTimestamp implements Parcelable {
      */
     public static final int TIMEBASE_BOOTTIME = 1;
 
-    /** @hide */
+    @Hide
     @IntDef({
         TIMEBASE_MONOTONIC,
         TIMEBASE_BOOTTIME,

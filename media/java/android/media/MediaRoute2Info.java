@@ -27,6 +27,7 @@ import static com.android.media.flags.Flags.FLAG_ENABLE_NEW_MEDIA_ROUTE_2_INFO_T
 import static com.android.media.flags.Flags.FLAG_ENABLE_NEW_WIRED_MEDIA_ROUTE_2_INFO_TYPES;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -82,12 +83,11 @@ public final class MediaRoute2Info implements Parcelable {
      * see system routes. For example, if the two system routes are available (a Bluetooth speaker
      * and the built-in speaker), apps with no permission to see system routes will see a single
      * route with this id.
-     *
-     * @hide
      */
+    @Hide
     public static final String ROUTE_ID_DEFAULT = "DEFAULT_ROUTE";
 
-    /** @hide */
+    @Hide
     @IntDef({CONNECTION_STATE_DISCONNECTED, CONNECTION_STATE_CONNECTING,
             CONNECTION_STATE_CONNECTED})
     @Retention(RetentionPolicy.SOURCE)
@@ -115,7 +115,7 @@ public final class MediaRoute2Info implements Parcelable {
      */
     public static final int CONNECTION_STATE_CONNECTED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({PLAYBACK_VOLUME_FIXED, PLAYBACK_VOLUME_VARIABLE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface PlaybackVolume {}
@@ -137,7 +137,7 @@ public final class MediaRoute2Info implements Parcelable {
      */
     public static final int PLAYBACK_VOLUME_VARIABLE = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"TYPE_"},
             value = {
@@ -321,8 +321,8 @@ public final class MediaRoute2Info implements Parcelable {
      *
      * @see #getType
      * @see AudioDeviceInfo#TYPE_BLE_HEARING_AID
-     * @hide
      */
+    @Hide
     public static final int TYPE_BLE_HEARING_AID = AudioDeviceInfo.TYPE_BLE_HEARING_AID;
 
     /**
@@ -453,7 +453,7 @@ public final class MediaRoute2Info implements Parcelable {
      */
     public static final int TYPE_GROUP = 2000;
 
-    /** @hide */
+    @Hide
     @Target(ElementType.TYPE_USE)
     @IntDef(
             prefix = {"ROUTING_TYPE_"},
@@ -622,8 +622,8 @@ public final class MediaRoute2Info implements Parcelable {
 
     /**
      * Route feature: Local playback.
-     * @hide
      */
+    @Hide
     public static final String FEATURE_LOCAL_PLAYBACK =
             "android.media.route.feature.LOCAL_PLAYBACK";
 
@@ -675,8 +675,8 @@ public final class MediaRoute2Info implements Parcelable {
     /**
      * Route feature: Remote group playback.
      * <p>
-     * @hide
      */
+    @Hide
     public static final String FEATURE_REMOTE_GROUP_PLAYBACK =
             "android.media.route.feature.REMOTE_GROUP_PLAYBACK";
 
@@ -698,9 +698,8 @@ public final class MediaRoute2Info implements Parcelable {
      * Route suitability status.
      *
      * <p>Signals whether the route is suitable to play media.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             value = {
                 SUITABILITY_STATUS_SUITABLE_FOR_DEFAULT_TRANSFER,
@@ -714,9 +713,8 @@ public final class MediaRoute2Info implements Parcelable {
     /**
      * Indicates whether a route is public or has a package allowlist (possibly also allowing
      * privileged routers).
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             value = {
                     VISIBILITY_PUBLIC,
@@ -726,11 +724,13 @@ public final class MediaRoute2Info implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     private @interface Visibility {}
 
-    /** @hide */
+    @Hide
     public static final int VISIBILITY_PUBLIC = 0;
-    /** @hide */
+
+    @Hide
     public static final int VISIBILITY_RESTRICTED_TO_ALLOWLIST = 1;
-    /** @hide */
+
+    @Hide
     public static final int VISIBILITY_RESTRICTED_TO_ALLOWLIST_AND_PRIVILEGED = 2;
 
     private final String mId;
@@ -1023,8 +1023,8 @@ public final class MediaRoute2Info implements Parcelable {
 
     /**
      * Gets the hardware address of the route if available.
-     * @hide
      */
+    @Hide
     @Nullable
     public String getAddress() {
         return mAddress;
@@ -1062,8 +1062,8 @@ public final class MediaRoute2Info implements Parcelable {
      * {@link com.android.server.media.MediaRouterService}.
      *
      * @return provider id of the route or null if it's not set.
-     * @hide
      */
+    @Hide
     @Nullable
     public String getProviderId() {
         return mProviderId;
@@ -1074,8 +1074,8 @@ public final class MediaRoute2Info implements Parcelable {
      *
      * @param features the list of route features to consider
      * @return {@code true} if the route has at least one feature in the list
-     * @hide
      */
+    @Hide
     public boolean hasAnyFeatures(@NonNull Collection<String> features) {
         Objects.requireNonNull(features, "features must not be null");
         for (String feature : features) {
@@ -1088,9 +1088,8 @@ public final class MediaRoute2Info implements Parcelable {
 
     /**
      * Returns whether this route supports routing types other than {@link #ROUTING_TYPE_REMOTE}.
-     *
-     * @hide
      */
+    @Hide
     public boolean supportsPrivilegedRoutingTypes() {
         return supportsRemoteRouting()
                 ? mSupportedRoutingTypes.size() > 1
@@ -1099,9 +1098,8 @@ public final class MediaRoute2Info implements Parcelable {
 
     /**
      * Returns whether this route supports {@link #ROUTING_TYPE_REMOTE remote routing}.
-     *
-     * @hide
      */
+    @Hide
     public boolean supportsRemoteRouting() {
         return mSupportedRoutingTypes.contains(ROUTING_TYPE_REMOTE);
     }
@@ -1110,8 +1108,8 @@ public final class MediaRoute2Info implements Parcelable {
      * Returns true if the route info has all of the required field.
      * A route is valid if and only if it is obtained from
      * {@link com.android.server.media.MediaRouterService}.
-     * @hide
      */
+    @Hide
     public boolean isValid() {
         if (TextUtils.isEmpty(getId()) || TextUtils.isEmpty(getName())
                 || TextUtils.isEmpty(getProviderId())) {
@@ -1123,17 +1121,16 @@ public final class MediaRoute2Info implements Parcelable {
     /**
      * Returns whether this route can be seen by any router (i.e. has no visibility or permissions
      * restrictions).
-     * @hide
      */
+    @Hide
     public boolean isPublic() {
         return mVisibility == VISIBILITY_PUBLIC && mRequiredPermissions.isEmpty();
     }
 
     /**
      * Returns whether this route is visible to the package with the given name.
-     *
-     * @hide
      */
+    @Hide
     public boolean isVisibleTo(@NonNull String packageName) {
         return mVisibility == VISIBILITY_PUBLIC
                 || TextUtils.equals(getProviderPackageName(), packageName)
@@ -1141,9 +1138,7 @@ public final class MediaRoute2Info implements Parcelable {
                 || mTemporaryVisibilityPackages.contains(packageName);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isVisibleTo(@NonNull String packageName, boolean callerIsPrivileged) {
         return isVisibleTo(packageName)
                 || (callerIsPrivileged
@@ -1163,9 +1158,8 @@ public final class MediaRoute2Info implements Parcelable {
     /**
      * Returns a set of packages that should be allowed to see this route regardless of other
      * visibility or permissions-based restrictions.
-     *
-     * @hide
      */
+    @Hide
     public Set<String> getTemporaryVisibilityPackages() {
         return mTemporaryVisibilityPackages;
     }
@@ -1174,8 +1168,8 @@ public final class MediaRoute2Info implements Parcelable {
      * Returns whether this route's type can only be published by the system route provider.
      *
      * @see #isSystemRoute()
-     * @hide
      */
+    @Hide
     // The default case catches all other types.
     @SuppressLint("SwitchIntDef")
     public boolean isSystemRouteType() {
@@ -1213,9 +1207,8 @@ public final class MediaRoute2Info implements Parcelable {
      * Dumps the current state of the object to the given {@code pw} as a human-readable string.
      *
      * <p> Used in the context of dumpsys. </p>
-     *
-     * @hide
      */
+    @Hide
     public void dump(@NonNull PrintWriter pw, @NonNull String prefix) {
         pw.println(prefix + "MediaRoute2Info");
 
@@ -1506,9 +1499,8 @@ public final class MediaRoute2Info implements Parcelable {
 
     /**
      * Returns a human-readable representation of the given {@code routingTypes}.
-     *
-     * @hide
      */
+    @Hide
     public static String getSupportedRoutingTypesString(Set<@RoutingType Integer> routingTypes) {
         List<String> typeStrings = new ArrayList<>();
         for (@RoutingType int type : routingTypes) {
@@ -1519,9 +1511,8 @@ public final class MediaRoute2Info implements Parcelable {
 
     /**
      * Whether the given routing type is a privileged type.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isPrivilegedRoutingType(@RoutingType int routingType) {
         return switch (routingType) {
             case ROUTING_TYPE_AUDIO_PROJECTION,
@@ -1537,9 +1528,8 @@ public final class MediaRoute2Info implements Parcelable {
 
     /**
      * Returns the string representation of a specific {@code routingType}.
-     *
-     * @hide
      */
+    @Hide
     public static String getRoutingTypeString(@RoutingType int routingType) {
         return switch (routingType) {
             case ROUTING_TYPE_OTHER -> "OTHER";
@@ -1555,18 +1545,12 @@ public final class MediaRoute2Info implements Parcelable {
     }
 
     /**
-     * Throws an {@link IllegalArgumentException} if the provided {@code routingTypes} are not
-     * valid. Otherwise, returns the provided value.
-     *
-     * @hide
-     */
-    /**
      * Validates the given {@code routingTypes}.
      *
      * @throws IllegalArgumentException if the given set contains an invalid routing type, or if
      *     it's empty and {@code allowEmpty} is false.
-     * @hide
      */
+    @Hide
     public static Set<@RoutingType Integer> validateRoutingTypes(
             Set<@RoutingType Integer> routingTypes, boolean allowEmpty) {
         if (!allowEmpty && routingTypes.isEmpty()) {
@@ -1666,8 +1650,8 @@ public final class MediaRoute2Info implements Parcelable {
          *
          * @param id The ID of the new route. Must not be empty.
          * @param routeInfo the existing instance to copy data from.
-         * @hide
          */
+        @Hide
         public Builder(@NonNull String id, @NonNull MediaRoute2Info routeInfo) {
             if (TextUtils.isEmpty(id)) {
                 throw new IllegalArgumentException("id must not be empty");
@@ -1870,9 +1854,8 @@ public final class MediaRoute2Info implements Parcelable {
 
         /**
          * Sets the package name of the route.
-         *
-         * @hide
          */
+        @Hide
         // It is set by the MediaRouterService.
         @NonNull
         public Builder setProviderPackageName(@NonNull String providerPackageName) {
@@ -1909,8 +1892,8 @@ public final class MediaRoute2Info implements Parcelable {
 
         /**
          * Sets the hardware address of the route.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setAddress(String address) {
             mAddress = address;
@@ -1943,8 +1926,8 @@ public final class MediaRoute2Info implements Parcelable {
 
         /**
          * Sets the provider id of the route.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setProviderId(@NonNull String providerId) {
             if (TextUtils.isEmpty(providerId)) {
@@ -2046,9 +2029,8 @@ public final class MediaRoute2Info implements Parcelable {
         /**
          * Sets a list of package names that will be temporarily given access to this route, even
          * if those apps otherwise would not have access due to visibility or permissions.
-         *
-         * @hide
          */
+        @Hide
         public Builder setTemporaryAllowedPackages(@NonNull Set<String> packageNames) {
             mTemporaryVisibilityPackages = Set.copyOf(packageNames);
             return this;

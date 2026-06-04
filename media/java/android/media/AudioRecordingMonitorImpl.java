@@ -17,6 +17,7 @@
 package android.media;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -40,8 +41,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Implementation of AudioRecordingMonitor interface.
- * @hide
  */
+@Hide
 public class AudioRecordingMonitorImpl implements AudioRecordingMonitor {
 
     private static final String TAG = "android.media.AudioRecordingMonitor";

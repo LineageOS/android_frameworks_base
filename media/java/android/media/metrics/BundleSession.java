@@ -16,6 +16,7 @@
 
 package android.media.metrics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.media.MediaMetrics;
@@ -38,9 +39,7 @@ public final class BundleSession extends BaseSession {
      */
     public static final String KEY_STATSD_ATOM = "bundlesession-statsd-atom";
 
-    /**
-     * @hide
-     */
+    @Hide
     public BundleSession(@NonNull String id, @NonNull MediaMetricsManager manager) {
         super(id, manager);
     }

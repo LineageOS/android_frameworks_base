@@ -24,6 +24,7 @@ import static android.media.tv.flags.Flags.mediaQualityFw;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -1715,7 +1716,7 @@ final public class MediaCodec {
         @BufferFlag
         public int flags;
 
-        /** @hide */
+        @Hide
         @NonNull
         public BufferInfo dup() {
             BufferInfo copy = new BufferInfo();
@@ -1769,9 +1770,8 @@ final public class MediaCodec {
      * For example, when it contains Exif data sent to a MediaMuxer track of
      * {@link MediaFormat#MIMETYPE_IMAGE_ANDROID_HEIC} type, the data must start with
      * Exif header ("Exif\0\0"), followed by the TIFF header (See JEITA CP-3451C Section 4.5.2.)
-     *
-     * @hide
      */
+    @Hide
     public static final int BUFFER_FLAG_MUXER_DATA = 16;
 
     /**
@@ -1801,7 +1801,7 @@ final public class MediaCodec {
      */
     public static final int BUFFER_FLAG_DECODE_ONLY = 32;
 
-    /** @hide */
+    @Hide
     @IntDef(
         flag = true,
         value = {
@@ -2275,7 +2275,7 @@ final public class MediaCodec {
     @FlaggedApi(FLAG_NULL_OUTPUT_SURFACE)
     public static final int CONFIGURE_FLAG_DETACHED_SURFACE = 8;
 
-    /** @hide */
+    @Hide
     @IntDef(
         flag = true,
         value = {
@@ -2842,7 +2842,7 @@ final public class MediaCodec {
          */
         public static final int ERROR_RECLAIMED = 1101;
 
-        /** @hide */
+        @Hide
         @IntDef({
             ERROR_INSUFFICIENT_RESOURCE,
             ERROR_RECLAIMED,
@@ -2868,9 +2868,7 @@ final public class MediaCodec {
             this(detailMessage, errorCode, 0, 0, 0, null);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public CryptoException(String message, int errorCode, int vendorError, int oemError,
                 int errorContext, @Nullable CryptoInfo cryptoInfo) {
             super(message);
@@ -2964,7 +2962,7 @@ final public class MediaCodec {
          */
         public static final int ERROR_LOST_STATE = MediaDrm.ErrorCodes.ERROR_LOST_STATE;
 
-        /** @hide */
+        @Hide
         @IntDef({
             MediaDrm.ErrorCodes.ERROR_NO_KEY,
             MediaDrm.ErrorCodes.ERROR_KEY_EXPIRED,
@@ -4185,7 +4183,7 @@ final public class MediaCodec {
      */
     public static final int INFO_OUTPUT_BUFFERS_CHANGED = -3;
 
-    /** @hide */
+    @Hide
     @IntDef({
         INFO_TRY_AGAIN_LATER,
         INFO_OUTPUT_FORMAT_CHANGED,
@@ -5046,7 +5044,7 @@ final public class MediaCodec {
      */
     public static final int VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({
         VIDEO_SCALING_MODE_SCALE_TO_FIT,
         VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING,
@@ -6055,7 +6053,7 @@ final public class MediaCodec {
         mNativeContextLock.unlock();
     }
 
-    /** @hide */
+    @Hide
     public static class MediaImage extends Image {
         private final boolean mIsReadOnly;
         private final int mWidth;

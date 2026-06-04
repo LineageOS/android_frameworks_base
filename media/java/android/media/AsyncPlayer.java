@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -245,9 +246,8 @@ public class AsyncPlayer {
      * going to call this.
      *
      * This must be called before the first time play is called.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setUsesWakeLock(Context context) {
         if (mWakeLock != null || mThread != null) {

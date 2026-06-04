@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -44,9 +45,8 @@ import java.util.stream.Collectors;
  * An application can obtain an AudioPortConfig for a valid configuration of this port
  * by calling AudioPort.buildConfig() and use this configuration
  * to create a connection between audio sinks and sources with AudioManager.connectAudioPatch()
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class AudioPort {
     private static final String TAG = "AudioPort";
@@ -205,16 +205,16 @@ public class AudioPort {
      * Get the list of supported Ambisonics channel mask configurations
      * (e.g AudioFormat.CHANNEL_ACN_ORDER_1)
      * Empty array if Ambisonics channel mask is not relevant for this audio port
-     * @hide
      */
+    @Hide
     public int[] channelAcnMasks() {
         return mChannelMasks.getAcnMasks();
     }
 
     /**
      * Get the channel masks.
-     * @hide
      */
+    @Hide
     public AudioFormat.ChannelMasksArray getChannelMasks() {
         return mChannelMasks;
     }

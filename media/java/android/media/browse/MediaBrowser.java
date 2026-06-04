@@ -16,6 +16,7 @@
 
 package android.media.browse;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -738,8 +739,8 @@ public final class MediaBrowser {
 
     /**
      * Log internal state.
-     * @hide
      */
+    @Hide
     void dump() {
         Log.d(TAG, "MediaBrowser...");
         Log.d(TAG, "  mServiceComponent=" + mServiceComponent);
@@ -762,7 +763,7 @@ public final class MediaBrowser {
         private final int mFlags;
         private final MediaDescription mDescription;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = true, value = { FLAG_BROWSABLE, FLAG_PLAYABLE })
         public @interface Flags { }
@@ -905,9 +906,8 @@ public final class MediaBrowser {
          * Invoked after disconnecting by request of the {@link MediaBrowserService}.
          *
          * <p>The default implementation of this method calls {@link #onConnectionFailed()}.
-         *
-         * @hide
          */
+        @Hide
         // TODO: b/185136506 - Consider publishing this API in the next window for API changes, if
         // the need arises.
         public void onDisconnected() {

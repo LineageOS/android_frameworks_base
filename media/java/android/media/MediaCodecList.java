@@ -18,6 +18,7 @@ package android.media;
 
 import static android.media.MediaCodec.GetFlag;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 import java.util.ArrayList;
@@ -138,7 +139,7 @@ final public class MediaCodecList {
 
     /* package private */ static native final int findCodecByName(String codec);
 
-    /** @hide */
+    @Hide
     public static MediaCodecInfo getInfoFor(String codec) {
         initCodecList();
         return sAllCodecInfos[findCodecByName(codec)];

@@ -19,6 +19,7 @@ import static android.media.audio.Flags.FLAG_SCO_MANAGED_BY_AUDIO;
 import static android.media.audio.Flags.FLAG_BLE_PERIPHERAL_DEVICES;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.bluetooth.BluetoothProfile;
@@ -47,8 +48,8 @@ public final class BluetoothProfileConnectionInfo implements Parcelable {
 
     /**
      * Constructor used by BtHelper when a profile is connected
-     * @hide
      */
+    @Hide
     public BluetoothProfileConnectionInfo(int profile) {
         this(profile, false, -1, false);
     }

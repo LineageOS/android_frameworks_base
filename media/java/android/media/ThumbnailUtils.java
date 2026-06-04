@@ -22,6 +22,7 @@ import static android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH;
 import static android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC;
 import static android.os.Environment.MEDIA_UNKNOWN;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -61,7 +62,7 @@ import java.util.function.ToIntFunction;
 public class ThumbnailUtils {
     private static final String TAG = "ThumbnailUtils";
 
-    /** @hide */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static final int TARGET_SIZE_MICRO_THUMBNAIL = 96;

@@ -18,6 +18,7 @@ package android.media.metrics;
 
 import static android.media.metrics.Flags.FLAG_ENABLE_EXTENDED_BUNDLE_METRICS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.media.MediaMetrics;
@@ -33,7 +34,7 @@ import java.util.Objects;
  */
 public final class TranscodingSession extends BaseSession {
 
-    /** @hide */
+    @Hide
     public TranscodingSession(@NonNull String id, @NonNull MediaMetricsManager manager) {
         super(id, manager);
     }

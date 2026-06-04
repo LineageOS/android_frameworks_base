@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -31,11 +32,11 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
- * @hide
  * A utility class to implement callback listeners and their management.
  * This is meant to be used for lazily-initialized listener lists and stubs for event reception,
  * typically received from server (e.g. AudioService).
  */
+@Hide
 
 /*package*/ class CallbackUtil {
 

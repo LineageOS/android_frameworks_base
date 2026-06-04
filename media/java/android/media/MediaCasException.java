@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.hardware.cas.V1_2.Status;
 
 /**
@@ -47,7 +48,8 @@ public class MediaCasException extends Exception {
      * using a CA_system_id that is not supported by the device
      */
     public static final class UnsupportedCasException extends MediaCasException {
-        /** @hide */
+
+        @Hide
         public UnsupportedCasException(String detailMessage) {
             super(detailMessage);
         }
@@ -58,7 +60,8 @@ public class MediaCasException extends Exception {
      * before it's provisioned successfully.
      */
     public static final class NotProvisionedException extends MediaCasException {
-        /** @hide */
+
+        @Hide
         public NotProvisionedException(String detailMessage) {
             super(detailMessage);
         }
@@ -69,7 +72,8 @@ public class MediaCasException extends Exception {
      * license for a device.
      */
     public static final class DeniedByServerException extends MediaCasException {
-        /** @hide */
+
+        @Hide
         public DeniedByServerException(String detailMessage) {
             super(detailMessage);
         }
@@ -80,7 +84,8 @@ public class MediaCasException extends Exception {
      * and hardware resources are not available, due to being in use.
      */
     public static final class ResourceBusyException extends MediaCasException {
-        /** @hide */
+
+        @Hide
         public ResourceBusyException(String detailMessage) {
             super(detailMessage);
         }
@@ -91,7 +96,8 @@ public class MediaCasException extends Exception {
      * and hardware resources are not sufficient to allocate, due to client's lower priority.
      */
     public static final class InsufficientResourceException extends MediaCasException {
-        /** @hide */
+
+        @Hide
         public InsufficientResourceException(String detailMessage) {
             super(detailMessage);
         }

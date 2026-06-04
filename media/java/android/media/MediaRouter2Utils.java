@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.text.TextUtils;
@@ -23,9 +24,7 @@ import android.util.Log;
 
 import com.android.internal.util.Preconditions;
 
-/**
- * @hide
- */
+@Hide
 public class MediaRouter2Utils {
 
     static final String TAG = "MR2Utils";

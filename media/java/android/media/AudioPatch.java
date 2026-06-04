@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -28,8 +29,8 @@ import android.os.Build;
  * AudioManager.releaseAudioPatch()
  * It contains the list of source and sink AudioPortConfig showing audio port configurations
  * being connected.
- * @hide
  */
+@Hide
 public class AudioPatch {
 
     @UnsupportedAppUsage

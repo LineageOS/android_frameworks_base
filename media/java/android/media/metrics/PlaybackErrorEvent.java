@@ -16,6 +16,7 @@
 
 package android.media.metrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -135,7 +136,7 @@ public final class PlaybackErrorEvent extends Event implements Parcelable {
     private final long mTimeSinceCreatedMillis;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "ERROR_", value = {
         ERROR_UNKNOWN,
         ERROR_OTHER,
@@ -193,7 +194,7 @@ public final class PlaybackErrorEvent extends Event implements Parcelable {
         this.mMetricsBundle = extras.deepCopy();
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public String getExceptionStack() {
         return mExceptionStack;

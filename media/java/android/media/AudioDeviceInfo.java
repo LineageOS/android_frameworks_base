@@ -26,6 +26,7 @@ import static android.media.audio.Flags.blePeripheralDevices;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -184,7 +185,8 @@ public final class AudioDeviceInfo {
      * This device is only used when capturing with MediaRecorder.AudioSource.ECHO_REFERENCE,
      * which requires privileged permission
      * {@link android.Manifest.permission#CAPTURE_AUDIO_OUTPUT}.
-     * @hide */
+     */
+    @Hide
     @RequiresPermission(Manifest.permission.CAPTURE_AUDIO_OUTPUT)
     public static final int TYPE_ECHO_REFERENCE   = 28;
 
@@ -232,7 +234,7 @@ public final class AudioDeviceInfo {
     @FlaggedApi(FLAG_BLE_PERIPHERAL_DEVICES)
     public static final int TYPE_BLE_CENTRAL_BROADCAST = 35;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "TYPE", value = {
             TYPE_BUILTIN_EARPIECE,
             TYPE_BUILTIN_SPEAKER,
@@ -273,7 +275,7 @@ public final class AudioDeviceInfo {
     @Retention(RetentionPolicy.SOURCE)
     public @interface AudioDeviceType {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "TYPE", value = {
             TYPE_BUILTIN_MIC,
             TYPE_BLUETOOTH_SCO,
@@ -304,7 +306,7 @@ public final class AudioDeviceInfo {
     @Retention(RetentionPolicy.SOURCE)
     public @interface AudioDeviceTypeIn {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "TYPE", value = {
             TYPE_BUILTIN_EARPIECE,
             TYPE_BUILTIN_SPEAKER,
@@ -340,7 +342,7 @@ public final class AudioDeviceInfo {
     @Retention(RetentionPolicy.SOURCE)
     public @interface AudioDeviceTypeOut {}
 
-    /** @hide */
+    @Hide
     /*package*/ static boolean isValidAudioDeviceTypeOut(int type) {
         switch (type) {
             case TYPE_BUILTIN_EARPIECE:
@@ -384,7 +386,7 @@ public final class AudioDeviceInfo {
         }
     }
 
-    /** @hide */
+    @Hide
     /*package*/ static boolean isValidAudioDeviceTypeIn(int type) {
         switch (type) {
             case TYPE_BUILTIN_MIC:
@@ -465,24 +467,24 @@ public final class AudioDeviceInfo {
 
     private final AudioDevicePort mPort;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public AudioDeviceInfo(AudioDevicePort port) {
        mPort = port;
     }
 
     /**
-     * @hide
      * @return The underlying {@link AudioDevicePort} instance.
      */
+    @Hide
     public AudioDevicePort getPort() {
         return mPort;
     }
 
     /**
-     * @hide
      * @return the internal device type
      */
+    @Hide
     public int getInternalType() {
         return mPort.type();
     }
@@ -579,7 +581,7 @@ public final class AudioDeviceInfo {
         return mPort.getChannelMasks().getChannelCounts(isSource() /*isInput*/);
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = "AudioFormat.CHANNEL_OUT_", value = {
             AudioFormat.CHANNEL_INVALID,
             AudioFormat.CHANNEL_OUT_DEFAULT,
@@ -700,21 +702,22 @@ public final class AudioDeviceInfo {
         return INT_TO_EXT_DEVICE_MAPPING.get(mPort.type(), TYPE_UNKNOWN);
     }
 
-    /** @hide */
+    @Hide
     public static int convertDeviceTypeToInternalDevice(@AudioDeviceType int deviceType) {
         return EXT_TO_INT_DEVICE_MAPPING.get(deviceType, AudioSystem.DEVICE_NONE);
     }
 
-    /** @hide */
+    @Hide
     public static @AudioDeviceType int convertInternalDeviceToDeviceType(int intDevice) {
         return INT_TO_EXT_DEVICE_MAPPING.get(intDevice, TYPE_UNKNOWN);
     }
 
-    /** @hide */
+    @Hide
     public static int convertDeviceTypeToInternalInputDevice(@AudioDeviceType int deviceType) {
         return convertDeviceTypeToInternalInputDevice(deviceType, "");
     }
-    /** @hide */
+
+    @Hide
     public static int convertDeviceTypeToInternalInputDevice(@AudioDeviceType int deviceType,
             String address) {
         int internalType = EXT_TO_INT_INPUT_DEVICE_MAPPING.get(deviceType, AudioSystem.DEVICE_NONE);

@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -33,9 +34,8 @@ import java.util.Objects;
  *
  * This is used to collect media statistics by the framework.
  * It is not intended for direct application use.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class MediaMetrics {
     public static final String TAG = "MediaMetrics";

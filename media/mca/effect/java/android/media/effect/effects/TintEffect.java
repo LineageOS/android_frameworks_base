@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.TintFilter;
 
-/**
- * @hide
- */
+@Hide
 public class TintEffect extends SingleFilterEffect {
     public TintEffect(EffectContext context, String name) {
         super(context, name, TintFilter.class, "image", "image");

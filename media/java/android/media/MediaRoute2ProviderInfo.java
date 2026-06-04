@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -31,8 +32,8 @@ import java.util.Objects;
 
 /**
  * Describes the state of a media router provider and the routes that it publishes.
- * @hide
  */
+@Hide
 public final class MediaRoute2ProviderInfo implements Parcelable {
     @NonNull
     public static final Creator<MediaRoute2ProviderInfo> CREATOR =
@@ -79,8 +80,8 @@ public final class MediaRoute2ProviderInfo implements Parcelable {
     /**
      * Returns true if the information of the provider and all of it's routes have all
      * of the required fields.
-     * @hide
      */
+    @Hide
     public boolean isValid() {
         if (mUniqueId == null) {
             return false;
@@ -95,9 +96,7 @@ public final class MediaRoute2ProviderInfo implements Parcelable {
         return true;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public String getUniqueId() {
         return mUniqueId;
@@ -182,9 +181,8 @@ public final class MediaRoute2ProviderInfo implements Parcelable {
          * <p>The unique id is automatically set by {@link
          * com.android.server.media.MediaRouterService} and used to identify providers. The id set
          * by {@link MediaRoute2ProviderService} will be ignored.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setUniqueId(@Nullable String packageName, @Nullable String uniqueId) {
             if (TextUtils.equals(mUniqueId, uniqueId)) {

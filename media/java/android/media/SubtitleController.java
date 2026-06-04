@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.media.MediaPlayer.TrackInfo;
@@ -32,9 +33,8 @@ import java.util.Vector;
  * The subtitle controller provides the architecture to display subtitles for a
  * media source.  It allows specifying which tracks to display, on which anchor
  * to display them, and also allows adding external, out-of-band subtitle tracks.
- *
- * @hide
  */
+@Hide
 public class SubtitleController {
     private MediaTimeProvider mTimeProvider;
     private Vector<Renderer> mRenderers;
@@ -74,13 +74,14 @@ public class SubtitleController {
 
     private CaptioningManager.CaptioningChangeListener mCaptioningChangeListener =
         new CaptioningManager.CaptioningChangeListener() {
-            /** @hide */
+
+            @Hide
             @Override
             public void onEnabledChanged(boolean enabled) {
                 selectDefaultTrack();
             }
 
-            /** @hide */
+            @Hide
             @Override
             public void onLocaleChanged(Locale locale) {
                 selectDefaultTrack();
@@ -264,7 +265,10 @@ public class SubtitleController {
     private boolean mTrackIsExplicit = false;
     private boolean mVisibilityIsExplicit = false;
 
-    /** @hide - should be called from anchor thread */
+    /**
+     * - should be called from anchor thread
+     */
+    @Hide
     public void selectDefaultTrack() {
         processOnAnchor(mHandler.obtainMessage(WHAT_SELECT_DEFAULT_TRACK));
     }
@@ -302,7 +306,10 @@ public class SubtitleController {
         }
     }
 
-    /** @hide - must be called from anchor thread */
+    /**
+     * - must be called from anchor thread
+     */
+    @Hide
     @UnsupportedAppUsage
     public void reset() {
         checkAnchorLooper();
@@ -429,7 +436,7 @@ public class SubtitleController {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean hasRendererFor(MediaFormat format) {
         synchronized(mRenderers) {
             // TODO how to get available renderers in the system
@@ -447,27 +454,29 @@ public class SubtitleController {
      * e.g. a VideoView.
      */
     public interface Anchor {
+
         /**
          * Anchor should use the supplied subtitle rendering widget, or
          * none if it is null.
-         * @hide
          */
+        @Hide
         public void setSubtitleWidget(RenderingWidget subtitleWidget);
 
         /**
          * Anchors provide the looper on which all track visibility changes
          * (track.show/hide, setSubtitleWidget) will take place.
-         * @hide
          */
+        @Hide
         public Looper getSubtitleLooper();
     }
 
     private Anchor mAnchor;
 
     /**
-     *  @hide - called from anchor's looper (if any, both when unsetting and
+     * - called from anchor's looper (if any, both when unsetting and
      *  setting)
      */
+    @Hide
     public void setAnchor(Anchor anchor) {
         if (mAnchor == anchor) {
             return;
@@ -501,12 +510,13 @@ public class SubtitleController {
     }
 
     public interface Listener {
+
         /**
          * Called when a subtitle track has been selected.
          *
          * @param track selected subtitle track or null
-         * @hide
          */
+        @Hide
         public void onSubtitleTrackSelected(SubtitleTrack track);
     }
 

@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -27,9 +28,8 @@ import java.util.Objects;
 
 /**
  * Captures information about the change in media routing for logging purposes.
- *
- * @hide
  */
+@Hide
 public final class RoutingChangeInfo implements Parcelable {
 
     // Indicates the start point of a media session.
@@ -44,17 +44,15 @@ public final class RoutingChangeInfo implements Parcelable {
     /**
      * Indicates that a routing session started as the result of selecting a route from the output
      * switcher.
-     *
-     * @hide
      */
+    @Hide
     public static final int ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER = 1;
 
     /**
      * Indicates that a routing session started as the result of selecting the device suggestion
      * pill in the system media controls.
-     *
-     * @hide
      */
+    @Hide
     public static final int ENTRY_POINT_SYSTEM_MEDIA_CONTROLS = 2;
 
     /**
@@ -63,9 +61,8 @@ public final class RoutingChangeInfo implements Parcelable {
      *
      * <p>This entry point is marked when {@link MediaRouter2#transferTo(MediaRoute2Info)} is called
      * on a local media router instance.
-     *
-     * @hide
      */
+    @Hide
     public static final int ENTRY_POINT_LOCAL_ROUTER_UNSPECIFIED = 3;
 
     /**
@@ -74,20 +71,18 @@ public final class RoutingChangeInfo implements Parcelable {
      *
      * <p>This entry point is marked when {@link MediaRouter2#transferTo(MediaRoute2Info)} is called
      * on a proxy media router instance.
-     *
-     * @hide
      */
+    @Hide
     public static final int ENTRY_POINT_PROXY_ROUTER_UNSPECIFIED = 4;
 
     /**
      * Indicates that a routing session started as the result of selecting a route from the output
      * switcher in TV.
-     *
-     * @hide
      */
+    @Hide
     public static final int ENTRY_POINT_TV_OUTPUT_SWITCHER = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = "ENTRY_POINT",
             value = {
@@ -102,27 +97,24 @@ public final class RoutingChangeInfo implements Parcelable {
 
     /**
      * Flag indicating that the route was suggested by {@link RouteListingPreference}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SUGGESTION_PROVIDER_RLP = 1;
 
     /**
      * Flag indicating that the route was suggested by the app as a device suggestion.
-     *
-     * @hide
      */
+    @Hide
     public static final int SUGGESTION_PROVIDER_DEVICE_SUGGESTION_APP = 1 << 1;
 
     /**
      * Flag indicating that the route was suggested as a device suggestion by an app not playing the
      * media.
-     *
-     * @hide
      */
+    @Hide
     public static final int SUGGESTION_PROVIDER_DEVICE_SUGGESTION_OTHER = 1 << 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = "SUGGESTION_PROVIDER",

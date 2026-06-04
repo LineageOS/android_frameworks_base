@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -29,8 +30,8 @@ import java.util.List;
  * In addition to base audio port attributes, the mix descriptor contains:
  * - the unique audio I/O handle assigned by AudioFlinger to this mix.
  * @see AudioPort
- * @hide
  */
+@Hide
 
 public class AudioMixPort extends AudioPort {
 

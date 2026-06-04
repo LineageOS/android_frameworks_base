@@ -16,6 +16,7 @@
 
 package android.media.permission;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -41,9 +42,8 @@ import android.annotation.Nullable;
  *     ...
  * }
  * </pre>
- *
- * @hide
  */
+@Hide
 public class IdentityContext implements SafeCloseable {
     private static ThreadLocal<Identity> sThreadLocalIdentity = new ThreadLocal<>();
     private @Nullable Identity mPrior = get();

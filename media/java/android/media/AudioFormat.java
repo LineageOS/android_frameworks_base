@@ -22,6 +22,7 @@ import static android.media.audio.Flags.FLAG_IAMF_DEFINITIONS_API;
 import static android.media.audio.Flags.FLAG_SONY_360RA_MPEGH_3D_FORMAT;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -360,10 +361,11 @@ public final class AudioFormat implements Parcelable {
     /** Audio data format: OPUS compressed. */
     public static final int ENCODING_OPUS = 20;
 
-    /** @hide
+    /**
      * We do not permit legacy short array reads or writes for encodings
      * introduced after this threshold.
      */
+    @Hide
     public static final int ENCODING_LEGACY_SHORT_ARRAY_THRESHOLD = ENCODING_OPUS;
 
     /** Audio data format: PCM 24 bit per sample packed as 3 bytes.
@@ -511,7 +513,7 @@ public final class AudioFormat implements Parcelable {
     @FlaggedApi(FLAG_IAMF_DEFINITIONS_API)
     public static final int ENCODING_IAMF_BASE_ENHANCED_PROFILE_PCM = 44;
 
-    /** @hide */
+    @Hide
     public static String toLogFriendlyEncoding(int enc) {
         switch(enc) {
             case ENCODING_INVALID:
@@ -700,7 +702,8 @@ public final class AudioFormat implements Parcelable {
     // aka QUAD_BACK
     public static final int CHANNEL_OUT_QUAD = (CHANNEL_OUT_FRONT_LEFT | CHANNEL_OUT_FRONT_RIGHT |
             CHANNEL_OUT_BACK_LEFT | CHANNEL_OUT_BACK_RIGHT);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_OUT_QUAD_SIDE = (CHANNEL_OUT_FRONT_LEFT | CHANNEL_OUT_FRONT_RIGHT |
             CHANNEL_OUT_SIDE_LEFT | CHANNEL_OUT_SIDE_RIGHT);
     public static final int CHANNEL_OUT_SURROUND = (CHANNEL_OUT_FRONT_LEFT | CHANNEL_OUT_FRONT_RIGHT |
@@ -712,7 +715,8 @@ public final class AudioFormat implements Parcelable {
     /** Output channel mask for 6.1
      *  Same as 5.1 with the addition of the back center channel */
     public static final int CHANNEL_OUT_6POINT1 = (CHANNEL_OUT_5POINT1 | CHANNEL_OUT_BACK_CENTER);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_OUT_5POINT1_SIDE = (CHANNEL_OUT_FRONT_LEFT | CHANNEL_OUT_FRONT_RIGHT |
             CHANNEL_OUT_FRONT_CENTER | CHANNEL_OUT_LOW_FREQUENCY |
             CHANNEL_OUT_SIDE_LEFT | CHANNEL_OUT_SIDE_RIGHT);
@@ -764,7 +768,8 @@ public final class AudioFormat implements Parcelable {
             CHANNEL_OUT_TOP_BACK_LEFT | CHANNEL_OUT_TOP_BACK_RIGHT |
             CHANNEL_OUT_BOTTOM_FRONT_LEFT | CHANNEL_OUT_BOTTOM_FRONT_CENTER |
             CHANNEL_OUT_BOTTOM_FRONT_RIGHT);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_OUT_22POINT2 = (CHANNEL_OUT_7POINT1POINT4 |
             CHANNEL_OUT_FRONT_LEFT_OF_CENTER | CHANNEL_OUT_FRONT_RIGHT_OF_CENTER |
             CHANNEL_OUT_BACK_CENTER | CHANNEL_OUT_TOP_CENTER |
@@ -775,7 +780,7 @@ public final class AudioFormat implements Parcelable {
             CHANNEL_OUT_LOW_FREQUENCY_2);
     // CHANNEL_OUT_ALL is not yet defined; if added then it should match AUDIO_CHANNEL_OUT_ALL
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = "CHANNEL_OUT", value = {
             CHANNEL_OUT_FRONT_LEFT,
             CHANNEL_OUT_FRONT_RIGHT,
@@ -905,16 +910,19 @@ public final class AudioFormat implements Parcelable {
     @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
     public static final int CHANNEL_ACN_ORDER_14_HRZ = CHANNEL_ACN_HORIZONTAL | 29;
 
-    /** Minimum value for sample rate,
+    /**
+     * Minimum value for sample rate,
      *  assuming AudioTrack and AudioRecord share the same limitations.
-     * @hide
      */
+    @Hide
     // never unhide
     public static final int SAMPLE_RATE_HZ_MIN = AudioSystem.SAMPLE_RATE_HZ_MIN;
-    /** Maximum value for sample rate,
+
+    /**
+     * Maximum value for sample rate,
      *  assuming AudioTrack and AudioRecord share the same limitations.
-     * @hide
      */
+    @Hide
     // never unhide
     public static final int SAMPLE_RATE_HZ_MAX = AudioSystem.SAMPLE_RATE_HZ_MAX;
     /** Sample rate will be a route-dependent value.
@@ -924,13 +932,13 @@ public final class AudioFormat implements Parcelable {
     public static final int SAMPLE_RATE_UNSPECIFIED = 0;
 
     /**
-     * @hide
      * Return the input channel mask corresponding to an output channel mask.
      * This can be used for submix rerouting for the mask of the recorder to map to that of the mix.
      * @param outMask a combination of the CHANNEL_OUT_* definitions, but not CHANNEL_OUT_DEFAULT
      * @return a combination of CHANNEL_IN_* definitions matching an output channel mask
      * @throws IllegalArgumentException
      */
+    @Hide
     public static int inChannelMaskFromOutChannelMask(int outMask) throws IllegalArgumentException {
         if (outMask == CHANNEL_OUT_DEFAULT) {
             throw new IllegalArgumentException(
@@ -977,33 +985,34 @@ public final class AudioFormat implements Parcelable {
     public static int channelCountFromAcnChannelMask(int mask) {
         return mask & ((1 << 8) - 1);
     }
+
     /**
-     * @hide
      * Return a channel mask ready to be used by native code
      * @param javaMask a combination of the CHANNEL_OUT_* definitions, but not CHANNEL_OUT_DEFAULT
      * @return a native channel mask
      */
+    @Hide
     public static int convertChannelOutMaskToNativeMask(int javaMask) {
         return (javaMask >> 2);
     }
 
     /**
-     * @hide
      * Return a java output channel mask
      * @param nativeMask a native channel mask
      * @return a combination of the CHANNEL_OUT_* definitions
      */
+    @Hide
     public static int convertNativeChannelMaskToOutMask(int nativeMask) {
         return (nativeMask << 2);
     }
 
     /**
-     * @hide
      * Return a human-readable string from a java channel mask
      * @param javaMask a bit field of CHANNEL_OUT_* values
      * @return a string in the "mono", "stereo", "5.1" style, or the hex version when not a standard
      *   mask.
      */
+    @Hide
     public static String javaChannelOutMaskToString(int javaMask) {
         // save haptics info for end of string
         int haptics = javaMask & (CHANNEL_OUT_HAPTIC_A | CHANNEL_OUT_HAPTIC_B);
@@ -1101,42 +1110,54 @@ public final class AudioFormat implements Parcelable {
     // CHANNEL_IN_BACK_LEFT to TOP_RIGHT are not microphone positions
     // but surround channels which are used when dealing with multi-channel inputs,
     // e.g. via HDMI input on TV.
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_BACK_LEFT = 0x10000;
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_BACK_RIGHT = 0x20000;
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_CENTER = 0x40000;
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_LOW_FREQUENCY = 0x100000;
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_TOP_LEFT = 0x200000;
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_TOP_RIGHT = 0x400000;
     public static final int CHANNEL_IN_MONO = CHANNEL_IN_FRONT;
     public static final int CHANNEL_IN_STEREO = (CHANNEL_IN_LEFT | CHANNEL_IN_RIGHT);
     // Surround channel masks corresponding to output masks, used for
     // surround sound inputs.
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_2POINT0POINT2 = (
             CHANNEL_IN_LEFT | CHANNEL_IN_RIGHT | CHANNEL_IN_TOP_LEFT | CHANNEL_IN_TOP_RIGHT);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_2POINT1POINT2 = (
             CHANNEL_IN_LEFT | CHANNEL_IN_RIGHT | CHANNEL_IN_TOP_LEFT | CHANNEL_IN_TOP_RIGHT
             | CHANNEL_IN_LOW_FREQUENCY);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_3POINT0POINT2 = (
             CHANNEL_IN_LEFT | CHANNEL_IN_CENTER | CHANNEL_IN_RIGHT | CHANNEL_IN_TOP_LEFT
             | CHANNEL_IN_TOP_RIGHT);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_3POINT1POINT2 = (
             CHANNEL_IN_LEFT | CHANNEL_IN_CENTER | CHANNEL_IN_RIGHT | CHANNEL_IN_TOP_LEFT
             | CHANNEL_IN_TOP_RIGHT | CHANNEL_IN_LOW_FREQUENCY);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_5POINT1 = (
             CHANNEL_IN_LEFT | CHANNEL_IN_CENTER | CHANNEL_IN_RIGHT | CHANNEL_IN_BACK_LEFT
             | CHANNEL_IN_BACK_RIGHT | CHANNEL_IN_LOW_FREQUENCY);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_FRONT_BACK = CHANNEL_IN_FRONT | CHANNEL_IN_BACK;
     // CHANNEL_IN_ALL is not yet defined; if added then it should match AUDIO_CHANNEL_IN_ALL
 
@@ -1161,7 +1182,7 @@ public final class AudioFormat implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static boolean isValidEncoding(int audioFormat)
     {
         switch (audioFormat) {
@@ -1214,7 +1235,7 @@ public final class AudioFormat implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static boolean isPublicEncoding(int audioFormat)
     {
         switch (audioFormat) {
@@ -1322,7 +1343,7 @@ public final class AudioFormat implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static boolean isEncodingLinearFrames(int audioFormat)
     {
         switch (audioFormat) {
@@ -1376,11 +1397,12 @@ public final class AudioFormat implements Parcelable {
                 throw new IllegalArgumentException("Bad audio format " + audioFormat);
         }
     }
+
     /**
      * Returns an array of public encoding values extracted from an array of
      * encoding values.
-     * @hide
      */
+    @Hide
     public static int[] filterPublicFormats(int[] formats) {
         if (formats == null) {
             return null;
@@ -1398,9 +1420,7 @@ public final class AudioFormat implements Parcelable {
         return Arrays.copyOf(myCopy, size);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class ChannelMasksArray {
         @NonNull private final int[] mPositionMasks;
         @NonNull private final int[] mIndexMasks;
@@ -1529,9 +1549,7 @@ public final class AudioFormat implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class ChannelMasks {
         private final int mPositionMask;
         private final int mIndexMask;
@@ -1674,17 +1692,22 @@ public final class AudioFormat implements Parcelable {
         mFrameSizeInBytes = frameSizeInBytes != 0 ? frameSizeInBytes : 1;
     }
 
-    /** @hide */
+    @Hide
     public final static int AUDIO_FORMAT_HAS_PROPERTY_NONE = 0x0;
-    /** @hide */
+
+    @Hide
     public final static int AUDIO_FORMAT_HAS_PROPERTY_ENCODING = 0x1 << 0;
-    /** @hide */
+
+    @Hide
     public final static int AUDIO_FORMAT_HAS_PROPERTY_SAMPLE_RATE = 0x1 << 1;
-    /** @hide */
+
+    @Hide
     public final static int AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_MASK = 0x1 << 2;
-    /** @hide */
+
+    @Hide
     public final static int AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_INDEX_MASK = 0x1 << 3;
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_ACN_MASK = 0x1 << 4;
 
     // This is an immutable class, all member variables are final.
@@ -1757,7 +1780,7 @@ public final class AudioFormat implements Parcelable {
         return mChannelMasks.mAcnMask;
     }
 
-    /** @hide */
+    @Hide
     public ChannelMasks getChannelMasks() {
         return mChannelMasks;
     }
@@ -1790,12 +1813,12 @@ public final class AudioFormat implements Parcelable {
         return mFrameSizeInBytes;
     }
 
-    /** @hide */
+    @Hide
     public int getPropertySetMask() {
         return mPropertySetMask;
     }
 
-    /** @hide */
+    @Hide
     public String toLogFriendlyString() {
         return String.format("%dch %dHz %s",
                 mChannelMasks.mChannelCount, mSampleRate, toLogFriendlyEncoding(mEncoding));
@@ -2143,7 +2166,7 @@ public final class AudioFormat implements Parcelable {
                 + " rate=" + mSampleRate);
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "ENCODING", value = {
         ENCODING_DEFAULT,
         ENCODING_PCM_16BIT,
@@ -2193,7 +2216,10 @@ public final class AudioFormat implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface Encoding {}
 
-    /** @hide same as @Encoding, but adding ENCODING_INVALID */
+    /**
+     * same as @Encoding, but adding ENCODING_INVALID
+     */
+    @Hide
     @IntDef(flag = false, prefix = "ENCODING", value = {
             ENCODING_INVALID,
             ENCODING_DEFAULT,
@@ -2244,7 +2270,7 @@ public final class AudioFormat implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface EncodingCanBeInvalid {}
 
-    /** @hide */
+    @Hide
     public static final int[] SURROUND_SOUND_ENCODING = {
             ENCODING_AC3,
             ENCODING_E_AC3,
@@ -2266,7 +2292,7 @@ public final class AudioFormat implements Parcelable {
             ENCODING_DTS_UHD_P2
     };
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "ENCODING", value = {
             ENCODING_AC3,
             ENCODING_E_AC3,
@@ -2291,7 +2317,6 @@ public final class AudioFormat implements Parcelable {
     public @interface SurroundSoundEncoding {}
 
     /**
-     * @hide
      *
      * Return default name for a surround format. This is not an International name.
      * It is just a default to use if an international name is not available.
@@ -2299,6 +2324,7 @@ public final class AudioFormat implements Parcelable {
      * @param audioFormat a surround format
      * @return short default name for the format.
      */
+    @Hide
     public static String toDisplayName(@SurroundSoundEncoding int audioFormat) {
         switch (audioFormat) {
             case ENCODING_AC3:

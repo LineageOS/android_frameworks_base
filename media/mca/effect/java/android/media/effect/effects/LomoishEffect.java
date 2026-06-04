@@ -16,13 +16,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.LomoishFilter;
 
-/**
- * @hide
- */
+@Hide
 public class LomoishEffect extends SingleFilterEffect {
     public LomoishEffect(EffectContext context, String name) {
         super(context, name, LomoishFilter.class, "image", "image");
