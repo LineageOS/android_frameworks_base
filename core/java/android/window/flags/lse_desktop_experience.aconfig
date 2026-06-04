@@ -33,6 +33,16 @@ flag {
 }
 
 flag {
+    name: "deactivate_desk_on_home_toback"
+    namespace: "lse_desktop_experience"
+    description: "Deactivates current desk when Home moves to back."
+    bug: "518641404"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "default_desk_without_warmup_migration"
     namespace: "lse_desktop_experience"
     description: "Moves desk creation to coroutines to guarantee non-null default desk"
