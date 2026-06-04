@@ -473,6 +473,17 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     @Override
     public void log(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group,
             @NonNull String messageString, @NonNull Object... args) {
+        if (android.tracing.Flags.javaNativeProtolog()) {
+            final int level = logLevel.ordinal() + 1;
+            final Object[] argsSafety = args == null ? new Object[0] : args;
+            ProtoLogNative.log(level, group.getTag(), messageString, argsSafety);
+
+            if (group.isLogToLogcat()) {
+                logToLogcat(group.getTag(), logLevel, messageString, args);
+            }
+            return;
+        }
+
         try {
             log(logLevel, group, new Message(messageString), args);
         } catch (InvalidFormatStringException e) {
