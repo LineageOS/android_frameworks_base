@@ -1228,8 +1228,9 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             if (uid == virtualDevice.getOwnerUid()) {
                 return true;
             }
-            return mActivityManagerInternal.hasServiceBindingOrProviderUse(
-                    uid, virtualDevice.getOwnerUid());
+            return Flags.computerControlFromServiceBindings()
+                    && mActivityManagerInternal.hasServiceBindingOrProviderUse(
+                            uid, virtualDevice.getOwnerUid());
         }
 
         @Override

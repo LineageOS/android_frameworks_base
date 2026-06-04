@@ -311,3 +311,12 @@ flag {
     }
 }
 
+flag {
+    name: "computer_control_from_service_bindings"
+    namespace: "virtual_devices"
+    description: "Enable apps having service bindings with a VD owner to create a computer control session"
+    bug: "493529664"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
