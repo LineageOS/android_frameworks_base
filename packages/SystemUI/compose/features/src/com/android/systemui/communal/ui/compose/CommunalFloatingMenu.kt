@@ -90,9 +90,9 @@ fun CommunalFloatingMenu(
 ) {
     // color values
     val colors = MaterialTheme.colorScheme
-    val menuBackgroundColor = colors.tertiary
-    val buttonBackgroundColor = colors.tertiaryFixedDim
-    val iconAndTextColor = colors.onTertiaryFixed
+    val menuBackgroundColor = colors.primaryContainer
+    val buttonBackgroundColor = colors.primary
+    val iconAndTextColor = colors.onPrimary
 
     // direction values
     val layoutDirection = LocalLayoutDirection.current
