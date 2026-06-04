@@ -1245,6 +1245,8 @@
         =1 {# device}
         other {# devices}
     }</string>
+    <!-- QuickSettings: Hotspot. Toast message shown after the user unlocks their device following an attempt to enable the hotspot from the lock screen when the user profile is still credential-encrypted prior to first unlock. [CHAR LIMIT=70] -->
+    <string name="quick_settings_hotspot_unlock_to_enable">Device unlocked. Tap again to enable Hotspot.</string>
     <!-- QuickSettings: Notifications [CHAR LIMIT=NONE] -->
     <!-- QuickSettings: Flashlight [CHAR LIMIT=NONE] -->
     <string name="quick_settings_flashlight_label">Flashlight</string>

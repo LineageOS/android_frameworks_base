@@ -197,11 +197,7 @@ public class HotspotTileTest extends SysuiTestCase {
         verify(mHotspotController, never()).setHotspotEnabled(any(Boolean.class));
 
         mRunnableCaptor.getValue().run();
-        verify(mHotspotController).setHotspotEnabled(true);
-    }
-
-    private QSTile.Icon createExpectedIcon(int resId) {
-        return new QSTileImpl.DrawableIconWithRes(mContext.getDrawable(resId), resId);
+        verify(mHotspotController, never()).setHotspotEnabled(any(Boolean.class));
     }
 
     @Test
@@ -212,5 +208,9 @@ public class HotspotTileTest extends SysuiTestCase {
         mTile.handleClick(null);
         verify(mActivityStarter, never()).postQSRunnableDismissingKeyguard(any());
         verify(mHotspotController).setHotspotEnabled(true);
+    }
+
+    private QSTile.Icon createExpectedIcon(int resId) {
+        return new QSTileImpl.DrawableIconWithRes(mContext.getDrawable(resId), resId);
     }
 }
