@@ -60,7 +60,7 @@ public final class KeyChainLocalService extends KeyChainManagerInternal {
     @Override
     public boolean setKeyPairCertificate(
             @NonNull byte[] clientCertificate,
-            @NonNull byte[] clientCertificateChain,
+            @Nullable byte[] clientCertificateChain,
             @NonNull KeyPairAlias keyPairAlias) {
         return mService.setKeyPairCertificate(
                 clientCertificate, clientCertificateChain, keyPairAlias);
@@ -79,5 +79,11 @@ public final class KeyChainLocalService extends KeyChainManagerInternal {
     @Override
     public boolean hasKeyPair(@NonNull KeyPairAlias keyPairAlias) {
         return mService.hasKeyPair(keyPairAlias);
+    }
+
+    @Override
+    public boolean setKeyPairUserSelectable(
+            @NonNull KeyPairAlias keyPairAlias, boolean isUserSelectable) {
+        return mService.setKeyPairUserSelectable(keyPairAlias, isUserSelectable);
     }
 }
