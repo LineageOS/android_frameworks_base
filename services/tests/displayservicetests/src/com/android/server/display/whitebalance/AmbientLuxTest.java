@@ -23,6 +23,8 @@ import static com.android.server.display.utils.TestUtilsKt.createLastValueAmbien
 import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.res.TypedArray;
@@ -30,6 +32,8 @@ import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableContext;
 import android.testing.TestableResources;
 import android.util.TypedValue;
@@ -39,6 +43,7 @@ import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.server.display.DisplayDeviceConfig;
 import com.android.server.display.color.ColorDisplayService;
 import com.android.server.display.config.SensorData;
+import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.utils.AmbientFilter;
 
 import org.junit.Before;
@@ -89,6 +94,9 @@ public final class AmbientLuxTest {
     @Rule
     public TestableContext mTestableContext = new TestableContext(
             androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getContext());
+
+    @Rule
+    public SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Before
     public void setUp() throws Exception {
@@ -389,6 +397,52 @@ public final class AmbientLuxTest {
 
         setEstimatedBrightnessAndUpdate(controller, 0.0f);
         assertEquals(controller.mPendingAmbientColorTemperature, ambientColorTemperature, 0.001);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_HIGHLIGHT_DISABLED)
+    public void testHighLightAmbientDisabled() throws Exception {
+        TestableResources testableResources = mTestableContext.getOrCreateTestableResources();
+        final float lowerBrightness = 10000.0f;
+        final float upperBrightness = 20000.0f;
+        setHighLightBrightnesses(lowerBrightness, upperBrightness);
+        setHighLightBiases(0.0f, 1.0f);
+
+        testableResources.addOverride(
+                R.bool.config_displayWhiteBalanceHighLightAmbientDisabled, false);
+        {
+            DisplayWhiteBalanceController controller =
+                    DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                            mTestableContext.getResources(), mDisplayDeviceConfigMock);
+            setEstimatedColorTemperature(controller, 8000.0f);
+            controller.mBrightnessFilter = createLastValueAmbientFilter();
+
+            setEstimatedBrightnessAndUpdate(controller, 25000.0f);
+            verify(mColorDisplayServiceInternalMock, org.mockito.Mockito.never())
+                    .setDisplayWhiteBalanceAllowed(false);
+        }
+
+        org.mockito.Mockito.clearInvocations(mColorDisplayServiceInternalMock);
+
+        testableResources.addOverride(
+                R.bool.config_displayWhiteBalanceHighLightAmbientDisabled, true);
+        {
+            DisplayWhiteBalanceController controller =
+                    DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                            mTestableContext.getResources(), mDisplayDeviceConfigMock);
+
+            setEstimatedColorTemperature(controller, 8000.0f);
+            controller.mBrightnessFilter = createLastValueAmbientFilter();
+
+            setEstimatedBrightnessAndUpdate(controller, 25000.0f);
+            verify(mColorDisplayServiceInternalMock, times(1)).setDisplayWhiteBalanceAllowed(false);
+
+            setEstimatedBrightnessAndUpdate(controller, 30000.0f);
+            verify(mColorDisplayServiceInternalMock, times(1)).setDisplayWhiteBalanceAllowed(false);
+
+            setEstimatedBrightnessAndUpdate(controller, 5000.0f);
+            verify(mColorDisplayServiceInternalMock, times(1)).setDisplayWhiteBalanceAllowed(true);
+        }
     }
 
     @Test

@@ -6012,6 +6012,11 @@
     <item name="config_displayWhiteBalanceHighLightAmbientColorTemperatureStrong" format="float" type="dimen">8000.0</item>
 
     <!-- See DisplayWhiteBalanceController.
+         Boolean indicating whether to disable the function at peak highlight (bias 1.0)
+         to prevent a drop in maximum luminance. -->
+    <bool name="config_displayWhiteBalanceHighLightAmbientDisabled">false</bool>
+
+    <!-- See DisplayWhiteBalanceController.
          A float array containing a list of ambient color temperatures, in Kelvin. This array,
          together with config_displayWhiteBalanceDisplayColorTemperatures, is used to generate a
          lookup table used in DisplayWhiteBalanceController. This lookup table is used to map

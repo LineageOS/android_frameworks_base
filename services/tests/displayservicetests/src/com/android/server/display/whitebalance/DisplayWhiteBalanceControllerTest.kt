@@ -159,7 +159,7 @@ class DisplayWhiteBalanceControllerTest {
             mockThrottler, testHandler,
             floatArrayOf(), floatArrayOf(), floatArrayOf(), floatArrayOf(), 0.1f, 0.1f,
             floatArrayOf(), floatArrayOf(), floatArrayOf(), floatArrayOf(), 0.1f, 0.1f,
-            floatArrayOf(), floatArrayOf(), floatArrayOf(), floatArrayOf(),
+            false, floatArrayOf(), floatArrayOf(), floatArrayOf(), floatArrayOf(),
             true
         )
     }
