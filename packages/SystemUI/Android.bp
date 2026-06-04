@@ -470,6 +470,8 @@ java_defaults {
         "dagger.useBindingGraphFix=ENABLED",
     ],
 
+    enable_ksp: true,
+
     defaults_visibility: ["//visibility:public"],
 }
 
