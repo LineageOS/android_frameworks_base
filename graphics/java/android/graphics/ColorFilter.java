@@ -16,6 +16,8 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
+
 import libcore.util.NativeAllocationRegistry;
 
 /**
@@ -47,7 +49,7 @@ public class ColorFilter {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public synchronized final long getNativeInstance() {
         if (mNativeInstance == 0) {
             mNativeInstance = createNativeInstance();

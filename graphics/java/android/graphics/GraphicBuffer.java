@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.hardware.HardwareBuffer;
 import android.os.Build;
@@ -24,9 +25,8 @@ import android.os.Parcelable;
 
 /**
  * Simple wrapper for the native GraphicBuffer class.
- *
- * @hide
  */
+@Hide
 @SuppressWarnings("UnusedDeclaration")
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class GraphicBuffer implements Parcelable {
@@ -100,8 +100,8 @@ public class GraphicBuffer implements Parcelable {
 
     /**
      * For Bitmap until all usages are updated to AHB
-     * @hide
      */
+    @Hide
     public static final GraphicBuffer createFromHardwareBuffer(HardwareBuffer buffer) {
         return nCreateFromHardwareBuffer(buffer);
     }

@@ -16,6 +16,7 @@
 
 package android.graphics.drawable;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.pm.ActivityInfo.Config;
 import android.content.res.Resources;
@@ -124,9 +125,8 @@ public class TransitionDrawable extends LayerDrawable implements Drawable.Callba
 
     /**
      * Show the second layer on top of the first layer immediately
-     *
-     * @hide
      */
+    @Hide
     public void showSecondLayer() {
         mAlpha = 255;
         mReverse = false;

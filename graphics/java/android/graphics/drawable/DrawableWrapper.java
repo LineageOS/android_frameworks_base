@@ -16,6 +16,7 @@
 
 package android.graphics.drawable;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -82,9 +83,7 @@ public abstract class DrawableWrapper extends Drawable implements Drawable.Callb
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void setXfermode(Xfermode mode) {
         if (mDrawable != null) {
@@ -442,8 +441,9 @@ public abstract class DrawableWrapper extends Drawable implements Drawable.Callb
     }
 
     /**
-     * @hide Only used by the framework for pre-loading resources.
+     * Only used by the framework for pre-loading resources.
      */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         if (mDrawable != null) {
@@ -487,8 +487,8 @@ public abstract class DrawableWrapper extends Drawable implements Drawable.Callb
          * The density to use when looking up resources from
          * {@link Resources#getDrawableForDensity(int, int, Theme)}.
          * A value of 0 means there is no override and the system density will be used.
-         * @hide
          */
+        @Hide
         int mSrcDensityOverride = 0;
 
         Drawable.ConstantState mDrawableState;

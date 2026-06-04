@@ -23,6 +23,7 @@ import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -348,9 +349,7 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         if (mAnimatedVectorState.mVectorDrawable != null) {
@@ -636,8 +635,8 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
 
     /**
      * Force to animate on UI thread.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void forceAnimationOnUI() {
         if (mAnimatorSet instanceof VectorDrawableAnimatorRT) {
@@ -698,8 +697,8 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
 
     /**
      * Gets the total duration of the animation
-     * @hide
      */
+    @Hide
     public long getTotalDuration() {
         return mAnimatorSet.getTotalDuration();
     }
@@ -963,8 +962,8 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
      * <p>
      * NOTE: Only works if all animations support reverse. Otherwise, this will
      * do nothing.
-     * @hide
      */
+    @Hide
     public void reverse() {
         ensureAnimatorSet();
 
@@ -977,9 +976,7 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
         mAnimatorSet.reverse();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean canReverse() {
         return mAnimatorSet.canReverse();
     }
@@ -1243,9 +1240,7 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class VectorDrawableAnimatorRT implements VectorDrawableAnimator,
             NativeVectorDrawableAnimator {
         private static final int START_ANIMATION = 1;

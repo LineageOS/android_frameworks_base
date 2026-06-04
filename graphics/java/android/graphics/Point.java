@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -50,8 +51,8 @@ public class Point implements Parcelable {
 
     /**
      * Sets the point's from {@code src}'s coordinates
-     * @hide
      */
+    @Hide
     public void set(@NonNull Point src) {
         this.x = src.x;
         this.y = src.y;
@@ -108,8 +109,8 @@ public class Point implements Parcelable {
     /**
      * @return Returns a {@link String} that represents this point which can be parsed with
      * {@link #unflattenFromString(String)}.
-     * @hide
      */
+    @Hide
     @NonNull
     public String flattenToString() {
         return x + "x" + y;
@@ -117,8 +118,8 @@ public class Point implements Parcelable {
 
     /**
      * @return Returns a {@link Point} from a short string created from {@link #flattenToString()}.
-     * @hide
      */
+    @Hide
     @Nullable
     public static Point unflattenFromString(String s) throws NumberFormatException {
         final int sep_ix = s.indexOf("x");

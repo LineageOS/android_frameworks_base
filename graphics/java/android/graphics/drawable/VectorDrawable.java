@@ -14,6 +14,7 @@
 
 package android.graphics.drawable;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -393,9 +394,7 @@ public class VectorDrawable extends Drawable {
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         mMutated = false;
@@ -656,9 +655,8 @@ public class VectorDrawable extends Drawable {
     /**
      * The size of a pixel when scaled from the intrinsic dimension to the viewport dimension.
      * This is used to calculate the path animation accuracy.
-     *
-     * @hide
      */
+    @Hide
     public float getPixelSize() {
         if (mVectorState == null ||
                 mVectorState.mBaseWidth == 0 ||
@@ -676,7 +674,7 @@ public class VectorDrawable extends Drawable {
         return Math.min(scaleX, scaleY);
     }
 
-    /** @hide */
+    @Hide
     public static VectorDrawable create(Resources resources, int rid) {
         try {
             final XmlPullParser parser = resources.getXml(rid);
@@ -912,16 +910,12 @@ public class VectorDrawable extends Drawable {
         return mVectorState.mAutoMirrored;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public long getNativeTree() {
         return mVectorState.getNativeRenderer();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setAntiAlias(boolean aa) {
         nSetAntiAlias(mVectorState.mNativeTree.get(), aa);
     }

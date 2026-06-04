@@ -18,6 +18,7 @@ package android.graphics;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.Size;
@@ -45,9 +46,7 @@ public class Path {
                         Path.class.getClassLoader(), nGetFinalizer());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public final long mNativePath;
 
     /**
@@ -768,7 +767,7 @@ public class Path {
         nTransform(mNativePath, matrix.ni());
     }
 
-    /** @hide */
+    @Hide
     public final long readOnlyNI() {
         return mNativePath;
     }

@@ -17,6 +17,7 @@
 package android.graphics;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -218,7 +219,7 @@ public class HardwareBufferRenderer implements AutoCloseable {
          */
         public static final int ERROR_UNKNOWN = 1;
 
-        /** @hide **/
+        @Hide
         @IntDef(value = {SUCCESS, ERROR_UNKNOWN})
         @Retention(RetentionPolicy.SOURCE)
         public @interface RenderResultStatus{}
@@ -349,9 +350,7 @@ public class HardwareBufferRenderer implements AutoCloseable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     /* package */
     static native int nRender(long renderer, int transform, int width, int height, long colorSpace,
             Consumer<RenderResult> callback);

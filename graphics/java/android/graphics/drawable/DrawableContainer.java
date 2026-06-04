@@ -16,6 +16,7 @@
 
 package android.graphics.drawable;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.pm.ActivityInfo.Config;
@@ -434,12 +435,12 @@ public class DrawableContainer extends Drawable implements Drawable.Callback {
                 mDrawableContainerState.getOpacity();
     }
 
-    /** @hide */
+    @Hide
     public void setCurrentIndex(int index) {
         selectDrawable(index);
     }
 
-    /** @hide */
+    @Hide
     public int getCurrentIndex() {
         return mCurIndex;
     }
@@ -620,8 +621,8 @@ public class DrawableContainer extends Drawable implements Drawable.Callback {
      * during inflation.
      *
      * @param res the resources used to inflate density-dependent values
-     * @hide
      */
+    @Hide
     protected final void updateDensity(Resources res) {
         mDrawableContainerState.updateDensity(res);
     }
@@ -666,9 +667,7 @@ public class DrawableContainer extends Drawable implements Drawable.Callback {
         return mDrawableContainerState;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         mDrawableContainerState.clearMutated();
@@ -734,9 +733,7 @@ public class DrawableContainer extends Drawable implements Drawable.Callback {
         boolean mHasTintList;
         boolean mHasTintMode;
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         protected DrawableContainerState(DrawableContainerState orig, DrawableContainer owner,
                 Resources res) {

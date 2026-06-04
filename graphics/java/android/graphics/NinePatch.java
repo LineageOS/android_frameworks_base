@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 /**
@@ -34,14 +35,14 @@ import android.compat.annotation.UnsupportedAppUsage;
  */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class NinePatch {
+
     /**
      * Struct of inset information attached to a 9 patch bitmap.
      *
      * Present on a 9 patch bitmap if it optical insets were manually included,
      * or if outline insets were automatically included by aapt.
-     *
-     * @hide For use by NinePatchDrawable, but must not be used outside the module.
      */
+    @Hide
     public static class InsetStruct {
         @SuppressWarnings({"UnusedDeclaration"}) // called from JNI
         InsetStruct(int opticalLeft, int opticalTop, int opticalRight, int opticalBottom,
@@ -85,9 +86,8 @@ public class NinePatch {
 
     /**
      * Used by native code. This pointer is an instance of Res_png_9patch*.
-     *
-     * @hide for use by android.graphics, but must not be used outside the module.
      */
+    @Hide
     @UnsupportedAppUsage
     public long mNativeChunk;
 

@@ -28,6 +28,7 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.Frameworks
 import android.annotation.CheckResult;
 import android.annotation.ColorInt;
 import android.annotation.ColorLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.WorkerThread;
@@ -134,8 +135,8 @@ public final class Bitmap implements Parcelable {
     /**
      * For backwards compatibility, allows the app layer to change the default
      * density when running old apps.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void setDefaultDensity(int density) {
         sDefaultDensity = density;
@@ -151,9 +152,7 @@ public final class Bitmap implements Parcelable {
         return sDefaultDensity;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private static final WeakHashMap<Bitmap, Void> sAllBitmaps = new WeakHashMap<>();
 
     /**
@@ -241,11 +240,10 @@ public final class Bitmap implements Parcelable {
 
     /**
      * Return the pointer to the native object.
-     *
-     * @hide
      * Must be public for access from android.graphics.pdf,
      * but must not be called from outside the UI module.
      */
+    @Hide
     public long getNativeInstance() {
         return mNativePtr;
     }
@@ -485,8 +483,8 @@ public final class Bitmap implements Parcelable {
     /**
      * This is called by methods that want to throw an exception if the bitmap
      * has already been recycled.
-     * @hide
      */
+    @Hide
     void checkRecycled(String errorMessage) {
         if (mRecycled) {
             throw new IllegalStateException(errorMessage);
@@ -667,9 +665,7 @@ public final class Bitmap implements Parcelable {
             this.nativeInt = ni;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage
         public static Config nativeToConfig(int ni) {
             return sConfigs[ni];
@@ -804,9 +800,8 @@ public final class Bitmap implements Parcelable {
     /**
      * Creates a new immutable bitmap backed by ashmem which can efficiently
      * be passed between processes.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R,
             publicAlternatives = "Use {@link #asShared()} instead")
     public Bitmap createAshmemBitmap() {
@@ -844,9 +839,8 @@ public final class Bitmap implements Parcelable {
 
     /**
      * Returns true if the bitmap is backed by ashmem
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodReplace(reason = "ashmem not supported")
     public boolean isShared() {
         return nativeIsBackedByAshmem(mNativePtr);
@@ -860,9 +854,8 @@ public final class Bitmap implements Parcelable {
      * Returns the shared memory handle to the pixel storage if the bitmap is already using
      * shared memory and null if it is not.  The SharedMemory object is then useful to then pass
      * through HIDL APIs (e.g. WearOS's DisplayOffload service).
-     *
-     * @hide
      */
+    @Hide
     public SharedMemory getSharedMemory() {
         checkRecycled("Cannot access shared memory of a recycled bitmap");
         if (nativeIsBackedByAshmem(mNativePtr)) {
@@ -956,8 +949,8 @@ public final class Bitmap implements Parcelable {
      * allocation that is proportional to the size of the downscaled bitmap.
      *
      * @see {@link #createScaledBitmap}
-     * @hide
      */
+    @Hide
     @NonNull
     public static Bitmap createScaledAshmemBitmap(
             @NonNull Bitmap src, int dstWidth, int dstHeight, boolean filter) {
@@ -1684,11 +1677,10 @@ public final class Bitmap implements Parcelable {
      * Populates a rectangle with the bitmap's optical insets.
      *
      * @param outInsets Rect to populate with optical insets
-     *
-     * @hide
      * Must be public for access from android.graphics.drawable,
      * but must not be called from outside the UI module.
      */
+    @Hide
     public void getOpticalInsets(@NonNull Rect outInsets) {
         if (mNinePatchInsets == null) {
             outInsets.setEmpty();
@@ -1698,10 +1690,10 @@ public final class Bitmap implements Parcelable {
     }
 
     /**
-     * @hide
      * Must be public for access from android.graphics.drawable,
      * but must not be called from outside the UI module.
      */
+    @Hide
     public NinePatch.InsetStruct getNinePatchInsets() {
         return mNinePatchInsets;
     }
@@ -1754,9 +1746,7 @@ public final class Bitmap implements Parcelable {
         }
         final int nativeInt;
 
-        /**
-         * @hide
-         */
+        @Hide
         public static @Nullable CompressFormat from(@NonNull String format) {
             if (format.equals("jpg") || format.equals("jpeg")) {
                 return CompressFormat.JPEG;
@@ -1770,9 +1760,7 @@ public final class Bitmap implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private static final class DumpData {
         private int count;
         private int format;
@@ -1802,9 +1790,7 @@ public final class Bitmap implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private static DumpData dumpData = null;
 
     private static ArrayList<Bitmap> getAllBitmaps() {
@@ -1821,12 +1807,12 @@ public final class Bitmap implements Parcelable {
     }
 
     /**
-     * @hide
      *
      * Dump all the bitmaps with their contents compressed into dumpData
      *
      * @param format  format of the compressed image, null to clear dump data
      */
+    @Hide
     public static void dumpAll(@Nullable String format) {
         if (format == null) {
             /* release the dump data */
@@ -1853,7 +1839,6 @@ public final class Bitmap implements Parcelable {
     }
 
     /**
-     * @hide
      *
      * Dump information of all the bitmaps into the protobuf stream. If dumpFormat
      * is specified, compress the bitmaps and store the content.
@@ -1861,6 +1846,7 @@ public final class Bitmap implements Parcelable {
      * @param proto       protobuf stream for storing bitmap information
      * @param dumpFormat  if not null, specify the format of the compressed image
      */
+    @Hide
     public static void dumpAll(ProtoOutputStream proto, @Nullable String dumpFormat) {
         final ArrayList<Bitmap> allBitmaps = getAllBitmaps();
 
@@ -2096,10 +2082,10 @@ public final class Bitmap implements Parcelable {
     }
 
     /**
-     * @hide
      * Must be public for access from android.graphics.drawable,
      * but must not be called from outside the UI module.
      */
+    @Hide
     @UnsupportedAppUsage
     static public int scaleFromDensity(int size, int sdensity, int tdensity) {
         if (sdensity == DENSITY_NONE || tdensity == DENSITY_NONE || sdensity == tdensity) {

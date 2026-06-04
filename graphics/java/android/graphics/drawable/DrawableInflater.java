@@ -17,6 +17,7 @@
 package android.graphics.drawable;
 
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -43,9 +44,8 @@ import java.util.HashMap;
  * to use this inflater with an XmlPullParser over a plain XML file at runtime;
  * it only works with an XmlPullParser returned from a compiled resource (R.
  * <em>something</em> file.)
- *
- * @hide Pending API finalization.
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class DrawableInflater {
     private static final HashMap<String, Constructor<? extends Drawable>> CONSTRUCTOR_MAP =
@@ -85,8 +85,8 @@ public final class DrawableInflater {
      *
      * @param res the resources used to resolve resource identifiers
      * @param classLoader the class loader used to load custom drawables
-     * @hide
      */
+    @Hide
     public DrawableInflater(@NonNull Resources res, @NonNull ClassLoader classLoader) {
         mRes = res;
         mClassLoader = classLoader;

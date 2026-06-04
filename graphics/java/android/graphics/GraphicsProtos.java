@@ -16,15 +16,15 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.internal.perfetto.protos.Point.PointProto;
 import android.util.proto.ProtoOutputStream;
 
 /**
  * Utility class for creating protos from parcelable Graphics classes.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class GraphicsProtos {
     /** GraphicsProtos can never be an instance */
@@ -37,8 +37,8 @@ public final class GraphicsProtos {
      * @param point             Point to serialize into a protocol buffer
      * @param protoOutputStream Stream to write the Point object to.
      * @param fieldId           Field Id of the Point as defined in the parent message
-     * @hide
      */
+    @Hide
     public static void dumpPointProto(
             @NonNull Point point, @NonNull ProtoOutputStream protoOutputStream, long fieldId) {
         final long token = protoOutputStream.start(fieldId);

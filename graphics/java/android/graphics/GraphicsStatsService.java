@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.app.AlarmManager;
 import android.app.AppOpsManager;
 import android.content.Context;
@@ -72,8 +73,8 @@ import java.util.TimeZone;
  * 4) When that request is received we now know that the ashmem region is no longer in use so
  *    it gets queued up for saving to disk and a new ashmem region is created and returned
  *    for the process to use.
- *
- *  @hide */
+ */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class GraphicsStatsService extends IGraphicsStats.Stub {
     public static final String GRAPHICS_STATS_SERVICE = "graphicsstats";

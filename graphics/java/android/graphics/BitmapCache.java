@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.text.TextUtils;
@@ -47,9 +48,8 @@ import java.util.Objects;
  * and inbound (received) bitmaps. To protect system memory, it holds bitmaps via
  * {@link java.lang.ref.WeakReference}, allowing normal garbage collection when the
  * bitmaps are no longer strongly referenced by the application.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class BitmapCache {
     private static final String TAG = "BitmapCache";
@@ -163,17 +163,13 @@ public class BitmapCache {
     private static final LruCache<SourceId, Value> sReceivedBitmaps =
             new LruCache<>(DEFAULT_CACHE_SIZE);
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public static LruCache<Key, Value> getSharedBitmapCache() {
         return sSharedBitmaps;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public static LruCache<SourceId, Value> getReceivedBitmapCache() {
         return sReceivedBitmaps;
@@ -257,8 +253,8 @@ public class BitmapCache {
 
     /**
      * Caches a bitmap unparcelled - only immutable ashmem bitmaps are cached
-     * @hide
      */
+    @Hide
     public static void putReceived(long sourceId, @NonNull Bitmap bitmap) {
         // only cache immutable ashmem bitmaps received
         if (Flags.cacheAshmemBitmapsInParcels() && bitmap.isShared() && !bitmap.isMutable()) {

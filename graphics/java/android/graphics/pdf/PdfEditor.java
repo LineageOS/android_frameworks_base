@@ -16,6 +16,7 @@
 
 package android.graphics.pdf;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Matrix;
@@ -34,9 +35,8 @@ import java.io.IOException;
 
 /**
  * Class for editing PDF files.
- *
- * @hide
  */
+@Hide
 public final class PdfEditor {
 
     /**

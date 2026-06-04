@@ -16,6 +16,7 @@
 
 package android.graphics.fonts;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -30,8 +31,8 @@ import java.util.Set;
 
 /**
  * Provides a utility for font file operations.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class FontFileUtil {
 

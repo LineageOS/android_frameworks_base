@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.LongDef;
 
 import java.lang.annotation.Retention;
@@ -35,9 +36,8 @@ import java.lang.annotation.RetentionPolicy;
  * These constants must be kept in sync with FrameInfo.h in libhwui and are
  * used for indexing into AttachInfo's frameInfo long[], which is intended
  * to be quick to pass down to native via JNI, hence a pre-packed format
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class FrameInfo {
 

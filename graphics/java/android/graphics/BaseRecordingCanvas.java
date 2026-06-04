@@ -18,6 +18,7 @@ package android.graphics;
 
 import android.annotation.ColorInt;
 import android.annotation.ColorLong;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -41,9 +42,8 @@ import java.util.Objects;
  * This class is a base class for canvases that defer drawing operations, so all
  * the draw operations can be marked @FastNative. It contains a re-implementation of
  * all the methods in {@link BaseCanvas}.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class BaseRecordingCanvas extends Canvas {
 
@@ -622,9 +622,7 @@ public class BaseRecordingCanvas extends Canvas {
                 blendMode.getXfermode().porterDuffMode, paint.getNativeInstance());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void punchHole(float left, float top, float right, float bottom, float rx, float ry,
             float alpha) {

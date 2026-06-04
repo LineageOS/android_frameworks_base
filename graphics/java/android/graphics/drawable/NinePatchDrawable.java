@@ -16,6 +16,7 @@
 
 package android.graphics.drawable;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -114,9 +115,8 @@ public class NinePatchDrawable extends Drawable {
     /**
      * Create drawable from raw nine-patch data, setting initial target density
      * based on the display metrics of the resources.
-     *
-     * @hide for use by android.graphics.ImageDecoder, but must not be used outside the module.
      */
+    @Hide
     public NinePatchDrawable(Resources res, Bitmap bitmap, byte[] chunk,
             Rect padding, Rect opticalInsets, String srcName) {
         this(new NinePatchState(new NinePatch(bitmap, chunk, srcName), padding, opticalInsets),
@@ -557,9 +557,7 @@ public class NinePatchDrawable extends Drawable {
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         mMutated = false;

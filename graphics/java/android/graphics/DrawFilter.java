@@ -15,6 +15,8 @@
  */
 
 package android.graphics;
+import android.annotation.Hide;
+
 
 /**
  * A DrawFilter subclass can be installed in a Canvas. When it is present, it
@@ -27,8 +29,8 @@ public class DrawFilter {
 
     /**
      * this is set by subclasses
-     * @hide
      */
+    @Hide
     public long mNativeInt;
 
     protected void finalize() throws Throwable {

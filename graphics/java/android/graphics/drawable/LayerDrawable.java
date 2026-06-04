@@ -16,6 +16,7 @@
 
 package android.graphics.drawable;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -409,9 +410,7 @@ public class LayerDrawable extends Drawable implements Drawable.Callback {
         return mLayerState.canApplyTheme() || super.canApplyTheme();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean isProjected() {
         if (super.isProjected()) {
@@ -1794,9 +1793,7 @@ public class LayerDrawable extends Drawable implements Drawable.Callback {
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
 

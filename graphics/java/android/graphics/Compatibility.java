@@ -15,12 +15,14 @@
  */
 
 package android.graphics;
+import android.annotation.Hide;
+
 
 /**
  * Helper class for graphics classes to retrieve the targetSdkVersion, as
  * specified by the app.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class Compatibility {
     private Compatibility() {}
@@ -30,8 +32,8 @@ public final class Compatibility {
     /**
      * Exposed so that ActivityThread can set it correctly once when binding the
      * application. No other code should call this.
-     * @hide
      */
+    @Hide
     public static void setTargetSdkVersion(int targetSdkVersion) {
         sTargetSdkVersion = targetSdkVersion;
         Canvas.setCompatibilityVersion(targetSdkVersion);
@@ -40,8 +42,8 @@ public final class Compatibility {
     /**
      * Public for access by other packages in the module (like android.graphics.drawable),
      * but should not be accessed outside the module.
-     * @hide
      */
+    @Hide
     public static int getTargetSdkVersion() {
         return sTargetSdkVersion;
     }

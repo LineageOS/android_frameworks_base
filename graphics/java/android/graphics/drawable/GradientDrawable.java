@@ -22,6 +22,7 @@ import static com.android.graphics.flags.Flags.gradientDrawableShapeArcForRounde
 import android.annotation.ColorInt;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -106,8 +107,8 @@ public class GradientDrawable extends Drawable {
     /**
      * Flag to determine if we should wrap negative gradient angle measurements
      * for API levels that support it
-     * @hide
      */
+    @Hide
     public static boolean sWrapNegativeAngleMeasurements = true;
 
     /**
@@ -136,7 +137,7 @@ public class GradientDrawable extends Drawable {
     @FlaggedApi(FLAG_GRADIENT_DRAWABLE_SHAPE_ARC_FOR_ROUNDED_CAP)
     public static final int ARC = 4;
 
-    /** @hide */
+    @Hide
     @IntDef({RECTANGLE, OVAL, LINE, RING, ARC})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Shape {}
@@ -156,7 +157,7 @@ public class GradientDrawable extends Drawable {
      */
     public static final int SWEEP_GRADIENT  = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({LINEAR_GRADIENT, RADIAL_GRADIENT, SWEEP_GRADIENT})
     @Retention(RetentionPolicy.SOURCE)
     public @interface GradientType {}
@@ -173,7 +174,7 @@ public class GradientDrawable extends Drawable {
     /** Default orientation for GradientDrawable **/
     private static final Orientation DEFAULT_ORIENTATION = Orientation.TOP_BOTTOM;
 
-    /** @hide */
+    @Hide
     @IntDef({RADIUS_TYPE_PIXELS, RADIUS_TYPE_FRACTION, RADIUS_TYPE_FRACTION_PARENT})
     @Retention(RetentionPolicy.SOURCE)
     public @interface RadiusType {}
@@ -184,7 +185,7 @@ public class GradientDrawable extends Drawable {
 
     private static final int SQUARE = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({BUTT, ROUND, SQUARE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface StrokeCap {}
@@ -944,8 +945,8 @@ public class GradientDrawable extends Drawable {
 
     /**
      * @param mode to draw this drawable with
-     * @hide
      */
+    @Hide
     @Override
     public void setXfermode(@Nullable Xfermode mode) {
         super.setXfermode(mode);
@@ -954,8 +955,8 @@ public class GradientDrawable extends Drawable {
 
     /**
      * @param aa to draw this drawable with
-     * @hide
      */
+    @Hide
     public void setAntiAlias(boolean aa) {
         mFillPaint.setAntiAlias(aa);
     }
@@ -1072,9 +1073,8 @@ public class GradientDrawable extends Drawable {
      * @return the {@link StrokeCap} of current drawable.
      * @attr ref android.R.styleable#GradientDrawable_strokeCap
      * @see #setStrokeCap(int)
-     *
-     * @hide
      */
+    @Hide
     @StrokeCap
     public int getStrokeCap() {
         return mGradientState.mStrokeCap;
@@ -1087,9 +1087,8 @@ public class GradientDrawable extends Drawable {
      * @param strokeCapType the stroke line cap type that the drawable will use while drawing.
      * @attr ref android.R.styleable#GradientDrawable_strokeCap
      * @see #getStrokeCap
-     *
-     * @hide
      */
+    @Hide
     public void setStrokeCap(@StrokeCap int strokeCapType) {
         mGradientState.mStrokeCap = strokeCapType;
         invalidateSelf();
@@ -2109,9 +2108,7 @@ public class GradientDrawable extends Drawable {
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         mMutated = false;

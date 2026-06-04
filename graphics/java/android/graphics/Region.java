@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -31,9 +32,7 @@ public class Region implements Parcelable {
     private static final SynchronizedPool<Region> sPool =
             new SynchronizedPool<Region>(MAX_POOL_SIZE);
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public long mNativeRegion;
 
@@ -50,9 +49,7 @@ public class Region implements Parcelable {
             this.nativeInt = nativeInt;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage
         public final int nativeInt;
     }
@@ -241,9 +238,8 @@ public class Region implements Parcelable {
      * coordinates by float, then rounded by roundf() function to integers. This may results
      * in less internal rects if 0 < scale < 1. Zero and Negative scale result in
      * an empty region. If this region is empty, do nothing.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void scale(float scale) {
         scale(scale, null);
@@ -252,8 +248,8 @@ public class Region implements Parcelable {
     /**
      * Set the dst region to the result of scaling this region by the given scale amount.
      * If this region is empty, then dst will be set to empty.
-     * @hide
      */
+    @Hide
     public native void scale(float scale, Region dst);
 
     public final boolean union(@NonNull Rect r) {
@@ -311,9 +307,8 @@ public class Region implements Parcelable {
 
     /**
      * @return An instance from a pool if such or a new one.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static Region obtain() {
         Region region = sPool.acquire();
@@ -324,9 +319,8 @@ public class Region implements Parcelable {
      * @return An instance from a pool if such or a new one.
      *
      * @param other Region to copy values from for initialization.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static Region obtain(@NonNull Region other) {
         Region region = obtain();
@@ -336,9 +330,8 @@ public class Region implements Parcelable {
 
     /**
      * Recycles an instance.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void recycle() {
         setEmpty();

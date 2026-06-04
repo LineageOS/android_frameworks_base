@@ -17,6 +17,7 @@
 package android.graphics;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -106,13 +107,14 @@ public class SurfaceTexture {
 
     /**
      * Callback interface for being notified that a producer set a frame rate
-     * @hide
      */
+    @Hide
     public interface OnSetFrameRateListener {
+
         /**
          * Called when the producer sets a frame rate
-         * @hide
          */
+        @Hide
         void onSetFrameRate(SurfaceTexture surfaceTexture,
                             @FloatRange(from = 0.0) float frameRate,
                                  @Surface.FrameRateCompatibility int compatibility,
@@ -260,8 +262,8 @@ public class SurfaceTexture {
     /**
      * Register a callback to be invoked when the producer sets a frame rate using
      * Surface.setFrameRate.
-     * @hide
      */
+    @Hide
     public void setOnSetFrameRateListener(@Nullable final OnSetFrameRateListener listener,
                                             @Nullable Handler handler) {
         if (listener != null) {
@@ -482,8 +484,8 @@ public class SurfaceTexture {
 
     /**
      * This method is invoked from native code only.
-     * @hide
      */
+    @Hide
     @SuppressWarnings({"UnusedDeclaration"})
     private static void postOnSetFrameRateEventFromNative(WeakReference<SurfaceTexture> weakSelf,
             @FloatRange(from = 0.0) float frameRate,
@@ -511,8 +513,8 @@ public class SurfaceTexture {
 
     /**
      * Returns {@code true} if the SurfaceTexture is single-buffered.
-     * @hide
      */
+    @Hide
     public boolean isSingleBuffered() {
         return mIsSingleBuffered;
     }

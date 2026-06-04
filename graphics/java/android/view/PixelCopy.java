@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -37,7 +38,7 @@ import java.util.function.Consumer;
  */
 public final class PixelCopy {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({SUCCESS, ERROR_UNKNOWN, ERROR_TIMEOUT, ERROR_SOURCE_NO_DATA,
         ERROR_SOURCE_INVALID, ERROR_DESTINATION_INVALID})
@@ -521,9 +522,7 @@ public final class PixelCopy {
             return mSrcRect;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void request(@NonNull Executor callbackExecutor,
                             @NonNull Consumer<Result> listener) {
             if (!mSource.isValid()) {

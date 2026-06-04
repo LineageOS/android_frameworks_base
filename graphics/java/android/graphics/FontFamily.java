@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.res.AssetManager;
@@ -36,10 +37,9 @@ import java.nio.channels.FileChannel;
 /**
  * A family of typefaces with different styles.
  *
- * @hide
- *
  * @deprecated Use {@link android.graphics.fonts.FontFamily} instead.
  */
+@Hide
 @Deprecated
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class FontFamily {
@@ -59,10 +59,10 @@ public class FontFamily {
     }
 
     /**
-     * @hide
      *
      * This cannot be deleted because it's in use by AndroidX.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.Q,
             publicAlternatives = "Use {@link android.graphics.fonts.FontFamily} instead.")
     public long mNativePtr;

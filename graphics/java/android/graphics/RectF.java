@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -124,8 +125,8 @@ public class RectF implements Parcelable {
 
     /**
      * Return a string representation of the rectangle in a compact form.
-     * @hide
      */
+    @Hide
     @NonNull
     public String toShortString(@NonNull StringBuilder sb) {
         sb.setLength(0);
@@ -137,8 +138,8 @@ public class RectF implements Parcelable {
 
     /**
      * Print short representation to given writer.
-     * @hide
      */
+    @Hide
     public void printShortString(@NonNull PrintWriter pw) {
         pw.print('['); pw.print(left); pw.print(',');
         pw.print(top); pw.print("]["); pw.print(right);
@@ -597,8 +598,8 @@ public class RectF implements Parcelable {
 
     /**
      * Scales up the rect by the given scale.
-     * @hide
      */
+    @Hide
     public void scale(float scale) {
         if (scale != 1.0f) {
             left = left * scale;

@@ -16,6 +16,7 @@
 
 package android.graphics.fonts;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -119,7 +120,7 @@ public final class FontStyle {
 
     // TODO: Support FONT_SLANT_OBLIQUE
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "FONT_SLANT_" }, value = {
             FONT_SLANT_UPRIGHT,
             FONT_SLANT_ITALIC
@@ -242,8 +243,8 @@ public final class FontStyle {
      * Compute the matching score for another style.
      *
      * The smaller is better.
-     * @hide
      */
+    @Hide
     public int getMatchScore(@NonNull FontStyle o) {
         return Math.abs((getWeight() - o.getWeight())) / 100 + (getSlant() == o.getSlant() ? 0 : 2);
     }

@@ -19,6 +19,7 @@ package android.graphics;
 import android.annotation.ColorInt;
 import android.annotation.ColorLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import com.android.graphics.hwui.flags.Flags;
@@ -329,7 +330,7 @@ public class RuntimeXfermode extends Xfermode {
         invalidateXfermode();
     }
 
-    /** @hide */
+    @Hide
     public synchronized long getNativeInstance() {
         if (mXfermodeNativeInstance == 0) {
             mXfermodeNativeInstance = nativeCreateNativeInstance(mBuilderNativeInstance);
@@ -341,7 +342,7 @@ public class RuntimeXfermode extends Xfermode {
         return mXfermodeNativeInstance;
     }
 
-    /** @hide */
+    @Hide
     private static native long nativeGetBuilderFinalizer();
     private static native long nativeGetXfermodeFinalizer();
     private static native long nativeCreateBlenderBuilder(String agsl);

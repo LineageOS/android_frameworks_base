@@ -17,6 +17,7 @@
 package android.graphics;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import com.android.internal.camera.flags.Flags;
@@ -28,7 +29,8 @@ import java.lang.annotation.Target;
 
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ImageFormat {
-     /** @hide */
+
+     @Hide
      @Target(ElementType.TYPE_USE)
      @Retention(RetentionPolicy.SOURCE)
      @IntDef(value = {
@@ -191,9 +193,8 @@ public class ImageFormat {
      * @see android.media.Image
      * @see android.media.ImageReader
      * @see android.hardware.camera2.CameraDevice
-     *
-     * @hide
      */
+    @Hide
     public static final int Y16 = 0x20363159;
 
     /**
@@ -937,18 +938,16 @@ public class ImageFormat {
      * Unprocessed implementation-dependent raw
      * depth measurements, opaque with 16 bit
      * samples.
-     *
-     * @hide
      */
+    @Hide
     public static final int RAW_DEPTH = 0x1002;
 
     /**
      * Unprocessed implementation-dependent raw
      * depth measurements, opaque with 10 bit
      * samples and device specific bit layout.
-     *
-     * @hide
      */
+    @Hide
     public static final int RAW_DEPTH10 = 0x1003;
 
     /**
@@ -1058,9 +1057,8 @@ public class ImageFormat {
      *
      * @param format an integer format
      * @return a boolean
-     *
-     * @hide
      */
+    @Hide
     public static boolean isPublicFormat(@Format int format) {
         switch (format) {
             case RGB_565:

@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -26,30 +27,30 @@ import java.lang.annotation.RetentionPolicy;
  *
  * You must keep this in sync with the C++ enum ForceDarkType in
  * frameworks/base/libs/hwui/utils/ForceDark.h
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ForceDarkType {
+
     /**
      * Force dark disabled: normal, default operation.
-     *
-     * @hide
      */
+    @Hide
     public static final int NONE = 0;
 
     /**
      * Use force dark
-     * @hide
      */
+    @Hide
     public static final int FORCE_DARK = 1;
 
     /**
      * Force force-dark. {@see Settings.Secure.ACCESSIBILITY_FORCE_INVERT_COLOR_ENABLED}
-     * @hide */
+     */
+    @Hide
     public static final int FORCE_INVERT_COLOR_DARK = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({
         NONE,
         FORCE_DARK,

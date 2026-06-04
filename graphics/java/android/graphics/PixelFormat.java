@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
@@ -24,12 +25,13 @@ import java.lang.annotation.RetentionPolicy;
 
 @RavenwoodKeepWholeClass
 public class PixelFormat {
-    /** @hide */
+
+    @Hide
     @IntDef({UNKNOWN, TRANSLUCENT, TRANSPARENT, OPAQUE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Opacity {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({RGBA_8888, RGBX_8888, RGBA_F16, RGBA_1010102, RGB_888, RGB_565, R_8})
     public @interface Format { }
@@ -92,10 +94,10 @@ public class PixelFormat {
     public static final int RGBA_F16     = 0x16;
     public static final int RGBA_1010102 = 0x2B;
 
-    /** @hide */
+    @Hide
     public static final int HSV_888 = 0x37;
 
-    /** @hide */
+    @Hide
     public static final int R_8 = 0x38;
 
     /**
@@ -182,9 +184,8 @@ public class PixelFormat {
      *
      * @param format an integer format
      * @return a boolean
-     *
-     * @hide
      */
+    @Hide
     public static boolean isPublicFormat(@Format int format) {
         switch (format) {
             case RGBA_8888:
@@ -199,9 +200,7 @@ public class PixelFormat {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String formatToString(@Format int format) {
         switch (format) {
             case UNKNOWN:

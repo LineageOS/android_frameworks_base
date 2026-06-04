@@ -16,6 +16,7 @@
 
 package android.graphics.drawable;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.res.Resources;
@@ -372,9 +373,7 @@ public class AnimationDrawable extends DrawableContainer implements Runnable, An
         return new AnimationState(mAnimationState, this, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         mMutated = false;
@@ -448,8 +447,8 @@ public class AnimationDrawable extends DrawableContainer implements Runnable, An
 
     /**
      * Gets the total duration of the animation
-     * @hide
      */
+    @Hide
     public long getTotalDuration() {
         return mAnimationState.getTotalDuration();
     }

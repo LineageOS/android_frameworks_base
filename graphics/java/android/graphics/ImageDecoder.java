@@ -23,6 +23,7 @@ import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.AnyThread;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -440,9 +441,8 @@ public final class ImageDecoder implements AutoCloseable {
 
     /**
      * Takes ownership of the AssetInputStream.
-     *
-     * @hide
      */
+    @Hide
     public static class AssetInputStreamSource extends Source {
         public AssetInputStreamSource(@NonNull AssetInputStream ais,
                 @NonNull Resources res, @NonNull TypedValue value) {
@@ -743,7 +743,7 @@ public final class ImageDecoder implements AutoCloseable {
         @FlaggedApi(Flags.FLAG_IMAGE_DECODER_GAINMAP_FAIL)
         public static final int GAINMAP_EXTRACTION_FAILED = 4;
 
-        /** @hide **/
+        @Hide
         @Retention(SOURCE)
         @IntDef(value = { SOURCE_EXCEPTION, SOURCE_INCOMPLETE, SOURCE_MALFORMED_DATA,
                 GAINMAP_EXTRACTION_FAILED },
@@ -992,9 +992,8 @@ public final class ImageDecoder implements AutoCloseable {
 
     /**
      * Provide Resources for density scaling.
-     *
-     * @hide
      */
+    @Hide
     @AnyThread
     @NonNull
     public static Source createSource(@NonNull ContentResolver cr,
@@ -1093,9 +1092,8 @@ public final class ImageDecoder implements AutoCloseable {
      * Internal API used to generate bitmaps for use by Drawables (i.e. BitmapDrawable)
      *
      * <p>Unlike other Sources, this one cannot be reused.</p>
-     *
-     * @hide
      */
+    @Hide
     @AnyThread
     @NonNull
     public static Source createSource(Resources res, @NonNull InputStream is) {
@@ -1314,7 +1312,7 @@ public final class ImageDecoder implements AutoCloseable {
      */
     public static final int ALLOCATOR_HARDWARE = 3;
 
-    /** @hide **/
+    @Hide
     @Retention(SOURCE)
     @IntDef(value = { ALLOCATOR_DEFAULT, ALLOCATOR_SOFTWARE,
               ALLOCATOR_SHARED_MEMORY, ALLOCATOR_HARDWARE },
@@ -1489,11 +1487,10 @@ public final class ImageDecoder implements AutoCloseable {
      *
      *  <p>Like all setters on ImageDecoder, this must be called inside
      *  {@link OnHeaderDecodedListener#onHeaderDecoded onHeaderDecoded}.</p>
-     *
-     *  @hide
      *  Must be public for access from android.graphics.drawable,
      *  but must not be called from outside the UI module.
      */
+    @Hide
     public void setOutPaddingRect(@NonNull Rect outPadding) {
         mOutPaddingRect = outPadding;
     }
@@ -1550,7 +1547,7 @@ public final class ImageDecoder implements AutoCloseable {
      */
     public static final int MEMORY_POLICY_DEFAULT  = 1;
 
-    /** @hide **/
+    @Hide
     @Retention(SOURCE)
     @IntDef(value = { MEMORY_POLICY_DEFAULT, MEMORY_POLICY_LOW_RAM },
               prefix = {"MEMORY_POLICY_"})
@@ -1871,8 +1868,8 @@ public final class ImageDecoder implements AutoCloseable {
      * @return ImageInfo describing the image.
      * @throws IOException if {@code src} is not found, is an unsupported format, or cannot be
      *     decoded for any reason.
-     * @hide
      */
+    @Hide
     @WorkerThread
     @NonNull
     public static ImageInfo decodeHeader(@NonNull Source src) throws IOException {
@@ -2287,9 +2284,8 @@ public final class ImageDecoder implements AutoCloseable {
      * image loads.
      *
      * Example: ID#w=300;h=250;dw=150;dh=150;src=Resource{name=@resource}
-     *
-     * @hide
      */
+    @Hide
     private static String describeDecoderForTrace(@NonNull ImageDecoder decoder) {
         StringBuilder builder = new StringBuilder();
         // Source dimensions
@@ -2317,9 +2313,8 @@ public final class ImageDecoder implements AutoCloseable {
      *
      * It significantly eases debugging of slow resource loads on main thread and
      * possible large memory consumers.
-     *
-     * @hide
      */
+    @Hide
     private static final class ImageDecoderSourceTrace implements AutoCloseable {
 
         private final boolean mResourceTracingEnabled;

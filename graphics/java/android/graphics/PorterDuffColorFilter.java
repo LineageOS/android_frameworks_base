@@ -17,6 +17,7 @@
 package android.graphics;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -49,9 +50,8 @@ public class PorterDuffColorFilter extends ColorFilter {
      * is applied.
      *
      * @see Color
-     *
-     * @hide
      */
+    @Hide
     @ColorInt
     @UnsupportedAppUsage
     public int getColor() {
@@ -63,9 +63,8 @@ public class PorterDuffColorFilter extends ColorFilter {
      * color with the source pixel when this filter is applied.
      *
      * @see PorterDuff
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public PorterDuff.Mode getMode() {
         return mMode;

@@ -24,6 +24,7 @@ import static com.android.graphics.flags.Flags.iconAllocatorHint;
 
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -123,9 +124,7 @@ public final class Icon implements Parcelable {
      */
     public static final int TYPE_URI_ADAPTIVE_BITMAP = 6;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({TYPE_BITMAP, TYPE_RESOURCE, TYPE_DATA, TYPE_URI, TYPE_ADAPTIVE_BITMAP,
             TYPE_URI_ADAPTIVE_BITMAP})
     @Retention(RetentionPolicy.SOURCE)
@@ -192,8 +191,8 @@ public final class Icon implements Parcelable {
      * {@link #TYPE_ADAPTIVE_BITMAP} Icon.
      *
      * Note that this will always return an immutable Bitmap.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public Bitmap getBitmap() {
         if (mType != TYPE_BITMAP && mType != TYPE_ADAPTIVE_BITMAP) {
@@ -206,9 +205,8 @@ public final class Icon implements Parcelable {
      * Sets the Icon's contents to a particular Bitmap. Note that this may make a copy of the Bitmap
      * if the supplied Bitmap is mutable. In that case, the value returned by getBitmap() may not
      * equal the Bitmap passed to setBitmap().
-     *
-     * @hide
      */
+    @Hide
     private void setBitmap(Bitmap b) {
         if (b.isMutable()) {
             mObj1 = b.copy(b.getConfig(), false);
@@ -220,8 +218,8 @@ public final class Icon implements Parcelable {
 
     /**
      * @return The length of the compressed bitmap byte array held by this {@link #TYPE_DATA} Icon.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int getDataLength() {
         if (mType != TYPE_DATA) {
@@ -235,8 +233,8 @@ public final class Icon implements Parcelable {
     /**
      * @return The offset into the byte array held by this {@link #TYPE_DATA} Icon at which
      * valid compressed bitmap data is found.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public int getDataOffset() {
         if (mType != TYPE_DATA) {
@@ -250,9 +248,8 @@ public final class Icon implements Parcelable {
     /**
      * Returns the maximum width hint for this {@link #TYPE_URI} or {@link
      * #TYPE_URI_ADAPTIVE_BITMAP} Icon, used for downscaling.
-     *
-     * @hide
      */
+    @Hide
     public int getMaxWidthHint() {
         if (mType != TYPE_URI && mType != TYPE_URI_ADAPTIVE_BITMAP) {
             throw new IllegalStateException("called getMaxWidthHint() on " + this);
@@ -263,9 +260,8 @@ public final class Icon implements Parcelable {
     /**
      * Returns the maximum height hint for this {@link #TYPE_URI} or {@link
      * #TYPE_URI_ADAPTIVE_BITMAP} Icon, used for downscaling.
-     *
-     * @hide
      */
+    @Hide
     public int getMaxHeightHint() {
         if (mType != TYPE_URI && mType != TYPE_URI_ADAPTIVE_BITMAP) {
             throw new IllegalStateException("called getMaxHeightHint() on " + this);
@@ -276,8 +272,8 @@ public final class Icon implements Parcelable {
     /**
      * @return The byte array held by this {@link #TYPE_DATA} Icon ctonaining compressed
      * bitmap data.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public byte[] getDataBytes() {
         if (mType != TYPE_DATA) {
@@ -290,8 +286,8 @@ public final class Icon implements Parcelable {
 
     /**
      * @return The {@link android.content.res.Resources} for this {@link #TYPE_RESOURCE} Icon.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public Resources getResources() {
         if (mType != TYPE_RESOURCE) {
@@ -333,8 +329,8 @@ public final class Icon implements Parcelable {
     /**
      * @return The URI (as a String) for this {@link #TYPE_URI} or {@link #TYPE_URI_ADAPTIVE_BITMAP}
      * Icon.
-     * @hide
      */
+    @Hide
     public String getUriString() {
         if (mType != TYPE_URI && mType != TYPE_URI_ADAPTIVE_BITMAP) {
             throw new IllegalStateException("called getUriString() on " + this);
@@ -658,9 +654,8 @@ public final class Icon implements Parcelable {
     /**
      * Load the requested resources under the given userId, if the system allows it,
      * before actually loading the drawable.
-     *
-     * @hide
      */
+    @Hide
     @RavenwoodThrow(reason = "Ravenwood does not support multiuser")
     public Drawable loadDrawableAsUser(Context context, int userId) {
         if (mType == TYPE_RESOURCE) {
@@ -726,9 +721,8 @@ public final class Icon implements Parcelable {
      * return {@code null}.
      *
      * @see #loadDrawable
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
     public Drawable loadDrawableCheckingUriGrant(
@@ -754,13 +748,13 @@ public final class Icon implements Parcelable {
         return loadDrawable(context);
     }
 
-    /** @hide */
+    @Hide
     public static final int MIN_ASHMEM_ICON_SIZE = 128 * (1 << 10);
 
     /**
      * Puts the memory used by this instance into Ashmem memory, if possible.
-     * @hide
      */
+    @Hide
     public void convertToAshmem() {
         if ((mType == TYPE_BITMAP || mType == TYPE_ADAPTIVE_BITMAP) &&
             getBitmap().isMutable() &&
@@ -772,9 +766,8 @@ public final class Icon implements Parcelable {
     /**
      * Scales down the original bitmap into an ashmem bitmap if possible.
      * Returns true if such a change is made, false if nothing changed.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean scaleDownToAshmem(int maxWidth, int maxHeight) {
         return scaleDownIfNecessary(maxWidth, maxHeight, true /* forceAshmem */);
@@ -784,8 +777,8 @@ public final class Icon implements Parcelable {
      * Writes a serialized version of an Icon to the specified stream.
      *
      * @param stream The stream on which to serialize the Icon.
-     * @hide
      */
+    @Hide
     public void writeToStream(@NonNull OutputStream stream) throws IOException {
         DataOutputStream dataStream = new DataOutputStream(stream);
 
@@ -835,8 +828,8 @@ public final class Icon implements Parcelable {
      * Create an Icon from the specified stream.
      *
      * @param stream The input stream from which to reconstruct the Icon.
-     * @hide
      */
+    @Hide
     public static @Nullable Icon createFromStream(@NonNull InputStream stream) throws IOException {
         DataInputStream inputStream = new DataInputStream(stream);
 
@@ -874,8 +867,8 @@ public final class Icon implements Parcelable {
      *
      * @param otherIcon the other icon
      * @return whether this icon is the same as the another one
-     * @hide
      */
+    @Hide
     public boolean sameAs(@NonNull Icon otherIcon) {
         if (otherIcon == this) {
             return true;
@@ -923,8 +916,8 @@ public final class Icon implements Parcelable {
 
     /**
      * Version of createWithResource that takes Resources. Do not use.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static @NonNull Icon createWithResource(Resources res, @DrawableRes int resId) {
         if (res == null) {
@@ -956,8 +949,8 @@ public final class Icon implements Parcelable {
      * @param resPackage Name of the package containing the resource in question
      * @param resId ID of the drawable resource
      * @param useMonochrome if this icon should use the monochrome res from the adaptive drawable
-     * @hide
      */
+    @Hide
     public static @NonNull Icon createWithResourceAdaptiveDrawable(@NonNull String resPackage,
             @DrawableRes int resId, boolean useMonochrome, float inset) {
         if (resPackage == null) {
@@ -1044,8 +1037,8 @@ public final class Icon implements Parcelable {
      * @param uri A uri referring to local content:// or file:// image data.
      * @param maxWidthHint The preferred maximum width for the decoded bitmap.
      * @param maxHeightHint The preferred maximum height for the decoded bitmap.
-     * @hide
      */
+    @Hide
     public static @NonNull Icon createWithContentUri(@NonNull Uri uri, int maxWidthHint,
             int maxHeightHint) {
         return createWithContentUri(uri, maxWidthHint, maxHeightHint, TYPE_URI);
@@ -1058,8 +1051,8 @@ public final class Icon implements Parcelable {
      * @param source The Icon to copy metadata from.
      * @param uri The URI to use as the new content.
      * @return A new Icon of type TYPE_URI or TYPE_URI_ADAPTIVE_BITMAP.
-     * @hide
      */
+    @Hide
     public static @NonNull Icon createWithContentUri(@NonNull Icon source, @NonNull Uri uri) {
         if (uri == null) {
             throw new IllegalArgumentException("Uri must not be null.");
@@ -1106,8 +1099,8 @@ public final class Icon implements Parcelable {
      * @param uri A uri referring to local content:// or file:// image data.
      * @param maxWidthHint The preferred maximum width for the decoded bitmap.
      * @param maxHeightHint The preferred maximum height for the decoded bitmap.
-     * @hide
      */
+    @Hide
     @NonNull
     public static Icon createWithAdaptiveBitmapContentUri(@NonNull Uri uri, int maxWidthHint,
             int maxHeightHint) {
@@ -1156,7 +1149,7 @@ public final class Icon implements Parcelable {
         return this;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable ColorStateList getTintList() {
         return mTintList;
     }
@@ -1164,8 +1157,8 @@ public final class Icon implements Parcelable {
     /**
      * Sets the preferred allocator for decoding this Icon (if it is a URI icon).
      * @param allocatorHint preferred allocator, e.g. {@link ImageDecoder#ALLOCATOR_HARDWARE}
-     * @hide
      */
+    @Hide
     public void setAllocatorHint(@ImageDecoder.Allocator int allocatorHint) {
         mAllocatorHint = allocatorHint;
     }
@@ -1173,8 +1166,8 @@ public final class Icon implements Parcelable {
     /**
      * Returns the preferred allocator for decoding this Icon.
      * @return preferred allocator
-     * @hide
      */
+    @Hide
     public @ImageDecoder.Allocator int getAllocatorHint() {
         return mAllocatorHint;
     }
@@ -1201,12 +1194,12 @@ public final class Icon implements Parcelable {
         return this;
     }
 
-    /** @hide */
+    @Hide
     public @NonNull BlendMode getTintBlendMode() {
         return mBlendMode;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean hasTint() {
         return (mTintList != null) || (mBlendMode != DEFAULT_BLEND_MODE);
@@ -1440,8 +1433,8 @@ public final class Icon implements Parcelable {
      * @param maxHeight the maximum height allowed
      *
      * @return the scaled bitmap if necessary or the original bitmap if no scaling was needed
-     * @hide
      */
+    @Hide
     public static Bitmap scaleDownIfNecessary(Bitmap bitmap, int maxWidth, int maxHeight) {
         return scaleDownIfNecessary(bitmap, maxWidth, maxHeight, false /* forceAshmem */);
     }
@@ -1453,8 +1446,8 @@ public final class Icon implements Parcelable {
      * @param maxHeight the maximum height allowed
      *
      * @return true if the icon was modified as a result of this call.
-     * @hide
      */
+    @Hide
     public boolean scaleDownIfNecessary(int maxWidth, int maxHeight) {
         return scaleDownIfNecessary(maxWidth, maxHeight, false /* forceAshmem */);
     }
