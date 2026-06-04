@@ -5703,6 +5703,10 @@
     <!-- Component name of media projection permission dialog -->
     <string name="config_mediaProjectionPermissionDialogComponent" translatable="false">com.android.systemui/com.android.systemui.mediaprojection.permission.MediaProjectionPermissionActivity</string>
 
+    <!-- The component name of the default system screen recorder service.
+         OEMs can override this via RRO to point to their own custom screen recorder. -->
+    <string name="config_defaultScreenRecorderComponent" translatable="false">com.android.systemui/.screenrecord.service.ScreenRecordingControlService</string>
+
     <!-- Corner radius of system dialogs -->
     <dimen name="config_dialogCornerRadius">28dp</dimen>
     <!-- Corner radius of system buttons -->

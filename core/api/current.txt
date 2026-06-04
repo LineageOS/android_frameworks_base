@@ -29158,6 +29158,22 @@ package android.media.projection {
     method @NonNull public android.content.Intent createScreenCaptureIntent();
     method @NonNull public android.content.Intent createScreenCaptureIntent(@NonNull android.media.projection.MediaProjectionConfig);
     method @Nullable public android.media.projection.MediaProjection getMediaProjection(int, @NonNull android.content.Intent);
+    method @FlaggedApi("com.android.media.projection.flags.screen_recording_as_a_service") public void startScreenRecorder(@NonNull android.media.projection.ScreenRecordingConfig);
+  }
+
+  @FlaggedApi("com.android.media.projection.flags.screen_recording_as_a_service") public final class ScreenRecordingConfig implements android.os.Parcelable {
+    method public int describeContents();
+    method @Nullable public android.app.PendingIntent getCompletionIntent();
+    method @Nullable public android.net.Uri getCustomSaveLocationUri();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.media.projection.ScreenRecordingConfig> CREATOR;
+  }
+
+  @FlaggedApi("com.android.media.projection.flags.screen_recording_as_a_service") public static final class ScreenRecordingConfig.Builder {
+    ctor public ScreenRecordingConfig.Builder();
+    method @NonNull public android.media.projection.ScreenRecordingConfig build();
+    method @NonNull public android.media.projection.ScreenRecordingConfig.Builder setCompletionIntent(@Nullable android.app.PendingIntent);
+    method @NonNull public android.media.projection.ScreenRecordingConfig.Builder setCustomSaveLocationUri(@Nullable android.net.Uri);
   }
 
 }
