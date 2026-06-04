@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.hardware.security.keymint.KeyParameter;
 import android.security.KeyStoreException;
 import android.security.KeyStoreOperation;
@@ -34,9 +35,8 @@ import javax.crypto.MacSpi;
 
 /**
  * {@link MacSpi} which provides HMAC implementations backed by Android KeyStore.
- *
- * @hide
  */
+@Hide
 public abstract class AndroidKeyStoreHmacSpi extends MacSpi implements KeyStoreCryptoOperation {
 
     private static final String TAG = "AndroidKeyStoreHmacSpi";

@@ -16,13 +16,14 @@
 
 package android.security.keystore;
 
+import android.annotation.Hide;
+
 import java.security.ProviderException;
 
 /**
  * Indicates a communications error with keystore service.
- *
- * @hide
  */
+@Hide
 public class KeyStoreConnectException extends ProviderException {
     public KeyStoreConnectException() {
         super("Failed to communicate with keystore service");

@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.security.keymint.KeyParameter;
 import android.security.keymaster.KeymasterDefs;
@@ -35,9 +36,8 @@ import java.util.List;
  * <p>Concrete subclasses are fully compliant with the {@link java.security.Signature} specification
  * given in <a href="https://openjdk.org/jeps/497">JEP 497</a> for the ML-DSA parameter sets
  * supported by Android Keystore (ML-DSA-65 and ML-DSA-87).
- *
- * @hide
  */
+@Hide
 abstract class AndroidKeyStoreMlDsaSignatureSpi extends AndroidKeyStoreSignatureSpiBase {
     /**
      * Whether the given Java Security Standard Algorithm Name is supported.

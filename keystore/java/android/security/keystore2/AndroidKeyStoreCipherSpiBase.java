@@ -17,6 +17,7 @@
 package android.security.keystore2;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.security.keymint.KeyParameter;
@@ -67,9 +68,8 @@ import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Base class for {@link CipherSpi} implementations of Android KeyStore backed ciphers.
- *
- * @hide
  */
+@Hide
 abstract class AndroidKeyStoreCipherSpiBase extends CipherSpi implements KeyStoreCryptoOperation {
     private static final String TAG = "AndroidKeyStoreCipherSpiBase";
     public static final String DEFAULT_MGF1_DIGEST = KeyProperties.DIGEST_SHA1;

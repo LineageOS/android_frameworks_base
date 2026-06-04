@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.ServiceManager;
 import android.os.ServiceSpecificException;
@@ -24,12 +25,13 @@ import android.security.legacykeystore.ILegacyKeystore;
 import android.util.Log;
 
 /**
- * @hide This class allows legacy VPN access to its profiles that were stored in Keystore.
+ * This class allows legacy VPN access to its profiles that were stored in Keystore.
  * The storage of unstructured blobs in Android Keystore is going away, because there is no
  * architectural or security benefit of storing profiles in keystore over storing them
  * in the file system. This class allows access to the blobs that still exist in keystore.
  * And it stores new blob in a database that is still owned by Android Keystore.
  */
+@Hide
 public class LegacyVpnProfileStore {
     private static final String TAG = "LegacyVpnProfileStore";
 
@@ -49,8 +51,8 @@ public class LegacyVpnProfileStore {
      * @param alias The name of the profile
      * @param profile The profile.
      * @return true if the profile was successfully added. False otherwise.
-     * @hide
      */
+    @Hide
     public static boolean put(@NonNull String alias, @NonNull byte[] profile) {
         StrictMode.noteDiskWrite();
         try {
@@ -69,8 +71,8 @@ public class LegacyVpnProfileStore {
      *         LegacyVpnProfileStore#put or with
      *         android.security.Keystore.put(Credentials.VPN + alias).
      *         Returns null if no profile was found.
-     * @hide
      */
+    @Hide
     public static byte[] get(@NonNull String alias) {
         StrictMode.noteDiskRead();
         try {
@@ -89,8 +91,8 @@ public class LegacyVpnProfileStore {
      * Removes a profile by the name alias from the profile database.
      * @param alias Name of the profile to be removed.
      * @return True if a profile was removed. False if no such profile was found.
-     * @hide
      */
+    @Hide
     public static boolean remove(@NonNull String alias) {
         StrictMode.noteDiskWrite();
         try {
@@ -110,8 +112,8 @@ public class LegacyVpnProfileStore {
      * Lists the vpn profiles stored in the database.
      * @return An array of strings representing the aliases stored in the profile database.
      *         The return value may be empty but never null.
-     * @hide
      */
+    @Hide
     public static @NonNull String[] list(@NonNull String prefix) {
         StrictMode.noteDiskRead();
         try {

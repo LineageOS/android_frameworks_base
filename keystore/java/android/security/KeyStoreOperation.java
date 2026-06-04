@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.security.keymint.KeyParameter;
 import android.os.Binder;
@@ -27,9 +28,7 @@ import android.system.keystore2.IKeystoreOperation;
 import android.system.keystore2.ResponseCode;
 import android.util.Log;
 
-/**
- * @hide
- */
+@Hide
 public class KeyStoreOperation {
     static final String TAG = "KeyStoreOperation";
     private final IKeystoreOperation mOperation;
@@ -111,8 +110,8 @@ public class KeyStoreOperation {
      * @param input
      * @return
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public byte[] update(@NonNull byte[] input) throws KeyStoreException {
         StrictMode.noteSlowCall("update");
         return handleExceptions(() -> mOperation.update(input));
@@ -125,8 +124,8 @@ public class KeyStoreOperation {
      * @param signature
      * @return
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public byte[] finish(byte[] input, byte[] signature) throws KeyStoreException {
         StrictMode.noteSlowCall("finish");
         return handleExceptions(() -> mOperation.finish(input, signature));
@@ -136,8 +135,8 @@ public class KeyStoreOperation {
      * Aborts the Keystore operation represented by this object.
      * @see IKeystoreOperation#abort() for more details.
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public void abort() throws KeyStoreException {
         StrictMode.noteSlowCall("abort");
         handleExceptions(() -> {

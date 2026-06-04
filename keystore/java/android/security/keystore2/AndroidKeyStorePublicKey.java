@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.security.KeyStoreSecurityLevel;
 import android.security.keystore.ArrayUtils;
@@ -27,9 +28,8 @@ import java.util.Arrays;
 
 /**
  * {@link PublicKey} backed by Android Keystore.
- *
- * @hide
  */
+@Hide
 public abstract class AndroidKeyStorePublicKey extends AndroidKeyStoreKey implements PublicKey {
     private final byte[] mCertificate;
     private final byte[] mCertificateChain;
@@ -46,16 +46,16 @@ public abstract class AndroidKeyStorePublicKey extends AndroidKeyStoreKey implem
 
     /**
      * Returns the byte array encoding of the certificate corresponding to this public key.
-     * @hide
      */
+    @Hide
     public byte[] getCertificate() {
         return mCertificate;
     }
 
     /**
      * Returns the byte array encoding of the certificate chain for this public key.
-     * @hide
      */
+    @Hide
     public byte[] getCertificateChain() {
         return mCertificateChain;
     }

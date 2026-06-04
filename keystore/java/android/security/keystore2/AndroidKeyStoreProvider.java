@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.security.KeyStore2;
@@ -50,9 +51,8 @@ import javax.crypto.SecretKey;
 
 /**
  * A provider focused on providing JCA interfaces for the Android KeyStore.
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreProvider extends Provider {
     private static final String PROVIDER_NAME = "AndroidKeyStore";
 
@@ -74,7 +74,7 @@ public class AndroidKeyStoreProvider extends Provider {
     // Conscrypt returns "XDH" as the X25519 JCA key algorithm.
     private static final String X25519_ALIAS = "XDH";
 
-    /** @hide **/
+    @Hide
     public AndroidKeyStoreProvider() {
         super(PROVIDER_NAME, 1.0, "Android KeyStore security provider");
 
@@ -140,8 +140,8 @@ public class AndroidKeyStoreProvider extends Provider {
     /**
      * Installs a new instance of this provider (and the
      * {@link AndroidKeyStoreBCWorkaroundProvider}).
-     * @hide
      */
+    @Hide
     public static void install() {
         Provider[] providers = Security.getProviders();
         int bcProviderIndex = -1;
@@ -183,8 +183,8 @@ public class AndroidKeyStoreProvider extends Provider {
      * @throws IllegalArgumentException if the provided primitive is not supported or is not backed
      *         by AndroidKeyStore provider.
      * @throws IllegalStateException if the provided primitive is not initialized.
-     * @hide
      */
+    @Hide
     public static long getKeyStoreOperationHandle(Object cryptoPrimitive) {
         if (cryptoPrimitive == null) {
             throw new NullPointerException();
@@ -225,8 +225,8 @@ public class AndroidKeyStoreProvider extends Provider {
      * @param algorithm Must indicate EC, RSA, or ML-DSA.
      * @return AndroidKeyStorePublicKey
      * @throws UnrecoverableKeyException
-     * @hide
      */
+    @Hide
     @NonNull
     static AndroidKeyStorePublicKey makeAndroidKeyStorePublicKeyFromKeyEntryResponse(
             @NonNull KeyDescriptor descriptor,
@@ -288,7 +288,7 @@ public class AndroidKeyStoreProvider extends Provider {
         }
     }
 
-    /** @hide **/
+    @Hide
     @NonNull
     public static AndroidKeyStorePublicKey loadAndroidKeyStorePublicKeyFromKeystore(
             @NonNull KeyStore2 keyStore, @NonNull String privateKeyAlias, int namespace)
@@ -302,7 +302,7 @@ public class AndroidKeyStoreProvider extends Provider {
         }
     }
 
-    /** @hide **/
+    @Hide
     @NonNull
     public static KeyPair loadAndroidKeyStoreKeyPairFromKeystore(
             @NonNull KeyStore2 keyStore, @NonNull KeyDescriptor descriptor)
@@ -317,7 +317,7 @@ public class AndroidKeyStoreProvider extends Provider {
         }
     }
 
-    /** @hide **/
+    @Hide
     @NonNull
     public static AndroidKeyStorePrivateKey loadAndroidKeyStorePrivateKeyFromKeystore(
             @NonNull KeyStore2 keyStore, @NonNull String privateKeyAlias, int namespace)
@@ -331,7 +331,7 @@ public class AndroidKeyStoreProvider extends Provider {
         }
     }
 
-    /** @hide **/
+    @Hide
     @NonNull
     public static SecretKey loadAndroidKeyStoreSecretKeyFromKeystore(
             @NonNull KeyStore2 keyStore, @NonNull KeyDescriptor descriptor)
@@ -376,8 +376,8 @@ public class AndroidKeyStoreProvider extends Provider {
      *         set this parameter to -1 to indicate their application specific namespace.
      *         See <a href="https://source.android.com/security/keystore#access-control">
      *             Keystore 2.0 access control</a>
-     * @hide
-     **/
+     */
+    @Hide
     @NonNull
     public static AndroidKeyStoreKey loadAndroidKeyStoreKeyFromKeystore(
             @NonNull KeyStore2 keyStore, @NonNull String alias, int namespace)
@@ -408,8 +408,8 @@ public class AndroidKeyStoreProvider extends Provider {
      *             Keystore 2.0 access control</a>
      * @param domain The Keystore domain
      * @return an AndroidKeyStoreKey corresponding to the provided values for the KeyDescriptor
-     * @hide
      */
+    @Hide
     public static AndroidKeyStoreKey loadAndroidKeyStoreKeyFromKeystore(@NonNull KeyStore2 keyStore,
             @Nullable String alias, long namespace, int domain)
             throws UnrecoverableKeyException, KeyPermanentlyInvalidatedException {

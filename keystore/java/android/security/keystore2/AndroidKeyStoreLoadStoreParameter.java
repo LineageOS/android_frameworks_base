@@ -16,14 +16,13 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.security.keystore.KeyProperties;
 
 import java.security.KeyStore;
 import java.security.KeyStore.ProtectionParameter;
 
-/**
- * @hide
- */
+@Hide
 public class AndroidKeyStoreLoadStoreParameter implements KeyStore.LoadStoreParameter {
 
     private final @KeyProperties.Namespace int mNamespace;

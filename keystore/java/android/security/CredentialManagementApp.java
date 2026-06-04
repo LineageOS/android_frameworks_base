@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.Log;
@@ -40,10 +41,9 @@ import java.util.Objects;
  * The requesting credential management app should include its authentication policy in the
  * requesting intent. The authentication policy declares which certificates should be used for a
  * given list of apps and URIs.
- *
- * @hide
  * @see AppUriAuthenticationPolicy
  */
+@Hide
 public class CredentialManagementApp {
 
     private static final String TAG = "CredentialManagementApp";

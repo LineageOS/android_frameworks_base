@@ -17,6 +17,7 @@
 package android.security.keystore2;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.security.keymint.KeyParameter;
 import android.security.KeyStoreException;
@@ -43,9 +44,8 @@ import java.util.List;
 
 /**
  * Base class for {@link SignatureSpi} implementations backed by Android Keystore.
- *
- * @hide
  */
+@Hide
 abstract class AndroidKeyStoreSignatureSpiBase extends SignatureSpi
         implements KeyStoreCryptoOperation {
     private static final String TAG = "AndroidKeyStoreSignatureSpiBase";

@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.security.KeyStoreSecurityLevel;
 import android.security.keystore.KeyProperties;
@@ -46,9 +47,8 @@ import java.security.ProviderException;
  *       java.security.Key#getEncoded()} on an instance of this class and inspecting the PKCS#8
  *       preamble since it is fixed for each parameter set.
  * </ul>
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreMlDsaPrivateKey extends AndroidKeyStorePrivateKey
         implements AndroidKeyStoreMlDsaKey {
     // Java Security Standard Algorithm Name for the key's ML-DSA parameter set (e.g. "ML-DSA-65").

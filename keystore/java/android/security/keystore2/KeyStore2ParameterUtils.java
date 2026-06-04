@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.security.keymint.KeyParameter;
@@ -35,9 +36,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * @hide
- */
+@Hide
 public final class KeyStore2ParameterUtils {
 
     private KeyStore2ParameterUtils() {}
@@ -46,8 +45,8 @@ public final class KeyStore2ParameterUtils {
      * This function constructs a {@link KeyParameter} expressing a boolean value.
      * @param tag Must be KeyMint tag with the associated type BOOL.
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeBool(int tag) {
         int type = KeymasterDefs.getTagType(tag);
         if (type != KeymasterDefs.KM_BOOL) {
@@ -65,8 +64,8 @@ public final class KeyStore2ParameterUtils {
      * @param tag Must be KeyMint tag with the associated type ENUM or ENUM_REP.
      * @param v A 32bit integer.
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeEnum(int tag, int v) {
         KeyParameter kp = new KeyParameter();
         kp.tag = tag;
@@ -94,8 +93,8 @@ public final class KeyStore2ParameterUtils {
      * @param tag Must be KeyMint tag with the associated type UINT or UINT_REP.
      * @param v A 32bit integer.
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeInt(int tag, int v) {
         int type = KeymasterDefs.getTagType(tag);
         if (type != KeymasterDefs.KM_UINT && type != KeymasterDefs.KM_UINT_REP) {
@@ -112,8 +111,8 @@ public final class KeyStore2ParameterUtils {
      * @param tag Must be KeyMint tag with the associated type ULONG or ULONG_REP.
      * @param v A 64bit integer.
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeLong(int tag, long v) {
         int type = KeymasterDefs.getTagType(tag);
         if (type != KeymasterDefs.KM_ULONG && type != KeymasterDefs.KM_ULONG_REP) {
@@ -130,8 +129,8 @@ public final class KeyStore2ParameterUtils {
      * @param tag Must be KeyMint tag with the associated type BYTES.
      * @param b A byte array to be stored in the new key parameter.
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeBytes(int tag, @NonNull byte[] b) {
         if (KeymasterDefs.getTagType(tag) != KeymasterDefs.KM_BYTES) {
             throw new IllegalArgumentException("Not a bytes tag: " + tag);
@@ -147,8 +146,8 @@ public final class KeyStore2ParameterUtils {
      * @param tag Must be KeyMint tag with the associated type BIGNUM.
      * @param b A BitInteger to be stored in the new key parameter.
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeBignum(int tag, @NonNull BigInteger b) {
         if (KeymasterDefs.getTagType(tag) != KeymasterDefs.KM_BIGNUM) {
             throw new IllegalArgumentException("Not a bignum tag: " + tag);
@@ -164,8 +163,8 @@ public final class KeyStore2ParameterUtils {
      * @param tag Must be KeyMint tag with the associated type DATE.
      * @param date A date
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeDate(int tag, @NonNull Date date) {
         if (KeymasterDefs.getTagType(tag) != KeymasterDefs.KM_DATE) {
             throw new IllegalArgumentException("Not a date tag: " + tag);

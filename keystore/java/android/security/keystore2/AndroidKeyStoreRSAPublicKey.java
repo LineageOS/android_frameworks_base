@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.security.KeyStoreSecurityLevel;
 import android.security.keystore.KeyProperties;
@@ -27,9 +28,8 @@ import java.security.interfaces.RSAPublicKey;
 
 /**
  * {@link RSAPublicKey} backed by Android Keystore.
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreRSAPublicKey extends AndroidKeyStorePublicKey implements RSAPublicKey {
     private final BigInteger mModulus;
     private final BigInteger mPublicExponent;

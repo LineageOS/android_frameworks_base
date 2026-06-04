@@ -16,13 +16,13 @@
 
 package android.security.keystore;
 
+import android.annotation.Hide;
+
 import libcore.util.EmptyArray;
 
 import java.util.function.Consumer;
 
-/**
- * @hide
- */
+@Hide
 public final class ArrayUtils {
     private ArrayUtils() {}
 
@@ -122,8 +122,8 @@ public final class ArrayUtils {
      * Runs {@code consumer.accept()} for each element of {@code array}.
      * @param array
      * @param consumer
-     * @hide
      */
+    @Hide
     public static void forEach(int[] array, Consumer<Integer> consumer) {
         for (int i : array) {
             consumer.accept(i);

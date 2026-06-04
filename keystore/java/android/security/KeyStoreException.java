@@ -17,6 +17,7 @@
 package android.security;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -139,15 +140,15 @@ public class KeyStoreException extends Exception {
      * provisioning server refuses key issuance, this is a permanent error.</p>
      */
     public static final int ERROR_ATTESTATION_KEYS_UNAVAILABLE = 16;
+
     /**
      * This device requires a software upgrade to use the key provisioning server. The software
      * is outdated and this error is returned only on devices that rely solely on
      * remotely-provisioned keys (see <a href=
      * "https://android-developers.googleblog.com/2022/03/upgrading-android-attestation-remote.html"
      * >Remote Key Provisioning</a>).
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_DEVICE_REQUIRES_UPGRADE_FOR_ATTESTATION = 17;
     /**
      * The caller has too many Keystore keys and so creation of a new key is not allowed.
@@ -156,7 +157,7 @@ public class KeyStoreException extends Exception {
     @FlaggedApi(android.security.keystore2.Flags.FLAG_LIMIT_KEYS_PER_UID)
     public static final int ERROR_TOO_MANY_KEYS = 18;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = {"ERROR_"}, value = {
             ERROR_OTHER,
@@ -214,7 +215,7 @@ public class KeyStoreException extends Exception {
      */
     public static final int RETRY_AFTER_NEXT_REBOOT = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = {"RETRY_"}, value = {
             RETRY_NEVER,
@@ -226,33 +227,41 @@ public class KeyStoreException extends Exception {
     }
 
     // RKP-specific error information.
+
     /**
      * Remote provisioning of attestation keys has completed successfully.
-     * @hide */
+     */
+    @Hide
     public static final int RKP_SUCCESS = 0;
+
     /**
      * Remotely-provisioned keys are temporarily unavailable. This could be because of RPC
      * error when talking to the remote provisioner or keys are being currently fetched and will
      * be available soon.
-     * @hide */
+     */
+    @Hide
     public static final int RKP_TEMPORARILY_UNAVAILABLE = 1;
+
     /**
      * Permanent failure: The RKP server has declined issuance of keys to this device. Either
      * because the device is not registered with the server or the server considers the device
      * not to be trustworthy.
-     * @hide */
+     */
+    @Hide
     public static final int RKP_SERVER_REFUSED_ISSUANCE = 2;
+
     /**
      * The RKP server is unavailable due to lack of connectivity. The caller should re-try
      * when the device has connectivity again.
-     * @hide */
+     */
+    @Hide
     public static final int RKP_FETCHING_PENDING_CONNECTIVITY = 3;
+
     /**
      * The RKP server recognizes the device, but the device may be running vulnerable software,
      * and thus refusing issuance of RKP keys to it.
-     *
-     * @hide
      */
+    @Hide
     public static final int RKP_FETCHING_PENDING_SOFTWARE_REBOOT = 4;
 
     // Constants for encoding information about the error encountered:
@@ -282,18 +291,14 @@ public class KeyStoreException extends Exception {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public KeyStoreException(int errorCode, @Nullable String message) {
         super(message);
         mErrorCode = errorCode;
         mRkpStatus = initializeRkpStatusForRegularErrors(errorCode);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public KeyStoreException(int errorCode, @Nullable String message,
             @Nullable String keystoreErrorMessage) {
         super(message + " (internal Keystore code: " + errorCode + " message: "
@@ -302,9 +307,7 @@ public class KeyStoreException extends Exception {
         mRkpStatus = initializeRkpStatusForRegularErrors(errorCode);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public KeyStoreException(int errorCode, @Nullable String message, int rkpStatus) {
         super(message);
         mErrorCode = errorCode;

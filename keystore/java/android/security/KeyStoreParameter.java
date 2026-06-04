@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.KeyguardManager;
 import android.content.Context;
@@ -53,9 +54,7 @@ public final class KeyStoreParameter implements ProtectionParameter {
             int flags) {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getFlags() {
         return 0;
     }

@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.compat.CompatChanges;
 import android.hardware.security.keymint.KeyParameter;
@@ -40,8 +41,8 @@ import java.util.Collection;
  * This is a shim around the security level specific interface of Keystore 2.0. Services with
  * this interface are instantiated per KeyMint backend, each having there own security level.
  * Thus this object representation of a security level.
- * @hide
  */
+@Hide
 public class KeyStoreSecurityLevel {
     private static final String TAG = "KeyStoreSecurityLevel";
     private final IKeystoreSecurityLevel mSecurityLevel;
@@ -92,8 +93,8 @@ public class KeyStoreSecurityLevel {
      * @param args
      * @return
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public KeyStoreOperation createOperation(@NonNull KeyDescriptor keyDescriptor,
             Collection<KeyParameter> args) throws KeyStoreException {
         StrictMode.noteDiskWrite();
@@ -159,8 +160,8 @@ public class KeyStoreSecurityLevel {
      * @param entropy
      * @return
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public KeyMetadata generateKey(@NonNull KeyDescriptor descriptor, KeyDescriptor attestationKey,
             Collection<KeyParameter> args, int flags, byte[] entropy)
             throws KeyStoreException {
@@ -181,8 +182,8 @@ public class KeyStoreSecurityLevel {
      * @param keyData
      * @return
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public KeyMetadata importKey(KeyDescriptor descriptor, KeyDescriptor attestationKey,
             Collection<KeyParameter> args, int flags, byte[] keyData)
             throws KeyStoreException {
@@ -204,8 +205,8 @@ public class KeyStoreSecurityLevel {
      * @param authenticatorSpecs
      * @return
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public KeyMetadata importWrappedKey(@NonNull KeyDescriptor wrappedKeyDescriptor,
             @NonNull KeyDescriptor wrappingKeyDescriptor,
             @NonNull byte[] wrappedKey, byte[] maskingKey,

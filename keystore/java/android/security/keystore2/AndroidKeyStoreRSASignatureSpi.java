@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.security.keymint.KeyParameter;
 import android.security.keymaster.KeymasterDefs;
@@ -27,9 +28,8 @@ import java.util.List;
 
 /**
  * Base class for {@link SignatureSpi} providing Android KeyStore backed RSA signatures.
- *
- * @hide
  */
+@Hide
 abstract class AndroidKeyStoreRSASignatureSpi extends AndroidKeyStoreSignatureSpiBase {
 
     abstract static class PKCS1Padding extends AndroidKeyStoreRSASignatureSpi {

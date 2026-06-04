@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.security.keymint.KeyParameter;
 import android.security.keymaster.KeymasterDefs;
@@ -38,9 +39,8 @@ import javax.crypto.spec.IvParameterSpec;
 
 /**
  * Base class for Android Keystore 3DES {@link CipherSpi} implementations.
- *
- * @hide
  */
+@Hide
 public abstract class AndroidKeyStore3DESCipherSpi extends AndroidKeyStoreCipherSpiBase {
 
     private static final int BLOCK_SIZE_BYTES = 8;

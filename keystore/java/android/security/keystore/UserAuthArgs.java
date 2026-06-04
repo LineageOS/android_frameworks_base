@@ -16,14 +16,16 @@
 
 package android.security.keystore;
 
+import android.annotation.Hide;
+
 /**
- * @hide
  *
  * This is an interface to encapsulate the user authentication arguments that
  * are passed to KeymasterUtils.addUserAuthArgs. Classes that represent
  * authorization characteristics for new or imported keys can implement this
  * interface to be passed to that method.
  */
+@Hide
 public interface UserAuthArgs {
 
     boolean isUserAuthenticationRequired();

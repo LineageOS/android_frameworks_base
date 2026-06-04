@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.security.KeyStoreException;
 
 /**
@@ -29,9 +30,8 @@ import android.security.KeyStoreException;
  * remainder for next time. The helper exposes {@link #update(byte[], int, int) update} and
  * {@link #doFinal(byte[], int, int, byte[]) doFinal} operations which can be used to
  * conveniently implement various JCA crypto primitives.
- *
- * @hide
  */
+@Hide
 interface KeyStoreCryptoOperationStreamer {
     byte[] update(byte[] input, int inputOffset, int inputLength) throws KeyStoreException;
     byte[] doFinal(byte[] input, int inputOffset, int inputLength, byte[] signature)

@@ -16,13 +16,14 @@
 
 package android.security.keystore;
 
+import android.annotation.Hide;
+
 import java.util.Date;
 
 /**
  * Assorted utility methods.
- *
- * @hide
  */
+@Hide
 public final class Utils {
     private Utils() {}
 

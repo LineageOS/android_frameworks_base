@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.security.keymint.KeyParameter;
 import android.security.KeyStoreException;
@@ -36,9 +37,8 @@ import java.util.Set;
 
 /**
  * Base class for {@link SignatureSpi} providing Android KeyStore backed ECDSA signatures.
- *
- * @hide
  */
+@Hide
 abstract class AndroidKeyStoreECDSASignatureSpi extends AndroidKeyStoreSignatureSpiBase {
     private static final Set<String> ACCEPTED_SIGNING_SCHEMES = Set.of(
             KeyProperties.KEY_ALGORITHM_EC.toLowerCase(),

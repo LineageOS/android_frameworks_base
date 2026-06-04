@@ -18,6 +18,7 @@ package android.security.keystore2;
 
 import static android.security.keystore2.AndroidKeyStoreCipherSpiBase.DEFAULT_MGF1_DIGEST;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.security.keymint.EcCurve;
@@ -106,9 +107,8 @@ import javax.crypto.SecretKey;
  * <p>
  * TrustedCertificateEntry will just have a Credentials.CA_CERTIFICATE entry
  * with a single certificate.
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreSpi extends KeyStoreSpi {
     public static final String TAG = "AndroidKeyStoreSpi";
     public static final String NAME = "AndroidKeyStore";
@@ -1086,9 +1086,8 @@ public class AndroidKeyStoreSpi extends KeyStoreSpi {
      * @throws KeyStoreException with a nested {@link android.security.KeyStoreException} if
      *         something went wrong while inserting the certificate into keystore.
      * @throws NullPointerException if cert or alias is null.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void engineSetCertificateEntry(String alias, Certificate cert) throws KeyStoreException {
         if (isKeyEntry(alias)) {
@@ -1262,9 +1261,9 @@ public class AndroidKeyStoreSpi extends KeyStoreSpi {
 
     /**
      * Used by Tests to initialize with a fake KeyStore2.
-     * @hide
      * @param keystore
      */
+    @Hide
     @VisibleForTesting
     public void initForTesting(KeyStore2 keystore) {
         mKeyStore = keystore;

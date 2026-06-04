@@ -17,6 +17,7 @@
 package android.security.keystore;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -569,8 +570,8 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
      * Return whether this key is critical to the device encryption flow.
      *
      * @see Builder#setCriticalToDeviceEncryption(boolean)
-     * @hide
      */
+    @Hide
     public boolean isCriticalToDeviceEncryption() {
         return mCriticalToDeviceEncryption;
     }
@@ -586,8 +587,8 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
 
     /**
      * Returns {@code true} if the key is protected by a Strongbox security chip.
-     * @hide
      */
+    @Hide
     public boolean isStrongBoxBacked() {
         return mIsStrongBoxBacked;
     }
@@ -608,8 +609,8 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
      * guaranteed to be permanently deleted and unusable.
      *
      * @see Builder#setRollbackResistant(boolean)
-     * @hide
      */
+    @Hide
     public boolean isRollbackResistant() {
         return mRollbackResistant;
     }
@@ -1104,9 +1105,8 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
          * is part of the device encryption flow. Setting this flag causes the key to not
          * be cryptographically bound to the LSKF even if the key is otherwise authentication
          * bound.
-         *
-         * @hide
          */
+        @Hide
         public Builder setCriticalToDeviceEncryption(boolean critical) {
             mCriticalToDeviceEncryption = critical;
             return this;
@@ -1219,9 +1219,8 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
          * rollback-resistant keys.  This method is hidden because implementations only support a
          * limited number of rollback-resistant keys; currently the available space is reserved for
          * critical system keys.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setRollbackResistant(boolean rollbackResistant) {
             mRollbackResistant = rollbackResistant;

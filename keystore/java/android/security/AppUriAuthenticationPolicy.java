@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
@@ -123,9 +124,8 @@ public final class AppUriAuthenticationPolicy implements Parcelable {
          * authentication.
          * <p>
          * appPackageName -> uri -> alias
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder addAppAndUriMapping(@NonNull String appPackageName,
                 @NonNull UrisToAliases urisToAliases) {
@@ -196,9 +196,8 @@ public final class AppUriAuthenticationPolicy implements Parcelable {
 
     /**
      * Restore a previously saved {@link AppUriAuthenticationPolicy} from XML.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public static AppUriAuthenticationPolicy readFromXml(@NonNull XmlPullParser parser)
             throws IOException, XmlPullParserException {
@@ -222,9 +221,8 @@ public final class AppUriAuthenticationPolicy implements Parcelable {
 
     /**
      * Save the {@link AppUriAuthenticationPolicy} to XML.
-     *
-     * @hide
      */
+    @Hide
     public void writeToXml(@NonNull XmlSerializer out) throws IOException {
         for (Map.Entry<String, UrisToAliases> appsToUris : mAppToUris.entrySet()) {
             out.startTag(null, KEY_AUTHENTICATION_POLICY_APP_TO_URIS);
@@ -236,9 +234,8 @@ public final class AppUriAuthenticationPolicy implements Parcelable {
 
     /**
      * Get the set of aliases found in the policy.
-     *
-     * @hide
      */
+    @Hide
     public Set<String> getAliases() {
         Set<String> aliases = new HashSet<>();
         for (UrisToAliases appsToUris : mAppToUris.values()) {

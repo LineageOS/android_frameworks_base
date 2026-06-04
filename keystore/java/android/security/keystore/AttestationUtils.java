@@ -17,6 +17,7 @@
 package android.security.keystore;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -77,9 +78,8 @@ public abstract class AttestationUtils {
 
     /**
      * Creates an array of X509Certificates from the provided KeymasterCertificateChain.
-     *
-     * @hide Only called by the DevicePolicyManager.
      */
+    @Hide
     @NonNull public static X509Certificate[] parseCertificateChain(
             final KeymasterCertificateChain kmChain) throws
             KeyAttestationException {
@@ -203,8 +203,8 @@ public abstract class AttestationUtils {
 
     /**
      * Returns true if the attestation chain provided is a valid key attestation chain.
-     * @hide
      */
+    @Hide
     public static boolean isChainValid(KeymasterCertificateChain chain) {
         return chain != null && chain.getCertificates().size() >= 2;
     }

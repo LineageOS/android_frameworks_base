@@ -18,6 +18,7 @@ package android.security.keystore2;
 
 import static android.security.keystore2.AndroidKeyStoreCipherSpiBase.DEFAULT_MGF1_DIGEST;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.content.Context;
@@ -98,9 +99,8 @@ import java.util.function.Predicate;
  *       the constructor for {@link android.security.keystore.KeyGenParameterSpec} or {@link
  *       android.security.KeyPairGeneratorSpec}.
  * </ul>
- *
- * @hide
  */
+@Hide
 public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGeneratorSpi {
     private static final String TAG = "AndroidKeyStoreKeyPairGeneratorSpi";
 
