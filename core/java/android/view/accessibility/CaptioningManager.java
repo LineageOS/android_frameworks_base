@@ -17,6 +17,7 @@
 package android.view.accessibility;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -88,9 +89,8 @@ public class CaptioningManager {
 
     /**
      * Creates a new captioning manager for the specified context.
-     *
-     * @hide
      */
+    @Hide
     public CaptioningManager(Context context) {
         mContext = context;
         mContentResolver = context.getContentResolver();
@@ -115,8 +115,8 @@ public class CaptioningManager {
     /**
      * @return the raw locale string for the user's preferred captioning
      *         language
-     * @hide
      */
+    @Hide
     @Nullable
     public final String getRawLocale() {
         return Secure.getStringForUser(mContentResolver, Secure.ACCESSIBILITY_CAPTIONING_LOCALE,
@@ -194,8 +194,8 @@ public class CaptioningManager {
 
     /**
      * @return the raw preset number, or the first preset if not specified
-     * @hide
      */
+    @Hide
     public int getRawUserStyle() {
         return Secure.getIntForUser(
                 mContentResolver, Secure.ACCESSIBILITY_CAPTIONING_PRESET, DEFAULT_PRESET,
@@ -439,18 +439,17 @@ public class CaptioningManager {
      * background colors, edge properties, and typeface.
      */
     public static final class CaptionStyle {
+
         /**
          * Packed value for a color of 'none' and a cached opacity of 100%.
-         *
-         * @hide
          */
+        @Hide
         private static final int COLOR_NONE_OPAQUE = 0x000000FF;
 
         /**
          * Packed value for a color of 'default' and opacity of 100%.
-         *
-         * @hide
          */
+        @Hide
         public static final int COLOR_UNSPECIFIED = 0x00FFFFFF;
 
         private static final CaptionStyle WHITE_ON_BLACK;
@@ -462,15 +461,15 @@ public class CaptioningManager {
 
         /**
          * The default caption style used to fill in unspecified values.
-         * @hide
          */
+        @Hide
         public static final CaptionStyle DEFAULT;
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public static final CaptionStyle[] PRESETS;
 
-        /** @hide */
+        @Hide
         public static final int PRESET_CUSTOM = -1;
 
         /** Unspecified edge type value. */
@@ -519,9 +518,7 @@ public class CaptioningManager {
         /** The preferred window color for video captions. */
         public final int windowColor;
 
-        /**
-         * @hide
-         */
+        @Hide
         public final String mRawTypeface;
 
         private final boolean mHasForegroundColor;
@@ -557,8 +554,8 @@ public class CaptioningManager {
          *
          * @param packedColor the packed color value
          * @return {@code true} if a non-default value is specified
-         * @hide
          */
+        @Hide
         public static boolean hasColor(int packedColor) {
             // Matches the color packing code from Settings. "Default" packed
             // colors are indicated by zero alpha and non-zero red/blue. The
@@ -572,8 +569,8 @@ public class CaptioningManager {
          *
          * @param overlay The style to apply
          * @return A caption style with the overlay style applied
-         * @hide
          */
+        @Hide
         @NonNull
         public CaptionStyle applyStyle(@NonNull CaptionStyle overlay) {
             final int newForegroundColor = overlay.hasForegroundColor() ?
@@ -649,9 +646,7 @@ public class CaptioningManager {
             return mParsedTypeface;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public static CaptionStyle getCustomStyle(ContentResolver cr) {
             final CaptionStyle defStyle = CaptionStyle.DEFAULT_CUSTOM;
@@ -752,9 +747,8 @@ public class CaptioningManager {
 
     /**
      * Interface for accessing the system audio captioning related secure setting keys.
-     *
-     * @hide
      */
+    @Hide
     public interface SystemAudioCaptioningAccessing {
         /**
          * Sets the system audio caption enabled state.

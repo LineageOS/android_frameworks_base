@@ -16,6 +16,7 @@
 
 package android.content.integrity;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -149,7 +150,7 @@ public abstract class IntegrityFormula {
         private SourceStamp() {}
     }
 
-    /** @hide */
+    @Hide
     @IntDef(
             value = {
                 COMPOUND_FORMULA_TAG,
@@ -161,52 +162,51 @@ public abstract class IntegrityFormula {
     @Retention(RetentionPolicy.SOURCE)
     @interface Tag {}
 
-    /** @hide */
+    @Hide
     public static final int COMPOUND_FORMULA_TAG = 0;
-    /** @hide */
+
+    @Hide
     public static final int STRING_ATOMIC_FORMULA_TAG = 1;
-    /** @hide */
+
+    @Hide
     public static final int LONG_ATOMIC_FORMULA_TAG = 2;
-    /** @hide */
+
+    @Hide
     public static final int BOOLEAN_ATOMIC_FORMULA_TAG = 3;
-    /** @hide */
+
+    @Hide
     public static final int INSTALLER_ALLOWED_BY_MANIFEST_FORMULA_TAG = 4;
 
     /**
      * Returns the tag that identifies the current class.
-     *
-     * @hide
      */
+    @Hide
     public abstract @Tag int getTag();
 
     /**
      * Returns true when the integrity formula is satisfied by the {@code appInstallMetadata}.
-     *
-     * @hide
      */
+    @Hide
     public abstract boolean matches(AppInstallMetadata appInstallMetadata);
 
     /**
      * Returns true when the formula (or one of its atomic formulas) has app certificate as key.
-     *
-     * @hide
      */
+    @Hide
     public abstract boolean isAppCertificateFormula();
 
     /**
      * Returns true when the formula (or one of its atomic formulas) has app certificate lineage as
      * key.
-     *
-     * @hide
      */
+    @Hide
     public abstract boolean isAppCertificateLineageFormula();
 
     /**
      * Returns true when the formula (or one of its atomic formulas) has installer package name or
      * installer certificate as key.
-     *
-     * @hide
      */
+    @Hide
     public abstract boolean isInstallerFormula();
 
     /**
@@ -216,8 +216,8 @@ public abstract class IntegrityFormula {
      * {@link Parcelable}.
      *
      * @throws IllegalArgumentException if {@link IntegrityFormula} is not a recognized subclass
-     * @hide
      */
+    @Hide
     public static void writeToParcel(
             @NonNull IntegrityFormula formula, @NonNull Parcel dest, int flags) {
         dest.writeInt(formula.getTag());
@@ -231,8 +231,8 @@ public abstract class IntegrityFormula {
      * Parcelable} (api lint error).
      *
      * @throws IllegalArgumentException if the parcel cannot be parsed
-     * @hide
      */
+    @Hide
     @NonNull
     public static IntegrityFormula readFromParcel(@NonNull Parcel in) {
         int tag = in.readInt();

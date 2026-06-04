@@ -16,6 +16,7 @@
 
 package android.view.autofill;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.assist.AssistStructure.ViewNode;
@@ -36,9 +37,8 @@ import java.util.Random;
 
 /**
  * The class containing the implementation of the noise injection algorithm.
- *
- * @hide
  */
+@Hide
 public final class AutofillNoiseInjector {
     @VisibleForTesting
     static final int FIXED_LENGTH_BYTES = 32;
@@ -62,8 +62,8 @@ public final class AutofillNoiseInjector {
      * @param userId the id of the current user. It also included in the final hash used as the
      *     randomization seed, so that the noise payload can not be used to cross associate
      *     different user profiles from the same device.
-     * @hide
      */
+    @Hide
     public AutofillNoiseInjector(
             @NonNull String masterSeed, @NonNull ComponentName activityComponent, int userId) {
         this.mMasterSeed = masterSeed;
@@ -125,8 +125,8 @@ public final class AutofillNoiseInjector {
      *
      * @param viewNode the node to inject noise into.
      * @return returns the payload and metadata of the view node's text after noise-injection.
-     * @hide
      */
+    @Hide
     @Nullable
     public AutofillNoiseInjectedData injectNoise(@NonNull ViewNode viewNode) {
         // If a view is editable(e.g. an input text box), then its content is most likely

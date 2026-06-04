@@ -16,6 +16,7 @@
 
 package android.view.accessibility;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -43,7 +44,7 @@ import java.lang.ref.WeakReference;
 public abstract class AccessibilityRequestPreparer {
     public static final int REQUEST_TYPE_EXTRA_DATA = 0x00000001;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "REQUEST_TYPE_" }, value = {
             REQUEST_TYPE_EXTRA_DATA
     })

@@ -18,6 +18,7 @@ package android.speech.tts;
 import static android.content.Context.DEVICE_ID_DEFAULT;
 import static android.media.AudioManager.AUDIO_SESSION_ID_GENERATE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -100,7 +101,7 @@ public class TextToSpeech {
      */
     public static final int STOPPED = -2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ERROR_" }, value = {
             ERROR_SYNTHESIS,
             ERROR_SERVICE,
@@ -160,13 +161,13 @@ public class TextToSpeech {
      * Queue mode where the new entry is added at the end of the playback queue.
      */
     public static final int QUEUE_ADD = 1;
+
     /**
      * Queue mode where the entire playback queue is purged. This is different
      * from {@link #QUEUE_FLUSH} in that all entries are purged, not just entries
      * from a given caller.
-     *
-     * @hide
      */
+    @Hide
     static final int QUEUE_DESTROY = 2;
 
     /**
@@ -277,44 +278,43 @@ public class TextToSpeech {
 
         /**
          * Default speech rate.
-         * @hide
          */
+        @Hide
         public static final int DEFAULT_RATE = 100;
 
         /**
          * Default pitch.
-         * @hide
          */
+        @Hide
         public static final int DEFAULT_PITCH = 100;
 
         /**
          * Default volume.
-         * @hide
          */
+        @Hide
         public static final float DEFAULT_VOLUME = 1.0f;
 
         /**
          * Default pan (centered).
-         * @hide
          */
+        @Hide
         public static final float DEFAULT_PAN = 0.0f;
 
         /**
          * Default value for {@link Settings.Secure#TTS_USE_DEFAULTS}.
-         * @hide
          */
+        @Hide
         public static final int USE_DEFAULTS = 0; // false
 
         /**
          * Package name of the default TTS engine.
-         *
-         * @hide
          * @deprecated No longer in use, the default engine is determined by
          *         the sort order defined in {@link TtsEngines}. Note that
          *         this doesn't "break" anything because there is no guarantee that
          *         the engine specified below is installed on a given build, let
          *         alone be the default.
          */
+        @Hide
         @Deprecated
         public static final String DEFAULT_ENGINE = "com.svox.pico";
 
@@ -530,39 +530,26 @@ public class TextToSpeech {
 
         // keys for the parameters passed with speak commands. Hidden keys are used internally
         // to maintain engine state for each TextToSpeech instance.
-        /**
-         * @hide
-         */
+
+        @Hide
         public static final String KEY_PARAM_RATE = "rate";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String KEY_PARAM_VOICE_NAME = "voiceName";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String KEY_PARAM_LANGUAGE = "language";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String KEY_PARAM_COUNTRY = "country";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String KEY_PARAM_VARIANT = "variant";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String KEY_PARAM_ENGINE = "engine";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String KEY_PARAM_PITCH = "pitch";
 
         /**
@@ -582,8 +569,8 @@ public class TextToSpeech {
          *
          * @see TextToSpeech#speak(CharSequence, int, Bundle, String)
          * @see TextToSpeech#playEarcon(String, int, HashMap)
-         * @hide
          */
+        @Hide
         public static final String KEY_PARAM_AUDIO_ATTRIBUTES = "audioAttributes";
 
         /**
@@ -765,9 +752,8 @@ public class TextToSpeech {
     /**
      * Used by the framework to instantiate TextToSpeech objects with a supplied
      * package name, instead of using {@link android.content.Context#getPackageName()}
-     *
-     * @hide
      */
+    @Hide
     public TextToSpeech(Context context, OnInitListener listener, String engine,
             String packageName, boolean useFallback) {
         this(context, /* initExecutor= */ null, listener, engine, packageName,
@@ -776,9 +762,8 @@ public class TextToSpeech {
 
     /**
      * Used internally to instantiate TextToSpeech objects.
-     *
-     * @hide
      */
+    @Hide
     private TextToSpeech(Context context, @Nullable Executor initExecutor,
             OnInitListener initListener, String engine, String packageName, boolean useFallback,
             boolean isSystem) {
@@ -1532,8 +1517,8 @@ public class TextToSpeech {
 
     /**
      * @return the engine currently in use by this TextToSpeech instance.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public String getCurrentEngine() {
         return mCurrentEngine;
@@ -2522,19 +2507,19 @@ public class TextToSpeech {
          * Icon for the engine.
          */
         public int icon;
+
         /**
          * Whether this engine is a part of the system
          * image.
-         *
-         * @hide
          */
+        @Hide
         public boolean system;
+
         /**
          * The priority the engine declares for the the intent filter
          * {@code android.intent.action.TTS_SERVICE}
-         *
-         * @hide
          */
+        @Hide
         public int priority;
 
         @Override

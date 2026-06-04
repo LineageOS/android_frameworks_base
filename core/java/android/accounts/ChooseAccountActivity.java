@@ -15,6 +15,7 @@
  */
 package android.accounts;
 
+import android.annotation.Hide;
 import android.app.Activity;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -38,9 +39,7 @@ import com.android.internal.R;
 
 import java.util.HashMap;
 
-/**
- * @hide
- */
+@Hide
 public class ChooseAccountActivity extends Activity {
 
     private static final String TAG = "AccountManager";

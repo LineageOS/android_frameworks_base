@@ -19,6 +19,7 @@ package android.telephony;
 import android.annotation.BytesLong;
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -61,7 +62,8 @@ import java.util.stream.Collectors;
  * @see SubscriptionManager#getSubscriptionPlans(int)
  */
 public final class SubscriptionPlan implements Parcelable {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "LIMIT_BEHAVIOR_", value = {
             LIMIT_BEHAVIOR_UNKNOWN,
             LIMIT_BEHAVIOR_DISABLED,
@@ -124,7 +126,7 @@ public final class SubscriptionPlan implements Parcelable {
     /** Value indicating a timestamp is unknown. */
     public static final long TIME_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "SUBSCRIPTION_STATUS_" }, value = {
             SUBSCRIPTION_STATUS_UNKNOWN,
@@ -177,7 +179,7 @@ public final class SubscriptionPlan implements Parcelable {
      */
     public static final int SUBSCRIPTION_STATUS_SUSPENDED = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "PLAN_TYPE_" }, value = {
             PLAN_TYPE_CELLULAR,
             PLAN_TYPE_SATELLITE,
@@ -699,9 +701,8 @@ public final class SubscriptionPlan implements Parcelable {
      *
      * @see #cycleIterator()
      * @see #getPlanEndDate()
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public RecurrenceRule getCycleRule() {
         return mCycleRule;
@@ -880,9 +881,8 @@ public final class SubscriptionPlan implements Parcelable {
      *
      * @return The maximum downstream bandwidth for streaming in Kbps, or
      * {@link #BITRATE_UNKNOWN} if unknown or not applicable.
-     *
-     * @hide
      */
+    @Hide
     public long getStreamingAppMaxDownlinkKbps() {
         return mStreamingAppMaxDownlinkKbps;
     }
@@ -899,9 +899,8 @@ public final class SubscriptionPlan implements Parcelable {
      *
      * @return The maximum upstream bitrate for streaming in Kbps, or
      * {@link #BITRATE_UNKNOWN} if unknown or not applicable.
-     *
-     * @hide
      */
+    @Hide
     public long getStreamingAppMaxUplinkKbps() {
         return mStreamingAppMaxUplinkKbps;
     }
@@ -1202,9 +1201,8 @@ public final class SubscriptionPlan implements Parcelable {
          * recurrence is infinite.
          * @param period The period of the recurrence. Can be {@code null} if this is a
          * non-recurring plan.
-         *
-         * @hide
          */
+        @Hide
         public Builder(ZonedDateTime start, ZonedDateTime end, Period period) {
             this.mCycleRule = new RecurrenceRule(start, end, period);
         }

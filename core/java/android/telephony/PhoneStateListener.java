@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -246,8 +247,8 @@ public class PhoneStateListener {
      * @see #onDataConnectionRealTimeInfoChanged(DataConnectionRealTimeInfo)
      *
      * @deprecated Use {@link TelephonyManager#requestModemActivityInfo} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int LISTEN_DATA_CONNECTION_REAL_TIME_INFO           = 0x00002000;
 
@@ -268,9 +269,9 @@ public class PhoneStateListener {
      * Listen for OEM hook raw event
      *
      * @see #onOemHookRawEvent
-     * @hide
      * @deprecated OEM needs a vendor-extension hal and their apps should use that instead
      */
+    @Hide
     @Deprecated
     public static final int LISTEN_OEM_HOOK_RAW_EVENT                       = 0x00008000;
 
@@ -278,9 +279,9 @@ public class PhoneStateListener {
      * Listen for carrier network changes indicated by a carrier app.
      *
      * @see android.service.carrier.CarrierService#notifyCarrierNetworkChange(boolean)
-     * @hide
      * @deprecated Use {@link TelephonyCallback.CarrierNetworkListener} instead.
      */
+    @Hide
     @Deprecated
     public static final int LISTEN_CARRIER_NETWORK_CHANGE                   = 0x00010000;
 
@@ -318,9 +319,9 @@ public class PhoneStateListener {
      * fully activated
      *
      * @see #onDataActivationStateChanged
-     * @hide
      * @deprecated Use {@link TelephonyCallback.DataActivationStateListener} instead.
      */
+    @Hide
     @Deprecated
     public static final int LISTEN_DATA_ACTIVATION_STATE                   = 0x00040000;
 
@@ -353,9 +354,9 @@ public class PhoneStateListener {
      *  Listen for changes to the phone capability.
      *
      *  @see #onPhoneCapabilityChanged
-     *  @hide
      *  @deprecated Use {@link TelephonyCallback.PhoneCapabilityListener} instead.
      */
+    @Hide
     @Deprecated
     public static final int LISTEN_PHONE_CAPABILITY_CHANGE                 = 0x00200000;
 
@@ -507,13 +508,12 @@ public class PhoneStateListener {
      * Subscription used to listen to the phone state changes
      * @hide
      */
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     protected Integer mSubId;
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     @UnsupportedAppUsage(
             maxTargetSdk = Build.VERSION_CODES.R,
@@ -532,8 +532,8 @@ public class PhoneStateListener {
     /**
      * Create a PhoneStateListener for the Phone with the default subscription
      * using a particular non-null Looper.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public PhoneStateListener(Looper looper) {
         this(null, looper);
@@ -543,8 +543,8 @@ public class PhoneStateListener {
      * Create a PhoneStateListener for the Phone using the specified subscription.
      * This class requires Looper.myLooper() not return null. To supply your
      * own non-null Looper use PhoneStateListener(int subId, Looper looper) below.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public PhoneStateListener(Integer subId) {
         this(subId, Looper.myLooper());
@@ -554,11 +554,12 @@ public class PhoneStateListener {
                     + subId + " is not supported, use default constructor");
         }
     }
+
     /**
      * Create a PhoneStateListener for the Phone using the specified subscription
      * and non-null Looper.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public PhoneStateListener(Integer subId, Looper looper) {
         this(subId, new HandlerExecutor(new Handler(looper)));
@@ -905,10 +906,9 @@ public class PhoneStateListener {
      * {@link TelephonyManager#createForSubscriptionId(int)}, then the callback applies to the
      * subId. Otherwise, this callback applies to
      * {@link SubscriptionManager#getDefaultSubscriptionId()}.
-     *
-     * @hide
      * @deprecated Use {@link TelephonyManager#requestModemActivityInfo}
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @Deprecated
     public void onDataConnectionRealTimeInfoChanged(
@@ -966,9 +966,9 @@ public class PhoneStateListener {
      * {@link SubscriptionManager#getDefaultSubscriptionId()}.
      *
      * @param state is the current SIM data activation state
-     * @hide
      * @deprecated Use {@link TelephonyCallback.DataActivationStateListener} instead.
      */
+    @Hide
     @Deprecated
     public void onDataActivationStateChanged(@SimActivationState int state) {
         // default implementation empty
@@ -1132,9 +1132,9 @@ public class PhoneStateListener {
      *
      * Requires the READ_PRIVILEGED_PHONE_STATE permission.
      * @param rawData is the byte array of the OEM hook raw data.
-     * @hide
      * @deprecated OEM needs a vendor-extension hal and their apps should use that instead
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @Deprecated
     public void onOemHookRawEvent(byte[] rawData) {
@@ -1146,9 +1146,9 @@ public class PhoneStateListener {
      * Note, this callback triggers regardless of registered subscription.
      *
      * @param capability the new phone capability
-     * @hide
      * @deprecated Use {@link TelephonyCallback.PhoneCapabilityListener} instead.
      */
+    @Hide
     @Deprecated
     public void onPhoneCapabilityChanged(@NonNull PhoneCapability capability) {
         // default implementation empty
@@ -1224,9 +1224,9 @@ public class PhoneStateListener {
      * @param active Whether the carrier network change is or shortly
      *               will be active. This value is true to indicate
      *               showing alternative UI and false to stop.
-     * @hide
      * @deprecated Use {@link TelephonyCallback.CarrierNetworkListener} instead.
      */
+    @Hide
     @Deprecated
     public void onCarrierNetworkChange(boolean active) {
         // default implementation empty
@@ -1653,21 +1653,21 @@ public class PhoneStateListener {
             // not support. Can't override. Use TelephonyCallback.
         }
 
-        /** @hide */
+        @Hide
         public final void onCallbackModeStarted(
                 @TelephonyManager.EmergencyCallbackModeType int type, long durationMillis,
                 int subId) {
             // not support. Can't override. Use TelephonyCallback.
         }
 
-        /** @hide */
+        @Hide
         public final void onCallbackModeRestarted(
                 @TelephonyManager.EmergencyCallbackModeType int type, long durationMillis,
                 int subId) {
             // not support. Can't override. Use TelephonyCallback.
         }
 
-        /** @hide */
+        @Hide
         public final void onCallbackModeStopped(@EmergencyCallbackModeType int type,
                 @EmergencyCallbackModeStopReason int reason, int subId) {
             // not support. Can't override. Use TelephonyCallback.

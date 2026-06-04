@@ -16,6 +16,7 @@
 
 package android.app.admin.metadata;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.PolicyIdentifier;
@@ -24,9 +25,8 @@ import java.util.Set;
 
 /**
  * Class that contains static information about an integer policy.
- *
- * @hide
  */
+@Hide
 public class IntegerPolicyMetadata extends PolicyMetadata<Integer> {
     private final int mMinValue;
     private final int mMaxValue;

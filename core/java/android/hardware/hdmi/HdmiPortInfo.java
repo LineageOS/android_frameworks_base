@@ -15,6 +15,7 @@
  */
 package android.hardware.hdmi;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -40,10 +41,10 @@ public final class HdmiPortInfo implements Parcelable {
     public static final int PORT_OUTPUT = 1;
 
     /**
-     * @hide
      *
      * @see HdmiPortInfo#getType()
      */
+    @Hide
     @IntDef(prefix = { "PORT_" }, value = {
             PORT_INPUT,
             PORT_OUTPUT
@@ -85,9 +86,8 @@ public final class HdmiPortInfo implements Parcelable {
 
     /**
      * Converts an instance to a builder
-     *
-     * @hide
      */
+    @Hide
     public Builder toBuilder() {
         return new Builder(this);
     }

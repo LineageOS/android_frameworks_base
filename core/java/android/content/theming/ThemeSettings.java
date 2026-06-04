@@ -17,6 +17,7 @@
 package android.content.theming;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Color;
 import android.os.Parcel;
@@ -32,9 +33,8 @@ import java.util.Objects;
  * Represents the theme settings for the system.
  * This class holds the core properties that define a user's chosen theme, such as the color
  * source, theme style, and an optional preset color. It is designed to be immutable.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(android.server.Flags.FLAG_ENABLE_THEME_SERVICE)
 public final class ThemeSettings implements Parcelable {
     private final Instant mAppliedTimestamp;
@@ -164,9 +164,8 @@ public final class ThemeSettings implements Parcelable {
     /**
      * Internal factory for reconstructing ThemeSettings from storage or when caching
      * derived colors.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static ThemeSettings createSettingsForService(@NonNull Instant timestamp,
             @ThemeStyle.Type int themeStyle, boolean isWallpaperSeed,

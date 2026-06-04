@@ -26,6 +26,7 @@ import android.accessibilityservice.AccessibilityServiceInfo;
 import android.annotation.ColorInt;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -117,29 +118,29 @@ public class AccessibilityNodeInfo implements Parcelable {
 
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG) && Build.IS_DEBUGGABLE;
 
-    /** @hide */
+    @Hide
     public static final int UNDEFINED_CONNECTION_ID = -1;
 
-    /** @hide */
+    @Hide
     public static final int UNDEFINED_SELECTION_INDEX = -1;
 
-    /** @hide */
+    @Hide
     public static final int UNDEFINED_ITEM_ID = Integer.MAX_VALUE;
 
-    /** @hide */
+    @Hide
     public static final int ROOT_ITEM_ID = Integer.MAX_VALUE - 1;
 
-    /** @hide */
+    @Hide
     public static final int LEASHED_ITEM_ID = Integer.MAX_VALUE - 2;
 
-    /** @hide */
+    @Hide
     public static final long UNDEFINED_NODE_ID = makeNodeId(UNDEFINED_ITEM_ID, UNDEFINED_ITEM_ID);
 
-    /** @hide */
+    @Hide
     public static final long ROOT_NODE_ID = makeNodeId(ROOT_ITEM_ID,
             AccessibilityNodeProvider.HOST_VIEW_ID);
 
-    /** @hide */
+    @Hide
     public static final long LEASHED_NODE_ID = makeNodeId(LEASHED_ITEM_ID,
             AccessibilityNodeProvider.HOST_VIEW_ID);
 
@@ -215,9 +216,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      * @see #FLAG_PREFETCH_DESCENDANTS_DEPTH_FIRST
      * @see #FLAG_PREFETCH_DESCENDANTS_BREADTH_FIRST
      * @see #FLAG_PREFETCH_UNINTERRUPTIBLE
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_PREFETCH_MASK = 0x0000003F;
 
     /**
@@ -226,9 +226,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      * @see #FLAG_PREFETCH_DESCENDANTS_HYBRID
      * @see #FLAG_PREFETCH_DESCENDANTS_DEPTH_FIRST
      * @see #FLAG_PREFETCH_DESCENDANTS_BREADTH_FIRST
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_PREFETCH_DESCENDANTS_MASK = 0x0000001C;
 
     /**
@@ -237,7 +236,7 @@ public class AccessibilityNodeInfo implements Parcelable {
     @SuppressLint("MinMaxConstant")
     public static final int MAX_NUMBER_OF_PREFETCHED_NODES = 50;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "FLAG_PREFETCH" }, value = {
             FLAG_PREFETCH_ANCESTORS,
@@ -253,27 +252,26 @@ public class AccessibilityNodeInfo implements Parcelable {
 
     /**
      * @see AccessibilityServiceInfo#FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
-     * @hide
      */
+    @Hide
     public static final int FLAG_SERVICE_REQUESTS_INCLUDE_NOT_IMPORTANT_VIEWS = 1 << 7;
 
     /**
      * @see AccessibilityServiceInfo#FLAG_REPORT_VIEW_IDS
-     * @hide
      */
+    @Hide
     public static final int FLAG_SERVICE_REQUESTS_REPORT_VIEW_IDS = 1 << 8;
 
     /**
      * @see AccessibilityServiceInfo#isAccessibilityTool()
-     * @hide
      */
+    @Hide
     public static final int FLAG_SERVICE_IS_ACCESSIBILITY_TOOL = 1 << 9;
 
     /**
      * Mask for all types of additional view data exposed to services.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_REPORT_MASK =
             FLAG_SERVICE_REQUESTS_INCLUDE_NOT_IMPORTANT_VIEWS
                     | FLAG_SERVICE_REQUESTS_REPORT_VIEW_IDS
@@ -486,7 +484,7 @@ public class AccessibilityNodeInfo implements Parcelable {
      */
     public static final int ACTION_SET_TEXT = 1 << 21;
 
-    /** @hide */
+    @Hide
     public static final int LAST_LEGACY_STANDARD_ACTION = ACTION_SET_TEXT;
 
     /**
@@ -691,8 +689,8 @@ public class AccessibilityNodeInfo implements Parcelable {
     /**
      * Argument to pass the {@link AccessibilityClickableSpan}.
      * For use with R.id.accessibilityActionClickOnClickableSpan
-     * @hide
      */
+    @Hide
     public static final String ACTION_ARGUMENT_ACCESSIBLE_CLICKABLE_SPAN =
             "android.view.accessibility.action.ACTION_ARGUMENT_ACCESSIBLE_CLICKABLE_SPAN";
 
@@ -813,7 +811,7 @@ public class AccessibilityNodeInfo implements Parcelable {
     @FlaggedApi(Flags.FLAG_A11Y_EXPANSION_STATE_API)
     public static final int EXPANDED_STATE_FULL = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = "EXPANDED_STATE_",
@@ -986,13 +984,13 @@ public class AccessibilityNodeInfo implements Parcelable {
     public static final String EXTRA_DATA_REQUEST_LAYOUT_BASED_ACTIONS_KEY =
             "android.view.accessibility.extra.DATA_REQUEST_LAYOUT_BASED_ACTIONS_KEY";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_DATA_REQUESTED_KEY =
             "android.view.accessibility.AccessibilityNodeInfo.extra_data_requested";
 
     // Tri-state checked states.
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "CHECKED_STATE" }, value = {
             CHECKED_STATE_FALSE,
@@ -1092,9 +1090,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      *
      * @param accessibilityNodeId The id of an {@link AccessibilityNodeInfo}.
      * @return The accessibility view id part of the node id.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static int getAccessibilityViewId(long accessibilityNodeId) {
         return (int) accessibilityNodeId;
@@ -1106,9 +1103,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      *
      * @param accessibilityNodeId The id of an {@link AccessibilityNodeInfo}.
      * @return The virtual view id part of the node id.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static int getVirtualDescendantId(long accessibilityNodeId) {
         return (int) ((accessibilityNodeId & VIRTUAL_DESCENDANT_ID_MASK)
@@ -1123,9 +1119,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      * @param accessibilityViewId A View accessibility id.
      * @param virtualDescendantId A virtual descendant id.
      * @return The node id.
-     *
-     * @hide
      */
+    @Hide
     public static long makeNodeId(int accessibilityViewId, int virtualDescendantId) {
         return (((long) virtualDescendantId) << VIRTUAL_DESCENDANT_ID_SHIFT) | accessibilityViewId;
     }
@@ -1376,18 +1371,16 @@ public class AccessibilityNodeInfo implements Parcelable {
      * the window, and not {@link #getWindowId()} nor {@link #getWindow()}. Those methods are the
      * public APIs used by AccessibilityServices which may result in inaccurate results if used for
      * internal node or window lookup logic.
-     *
-     * @hide
      */
+    @Hide
     public int getRealWindowId() {
         return mWindowId;
     }
 
     /**
      * Sets the id of the window that embeds this node's window.
-     *
-     * @hide
      */
+    @Hide
     public void setEmbeddingHostWindowId(int windowId) {
         mEmbeddingHostWindowId = windowId;
     }
@@ -1397,9 +1390,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      *
      * @param bypassCache Whether to bypass the cache.
      * @return Whether the refresh succeeded.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean refresh(Bundle arguments, boolean bypassCache) {
         enforceSealed();
@@ -1456,9 +1448,8 @@ public class AccessibilityNodeInfo implements Parcelable {
 
     /**
      * Returns the array containing the IDs of this node's children.
-     *
-     * @hide
      */
+    @Hide
     public LongArray getChildNodeIds() {
         return mChildNodeIds;
     }
@@ -1468,8 +1459,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      *
      * @throws IndexOutOfBoundsException when index &lt; 0 || index &gt;=
      *             getChildCount()
-     * @hide
      */
+    @Hide
     public long getChildId(int index) {
         if (mChildNodeIds == null) {
             throw new IndexOutOfBoundsException();
@@ -1589,9 +1580,8 @@ public class AccessibilityNodeInfo implements Parcelable {
     /**
      * Unchecked version of {@link #addChild(View)} that does not verify
      * uniqueness. For framework use only.
-     *
-     * @hide
      */
+    @Hide
     public void addChildUnchecked(View child) {
         addChildInternal(child, AccessibilityNodeProvider.HOST_VIEW_ID, false);
     }
@@ -1627,8 +1617,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      * @return true if the child was present
      *
      * @throws IllegalStateException If called from an AccessibilityService.
-     * @hide
      */
+    @Hide
     public boolean removeChild(IBinder token) {
         enforceNotSealed();
         if (mChildNodeIds == null || mLeashedChild == null) {
@@ -1876,9 +1866,8 @@ public class AccessibilityNodeInfo implements Parcelable {
 
     /**
      * Removes all actions.
-     *
-     * @hide
      */
+    @Hide
     public void removeAllActions() {
         if (mActions != null) {
             mActions.clear();
@@ -2369,9 +2358,8 @@ public class AccessibilityNodeInfo implements Parcelable {
 
     /**
      * @return The parent node id.
-     *
-     * @hide
      */
+    @Hide
     public long getParentNodeId() {
         return mParentNodeId;
     }
@@ -2482,9 +2470,8 @@ public class AccessibilityNodeInfo implements Parcelable {
 
     /**
      * Returns the actual rect containing the node bounds in screen coordinates.
-     *
-     * @hide Not safe to expose outside the framework.
      */
+    @Hide
     public Rect getBoundsInScreen() {
         return mBoundsInScreen;
     }
@@ -2521,9 +2508,8 @@ public class AccessibilityNodeInfo implements Parcelable {
 
     /**
      * Returns the actual rect containing the node bounds in window coordinates.
-     *
-     * @hide Not safe to expose outside the framework.
      */
+    @Hide
     @NonNull
     public Rect getBoundsInWindow() {
         return mBoundsInWindow;
@@ -3737,8 +3723,8 @@ public class AccessibilityNodeInfo implements Parcelable {
 
     /**
      * Get the text passed to setText before any changes to the spans.
-     * @hide
      */
+    @Hide
     public CharSequence getOriginalText() {
         return mOriginalText;
     }
@@ -4448,8 +4434,8 @@ public class AccessibilityNodeInfo implements Parcelable {
 
     /**
      * Check if a node has an extras bundle
-     * @hide
      */
+    @Hide
     public boolean hasExtras() {
         return mExtras != null;
     }
@@ -4523,9 +4509,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      * this instance can send requests to the system.
      *
      * @param connectionId The connection id.
-     *
-     * @hide
      */
+    @Hide
     public void setConnectionId(int connectionId) {
         enforceNotSealed();
         mConnectionId = connectionId;
@@ -4535,9 +4520,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      * Get the connection ID.
      *
      * @return The connection id
-     *
-     * @hide
      */
+    @Hide
     public int getConnectionId() {
         return mConnectionId;
     }
@@ -4555,9 +4539,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      *
      * @param sourceId The id.
      * @param windowId The window id.
-     *
-     * @hide
      */
+    @Hide
     public void setSourceNodeId(long sourceId, int windowId) {
         enforceNotSealed();
         mSourceNodeId = sourceId;
@@ -4655,8 +4638,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      * Gets the token of the leashed parent.
      *
      * @return The token.
-     * @hide
      */
+    @Hide
     public @Nullable IBinder getLeashedParent() {
         return mLeashedParent;
     }
@@ -4665,8 +4648,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      * Gets the node id of the leashed parent.
      *
      * @return The accessibility node id.
-     * @hide
      */
+    @Hide
     public long getLeashedParentNodeId() {
         return mLeashedParentNodeId;
     }
@@ -4733,9 +4716,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      * Sets if this instance is sealed.
      *
      * @param sealed Whether is sealed.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setSealed(boolean sealed) {
         mSealed = sealed;
@@ -4749,9 +4731,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      * Gets if this instance is sealed.
      *
      * @return Whether is sealed.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isSealed() {
         return mSealed;
@@ -4767,9 +4748,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      * which allows queries while the node is not sealed.
      *
      * @throws IllegalStateException If this instance is not sealed.
-     *
-     * @hide
      */
+    @Hide
     protected void enforceSealed() {
         if (!usingDirectConnection(mConnectionId) && !isSealed()) {
             throw new IllegalStateException("Cannot perform this "
@@ -4819,9 +4799,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      * Enforces that this instance is not sealed.
      *
      * @throws IllegalStateException If this instance is sealed.
-     *
-     * @hide
      */
+    @Hide
     protected void enforceNotSealed() {
         if (isSealed()) {
             throw new IllegalStateException("Cannot perform this "
@@ -5953,7 +5932,7 @@ public class AccessibilityNodeInfo implements Parcelable {
                 leashToken, accessibilityId, false, prefetchingStrategy, null);
     }
 
-    /** @hide */
+    @Hide
     public static String idToString(long accessibilityId) {
         int accessibilityViewId = getAccessibilityViewId(accessibilityId);
         int virtualDescendantId = getVirtualDescendantId(accessibilityId);
@@ -5997,7 +5976,7 @@ public class AccessibilityNodeInfo implements Parcelable {
         @FlaggedApi(Flags.FLAG_A11Y_SELECTION_POSITION_OFFSET_TYPES)
         public static final int OFFSET_TYPE_CHILD = 1;
 
-        /** @hide */
+        @Hide
         @IntDef({OFFSET_TYPE_TEXT, OFFSET_TYPE_CHILD})
         @Retention(RetentionPolicy.SOURCE)
         public @interface OffsetType {}
@@ -6227,7 +6206,7 @@ public class AccessibilityNodeInfo implements Parcelable {
             return AccessibilityNodeInfo.getVirtualDescendantId(mSourceNodeId);
         }
 
-        /** @hide */
+        @Hide
         public void setAttachedToSealedNode(boolean sealed) {
             mAttachedToSealedNode = sealed;
         }
@@ -6449,7 +6428,7 @@ public class AccessibilityNodeInfo implements Parcelable {
      */
     public static final class AccessibilityAction implements Parcelable {
 
-        /** @hide */
+        @Hide
         public static final ArraySet<AccessibilityAction> sStandardActions = new ArraySet<>();
 
         /**
@@ -7157,7 +7136,7 @@ public class AccessibilityNodeInfo implements Parcelable {
         private final int mActionId;
         private final CharSequence mLabel;
 
-        /** @hide */
+        @Hide
         public long mSerializationFlag = -1L;
 
         /**
@@ -7275,7 +7254,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      * Class with information if a node is a range.
      */
     public static final class RangeInfo {
-        /** @hide */
+
+        @Hide
         @IntDef(prefix = { "RANGE_TYPE_" }, value = {
                 RANGE_TYPE_INT,
                 RANGE_TYPE_FLOAT,
@@ -7449,8 +7429,8 @@ public class AccessibilityNodeInfo implements Parcelable {
          * AccessibilityNodeInfo.CollectionInfo#CollectionInfo} instead.
          *
          * @param other The instance to clone.
-         * @hide
          */
+        @Hide
         public static CollectionInfo obtain(CollectionInfo other) {
             return new CollectionInfo(other.mRowCount, other.mColumnCount, other.mHierarchical,
                     other.mSelectionMode, other.mItemCount,
@@ -7542,8 +7522,8 @@ public class AccessibilityNodeInfo implements Parcelable {
          *                  the item count is not known.
          * @param importantForAccessibilityItemCount The count of the collection's views considered
          *                                           important for accessibility.
-         * @hide
          */
+        @Hide
         public CollectionInfo(int rowCount, int columnCount, boolean hierarchical,
                 int selectionMode, int itemCount, int importantForAccessibilityItemCount) {
             mRowCount = rowCount;
@@ -7786,7 +7766,7 @@ public class AccessibilityNodeInfo implements Parcelable {
         @FlaggedApi(Flags.FLAG_A11Y_SORT_DIRECTION_API)
         public static final int SORT_DIRECTION_OTHER = 3;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(
                 prefix = "SORT_DIRECTION_",
@@ -7807,8 +7787,8 @@ public class AccessibilityNodeInfo implements Parcelable {
          * instead.
          *
          * @param other The instance to clone.
-         * @hide
          */
+        @Hide
         @Deprecated
         public static CollectionItemInfo obtain(CollectionItemInfo other) {
             return new CollectionItemInfo(other.mRowTitle, other.mRowIndex, other.mRowSpan,
@@ -7942,8 +7922,8 @@ public class AccessibilityNodeInfo implements Parcelable {
          * @param columnSpan The number of columns the item spans.
          * @param heading Whether the item is a heading.
          * @param selected Whether the item is selected.
-         * @hide
          */
+        @Hide
         public CollectionItemInfo(@Nullable String rowTitle, int rowIndex, int rowSpan,
                 @Nullable String columnTitle, int columnIndex, int columnSpan, boolean heading,
                 boolean selected) {
@@ -7969,8 +7949,8 @@ public class AccessibilityNodeInfo implements Parcelable {
          * @param heading Whether the item is a heading.
          * @param selected Whether the item is selected.
          * @param sortDirection The sort direction applied to the data associated with this node.
-         * @hide
          */
+        @Hide
         public CollectionItemInfo(@Nullable String rowTitle, int rowIndex, int rowSpan,
                 @Nullable String columnTitle, int columnIndex, int columnSpan, boolean heading,
                 boolean selected, @SortDirection int sortDirection) {
@@ -8290,18 +8270,16 @@ public class AccessibilityNodeInfo implements Parcelable {
          * Creates a new StructuredDataInfo.
          *
          * @param tag The tag for this structured semantic information.
-         *
-         * @hide
          */
+        @Hide
         protected StructuredDataInfo(@NonNull String tag) {
             mTag = tag;
         }
 
         /**
          * @return The internal attributes bundle.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         protected Bundle getAttributesBundle() {
             if (mAttributes == null) {
@@ -8312,9 +8290,8 @@ public class AccessibilityNodeInfo implements Parcelable {
 
         /**
          * @param attributes The target internal attributes bundle.
-         *
-         * @hide
          */
+        @Hide
         protected void setAttributesBundle(@Nullable Bundle attributes) {
             mAttributes = attributes;
         }
@@ -8401,7 +8378,8 @@ public class AccessibilityNodeInfo implements Parcelable {
      */
     @FlaggedApi(Flags.FLAG_A11Y_MATH_API)
     public static final class MathInfo extends StructuredDataInfo implements Parcelable {
-        /** @hide */
+
+        @Hide
         @StringDef({
                 MATH_TAG_MATH,
                 MATH_TAG_FRACTION,
@@ -8483,7 +8461,7 @@ public class AccessibilityNodeInfo implements Parcelable {
         /** An element that attaches scripts both under and over a base expression. */
         public static final String MATH_TAG_UNDER_OVER = "munderover";
 
-        /** @hide */
+        @Hide
         @StringDef({
                 MATH_ATTRIBUTE_INTENT,
                 MATH_ATTRIBUTE_ARG,
@@ -8811,11 +8789,10 @@ public class AccessibilityNodeInfo implements Parcelable {
 
         /**
          * Instantiates an ExtraRenderingInfo, by copying an existing one.
-         *
-         * @hide
          * @deprecated Object pooling has been discontinued. Create a new instance using the
          * constructor {@link #ExtraRenderingInfo(ExtraRenderingInfo)} instead.
          */
+        @Hide
         @Deprecated
         @NonNull
         public static ExtraRenderingInfo obtain() {
@@ -8871,8 +8848,8 @@ public class AccessibilityNodeInfo implements Parcelable {
          *
          * @param width The layout width.
          * @param height The layout height.
-         * @hide
          */
+        @Hide
         public void setLayoutSize(int width, int height) {
             mLayoutSize = new Size(width, height);
         }
@@ -8892,8 +8869,8 @@ public class AccessibilityNodeInfo implements Parcelable {
          * Sets text size of the view.
          *
          * @param textSizeInPx The text size in pixels.
-         * @hide
          */
+        @Hide
         public void setTextSizeInPx(float textSizeInPx) {
             mTextSizeInPx = textSizeInPx;
         }
@@ -8917,8 +8894,8 @@ public class AccessibilityNodeInfo implements Parcelable {
          * Sets text size unit of the view.
          *
          * @param textSizeUnit The text size unit.
-         * @hide
          */
+        @Hide
         public void setTextSizeUnit(int textSizeUnit) {
             mTextSizeUnit = textSizeUnit;
         }

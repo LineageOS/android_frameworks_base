@@ -20,6 +20,7 @@ import static android.hardware.hdmi.HdmiControlManager.TIMER_RECORDING_TYPE_ANAL
 import static android.hardware.hdmi.HdmiControlManager.TIMER_RECORDING_TYPE_DIGITAL;
 import static android.hardware.hdmi.HdmiControlManager.TIMER_RECORDING_TYPE_EXTERNAL;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.hardware.hdmi.HdmiRecordSources.AnalogueServiceSource;
 import android.hardware.hdmi.HdmiRecordSources.DigitalServiceSource;
@@ -183,8 +184,8 @@ public class HdmiTimerRecordSources {
 
     /**
      * Base class for time-related information.
-     * @hide
      */
+    @Hide
     /* package */ static class TimeUnit {
         /* package */ final int mHour;
         /* package */ final int mMinute;

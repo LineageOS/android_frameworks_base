@@ -16,6 +16,7 @@
 
 package android.hardware.fingerprint;
 
+import android.annotation.Hide;
 import android.os.Parcelable;
 
 
@@ -23,9 +24,8 @@ import com.android.internal.util.DataClass;
 
 /**
  * Additional options when requesting Fingerprint enrollment.
- *
- * @hide
  */
+@Hide
 @DataClass(
         genParcelable = true,
         genAidl = true,
@@ -158,7 +158,7 @@ public class FingerprintEnrollOptions implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected FingerprintEnrollOptions(@android.annotation.NonNull android.os.Parcel in) {

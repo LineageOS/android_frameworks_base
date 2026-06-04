@@ -19,6 +19,7 @@ package android.transition;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.TimeInterpolator;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -688,9 +689,8 @@ public abstract class Transition implements Cloneable {
      * with each set of start/end values on this transition. The
      * TransitionSet subclass overrides this method and delegates it to
      * each of its children in succession.
-     *
-     * @hide
      */
+    @Hide
     protected void createAnimators(ViewGroup sceneRoot, TransitionValuesMaps startValues,
             TransitionValuesMaps endValues, ArrayList<TransitionValues> startValuesList,
             ArrayList<TransitionValues> endValuesList) {
@@ -804,9 +804,8 @@ public abstract class Transition implements Cloneable {
      * targetId list. If the target parameter is null, then the target list
      * is not checked (this is in the case of ListView items, where the
      * views are ignored and only the ids are used).
-     *
-     * @hide
      */
+    @Hide
     public boolean isValidTarget(View target) {
         if (target == null) {
             return false;
@@ -866,9 +865,8 @@ public abstract class Transition implements Cloneable {
     /**
      * This is called internally once all animations have been set up by the
      * transition hierarchy.
-     *
-     * @hide
      */
+    @Hide
     protected void runAnimators() {
         if (DBG) {
             Log.d(LOG_TAG, "runAnimators() on " + this);
@@ -1399,8 +1397,8 @@ public abstract class Transition implements Cloneable {
 
     /**
      * To be removed before L release.
-     * @hide
      */
+    @Hide
     public List<String> getTargetViewNames() {
         return mTargetNames;
     }
@@ -1673,9 +1671,8 @@ public abstract class Transition implements Cloneable {
      * Pauses this transition, sending out calls to {@link
      * TransitionListener#onTransitionPause(Transition)} to all listeners
      * and pausing all running animators started by this transition.
-     *
-     * @hide
      */
+    @Hide
     public void pause(View sceneRoot) {
         if (!mEnded) {
             ArrayMap<Animator, AnimationInfo> runningAnimators = getRunningAnimators();
@@ -1706,9 +1703,8 @@ public abstract class Transition implements Cloneable {
      * Resumes this transition, sending out calls to {@link
      * TransitionListener#onTransitionPause(Transition)} to all listeners
      * and pausing all running animators started by this transition.
-     *
-     * @hide
      */
+    @Hide
     public void resume(View sceneRoot) {
         if (mPaused) {
             if (!mEnded) {
@@ -1857,9 +1853,8 @@ public abstract class Transition implements Cloneable {
      * animation, and, when the animator ends, calls {@link #end()}.
      *
      * @param animator The Animator to be run during this transition.
-     *
-     * @hide
      */
+    @Hide
     protected void animate(Animator animator) {
         // TODO: maybe pass auto-end as a boolean parameter?
         if (animator == null) {
@@ -1889,9 +1884,8 @@ public abstract class Transition implements Cloneable {
      * This method is called automatically by the transition and
      * TransitionSet classes prior to a Transition subclass starting;
      * subclasses should not need to call it directly.
-     *
-     * @hide
      */
+    @Hide
     protected void start() {
         if (mNumInstances == 0) {
             if (mListeners != null && mListeners.size() > 0) {
@@ -1915,9 +1909,8 @@ public abstract class Transition implements Cloneable {
      * TransitionValues)}) or because the transition returned a valid
      * Animator and end() was called in the onAnimationEnd()
      * callback of the AnimatorListener.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected void end() {
         --mNumInstances;
@@ -1948,9 +1941,8 @@ public abstract class Transition implements Cloneable {
 
     /**
      * Force the transition to move to its end state, ending all the animators.
-     *
-     * @hide
      */
+    @Hide
     void forceToEnd(ViewGroup sceneRoot) {
         final ArrayMap<Animator, AnimationInfo> runningAnimators = getRunningAnimators();
         int numOldAnims = runningAnimators.size();
@@ -1973,9 +1965,8 @@ public abstract class Transition implements Cloneable {
 
     /**
      * This method cancels a transition that is currently running.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected void cancel() {
         int numAnimators = mCurrentAnimators.size();
@@ -2212,13 +2203,13 @@ public abstract class Transition implements Cloneable {
     /**
      * Sets the shared element names -- a mapping from a name at the start state to
      * a different name at the end state.
-     * @hide
      */
+    @Hide
     public void setNameOverrides(ArrayMap<String, String> overrides) {
         mNameOverrides = overrides;
     }
 
-    /** @hide */
+    @Hide
     public ArrayMap<String, String> getNameOverrides() {
         return mNameOverrides;
     }
@@ -2359,8 +2350,8 @@ public abstract class Transition implements Cloneable {
      * animation should be canceled or a new animation noop'd. The structure holds
      * information about the state that an animation is going to, to be compared to
      * end state of a new animation.
-     * @hide
      */
+    @Hide
     public static class AnimationInfo {
         public View view;
         String name;

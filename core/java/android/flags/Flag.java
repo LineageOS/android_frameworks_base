@@ -16,15 +16,15 @@
 
 package android.flags;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * Base class for constants read via {@link android.flags.FeatureFlags}.
  *
  * @param <T> The type of value that this flag stores. E.g. Boolean or String.
- *
- * @hide
  */
+@Hide
 public interface Flag<T> {
     /** The namespace for a flag. Should combine uniquely with its name. */
     @NonNull

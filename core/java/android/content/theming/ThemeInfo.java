@@ -17,6 +17,7 @@
 package android.content.theming;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.Size;
@@ -33,9 +34,8 @@ import java.util.List;
 /**
  * Represents the core information of a user's theme, including the seed colors,
  * style, and contrast level.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(android.server.Flags.FLAG_ENABLE_THEME_SERVICE)
 public final class ThemeInfo implements Parcelable {
     @Nullable
@@ -60,9 +60,7 @@ public final class ThemeInfo implements Parcelable {
         this.platform = null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public ThemeInfo(@NonNull List<Color> seedColors, @NonNull Integer style,
             @NonNull Float contrast, @NonNull String specVersion, @NonNull String platform) {

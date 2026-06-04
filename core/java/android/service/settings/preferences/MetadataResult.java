@@ -16,6 +16,7 @@
 package android.service.settings.preferences;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -66,7 +67,7 @@ public final class MetadataResult implements Parcelable {
         return mMetadataList;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "RESULT_" }, value = {
             RESULT_OK,
             RESULT_UNSUPPORTED,
@@ -99,14 +100,14 @@ public final class MetadataResult implements Parcelable {
         in.readTypedList(mMetadataList, SettingsPreferenceMetadata.CREATOR);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mResultCode);
         dest.writeTypedList(mMetadataList, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;

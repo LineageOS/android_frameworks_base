@@ -18,6 +18,7 @@ package android.hardware.fingerprint;
 
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FINGERPRINT;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -40,8 +41,8 @@ import java.util.Optional;
 
 /**
  * Provides the sensor props for fingerprint sensor, if available.
- * @hide
  */
+@Hide
 
 public class FingerprintSensorConfigurations implements Parcelable {
     private static final String TAG = "FingerprintSensorConfigurations";

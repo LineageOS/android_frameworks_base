@@ -19,6 +19,7 @@ package android.service.settings.preferences;
 import android.Manifest;
 import android.annotation.EnforcePermission;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -81,7 +82,7 @@ public abstract class SettingsPreferenceService extends Service {
     public static final String ACTION_PREFERENCE_SERVICE =
             "android.service.settings.preferences.action.PREFERENCE_SERVICE";
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public final IBinder onBind(@Nullable Intent intent) {

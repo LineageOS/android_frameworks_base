@@ -16,6 +16,7 @@
 package android.hardware.contexthub;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -78,18 +79,16 @@ public final class HubMessage implements Parcelable {
 
     /**
      * Set whether a response is required when the peer endpoint receives the message.
-     *
-     * @hide
      */
+    @Hide
     public void setIsResponseRequired(boolean responseRequired) {
         mResponseRequired = responseRequired;
     }
 
     /**
      * Assign a message sequence number. This should only be called by the system service.
-     *
-     * @hide
      */
+    @Hide
     public void setMessageSequenceNumber(int messageSequenceNumber) {
         mMessageSequenceNumber = messageSequenceNumber;
     }
@@ -98,8 +97,8 @@ public final class HubMessage implements Parcelable {
      * Returns the message sequence number. The default value is 0.
      *
      * @return the message sequence number of the message
-     * @hide
      */
+    @Hide
     public int getMessageSequenceNumber() {
         return mMessageSequenceNumber;
     }

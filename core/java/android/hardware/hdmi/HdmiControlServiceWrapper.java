@@ -17,6 +17,7 @@
 package android.hardware.hdmi;
 
 import android.annotation.BinderThread;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 
@@ -360,224 +361,224 @@ public final class HdmiControlServiceWrapper {
         mTypes = types;
     }
 
-    /** @hide */
+    @Hide
     public List<HdmiPortInfo> getPortInfo() {
         return mInfoList;
     }
 
-    /** @hide */
+    @Hide
     public int[] getSupportedTypes() {
         return mTypes;
     }
 
-    /** @hide */
+    @Hide
     public HdmiDeviceInfo getActiveSource() {
         return null;
     }
 
-    /** @hide */
+    @Hide
     public void oneTouchPlay(IHdmiControlCallback callback) {}
 
-    /** @hide */
+    @Hide
     public void toggleAndFollowTvPower() {}
 
-    /** @hide */
+    @Hide
     public boolean shouldHandleTvPowerKey() {
         return true;
     }
 
-    /** @hide */
+    @Hide
     public void queryDisplayStatus(IHdmiControlCallback callback) {}
 
-    /** @hide */
+    @Hide
     public void addHdmiControlStatusChangeListener(IHdmiControlStatusChangeListener listener) {}
 
-    /** @hide */
+    @Hide
     public void removeHdmiControlStatusChangeListener(IHdmiControlStatusChangeListener listener) {}
 
-    /** @hide */
+    @Hide
     public void addHotplugEventListener(IHdmiHotplugEventListener listener) {}
 
-    /** @hide */
+    @Hide
     public void removeHotplugEventListener(IHdmiHotplugEventListener listener) {}
 
-    /** @hide */
+    @Hide
     public void addDeviceEventListener(IHdmiDeviceEventListener listener) {}
 
-    /** @hide */
+    @Hide
     public void deviceSelect(int deviceId, IHdmiControlCallback callback) {}
 
-    /** @hide */
+    @Hide
     public void portSelect(int portId, IHdmiControlCallback callback) {}
 
-    /** @hide */
+    @Hide
     public void sendKeyEvent(int deviceType, int keyCode, boolean isPressed) {}
 
-    /** @hide */
+    @Hide
     public void sendVolumeKeyEvent(int deviceType, int keyCode, boolean isPressed) {}
 
-    /** @hide */
+    @Hide
     public boolean canChangeSystemAudioMode() {
         return true;
     }
 
-    /** @hide */
+    @Hide
     public boolean getSystemAudioMode() {
         return true;
     }
 
-    /** @hide */
+    @Hide
     public int getPhysicalAddress() {
         return 0xffff;
     }
 
-    /** @hide */
+    @Hide
     public void setSystemAudioMode(boolean enabled, IHdmiControlCallback callback) {}
 
-    /** @hide */
+    @Hide
     public void addSystemAudioModeChangeListener(IHdmiSystemAudioModeChangeListener listener) {}
 
-    /** @hide */
+    @Hide
     public void removeSystemAudioModeChangeListener(IHdmiSystemAudioModeChangeListener listener) {}
 
-    /** @hide */
+    @Hide
     public void setArcMode(boolean enabled) {}
 
-    /** @hide */
+    @Hide
     public void setProhibitMode(boolean enabled) {}
 
-    /** @hide */
+    @Hide
     public void setSystemAudioVolume(int oldIndex, int newIndex, int maxIndex) {}
 
-    /** @hide */
+    @Hide
     public void setSystemAudioMute(boolean mute) {}
 
-    /** @hide */
+    @Hide
     public void setInputChangeListener(IHdmiInputChangeListener listener) {}
 
-    /** @hide */
+    @Hide
     public List<HdmiDeviceInfo> getInputDevices() {
         return null;
     }
 
-    /** @hide */
+    @Hide
     public List<HdmiDeviceInfo> getDeviceList() {
         return null;
     }
 
-    /** @hide */
+    @Hide
     public void powerOffRemoteDevice(int logicalAddress, int powerStatus) {}
 
-    /** @hide */
+    @Hide
     public void powerOnRemoteDevice(int logicalAddress, int powerStatus) {}
 
-    /** @hide */
+    @Hide
     public void askRemoteDeviceToBecomeActiveSource(int physicalAddress) {}
 
-    /** @hide */
+    @Hide
     public void sendVendorCommand(int deviceType, int targetAddress, byte[] params,
             boolean hasVendorId) {}
 
-    /** @hide */
+    @Hide
     public void addVendorCommandListener(IHdmiVendorCommandListener listener, int vendorId) {}
 
-    /** @hide */
+    @Hide
     public void sendStandby(int deviceType, int deviceId) {}
 
-    /** @hide */
+    @Hide
     public void setHdmiRecordListener(IHdmiRecordListener callback) {}
 
-    /** @hide */
+    @Hide
     public void startOneTouchRecord(int recorderAddress, byte[] recordSource) {}
 
-    /** @hide */
+    @Hide
     public void stopOneTouchRecord(int recorderAddress) {}
 
-    /** @hide */
+    @Hide
     public void startTimerRecording(int recorderAddress, int sourceType, byte[] recordSource) {}
 
-    /** @hide */
+    @Hide
     public void clearTimerRecording(int recorderAddress, int sourceType, byte[] recordSource) {}
 
-    /** @hide */
+    @Hide
     public void sendMhlVendorCommand(int portId, int offset, int length, byte[] data) {}
 
-    /** @hide */
+    @Hide
     public void addHdmiMhlVendorCommandListener(IHdmiMhlVendorCommandListener listener) {}
 
-    /** @hide */
+    @Hide
     public void setStandbyMode(boolean isStandbyModeOn) {}
 
-    /** @hide */
+    @Hide
     public void setHdmiCecVolumeControlEnabled(boolean isHdmiCecVolumeControlEnabled) {}
 
-    /** @hide */
+    @Hide
     public boolean isHdmiCecVolumeControlEnabled() {
         return true;
     }
 
-    /** @hide */
+    @Hide
     public void reportAudioStatus(int deviceType, int volume, int maxVolume, boolean isMute) {}
 
-    /** @hide */
+    @Hide
     public void setSystemAudioModeOnForAudioOnlySource() {}
 
-    /** @hide */
+    @Hide
     public void addHdmiCecVolumeControlFeatureListener(
             IHdmiCecVolumeControlFeatureListener listener) {}
 
-    /** @hide */
+    @Hide
     public void removeHdmiCecVolumeControlFeatureListener(
             IHdmiCecVolumeControlFeatureListener listener) {}
 
-    /** @hide */
+    @Hide
     public int getMessageHistorySize() {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean setMessageHistorySize(int newSize) {
         return true;
     }
 
-    /** @hide */
+    @Hide
     public void addCecSettingChangeListener(String name,
             IHdmiCecSettingChangeListener listener) {}
 
-    /** @hide */
+    @Hide
     public void removeCecSettingChangeListener(String name,
             IHdmiCecSettingChangeListener listener) {}
 
-    /** @hide */
+    @Hide
     public List<String> getUserCecSettings() {
         return new ArrayList<>();
     }
 
-    /** @hide */
+    @Hide
     public List<String> getAllowedCecSettingStringValues(String name) {
         return new ArrayList<>();
     }
 
-    /** @hide */
+    @Hide
     public int[] getAllowedCecSettingIntValues(String name) {
         return new int[0];
     }
 
-    /** @hide */
+    @Hide
     public String getCecSettingStringValue(String name) {
         return "";
     }
 
-    /** @hide */
+    @Hide
     public void setCecSettingStringValue(String name, String value) {
     }
 
-    /** @hide */
+    @Hide
     public int getCecSettingIntValue(String name) {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public void setCecSettingIntValue(String name, int value) {
     }
 }

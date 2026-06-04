@@ -17,6 +17,7 @@
 package android.content.theming;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Color;
 
@@ -26,16 +27,15 @@ import java.util.List;
 
 /**
  * Builder for creating {@link ThemeSettings} instances using a fluent configuration API.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(android.server.Flags.FLAG_ENABLE_THEME_SERVICE)
 public final class ThemeSettingsBuilder {
 
     private ThemeSettingsBuilder() {
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     static ThemeSettings createSettingsForService(@NonNull Instant timestamp,
             @ThemeStyle.Type int themeStyle, boolean isWallpaperSeed,

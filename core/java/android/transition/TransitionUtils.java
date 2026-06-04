@@ -19,6 +19,7 @@ package android.transition;
 import android.animation.Animator;
 import android.animation.AnimatorSet;
 import android.animation.TypeEvaluator;
+import android.annotation.Hide;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
@@ -33,9 +34,8 @@ import android.widget.ImageView;
 
 /**
  * Static utility methods for Transitions.
- *
- * @hide
  */
+@Hide
 public class TransitionUtils {
     private static int MAX_IMAGE_SIZE = (1024 * 1024);
 

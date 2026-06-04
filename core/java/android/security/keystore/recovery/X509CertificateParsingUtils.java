@@ -16,6 +16,8 @@
 
 package android.security.keystore.recovery;
 
+import android.annotation.Hide;
+
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.security.cert.CertificateException;
@@ -25,9 +27,8 @@ import java.util.Base64;
 
 /**
  * Static helper methods for decoding {@link X509Certificate} instances.
- *
- * @hide
  */
+@Hide
 public class X509CertificateParsingUtils {
     private static final String CERT_FORMAT = "X.509";
 

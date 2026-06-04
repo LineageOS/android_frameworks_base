@@ -16,6 +16,7 @@
 
 package android.content.integrity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -26,9 +27,8 @@ import java.util.Map;
  * An atomic formula that evaluates to true if the installer of the current install is specified in
  * the "allowed installer" field in the android manifest. Note that an empty "allowed installer" by
  * default means containing all possible installers.
- *
- * @hide
  */
+@Hide
 public class InstallerAllowedByManifestFormula extends IntegrityFormula implements Parcelable {
 
     public static final String INSTALLER_CERTIFICATE_NOT_EVALUATED = "";

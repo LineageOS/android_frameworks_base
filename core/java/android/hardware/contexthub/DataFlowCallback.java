@@ -16,6 +16,7 @@
 package android.hardware.contexthub;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -67,9 +68,8 @@ public interface DataFlowCallback {
 
     /**
      * Events that can be triggered on a sink.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = "SINK_EVENT_",
@@ -78,9 +78,8 @@ public interface DataFlowCallback {
 
     /**
      * Events that can be triggered on a source.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = "SOURCE_EVENT_",

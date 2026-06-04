@@ -16,6 +16,7 @@
 
 package android.service.dreams;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import android.annotation.NonNull;
@@ -24,9 +25,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Dream manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class DreamManagerInternal {
 
     public static final int DREAM_START_REASON_UNKNOWN = 0;
@@ -36,7 +36,7 @@ public abstract class DreamManagerInternal {
     public static final int DREAM_START_REASON_SYSTEM_COMPONENT_CLEARED = 4;
     public static final int DREAM_START_REASON_TEST_REQUESTED = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "DREAM_START_REASON_", value = {
             DREAM_START_REASON_UNKNOWN,
             DREAM_START_REASON_POWER_MANAGER_REQUESTED,
@@ -69,7 +69,7 @@ public abstract class DreamManagerInternal {
     public static final int DREAM_STOP_REASON_PREVIOUS_DREAM_CLEANED_UP = 18;
     public static final int DREAM_STOP_REASON_ACTIVITY_STARTED = 19;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "DREAM_STOP_REASON_", value = {
             DREAM_STOP_REASON_UNKNOWN,
             DREAM_STOP_REASON_DREAM_FINISHED,

@@ -20,6 +20,7 @@ import static android.view.contentcapture.ContentCaptureManager.LOGGING_LEVEL_DE
 import static android.view.contentcapture.ContentCaptureManager.LOGGING_LEVEL_OFF;
 import static android.view.contentcapture.ContentCaptureManager.LOGGING_LEVEL_VERBOSE;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.provider.DeviceConfig;
 import android.util.ArraySet;
@@ -32,9 +33,8 @@ import java.util.Set;
 
 /**
  * Helper class for this package and server's.
- *
- * @hide
  */
+@Hide
 public final class ContentCaptureHelper {
 
     private static final String TAG = ContentCaptureHelper.class.getSimpleName();

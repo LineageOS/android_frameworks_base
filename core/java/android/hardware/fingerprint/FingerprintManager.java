@@ -35,6 +35,7 @@ import static com.android.internal.util.FrameworkStatsLog.AUTH_DEPRECATED_APIUSE
 import static com.android.internal.util.FrameworkStatsLog.AUTH_DEPRECATED_APIUSED__DEPRECATED_API__API_FINGERPRINT_MANAGER_IS_HARDWARE_DETECTED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -102,44 +103,38 @@ import javax.crypto.Mac;
 public class FingerprintManager implements BiometricAuthenticator, BiometricFingerprintConstants {
     private static final String TAG = "FingerprintManager";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int ENROLL_FIND_SENSOR = 1;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int ENROLL_ENROLL = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({ENROLL_FIND_SENSOR, ENROLL_ENROLL})
     @Retention(RetentionPolicy.SOURCE)
     public @interface EnrollReason {}
 
     /**
      * Udfps ui event of overlay is shown on the screen.
-     * @hide
      */
+    @Hide
     public static final int UDFPS_UI_OVERLAY_SHOWN = 1;
-    /**
-     * Udfps ui event of the udfps UI being ready (e.g. HBM illumination is enabled).
-     * @hide
-     */
-    public static final int UDFPS_UI_READY = 2;
 
     /**
-     * @hide
+     * Udfps ui event of the udfps UI being ready (e.g. HBM illumination is enabled).
      */
+    @Hide
+    public static final int UDFPS_UI_READY = 2;
+
+    @Hide
     @IntDef({UDFPS_UI_OVERLAY_SHOWN, UDFPS_UI_READY})
     @Retention(RetentionPolicy.SOURCE)
     public @interface UdfpsUiEvent{}
 
     /**
      * Request authentication with any single sensor.
-     * @hide
      */
+    @Hide
     public static final int SENSOR_ID_ANY = -1;
 
     private final IFingerprintService mService;
@@ -272,9 +267,9 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         /**
          * Get {@link IdentityCredential} object.
          * @return {@link IdentityCredential} object or null if this doesn't contain one.
-         * @hide
          * @deprecated Use {@link PresentationSession} instead of {@link IdentityCredential}.
          */
+        @Hide
         @Deprecated
         public IdentityCredential getIdentityCredential() {
             return super.getIdentityCredential();
@@ -283,8 +278,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         /**
          * Get {@link PresentationSession} object.
          * @return {@link PresentationSession} object or null if this doesn't contain one.
-         * @hide
          */
+        @Hide
         public PresentationSession getPresentationSession() {
             return super.getPresentationSession();
         }
@@ -292,8 +287,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         /**
          * Get {@link KeyAgreement} object.
          * @return {@link KeyAgreement} object or null if this doesn't contain one.
-         * @hide
          */
+        @Hide
         @FlaggedApi(FLAG_ADD_KEY_AGREEMENT_CRYPTO_OBJECT)
         public KeyAgreement getKeyAgreement() {
             return super.getKeyAgreement();
@@ -318,8 +313,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
          *
          * @param crypto the crypto object
          * @param fingerprint the recognized fingerprint data, if allowed.
-         * @hide
          */
+        @Hide
         public AuthenticationResult(CryptoObject crypto, Fingerprint fingerprint, int userId,
                 boolean isStrongBiometric) {
             mCryptoObject = crypto;
@@ -338,23 +333,22 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         /**
          * Obtain the Fingerprint associated with this operation. Applications are strongly
          * discouraged from associating specific fingers with specific applications or operations.
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public Fingerprint getFingerprint() { return mFingerprint; }
 
         /**
          * Obtain the userId for which this fingerprint was authenticated.
-         * @hide
          */
+        @Hide
         public int getUserId() { return mUserId; }
 
         /**
          * Check whether the strength of the fingerprint modality associated with this operation is
          * strong (i.e. not weak or convenience).
-         * @hide
          */
+        @Hide
         public boolean isStrongBiometric() {
             return mIsStrongBiometric;
         }
@@ -407,32 +401,31 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
          * Called when a fingerprint image has been acquired, but wasn't processed yet.
          *
          * @param acquireInfo one of FINGERPRINT_ACQUIRED_* constants
-         * @hide
          */
+        @Hide
         @Override
         public void onAuthenticationAcquired(int acquireInfo) {}
 
         /**
          * Invoked for under-display fingerprint sensors when a touch has been detected on the
          * sensor area.
-         * @hide
          */
+        @Hide
         public void onUdfpsPointerDown(int sensorId) {}
 
         /**
          * Invoked for under-display fingerprint sensors when a touch has been removed from the
          * sensor area.
-         * @hide
          */
+        @Hide
         public void onUdfpsPointerUp(int sensorId) {}
     }
 
     /**
      * Callback structure provided for {@link #detectFingerprint(CancellationSignal,
      * FingerprintDetectionCallback, int, Surface)}.
-     *
-     * @hide
      */
+    @Hide
     public interface FingerprintDetectionCallback {
         /**
          * Invoked when a fingerprint has been detected.
@@ -452,9 +445,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      * Callback structure provided to {@link FingerprintManager#enroll(byte[], CancellationSignal,
      * int, EnrollmentCallback)} must provide an implementation of this for listening to
      * fingerprint events.
-     *
-     * @hide
      */
+    @Hide
     public abstract static class EnrollmentCallback {
         /**
          * Called when an unrecoverable error has been encountered and the operation is complete.
@@ -509,9 +501,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      * optionally provide an implementation of this to
      * {@link #remove(Fingerprint, int, RemovalCallback)} for listening to fingerprint template
      * removal events.
-     *
-     * @hide
      */
+    @Hide
     public abstract static class RemovalCallback {
         /**
          * Called when the given fingerprint can't be removed.
@@ -532,9 +523,7 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         public void onRemovalSucceeded(@Nullable Fingerprint fp, int remaining) { }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public abstract static class LockoutResetCallback {
 
         /**
@@ -546,9 +535,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
 
     /**
      * Callbacks for generate challenge operations.
-     *
-     * @hide
      */
+    @Hide
     public interface GenerateChallengeCallback {
         /** Called when a challenged has been generated. */
         void onChallengeGenerated(int sensorId, int userId, long challenge);
@@ -602,9 +590,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
     /**
      * Per-user version of authenticate.
      * @deprecated use {@link #authenticate(CryptoObject, CancellationSignal, AuthenticationCallback, Handler, FingerprintAuthenticateOptions)}.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @RequiresPermission(anyOf = {USE_BIOMETRIC, USE_FINGERPRINT})
     public void authenticate(@Nullable CryptoObject crypto, @Nullable CancellationSignal cancel,
@@ -615,9 +602,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
     /**
      * Per-user and per-sensor version of authenticate.
      * @deprecated use {@link #authenticate(CryptoObject, CancellationSignal, AuthenticationCallback, Handler, FingerprintAuthenticateOptions)}.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @RequiresPermission(anyOf = {USE_BIOMETRIC, USE_FINGERPRINT})
     public void authenticate(@Nullable CryptoObject crypto, @Nullable CancellationSignal cancel,
@@ -632,9 +618,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
 
     /**
      * Version of authenticate with additional options.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {USE_BIOMETRIC, USE_FINGERPRINT})
     public void authenticate(@Nullable CryptoObject crypto, @Nullable CancellationSignal cancel,
             @NonNull AuthenticationCallback callback, @NonNull Handler handler,
@@ -681,9 +666,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
     /**
      * Uses the fingerprint hardware to detect for the presence of a finger, without giving details
      * about accept/reject/lockout.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void detectFingerprint(@NonNull CancellationSignal cancel,
             @NonNull FingerprintDetectionCallback callback, @NonNull FingerprintAuthenticateOptions options) {
@@ -713,8 +697,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
     /**
      * Set whether the HAL should ignore display touches.
      * Only applies to sensors where the HAL is responsible for handling touches.
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void setIgnoreDisplayTouches(long requestId, int sensorId, boolean ignoreTouch) {
         if (mService == null) {
@@ -744,9 +728,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      * @param callback an object to receive enrollment events
      * @param shouldLogMetrics a flag that indicates if enrollment failure/success metrics
      * should be logged.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_FINGERPRINT)
     public void enroll(byte [] hardwareAuthToken, CancellationSignal cancel, int userId,
             EnrollmentCallback callback, @EnrollReason int enrollReason,
@@ -799,9 +782,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      * entered confirmed PIN/Pattern/Password.
      *
      * @see com.android.server.locksettings.LockSettingsService
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_FINGERPRINT)
     public void generateChallenge(int sensorId, int userId, GenerateChallengeCallback callback) {
         if (mService != null) try {
@@ -817,9 +799,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
     /**
      * Same as {@link #generateChallenge(int, GenerateChallengeCallback)}, but assumes the first
      * enumerated sensor.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_FINGERPRINT)
     public void generateChallenge(int userId, GenerateChallengeCallback callback) {
         final FingerprintSensorPropertiesInternal sensorProps = getFirstFingerprintSensor();
@@ -832,9 +813,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
 
     /**
      * Revokes the specified challenge.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_FINGERPRINT)
     public void revokeChallenge(int userId, long challenge) {
         if (mService != null) {
@@ -858,9 +838,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      * @param sensorId Sensor ID that this operation takes effect for
      * @param userId User ID that this operation takes effect for.
      * @param hardwareAuthToken An opaque token returned by password confirmation.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(RESET_FINGERPRINT_LOCKOUT)
     public void resetLockout(int sensorId, int userId, @Nullable byte[] hardwareAuthToken) {
         if (mService != null) {
@@ -879,9 +858,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      * @param userId the user who this fingerprint belongs to
      * @param callback an optional callback to verify that fingerprint templates have been
      * successfully removed. May be null of no callback is required.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_FINGERPRINT)
     public void remove(Fingerprint fp, int userId, RemovalCallback callback) {
         if (mService != null) try {
@@ -897,9 +875,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
 
     /**
      * Removes all fingerprint templates for the given user.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_FINGERPRINT)
     public void removeAll(int userId, @NonNull RemovalCallback callback) {
         if (mService != null) {
@@ -920,9 +897,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      * @param fpId the fingerprint id
      * @param userId the user who this fingerprint belongs to
      * @param newName the new name
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(MANAGE_FINGERPRINT)
     public void rename(int fpId, int userId, String newName) {
         // Renames the given fpId
@@ -940,9 +916,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
     /**
      * Obtain the list of enrolled fingerprints templates.
      * @return list of current fingerprint items
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_FINGERPRINT)
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public List<Fingerprint> getEnrolledFingerprints(int userId) {
@@ -958,32 +933,25 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
     /**
      * Obtain the list of enrolled fingerprints templates.
      * @return list of current fingerprint items
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_FINGERPRINT)
     @UnsupportedAppUsage
     public List<Fingerprint> getEnrolledFingerprints() {
         return getEnrolledFingerprints(mContext.getUserId());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasEnrolledTemplates() {
         return hasEnrolledFingerprints();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasEnrolledTemplates(int userId) {
         return hasEnrolledFingerprints(userId);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void setUdfpsOverlayController(@NonNull IUdfpsOverlayController controller) {
         if (mService == null) {
@@ -1001,9 +969,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
     /**
      * Forwards BiometricStateListener to FingerprintService
      * @param listener new BiometricStateListener being added
-     *
-     * @hide
      */
+    @Hide
     public void registerBiometricStateListener(@NonNull BiometricStateListener listener) {
         try {
             mService.registerBiometricStateListener(listener);
@@ -1012,9 +979,7 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void onPointerDown(long requestId, int sensorId, int x, int y,
             float minor, float major) {
@@ -1036,9 +1001,7 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void onPointerUp(long requestId, int sensorId) {
         if (mService == null) {
@@ -1057,8 +1020,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
 
     /**
      * TODO(b/218388821): The parameter list should be replaced with PointerContext.
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void onPointerDown(
             long requestId,
@@ -1097,8 +1060,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
 
     /**
      * TODO(b/218388821): The parameter list should be replaced with PointerContext.
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void onPointerUp(
             long requestId,
@@ -1135,9 +1098,7 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void onUdfpsUiEvent(@UdfpsUiEvent int event, long requestId, int sensorId) {
         if (mService == null) {
@@ -1154,9 +1115,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
 
     /**
      * This is triggered by SideFpsEventHandler.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void onPowerPressed() {
         Slog.i(TAG, "onPowerPressed");
@@ -1182,9 +1142,7 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         return hasEnrolledFingerprints(UserHandle.myUserId());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(allOf = {
             USE_FINGERPRINT,
             INTERACT_ACROSS_USERS})
@@ -1233,9 +1191,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      * {@link FingerprintManager#addAuthenticatorsRegisteredCallback} API instead.
      * In most cases this method will work as expected, but during early boot up, it will be
      * null/empty and there is no way for the caller to know when it's actual value is ready.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     @NonNull
     public List<FingerprintSensorPropertiesInternal> getSensorPropertiesInternal() {
@@ -1252,9 +1209,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
     /**
      * Returns whether the device has a power button fingerprint sensor.
      * @return boolean indicating whether power button is fingerprint sensor
-     *
-     * @hide
      */
+    @Hide
     public boolean isPowerbuttonFps() {
         final FingerprintSensorPropertiesInternal sensorProps = getFirstFingerprintSensor();
         return sensorProps == null ? false : sensorProps.sensorType == TYPE_POWER_BUTTON;
@@ -1268,9 +1224,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      * callback is invoked immediately.
      *
      * The callback is automatically removed after it's invoked.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void addAuthenticatorsRegisteredCallback(
             IFingerprintAuthenticatorsRegisteredCallback callback) {
@@ -1285,9 +1240,7 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     @BiometricConstants.LockoutMode
     public int getLockoutModeForUser(int sensorId, int userId) {
@@ -1303,9 +1256,8 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
 
     /**
      * Schedules a watchdog.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void scheduleWatchdog() {
         try {
@@ -1315,9 +1267,7 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void addLockoutResetCallback(final LockoutResetCallback callback) {
         if (mService != null) {
             try {
@@ -1360,9 +1310,7 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public FingerprintManager(Context context, IFingerprintService service) {
         mContext = context;
         mService = service;
@@ -1430,9 +1378,7 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getEnrollStageCount() {
         if (mEnrollStageThresholds == null) {
             mEnrollStageThresholds = createEnrollStageThresholds(mContext);
@@ -1440,9 +1386,7 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         return mEnrollStageThresholds.length + 1;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public float getEnrollStageThreshold(int index) {
         if (mEnrollStageThresholds == null) {
             mEnrollStageThresholds = createEnrollStageThresholds(mContext);
@@ -1477,9 +1421,7 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
         return enrollStageThresholds;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String getErrorString(Context context, int errMsg, int vendorCode) {
         switch (errMsg) {
             case FINGERPRINT_ERROR_HW_UNAVAILABLE:
@@ -1535,9 +1477,7 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
                 com.android.internal.R.string.fingerprint_error_vendor_unknown);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String getAcquiredString(Context context, int acquireInfo, int vendorCode) {
         switch (acquireInfo) {
             case FINGERPRINT_ACQUIRED_GOOD, FINGERPRINT_ACQUIRED_START:

@@ -16,6 +16,7 @@
 package android.hardware.contexthub;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.chre.flags.Flags;
@@ -57,7 +58,7 @@ public final class HubServiceInfo implements Parcelable {
      */
     public static final int FORMAT_PW_RPC_PROTOBUF = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         FORMAT_CUSTOM,
@@ -72,7 +73,7 @@ public final class HubServiceInfo implements Parcelable {
     private final int mMajorVersion;
     private final int mMinorVersion;
 
-    /** @hide */
+    @Hide
     public HubServiceInfo(android.hardware.contexthub.Service service) {
         mServiceDescriptor = service.serviceDescriptor;
         mFormat = service.format;

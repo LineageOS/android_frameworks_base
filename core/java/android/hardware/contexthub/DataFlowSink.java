@@ -18,6 +18,7 @@ package android.hardware.contexthub;
 
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -422,7 +423,8 @@ public final class DataFlowSink implements AutoCloseable {
      * @param event The event to notify for this sink.
      * @return true if the event was handled, false otherwise.
      */
-    /** @hide */
+
+    @Hide
     boolean onNotificationCallback(int event) {
         synchronized (mNotificationLock) {
             if (event == DataFlowCallback.SINK_EVENT_READABLE && mNotificationFuture != null) {
@@ -438,8 +440,8 @@ public final class DataFlowSink implements AutoCloseable {
      * Package-private implementation of {@link #close()}.
      *
      * @param bool notifySource If true, notify the source that this sink is closed.
-     * @hide
      */
+    @Hide
     /* package */ void closeInternal(boolean notifySource) {
         if (mClosed) {
             return;

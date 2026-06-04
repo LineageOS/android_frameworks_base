@@ -16,12 +16,13 @@
 
 package android.hardware.fingerprint;
 
+import android.annotation.Hide;
 import android.os.RemoteException;
 
 /**
  * Provides default methods for callers who only need a subset of the functionality.
- * @hide
  */
+@Hide
 public class FingerprintServiceReceiver extends IFingerprintServiceReceiver.Stub {
     @Override
     public void onEnrollResult(Fingerprint fp, int remaining) throws RemoteException {

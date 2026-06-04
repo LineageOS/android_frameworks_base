@@ -16,6 +16,7 @@
 
 package android.view.accessibility;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.LocaleList;
 import android.os.Parcel;
@@ -27,9 +28,8 @@ import java.util.Objects;
 
 /**
  * This class represents the attributes of a window needed for {@link AccessibilityWindowInfo}.
- *
- * @hide
  */
+@Hide
 public final class AccessibilityWindowAttributes implements Parcelable {
 
     private final CharSequence mWindowTitle;

@@ -16,6 +16,7 @@
 
 package android.hardware.hdmi;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -23,9 +24,8 @@ import android.annotation.Nullable;
 /**
  * Immutable class that stores support status for features in the [Device Features] operand.
  * Each feature may be supported, be not supported, or have an unknown support status.
- *
- * @hide
  */
+@Hide
 public class DeviceFeatures {
 
     @IntDef({

@@ -15,6 +15,7 @@
  */
 package android.view.contentcapture;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -116,7 +117,7 @@ public final class ViewNode extends AssistStructure.ViewNode {
     private CharSequence[] mAutofillOptions;
     private String[] mReceiveContentMimeTypes;
 
-    /** @hide */
+    @Hide
     public ViewNode() {
     }
 
@@ -480,7 +481,7 @@ public final class ViewNode extends AssistStructure.ViewNode {
         return mLocaleList;
     }
 
-    /** @hide */
+    @Hide
     public void setTextIdEntry(@NonNull String textIdEntry) {
         mTextIdEntry = textIdEntry;
     }

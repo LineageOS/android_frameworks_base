@@ -16,15 +16,15 @@
 
 package android.flags;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * A flag representing a true or false value.
  *
  * The value will always be the same during the lifetime of the process it is read in.
- *
- * @hide
  */
+@Hide
 public class BooleanFlag extends BooleanFlagBase {
     private final boolean mDefault;
 

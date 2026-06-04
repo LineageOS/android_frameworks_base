@@ -18,6 +18,7 @@ package android.speech;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -43,9 +44,7 @@ import java.util.Queue;
 import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
 
-/**
- * @hide
- */
+@Hide
 class SpeechRecognizerImpl extends SpeechRecognizer {
     /** DEBUG value to enable verbose debug prints */
     private static final boolean DBG = false;

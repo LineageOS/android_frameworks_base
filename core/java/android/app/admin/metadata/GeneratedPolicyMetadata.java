@@ -16,6 +16,7 @@
 
 package android.app.admin.metadata;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.admin.PolicyIdentifier;
 
@@ -27,9 +28,8 @@ import java.util.Map;
 /**
  * Provide access to the policy metadata generated at compile time using information from the {@link
  * android.app.admin.PolicyIdentifier}.
- *
- * @hide
  */
+@Hide
 public class GeneratedPolicyMetadata {
     /**
      * Get the policy metadata for a policy.

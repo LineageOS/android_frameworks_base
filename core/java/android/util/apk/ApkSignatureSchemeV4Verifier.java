@@ -22,6 +22,7 @@ import static android.util.apk.ApkSigningBlockUtils.getSignatureAlgorithmJcaKeyA
 import static android.util.apk.ApkSigningBlockUtils.getSignatureAlgorithmJcaSignatureAlgorithm;
 import static android.util.apk.ApkSigningBlockUtils.isSupportedSignatureAlgorithm;
 
+import android.annotation.Hide;
 import android.os.incremental.IncrementalManager;
 import android.os.incremental.V4Signature;
 import android.util.ArrayMap;
@@ -54,9 +55,8 @@ import java.util.Map;
 
 /**
  * APK Signature Scheme v4 verifier.
- *
- * @hide for internal use only.
  */
+@Hide
 public class ApkSignatureSchemeV4Verifier {
     static final int APK_SIGNATURE_SCHEME_DEFAULT = 0xffffffff;
 
@@ -250,9 +250,8 @@ public class ApkSignatureSchemeV4Verifier {
 
     /**
      * Verified APK Signature Scheme v4 signer, including V2/V3 digest.
-     *
-     * @hide for internal use only.
      */
+    @Hide
     public static class VerifiedSigner {
         public final Certificate[] certs;
         public final byte[] apkDigest;

@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -34,9 +35,8 @@ import java.util.Optional;
 
 /**
  * A persistent logger backend that stores logs in Android DropBoxManager
- *
- * @hide
  */
+@Hide
 public class DropBoxManagerLoggerBackend implements PersistentLoggerBackend {
 
     private static final String TAG = "DropBoxManagerLoggerBackend";

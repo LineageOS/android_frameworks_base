@@ -16,6 +16,7 @@
 
 package android.service.dreams;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -29,9 +30,8 @@ import java.util.ArrayList;
  * the current system policy use {@link DreamManagerInternal.DreamManagerPolicyListener}.
  *
  * @param shouldRequestOnScreenTimeout True if the dream should be requested on screen timeout.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public record DreamPolicy(
     boolean shouldRequestOnScreenTimeout
 ) {

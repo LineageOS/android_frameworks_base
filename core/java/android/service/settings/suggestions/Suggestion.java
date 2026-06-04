@@ -16,6 +16,7 @@
 
 package android.service.settings.suggestions;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.app.PendingIntent;
@@ -33,9 +34,7 @@ import java.lang.annotation.RetentionPolicy;
 @SystemApi
 public final class Suggestion implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_HAS_BUTTON,
             FLAG_ICON_TINTABLE,
@@ -48,9 +47,8 @@ public final class Suggestion implements Parcelable {
      * Flag for suggestion type with a single button
      */
     public static final int FLAG_HAS_BUTTON = 1 << 0;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FLAG_ICON_TINTABLE = 1 << 1;
 
     private final String mId;

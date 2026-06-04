@@ -30,6 +30,7 @@ import static android.util.apk.ApkSigningBlockUtils.isSupportedSignatureAlgorith
 import static android.util.apk.ApkSigningBlockUtils.readLengthPrefixedByteArray;
 import static android.util.apk.ApkSigningBlockUtils.verifyProofOfRotationStruct;
 
+import android.annotation.Hide;
 import android.os.Build;
 import android.os.SystemClock;
 import android.util.ArrayMap;
@@ -65,9 +66,8 @@ import java.util.OptionalInt;
 
 /**
  * APK Signature Scheme v3 verifier.
- *
- * @hide for internal use only.
  */
+@Hide
 public class ApkSignatureSchemeV3Verifier {
 
     /**
@@ -1067,9 +1067,8 @@ public class ApkSignatureSchemeV3Verifier {
 
     /**
      * Verified APK Signature Scheme v3 signer, including the proof of rotation structure.
-     *
-     * @hide for internal use only.
      */
+    @Hide
     public static class VerifiedSigner {
         public final X509Certificate[] certs;
         public final ApkSigningBlockUtils.VerifiedProofOfRotation por;

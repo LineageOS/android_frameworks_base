@@ -25,6 +25,7 @@ import static android.view.accessibility.AccessibilityNodeInfo.FLAG_PREFETCH_MAS
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.IAccessibilityServiceConnection;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
@@ -95,9 +96,8 @@ import java.util.function.IntConsumer;
  *     responsible to execute the message before starting to wait for the
  *     asynchronous result delivered via the callback. In this case the expected
  *     result is already received so no waiting is performed.
- *
- * @hide
  */
+@Hide
 public final class AccessibilityInteractionClient
         extends IAccessibilityInteractionConnectionCallback.Stub {
 

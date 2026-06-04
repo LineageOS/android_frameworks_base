@@ -16,6 +16,7 @@
 
 package android.util.apk;
 
+import android.annotation.Hide;
 import android.content.pm.SigningDetails;
 import android.util.ArrayMap;
 import android.util.Pair;
@@ -49,9 +50,8 @@ import java.util.Map;
 
 /**
  * Utility class for an APK Signature Scheme using the APK Signing Block.
- *
- * @hide for internal use only.
  */
+@Hide
 public final class ApkSigningBlockUtils {
     private static final String OID_ML_DSA_65 = "2.16.840.1.101.3.4.3.18";
     private static final String OID_ML_DSA_87 = "2.16.840.1.101.3.4.3.19";
@@ -940,9 +940,8 @@ public final class ApkSigningBlockUtils {
 
     /**
      * Verified processed proof of rotation.
-     *
-     * @hide for internal use only.
      */
+    @Hide
     public static class VerifiedProofOfRotation {
         public static final int DEFAULT_FLAGS = SigningDetails.CertCapabilities.INSTALLED_DATA
                 | SigningDetails.CertCapabilities.SHARED_USER_ID

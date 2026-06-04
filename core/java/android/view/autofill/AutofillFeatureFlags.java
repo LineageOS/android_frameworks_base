@@ -18,6 +18,7 @@ package android.view.autofill;
 
 import static android.service.autofill.Flags.improveFillDialogAconfig;
 
+import android.annotation.Hide;
 import android.annotation.SuppressLint;
 import android.annotation.TestApi;
 import android.app.ActivityThread;
@@ -54,17 +55,15 @@ public class AutofillFeatureFlags {
      * Sets how long (in ms) the augmented autofill service is bound while idle.
      *
      * <p>Use {@code 0} to keep it permanently bound.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_AUGMENTED_SERVICE_IDLE_UNBIND_TIMEOUT =
             "augmented_service_idle_unbind_timeout";
 
     /**
      * Sets how long (in ms) the augmented autofill service request is killed if not replied.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_AUGMENTED_SERVICE_REQUEST_TIMEOUT =
             "augmented_service_request_timeout";
 
@@ -101,8 +100,8 @@ public class AutofillFeatureFlags {
      * Note: By default the password field is enabled even there is no password hint in the list
      *
      * @see View#setAutofillHints(String...)
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_AUTOFILL_DIALOG_HINTS =
             "autofill_dialog_hints";
 
@@ -125,9 +124,8 @@ public class AutofillFeatureFlags {
     /**
      * Indicates whether credential manager tagged views should suppress fill and save dialog.
      * This flag is further gated by {@link #DEVICE_CONFIG_AUTOFILL_CREDENTIAL_MANAGER_ENABLED}
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_AUTOFILL_CREDENTIAL_MANAGER_SUPPRESS_FILL_AND_SAVE_DIALOG =
             "autofill_credential_manager_suppress_fill_and_save_dialog";
     // END CREDENTIAL MANAGER FLAGS //
@@ -150,9 +148,8 @@ public class AutofillFeatureFlags {
     /**
      * Sets the list of activities and packages allowed for autofill. The format is same with
      * {@link #DEVICE_CONFIG_PACKAGE_DENYLIST_FOR_UNIMPORTANT_VIEW}
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_PACKAGE_AND_ACTIVITY_ALLOWLIST_FOR_TRIGGERING_FILL_REQUEST =
             "package_and_activity_allowlist_for_triggering_fill_request";
 
@@ -164,9 +161,8 @@ public class AutofillFeatureFlags {
 
     /**
      * Whether to apply heuristic check on important views.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_TRIGGER_FILL_REQUEST_ON_FILTERED_IMPORTANT_VIEWS =
             "trigger_fill_request_on_filtered_important_views";
 
@@ -185,34 +181,30 @@ public class AutofillFeatureFlags {
 
     /**
      * Whether to enable autofill on all view types (not just checkbox, spinner, datepicker etc...)
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_SHOULD_ENABLE_AUTOFILL_ON_ALL_VIEW_TYPES =
             "should_enable_autofill_on_all_view_types";
 
     /**
      * Whether to enable multi-line filter when checking if view is autofillable
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_MULTILINE_FILTER_ENABLED =
             "multiline_filter_enabled";
 
     /**
      * Whether include all autofill type not none views in assist structure
-     *
-     * @hide
      */
+    @Hide
     public static final String
         DEVICE_CONFIG_INCLUDE_ALL_AUTOFILL_TYPE_NOT_NONE_VIEWS_IN_ASSIST_STRUCTURE =
             "include_all_autofill_type_not_none_views_in_assist_structure";
 
     /**
      * Whether include all views in assist structure
-     *
-     * @hide
      */
+    @Hide
     public static final String
         DEVICE_CONFIG_INCLUDE_ALL_VIEWS_IN_ASSIST_STRUCTURE =
             "include_all_views_in_assist_structure";
@@ -221,9 +213,8 @@ public class AutofillFeatureFlags {
      * Whether to always include WebView in assist structure. WebView is a container view that
      * providers "virtual" views. We want to always include such a container view since it can
      * contain arbitrary views in it, some of which could be fillable.
-     *
-     * @hide
      */
+    @Hide
     public static final String
             DEVICE_CONFIG_ALWAYS_INCLUDE_WEBVIEW_IN_ASSIST_STRUCTURE =
             "always_include_webview_in_assist_structure";
@@ -235,9 +226,8 @@ public class AutofillFeatureFlags {
      * <p>See
      * frameworks/base/services/autofill/bugfixes.aconfig#include_invisible_view_group_in_assist_structure
      * for more information.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_INCLUDE_INVISIBLE_VIEW_GROUP_IN_ASSIST_STRUCTURE =
             "include_invisible_view_group_in_assist_structure";
 
@@ -246,9 +236,8 @@ public class AutofillFeatureFlags {
      *
      * See frameworks/base/services/autofill/bugfixes.aconfig#ignore_view_state_reset_to_empty
      * for more information.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_IGNORE_VIEW_STATE_RESET_TO_EMPTY =
             "ignore_view_state_reset_to_empty";
 
@@ -257,24 +246,21 @@ public class AutofillFeatureFlags {
      *
      * See frameworks/base/services/autofill/bugfixes.aconfig#relayout
      * for more information.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_IGNORE_RELAYOUT_WHEN_AUTH_PENDING =
             "ignore_relayout_auth_pending";
 
     /**
      * Fixes to handle apps relaying out, and causing problems for autofill.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_ENABLE_RELAYOUT = "enable_relayout";
 
     /**
      * Enable relative location of views for fingerprinting for relayout.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_ENABLE_RELATIVE_LOCATION_FOR_RELAYOUT =
             "enable_relative_location_for_relayout";
 
@@ -283,9 +269,8 @@ public class AutofillFeatureFlags {
      *
      * See frameworks/base/services/autofill/bugfixes.aconfig#fill_fields_from_current_session_only
      * for more information
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_FILL_FIELDS_FROM_CURRENT_SESSION_ONLY =
             "fill_fields_from_current_session_only";
 
@@ -302,8 +287,8 @@ public class AutofillFeatureFlags {
 
     /**
      * Give preference to autofill provider's detection.
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_PREFER_PROVIDER_OVER_PCC = "prefer_provider_over_pcc";
 
     /**
@@ -318,8 +303,8 @@ public class AutofillFeatureFlags {
      * For eg: if we prefer PCC over provider, and PCC detection didn't classify a field, however,
      * autofill provider did, this flag would decide whether we use that result, and show some
      * presentation for that particular field.
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_PCC_USE_FALLBACK = "pcc_use_fallback";
 
     // END AUTOFILL PCC CLASSIFICATION FLAGS
@@ -328,17 +313,15 @@ public class AutofillFeatureFlags {
 
     /**
      * Whether pre-trigger flow is disabled.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_IMPROVE_FILL_DIALOG_ENABLED = "improve_fill_dialog";
 
     /**
      * Minimum amount of time (in milliseconds) to wait after IME animation finishes, and before
      * starting fill dialog animation.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_FILL_DIALOG_MIN_WAIT_AFTER_IME_ANIMATION_END_MS =
             "fill_dialog_min_wait_after_animation_end_ms";
 
@@ -346,18 +329,16 @@ public class AutofillFeatureFlags {
      * Sets a value of timeout in milliseconds, measured after animation end, during which fill
      * dialog can be shown. If we are at time > animation_end_time + this timeout, fill dialog
      * wouldn't be shown.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_FILL_DIALOG_TIMEOUT_MS = "fill_dialog_timeout_ms";
 
     // END AUTOFILL REMOVE PRE_TRIGGER FLAGS
 
     /**
      * Whether per Session FillEventHistory is enabled.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_SESSION_FILL_EVENT_HISTORY =
             "session_fill_event_history";
 
@@ -366,17 +347,15 @@ public class AutofillFeatureFlags {
      *
      * E.g. if flag is set to 3, autofill will only show suggestions when user inputs less than 3
      * characters
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_MAX_INPUT_LENGTH_FOR_AUTOFILL =
             "max_input_length_for_autofill";
 
     /**
      * Sets a value of delay time to show up the inline tooltip view.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_AUTOFILL_TOOLTIP_SHOW_UP_DELAY =
             "autofill_inline_tooltip_first_show_delay";
 
@@ -395,7 +374,8 @@ public class AutofillFeatureFlags {
 
     // AUTOFILL PCC CLASSIFICATION FLAGS DEFAULTS
     // Default for whether the pcc classification is enabled for autofill.
-    /** @hide */
+
+    @Hide
     public static final boolean DEFAULT_AUTOFILL_PCC_CLASSIFICATION_ENABLED = false;
     // END AUTOFILL PCC CLASSIFICATION FLAGS DEFAULTS
 
@@ -413,34 +393,33 @@ public class AutofillFeatureFlags {
 
     // START AUTOFILL REMOVE PRE_TRIGGER FLAGS DEFAULTS
     // Default for whether the pre trigger removal is enabled.
-    /** @hide */
+
+    @Hide
     public static final boolean DEFAULT_IMPROVE_FILL_DIALOG_ENABLED = true;
     // Default for whether the pre trigger removal is enabled.
-    /** @hide */
+
+    @Hide
     public static final long DEFAULT_FILL_DIALOG_TIMEOUT_MS = 400; // 400 ms
-    /** @hide */
+
+    @Hide
     public static final long DEFAULT_FILL_DIALOG_MIN_WAIT_AFTER_IME_ANIMATION_END_MS = 0; // 0 ms
     // END AUTOFILL REMOVE PRE_TRIGGER FLAGS DEFAULTS
 
     /**
      * Default for whether per Session FillEventHistory is enabled
-     *
-     * @hide
      */
+    @Hide
     public static final boolean DEFAULT_SESSION_FILL_EVENT_HISTORY_ENABLED = true;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int DEFAULT_MAX_INPUT_LENGTH_FOR_AUTOFILL = 3;
 
     private AutofillFeatureFlags() {};
 
     /**
      * Whether the fill dialog feature is enabled or not
-     *
-     * @hide
      */
+    @Hide
     public static boolean isFillDialogEnabled() {
         return DeviceConfig.getBoolean(
                 DeviceConfig.NAMESPACE_AUTOFILL,
@@ -450,9 +429,8 @@ public class AutofillFeatureFlags {
 
     /**
      * Gets fill dialog enabled hints.
-     *
-     * @hide
      */
+    @Hide
     public static String[] getFillDialogEnabledHints() {
         final String dialogHints = DeviceConfig.getString(
                 DeviceConfig.NAMESPACE_AUTOFILL,
@@ -467,11 +445,11 @@ public class AutofillFeatureFlags {
     }
 
     /* starts credman flag getter function */
+
     /**
      * Whether the Credential Manager feature is enabled or not
-     *
-     * @hide
      */
+    @Hide
     public static boolean isCredentialManagerEnabled() {
         return DeviceConfig.getBoolean(
                 DeviceConfig.NAMESPACE_AUTOFILL,
@@ -481,9 +459,8 @@ public class AutofillFeatureFlags {
 
     /**
      * Whether credential manager tagged views should not trigger fill dialog requests.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isFillAndSaveDialogDisabledForCredentialManager() {
         return isCredentialManagerEnabled() && DeviceConfig.getBoolean(
                     DeviceConfig.NAMESPACE_AUTOFILL,
@@ -494,9 +471,8 @@ public class AutofillFeatureFlags {
 
     /**
      * Whether triggering fill request on unimportant view is enabled.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isTriggerFillRequestOnUnimportantViewEnabled() {
         return DeviceConfig.getBoolean(
             DeviceConfig.NAMESPACE_AUTOFILL,
@@ -506,9 +482,8 @@ public class AutofillFeatureFlags {
 
     /**
      * Whether to apply heuristic check on important views before triggering fill request
-     *
-     * @hide
      */
+    @Hide
     public static boolean isTriggerFillRequestOnFilteredImportantViewsEnabled() {
         return DeviceConfig.getBoolean(
             DeviceConfig.NAMESPACE_AUTOFILL,
@@ -518,9 +493,8 @@ public class AutofillFeatureFlags {
 
     /**
      * Whether to enable autofill on all view types.
-     *
-     * @hide
      */
+    @Hide
     public static boolean shouldEnableAutofillOnAllViewTypes(){
         return DeviceConfig.getBoolean(
             DeviceConfig.NAMESPACE_AUTOFILL,
@@ -531,9 +505,8 @@ public class AutofillFeatureFlags {
     /**
      * Get the non-autofillable ime actions from flag. This will be used in filtering
      * condition to trigger fill request.
-     *
-     * @hide
      */
+    @Hide
     public static Set<String> getNonAutofillableImeActionIdSetFromFlag() {
         final String mNonAutofillableImeActions = DeviceConfig.getString(
                 DeviceConfig.NAMESPACE_AUTOFILL,
@@ -547,9 +520,8 @@ public class AutofillFeatureFlags {
      *
      * Note: This denylist works both on important view and not important views. The flag used here
      * is legacy flag which will be replaced with soon.
-     *
-     * @hide
      */
+    @Hide
     public static String getDenylistStringFromFlag() {
         return DeviceConfig.getString(
             DeviceConfig.NAMESPACE_AUTOFILL,
@@ -559,20 +531,19 @@ public class AutofillFeatureFlags {
 
     /**
      * Get autofill allowlist from flag
-     *
-     * @hide
      */
+    @Hide
     public static String getAllowlistStringFromFlag() {
         return DeviceConfig.getString(
             DeviceConfig.NAMESPACE_AUTOFILL,
             DEVICE_CONFIG_PACKAGE_AND_ACTIVITY_ALLOWLIST_FOR_TRIGGERING_FILL_REQUEST,
             DEFAULT_AFAA_ALLOWLIST);
     }
+
     /**
      * Whether include all views that have autofill type not none in assist structure.
-     *
-     * @hide
      */
+    @Hide
     public static boolean shouldIncludeAllViewsAutofillTypeNotNoneInAssistStructrue() {
         return DeviceConfig.getBoolean(
             DeviceConfig.NAMESPACE_AUTOFILL,
@@ -582,23 +553,22 @@ public class AutofillFeatureFlags {
 
     /**
      * Whether include all views in assist structure.
-     *
-     * @hide
      */
+    @Hide
     public static boolean shouldIncludeAllChildrenViewInAssistStructure() {
         return DeviceConfig.getBoolean(
             DeviceConfig.NAMESPACE_AUTOFILL,
             DEVICE_CONFIG_INCLUDE_ALL_VIEWS_IN_ASSIST_STRUCTURE, false);
     }
 
-    /** @hide */
+    @Hide
     public static boolean shouldAlwaysIncludeWebviewInAssistStructure() {
         return DeviceConfig.getBoolean(
             DeviceConfig.NAMESPACE_AUTOFILL,
                 DEVICE_CONFIG_ALWAYS_INCLUDE_WEBVIEW_IN_ASSIST_STRUCTURE, true);
     }
 
-    /** @hide */
+    @Hide
     public static boolean shouldIncludeInvisibleViewInAssistStructure() {
         return DeviceConfig.getBoolean(
                 DeviceConfig.NAMESPACE_AUTOFILL,
@@ -606,7 +576,7 @@ public class AutofillFeatureFlags {
                 true);
     }
 
-    /** @hide */
+    @Hide
     public static boolean shouldIgnoreViewStateResetToEmpty() {
         return DeviceConfig.getBoolean(
                 DeviceConfig.NAMESPACE_AUTOFILL,
@@ -614,7 +584,7 @@ public class AutofillFeatureFlags {
                 true);
     }
 
-    /** @hide */
+    @Hide
     public static boolean shouldIgnoreRelayoutWhenAuthPending() {
         return DeviceConfig.getBoolean(
                 DeviceConfig.NAMESPACE_AUTOFILL,
@@ -622,7 +592,7 @@ public class AutofillFeatureFlags {
                 false);
     }
 
-    /** @hide */
+    @Hide
     public static boolean enableRelayoutFixes() {
         return DeviceConfig.getBoolean(
                 DeviceConfig.NAMESPACE_AUTOFILL,
@@ -630,7 +600,7 @@ public class AutofillFeatureFlags {
                 true);
     }
 
-    /** @hide */
+    @Hide
     public static boolean enableRelativeLocationForRelayout() {
         return DeviceConfig.getBoolean(
                 DeviceConfig.NAMESPACE_AUTOFILL,
@@ -638,7 +608,7 @@ public class AutofillFeatureFlags {
                 true);
     }
 
-    /** @hide **/
+    @Hide
     public static boolean shouldFillFieldsFromCurrentSessionOnly() {
         return DeviceConfig.getBoolean(
                 DeviceConfig.NAMESPACE_AUTOFILL,
@@ -648,9 +618,8 @@ public class AutofillFeatureFlags {
 
     /**
      * Whether should enable multi-line filter
-     *
-     * @hide
      */
+    @Hide
     public static boolean shouldEnableMultilineFilter() {
         return DeviceConfig.getBoolean(
             DeviceConfig.NAMESPACE_AUTOFILL,
@@ -662,9 +631,8 @@ public class AutofillFeatureFlags {
 
     /**
      * Whether Autofill PCC Detection is enabled.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isAutofillPccClassificationEnabled() {
         // TODO(b/266379948): Add condition for checking whether device has PCC first
 
@@ -678,11 +646,11 @@ public class AutofillFeatureFlags {
 
 
     // START AUTOFILL REMOVE PRE_TRIGGER
+
     /**
      * Whether Autofill Pre Trigger Removal is enabled.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isImproveFillDialogEnabled() {
         // TODO(b/420943436): Temporarily skipping this test on Automotive with Multi-Window
         // until b/420943436 is fixed.
@@ -711,9 +679,8 @@ public class AutofillFeatureFlags {
 
     /**
      * Whether Autofill Pre Trigger Removal is enabled.
-     *
-     * @hide
      */
+    @Hide
     public static long getFillDialogTimeoutMs() {
         // TODO(b/266379948): Add condition for checking whether device has PCC first
 
@@ -725,9 +692,8 @@ public class AutofillFeatureFlags {
 
     /**
      * Whether Autofill Pre Trigger Removal is enabled.
-     *
-     * @hide
      */
+    @Hide
     public static long getFillDialogMinWaitAfterImeAnimationtEndMs() {
         // TODO(b/266379948): Add condition for checking whether device has PCC first
 
@@ -739,9 +705,8 @@ public class AutofillFeatureFlags {
 
     /**
      * Whether tracking FillEventHistory per Session is enabled
-     *
-     * @hide
      */
+    @Hide
     public static boolean isMultipleFillEventHistoryEnabled() {
         if (!Flags.multipleFillHistory()) {
             return false;

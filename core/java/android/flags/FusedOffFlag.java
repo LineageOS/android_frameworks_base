@@ -16,6 +16,7 @@
 
 package android.flags;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.provider.DeviceConfig;
 
@@ -23,9 +24,8 @@ import android.provider.DeviceConfig;
  * A flag representing a false value.
  *
  * The flag can never be changed or overridden. It is false at compile time.
- *
- * @hide
  */
+@Hide
 public final class FusedOffFlag extends BooleanFlagBase {
     /**
      * @param namespace A namespace for this flag. See {@link DeviceConfig}.

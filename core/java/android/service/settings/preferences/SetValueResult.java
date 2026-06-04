@@ -17,6 +17,7 @@
 package android.service.settings.preferences;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -51,7 +52,7 @@ public final class SetValueResult implements Parcelable {
         return mResultCode;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "RESULT_" }, value = {
             RESULT_OK,
             RESULT_UNSUPPORTED,
@@ -125,13 +126,13 @@ public final class SetValueResult implements Parcelable {
         mResultCode = in.readInt();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mResultCode);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;

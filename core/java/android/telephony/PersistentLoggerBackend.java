@@ -16,13 +16,13 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * Interface for logging backends to provide persistent log storage.
- *
- * @hide
  */
+@Hide
 public interface PersistentLoggerBackend {
 
     /**

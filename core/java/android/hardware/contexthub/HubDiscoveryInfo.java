@@ -17,6 +17,7 @@
 package android.hardware.contexthub;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -41,13 +42,13 @@ public class HubDiscoveryInfo {
     @NonNull private final HubEndpointInfo mEndpointInfo;
     @Nullable private final HubServiceInfo mServiceInfo;
 
-    /** @hide */
+    @Hide
     public HubDiscoveryInfo(@NonNull HubEndpointInfo endpointInfo) {
         mEndpointInfo = endpointInfo;
         mServiceInfo = null;
     }
 
-    /** @hide */
+    @Hide
     public HubDiscoveryInfo(
             @NonNull HubEndpointInfo endpointInfo, @NonNull HubServiceInfo serviceInfo) {
         mEndpointInfo = endpointInfo;

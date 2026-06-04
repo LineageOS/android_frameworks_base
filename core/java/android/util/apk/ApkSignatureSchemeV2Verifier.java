@@ -26,6 +26,7 @@ import static android.util.apk.ApkSigningBlockUtils.getSignatureAlgorithmJcaSign
 import static android.util.apk.ApkSigningBlockUtils.isSupportedSignatureAlgorithm;
 import static android.util.apk.ApkSigningBlockUtils.readLengthPrefixedByteArray;
 
+import android.annotation.Hide;
 import android.util.ArrayMap;
 import android.util.Pair;
 
@@ -62,9 +63,8 @@ import java.util.Map;
  * uncompressed contents of ZIP entries.
  *
  * @see <a href="https://source.android.com/security/apksigning/v2.html">APK Signature Scheme v2</a>
- *
- * @hide for internal use only.
  */
+@Hide
 public class ApkSignatureSchemeV2Verifier {
 
     /**
@@ -419,9 +419,8 @@ public class ApkSignatureSchemeV2Verifier {
 
     /**
      * Verified APK Signature Scheme v2 signer.
-     *
-     * @hide for internal use only.
      */
+    @Hide
     public static class VerifiedSigner {
         public final X509Certificate[][] certs;
 

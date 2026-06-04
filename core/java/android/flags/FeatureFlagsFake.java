@@ -16,6 +16,7 @@
 
 package android.flags;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.HashMap;
@@ -33,9 +34,8 @@ import java.util.Set;
  * under test, (instead of dependency injection), you can pass an instance of this fake to
  * {@link FeatureFlags#setInstance(FeatureFlags)}. Be sure to call that method again, passing null,
  * to ensure hermetic testing - you don't want static state persisting between your test methods.
- *
- * @hide
  */
+@Hide
 public class FeatureFlagsFake extends FeatureFlags {
     private final Map<BooleanFlagBase, Boolean> mFlagValues = new HashMap<>();
     private final Set<BooleanFlagBase> mReadFlags = new HashSet<>();

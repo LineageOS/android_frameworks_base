@@ -17,6 +17,7 @@ package android.transition;
 
 import android.animation.Animator;
 import android.animation.TimeInterpolator;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -50,7 +51,7 @@ public class Slide extends Visibility {
     private @GravityFlag int mSlideEdge = Gravity.BOTTOM;
     private float mSlideFraction = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({Gravity.LEFT, Gravity.TOP, Gravity.RIGHT, Gravity.BOTTOM, Gravity.START, Gravity.END})
     public @interface GravityFlag {}
@@ -262,7 +263,7 @@ public class Slide extends Visibility {
                         startX, startY, endX, endY, sAccelerate, this);
     }
 
-    /** @hide */
+    @Hide
     public void setSlideFraction(float slideFraction) {
         mSlideFraction = slideFraction;
     }

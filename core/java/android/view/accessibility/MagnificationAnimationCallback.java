@@ -16,12 +16,13 @@
 
 package android.view.accessibility;
 
+import android.annotation.Hide;
 import android.view.MagnificationSpec;
 
 /**
  * A callback for magnification animation result.
- * @hide
  */
+@Hide
 public interface MagnificationAnimationCallback {
     MagnificationAnimationCallback STUB_ANIMATION_CALLBACK = success -> {
     };

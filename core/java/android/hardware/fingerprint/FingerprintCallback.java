@@ -25,6 +25,7 @@ import static android.hardware.biometrics.BiometricFingerprintConstants.FINGERPR
 import static android.hardware.fingerprint.FingerprintManager.getAcquiredString;
 import static android.hardware.fingerprint.FingerprintManager.getErrorString;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.content.Context;
 import android.hardware.fingerprint.FingerprintManager.AuthenticationCallback;
@@ -41,8 +42,8 @@ import androidx.annotation.Nullable;
 
 /**
  * Encapsulates callbacks and client specific information for each fingerprint related request.
- * @hide
  */
+@Hide
 public class FingerprintCallback {
     private static final String TAG = "FingerprintCallback";
     public static final int REMOVE_SINGLE = 1;

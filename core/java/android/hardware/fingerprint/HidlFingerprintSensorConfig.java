@@ -16,6 +16,7 @@
 
 package android.hardware.fingerprint;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.hardware.biometrics.BiometricAuthenticator;
@@ -32,8 +33,8 @@ import com.android.internal.util.ArrayUtils;
 /**
  * Parse HIDL fingerprint sensor config and map it to SensorProps.aidl to match AIDL.
  * See core/res/res/values/config.xml config_biometric_sensors
- * @hide
  */
+@Hide
 public final class HidlFingerprintSensorConfig extends SensorProps {
     private int mSensorId;
     private int mModality;
