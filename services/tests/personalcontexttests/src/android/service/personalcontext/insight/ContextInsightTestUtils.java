@@ -26,7 +26,7 @@ public class ContextInsightTestUtils {
      * Parcels and unparcels the given {@link ContextInsight} and asserts the same amount of data
      * written to and read from the {@link Parcel}.
      */
-    public static ContextInsight assertParcelUnparcel(ContextInsight insight) {
+    public static <T extends ContextInsight> T assertParcelUnparcel(T insight) {
         final ContextInsightWrapper wrapper = new ContextInsightWrapper(insight);
 
         Parcel parcel = Parcel.obtain();
@@ -39,7 +39,8 @@ public class ContextInsightTestUtils {
 
         // Same size of data is written and read.
         assertThat(dataSize).isEqualTo(parcel.dataPosition());
+        assertThat(fromParcel.getContextInsight()).isEqualTo(insight);
         parcel.recycle();
-        return fromParcel.getContextInsight();
+        return (T) fromParcel.getContextInsight();
     }
 }
