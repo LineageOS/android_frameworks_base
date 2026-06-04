@@ -54,6 +54,8 @@ import android.app.ActivityOptions;
 import android.app.ApplicationExitInfo;
 import android.app.TaskInfo;
 import android.app.WaitResult;
+import android.app.role.OnRoleHoldersChangedListener;
+import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -61,6 +63,8 @@ import android.os.Binder;
 import android.os.ConditionVariable;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsDisabled;
@@ -768,6 +772,59 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
 
         verify(proc).appDied(anyString(), eq(ApplicationExitInfo.REASON_OTHER),
                 eq(ApplicationExitInfo.SUBREASON_ACTIVITY_LAUNCH_FAILURE));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_START_HOME_ON_ROLE_CHANGE)
+    public void testHomeRoleChangeDoesNotLaunchHomeIfDisabled() {
+        final RoleManager roleManager = mock(RoleManager.class);
+        doReturn(roleManager).when(mContext).getSystemService(RoleManager.class);
+
+        mSupervisor.onSystemReady();
+
+        verify(roleManager, never()).addOnRoleHoldersChangedListenerAsUser(
+                any(), any(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_START_HOME_ON_ROLE_CHANGE)
+    public void testHomeRoleChangeLaunchesHome() {
+        final RoleManager roleManager = mock(RoleManager.class);
+        doReturn(roleManager).when(mContext).getSystemService(RoleManager.class);
+
+        mSupervisor.onSystemReady();
+
+        final ArgumentCaptor<OnRoleHoldersChangedListener> listenerCaptor =
+                ArgumentCaptor.forClass(OnRoleHoldersChangedListener.class);
+        verify(roleManager).addOnRoleHoldersChangedListenerAsUser(
+                any(), listenerCaptor.capture(), eq(UserHandle.ALL));
+        final OnRoleHoldersChangedListener listener = listenerCaptor.getValue();
+
+        listener.onRoleHoldersChanged(RoleManager.ROLE_HOME, UserHandle.SYSTEM);
+
+        waitHandlerIdle(mAtm.mH);
+        verify(mRootWindowContainer, timeout(TIMEOUT_MS)).startHomeOnDisplaysIfNeeded(
+                eq("roleHomeChanged-u" + UserHandle.USER_SYSTEM));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_START_HOME_ON_ROLE_CHANGE)
+    public void testNonHomeRoleChangeDoesNotLaunchHome() {
+        final RoleManager roleManager = mock(RoleManager.class);
+        doReturn(roleManager).when(mContext).getSystemService(RoleManager.class);
+
+        mSupervisor.onSystemReady();
+
+        final ArgumentCaptor<OnRoleHoldersChangedListener> listenerCaptor =
+                ArgumentCaptor.forClass(OnRoleHoldersChangedListener.class);
+        verify(roleManager).addOnRoleHoldersChangedListenerAsUser(
+                any(), listenerCaptor.capture(), eq(UserHandle.ALL));
+        final OnRoleHoldersChangedListener listener = listenerCaptor.getValue();
+
+        listener.onRoleHoldersChanged(RoleManager.ROLE_ASSISTANT, UserHandle.SYSTEM);
+
+        waitHandlerIdle(mAtm.mH);
+        verify(mRootWindowContainer, never()).startHomeOnDisplaysIfNeeded(anyString());
     }
 
     @Test
