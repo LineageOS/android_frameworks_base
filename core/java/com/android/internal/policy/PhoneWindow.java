@@ -4127,6 +4127,9 @@ public class PhoneWindow extends Window implements MenuBuilder.Callback {
 
     @Override
     public WindowInsetsController getInsetsController() {
+        if (mDecor == null) {
+            installDecor();
+        }
         return mDecor.getWindowInsetsController();
     }
 
