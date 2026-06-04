@@ -18,6 +18,7 @@ package android.app;
 
 import static android.view.Display.INVALID_DISPLAY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -56,43 +57,43 @@ public class ActivityTaskManager {
 
     /**
      * Invalid task ID.
-     * @hide
      */
+    @Hide
     public static final int INVALID_TASK_ID = -1;
 
     /**
      * Invalid windowing mode.
-     * @hide
      */
+    @Hide
     public static final int INVALID_WINDOWING_MODE = -1;
 
     /**
      * Input parameter to {@link IActivityTaskManager#resizeTask} which indicates
      * that the resize doesn't need to preserve the window, and can be skipped if bounds
      * is unchanged. This mode is used by window manager in most cases.
-     * @hide
      */
+    @Hide
     public static final int RESIZE_MODE_SYSTEM = 0;
 
     /**
      * Input parameter to {@link IActivityTaskManager#resizeTask} which indicates
      * that the resize should preserve the window if possible.
-     * @hide
      */
+    @Hide
     public static final int RESIZE_MODE_PRESERVE_WINDOW   = (0x1 << 0);
 
     /**
      * Input parameter to {@link IActivityTaskManager#resizeTask} used when the
      * resize is due to a drag action.
-     * @hide
      */
+    @Hide
     public static final int RESIZE_MODE_USER = RESIZE_MODE_PRESERVE_WINDOW;
 
     /**
      * Input parameter to {@link IActivityTaskManager#resizeTask} which indicates
      * that the resize should be performed even if the bounds appears unchanged.
-     * @hide
      */
+    @Hide
     public static final int RESIZE_MODE_FORCED = (0x1 << 1);
 
     /**
@@ -100,8 +101,8 @@ public class ActivityTaskManager {
      * that the resize should preserve the window if possible, and should not be skipped
      * even if the bounds is unchanged. Usually used to force a resizing when a drag action
      * is ending.
-     * @hide
      */
+    @Hide
     public static final int RESIZE_MODE_USER_FORCED =
             RESIZE_MODE_PRESERVE_WINDOW | RESIZE_MODE_FORCED;
 
@@ -109,16 +110,16 @@ public class ActivityTaskManager {
      * Extra included on intents that contain an EXTRA_INTENT, with options that the contained
      * intent may want to be started with.  Type is Bundle.
      * TODO: remove once the ChooserActivity moves to systemui
-     * @hide
      */
+    @Hide
     public static final String EXTRA_OPTIONS = "android.app.extra.OPTIONS";
 
     /**
      * Extra included on intents that contain an EXTRA_INTENT, use this boolean value for the
      * parameter of the same name when starting the contained intent.
      * TODO: remove once the ChooserActivity moves to systemui
-     * @hide
      */
+    @Hide
     public static final String EXTRA_IGNORE_TARGET_SECURITY =
             "android.app.extra.EXTRA_IGNORE_TARGET_SECURITY";
 
@@ -138,12 +139,12 @@ public class ActivityTaskManager {
     private ActivityTaskManager() {
     }
 
-    /** @hide */
+    @Hide
     public static ActivityTaskManager getInstance() {
         return sInstance.get();
     }
 
-    /** @hide */
+    @Hide
     public static IActivityTaskManager getService() {
         return IActivityTaskManagerSingleton.get();
     }
@@ -183,8 +184,8 @@ public class ActivityTaskManager {
 
     /**
      * Removes all visible recent tasks from the system.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.REMOVE_TASKS)
     public void removeAllVisibleRecentTasks() {
         try {
@@ -196,8 +197,8 @@ public class ActivityTaskManager {
 
     /**
      * Return the maximum number of recents entries that we will maintain and show.
-     * @hide
      */
+    @Hide
     public static int getMaxRecentTasksStatic() {
         if (sMaxRecentTasks < 0) {
             return sMaxRecentTasks = ActivityManager.isLowRamDeviceStatic() ? 36 : 48;
@@ -210,8 +211,8 @@ public class ActivityTaskManager {
      *
      * @param taskId Id of task to handle the material to reconstruct the splash screen view.
      * @param parcelable Used to reconstruct the view, null means the surface is un-copyable.
-     * @hide
      */
+    @Hide
     public void onSplashScreenViewCopyFinished(int taskId,
             @Nullable SplashScreenViewParcelable parcelable) {
         try {
@@ -223,16 +224,16 @@ public class ActivityTaskManager {
 
     /**
      * Return the default limit on the number of recents that an app can make.
-     * @hide
      */
+    @Hide
     public static int getDefaultAppRecentsLimitStatic() {
         return getMaxRecentTasksStatic() / 6;
     }
 
     /**
      * Return the maximum limit on the number of recents that an app can make.
-     * @hide
      */
+    @Hide
     public static int getMaxAppRecentsLimitStatic() {
         return getMaxRecentTasksStatic() / 2;
     }
@@ -342,8 +343,8 @@ public class ActivityTaskManager {
 
     /**
      * @return whether the UI mode of the given config supports error dialogs (ANR, crash, etc).
-     * @hide
      */
+    @Hide
     public static boolean currentUiModeSupportsErrorDialogs(@NonNull Configuration config) {
         int modeType = config.uiMode & Configuration.UI_MODE_TYPE_MASK;
         return (modeType != Configuration.UI_MODE_TYPE_CAR
@@ -366,8 +367,8 @@ public class ActivityTaskManager {
 
     /**
      * @return List of running tasks.
-     * @hide
      */
+    @Hide
     public List<ActivityManager.RunningTaskInfo> getTasks(int maxNum) {
         return getTasks(maxNum, false /* filterForVisibleRecents */, false /* keepIntentExtra */,
                 INVALID_DISPLAY);
@@ -375,8 +376,8 @@ public class ActivityTaskManager {
 
     /**
      * @return List of running tasks that can be filtered by visibility in recents.
-     * @hide
      */
+    @Hide
     public List<ActivityManager.RunningTaskInfo> getTasks(
             int maxNum, boolean filterOnlyVisibleRecents) {
         return getTasks(maxNum, filterOnlyVisibleRecents, false /* keepIntentExtra */,
@@ -386,8 +387,8 @@ public class ActivityTaskManager {
     /**
      * @return List of running tasks that can be filtered by visibility in recents and keep intent
      * extra.
-     * @hide
      */
+    @Hide
     public List<ActivityManager.RunningTaskInfo> getTasks(
             int maxNum, boolean filterOnlyVisibleRecents, boolean keepIntentExtra) {
         return getTasks(maxNum, filterOnlyVisibleRecents, keepIntentExtra, INVALID_DISPLAY);
@@ -397,8 +398,8 @@ public class ActivityTaskManager {
      * @return List of running tasks that can be filtered by visibility and displayId in recents
      * and keep intent extra.
      * @param displayId the target display id, or {@link INVALID_DISPLAY} not to filter by displayId
-     * @hide
      */
+    @Hide
     public List<ActivityManager.RunningTaskInfo> getTasks(
             int maxNum, boolean filterOnlyVisibleRecents, boolean keepIntentExtra, int displayId) {
         try {
@@ -411,8 +412,8 @@ public class ActivityTaskManager {
 
     /**
      * @return List of recent tasks.
-     * @hide
      */
+    @Hide
     public List<ActivityManager.RecentTaskInfo> getRecentTasks(
             int maxNum, int flags, int userId) {
         try {
@@ -422,7 +423,7 @@ public class ActivityTaskManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public void registerTaskStackListener(TaskStackListener listener) {
         try {
             getService().registerTaskStackListener(listener);
@@ -431,7 +432,7 @@ public class ActivityTaskManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public void unregisterTaskStackListener(TaskStackListener listener) {
         try {
             getService().unregisterTaskStackListener(listener);
@@ -440,7 +441,7 @@ public class ActivityTaskManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public Rect getTaskBounds(int taskId) {
         try {
             return getService().getTaskBounds(taskId);
@@ -451,8 +452,8 @@ public class ActivityTaskManager {
 
     /**
      * Registers remote animations for a display.
-     * @hide
      */
+    @Hide
     public void registerRemoteAnimationsForDisplay(
             int displayId, RemoteAnimationDefinition definition) {
         try {
@@ -462,7 +463,7 @@ public class ActivityTaskManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean isInLockTaskMode() {
         try {
             return getService().isInLockTaskMode();
@@ -484,8 +485,8 @@ public class ActivityTaskManager {
     /**
      * @return Whether the app could be universal resizeable (assuming it's on a large screen and
      * ignoring possible overrides)
-     * @hide
      */
+    @Hide
     public boolean canBeUniversalResizeable(@NonNull ApplicationInfo appInfo) {
         try {
             return getService().canBeUniversalResizeable(appInfo);
@@ -496,8 +497,8 @@ public class ActivityTaskManager {
 
     /**
      * Detaches the navigation bar from the app it was attached to during a transition.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS)
     public void detachNavigationBarFromApp(@NonNull IBinder transition) {
         try {
@@ -519,8 +520,8 @@ public class ActivityTaskManager {
 
     /**
      * Information you can retrieve about a root task in the system.
-     * @hide
      */
+    @Hide
     public static class RootTaskInfo extends TaskInfo implements Parcelable {
         // TODO(b/148895075): Move some of the fields to TaskInfo.
         public Rect bounds = new Rect();

@@ -16,14 +16,15 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.content.Intent;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * Describes a Service.onStartCommand() request from the system.
- * @hide
  */
+@Hide
 public class ServiceStartArgs implements Parcelable {
     final public boolean taskRemoved;
     final public int startId;

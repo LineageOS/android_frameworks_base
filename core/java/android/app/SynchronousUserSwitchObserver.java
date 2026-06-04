@@ -16,15 +16,15 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.os.Bundle;
 import android.os.IRemoteCallback;
 import android.os.RemoteException;
 
 /**
  * Base class for synchronous implementations of {@link IUserSwitchObserver}
- *
- * @hide
  */
+@Hide
 public abstract class SynchronousUserSwitchObserver extends UserSwitchObserver {
     /**
      * Calls {@link #onUserSwitching(int)} and notifies {@code reply} by calling

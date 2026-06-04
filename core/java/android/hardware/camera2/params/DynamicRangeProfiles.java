@@ -17,6 +17,7 @@
 package android.hardware.camera2.params;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 
@@ -269,7 +270,7 @@ public final class DynamicRangeProfiles {
     public static final long CURRENT_MAX =
             CameraMetadata.REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_MAX_312;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @LongDef(prefix = {"PROFILE_"}, value =
             {STANDARD,
@@ -377,9 +378,7 @@ public final class DynamicRangeProfiles {
     }
 
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void checkProfileValue(long profile) {
         if (profile == STANDARD || profile == HLG10 || profile == HDR10 || profile == HDR10_PLUS
                 || profile == DOLBY_VISION_10B_HDR_REF || profile == DOLBY_VISION_10B_HDR_REF_PO

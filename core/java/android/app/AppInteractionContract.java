@@ -18,6 +18,7 @@ package android.app;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
@@ -48,9 +49,8 @@ public final class AppInteractionContract implements BaseColumns {
 
     /**
      * This authority is used for querying from the App Interaction provider.
-     *
-     * @hide
      */
+    @Hide
     public static final String AUTHORITY = "com.android.appinteraction.history";
 
     /**

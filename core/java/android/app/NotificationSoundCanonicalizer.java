@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ContentResolver;
@@ -32,8 +33,8 @@ import java.io.FileNotFoundException;
 
 /**
  * Canonicalizes and uncanonicalizes notification sounds for backup and restore.
- * @hide
  */
+@Hide
 public class NotificationSoundCanonicalizer {
     private static final String TAG = "SoundCanonicalizer";
 

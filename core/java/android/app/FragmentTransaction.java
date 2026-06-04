@@ -1,6 +1,7 @@
 package android.app;
 
 import android.annotation.AnimatorRes;
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
@@ -182,7 +183,7 @@ public abstract class FragmentTransaction {
      * with it except that it is appearing or disappearing for some reason. */
     public static final int TRANSIT_FRAGMENT_FADE = 3 | TRANSIT_ENTER_MASK;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "TRANSIT_" }, value = {
             TRANSIT_NONE,
             TRANSIT_FRAGMENT_OPEN,

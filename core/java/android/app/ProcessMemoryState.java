@@ -16,14 +16,15 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * State (oom score) for processes known to activity manager.
- * @hide
  */
+@Hide
 public final class ProcessMemoryState implements Parcelable {
     /**
      * The type of the component this process is hosting;
@@ -104,8 +105,8 @@ public final class ProcessMemoryState implements Parcelable {
 
     /**
      * The type of the component this process is hosting.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "HOSTING_COMPONENT_TYPE_" }, value = {
             HOSTING_COMPONENT_TYPE_EMPTY,
             HOSTING_COMPONENT_TYPE_SYSTEM,

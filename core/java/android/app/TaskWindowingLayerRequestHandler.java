@@ -18,6 +18,7 @@ package android.app;
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Bundle;
@@ -33,8 +34,8 @@ import java.util.concurrent.Executor;
 /**
  * Class to encapsulate handling {@link ActivityManager.AppTask#requestWindowingLayer} requests and
  * related utilities.
- * @hide
  */
+@Hide
 public class TaskWindowingLayerRequestHandler {
 
     private static final String TAG = "WindowingLayerRequest";

@@ -17,6 +17,7 @@
 package android.app;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -56,7 +57,7 @@ public final class GameManager {
     private final @Nullable Context mContext;
     private final @Nullable IGameManagerService mService;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = {"GAME_MODE_"}, value = {
             GAME_MODE_UNSUPPORTED, // 0
             GAME_MODE_STANDARD, // 1
@@ -212,9 +213,8 @@ public final class GameManager {
      * Returns a list of supported game modes for a given package.
      * <p>
      * The caller must have {@link android.Manifest.permission#MANAGE_GAME_MODE}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_GAME_MODE)
     public @GameMode int[] getAvailableGameModes(@NonNull String packageName) {
         if (mService == null) return new int[0];
@@ -246,9 +246,8 @@ public final class GameManager {
 
     /**
      * Set up the automatic power boost if appropriate.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_GAME_MODE)
     public void notifyGraphicsEnvironmentSetup() {
         if (mService == null) return;

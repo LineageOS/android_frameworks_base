@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ContentProviderNative;
 import android.content.IContentProvider;
@@ -27,9 +28,8 @@ import android.os.Parcelable;
 
 /**
  * Information you can retrieve about a particular application.
- *
- * @hide
  */
+@Hide
 public class ContentProviderHolder implements Parcelable {
     @UnsupportedAppUsage
     public final ProviderInfo info;

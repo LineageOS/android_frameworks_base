@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
@@ -29,8 +30,8 @@ public abstract class ServiceStartNotAllowedException extends IllegalStateExcept
     /**
      * Return either {@link ForegroundServiceStartNotAllowedException} or
      * {@link BackgroundServiceStartNotAllowedException}
-     * @hide
      */
+    @Hide
     @NonNull
     public static ServiceStartNotAllowedException newInstance(boolean foreground,
             @NonNull String message) {

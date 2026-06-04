@@ -15,11 +15,13 @@
  */
 
 package android.app;
+import android.annotation.Hide;
+
 
 /**
  * Data about pending intents - size and count, per UID that sent the intent.
- * @hide
  */
+@Hide
 public class PendingIntentStats {
     public final int uid;
     public final int count;

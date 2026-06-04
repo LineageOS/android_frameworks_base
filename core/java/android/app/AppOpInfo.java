@@ -18,6 +18,7 @@ package android.app;
 
 import static android.app.AppOpsManager.OP_NONE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.Objects;
@@ -116,9 +117,8 @@ class AppOpInfo {
      *
      * All new app op codes should define their desired behavior for Private Compute Core
      * sandboxes.
-     *
-     * @hide
      */
+    @Hide
     public static final int LAST_DEFAULT_PCC_MODE_INHERIT_OP = 177;
 
     AppOpInfo(int code,

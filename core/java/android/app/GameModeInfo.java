@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -170,7 +171,7 @@ public final class GameModeInfo implements Parcelable {
         mConfigMap = configMap;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public GameModeInfo(Parcel in) {
         mActiveGameMode = in.readInt();

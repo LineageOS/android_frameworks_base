@@ -16,6 +16,7 @@
 
 package android.hardware.camera2.params;
 
+import android.annotation.Hide;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -63,7 +64,7 @@ public final class DeviceStateSensorOrientationMap {
      */
     public static final long FOLDED = 1 << 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @LongDef(prefix = {"DEVICE_STATE"}, value =
             {NORMAL,
@@ -92,9 +93,8 @@ public final class DeviceStateSensorOrientationMap {
      *            invalid element values
      * @throws NullPointerException
      *            if {@code elements} is {@code null}
-     *
-     * @hide
      */
+    @Hide
     public DeviceStateSensorOrientationMap(@NonNull final long[] elements) {
         mElements = Objects.requireNonNull(elements, "elements must not be null");
         mDeviceStateOrientationMap = new HashMap<>();
@@ -115,9 +115,8 @@ public final class DeviceStateSensorOrientationMap {
 
     /**
      * Used by the Builder only.
-     *
-     * @hide
      */
+    @Hide
     private DeviceStateSensorOrientationMap(@NonNull final ArrayList<Long> elements,
             @NonNull final HashMap<Long, Integer> deviceStateOrientationMap) {
         mElements = new long[elements.size()];

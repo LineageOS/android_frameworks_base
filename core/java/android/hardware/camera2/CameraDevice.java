@@ -18,6 +18,7 @@ package android.hardware.camera2;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -159,7 +160,7 @@ public abstract class CameraDevice implements AutoCloseable {
      */
     public static final int TEMPLATE_MANUAL = 6;
 
-     /** @hide */
+     @Hide
      @Retention(RetentionPolicy.SOURCE)
      @IntDef(prefix = {"TEMPLATE_"}, value =
          {TEMPLATE_PREVIEW,
@@ -199,7 +200,7 @@ public abstract class CameraDevice implements AutoCloseable {
      public static final int AUDIO_RESTRICTION_VIBRATION_SOUND =
          ICameraDeviceUser.AudioRestriction.VIBRATION_SOUND;
 
-     /** @hide */
+     @Hide
      @Retention(RetentionPolicy.SOURCE)
      @IntDef(prefix = {"AUDIO_RESTRICTION_"}, value =
          {AUDIO_RESTRICTION_NONE,
@@ -469,7 +470,7 @@ public abstract class CameraDevice implements AutoCloseable {
     public static final int SESSION_OPERATION_MODE_VENDOR_START =
             0x8000; // ICameraDeviceUser.VENDOR_MODE_START;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SESSION_OPERATION_MODE"}, value =
             {SESSION_OPERATION_MODE_NORMAL,
@@ -1555,7 +1556,7 @@ public abstract class CameraDevice implements AutoCloseable {
          */
         public static final int ERROR_CAMERA_SERVICE = 5;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = {"ERROR_"}, value =
             {ERROR_CAMERA_IN_USE,
@@ -1901,8 +1902,8 @@ public abstract class CameraDevice implements AutoCloseable {
 
         /**
          * To be implemented by camera2 classes only.
-         * @hide
          */
+        @Hide
         public CameraDeviceSetup() {}
     }
 
@@ -1959,7 +1960,7 @@ public abstract class CameraDevice implements AutoCloseable {
 
     /**
      * To be inherited by android.hardware.camera2.* code only.
-     * @hide
      */
+    @Hide
     public CameraDevice() {}
 }

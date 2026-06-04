@@ -16,6 +16,7 @@
 
 package android.hardware.camera2.params;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.graphics.ColorSpace;
@@ -115,9 +116,7 @@ public final class ColorSpaceProfiles {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void checkProfileValue(int colorSpace) {
         boolean found = false;
         for (ColorSpace.Named value : ColorSpace.Named.values()) {

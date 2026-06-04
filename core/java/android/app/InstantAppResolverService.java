@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -51,9 +52,10 @@ public abstract class InstantAppResolverService extends Service {
     private static final boolean DEBUG_INSTANT = Build.IS_DEBUGGABLE;
     private static final String TAG = "PackageManager";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_RESOLVE_INFO = "android.app.extra.RESOLVE_INFO";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_SEQUENCE = "android.app.extra.SEQUENCE";
     Handler mHandler;
 
@@ -301,7 +303,7 @@ public abstract class InstantAppResolverService extends Service {
         private final IRemoteCallback mCallback;
         private final int mSequence;
 
-        /** @hide **/
+        @Hide
         @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
         public InstantAppResolutionCallback(int sequence, IRemoteCallback callback) {
             mCallback = callback;

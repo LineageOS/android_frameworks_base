@@ -20,6 +20,7 @@ import static android.app.ActivityThread.DEBUG_CONFIGURATION;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -72,7 +73,7 @@ import java.util.Objects;
 import java.util.WeakHashMap;
 import java.util.function.Function;
 
-/** @hide */
+@Hide
 @RavenwoodKeepWholeClass
 public class ResourcesManager {
     static final String TAG = "ResourcesManager";
@@ -777,9 +778,7 @@ public class ResourcesManager {
         return count;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void dump(String prefix, PrintWriter printWriter) {
         final int references;
         final int resImpls;

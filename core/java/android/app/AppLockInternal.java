@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.SparseArray;
 
@@ -23,9 +24,8 @@ import java.util.Set;
 
 /**
  * App Lock local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public interface AppLockInternal {
 
     /**

@@ -17,6 +17,7 @@
 package android.app;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -45,7 +46,10 @@ public class LocaleManager {
     private Context mContext;
     private ILocaleManager mService;
 
-    /** @hide Instantiated by ContextImpl */
+    /**
+     * Instantiated by ContextImpl
+     */
+    @Hide
     public LocaleManager(Context context, ILocaleManager service) {
         mContext = context;
         mService = service;

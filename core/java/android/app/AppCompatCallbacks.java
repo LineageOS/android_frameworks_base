@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.compat.Compatibility;
 import android.hardware.camera2.CameraManager;
 import android.os.Process;
@@ -27,9 +28,8 @@ import java.util.Arrays;
 
 /**
  * App process implementation of the {@link Compatibility} API.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class AppCompatCallbacks implements Compatibility.BehaviorChangeDelegate {
     private final long[] mDisabledChanges;

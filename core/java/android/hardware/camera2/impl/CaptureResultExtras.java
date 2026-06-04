@@ -15,12 +15,11 @@
  */
 package android.hardware.camera2.impl;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/**
- * @hide
- */
+@Hide
 public class CaptureResultExtras implements Parcelable {
     private int requestId;
     private int subsequenceId;

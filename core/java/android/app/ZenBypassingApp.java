@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -23,9 +24,7 @@ import androidx.annotation.NonNull;
 
 import java.util.Objects;
 
-/**
- * @hide
- */
+@Hide
 public final class ZenBypassingApp implements Parcelable {
 
     @NonNull private String mPkg;

@@ -16,6 +16,7 @@
 
 package android.app;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -86,7 +87,7 @@ public final class AnrTypes {
      */
     public static final int ANR_TYPE_APPLICATION_START = 10;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"ANR_TYPE_"},
             value = {

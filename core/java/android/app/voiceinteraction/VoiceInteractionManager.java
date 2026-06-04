@@ -20,6 +20,7 @@ import static android.permission.flags.Flags.FLAG_ASSIST_SETTINGS_PRIVACY_IMPROV
 import android.Manifest;
 import android.annotation.CheckResult;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -87,7 +88,7 @@ public final class VoiceInteractionManager {
     public static final int READ_SCREEN_CONTEXT_REQUEST_STATE_UNREQUESTABLE = 2;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ASSIST_STRUCTURE_REQUEST_STATE_" }, value = {
             READ_SCREEN_CONTEXT_REQUEST_STATE_GRANTED,
             READ_SCREEN_CONTEXT_REQUEST_STATE_REQUESTABLE,
@@ -101,8 +102,8 @@ public final class VoiceInteractionManager {
      *
      * @param service An interface to the backing service.
      * @param context A {@link Context}.
-     * @hide
      */
+    @Hide
     public VoiceInteractionManager(@NonNull IVoiceInteractionManagerService service,
             @NonNull Context context) {
         mService = service;

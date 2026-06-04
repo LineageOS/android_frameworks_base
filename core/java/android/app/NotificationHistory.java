@@ -15,6 +15,7 @@
  */
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -31,9 +32,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-/**
- * @hide
- */
+@Hide
 public final class NotificationHistory implements Parcelable {
 
     /**

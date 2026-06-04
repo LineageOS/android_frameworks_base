@@ -17,6 +17,7 @@
 package android.app;
 
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.LayoutRes;
 import android.annotation.NonNull;
@@ -95,7 +96,8 @@ import java.lang.annotation.RetentionPolicy;
  * </div>
  */
 public abstract class ActionBar {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "NAVIGATION_MODE_" }, value = {
             NAVIGATION_MODE_STANDARD,
@@ -143,7 +145,7 @@ public abstract class ActionBar {
     @Deprecated
     public static final int NAVIGATION_MODE_TABS = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "DISPLAY_" }, value = {
             DISPLAY_USE_LOGO,
@@ -210,8 +212,8 @@ public abstract class ActionBar {
 
     /**
      * Allow the title to wrap onto multiple lines if space is available
-     * @hide pending API approval
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int DISPLAY_TITLE_MULTIPLE_LINES = 0x20;
 
@@ -877,8 +879,8 @@ public abstract class ActionBar {
      * of available space.
      *
      * @return true if the Title field has been truncated
-     * @hide pending API approval
      */
+    @Hide
     public boolean isTitleTruncated() { return false; }
 
     /**
@@ -1048,64 +1050,64 @@ public abstract class ActionBar {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public void setDefaultDisplayHomeAsUpEnabled(boolean enabled) {
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public void setShowHideAnimationEnabled(boolean enabled) {
     }
 
-    /** @hide */
+    @Hide
     public void onConfigurationChanged(Configuration config) {
     }
 
-    /** @hide */
+    @Hide
     public void dispatchMenuVisibilityChanged(boolean visible) {
     }
 
-    /** @hide */
+    @Hide
     public ActionMode startActionMode(ActionMode.Callback callback) {
         return null;
     }
 
-    /** @hide */
+    @Hide
     public boolean openOptionsMenu() {
         return false;
     }
 
-    /** @hide */
+    @Hide
     public boolean closeOptionsMenu() {
         return false;
     }
 
-    /** @hide */
+    @Hide
     public boolean invalidateOptionsMenu() {
         return false;
     }
 
-    /** @hide */
+    @Hide
     public boolean onMenuKeyEvent(KeyEvent event) {
         return false;
     }
 
-    /** @hide */
+    @Hide
     public boolean onKeyShortcut(int keyCode, KeyEvent event) {
         return false;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public boolean collapseActionView() {
         return false;
     }
 
-    /** @hide */
+    @Hide
     public void setWindowTitle(CharSequence title) {
     }
 
-    /** @hide */
+    @Hide
     public void onDestroy() {
     }
 
@@ -1425,7 +1427,7 @@ public abstract class ActionBar {
          * overload, causing a crash when running on older platform versions with no other changes.
          */
 
-        /** @hide */
+        @Hide
         @Override
         protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
             super.encodeProperties(encoder);

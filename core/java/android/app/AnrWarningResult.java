@@ -18,6 +18,7 @@ package android.app;
 
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.AnrTypes.AnrType;
 import android.os.Parcel;
@@ -57,7 +58,7 @@ public final class AnrWarningResult implements Parcelable {
 
     private final String mDescription;
 
-    /** @hide */
+    @Hide
     public AnrWarningResult(
             int anrId,
             @AnrType int anrType,

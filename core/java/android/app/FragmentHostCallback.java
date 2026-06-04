@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -153,10 +154,10 @@ public abstract class FragmentHostCallback<E> extends FragmentContainer {
     }
 
     /**
-     * @hide
      * Starts a new {@link Activity} from the given fragment.
      * See {@link Activity#startActivityForResult(Intent, int)}.
      */
+    @Hide
     public void onStartActivityAsUserFromFragment(Fragment fragment, Intent intent, int requestCode,
             Bundle options, UserHandle userHandle) {
         if (requestCode != -1) {

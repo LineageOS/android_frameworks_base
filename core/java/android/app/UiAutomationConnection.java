@@ -18,6 +18,7 @@ package android.app;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.IAccessibilityServiceClient;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -66,9 +67,8 @@ import java.util.List;
  * instrumentation cannot. These privileged operations are needed for implementing
  * a {@link UiAutomation} that enables across application testing by simulating
  * user actions and performing screen introspection.
- *
- * @hide
  */
+@Hide
 public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
 
     private static final String TAG = "UiAutomationConnection";

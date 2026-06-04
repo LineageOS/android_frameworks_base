@@ -29,6 +29,7 @@ import static android.view.Surface.ROTATION_90;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -181,8 +182,8 @@ public final class CameraManager {
      *
      * <p>Some devices only have a single front camera, which does not sit well with apps that
      * expect to find a back camera.</p>
-     * @hide
      */
+    @Hide
     @ChangeId
     @Overridable
     @Disabled
@@ -215,18 +216,14 @@ public final class CameraManager {
     private static final long ENABLE_PHYSICAL_CAMERA_CALLBACK_FOR_UNAVAILABLE_LOGICAL_CAMERA =
             244358506L;
 
-    /**
-     * @hide
-     */
+    @Hide
     public CameraManager(Context context) {
         synchronized(mLock) {
             mContext = context;
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public interface DeviceStateListener {
         void onDeviceStateChanged(boolean folded);
     }
@@ -281,9 +278,8 @@ public final class CameraManager {
      * Register a {@link CameraCharacteristics} device state listener
      *
      * @param chars Camera characteristics that need to receive device state updates
-     *
-     * @hide
      */
+    @Hide
     public void registerDeviceStateListener(@NonNull CameraCharacteristics chars) {
         CameraManagerGlobal.get().registerDeviceStateListener(chars, mContext);
     }
@@ -588,7 +584,7 @@ public final class CameraManager {
         CameraManagerGlobal.get().unregisterTorchCallback(callback);
     }
 
-    /** @hide */
+    @Hide
     public int getDevicePolicyFromContext(@NonNull Context context) {
         if (context.getDeviceId() == DEVICE_ID_DEFAULT) {
             return DEVICE_POLICY_DEFAULT;
@@ -796,8 +792,8 @@ public final class CameraManager {
      * @param cameraService remote cameraservice instance to be used if binder calls need
      *                      to be made.
      * @return A CameraCharacteristics object that can be used by the apps.
-     * @hide
      */
+    @Hide
     @NonNull
     public CameraCharacteristics prepareCameraCharacteristics(
             @NonNull String cameraId, CameraMetadataNative metadata, ICameraService cameraService)
@@ -852,9 +848,7 @@ public final class CameraManager {
         return new CameraExtensionCharacteristics(mContext, cameraId, characteristicsMap);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Map<String, CameraCharacteristics> getPhysicalIdToCharsMap(
             CameraCharacteristics chars) throws CameraAccessException {
         HashMap<String, CameraCharacteristics> physicalIdsToChars =
@@ -1006,9 +1000,8 @@ public final class CameraManager {
      *   DEVICE_ID_INVALID
      * @param useContextAttributionSource Whether to return the full attribution source provided by
      *   the Context.
-     *
-     * @hide
      */
+    @Hide
     public AttributionSourceState getClientAttribution(int deviceIdOverride,
             boolean useContextAttributionSource) {
         AttributionSource contextAttributionSource = mContext.getAttributionSource();
@@ -1038,18 +1031,16 @@ public final class CameraManager {
      *
      * @param useContextAttributionSource Whether to return the full attribution source provided by
      *   the Context.
-     *
-     * @hide
      */
+    @Hide
     public AttributionSourceState getClientAttribution(boolean useContextAttributionSource) {
         return getClientAttribution(DEVICE_ID_INVALID, useContextAttributionSource);
     }
 
     /**
      * Retrieves the AttributionSourceState to pass to the CameraService.
-     *
-     * @hide
      */
+    @Hide
     public AttributionSourceState getClientAttribution() {
         return getClientAttribution(DEVICE_ID_INVALID, /* useContextAttributionSource= */ false);
     }
@@ -1468,9 +1459,8 @@ public final class CameraManager {
      * @throws CameraAccessException if the camera is disabled by device policy,
      * has been disconnected, or is being used by a higher-priority camera API client in
      * non shared mode.
-     *
-     * @hide
      */
+    @Hide
     public void openCameraImpl(@NonNull String cameraId,
             @NonNull final CameraDevice.StateCallback callback, @NonNull Executor executor,
             int oomScoreOffset, CameraCompatibilityInfo compatInfo, boolean sharedMode)
@@ -1639,9 +1629,7 @@ public final class CameraManager {
                         getDevicePolicyFromContext(mContext));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static CameraCompatibilityInfo getCameraCompatibilityInfo(@Nullable Context context) {
         PackageManager packageManager = null;
         String packageName = null;
@@ -1771,9 +1759,7 @@ public final class CameraManager {
                 || !compatInfo.shouldAllowTransformInverseDisplay();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean physicalCallbacksAreEnabledForUnavailableCamera() {
         return CompatChanges.isChangeEnabled(
                 ENABLE_PHYSICAL_CAMERA_CALLBACK_FOR_UNAVAILABLE_LOGICAL_CAMERA);
@@ -2120,9 +2106,8 @@ public final class CameraManager {
      *
      * @param cameraId a non-{@code null} camera identifier
      * @return {@code true} if cameraId is a hidden physical camera device
-     *
-     * @hide
      */
+    @Hide
     public static boolean isHiddenPhysicalCamera(String cameraId) {
         try {
             ICameraService cameraService = CameraManagerGlobal.get().getCameraService();
@@ -2160,8 +2145,8 @@ public final class CameraManager {
      *                                  available camera device or some camera functions might not
      *                                  work properly or the injection camera runs into a fatal
      *                                  error.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CAMERA_INJECT_EXTERNAL_CAMERA)
     public void injectCamera(@NonNull String packageName, @NonNull String internalCamId,
             @NonNull String externalCamId, @NonNull @CallbackExecutor Executor executor,
@@ -2214,8 +2199,8 @@ public final class CameraManager {
      *                                  {@link CameraAccessException#CAMERA_ERROR} will be thrown.
      * @throws SecurityException        If the caller does not have permission to send
      *                                  the warm up hint.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.WARM_UP_CAMERA)
     public void warmUp(@NonNull String cameraId)
             throws CameraAccessException, SecurityException {
@@ -2239,8 +2224,8 @@ public final class CameraManager {
      *                                  {@link CameraAccessException#CAMERA_ERROR} will be thrown.
      * @throws SecurityException        If the caller does not have permission to inject session
      *                                  params
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CAMERA_INJECT_EXTERNAL_CAMERA)
     public void injectSessionParams(@NonNull String cameraId, @NonNull CaptureRequest sessionParams)
             throws CameraAccessException, SecurityException {
@@ -2249,8 +2234,8 @@ public final class CameraManager {
 
     /**
      * Returns the current CameraService instance connected to Global
-     * @hide
      */
+    @Hide
     public ICameraService getCameraService() {
         return CameraManagerGlobal.get().getCameraService();
     }
@@ -2258,8 +2243,8 @@ public final class CameraManager {
     /**
      * Returns true if cameraservice is currently disabled. If true, {@link #getCameraService()}
      * will definitely return null.
-     * @hide
      */
+    @Hide
     public boolean isCameraServiceDisabled() {
         return CameraManagerGlobal.sCameraServiceDisabled;
     }
@@ -2272,8 +2257,8 @@ public final class CameraManager {
      *
      * @return the key to be used with the next call.
      *         See {@link ICameraService#reportExtensionSessionStats}.
-     * @hide
      */
+    @Hide
     public static String reportExtensionSessionStats(CameraExtensionSessionStats extStats) {
         ICameraService cameraService = CameraManagerGlobal.get().getCameraService();
         if (cameraService == null) {

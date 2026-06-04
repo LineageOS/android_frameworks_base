@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
@@ -28,9 +29,8 @@ import java.util.Objects;
 
 /**
  * System private API for passing profiler settings.
- *
- * @hide
  */
+@Hide
 public class ProfilerInfo implements Parcelable {
     // Regular profiling which provides different modes of profiling at some performance cost.
     public static final int PROFILE_TYPE_REGULAR = 0;
@@ -251,7 +251,7 @@ public class ProfilerInfo implements Parcelable {
         out.writeLong(durationMicros);
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
         proto.write(ProfilerInfoProto.PROFILE_FILE, profileFile);

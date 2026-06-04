@@ -17,6 +17,7 @@
 package android.hardware.camera2.impl;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.hardware.ICameraService;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CaptureRequest;
@@ -43,9 +44,8 @@ import com.android.internal.camera.flags.Flags;
  *
  * Mainly used to convert ServiceSpecificExceptions to the correct
  * checked / unchecked exception.
- *
- * @hide
  */
+@Hide
 public class ICameraDeviceUserWrapper {
 
     private final ICameraDeviceUser mRemoteDevice;

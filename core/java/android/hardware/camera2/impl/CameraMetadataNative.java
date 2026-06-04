@@ -16,6 +16,7 @@
 
 package android.hardware.camera2.impl;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.ImageFormat;
@@ -114,9 +115,7 @@ public class CameraMetadataNative implements Parcelable {
         private final String mFallbackName;
         private final int mHash;
 
-        /**
-         * @hide
-         */
+        @Hide
         public Key(String name, Class<T> type, long vendorId) {
             if (name == null) {
                 throw new NullPointerException("Key needs a valid name");
@@ -131,9 +130,7 @@ public class CameraMetadataNative implements Parcelable {
             mHash = mName.hashCode() ^ mTypeReference.hashCode();
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Key(String name, String fallbackName, Class<T> type) {
             if (name == null) {
                 throw new NullPointerException("Key needs a valid name");
@@ -274,9 +271,8 @@ public class CameraMetadataNative implements Parcelable {
 
         /**
          * Whether this key's tag is cached.
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public final boolean hasTag() {
             return mHasTag;
@@ -284,9 +280,8 @@ public class CameraMetadataNative implements Parcelable {
 
         /**
          * Cache this key's tag.
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public final void cacheTag(int tag) {
             mHasTag = true;
@@ -306,9 +301,8 @@ public class CameraMetadataNative implements Parcelable {
 
         /**
          * Get the vendor tag provider id.
-         *
-         * @hide
          */
+        @Hide
         public final long getVendorId() {
             return mVendorId;
         }
@@ -423,8 +417,8 @@ public class CameraMetadataNative implements Parcelable {
      *
      * @param dst Destination metadata
      * @param src Source metadata
-     * @hide
      */
+    @Hide
     public static void update(CameraMetadataNative dst, CameraMetadataNative src) {
         nativeUpdate(dst.mMetadataPtr, src.mMetadataPtr);
     }
@@ -454,23 +448,17 @@ public class CameraMetadataNative implements Parcelable {
         nativeWriteToParcel(dest, mMetadataPtr);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public <T> T get(CameraCharacteristics.Key<T> key) {
         return get(key.getNativeKey());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public <T> T get(CaptureResult.Key<T> key) {
         return get(key.getNativeKey());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public <T> T get(CaptureRequest.Key<T> key) {
         return get(key.getNativeKey());
     }
@@ -502,8 +490,8 @@ public class CameraMetadataNative implements Parcelable {
      * tags in camera applications.
      *
      * @throws ServiceSpecificException
-     * @hide
      */
+    @Hide
     public static void setupGlobalVendorTagDescriptor() throws ServiceSpecificException {
         int err = nativeSetupGlobalVendorTagDescriptor();
         if (err != 0) {
@@ -552,33 +540,26 @@ public class CameraMetadataNative implements Parcelable {
     }
 
     // Keep up-to-date with camera_metadata.h
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int TYPE_BYTE = 0;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int TYPE_INT32 = 1;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int TYPE_FLOAT = 2;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int TYPE_INT64 = 3;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int TYPE_DOUBLE = 4;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int TYPE_RATIONAL = 5;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int NUM_TYPES = 6;
 
     private void close() {
@@ -1313,8 +1294,8 @@ public class CameraMetadataNative implements Parcelable {
      *
      * @return A list of recommended stream configuration maps for each common use case or null
      *         in case the recommended stream configurations are invalid or incomplete.
-     * @hide
      */
+    @Hide
     public ArrayList<RecommendedStreamConfigurationMap> getRecommendedStreamConfigurations() {
         RecommendedStreamConfiguration[] configurations = getBase(
                 CameraCharacteristics.SCALER_AVAILABLE_RECOMMENDED_STREAM_CONFIGURATIONS);
@@ -1500,9 +1481,7 @@ public class CameraMetadataNative implements Parcelable {
         return ret;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isUltraHighResolutionSensor() {
         return isCapabilitySupported(
                 CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_ULTRA_HIGH_RESOLUTION_SENSOR);
@@ -2232,9 +2211,8 @@ public class CameraMetadataNative implements Parcelable {
      * Set the current camera Id.
      *
      * @param cameraId Current camera id.
-     *
-     * @hide
      */
+    @Hide
     public void setCameraId(int cameraId) {
         mCameraId = cameraId;
     }
@@ -2244,9 +2222,8 @@ public class CameraMetadataNative implements Parcelable {
      *
      * @param hasMandatoryConcurrentStreams whether the metadata advertises mandatory concurrent
      *        streams.
-     *
-     * @hide
      */
+    @Hide
     public void setHasMandatoryConcurrentStreams(boolean hasMandatoryConcurrentStreams) {
         mHasMandatoryConcurrentStreams = hasMandatoryConcurrentStreams;
     }
@@ -2255,9 +2232,8 @@ public class CameraMetadataNative implements Parcelable {
      * Set the current display size.
      *
      * @param displaySize The current display size.
-     *
-     * @hide
      */
+    @Hide
     public void setDisplaySize(Size displaySize) {
         mDisplaySize = displaySize;
     }
@@ -2266,9 +2242,8 @@ public class CameraMetadataNative implements Parcelable {
      * Set the multi-resolution stream configuration map.
      *
      * @param multiResolutionMap The multi-resolution stream configuration map.
-     *
-     * @hide
      */
+    @Hide
     public void setMultiResolutionStreamConfigurationMap(
             @NonNull Map<String, StreamConfiguration[]> multiResolutionMap) {
         int[] concurrentReaderFormats = null;
@@ -2285,9 +2260,8 @@ public class CameraMetadataNative implements Parcelable {
      * Get the multi-resolution stream configuration map.
      *
      * @return The multi-resolution stream configuration map.
-     *
-     * @hide
      */
+    @Hide
     public MultiResolutionStreamConfigurationMap getMultiResolutionStreamConfigurationMap() {
         return mMultiResolutionStreamConfigurationMap;
     }
@@ -2359,8 +2333,8 @@ public class CameraMetadataNative implements Parcelable {
      *
      * @param other Metadata to swap with
      * @throws NullPointerException if other was null
-     * @hide
      */
+    @Hide
     public synchronized void swap(CameraMetadataNative other) {
         nativeSwap(mMetadataPtr, other.mMetadataPtr);
         mCameraId = other.mCameraId;
@@ -2373,25 +2347,21 @@ public class CameraMetadataNative implements Parcelable {
 
     /**
      * Set the native metadata vendor id.
-     *
-     * @hide
      */
+    @Hide
     public synchronized void setVendorId(long vendorId) {
         nativeSetVendorId(mMetadataPtr, vendorId);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public synchronized int getEntryCount() {
         return nativeGetEntryCount(mMetadataPtr);
     }
 
     /**
      * Does this metadata contain at least 1 entry?
-     *
-     * @hide
      */
+    @Hide
     public synchronized boolean isEmpty() {
         return nativeIsEmpty(mMetadataPtr);
     }
@@ -2399,18 +2369,16 @@ public class CameraMetadataNative implements Parcelable {
 
     /**
      * Retrieves the pointer to the native shared_ptr<CameraMetadata> as a Java long.
-     *
-     * @hide
      */
+    @Hide
     public long getMetadataPtr() {
         return mMetadataPtr;
     }
 
     /**
      * Return a list containing keys of the given key class for all defined vendor tags.
-     *
-     * @hide
      */
+    @Hide
     public synchronized <K> ArrayList<K> getAllVendorKeys(Class<K> keyClass) {
         if (keyClass == null) {
             throw new NullPointerException();
@@ -2423,9 +2391,8 @@ public class CameraMetadataNative implements Parcelable {
      *
      * @throws IllegalArgumentException if the key was not recognized
      * @throws NullPointerException if the key was null
-     *
-     * @hide
      */
+    @Hide
     public static int getTag(String key) {
         return nativeGetTagFromKey(key, Long.MAX_VALUE);
     }
@@ -2435,9 +2402,8 @@ public class CameraMetadataNative implements Parcelable {
      *
      * @throws IllegalArgumentException if the key was not recognized
      * @throws NullPointerException if the key was null
-     *
-     * @hide
      */
+    @Hide
     public static int getTag(String key, long vendorId) {
         return nativeGetTagFromKey(key, vendorId);
     }
@@ -2448,9 +2414,8 @@ public class CameraMetadataNative implements Parcelable {
      * @param tag An integer tag, see e.g. {@link #getTag}
      * @param vendorId A vendor tag provider id
      * @return An int enum for the metadata type, see e.g. {@link #TYPE_BYTE}
-     *
-     * @hide
      */
+    @Hide
     public static int getNativeType(int tag, long vendorId) {
         return nativeGetTypeFromTag(tag, vendorId);
     }
@@ -2463,9 +2428,8 @@ public class CameraMetadataNative implements Parcelable {
      *
      * @param tag An integer tag, see e.g. {@link #getTag}
      * @param src An array of bytes, or null to erase the entry
-     *
-     * @hide
      */
+    @Hide
     public synchronized void writeValues(int tag, byte[] src) {
         nativeWriteValues(tag, src, mMetadataPtr);
     }
@@ -2479,8 +2443,8 @@ public class CameraMetadataNative implements Parcelable {
      * @param tag An integer tag, see e.g. {@link #getTag}
      *
      * @return {@code null} if there were 0 entries for this tag, a byte[] otherwise.
-     * @hide
      */
+    @Hide
     public synchronized byte[] readValues(int tag) {
         // TODO: Optimization. Native code returns a ByteBuffer instead.
         return nativeReadValues(tag, mMetadataPtr);
@@ -2491,9 +2455,8 @@ public class CameraMetadataNative implements Parcelable {
      *
      * <p>Visibility for testing/debugging only. The results will not
      * include any synthesized keys, as they are invisible to the native layer.</p>
-     *
-     * @hide
      */
+    @Hide
     public synchronized void dumpToLog() {
         try {
             nativeDump(mMetadataPtr);
@@ -2584,9 +2547,8 @@ public class CameraMetadataNative implements Parcelable {
      * up of.
      *
      * If the camera device isn't a logical camera, return an empty set.
-     *
-     * @hide
      */
+    @Hide
     public Set<String> getPhysicalCameraIds() {
         int[] availableCapabilities = get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES);
         if (availableCapabilities == null) {

@@ -18,6 +18,7 @@ package android.app;
 
 import android.annotation.ColorInt;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -63,13 +64,10 @@ import java.util.Objects;
 public final class NotificationRule implements Parcelable {
     private static final String TAG = "NotificationRule";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int USER_RULE_ID_START = 100;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int USER_RULE_ID_END = 200;
 
     // Rule ids 100-200 are reserved for user owned rules.
@@ -93,13 +91,11 @@ public final class NotificationRule implements Parcelable {
 
     // tags and attributes for persistence
     private static final String DELIMITER = ",";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String RULE_TAG = "rule";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String USER_ATTR = "user";
     private static final String ID_ATTR = "id";
     private static final String ENABLED_ATTR = "enabled";
@@ -159,9 +155,7 @@ public final class NotificationRule implements Parcelable {
     private boolean mCanBeDisabled = true;
     private final List<Condition> mConditions = new ArrayList<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean isSystemRule(int ruleId) {
         return ruleId == RESERVED_ID_PROMOTED
                 || ruleId == RESERVED_ID_PRIORITY_CONVERSATIONS
@@ -195,9 +189,7 @@ public final class NotificationRule implements Parcelable {
         return mEnabled;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setEnabled(boolean enabled) {
         mEnabled = enabled;
     }
@@ -229,8 +221,8 @@ public final class NotificationRule implements Parcelable {
     /**
      * Returns the list of conditions that define when this rule is active. The rule should be
      * active if any of these conditions are met. If the list is empty the rule is always active.
-     * @hide
      */
+    @Hide
     public @NonNull List<Condition> getConditions() {
         return mConditions;
     }
@@ -270,9 +262,7 @@ public final class NotificationRule implements Parcelable {
                 + '}';
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static NotificationRule readXml(TypedXmlPullParser parser, boolean forRestore,
             @Nullable Context context) throws XmlPullParserException, IOException {
         int type = parser.getEventType();
@@ -320,9 +310,7 @@ public final class NotificationRule implements Parcelable {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void writeXml(TypedXmlSerializer out, boolean forBackup, int userId,
             @Nullable Context context) throws IOException {
         out.startTag(null, RULE_TAG);
@@ -444,8 +432,8 @@ public final class NotificationRule implements Parcelable {
 
         /**
          * Adds a filter for this rule.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder addFilter(@NonNull NotificationRule.Filter filter) {
             mFilters.add(filter);
@@ -492,8 +480,8 @@ public final class NotificationRule implements Parcelable {
 
         /**
          * Sets the conditions that define when this rule is active.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setConditions(@Nullable List<Condition> conditions) {
             mConditions.clear();
@@ -505,8 +493,8 @@ public final class NotificationRule implements Parcelable {
 
         /**
          * Adds a conditions that define when this rule is active.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder addCondition(@NonNull Condition condition) {
             mConditions.add(condition);
@@ -522,10 +510,11 @@ public final class NotificationRule implements Parcelable {
 
     /**
      * Defines when a given rule is active based on the user's context.
-     * @hide
      */
+    @Hide
     public static final class Condition implements Parcelable {
-        /** @hide */
+
+        @Hide
         @IntDef(prefix = {"CONDITION_TYPE_"}, value = {
                 CONDITION_TYPE_UNKNOWN, CONDITION_TYPE_LOCATION, CONDITION_TYPE_TIME,
                 CONDITION_TYPE_ONE_TIME,
@@ -639,9 +628,7 @@ public final class NotificationRule implements Parcelable {
             return new Condition(start, end);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public static NotificationRule.Condition readXml(TypedXmlPullParser parser)
                 throws XmlPullParserException, IOException {
             int type = parser.getEventType();
@@ -702,9 +689,7 @@ public final class NotificationRule implements Parcelable {
             return null;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void writeXml(TypedXmlSerializer out) throws IOException {
             out.startTag(null, CONDITION_TAG);
             out.attributeInt(null, CONDITION_TYPE_ATTR, getConditionType());
@@ -938,7 +923,8 @@ public final class NotificationRule implements Parcelable {
     }
 
     public static final class Action implements Parcelable {
-        /** @hide */
+
+        @Hide
         @IntDef(prefix = {"PRIMARY_ACTION_"}, value = {
                 PRIMARY_ACTION_NONE, PRIMARY_ACTION_HIGHLIGHT_AND_ALERT, PRIMARY_ACTION_HIGHLIGHT,
                 PRIMARY_ACTION_LOW, PRIMARY_ACTION_BUNDLE, PRIMARY_ACTION_BLOCK
@@ -993,8 +979,8 @@ public final class NotificationRule implements Parcelable {
         /**
          * If non-null, notifications that match this rule's filtering conditions should use this
          * sound and haptics.
-         * @hide
          */
+        @Hide
         public @Nullable Uri getSoundHapticOverride() {
             return mSoundHapticOverride;
         }
@@ -1010,8 +996,8 @@ public final class NotificationRule implements Parcelable {
         /**
          * If non-null and non-empty, notifications that match this rule's filtering conditions
          * should bypass the modes in this list.
-         * @hide
          */
+        @Hide
         public @NonNull List<String> getModeBreakthroughIds() {
             return mModeBreakthroughs;
         }
@@ -1019,8 +1005,8 @@ public final class NotificationRule implements Parcelable {
         /**
          * If this Action's primary action is {@link #PRIMARY_ACTION_BUNDLE}, notifications that
          * match this rule's filtering conditions should be placed in a bundle with this name.
-         * @hide
          */
+        @Hide
         public @Nullable String getDynamicBundleName() {
             return mBundleName;
         }
@@ -1028,8 +1014,8 @@ public final class NotificationRule implements Parcelable {
         /**
          * If this Action's primary action is {@link #PRIMARY_ACTION_BUNDLE}, notifications that
          * match this rule's filtering conditions should be placed in a bundle with this icon.
-         * @hide
          */
+        @Hide
         public @Nullable String getDynamicBundleEmojiIcon() {
             return mEmojiIcon;
         }
@@ -1073,9 +1059,7 @@ public final class NotificationRule implements Parcelable {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Action(@PrimaryAction int primaryAction) {
             mPrimaryAction = primaryAction;
             mSoundHapticOverride = null;
@@ -1127,9 +1111,7 @@ public final class NotificationRule implements Parcelable {
                     }
                 };
 
-        /**
-         * @hide
-         */
+        @Hide
         public static NotificationRule.Action readXml(TypedXmlPullParser parser, boolean forRestore,
                 @Nullable Context context) throws XmlPullParserException, IOException {
             int type = parser.getEventType();
@@ -1163,9 +1145,7 @@ public final class NotificationRule implements Parcelable {
             return builder.build();
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void writeXml(TypedXmlSerializer out, boolean forBackup,
                 @Nullable Context context) throws IOException {
             out.startTag(null, ACTION_TAG);
@@ -1258,8 +1238,8 @@ public final class NotificationRule implements Parcelable {
              * <p>Set to null if this rule should not override the notification's inherent
              * 'sound and haptics' behavior (see {@link NotificationChannel#getSound()} and
              * {@link NotificationChannel#getVibrationEffect()}).
-             * @hide
              */
+            @Hide
             public @NonNull Builder setSoundHapticOverride(@Nullable Uri soundHapticOverride) {
                 mSoundHapticOverride = soundHapticOverride;
                 return this;
@@ -1270,8 +1250,8 @@ public final class NotificationRule implements Parcelable {
              * bypassed when a notification meets this rule's filter conditions.
              * <p>Set to null if these notifications should not break through any modes due to this
              * rule.
-             * @hide
              */
+            @Hide
             public @NonNull Builder setModeBreakthroughIds(
                     @Nullable List<String> modeBreakthroughIds) {
                 mModeBreakthroughs.clear();
@@ -1287,8 +1267,8 @@ public final class NotificationRule implements Parcelable {
              * <p>This has no effect if the primary action is not {@link #PRIMARY_ACTION_BUNDLE}. If
              * the primary action is {@link #PRIMARY_ACTION_BUNDLE} and no bundle name is specified,
              * a default name will be shown.
-             * @hide
              */
+            @Hide
             public @NonNull Builder setDynamicBundleName(@Nullable String name) {
                 mBundleName = name;
                 return this;
@@ -1297,8 +1277,8 @@ public final class NotificationRule implements Parcelable {
             /**
              * If the primary action for this rule is {@link #PRIMARY_ACTION_BUNDLE}, sets the emoji
              * icon for the bundle.
-             * @hide
              */
+            @Hide
             public @NonNull Builder setDynamicBundleEmojiIcon(@Nullable String emojiIcon) {
                 mEmojiIcon = emojiIcon;
                 return this;
@@ -1315,8 +1295,8 @@ public final class NotificationRule implements Parcelable {
      * Data class that wraps various NotificationRule fields into an object that can be put in an
      * {@link android.service.notification.Adjustment} so we can create the appropriate
      * {@link NotificationChannel} for a custom bundle.
-     * @hide
      */
+    @Hide
     public static final class DynamicBundle implements Parcelable {
         private final @NonNull String mChannelId;
         private final @NonNull String mBundleName;
@@ -1424,14 +1404,15 @@ public final class NotificationRule implements Parcelable {
      * Criteria for which notifications this rule applies to.
      */
     public static final class Filter implements Parcelable {
-        /** @hide */
+
+        @Hide
         @IntDef(prefix = {"CONTACT_LEVEL_"}, value = {
                 CONTACT_LEVEL_ANY, CONTACT_LEVEL_CONTACT, CONTACT_LEVEL_STARRED,
         })
         @Retention(RetentionPolicy.SOURCE)
         public @interface ContactLevel {}
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = {"CONVERSATION_LEVEL_"}, value = {
                 CONVERSATION_LEVEL_ANY, CONVERSATION_LEVEL_PRIORITY,
         })
@@ -1440,31 +1421,35 @@ public final class NotificationRule implements Parcelable {
 
         /**
          * Do not filter on the contact level of a notification.
-         * @hide
          */
+        @Hide
         public static final int CONTACT_LEVEL_ANY = 0;
+
         /**
          * Messaging notification is from a contact.
-         * @hide
          */
+        @Hide
         public static final int CONTACT_LEVEL_CONTACT = 1 ;
+
         /**
          * Messaging notification is from a starred contact.
-         * @hide
          */
+        @Hide
         public static final int CONTACT_LEVEL_STARRED = 2;
+
         /**
          * Do not filter on the conversation level of a notification.
-         * @hide
          */
+        @Hide
         public static final int CONVERSATION_LEVEL_ANY = 0;
+
         /**
          * Messaging notification is from a priority conversation.
-         * @hide
          */
+        @Hide
         public static final int CONVERSATION_LEVEL_PRIORITY = 1;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = {"MESSAGE_TYPE_"}, value = {
                 MESSAGE_TYPE_DIRECT, MESSAGE_TYPE_GROUP, MESSAGE_TYPE_ANY
         })
@@ -1473,23 +1458,23 @@ public final class NotificationRule implements Parcelable {
 
         /**
          * Messaging notification is a group or 1x1 chat or any other combination.
-         * @hide
          */
+        @Hide
         public static final int MESSAGE_TYPE_ANY = 0;
 
         /**
          * Messaging notification is a 1x1 chat.
-         * @hide
          */
+        @Hide
         public static final int MESSAGE_TYPE_DIRECT = 1;
 
         /**
          * Messaging notification is a group chat.
-         * @hide
          */
+        @Hide
         public static final int MESSAGE_TYPE_GROUP = 2;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = {"APP_STORE_CATEGORY_"}, value = {
                 APP_STORE_CATEGORY_ANY, APP_STORE_CATEGORY_SHOPPING,
                 APP_STORE_CATEGORY_ENTERTAINMENT, APP_STORE_CATEGORY_MUSIC_AND_AUDIO,
@@ -1502,48 +1487,56 @@ public final class NotificationRule implements Parcelable {
 
         /**
          * This notification comes from an app that matches any app store category
-         * @hide
          */
+        @Hide
         public static final int APP_STORE_CATEGORY_ANY = 0;
+
         /**
          * This notification comes from an app in the 'shopping' app store category
-         * @hide
          */
+        @Hide
         public static final int APP_STORE_CATEGORY_SHOPPING = 1;
+
         /**
          * This notification comes from an app in the 'entertainment' app store category
-         * @hide
          */
+        @Hide
         public static final int APP_STORE_CATEGORY_ENTERTAINMENT = 2;
+
         /**
          * This notification comes from an app in the 'music and audio' app store category
-         * @hide
          */
+        @Hide
         public static final int APP_STORE_CATEGORY_MUSIC_AND_AUDIO = 3;
+
         /**
          * This notification comes from an app in the 'food and drink' app store category
-         * @hide
          */
+        @Hide
         public static final int APP_STORE_CATEGORY_FOOD_AND_DRINK = 4;
+
         /**
          * This notification comes from an app in the 'finance' app store category
-         * @hide
          */
+        @Hide
         public static final int APP_STORE_CATEGORY_FINANCE = 5;
+
         /**
          * This notification comes from an app in the 'sports' app store category
-         * @hide
          */
+        @Hide
         public static final int APP_STORE_CATEGORY_SPORTS = 6;
+
         /**
          * This notification comes from an app in the 'maps and nav' app store category
-         * @hide
          */
+        @Hide
         public static final int APP_STORE_CATEGORY_MAPS_AND_NAV = 7;
+
         /**
          * This notification comes from an app in the 'games' app store category
-         * @hide
          */
+        @Hide
         public static final int APP_STORE_CATEGORY_GAMES = 8;
 
         final List<Integer> mIncludedPackages = new ArrayList<>();
@@ -1602,8 +1595,8 @@ public final class NotificationRule implements Parcelable {
          * Returns the contact level required for this rule to apply.
          * <p>Compare to {@link Notification#EXTRA_PEOPLE_LIST} and
          * {@link Notification#EXTRA_PEOPLE}.
-         * @hide
          */
+        @Hide
         public @ContactLevel int getContactLevel() {
             return mContactLevel;
         }
@@ -1611,16 +1604,16 @@ public final class NotificationRule implements Parcelable {
         /**
          * Returns the conversation level required for this rule to apply.
          * <p>Compare to {@link NotificationChannel#isImportantConversation()}.
-         * @hide
          */
+        @Hide
         public @ConversationLevel int getConversationLevel() {
             return mConversationLevel;
         }
 
         /**
          * Returns the list of specific contacts that this rule applies to.
-         * @hide
          */
+        @Hide
         public @NonNull List<Uri> getContacts() {
             return mContacts;
         }
@@ -1628,16 +1621,16 @@ public final class NotificationRule implements Parcelable {
         /**
          * Returns the list of UserHandle : package : shortcut IDs that this rule applies to.
          * <p>Compare to {@link Notification#getShortcutId()}.
-         * @hide
          */
+        @Hide
         public @NonNull List<PerUserPackageIdentifier> getShortcutIds() {
             return mShortcutIds;
         }
 
         /**
          * Returns the list of keywords to match against notification text.
-         * @hide
          */
+        @Hide
         public @NonNull List<String> getKeywords() {
             return mKeywords;
         }
@@ -1654,8 +1647,8 @@ public final class NotificationRule implements Parcelable {
         /**
          * Returns the list of {@link Notification#category categories} that this rule applies to.
          * <p>Compare to {@link Notification#category}.
-         * @hide
          */
+        @Hide
         public @NonNull List<String> getCategories() {
             return mCategories;
         }
@@ -1674,16 +1667,16 @@ public final class NotificationRule implements Parcelable {
         /**
          * Returns the {@link Notification#flags flags mask} that this rule applies to.
          * <p>Compare to {@link Notification#flags}.
-         * @hide
          */
+        @Hide
         public @Notification.NotificationFlags int getFlags() {
             return mFlags;
         }
 
         /**
          * Returns the types of message notifications this rule applies to.
-         * @hide
          */
+        @Hide
         public @MessageType int getMessageType() {
             return mMessageType;
         }
@@ -1694,8 +1687,8 @@ public final class NotificationRule implements Parcelable {
          * apply to all packages.
          * <p>Compare to {@link android.content.pm.ApplicationInfo#category} or any available app
          * store taxonomy that applies to the stores installed on this device.
-         * @hide
          */
+        @Hide
         public @NonNull List<Integer> getAppStoreCategories() {
             return mAppStoreCategories;
         }
@@ -1797,9 +1790,7 @@ public final class NotificationRule implements Parcelable {
             dest.writeList(mAppStoreCategories);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public static NotificationRule.Filter readXml(TypedXmlPullParser parser)
                 throws XmlPullParserException, IOException {
             int type = parser.getEventType();
@@ -1852,9 +1843,7 @@ public final class NotificationRule implements Parcelable {
             return builder.build();
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void writeXml(TypedXmlSerializer out) throws IOException {
             out.startTag(null, FILTER_TAG);
             for (int uid : getIncludedPackageUids()) {
@@ -1968,9 +1957,7 @@ public final class NotificationRule implements Parcelable {
                 return this;
             }
 
-            /**
-             * @hide
-             */
+            @Hide
             @NonNull
             public Builder addIncludedPackageUid(int packageUid) {
                 mIncludedPackages.add(packageUid);
@@ -1992,9 +1979,7 @@ public final class NotificationRule implements Parcelable {
                 return this;
             }
 
-            /**
-             * @hide
-             */
+            @Hide
             @NonNull
             public Builder addExcludedPackageUid(int packageUid) {
                 mExcludedPackages.add(packageUid);
@@ -2006,8 +1991,8 @@ public final class NotificationRule implements Parcelable {
              * <p>Compare to {@link Notification#EXTRA_PEOPLE_LIST} and
              * {@link Notification#EXTRA_PEOPLE}.
              * @param contactLevel A contact level that this rule should apply to
-             * @hide
              */
+            @Hide
             @NonNull
             public Builder setContactLevel(@ContactLevel int contactLevel) {
                 mContactLevel = contactLevel;
@@ -2019,8 +2004,8 @@ public final class NotificationRule implements Parcelable {
              * level.
              * <p>Compare to {@link NotificationChannel#isImportantConversation()}.
              * @param conversationLevel A conversation level that this rule should apply to
-             * @hide
              */
+            @Hide
             @NonNull
             public Builder setConversationLevel(@ConversationLevel int conversationLevel) {
                 mConversationLevel = conversationLevel;
@@ -2033,8 +2018,8 @@ public final class NotificationRule implements Parcelable {
              * {@link Notification#EXTRA_PEOPLE}.
              * @param contactList A set of contacts in the contact database that this rule should
              *                    apply to.
-             * @hide
              */
+            @Hide
             @NonNull
             public Builder setContacts(@Nullable List<Uri> contactList) {
                 mContacts.clear();
@@ -2044,9 +2029,7 @@ public final class NotificationRule implements Parcelable {
                 return this;
             }
 
-            /**
-             * @hide
-             */
+            @Hide
             @NonNull
             public Builder addContact(@NonNull Uri contact) {
                 mContacts.add(contact);
@@ -2058,8 +2041,8 @@ public final class NotificationRule implements Parcelable {
              * <p>Compare to {@link Notification#getShortcutId()}.
              * @param shortcutIds A set of user specific {@link ShortcutInfo#getId() shortcut ids}
              *                    that this rule should apply to.
-             * @hide
              */
+            @Hide
             @NonNull
             public Builder setShortcutIds(@Nullable List<PerUserPackageIdentifier> shortcutIds) {
                 mShortcutIds.clear();
@@ -2069,9 +2052,7 @@ public final class NotificationRule implements Parcelable {
                 return this;
             }
 
-            /**
-             * @hide
-             */
+            @Hide
             @NonNull
             public Builder addShortcutId(@NonNull PerUserPackageIdentifier shortcutId) {
                 mShortcutIds.add(shortcutId);
@@ -2081,8 +2062,8 @@ public final class NotificationRule implements Parcelable {
             /**
              * Apply this rule to any notification whose visible text matches any of these keywords.
              * @param keywords A list of keywords to match against notification text
-             * @hide
              */
+            @Hide
             @NonNull
             public Builder setKeywords(@Nullable List<String> keywords) {
                 mKeywords.clear();
@@ -2092,9 +2073,7 @@ public final class NotificationRule implements Parcelable {
                 return this;
             }
 
-            /**
-             * @hide
-             */
+            @Hide
             @NonNull
             public Builder addKeyword(@NonNull String keyword) {
                 mKeywords.add(keyword);
@@ -2116,9 +2095,7 @@ public final class NotificationRule implements Parcelable {
                 return this;
             }
 
-            /**
-             * @hide
-             */
+            @Hide
             @NonNull
             public Builder addUser(@NonNull UserHandle user) {
                 mUsers.add(user);
@@ -2129,8 +2106,8 @@ public final class NotificationRule implements Parcelable {
              * Apply this rule to notifications that match one of the provided categories
              * <p>Compare to {@link Notification#category}.
              * @param categories A set of categories that this rule should apply to
-             * @hide
              */
+            @Hide
             @NonNull
             public Builder setCategories(@Nullable List<String> categories) {
                 mCategories.clear();
@@ -2140,9 +2117,7 @@ public final class NotificationRule implements Parcelable {
                 return this;
             }
 
-            /**
-             * @hide
-             */
+            @Hide
             @NonNull
             public Builder addCategory(@NonNull String category) {
                 mCategories.add(category);
@@ -2165,9 +2140,7 @@ public final class NotificationRule implements Parcelable {
                 return this;
             }
 
-            /**
-             * @hide
-             */
+            @Hide
             @NonNull
             public Builder addStaticBundleType(int bundleType) {
                 mStaticBundleTypes.add(bundleType);
@@ -2178,8 +2151,8 @@ public final class NotificationRule implements Parcelable {
              * Apply this rule to notifications that match all the provided flags.
              * <p>Compare to {@link Notification#flags}.
              * @param flagMask A mask of flags that this rule should apply to
-             * @hide
              */
+            @Hide
             @NonNull
             public Builder setFlags(int flagMask) {
                 mFlags = flagMask;
@@ -2189,17 +2162,15 @@ public final class NotificationRule implements Parcelable {
             /**
              * Apply this rule to messaging notifications that match this message type. See
              * {@link Notification.MessagingStyle#isGroupConversation()}.
-             * @hide
              */
+            @Hide
             @NonNull
             public Builder setMessageType(@MessageType int messageType) {
                 mMessageType = messageType;
                 return this;
             }
 
-            /**
-             * @hide
-             */
+            @Hide
             @NonNull
             public Builder addAppStoreCategory(@AppStoreCategory int category) {
                 mAppStoreCategories.add(category);
@@ -2211,8 +2182,8 @@ public final class NotificationRule implements Parcelable {
              * app store categories.
              * If unspecified, or populated only with {@link #APP_STORE_CATEGORY_ANY} this rule will
              * apply to all packages.
-             * @hide
              */
+            @Hide
             @NonNull
             public Builder setAppStoreCategories(@NonNull List<Integer> appStoreCategories) {
                 mAppStoreCategories.clear();
@@ -2236,8 +2207,8 @@ public final class NotificationRule implements Parcelable {
      * A class that represents a user and package specific object identifier.
      *
      * For example, a per user, per package {@link ShortcutInfo#getId() shortcut id}.
-     * @hide
      */
+    @Hide
     public static final class PerUserPackageIdentifier implements Parcelable {
         private final UserHandle mUser;
         private final String mPkg;

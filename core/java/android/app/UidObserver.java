@@ -15,14 +15,15 @@
  */
 
 package android.app;
+import android.annotation.Hide;
+
 
 /**
  * Default implementation of {@link IUidObserver} for which all methods are
  * no-op. Subclasses can override the select methods they're interested in
  * handling.
- *
- * @hide
  */
+@Hide
 public class UidObserver extends IUidObserver.Stub {
     @Override
     public void onUidActive(int uid) {

@@ -18,6 +18,7 @@ package android.hardware.camera2.params;
 
 import static com.android.internal.util.Preconditions.*;
 
+import android.annotation.Hide;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.utils.HashCodeHelpers;
 
@@ -41,9 +42,10 @@ import java.util.Arrays;
  * @see CameraCharacteristics#SCALER_AVAILABLE_STREAM_CONFIGURATIONS
  *
  * <!-- hide this until we expose input streams through public API -->
- * @hide
  */
+@Hide
 public final class ReprocessFormatsMap {
+
     /**
      * Create a new {@link ReprocessFormatsMap}
      *
@@ -67,9 +69,8 @@ public final class ReprocessFormatsMap {
      *              if entry was null
      *
      * @see StreamConfigurationMap#checkArgumentFormatInternal
-     *
-     * @hide
      */
+    @Hide
     public ReprocessFormatsMap(final int[] entry) {
         checkNotNull(entry, "entry must not be null");
 

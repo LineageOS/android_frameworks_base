@@ -18,6 +18,7 @@ package android.app;
 
 import static android.app.ActivityManager.StopUserOnSwitch;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -69,9 +70,8 @@ import java.util.function.BiFunction;
 
 /**
  * Activity manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class ActivityManagerInternal {
 
     public enum ServiceNotificationPolicy {
@@ -388,106 +388,107 @@ public abstract class ActivityManagerInternal {
     public abstract boolean hasRunningActivity(int uid, @Nullable String packageName);
 
     // TODO: b/425766486 - Define the OOM_ADJ_* value by AppProtoEnums.
+
     /**
      * Oom Adj Reason: none - internal use only, do not use it.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_NONE = 0;
 
     /**
      * Oom Adj Reason: activity changes.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_ACTIVITY = 1;
 
     /**
      * Oom Adj Reason: finishing a broadcast receiver.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_FINISH_RECEIVER = 2;
 
     /**
      * Oom Adj Reason: starting a broadcast receiver.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_START_RECEIVER = 3;
 
     /**
      * Oom Adj Reason: binding to a service.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_BIND_SERVICE = 4;
 
     /**
      * Oom Adj Reason: unbinding from a service.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_UNBIND_SERVICE = 5;
 
     /**
      * Oom Adj Reason: starting a service.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_START_SERVICE = 6;
 
     /**
      * Oom Adj Reason: connecting to a content provider.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_GET_PROVIDER = 7;
 
     /**
      * Oom Adj Reason: disconnecting from a content provider.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_REMOVE_PROVIDER = 8;
 
     /**
      * Oom Adj Reason: UI visibility changes.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_UI_VISIBILITY = 9;
 
     /**
      * Oom Adj Reason: device power allowlist changes.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_ALLOWLIST = 10;
 
     /**
      * Oom Adj Reason: starting a process.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_PROCESS_BEGIN = 11;
 
     /**
      * Oom Adj Reason: ending a process.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_PROCESS_END = 12;
 
     /**
      * Oom Adj Reason: short FGS timeout.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_SHORT_FGS_TIMEOUT = 13;
 
     /**
      * Oom Adj Reason: system initialization.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_SYSTEM_INIT = 14;
 
     /**
      * Oom Adj Reason: backup/restore.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_BACKUP = 15;
 
     /**
      * Oom Adj Reason: instrumented by the SHELL.
-     * @hide
      */
+    @Hide
     public static final int OOM_ADJ_REASON_SHELL = 16;
 
     /**
@@ -1231,8 +1232,8 @@ public abstract class ActivityManagerInternal {
      * @param options foreground service delegate options.
      * @param connection a service connection served as callback to caller.
      * @return true if delegate is started successfully, false otherwise.
-     * @hide
      */
+    @Hide
     public abstract boolean startForegroundServiceDelegate(
             @NonNull ForegroundServiceDelegationOptions options,
             @Nullable ServiceConnection connection);
@@ -1240,16 +1241,16 @@ public abstract class ActivityManagerInternal {
     /**
      * Stop a foreground service delegate.
      * @param options the foreground service delegate options.
-     * @hide
      */
+    @Hide
     public abstract void stopForegroundServiceDelegate(
             @NonNull ForegroundServiceDelegationOptions options);
 
     /**
      * Stop a foreground service delegate by service connection.
      * @param connection service connection used to start delegate previously.
-     * @hide
      */
+    @Hide
     public abstract void stopForegroundServiceDelegate(@NonNull ServiceConnection connection);
 
     /**
@@ -1290,17 +1291,15 @@ public abstract class ActivityManagerInternal {
     /**
      * Internal method for logging foreground service API journey start.
      * Used with FGS metrics logging
-     *
-     * @hide
      */
+    @Hide
     public abstract void logFgsApiBegin(int apiType, int uid, int pid);
 
     /**
      * Internal method for logging foreground service API journey end.
      * Used with FGS metrics logging
-     *
-     * @hide
      */
+    @Hide
     public abstract void logFgsApiEnd(int apiType, int uid, int pid);
 
     /**
@@ -1322,8 +1321,8 @@ public abstract class ActivityManagerInternal {
      * @param uid The UID of the app to be checked.
      * @param packageName The package name of the app to be checked.
      * @return whether the foreground service is allowed to have while-in-use permissions.
-     * @hide
      */
+    @Hide
     public abstract boolean canAllowWhileInUsePermissionInFgs(
             int pid, int uid, @NonNull String packageName);
 
@@ -1333,15 +1332,14 @@ public abstract class ActivityManagerInternal {
      *
      * @param uid The UID of the app that starts the foreground service.
      * @param durationMs elapsedRealTime duration in milliseconds.
-     * @hide
      */
+     @Hide
     public abstract void tempAllowWhileInUsePermissionInFgs(int uid, long durationMs);
 
     /**
      * The list of the events about the {@link android.media.projection.IMediaProjection} itself.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         MEDIA_PROJECTION_TOKEN_EVENT_CREATED,
@@ -1352,17 +1350,15 @@ public abstract class ActivityManagerInternal {
     /**
      * An instance of {@link android.media.projection.IMediaProjection} has been created
      * by the system.
-     *
-     * @hide
      */
+    @Hide
     public static final @MediaProjectionTokenEvent int MEDIA_PROJECTION_TOKEN_EVENT_CREATED = 0;
 
     /**
      * An instance of {@link android.media.projection.IMediaProjection} has been destroyed
      * by the system.
-     *
-     * @hide
      */
+    @Hide
     public static final @MediaProjectionTokenEvent int MEDIA_PROJECTION_TOKEN_EVENT_DESTROYED = 1;
 
     /**
@@ -1392,9 +1388,8 @@ public abstract class ActivityManagerInternal {
     /**
      * Internal method for clearing app data, with the extra param that is used to indicate restore.
      * Used by Backup service during restore operation.
-     *
-     * @hide
      */
+    @Hide
     public abstract boolean clearApplicationUserData(String packageName, boolean keepState,
             boolean isRestore, IPackageDataObserver observer, @CanBeCURRENT @UserIdInt int userId);
 
@@ -1405,8 +1400,8 @@ public abstract class ActivityManagerInternal {
      *
      * @param userId
      * @return Boolean indicating if Home launch should wait for ThemeOverlayController signal
-     * @hide
      */
+    @Hide
     public abstract boolean shouldDelayHomeLaunch(int userId);
 
     /**
@@ -1452,16 +1447,16 @@ public abstract class ActivityManagerInternal {
      *
      * @param exitInfoSubReason The sub-reason for the kill to be reported in
      *                  {@link ApplicationExitInfo#getSubReason}.
-     * @hide
      */
+    @Hide
     public abstract void killApplicationSync(String pkgName, int appId,
             @CanBeALL @UserIdInt int userId, String reason,
             @Reason int exitInfoReason, @SubReason int exitInfoSubReason);
 
     /**
      * Queries the offset data for a given method on a process.
-     * @hide
      */
+    @Hide
     public abstract void getExecutableMethodFileOffsets(@NonNull String processName,
             int pid, int uid, @NonNull MethodDescriptor methodDescriptor,
             @NonNull IOffsetCallback callback);
@@ -1471,8 +1466,8 @@ public abstract class ActivityManagerInternal {
      *
      * @param intent The given intent
      * @param creatorPackage the package name of the creator app.
-     * @hide
      */
+    @Hide
     public abstract void addCreatorToken(Intent intent, String creatorPackage);
 
     /**

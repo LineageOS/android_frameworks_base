@@ -17,6 +17,7 @@
 package android.app;
 
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -57,9 +58,8 @@ import android.widget.TextView;
 /**
  * Search dialog. This is controlled by the 
  * SearchManager and runs in the current foreground process.
- * 
- * @hide
  */
+@Hide
 public class SearchDialog extends Dialog {
 
     // Debugging support

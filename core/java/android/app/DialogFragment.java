@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -241,7 +242,7 @@ public class DialogFragment extends Fragment
         ft.commit();
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public void showAllowingStateLoss(FragmentManager manager, String tag) {
         mDismissed = false;
@@ -408,7 +409,7 @@ public class DialogFragment extends Fragment
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public LayoutInflater onGetLayoutInflater(Bundle savedInstanceState) {
         if (!mShowsDialog) {

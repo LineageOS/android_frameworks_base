@@ -15,10 +15,10 @@
  */
 
 package android.hardware.camera2.utils;
+import android.annotation.Hide;
 
-/**
- * @hide
- */
+
+@Hide
 public class UncheckedThrow {
 
     /**

@@ -20,6 +20,7 @@ import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 
 import static dalvik.system.DexFile.OptimizationInfo;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.appfunctions.AppFunctionManager;
@@ -115,8 +116,8 @@ final class ServiceConnectionLeaked extends AndroidRuntimeException {
 
 /**
  * Local state maintained about a currently loaded .apk.
- * @hide
  */
+@Hide
 @RavenwoodKeepPartialClass
 @RavenwoodKeepStaticInitializer
 public final class LoadedApk {
@@ -2519,8 +2520,8 @@ public final class LoadedApk {
 
     /**
      * Check if the Apk paths in the cache are correct, and update them if they are not.
-     * @hide
      */
+    @Hide
     public static void checkAndUpdateApkPaths(ApplicationInfo expectedAppInfo) {
         // Get the LoadedApk from the cache
         ActivityThread activityThread = ActivityThread.currentActivityThread();

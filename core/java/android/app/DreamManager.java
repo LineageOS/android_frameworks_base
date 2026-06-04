@@ -20,6 +20,7 @@ import static android.Manifest.permission.WRITE_SECURE_SETTINGS;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -51,9 +52,7 @@ public class DreamManager {
     private final ClientListenerMultiplexer<DreamListener, IDreamManager, IDreamManagerListener>
             mMultiplexer;
 
-    /**
-     * @hide
-     */
+    @Hide
     public DreamManager(Context context) throws ServiceManager.ServiceNotFoundException {
         mService = IDreamManager.Stub.asInterface(
                         ServiceManager.getServiceOrThrow(DreamService.DREAM_SERVICE));
@@ -193,9 +192,8 @@ public class DreamManager {
 
     /**
      * Whether dreaming can start given user settings and the current dock/charge state.
-     *
-     * @hide
      */
+    @Hide
     @UserHandleAware
     @RequiresPermission(android.Manifest.permission.READ_DREAM_STATE)
     public boolean canStartDreaming(boolean isScreenOn) {
@@ -225,9 +223,8 @@ public class DreamManager {
 
     /**
      * Sets whether the dream is obscured by something.
-     *
-     * @hide
      */
+    @Hide
 
     @RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)
     public void setDreamIsObscured(boolean isObscured) {
@@ -241,9 +238,8 @@ public class DreamManager {
     /**
      * Notifies dream manager of device postured state and device angle, which may affect dream
      * enablement.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)
     public void setDevicePostured(boolean isPostured, int deviceAngle) {
         try {
@@ -260,9 +256,8 @@ public class DreamManager {
      * changes the "allowed" list of dreams rather than the "active" dream.
      *
      * @return Whether the active dream was successfully set.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
@@ -277,9 +272,8 @@ public class DreamManager {
 
     /**
      * Returns the current dream playlist.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.READ_DREAM_STATE)
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
@@ -302,8 +296,8 @@ public class DreamManager {
      *
      * @param executor The executor to run the callback on.
      * @param listener The listener to register.
-     * @hide
      */
+    @Hide
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
     @RequiresPermission(android.Manifest.permission.READ_DREAM_STATE)
@@ -319,8 +313,8 @@ public class DreamManager {
      * Unregisters a listener for dream state changes.
      *
      * @param listener The listener to unregister.
-     * @hide
      */
+    @Hide
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
     @RequiresPermission(android.Manifest.permission.READ_DREAM_STATE)
@@ -352,9 +346,8 @@ public class DreamManager {
 
     /**
      * Listener for dream state changes.
-     *
-     * @hide
      */
+    @Hide
     public interface DreamListener {
         /**
          * Called when the dream playlist or active dream changes.

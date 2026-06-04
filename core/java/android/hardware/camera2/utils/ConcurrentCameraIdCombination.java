@@ -16,6 +16,7 @@
 
 package android.hardware.camera2.utils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -28,8 +29,8 @@ import java.util.Set;
  * ConcurrentCameraIdCombination
  *
  * Includes a list of camera ids that may have sessions configured concurrently.
- * @hide
  */
+@Hide
 public class ConcurrentCameraIdCombination implements Parcelable {
 
     private final Set<Pair<String, Integer>> mConcurrentCameraIdDeviceIdPairs = new ArraySet<>();

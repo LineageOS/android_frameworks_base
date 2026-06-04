@@ -16,6 +16,7 @@
 
 package android.hardware.camera2;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -28,11 +29,10 @@ import java.lang.annotation.RetentionPolicy;
  * <p>Your application must declare the
  * {@link android.Manifest.permission#CAMERA_INJECT_EXTERNAL_CAMERA CAMERA} permission in its
  * manifest in order to use camera injection function.</p>
- *
- * @hide
  * @see CameraManager#injectCamera
  * @see android.Manifest.permission#CAMERA_INJECT_EXTERNAL_CAMERA
  */
+@Hide
 public abstract class CameraInjectionSession implements AutoCloseable {
 
     /**
@@ -49,10 +49,9 @@ public abstract class CameraInjectionSession implements AutoCloseable {
      *
      * <p>A callback instance must be provided to the {@link CameraManager#injectCamera} method to
      * inject camera.</p>
-     *
-     * @hide
      * @see CameraManager#injectCamera
      */
+    @Hide
     public abstract static class InjectionStatusCallback {
 
         /**
@@ -88,9 +87,7 @@ public abstract class CameraInjectionSession implements AutoCloseable {
          */
         public static final int ERROR_INJECTION_UNSUPPORTED = 2;
 
-        /**
-         * @hide
-         */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = {"ERROR_"}, value =
                 {ERROR_INJECTION_SESSION,
@@ -120,9 +117,8 @@ public abstract class CameraInjectionSession implements AutoCloseable {
 
     /**
      * To be inherited by android.hardware.camera2.* code only.
-     *
-     * @hide
      */
+    @Hide
     public CameraInjectionSession() {
     }
 }

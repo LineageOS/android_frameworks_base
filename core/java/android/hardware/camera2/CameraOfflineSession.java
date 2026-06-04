@@ -16,6 +16,7 @@
 
 package android.hardware.camera2;
 
+import android.annotation.Hide;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraDevice;
 
@@ -99,7 +100,7 @@ public abstract class CameraOfflineSession extends CameraCaptureSession {
          */
         public static final int STATUS_INTERNAL_ERROR = 0;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = {"STATUS_"}, value = {STATUS_INTERNAL_ERROR})
         public @interface StatusCode {};

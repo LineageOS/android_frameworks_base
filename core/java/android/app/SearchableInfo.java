@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.StringRes;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
@@ -136,9 +137,8 @@ public final class SearchableInfo implements Parcelable {
      * Checks whether the badge should be a text label.
      *
      * @see android.R.styleable#Searchable_searchMode
-     *
-     * @hide This feature is deprecated, no need to add it to the API.
      */
+    @Hide
     public boolean useBadgeLabel() {
         return 0 != (mSearchMode & SEARCH_MODE_BADGE_LABEL);
     }
@@ -147,9 +147,8 @@ public final class SearchableInfo implements Parcelable {
      * Checks whether the badge should be an icon.
      *
      * @see android.R.styleable#Searchable_searchMode
-     *
-     * @hide This feature is deprecated, no need to add it to the API.
      */
+    @Hide
     public boolean useBadgeIcon() {
         return (0 != (mSearchMode & SEARCH_MODE_BADGE_ICON)) && (mIconId != 0);
     }
@@ -248,8 +247,8 @@ public final class SearchableInfo implements Parcelable {
      *
      * @param context You need to supply a context to start with
      * @return Returns a context related to the searchable activity
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public Context getActivityContext(Context context) {
         return createActivityContext(context, mSearchActivity);
@@ -278,8 +277,8 @@ public final class SearchableInfo implements Parcelable {
      * @param activityContext If we can determine that the provider and the activity are the
      *        same, we'll just return this one.
      * @return Returns a context related to the suggestion provider
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public Context getProviderContext(Context context, Context activityContext) {
         Context theirContext = null;
@@ -385,10 +384,9 @@ public final class SearchableInfo implements Parcelable {
      * Information about an action key in searchability meta-data.
      *
      * @see SearchableInfo#findActionKey(int)
-     *
-     * @hide This feature is used very little, and on many devices there are no reasonable
      *       keys to use for actions.
      */
+    @Hide
     public static class ActionKeyInfo implements Parcelable {
 
         private final int mKeyCode;
@@ -505,9 +503,8 @@ public final class SearchableInfo implements Parcelable {
      * 
      * @param keyCode The key that was pressed
      * @return Returns the action key info, or {@code null} if none defined.
-     *
-     * @hide ActionKeyInfo is hidden
      */
+    @Hide
     @UnsupportedAppUsage
     public ActionKeyInfo findActionKey(int keyCode) {
         if (mActionKeys == null) {
@@ -530,9 +527,8 @@ public final class SearchableInfo implements Parcelable {
      * @param activityInfo Activity to get search information from.
      * @return Search information about the given activity, or {@code null} if
      *         the activity has no or invalid searchability meta-data.
-     *
-     * @hide For use by SearchManagerService.
      */
+    @Hide
     public static SearchableInfo getActivityMetaData(Context context, ActivityInfo activityInfo,
             int userId) {
         Context userContext;
@@ -639,9 +635,8 @@ public final class SearchableInfo implements Parcelable {
      * 
      * @return A resource id, or {@code 0} if no label was specified.
      * @see android.R.styleable#Searchable_label
-     *
-     * @hide deprecated functionality
      */
+    @Hide
     @UnsupportedAppUsage
     public int getLabelId() {
         return mLabelId;
@@ -664,9 +659,8 @@ public final class SearchableInfo implements Parcelable {
      * 
      * @return A resource id, or {@code 0} if no icon was specified.
      * @see android.R.styleable#Searchable_icon
-     *
-     * @hide deprecated functionality
      */
+    @Hide
     @UnsupportedAppUsage
     public int getIconId() {
         return mIconId;
@@ -748,8 +742,8 @@ public final class SearchableInfo implements Parcelable {
      *
      * @return A resource id, or {@code 0} if no replacement text was specified.
      * @see android.R.styleable#Searchable_searchButtonText
-     * @hide This feature is deprecated, no need to add it to the API.
      */
+    @Hide
     public int getSearchButtonText() {
         return mSearchButtonText;
     }

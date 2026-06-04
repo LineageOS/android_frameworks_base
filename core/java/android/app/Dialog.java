@@ -18,6 +18,7 @@ package android.app;
 
 import android.annotation.CallSuper;
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.LayoutRes;
 import android.annotation.NonNull;
@@ -113,10 +114,11 @@ public class Dialog implements DialogInterface, Window.Callback,
     View mDecor;
 
     private ActionBar mActionBar;
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     protected boolean mCancelable = true;
 
     private String mCancelAndDismissTaken;
@@ -222,8 +224,8 @@ public class Dialog implements DialogInterface, Window.Callback,
 
     /**
      * @deprecated
-     * @hide
      */
+    @Hide
     @Deprecated
     protected Dialog(@NonNull Context context, boolean cancelable,
             @Nullable Message cancelCallback) {
@@ -475,8 +477,8 @@ public class Dialog implements DialogInterface, Window.Callback,
 
     /**
      * Whether this dialog allows to register the default onBackInvokedCallback.
-     * @hide
      */
+    @Hide
     protected boolean allowsRegisterDefaultOnBackInvokedCallback() {
         return true;
     }
@@ -878,7 +880,7 @@ public class Dialog implements DialogInterface, Window.Callback,
     public void onDetachedFromWindow() {
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onWindowDismissed(boolean finishTask, boolean suppressWindowTransition) {
         dismiss();
@@ -1435,14 +1437,13 @@ public class Dialog implements DialogInterface, Window.Callback,
      * followed by a call to {@link #dismiss() dismiss} to actually dismiss the dialog.
      *
      * @see #dismiss()
-     *
-     * @hide
      */
+    @Hide
     public void setDismissOverride(@Nullable Runnable override) {
         mDismissOverride = override;
     }
 
-    /** @hide */
+    @Hide
     public boolean takeCancelAndDismissListeners(@Nullable String msg,
             @Nullable OnCancelListener cancel, @Nullable OnDismissListener dismiss) {
         if (mCancelAndDismissTaken != null) {

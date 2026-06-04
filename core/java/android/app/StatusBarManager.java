@@ -23,6 +23,7 @@ import android.agenticon.AgentTaskUpdate;
 import android.annotation.CallbackExecutor;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -92,50 +93,59 @@ import java.util.function.Consumer;
 @SystemService(Context.STATUS_BAR_SERVICE)
 public class StatusBarManager {
     // LINT.IfChange
-    /** @hide */
+
+    @Hide
     public static final int DISABLE_EXPAND = View.STATUS_BAR_DISABLE_EXPAND;
-    /** @hide */
+
+    @Hide
     public static final int DISABLE_NOTIFICATION_ICONS = View.STATUS_BAR_DISABLE_NOTIFICATION_ICONS;
-    /** @hide */
+
+    @Hide
     public static final int DISABLE_NOTIFICATION_ALERTS
             = View.STATUS_BAR_DISABLE_NOTIFICATION_ALERTS;
 
-    /** @hide */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int DISABLE_NOTIFICATION_TICKER
             = View.STATUS_BAR_DISABLE_NOTIFICATION_TICKER;
-    /** @hide */
+
+    @Hide
     public static final int DISABLE_SYSTEM_INFO = View.STATUS_BAR_DISABLE_SYSTEM_INFO;
-    /** @hide */
+
+    @Hide
     public static final int DISABLE_HOME = View.STATUS_BAR_DISABLE_HOME;
-    /** @hide */
+
+    @Hide
     public static final int DISABLE_RECENT = View.STATUS_BAR_DISABLE_RECENT;
-    /** @hide */
+
+    @Hide
     public static final int DISABLE_BACK = View.STATUS_BAR_DISABLE_BACK;
-    /** @hide */
+
+    @Hide
     public static final int DISABLE_CLOCK = View.STATUS_BAR_DISABLE_CLOCK;
-    /** @hide */
+
+    @Hide
     public static final int DISABLE_SEARCH = View.STATUS_BAR_DISABLE_SEARCH;
 
-    /** @hide */
+    @Hide
     public static final int DISABLE_ONGOING_CALL_CHIP = View.STATUS_BAR_DISABLE_ONGOING_CALL_CHIP;
 
-    /** @hide */
+    @Hide
     @Deprecated
     public static final int DISABLE_NAVIGATION =
             View.STATUS_BAR_DISABLE_HOME | View.STATUS_BAR_DISABLE_RECENT;
 
-    /** @hide */
+    @Hide
     public static final int DISABLE_NONE = 0x00000000;
 
-    /** @hide */
+    @Hide
     public static final int DISABLE_MASK = DISABLE_EXPAND | DISABLE_NOTIFICATION_ICONS
             | DISABLE_NOTIFICATION_ALERTS | DISABLE_NOTIFICATION_TICKER
             | DISABLE_SYSTEM_INFO | DISABLE_RECENT | DISABLE_HOME | DISABLE_BACK | DISABLE_CLOCK
             | DISABLE_SEARCH | DISABLE_ONGOING_CALL_CHIP;
 
-    /** @hide */
+    @Hide
     @Target(ElementType.TYPE_USE)
     @IntDef(flag = true, prefix = {"DISABLE_"}, value = {
             DISABLE_NONE,
@@ -160,25 +170,30 @@ public class StatusBarManager {
      * Setting this flag disables quick settings completely, but does not disable expanding the
      * notification shade.
      */
-    /** @hide */
+
+    @Hide
     public static final int DISABLE2_QUICK_SETTINGS = 1;
-    /** @hide */
+
+    @Hide
     public static final int DISABLE2_SYSTEM_ICONS = 1 << 1;
-    /** @hide */
+
+    @Hide
     public static final int DISABLE2_NOTIFICATION_SHADE = 1 << 2;
-    /** @hide */
+
+    @Hide
     public static final int DISABLE2_GLOBAL_ACTIONS = 1 << 3;
-    /** @hide */
+
+    @Hide
     public static final int DISABLE2_ROTATE_SUGGESTIONS = 1 << 4;
 
-    /** @hide */
+    @Hide
     public static final int DISABLE2_NONE = 0x00000000;
 
-    /** @hide */
+    @Hide
     public static final int DISABLE2_MASK = DISABLE2_QUICK_SETTINGS | DISABLE2_SYSTEM_ICONS
             | DISABLE2_NOTIFICATION_SHADE | DISABLE2_GLOBAL_ACTIONS | DISABLE2_ROTATE_SUGGESTIONS;
 
-    /** @hide */
+    @Hide
     @Target(ElementType.TYPE_USE)
     @IntDef(flag = true, prefix = { "DISABLE2_" }, value = {
             DISABLE2_NONE,
@@ -197,17 +212,15 @@ public class StatusBarManager {
 
     /**
      * Default disable flags for setup
-     *
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_SETUP_DISABLE_FLAGS = DISABLE_NOTIFICATION_ALERTS
             | DISABLE_HOME | DISABLE_EXPAND | DISABLE_RECENT | DISABLE_CLOCK | DISABLE_SEARCH;
 
     /**
      * Default disable2 flags for setup
-     *
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_SETUP_DISABLE2_FLAGS = DISABLE2_NONE;
 
     /**
@@ -221,27 +234,26 @@ public class StatusBarManager {
      * visible, but may be overridden by the
      * {@link android.inputmethodservice.InputMethodService.BackDispositionMode backDispositionMode}
      * set by the IME.
-     *
-     * @hide
      */
+    @Hide
     public static final int NAVBAR_BACK_DISMISS_IME = 1 << 0;
+
     /**
      * The IME is visible.
-     *
-     * @hide
      */
+    @Hide
     public static final int NAVBAR_IME_VISIBLE = 1 << 1;
+
     /**
      * The IME Switcher button is visible. This only takes effect while the IME is visible.
-     *
-     * @hide
      */
+    @Hide
     public static final int NAVBAR_IME_SWITCHER_BUTTON_VISIBLE = 1 << 2;
+
     /**
      * Navigation bar state flags.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "NAVBAR_" }, value = {
             NAVBAR_BACK_DISMISS_IME,
             NAVBAR_IME_VISIBLE,
@@ -250,12 +262,13 @@ public class StatusBarManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface NavbarFlags {}
 
-    /** @hide */
+    @Hide
     public static final int WINDOW_STATUS_BAR = 1;
-    /** @hide */
+
+    @Hide
     public static final int WINDOW_NAVIGATION_BAR = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "WINDOW_" }, value = {
         WINDOW_STATUS_BAR,
         WINDOW_NAVIGATION_BAR
@@ -263,14 +276,16 @@ public class StatusBarManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface WindowType {}
 
-    /** @hide */
+    @Hide
     public static final int WINDOW_STATE_SHOWING = 0;
-    /** @hide */
+
+    @Hide
     public static final int WINDOW_STATE_HIDING = 1;
-    /** @hide */
+
+    @Hide
     public static final int WINDOW_STATE_HIDDEN = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "WINDOW_STATE_" }, value = {
             WINDOW_STATE_SHOWING,
             WINDOW_STATE_HIDING,
@@ -279,13 +294,16 @@ public class StatusBarManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface WindowVisibleState {}
 
-    /** @hide */
+    @Hide
     public static final int CAMERA_LAUNCH_SOURCE_WIGGLE = 0;
-    /** @hide */
+
+    @Hide
     public static final int CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP = 1;
-    /** @hide */
+
+    @Hide
     public static final int CAMERA_LAUNCH_SOURCE_LIFT_TRIGGER = 2;
-    /** @hide */
+
+    @Hide
     public static final int CAMERA_LAUNCH_SOURCE_QUICK_AFFORDANCE = 3;
 
     /**
@@ -293,15 +311,15 @@ public class StatusBarManager {
      * KeyguardManager#setPrivateNotificationsAllowed() is changed.
      *
      * Extras: #EXTRA_KM_PRIVATE_NOTIFS_ALLOWED
-     * @hide
      */
+    @Hide
     public static final String ACTION_KEYGUARD_PRIVATE_NOTIFICATIONS_CHANGED
             = "android.app.action.KEYGUARD_PRIVATE_NOTIFICATIONS_CHANGED";
 
     /**
      * Boolean, the latest value of KeyguardManager#getPrivateNotificationsAllowed()
-     * @hide
      */
+    @Hide
     public static final String EXTRA_KM_PRIVATE_NOTIFS_ALLOWED
             = "android.app.extra.KM_PRIVATE_NOTIFS_ALLOWED";
 
@@ -311,24 +329,24 @@ public class StatusBarManager {
      * Keyguard Session Boundaries:
      *     START_SESSION: device starts going to sleep OR the keyguard is newly shown
      *     END_SESSION: device starts going to sleep OR keyguard is no longer showing
-     * @hide
      */
+    @Hide
     public static final int SESSION_KEYGUARD = 1 << 0;
 
     /**
      * Session flag for {@link #registerSessionListener} indicating the current session
      * is interested in session on the biometric prompt.
-     * @hide
      */
+    @Hide
     public static final int SESSION_BIOMETRIC_PROMPT = 1 << 1;
 
-    /** @hide */
+    @Hide
     public static final Set<Integer> ALL_SESSIONS = Set.of(
             SESSION_KEYGUARD,
             SESSION_BIOMETRIC_PROMPT
     );
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "SESSION_KEYGUARD" }, value = {
             SESSION_KEYGUARD,
@@ -348,7 +366,8 @@ public class StatusBarManager {
      * Response indicating that the tile was added.
      */
     public static final int TILE_ADD_REQUEST_RESULT_TILE_ADDED = 2;
-    /** @hide */
+
+    @Hide
     public static final int TILE_ADD_REQUEST_RESULT_DIALOG_DISMISSED = 3;
 
     /**
@@ -390,7 +409,7 @@ public class StatusBarManager {
     public static final int TILE_ADD_REQUEST_ERROR_NO_STATUS_BAR_SERVICE =
             TILE_ADD_REQUEST_FIRST_ERROR_CODE + 5;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"TILE_ADD_REQUEST"}, value = {
             TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED,
             TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED,
@@ -422,9 +441,8 @@ public class StatusBarManager {
      *    &lt;/intent-filter&gt;
      * &lt;/activity&gt;
      * </pre>
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_AGENT_TASK_MAIN = "android.app.action.AGENT_TASK_MAIN";
@@ -444,7 +462,7 @@ public class StatusBarManager {
     @SystemApi
     public static final int NAV_BAR_MODE_KIDS = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"NAV_BAR_MODE_"}, value = {
             NAV_BAR_MODE_DEFAULT,
             NAV_BAR_MODE_KIDS
@@ -549,7 +567,7 @@ public class StatusBarManager {
     @SystemApi
     public static final int MEDIA_TRANSFER_SENDER_STATE_FAR_FROM_RECEIVER = 8;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"MEDIA_TRANSFER_SENDER_STATE_"}, value = {
             MEDIA_TRANSFER_SENDER_STATE_ALMOST_CLOSE_TO_START_CAST,
             MEDIA_TRANSFER_SENDER_STATE_ALMOST_CLOSE_TO_END_CAST,
@@ -594,7 +612,7 @@ public class StatusBarManager {
     @SystemApi
     public static final int MEDIA_TRANSFER_RECEIVER_STATE_TRANSFER_TO_RECEIVER_FAILED = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"MEDIA_TRANSFER_RECEIVER_STATE_"}, value = {
             MEDIA_TRANSFER_RECEIVER_STATE_CLOSE_TO_SENDER,
             MEDIA_TRANSFER_RECEIVER_STATE_FAR_FROM_SENDER,
@@ -625,7 +643,7 @@ public class StatusBarManager {
     @FlaggedApi(Flags.FLAG_STATUSBAR_API_SHOW_POWER_MENU)
     public static final int SHOW_POWER_MENU_RESULT_DISABLED = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"SHOW_POWER_MENU_RESULT_"}, value = {
             SHOW_POWER_MENU_RESULT_UNKNOWN,
             SHOW_POWER_MENU_RESULT_SHOWING,
@@ -714,9 +732,8 @@ public class StatusBarManager {
     /**
      * Disable some features in the status bar.  Pass the bitwise-or of the DISABLE_* flags.
      * To re-enable everything, pass {@link #DISABLE_NONE}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void disable(int what) {
         try {
@@ -735,9 +752,8 @@ public class StatusBarManager {
      * To re-enable everything, pass {@link #DISABLE_NONE}.
      *
      * Warning: Only pass DISABLE2_* flags into this function, do not use DISABLE_* flags.
-     *
-     * @hide
      */
+    @Hide
     public void disable2(@Disable2Flags int what) {
         try {
             final int userId = Binder.getCallingUserHandle().getIdentifier();
@@ -881,9 +897,8 @@ public class StatusBarManager {
 
     /**
      * Expand the settings panel.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void expandSettingsPanel() {
         expandSettingsPanel(null);
@@ -892,9 +907,8 @@ public class StatusBarManager {
     /**
      * Expand the settings panel and open a subPanel. If the subpanel is null or does not have a
      * corresponding tile, the QS panel is simply expanded
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void expandSettingsPanel(@Nullable String subPanel) {
         try {
@@ -971,7 +985,7 @@ public class StatusBarManager {
 
 
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setIconVisibility(String slot, boolean visible) {
         try {
@@ -1060,8 +1074,8 @@ public class StatusBarManager {
      *
      * @param componentName the tile to set into listening state
      * @see android.service.quicksettings.TileService#requestListeningState
-     * @hide
      */
+    @Hide
     public void requestTileServiceListeningState(@NonNull ComponentName componentName) {
         Objects.requireNonNull(componentName);
         try {
@@ -1332,9 +1346,8 @@ public class StatusBarManager {
      * @param packageName App posting media controls
      * @param user Current user handle
      * @return true if the app supports session actions
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {android.Manifest.permission.READ_COMPAT_CHANGE_CONFIG,
             android.Manifest.permission.LOG_COMPAT_CHANGE})
     public static boolean useMediaSessionActionsForApp(String packageName, UserHandle user) {
@@ -1347,9 +1360,8 @@ public class StatusBarManager {
      * @param packageName App posting media controls
      * @param userId Current user ID
      * @throws RuntimeException if there is an error reporting the change
-     *
-     * @hide
      */
+    @Hide
     public void logBlankMediaTitle(String packageName, @UserIdInt int userId)
             throws RuntimeException {
         try {
@@ -1366,9 +1378,8 @@ public class StatusBarManager {
      * @param packageName App posting media controls
      * @param user Current user handle
      * @return true if Media3 should be used
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {android.Manifest.permission.READ_COMPAT_CHANGE_CONFIG,
             android.Manifest.permission.LOG_COMPAT_CHANGE})
     public static boolean useMedia3ControllerForApp(String packageName, UserHandle user) {
@@ -1516,7 +1527,7 @@ public class StatusBarManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static String navbarFlagsToString(@NavbarFlags int flags) {
         final var flagStrings = new ArrayList<String>();
@@ -1532,7 +1543,7 @@ public class StatusBarManager {
         return String.join(" | ", flagStrings);
     }
 
-    /** @hide */
+    @Hide
     public static String windowStateToString(int state) {
         if (state == WINDOW_STATE_HIDING) return "WINDOW_STATE_HIDING";
         if (state == WINDOW_STATE_HIDDEN) return "WINDOW_STATE_HIDDEN";
@@ -1558,7 +1569,7 @@ public class StatusBarManager {
         private boolean mRotationSuggestion;
         private boolean mQuickSettings;
 
-        /** @hide */
+        @Hide
         public DisableInfo(int flags1, int flags2) {
             mStatusBarExpansion = (flags1 & DISABLE_EXPAND) != 0;
             mNavigateHome = (flags1 & DISABLE_HOME) != 0;
@@ -1572,7 +1583,7 @@ public class StatusBarManager {
             mQuickSettings = (flags2 & DISABLE2_QUICK_SETTINGS) != 0;
         }
 
-        /** @hide */
+        @Hide
         public DisableInfo() {}
 
         /**
@@ -1609,7 +1620,7 @@ public class StatusBarManager {
             return mNotificationPeeking;
         }
 
-        /** @hide */
+        @Hide
         public void setNotificationPeekingDisabled(boolean disabled) {
             mNotificationPeeking = disabled;
         }
@@ -1622,7 +1633,7 @@ public class StatusBarManager {
             return mRecents;
         }
 
-        /**  @hide */
+        @Hide
         public void setRecentsDisabled(boolean disabled) {
             mRecents = disabled;
         }
@@ -1635,16 +1646,15 @@ public class StatusBarManager {
             return mSearch;
         }
 
-        /** @hide */
+        @Hide
         public void setSearchDisabled(boolean disabled) {
             mSearch = disabled;
         }
 
         /**
          * @return {@code true} if system icons are disabled
-         *
-         * @hide
          */
+        @Hide
         public boolean areSystemIconsDisabled() {
             return mSystemIcons;
         }
@@ -1656,9 +1666,8 @@ public class StatusBarManager {
 
         /**
          * @return {@code true} if the clock icon is disabled
-         *
-         * @hide
          */
+        @Hide
         public boolean isClockDisabled() {
             return mClock;
         }
@@ -1670,9 +1679,8 @@ public class StatusBarManager {
 
         /**
          * @return {@code true} if notification icons are disabled
-         *
-         * @hide
          */
+        @Hide
         public boolean areNotificationIconsDisabled() {
             return mNotificationIcons;
         }
@@ -1690,16 +1698,12 @@ public class StatusBarManager {
             return mRotationSuggestion;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void setQuickSettingsDisabled(boolean disabled) {
             mQuickSettings = disabled;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public boolean isQuickSettingsDisabled() {
             return mQuickSettings;
         }
@@ -1714,7 +1718,7 @@ public class StatusBarManager {
                     && !mRotationSuggestion && !mQuickSettings;
         }
 
-        /** @hide */
+        @Hide
         public void setEnableAll() {
             mStatusBarExpansion = false;
             mNavigateHome = false;
@@ -1730,16 +1734,15 @@ public class StatusBarManager {
 
         /**
          * @return {@code true} if all status bar components are disabled
-         *
-         * @hide
          */
+        @Hide
         public boolean areAllComponentsDisabled() {
             return mStatusBarExpansion && mNavigateHome && mNotificationPeeking
                     && mRecents && mSearch && mSystemIcons && mClock && mNotificationIcons
                     && mRotationSuggestion && mQuickSettings;
         }
 
-        /** @hide */
+        @Hide
         public void setDisableAll() {
             mStatusBarExpansion = true;
             mNavigateHome = true;
@@ -1777,9 +1780,8 @@ public class StatusBarManager {
         /**
          * Convert a DisableInfo to equivalent flags
          * @return a pair of equivalent disable flags
-         *
-         * @hide
          */
+        @Hide
         public Pair<Integer, Integer> toFlags() {
             int disable1 = DISABLE_NONE;
             int disable2 = DISABLE2_NONE;
@@ -1799,9 +1801,7 @@ public class StatusBarManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     static final class RequestResultCallback extends IAddTileResultCallback.Stub {
 
         @NonNull
@@ -1820,9 +1820,7 @@ public class StatusBarManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     static final class UndoCallback extends IUndoMediaTransferCallback.Stub {
         @NonNull
         private final Executor mExecutor;
@@ -1845,9 +1843,7 @@ public class StatusBarManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     static final class NearbyMediaDevicesProviderWrapper extends INearbyMediaDevicesProvider.Stub {
         @NonNull
         private final NearbyMediaDevicesProvider mProvider;
@@ -1906,9 +1902,9 @@ public class StatusBarManager {
      * @param outcomeReceiver a callback for receiving the result of the request, or an error if the
      *                        call could not be processed.
      * @param executor        an executor for calling into {@code outcomeReceiver}
-     * @hide
      * @see #ACTION_AGENT_TASK_MAIN
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     @UserHandleAware
     public void setAgentTask(
@@ -1947,8 +1943,8 @@ public class StatusBarManager {
     /**
      * @return {@code true} if this app can currently send requests to modify the agents space, and
      *         the user has currently authorized this.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     @UserHandleAware
     public boolean canSetAgentTask() {
@@ -1967,9 +1963,8 @@ public class StatusBarManager {
      * Returns whether the agent task status icon feature is supported by this device configuration.
      *
      * @return {@code true} if the feature is supported, {@code false} otherwise.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public boolean isAgentTaskFeatureSupported() {
         try {

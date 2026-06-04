@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -46,9 +47,8 @@ public abstract class FragmentContainer {
      * Creates an instance of the specified fragment, can be overridden to construct fragments
      * with dependencies, or change the fragment being constructed. By default just calls
      * {@link Fragment#instantiate(Context, String, Bundle)}.
-     *
-     * @hide
      */
+    @Hide
     public Fragment instantiate(Context context, String className, Bundle arguments) {
         return Fragment.instantiate(context, className, arguments);
     }

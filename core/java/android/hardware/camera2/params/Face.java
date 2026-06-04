@@ -17,6 +17,7 @@
 
 package android.hardware.camera2.params;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -84,9 +85,8 @@ public final class Face {
      *             or if id is {@value #ID_UNSUPPORTED} and
      *               leftEyePosition/rightEyePosition/mouthPosition aren't all null,
      *             or else if id is negative.
-     *
-     * @hide
      */
+    @Hide
     public Face(@NonNull Rect bounds, int score, int id,
             @NonNull Point leftEyePosition, @NonNull Point rightEyePosition,
             @NonNull Point mouthPosition) {
@@ -112,9 +112,8 @@ public final class Face {
      *             if bounds is {@code null},
      *             or if the confidence is not in the range of
      *             {@value #SCORE_MIN}-{@value #SCORE_MAX}.
-     *
-     * @hide
      */
+    @Hide
     public Face(@NonNull Rect bounds, int score) {
         init(bounds, score, ID_UNSUPPORTED,
                 /*leftEyePosition*/null, /*rightEyePosition*/null, /*mouthPosition*/null);

@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -168,8 +169,9 @@ final class BackStackState implements Parcelable {
 }
 
 /**
- * @hide Entry of an operation on the fragment back stack.
+ * Entry of an operation on the fragment back stack.
  */
+@Hide
 final class BackStackRecord extends FragmentTransaction implements
         FragmentManager.BackStackEntry, FragmentManagerImpl.OpGenerator {
     static final String TAG = FragmentManagerImpl.TAG;

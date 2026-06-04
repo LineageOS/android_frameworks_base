@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Intent;
 import android.os.Bundle;
@@ -36,8 +37,8 @@ public class ActivityGroup extends Activity {
 
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected LocalActivityManager mLocalActivityManager;
     
@@ -93,9 +94,8 @@ public class ActivityGroup extends Activity {
     /**
      * Returns a HashMap mapping from child activity ids to the return values
      * from calls to their onRetainNonConfigurationInstance methods.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public HashMap<String,Object> onRetainNonConfigurationChildInstances() {
         return mLocalActivityManager.dispatchRetainNonConfigurationInstance();

@@ -16,6 +16,7 @@
 
 package android.hardware.camera2.params;
 
+import android.annotation.Hide;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.utils.HashCodeHelpers;
@@ -26,9 +27,8 @@ import android.hardware.camera2.utils.HashCodeHelpers;
  * with {@link CameraDevice#createCaptureSession}.
  *
  * @see CameraCharacteristics#getRecommendedStreamConfigurationMap
- *
- * @hide
  */
+@Hide
 public final class RecommendedStreamConfiguration extends StreamConfiguration{
 
     /**
@@ -44,9 +44,8 @@ public final class RecommendedStreamConfiguration extends StreamConfiguration{
      *              if width/height were not positive
      *              or if the format was not user-defined in ImageFormat/PixelFormat
      *                  (IMPL_DEFINED is ok)
-     *
-     * @hide
      */
+    @Hide
     public RecommendedStreamConfiguration(
             final int format, final int width, final int height, final boolean input, final int
             usecaseBitmap) {

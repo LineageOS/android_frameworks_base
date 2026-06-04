@@ -15,6 +15,7 @@
  */
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -45,7 +46,7 @@ import com.android.internal.util.FastPrintWriter;
 import java.io.FileOutputStream;
 import java.io.PrintWriter;
 
-/** @hide */
+@Hide
 public class BroadcastStickyCache {
 
     @VisibleForTesting

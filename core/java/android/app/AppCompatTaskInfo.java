@@ -18,6 +18,7 @@ package android.app;
 
 import static android.app.TaskInfo.PROPERTY_VALUE_UNSET;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -31,8 +32,8 @@ import java.util.Objects;
 
 /**
  * Stores App Compat information about a particular Task.
- * @hide
  */
+@Hide
 public class AppCompatTaskInfo implements Parcelable {
     /**
      * If {@link #isLetterboxDoubleTapEnabled} it contains the current letterbox vertical position
@@ -174,9 +175,7 @@ public class AppCompatTaskInfo implements Parcelable {
         readFromParcel(source);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public AppCompatTaskInfo(@NonNull AppCompatTaskInfo other) {
         mTopActivityFlags = other.mTopActivityFlags;
         topActivityLetterboxVerticalPosition = other.topActivityLetterboxVerticalPosition;

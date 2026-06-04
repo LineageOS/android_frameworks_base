@@ -16,6 +16,7 @@
 
 package android.app.wallpaper;
 
+import android.annotation.Hide;
 import android.app.WallpaperInfo;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -39,11 +40,11 @@ import java.util.Objects;
  * </p>
  */
 public final class WallpaperInstance implements Parcelable {
+
     /**
      * Default id to use when none is provided.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEFAULT_ID = "default_id";
 
     @Nullable private final WallpaperInfo mInfo;
@@ -70,9 +71,8 @@ public final class WallpaperInstance implements Parcelable {
      * @param info the live wallpaper info for this wallpaper, or null if static
      * @param description description of the wallpaper for this instance
      * @param idOverride optional id to override the value given in the description
-     *
-     * @hide
      */
+    @Hide
     public WallpaperInstance(@Nullable WallpaperInfo info,
             @NonNull WallpaperDescription description, @Nullable String idOverride) {
         mInfo = info;

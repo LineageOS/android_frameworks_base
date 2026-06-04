@@ -17,6 +17,7 @@
 package android.aiseal;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresFeature;
 import android.annotation.RequiresPermission;
@@ -80,7 +81,7 @@ public final class AiSealManager {
 
     private final Context mContext;
 
-    /** @hide */
+    @Hide
     public AiSealManager(Context context) {
         mContext = context;
     }

@@ -16,6 +16,7 @@
 
 package android.hardware.camera2;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.util.AndroidException;
 
@@ -76,11 +77,11 @@ public class CameraAccessException extends AndroidException {
 
     /**
      * A deprecated HAL version is in use.
-     * @hide
      */
+    @Hide
     public static final int CAMERA_DEPRECATED_HAL = 1000;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "CAMERA_", "MAX_CAMERAS_IN_USE" }, value = {
             CAMERA_IN_USE,
@@ -128,9 +129,7 @@ public class CameraAccessException extends AndroidException {
         mReason = problem;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String getDefaultMessage(@AccessError int problem) {
         switch (problem) {
             case CAMERA_IN_USE:

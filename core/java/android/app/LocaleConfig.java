@@ -17,6 +17,7 @@
 package android.app;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -92,7 +93,7 @@ public class LocaleConfig implements Parcelable {
      */
     public static final int STATUS_PARSING_FAILED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATUS_" }, value = {
             STATUS_SUCCESS,
             STATUS_NOT_SPECIFIED,
@@ -159,9 +160,8 @@ public class LocaleConfig implements Parcelable {
      * must also be constructed enough to be able to read xml files from the app.
      *
      * It must also be noted that this does not take into account any overrides.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public LocaleConfig(@NonNull ApplicationInfo appInfo, @NonNull Resources res) {
         parseLocaleConfig(appInfo.getLocaleConfigRes(), res);
@@ -333,9 +333,8 @@ public class LocaleConfig implements Parcelable {
      * @param other The {@link LocaleConfig} to compare for.
      *
      * @return true if the LocaleConfig is the same, false otherwise.
-     *
-     * @hide
      */
+    @Hide
     public boolean isSameLocaleConfig(@Nullable LocaleConfig other) {
         if (other == this) {
             return true;
@@ -368,9 +367,8 @@ public class LocaleConfig implements Parcelable {
      *
      * @return true if the locale is existed in the {@code mLocales} of the LocaleConfig, false
      * otherwise.
-     *
-     * @hide
      */
+    @Hide
     public boolean containsLocale(Locale locale) {
         if (mLocales == null) {
             return false;

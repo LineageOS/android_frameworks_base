@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.View;
@@ -177,15 +178,17 @@ import android.widget.ListView;
  */
 @Deprecated
 public class ListActivity extends Activity {
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     protected ListAdapter mAdapter;
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     protected ListView mList;
 
     private Handler mHandler = new Handler();

@@ -19,6 +19,7 @@ package android.hardware.camera2.params;
 import static com.android.internal.util.Preconditions.checkArgumentNonnegative;
 import static com.android.internal.util.Preconditions.checkArgumentPositive;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraMetadata;
@@ -34,9 +35,8 @@ import android.util.Size;
  */
 
 public final class Capability {
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int COUNT = 3;
 
     private final int mMode;

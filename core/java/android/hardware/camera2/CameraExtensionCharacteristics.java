@@ -16,6 +16,7 @@
 package android.hardware.camera2;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -149,9 +150,7 @@ public final class CameraExtensionCharacteristics {
     @SystemApi
     public static final int EXTENSION_VENDOR_START = 0x4000;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {EXTENSION_AUTOMATIC,
                 EXTENSION_FACE_RETOUCH,
@@ -163,16 +162,14 @@ public final class CameraExtensionCharacteristics {
 
     /**
      * Default camera output in case additional processing from CameraX extensions is not needed
-     *
-     * @hide
      */
+    @Hide
     public static final int NON_PROCESSING_INPUT_FORMAT = ImageFormat.PRIVATE;
 
     /**
      * CameraX extensions require YUV_420_888 as default input for processing at the moment
-     *
-     * @hide
      */
+    @Hide
     public static final int PROCESSING_INPUT_FORMAT = ImageFormat.YUV_420_888;
 
     private static final @Extension
@@ -198,9 +195,7 @@ public final class CameraExtensionCharacteristics {
     private final Map<String, CameraCharacteristics> mCharacteristicsMap;
     private final Map<String, CameraMetadataNative> mCharacteristicsMapNative;
 
-    /**
-     * @hide
-     */
+    @Hide
     public CameraExtensionCharacteristics(Context context, String cameraId,
             Map<String, CameraCharacteristics> characteristicsMap) {
         mContext = context;
@@ -654,40 +649,30 @@ public final class CameraExtensionCharacteristics {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean registerClient(Context ctx, IBinder token, int extension,
             String cameraId, Map<String, CameraMetadataNative> characteristicsMapNative) {
         return CameraExtensionManagerGlobal.get().registerClient(ctx, token, extension, cameraId,
                 characteristicsMapNative);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void unregisterClient(Context ctx, IBinder token, int extension) {
         CameraExtensionManagerGlobal.get().unregisterClient(ctx, token, extension);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void initializeSession(IInitializeSessionCallback cb, int extension)
             throws RemoteException {
         CameraExtensionManagerGlobal.get().initializeSession(cb, extension);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void releaseSession(int extension) {
         CameraExtensionManagerGlobal.get().releaseSession(extension);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean areAdvancedExtensionsSupported(int extension) {
         return CameraExtensionManagerGlobal.get().areAdvancedExtensionsSupported(extension);
     }
@@ -731,9 +716,7 @@ public final class CameraExtensionCharacteristics {
         return ret;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean isExtensionSupported(String cameraId, int extensionType,
             Map<String, CameraMetadataNative> characteristicsMap) {
         if (areAdvancedExtensionsSupported(extensionType)) {
@@ -766,9 +749,7 @@ public final class CameraExtensionCharacteristics {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static IAdvancedExtenderImpl initializeAdvancedExtension(@Extension int extensionType) {
         IAdvancedExtenderImpl extender;
         try {
@@ -785,9 +766,7 @@ public final class CameraExtensionCharacteristics {
         return extender;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static Pair<IPreviewExtenderImpl, IImageCaptureExtenderImpl> initializeExtension(
             @Extension int extensionType) {
         IPreviewExtenderImpl previewExtender;

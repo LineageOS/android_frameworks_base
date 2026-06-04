@@ -17,6 +17,7 @@
 package android.app;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -305,8 +306,9 @@ public final class ApplicationStartInfo implements Parcelable {
     private @StartComponent int mStartComponent;
 
     /**
-     * @hide *
+     * *
      */
+    @Hide
     @IntDef(
             prefix = {"STARTUP_STATE_"},
             value = {
@@ -318,8 +320,9 @@ public final class ApplicationStartInfo implements Parcelable {
     public @interface StartupState {}
 
     /**
-     * @hide *
+     * *
      */
+    @Hide
     @IntDef(
             prefix = {"START_REASON_"},
             value = {
@@ -340,8 +343,9 @@ public final class ApplicationStartInfo implements Parcelable {
     public @interface StartReason {}
 
     /**
-     * @hide *
+     * *
      */
+    @Hide
     @IntDef(
             prefix = {"START_TYPE_"},
             value = {
@@ -354,8 +358,9 @@ public final class ApplicationStartInfo implements Parcelable {
     public @interface StartType {}
 
     /**
-     * @hide *
+     * *
      */
+    @Hide
     @IntDef(
             prefix = {"LAUNCH_MODE_"},
             value = {
@@ -369,8 +374,9 @@ public final class ApplicationStartInfo implements Parcelable {
     public @interface LaunchMode {}
 
     /**
-     * @hide *
+     * *
      */
+    @Hide
     @IntDef(
             prefix = {"START_COMPONENT_"},
             value = {
@@ -385,72 +391,72 @@ public final class ApplicationStartInfo implements Parcelable {
 
     /**
      * @see #getStartupState
-     * @hide
      */
+    @Hide
     public void setStartupState(final @StartupState int startupState) {
         mStartupState = startupState;
     }
 
     /**
      * @see #getPid
-     * @hide
      */
+    @Hide
     public void setPid(final int pid) {
         mPid = pid;
     }
 
     /**
      * @see #getRealUid
-     * @hide
      */
+    @Hide
     public void setRealUid(final int uid) {
         mRealUid = uid;
     }
 
     /**
      * @see #getPackageUid
-     * @hide
      */
+    @Hide
     public void setPackageUid(final int uid) {
         mPackageUid = uid;
     }
 
     /**
      * @see #getDefiningUid
-     * @hide
      */
+    @Hide
     public void setDefiningUid(final int uid) {
         mDefiningUid = uid;
     }
 
     /**
      * @see #getPackageName
-     * @hide
      */
+    @Hide
     public void setPackageName(final String packageName) {
         mPackageName = intern(packageName);
     }
 
     /**
      * @see #getProcessName
-     * @hide
      */
+    @Hide
     public void setProcessName(final String processName) {
         mProcessName = intern(processName);
     }
 
     /**
      * @see #getReason
-     * @hide
      */
+    @Hide
     public void setReason(@StartReason int reason) {
         mReason = reason;
     }
 
     /**
      * @see #getStartupTimestamps
-     * @hide
      */
+    @Hide
     public void addStartupTimestamp(int key, long timestampNs) {
         if (key < 0 || key > START_TIMESTAMP_RESERVED_RANGE_DEVELOPER) {
             return;
@@ -463,8 +469,8 @@ public final class ApplicationStartInfo implements Parcelable {
 
     /**
      * @see #getStartType
-     * @hide
      */
+    @Hide
     public void setStartType(@StartType int startType) {
         mStartType = startType;
     }
@@ -475,9 +481,8 @@ public final class ApplicationStartInfo implements Parcelable {
      * <p class="note"> Note: This method will clone the provided intent and ensure that the cloned
      * intent doesn't contain any large objects like bitmaps in its extras by stripping it in the
      * least aggressive acceptable way for the individual intent.</p>
-     *
-     * @hide
      */
+    @Hide
     public void setIntent(Intent startIntent) {
         if (startIntent != null) {
             if (startIntent.canStripForHistory()) {
@@ -504,8 +509,8 @@ public final class ApplicationStartInfo implements Parcelable {
 
     /**
      * @see #getLaunchMode
-     * @hide
      */
+    @Hide
     public void setLaunchMode(@LaunchMode int launchMode) {
         mLaunchMode = launchMode;
     }
@@ -513,16 +518,16 @@ public final class ApplicationStartInfo implements Parcelable {
     /**
      * @see #wasForceStopped()
      * @param wasForceStopped whether the app had been force-stopped in the past
-     * @hide
      */
+    @Hide
     public void setForceStopped(boolean wasForceStopped) {
         mWasForceStopped = wasForceStopped;
     }
 
     /**
      * @see #getStartComponent()
-     * @hide
      */
+    @Hide
     public void setStartComponent(@StartComponent int startComponent) {
         mStartComponent = startComponent;
     }
@@ -541,9 +546,8 @@ public final class ApplicationStartInfo implements Parcelable {
 
     /**
      * Monotonic elapsed time persisted across reboots.
-     *
-     * @hide
      */
+    @Hide
     public long getMonotonicCreationTimeMs() {
         return mMonotonicCreationTimeMs;
     }
@@ -596,9 +600,8 @@ public final class ApplicationStartInfo implements Parcelable {
 
     /**
      * Name of first package running in this process;
-     *
-     * @hide
      */
+    @Hide
     public String getPackageName() {
         return mPackageName;
     }
@@ -785,12 +788,12 @@ public final class ApplicationStartInfo implements Parcelable {
     }
     // LINT.ThenChange(:read_parcel)
 
-    /** @hide */
+    @Hide
     public ApplicationStartInfo(long monotonicCreationTimeMs) {
         mMonotonicCreationTimeMs = monotonicCreationTimeMs;
     }
 
-    /** @hide */
+    @Hide
     public ApplicationStartInfo(ApplicationStartInfo other) {
         mStartupState = other.mStartupState;
         mPid = other.mPid;
@@ -809,7 +812,7 @@ public final class ApplicationStartInfo implements Parcelable {
         mStartComponent = other.mStartComponent;
     }
 
-    /** @hide */
+    @Hide
     // LINT.IfChange(read_parcel)
     @VisibleForTesting
     public ApplicationStartInfo(@NonNull Parcel in) {
@@ -866,8 +869,8 @@ public final class ApplicationStartInfo implements Parcelable {
      *
      * @param proto Stream to write the ApplicationStartInfo object to.
      * @param fieldId Field Id of the ApplicationStartInfo as defined in the parent message
-     * @hide
      */
+    @Hide
     // LINT.IfChange(write_proto)
     public void writeToProto(ProtoOutputStream proto, long fieldId,
             ByteArrayOutputStream byteArrayOutputStream, ObjectOutputStream objectOutputStream,
@@ -928,8 +931,8 @@ public final class ApplicationStartInfo implements Parcelable {
      *
      * @param proto Stream to read the ApplicationStartInfo object from.
      * @param fieldId Field Id of the ApplicationStartInfo as defined in the parent message
-     * @hide
      */
+    @Hide
     // LINT.IfChange(read_proto)
     public void readFromProto(ProtoInputStream proto, long fieldId,
             ByteArrayInputStream byteArrayInputStream, ObjectInputStream objectInputStream,
@@ -1021,7 +1024,7 @@ public final class ApplicationStartInfo implements Parcelable {
     }
     // LINT.ThenChange(:write_proto)
 
-    /** @hide */
+    @Hide
     public void dump(@NonNull PrintWriter pw, @Nullable String prefix, @Nullable String seqSuffix,
             @NonNull SimpleDateFormat sdf) {
         StringBuilder sb = new StringBuilder();
@@ -1102,7 +1105,7 @@ public final class ApplicationStartInfo implements Parcelable {
         };
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean equals(@Nullable Object other) {
         if (other == null || !(other instanceof ApplicationStartInfo)) {

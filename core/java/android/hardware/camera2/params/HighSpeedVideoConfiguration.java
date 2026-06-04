@@ -18,6 +18,7 @@ package android.hardware.camera2.params;
 
 import static com.android.internal.util.Preconditions.*;
 
+import android.annotation.Hide;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.utils.HashCodeHelpers;
 import android.util.Range;
@@ -29,9 +30,8 @@ import android.util.Size;
  *  configurations}
  *
  * @see CameraCharacteristics#CONTROL_AVAILABLE_HIGH_SPEED_VIDEO_CONFIGURATIONS
- *
- * @hide
  */
+@Hide
 public final class HighSpeedVideoConfiguration {
     static final private int HIGH_SPEED_MAX_MINIMAL_FPS = 120;
 
@@ -45,9 +45,8 @@ public final class HighSpeedVideoConfiguration {
      *
      * @throws IllegalArgumentException
      *              if width/height/fpsMin were not positive or fpsMax less than 60
-     *
-     * @hide
      */
+    @Hide
     public HighSpeedVideoConfiguration(
             final int width, final int height, final int fpsMin, final int fpsMax,
             final int batchSizeMax) {

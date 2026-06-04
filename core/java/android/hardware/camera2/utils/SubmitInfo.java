@@ -15,6 +15,7 @@
  */
 package android.hardware.camera2.utils;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.hardware.camera2.ICameraDeviceUser;
@@ -25,9 +26,8 @@ import android.hardware.camera2.ICameraDeviceUser;
  * Includes the request ID for the newly submitted capture request, and the
  * last frame number of either the previous repeating request (for repeating
  * requests), or of the request(s) just submitted (for single-shot capture).
- *
- * @hide
  */
+@Hide
 public class SubmitInfo implements Parcelable {
 
     private int mRequestId;

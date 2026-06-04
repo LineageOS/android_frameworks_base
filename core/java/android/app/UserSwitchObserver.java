@@ -16,13 +16,12 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.IRemoteCallback;
 import android.os.RemoteException;
 
-/**
- * @hide
- */
+@Hide
 public class UserSwitchObserver extends IUserSwitchObserver.Stub {
 
     @UnsupportedAppUsage

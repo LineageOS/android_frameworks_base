@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -82,7 +83,7 @@ public final class RemoteInput implements Parcelable {
     /** Extra added to a clip data intent object identifying the {@link Source} of the results. */
     private static final String EXTRA_RESULTS_SOURCE = "android.remoteinput.resultsSource";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"SOURCE_"}, value = {SOURCE_FREE_FORM_INPUT, SOURCE_CHOICE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Source {}
@@ -93,7 +94,7 @@ public final class RemoteInput implements Parcelable {
     /** The user selected one of the choices from {@link #getChoices}. */
     public static final int SOURCE_CHOICE = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"EDIT_CHOICES_BEFORE_SENDING_"},
             value = {EDIT_CHOICES_BEFORE_SENDING_AUTO, EDIT_CHOICES_BEFORE_SENDING_DISABLED,
                     EDIT_CHOICES_BEFORE_SENDING_ENABLED})

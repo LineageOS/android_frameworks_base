@@ -15,11 +15,13 @@
  */
 
 package android.app;
+import android.annotation.Hide;
+
 
 /**
  * An Exception subclass that's used only for logging stacktraces.
- * @hide
  */
+@Hide
 public class StackTrace extends Exception {
     public StackTrace(String message) {
         super(message);

@@ -45,6 +45,7 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility.PACK
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIVATE;
 import static com.android.internal.os.SafeZipPathValidatorCallback.VALIDATE_ZIP_PATH_FOR_PATH_TRAVERSAL;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityOptions.SceneTransitionInfo;
@@ -312,9 +313,8 @@ import java.util.function.Consumer;
  * application process, scheduling and executing activities,
  * broadcasts, and other operations on it as the activity
  * manager requests.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepPartialClass(comment =
         "Initialization logic is in ActivityThread_ravenwood and RavenwoodAppDriver."
         + " Only very basic initialization is done."
@@ -331,7 +331,7 @@ public final class ActivityThread extends ClientTransactionHandler
         return new DdmSyncStageUpdater();
     }
 
-    /** @hide */
+    @Hide
     public static final String TAG = "ActivityThread";
 
     // TODO(b/303199244): This is a temporary allowlist for early field data collection.
@@ -343,7 +343,8 @@ public final class ActivityThread extends ClientTransactionHandler
 
     static final boolean localLOGV = false;
     static final boolean DEBUG_MESSAGES = false;
-    /** @hide */
+
+    @Hide
     public static final boolean DEBUG_BROADCAST = false;
     private static final boolean DEBUG_RESULTS = false;
     private static final boolean DEBUG_BACKUP = false;
@@ -4292,17 +4293,13 @@ public final class ActivityThread extends ClientTransactionHandler
         return mConfigurationController.getConfiguration();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void addConfigurationChangedListener(Executor executor,
             Consumer<IBinder> consumer) {
         mConfigurationChangedListenerController.addListener(executor, consumer);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void removeConfigurationChangedListener(Consumer<IBinder> consumer) {
         mConfigurationChangedListenerController.removeListener(consumer);
     }
@@ -5340,8 +5337,8 @@ public final class ActivityThread extends ClientTransactionHandler
     /**
      * Return the Intent that's currently being handled by a
      * BroadcastReceiver on this thread, or null if none.
-     * @hide
      */
+    @Hide
     public static Intent getIntentBeingBroadcast() {
         return sCurrentBroadcastIntent.get();
     }
@@ -7707,9 +7704,8 @@ public final class ActivityThread extends ClientTransactionHandler
     /**
      * Public entrypoint to stop profiling. This is required to end profiling when the app crashes,
      * so that profiler data won't be lost.
-     *
-     * @hide
      */
+    @Hide
     public void stopProfiling() {
         if (mProfiler != null) {
             mProfiler.stopProfiling();

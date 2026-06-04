@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.os.FileUtils;
 import android.os.RemoteException;
 import android.os.SystemProperties;
@@ -40,8 +41,8 @@ import java.util.Set;
  *        idle maintenance job.
  *     2) determine whether or not a dex file is used by an app which does not
  *        own it (in order to select the optimal compilation method).
- * @hide
  */
+@Hide
 /*package*/ class DexLoadReporter implements BaseDexClassLoader.Reporter {
     private static final String TAG = "DexLoadReporter";
 

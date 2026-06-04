@@ -20,6 +20,7 @@ import static com.android.internal.util.Preconditions.checkArgument;
 
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -101,7 +102,7 @@ public final class AutomaticZenRule implements Parcelable {
     @FlaggedApi(Flags.FLAG_MODES_UI_TRANSIT)
     public static final int TYPE_TRANSIT = 8;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_UNKNOWN, TYPE_OTHER, TYPE_SCHEDULE_TIME, TYPE_SCHEDULE_CALENDAR, TYPE_BEDTIME,
             TYPE_DRIVING, TYPE_IMMERSIVE, TYPE_THEATER, TYPE_MANAGED, TYPE_TRANSIT
@@ -111,8 +112,8 @@ public final class AutomaticZenRule implements Parcelable {
 
     /**
      * Enum for the user-modifiable fields in this object.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "FIELD_" }, value = {
             FIELD_NAME,
             FIELD_INTERRUPTION_FILTER,
@@ -121,17 +122,13 @@ public final class AutomaticZenRule implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ModifiableField {}
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int FIELD_NAME = 1 << 0;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_INTERRUPTION_FILTER = 1 << 1;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_ICON = 1 << 2;
 
     private boolean enabled;
@@ -152,14 +149,14 @@ public final class AutomaticZenRule implements Parcelable {
     /**
      * The maximum string length for any string contained in this automatic zen rule. This pertains
      * both to fields in the rule itself (such as its name) and items with sub-fields.
-     * @hide
      */
+    @Hide
     public static final int MAX_STRING_LENGTH = 500;
 
     /**
      * The maximum string length for the trigger description rule, given UI constraints.
-     * @hide
      */
+    @Hide
     public static final int MAX_DESC_LENGTH = 150;
 
     /**
@@ -384,9 +381,8 @@ public final class AutomaticZenRule implements Parcelable {
      * and enabled {@link android.service.notification.ConditionProviderService} when calling
      * {@link NotificationManager#addAutomaticZenRule(AutomaticZenRule)} or
      * {@link NotificationManager#updateAutomaticZenRule(String, AutomaticZenRule)}.
-     *
-     * @hide
      */
+    @Hide
     public void setOwner(@Nullable ComponentName owner) {
         this.owner = owner;
     }
@@ -410,16 +406,12 @@ public final class AutomaticZenRule implements Parcelable {
         this.configurationActivity = getTrimmedComponentName(componentName);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setPackageName(String pkgName) {
         mPkg = pkgName;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public String getPackageName() {
         return mPkg;
     }
@@ -433,8 +425,8 @@ public final class AutomaticZenRule implements Parcelable {
 
     /**
      * Sets the type of the rule.
-     * @hide
      */
+    @Hide
     public void setType(@Type int type) {
         mType = checkValidType(type);
     }
@@ -453,8 +445,8 @@ public final class AutomaticZenRule implements Parcelable {
      *
      * A description should be a (localized) string like "Mon-Fri, 9pm-7am" or
      * "When connected to [Car Name]".
-     * @hide
      */
+    @Hide
     public void setTriggerDescription(@Nullable String triggerDescription) {
         mTriggerDescription = triggerDescription;
     }
@@ -468,8 +460,8 @@ public final class AutomaticZenRule implements Parcelable {
 
     /**
      * Sets a resource id of a tintable vector drawable representing the rule in image form.
-     * @hide
      */
+    @Hide
     public void setIconResId(int iconResId) {
         mIconResId = iconResId;
     }
@@ -485,13 +477,13 @@ public final class AutomaticZenRule implements Parcelable {
     /**
      * Sets whether this rule can be manually activated by the user even when the triggering
      * condition for the rule is not met.
-     * @hide
      */
+    @Hide
     public void setManualInvocationAllowed(boolean allowManualInvocation) {
         mAllowManualInvocation = allowManualInvocation;
     }
 
-    /** @hide */
+    @Hide
     public void validate() {
         checkValidType(mType);
         if (mDeviceEffects != null) {
@@ -558,7 +550,7 @@ public final class AutomaticZenRule implements Parcelable {
                 .toString();
     }
 
-    /** @hide */
+    @Hide
     public static String fieldsToString(@ModifiableField int bitmask) {
         ArrayList<String> modified = new ArrayList<>();
         if ((bitmask & FIELD_NAME) != 0) {
@@ -827,8 +819,8 @@ public final class AutomaticZenRule implements Parcelable {
 
         /**
          * Sets the time at which this rule was created, in milliseconds since epoch
-         * @hide
          */
+        @Hide
         public @NonNull Builder setCreationTime(long creationTime) {
             mCreationTime = creationTime;
             return this;
@@ -836,8 +828,8 @@ public final class AutomaticZenRule implements Parcelable {
 
         /**
          * Sets the package that owns this rule
-         * @hide
          */
+        @Hide
         public @NonNull Builder setPackage(@NonNull String pkg) {
             mPkg = pkg;
             return this;
@@ -858,7 +850,7 @@ public final class AutomaticZenRule implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static final class AzrWithId implements Parcelable {
         public final String mId;
         public final AutomaticZenRule mRule;

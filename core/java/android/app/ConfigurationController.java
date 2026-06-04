@@ -19,6 +19,7 @@ package android.app;
 import static android.app.ActivityThread.DEBUG_CONFIGURATION;
 import static android.window.ConfigurationHelper.freeTextLayoutCachesIfNeeded;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.servertransaction.ClientTransactionListenerController;
@@ -43,8 +44,8 @@ import java.util.Locale;
 
 /**
  * A client side controller to handle process level configuration changes.
- * @hide
  */
+@Hide
 class ConfigurationController {
     private static final String TAG = "ConfigurationController";
 

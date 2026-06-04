@@ -35,6 +35,7 @@ import android.annotation.CallbackExecutor;
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.IntDef;
 import android.annotation.LayoutRes;
@@ -785,17 +786,24 @@ public class Activity extends ContextThemeWrapper
     /** Start of user-defined activity results. */
     public static final int RESULT_FIRST_USER   = 1;
 
-    /** @hide Task isn't finished when activity is finished */
-    public static final int DONT_FINISH_TASK_WITH_ACTIVITY = 0;
     /**
-     * @hide Task is finished if the finishing activity is the root of the task. To preserve the
+     * Task isn't finished when activity is finished
+     */
+    @Hide
+    public static final int DONT_FINISH_TASK_WITH_ACTIVITY = 0;
+
+    /**
+     * Task is finished if the finishing activity is the root of the task. To preserve the
      * past behavior the task is also removed from recents.
      */
+    @Hide
     public static final int FINISH_TASK_WITH_ROOT_ACTIVITY = 1;
+
     /**
-     * @hide Task is finished along with the finishing activity, but it is not removed from
+     * Task is finished along with the finishing activity, but it is not removed from
      * recents.
      */
+    @Hide
     public static final int FINISH_TASK_WITH_ACTIVITY = 2;
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -840,9 +848,11 @@ public class Activity extends ContextThemeWrapper
         Bundle mArgs;
     }
 
-    /** @hide */ public static final String DUMP_ARG_AUTOFILL = "--autofill";
-    /** @hide */ public static final String DUMP_ARG_CONTENT_CAPTURE = "--contentcapture";
-    /** @hide */ public static final String DUMP_ARG_TRANSLATION = "--translation";
+    @Hide public static final String DUMP_ARG_AUTOFILL = "--autofill";
+
+    @Hide public static final String DUMP_ARG_CONTENT_CAPTURE = "--contentcapture";
+
+    @Hide public static final String DUMP_ARG_TRANSLATION = "--translation";
     @TestApi public static final String DUMP_ARG_LIST_DUMPABLES = "--list-dumpables";
     @TestApi public static final String DUMP_ARG_DUMP_DUMPABLE = "--dump-dumpable";
 
@@ -1035,10 +1045,11 @@ public class Activity extends ContextThemeWrapper
     private AutofillClientController mAutofillClientController;
 
     private boolean mIsInMultiWindowMode;
-    /** @hide */
+
+    @Hide
     boolean mIsInPictureInPictureMode;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "FULLSCREEN_REQUEST_" }, value = {
             FULLSCREEN_MODE_REQUEST_EXIT,
             FULLSCREEN_MODE_REQUEST_ENTER
@@ -1055,7 +1066,7 @@ public class Activity extends ContextThemeWrapper
      */
     public static final int FULLSCREEN_MODE_REQUEST_ENTER = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "OVERRIDE_TRANSITION_" }, value = {
             OVERRIDE_TRANSITION_OPEN,
             OVERRIDE_TRANSITION_CLOSE
@@ -1091,12 +1102,12 @@ public class Activity extends ContextThemeWrapper
 
     private final WindowControllerCallback mWindowControllerCallback =
             new WindowControllerCallback() {
+
         /**
          * Moves the activity between {@link WindowConfiguration#WINDOWING_MODE_FREEFORM} windowing
          * mode and {@link WindowConfiguration#WINDOWING_MODE_FULLSCREEN}.
-         *
-         * @hide
          */
+        @Hide
         @Override
         public void toggleFreeformWindowingMode() {
             ActivityClient.getInstance().toggleFreeformWindowingMode(mToken);
@@ -1105,8 +1116,8 @@ public class Activity extends ContextThemeWrapper
         /**
          * Puts the activity in picture-in-picture mode if the activity supports.
          * @see android.R.attr#supportsPictureInPicture
-         * @hide
          */
+        @Hide
         @Override
         public void enterPictureInPictureModeIfPossible() {
             if (mActivityInfo.supportsPictureInPicture()) {
@@ -1122,8 +1133,8 @@ public class Activity extends ContextThemeWrapper
 
         /**
          * Update the forced status bar color.
-         * @hide
          */
+        @Hide
         @Override
         public void updateStatusBarColor(int color) {
             mTaskDescription.setStatusBarColor(color);
@@ -1132,8 +1143,8 @@ public class Activity extends ContextThemeWrapper
 
         /**
          * Update the forced status bar appearance.
-         * @hide
          */
+        @Hide
         @Override
         public void updateSystemBarsAppearance(int appearance) {
             mTaskDescription.setSystemBarsAppearance(appearance);
@@ -1142,8 +1153,8 @@ public class Activity extends ContextThemeWrapper
 
         /**
          * Update the forced navigation bar color.
-         * @hide
          */
+        @Hide
         @Override
         public void updateNavigationBarColor(int color) {
             mTaskDescription.setNavigationBarColor(color);
@@ -1393,12 +1404,15 @@ public class Activity extends ContextThemeWrapper
         return mContentCaptureManager;
     }
 
-    /** @hide */ private static final int CONTENT_CAPTURE_START = 1;
-    /** @hide */ private static final int CONTENT_CAPTURE_RESUME = 2;
-    /** @hide */ private static final int CONTENT_CAPTURE_PAUSE = 3;
-    /** @hide */ private static final int CONTENT_CAPTURE_STOP = 4;
+    @Hide private static final int CONTENT_CAPTURE_START = 1;
 
-    /** @hide */
+    @Hide private static final int CONTENT_CAPTURE_RESUME = 2;
+
+    @Hide private static final int CONTENT_CAPTURE_PAUSE = 3;
+
+    @Hide private static final int CONTENT_CAPTURE_STOP = 4;
+
+    @Hide
     @IntDef(prefix = { "CONTENT_CAPTURE_" }, value = {
             CONTENT_CAPTURE_START,
             CONTENT_CAPTURE_RESUME,
@@ -1482,7 +1496,7 @@ public class Activity extends ContextThemeWrapper
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final AutofillClient getAutofillClient() {
         return getAutofillClientController();
@@ -1495,7 +1509,7 @@ public class Activity extends ContextThemeWrapper
         return mAutofillClientController;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final ContentCaptureClient getContentCaptureClient() {
         return this;
@@ -2381,9 +2395,8 @@ public class Activity extends ContextThemeWrapper
      *
      * <p>All IDs will be bigger than {@link View#LAST_APP_AUTOFILL_ID}. All IDs returned
      * will be unique.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public final int getNextAutofillId() {
         return getAutofillClientController().getNextAutofillId();
@@ -3695,10 +3708,10 @@ public class Activity extends ContextThemeWrapper
      *
      * @see ContentResolver#query(android.net.Uri , String[], String, String[], String)
      * @see #startManagingCursor
-     * @hide
      *
      * @deprecated Use {@link CursorLoader} instead.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final Cursor managedQuery(Uri uri, String[] projection, String selection,
@@ -3818,8 +3831,8 @@ public class Activity extends ContextThemeWrapper
     /**
      * @deprecated As of {@link android.os.Build.VERSION_CODES#GINGERBREAD}
      * this is a no-op.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public final void setPersistent(boolean isPersistent) {
@@ -4053,7 +4066,7 @@ public class Activity extends ContextThemeWrapper
         mWindow.setCloseOnTouchOutside(finish);
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "DEFAULT_KEYS_" }, value = {
             DEFAULT_KEYS_DISABLE,
             DEFAULT_KEYS_DIALER,
@@ -4596,8 +4609,8 @@ public class Activity extends ContextThemeWrapper
 
     /**
      * Called when the main window associated with the activity has been dismissed.
-     * @hide
      */
+    @Hide
     @Override
     public void onWindowDismissed(boolean finishTask, boolean suppressWindowTransition) {
         finish(finishTask ? FINISH_TASK_WITH_ACTIVITY : DONT_FINISH_TASK_WITH_ACTIVITY);
@@ -6271,8 +6284,9 @@ public class Activity extends ContextThemeWrapper
     }
 
     /**
-     * @hide Implement to provide correct calling token.
+     * Implement to provide correct calling token.
      */
+    @Hide
     @Override
     public void startActivityAsUser(Intent intent, @CanBeCURRENT UserHandle user) {
         startActivityAsUser(intent, null, user);
@@ -6290,8 +6304,8 @@ public class Activity extends ContextThemeWrapper
      *          for how to build the Bundle supplied here; there are no supported definitions
      *          for building it manually.
      * @throws ActivityNotFoundException &nbsp;
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {INTERACT_ACROSS_USERS, INTERACT_ACROSS_USERS_FULL})
     public void startActivityAsUser(@NonNull Intent intent,
             @Nullable Bundle options, @NonNull @CanBeCURRENT UserHandle user) {
@@ -6324,8 +6338,8 @@ public class Activity extends ContextThemeWrapper
      * If you set this to true, you must set an explicit component in the Intent and do any
      * appropriate security checks yourself.
      * @param userId The user the new activity should run as.
-     * @hide
      */
+    @Hide
     public void startActivityAsCaller(Intent intent, @Nullable Bundle options,
             boolean ignoreTargetSecurity, int userId) {
         startActivityAsCaller(intent, options, ignoreTargetSecurity, userId, -1);
@@ -6335,8 +6349,8 @@ public class Activity extends ContextThemeWrapper
      * @see #startActivityAsCaller(Intent, Bundle, boolean, int)
      * @param requestCode The request code used for returning a result or -1 if no result should be
      *                    returned.
-     * @hide
      */
+    @Hide
     public void startActivityAsCaller(Intent intent, @Nullable Bundle options,
             boolean ignoreTargetSecurity, int userId, int requestCode) {
         if (mParent != null) {
@@ -6379,9 +6393,8 @@ public class Activity extends ContextThemeWrapper
 
     /**
      * Like {@link #startIntentSenderForResult} but taking {@code who} as an additional identifier.
-     *
-     * @hide
      */
+    @Hide
     public void startIntentSenderForResult(IntentSender intent, String who, int requestCode,
             Intent fillInIntent, int flagsMask, int flagsValues, Bundle options)
             throws IntentSender.SendIntentException {
@@ -6432,9 +6445,7 @@ public class Activity extends ContextThemeWrapper
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void startIntentSenderForResultInner(IntentSender intent, String who, int requestCode,
             Intent fillInIntent, int flagsMask, int flagsValues,
             @Nullable Bundle options)
@@ -6896,9 +6907,7 @@ public class Activity extends ContextThemeWrapper
         startActivityForResultAsUser(intent, fragment.mWho, requestCode, options, user);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void startActivityForResult(
@@ -6920,9 +6929,7 @@ public class Activity extends ContextThemeWrapper
         cancelInputsAndStartExitTransition(options);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean canStartActivityForResult() {
         return true;
@@ -7190,9 +7197,8 @@ public class Activity extends ContextThemeWrapper
      *
      * <p>Should be invoked alongside {@link #setResult(int, Intent)}, so the provided results are
      * in place before finishing. Must only be invoked during MediaProjection setup.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)
     public final void setForceSendResultForMediaProjection() {
         ActivityClient.getInstance().setForceSendResultForMediaProjection(mToken);
@@ -7991,7 +7997,7 @@ public class Activity extends ContextThemeWrapper
         return mComponent;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final ComponentName contentCaptureClientGetComponentName() {
         return getComponentName();
@@ -8646,7 +8652,7 @@ public class Activity extends ContextThemeWrapper
         return mChangeCanvasToTranslucent;
     }
 
-    /** @hide */
+    @Hide
     void onTranslucentConversionComplete(boolean drawComplete) {
         if (mTranslucentCallback != null) {
             mTranslucentCallback.onTranslucentConversionComplete(drawComplete);
@@ -8657,7 +8663,7 @@ public class Activity extends ContextThemeWrapper
         }
     }
 
-    /** @hide */
+    @Hide
     public void onNewSceneTransitionInfo(ActivityOptions.SceneTransitionInfo info) {
         mActivityTransitionState.setEnterSceneTransitionInfo(this, info);
         if (!mStopped) {
@@ -8672,8 +8678,8 @@ public class Activity extends ContextThemeWrapper
      *
      * @return The {@link SceneTransitionInfo} which based on the ActivityOptions that originally
      *         passed to {@link #convertToTranslucent}.
-     * @hide
      */
+    @Hide
     SceneTransitionInfo getSceneTransitionInfo() {
         final SceneTransitionInfo sceneTransitionInfo = mSceneTransitionInfo;
         // The info only applies once.
@@ -8792,9 +8798,7 @@ public class Activity extends ContextThemeWrapper
     public void onEnterAnimationComplete() {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public final void dispatchEnterAnimationComplete() {
         onEnterAnimationComplete();
         if (getWindow() != null && getWindow().getDecorView() != null) {
@@ -9273,29 +9277,29 @@ public class Activity extends ContextThemeWrapper
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public final IBinder getActivityToken() {
         return mParent != null ? mParent.getActivityToken() : mToken;
     }
 
-    /** @hide */
+    @Hide
     public final IBinder getAssistToken() {
         return mParent != null ? mParent.getAssistToken() : mAssistToken;
     }
 
-    /** @hide */
+    @Hide
     public final IBinder getShareableActivityToken() {
         return mParent != null ? mParent.getShareableActivityToken() : mShareableActivityToken;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public final ActivityThread getActivityThread() {
         return mMainThread;
     }
 
-    /** @hide */
+    @Hide
     public final ActivityInfo getActivityInfo() {
         return mActivityInfo;
     }
@@ -9827,8 +9831,8 @@ public class Activity extends ContextThemeWrapper
      * @return True if caption is displayed on content, false if it pushes the content down.
      *
      * @see #setOverlayWithDecorCaptionEnabled(boolean)
-     * @hide
      */
+    @Hide
     public final boolean isOverlayWithDecorCaptionEnabled() {
         return mWindow.isOverlayWithDecorCaptionEnabled();
     }
@@ -9839,8 +9843,8 @@ public class Activity extends ContextThemeWrapper
      * This affects only freeform windows since they display the caption and only the main
      * window of the activity. The caption is used to drag the window around and also shows
      * maximize and close action buttons.
-     * @hide
      */
+    @Hide
     public final void setOverlayWithDecorCaptionEnabled(boolean enabled) {
         mWindow.setOverlayWithDecorCaptionEnabled(enabled);
     }
@@ -9892,16 +9896,12 @@ public class Activity extends ContextThemeWrapper
         fragment.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public final boolean isVisibleForAutofill() {
         return !mStopped;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.S,
             publicAlternatives = "Use {@link #setRecentsScreenshotEnabled(boolean)} instead.")
     public void setDisablePreviewScreenshots(boolean disable) {
@@ -10013,8 +10013,8 @@ public class Activity extends ContextThemeWrapper
      *
      * @param definition The remote animation definition that defines which transition would run
      *                   which remote animation.
-     * @hide
      */
+    @Hide
     @RequiresPermission(CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS)
     public void registerRemoteAnimations(RemoteAnimationDefinition definition) {
         ActivityClient.getInstance().registerRemoteAnimations(mToken, definition);
@@ -10022,9 +10022,8 @@ public class Activity extends ContextThemeWrapper
 
     /**
      * Unregisters all remote animations for this activity.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS)
     public void unregisterRemoteAnimations() {
         ActivityClient.getInstance().unregisterRemoteAnimations(mToken);
@@ -10032,8 +10031,8 @@ public class Activity extends ContextThemeWrapper
 
     /**
      * Notify {@link UiTranslationController} the ui translation state is changed.
-     * @hide
      */
+    @Hide
     public void updateUiTranslationState(int state, TranslationSpec sourceSpec,
             TranslationSpec targetSpec, List<AutofillId> viewIds,
             UiTranslationSpec uiTranslationSpec) {
@@ -10056,17 +10055,16 @@ public class Activity extends ContextThemeWrapper
      * activity embedding feature</a> will align the locale with root activity automatically, but
      * it doesn't land on the phone yet. If activity embedding land on the phone in the future,
      * please consider adapting activity embedding directly.</p>
-     *
-     * @hide
      */
+    @Hide
     public final void enableTaskLocaleOverride() {
         ActivityClient.getInstance().enableTaskLocaleOverride(mToken);
     }
 
     /**
      * Request ActivityRecordInputSink to enable or disable blocking input events.
-     * @hide
      */
+    @Hide
     @RequiresPermission(INTERNAL_SYSTEM_WINDOW)
     public final void setActivityRecordInputSinkEnabled(boolean enabled) {
         ActivityClient.getInstance().setActivityRecordInputSinkEnabled(mToken, enabled);
@@ -10348,7 +10346,7 @@ public class Activity extends ContextThemeWrapper
                 });
     }
 
-    /** @hide */
+    @Hide
     public static String fullscreenModeRequestToString(@FullscreenModeRequest int request) {
         switch (request) {
             case FULLSCREEN_MODE_REQUEST_ENTER:

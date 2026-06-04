@@ -17,6 +17,7 @@
 package android.app;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.AndroidRuntimeException;
 
@@ -28,7 +29,7 @@ import android.util.AndroidRuntimeException;
 @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_REQUIRE_MOVABLE_TASK_API)
 public class InfeasibleActivityOptionsException extends AndroidRuntimeException {
 
-    /** @hide */
+    @Hide
     public InfeasibleActivityOptionsException(@NonNull String name) {
         super(name);
     }

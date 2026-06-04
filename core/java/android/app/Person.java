@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.drawable.Icon;
@@ -112,8 +113,8 @@ public final class Person implements Parcelable {
 
     /**
      * @return the URI associated with this person, or "name:mName" otherwise
-     *  @hide
      */
+    @Hide
     public String resolveToLegacyUri() {
         if (mUri != null) {
             return mUri;
@@ -127,8 +128,8 @@ public final class Person implements Parcelable {
     /**
      * @return the URI associated with the {@link #getIcon()} for this person, iff the icon exists
      * and is URI based.
-     * @hide
      */
+    @Hide
     @Nullable
     public Uri getIconUri() {
         if (mIcon != null && (mIcon.getType() == Icon.TYPE_URI
@@ -184,9 +185,8 @@ public final class Person implements Parcelable {
      * contents.
      * See b/281044385 for more context and examples about what happens when this isn't done
      * correctly.
-     *
-     * @hide
      */
+    @Hide
     public void visitUris(@NonNull Consumer<Uri> visitor) {
         visitor.accept(getIconUri());
         if (mUri != null && !mUri.isEmpty()) {

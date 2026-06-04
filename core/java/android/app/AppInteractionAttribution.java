@@ -19,6 +19,7 @@ package android.app;
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_INTERACTION_API;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -70,7 +71,7 @@ public final class AppInteractionAttribution implements Parcelable {
     /** Indicates that the app interaction was triggered by a user-scheduled task. */
     public static final int INTERACTION_TYPE_USER_SCHEDULED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = "INTERACTION_TYPE_",
             value = {

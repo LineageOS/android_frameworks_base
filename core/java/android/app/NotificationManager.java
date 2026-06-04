@@ -25,6 +25,7 @@ import static android.service.notification.Flags.splitSoundVibrationForNotificat
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -153,8 +154,8 @@ public class NotificationManager {
      *
      * Input: nothing
      * Output: nothing
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String SUPPORTED_NAS_ADJUSTMENT_KEYS_CHANGED =
             "android.app.action.SUPPORTED_NAS_ADJUSTMENT_KEYS_CHANGED";
@@ -167,8 +168,8 @@ public class NotificationManager {
      *
      * Input: nothing
      * Output: {@link Intent#EXTRA_USER_ID}
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ALLOWED_NAS_ADJUSTMENT_KEYS_CHANGED =
             "android.app.action.ALLOWED_NAS_ADJUSTMENT_KEYS_CHANGED";
@@ -331,9 +332,8 @@ public class NotificationManager {
      * <p>This broadcast is only sent to packages holding the
      * {@link android.Manifest.permission#MANAGE_NOTIFICATIONS} permission (which is only allowed
      * for system processes).
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_ZEN_CONFIGURATION_CHANGED_INTERNAL =
             "android.app.action.ZEN_CONFIGURATION_CHANGED_INTERNAL";
@@ -363,7 +363,7 @@ public class NotificationManager {
     public static final String EXTRA_AUTOMATIC_ZEN_RULE_ID =
             "android.app.extra.AUTOMATIC_ZEN_RULE_ID";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "AUTOMATIC_RULE_STATUS" }, value = {
             AUTOMATIC_RULE_STATUS_ENABLED, AUTOMATIC_RULE_STATUS_DISABLED,
             AUTOMATIC_RULE_STATUS_REMOVED, AUTOMATIC_RULE_STATUS_UNKNOWN,
@@ -425,9 +425,8 @@ public class NotificationManager {
      * <p>This broadcast is only sent to registered receivers and (starting from
      * {@link Build.VERSION_CODES#Q}) receivers in packages that have been granted Do Not
      * Disturb access (see {@link #isNotificationPolicyAccessGranted()}).
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_EFFECTS_SUPPRESSOR_CHANGED
             = "android.os.action.ACTION_EFFECTS_SUPPRESSOR_CHANGED";
@@ -498,13 +497,13 @@ public class NotificationManager {
 
     /**
      * Intent that is broadcast when the state of getCurrentInterruptionFilter() changes.
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_INTERRUPTION_FILTER_CHANGED_INTERNAL
             = "android.app.action.INTERRUPTION_FILTER_CHANGED_INTERNAL";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "INTERRUPTION_FILTER_" }, value = {
             INTERRUPTION_FILTER_NONE, INTERRUPTION_FILTER_PRIORITY, INTERRUPTION_FILTER_ALARMS,
             INTERRUPTION_FILTER_ALL, INTERRUPTION_FILTER_UNKNOWN
@@ -547,7 +546,7 @@ public class NotificationManager {
      */
     public static final int INTERRUPTION_FILTER_UNKNOWN = 0;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "IMPORTANCE_" }, value = {
             IMPORTANCE_UNSPECIFIED, IMPORTANCE_NONE,
             IMPORTANCE_MIN, IMPORTANCE_LOW, IMPORTANCE_DEFAULT, IMPORTANCE_HIGH
@@ -555,7 +554,7 @@ public class NotificationManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface Importance {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "BUBBLE_PREFERENCE_" }, value = {
             BUBBLE_PREFERENCE_NONE, BUBBLE_PREFERENCE_SELECTED,
             BUBBLE_PREFERENCE_ALL
@@ -625,8 +624,10 @@ public class NotificationManager {
     public static final String META_DATA_RULE_INSTANCE_LIMIT =
             "android.service.zen.automatic.ruleInstanceLimit";
 
-    /** Value signifying that the user has not expressed a per-app visibility override value.
-     * @hide */
+    /**
+     * Value signifying that the user has not expressed a per-app visibility override value.
+     */
+    @Hide
     public static final int VISIBILITY_NO_OVERRIDE = -1000;
 
     /**
@@ -700,8 +701,8 @@ public class NotificationManager {
 
     /**
      * Maximum length of the component name of a registered NotificationListenerService.
-     * @hide
      */
+    @Hide
     public static int MAX_SERVICE_COMPONENT_NAME_LENGTH = 500;
 
     private static final float MAX_NOTIFICATION_UPDATE_RATE = 5f;
@@ -730,7 +731,7 @@ public class NotificationManager {
     @UnsupportedAppUsage
     private static INotificationManager sService;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     static public INotificationManager getService()
     {
@@ -742,7 +743,7 @@ public class NotificationManager {
         return sService;
     }
 
-    /** @hide */
+    @Hide
     protected INotificationManager service() {
         return getService();
     }
@@ -763,20 +764,20 @@ public class NotificationManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public NotificationManager(Context context)
     {
         this(context, SystemClock.elapsedRealtimeClock());
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public NotificationManager(Context context, InstantSource clock) {
         mContext = context;
         mClock = clock;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static NotificationManager from(Context context) {
         return (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -863,9 +864,7 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void notifyAsUser(@Nullable String tag, int id, Notification notification,
             @CanBeALL @CanBeCURRENT UserHandle user)
@@ -1057,9 +1056,7 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void cancelAsUser(@Nullable String tag, int id, @CanBeALL @CanBeCURRENT UserHandle user)
     {
@@ -1561,16 +1558,12 @@ public class NotificationManager {
             NOTIFICATION_CHANNEL_GROUPS_CACHE_API, NOTIFICATION_CHANNEL_GROUPS_CACHE_API,
             mNotificationChannelGroupsQueryHandler);
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void invalidateNotificationChannelCache() {
         IpcDataCache.invalidateCache(IpcDataCache.MODULE_SYSTEM, NOTIFICATION_CHANNELS_CACHE_API);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void invalidateNotificationChannelGroupCache() {
         IpcDataCache.invalidateCache(IpcDataCache.MODULE_SYSTEM,
                 NOTIFICATION_CHANNEL_GROUPS_CACHE_API);
@@ -1580,8 +1573,8 @@ public class NotificationManager {
      * For testing only: running tests with a cache requires marking the cache's property for
      * testing, as test APIs otherwise cannot invalidate the cache. This must be called after
      * calling PropertyInvalidatedCache.setTestMode(true).
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void setChannelCachesToTestMode() {
         mNotificationChannelListCache.testPropertyName();
@@ -1598,9 +1591,7 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean matchesCallFilter(Bundle extras) {
         try {
             return refactorModesCode()
@@ -1632,7 +1623,7 @@ public class NotificationManager {
         setZenMode(mode, conditionId, reason, /* fromUser= */ false);
     }
 
-    /** @hide */
+    @Hide
     public void setZenMode(int mode, Uri conditionId, String reason, boolean fromUser) {
         try {
             if (refactorModesCode()) {
@@ -1646,9 +1637,7 @@ public class NotificationManager {
     }
 
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getZenMode() {
         try {
             return refactorModesCode() ? getModesService().getZenMode() : service().getZenMode();
@@ -1657,9 +1646,7 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ZenModeConfig getZenModeConfig() {
         try {
@@ -1690,9 +1677,7 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getRuleInstanceCount(ComponentName owner) {
         try {
             return refactorModesCode()
@@ -1926,14 +1911,13 @@ public class NotificationManager {
 
     /**
      * Deletes all automatic zen rules owned by the given package.
-     *
-     * @hide
      */
+    @Hide
     public boolean removeAutomaticZenRules(String packageName) {
         return removeAutomaticZenRules(packageName, /* fromUser= */ false);
     }
 
-    /** @hide */
+    @Hide
     public boolean removeAutomaticZenRules(String packageName, boolean fromUser) {
         try {
             return refactorModesCode()
@@ -2036,8 +2020,8 @@ public class NotificationManager {
      * <p>
      * If this method is called prior to when the notification begins playing, the sound will not be
      * silenced.  As such it is not intended as a means to avoid playing of a sound.
-     * @hide
      */
+    @Hide
     public void silenceNotificationSound() {
         INotificationManager service = service();
         try {
@@ -2213,9 +2197,7 @@ public class NotificationManager {
         setAssistantClassificationTypeState(type, enabled);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setAssistantClassificationTypeState(int type, boolean enabled) {
         INotificationManager service = service();
         try {
@@ -2225,9 +2207,7 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public List<String> getEnabledNotificationListenerPackages() {
         INotificationManager service = service();
         try {
@@ -2237,9 +2217,7 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public List<String> getEnabledZenPackages() {
         try {
             return refactorModesCode()
@@ -2287,7 +2265,7 @@ public class NotificationManager {
         setNotificationPolicy(policy, /* fromUser= */ false);
     }
 
-    /** @hide */
+    @Hide
     public void setNotificationPolicy(@NonNull Policy policy, boolean fromUser) {
         checkRequired("policy", policy);
         try {
@@ -2317,7 +2295,7 @@ public class NotificationManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public void setNotificationListenerAccessGranted(
             @NonNull ComponentName listener, boolean granted) {
         setNotificationListenerAccessGranted(listener, granted, true);
@@ -2337,9 +2315,7 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setManualZenRuleDeviceEffects(@NonNull ZenDeviceEffects effects) {
         try {
             if (refactorModesCode()) {
@@ -2358,9 +2334,8 @@ public class NotificationManager {
      * context.
      * For apps targeting an SDK version <em>below</em> this, the user of the calling process will
      * be used (Process.myUserHandle()).
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
     public static final long SET_LISTENER_ACCESS_GRANTED_IS_USER_AWARE = 302563478L;
@@ -2394,7 +2369,7 @@ public class NotificationManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public void setNotificationListenerAccessGrantedForUser(ComponentName listener,
             @CannotBeSpecialUser @UserIdInt int userId, boolean granted) {
         INotificationManager service = service();
@@ -2439,7 +2414,7 @@ public class NotificationManager {
         return getEnabledNotificationListeners(mContext.getUserId());
     }
 
-    /** @hide */
+    @Hide
     public List<ComponentName> getEnabledNotificationListeners(
             @CannotBeSpecialUser @UserIdInt int userId) {
         INotificationManager service = service();
@@ -2526,9 +2501,7 @@ public class NotificationManager {
          */
         public static final int PRIORITY_CATEGORY_CONVERSATIONS = 1 << 8;
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final int[] ALL_PRIORITY_CATEGORIES = {
                 PRIORITY_CATEGORY_ALARMS,
                 PRIORITY_CATEGORY_MEDIA,
@@ -2541,9 +2514,7 @@ public class NotificationManager {
                 PRIORITY_CATEGORY_CONVERSATIONS,
         };
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final int ALL_PRIORITY_CATEGORIES_MASK = buildAllCategoriesMask();
 
         private static int buildAllCategoriesMask() {
@@ -2554,7 +2525,7 @@ public class NotificationManager {
             return mask;
         }
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "PRIORITY_SENDERS_" }, value = {
                 PRIORITY_SENDERS_ANY,
                 PRIORITY_SENDERS_CONTACTS,
@@ -2571,7 +2542,7 @@ public class NotificationManager {
         public static final int PRIORITY_SENDERS_STARRED = 2;
 
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "CONVERSATION_SENDERS_" }, value = {
                 CONVERSATION_SENDERS_ANYONE,
                 CONVERSATION_SENDERS_IMPORTANT,
@@ -2616,14 +2587,10 @@ public class NotificationManager {
         @ConversationSenders
         public final int priorityConversationSenders;
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final int CONVERSATION_SENDERS_UNSET = -1;
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final int SUPPRESSED_EFFECTS_UNSET = -1;
 
         /**
@@ -2704,32 +2671,28 @@ public class NotificationManager {
          */
         public final int suppressedVisualEffects;
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final int STATE_HAS_PRIORITY_CHANNELS = 1 << 0;
 
         /**
          * Whether the policy indicates that even priority channels are NOT permitted to bypass DND.
          * Note that this state explicitly marks the "disallow" state because the default behavior
          * is to allow priority channels to break through.
-         * @hide
          */
+        @Hide
         public static final int STATE_PRIORITY_CHANNELS_BLOCKED = 1 << 1;
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final int STATE_UNSET = -1;
 
         /**
          * Notification state information that is necessary to determine Do Not Disturb behavior.
          * Bitmask of STATE_* constants.
-         * @hide
          */
+        @Hide
         public final int state;
 
-        /** @hide */
+        @Hide
         public static final int ALLOWED_INTERRUPTION_TYPE_UNSET = -1;
 
         /**
@@ -2741,9 +2704,8 @@ public class NotificationManager {
          * <p>
          *      Note: Currently only the following categories respect this mask:
          *      {@link PRIORITY_CATEGORY_ALARMS}
-         *
-         * @hide
          */
+        @Hide
         public final int allowSoundForPriorityCategory;
 
         /**
@@ -2755,9 +2717,8 @@ public class NotificationManager {
          * <p>
          *      Note: Currently only the following categories respect this mask:
          *      {@link PRIORITY_CATEGORY_ALARMS}
-         *
-         * @hide
          */
+        @Hide
         public final int allowVibrationForPriorityCategory;
 
         /**
@@ -2855,7 +2816,7 @@ public class NotificationManager {
                     suppressedVisualEffects, STATE_UNSET, priorityConversationSenders);
         }
 
-        /** @hide */
+        @Hide
         public Policy(int priorityCategories, int priorityCallSenders, int priorityMessageSenders,
                 int suppressedVisualEffects, int state, int priorityConversationSenders) {
             this.priorityCategories = priorityCategories;
@@ -2897,8 +2858,8 @@ public class NotificationManager {
          *                                      bypass DND with sound.
          * @param allowVibrationForPriorityCategory bitmask of categories of notifications that can
          *                                          bypass DND with vibration.
-         * @hide
          */
+        @Hide
         @FlaggedApi(android.service.notification.Flags
                 .FLAG_SPLIT_SOUND_VIBRATION_FOR_NOTIFICATION_BREAKTHROUGH)
         public Policy(
@@ -3099,7 +3060,7 @@ public class NotificationManager {
                     .toString();
         }
 
-        /** @hide */
+        @Hide
         public void dumpDebug(ProtoOutputStream proto, long fieldId) {
             final long pToken = proto.start(fieldId);
 
@@ -3120,9 +3081,7 @@ public class NotificationManager {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public static int getAllSuppressedVisualEffects() {
             int effects = 0;
             for (int i = 0; i < ALL_SUPPRESSED_EFFECTS.length; i++) {
@@ -3131,9 +3090,7 @@ public class NotificationManager {
             return effects;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public static boolean areAllVisualEffectsSuppressed(int effects) {
             for (int i = 0; i < ALL_SUPPRESSED_EFFECTS.length; i++) {
                 final int effect = ALL_SUPPRESSED_EFFECTS[i];
@@ -3242,9 +3199,7 @@ public class NotificationManager {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public static @NonNull String conversationSendersToString(int priorityConversationSenders) {
             switch (priorityConversationSenders) {
                 case CONVERSATION_SENDERS_ANYONE:
@@ -3281,52 +3236,52 @@ public class NotificationManager {
             }
         };
 
-        /** @hide **/
+        @Hide
         public boolean allowAlarms() {
             return (priorityCategories & PRIORITY_CATEGORY_ALARMS) != 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean allowMedia() {
             return (priorityCategories & PRIORITY_CATEGORY_MEDIA) != 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean allowSystem() {
             return (priorityCategories & PRIORITY_CATEGORY_SYSTEM) != 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean allowRepeatCallers() {
             return (priorityCategories & PRIORITY_CATEGORY_REPEAT_CALLERS) != 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean allowCalls() {
             return (priorityCategories & PRIORITY_CATEGORY_CALLS) != 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean allowConversations() {
             return (priorityCategories & PRIORITY_CATEGORY_CONVERSATIONS) != 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean allowMessages() {
             return (priorityCategories & PRIORITY_CATEGORY_MESSAGES) != 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean allowEvents() {
             return (priorityCategories & PRIORITY_CATEGORY_EVENTS) != 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean allowReminders() {
             return (priorityCategories & PRIORITY_CATEGORY_REMINDERS) != 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean allowSoundFor(int priorityCategory) {
             if (!ArrayUtils.contains(ALL_PRIORITY_CATEGORIES, priorityCategory)) {
                 throw new IllegalArgumentException("Invalid priorityCategory");
@@ -3337,7 +3292,7 @@ public class NotificationManager {
                     || (allowSoundForPriorityCategory & priorityCategory) != 0);
         }
 
-        /** @hide **/
+        @Hide
         public boolean allowVibrationFor(int priorityCategory) {
             if (!ArrayUtils.contains(ALL_PRIORITY_CATEGORIES, priorityCategory)) {
                 throw new IllegalArgumentException("Invalid priorityCategory");
@@ -3348,55 +3303,55 @@ public class NotificationManager {
                     || (allowVibrationForPriorityCategory & priorityCategory) != 0);
         }
 
-        /** @hide **/
+        @Hide
         @PrioritySenders
         public int allowCallsFrom() {
             return priorityCallSenders;
         }
 
-        /** @hide **/
+        @Hide
         @PrioritySenders
         public int allowMessagesFrom() {
             return priorityMessageSenders;
         }
 
-        /** @hide **/
+        @Hide
         @ConversationSenders
         public int allowConversationsFrom() {
             return priorityConversationSenders;
         }
 
-        /** @hide **/
+        @Hide
         public boolean showFullScreenIntents() {
             return (suppressedVisualEffects & SUPPRESSED_EFFECT_FULL_SCREEN_INTENT) == 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean showLights() {
             return (suppressedVisualEffects & SUPPRESSED_EFFECT_LIGHTS) == 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean showPeeking() {
             return (suppressedVisualEffects & SUPPRESSED_EFFECT_PEEK) == 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean showStatusBarIcons() {
             return (suppressedVisualEffects & SUPPRESSED_EFFECT_STATUS_BAR) == 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean showAmbient() {
             return (suppressedVisualEffects & SUPPRESSED_EFFECT_AMBIENT) == 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean showBadges() {
             return (suppressedVisualEffects & SUPPRESSED_EFFECT_BADGE) == 0;
         }
 
-        /** @hide **/
+        @Hide
         public boolean showInNotificationList() {
             return (suppressedVisualEffects & SUPPRESSED_EFFECT_NOTIFICATION_LIST) == 0;
         }
@@ -3409,12 +3364,12 @@ public class NotificationManager {
             return (state & STATE_PRIORITY_CHANNELS_BLOCKED) == 0;
         }
 
-        /** @hide */
+        @Hide
         public boolean hasPriorityChannels() {
             return (state & STATE_HAS_PRIORITY_CHANNELS) != 0;
         }
 
-        /** @hide **/
+        @Hide
         public static int policyState(boolean hasPriorityChannels, boolean allowPriorityChannels) {
             int state = 0;
             if (hasPriorityChannels) {
@@ -3428,8 +3383,8 @@ public class NotificationManager {
 
         /**
          * returns a deep copy of this policy
-         * @hide
          */
+        @Hide
         public Policy copy() {
             final Parcel parcel = Parcel.obtain();
             try {
@@ -3514,7 +3469,7 @@ public class NotificationManager {
         setInterruptionFilter(interruptionFilter, /* fromUser= */ false);
     }
 
-    /** @hide */
+    @Hide
     public final void setInterruptionFilter(@InterruptionFilter int interruptionFilter,
             boolean fromUser) {
         try {
@@ -3581,7 +3536,7 @@ public class NotificationManager {
         return matchesCallFilter(extras);
     }
 
-    /** @hide */
+    @Hide
     public static int zenModeToInterruptionFilter(int zen) {
         switch (zen) {
             case Global.ZEN_MODE_OFF: return INTERRUPTION_FILTER_ALL;
@@ -3592,7 +3547,7 @@ public class NotificationManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public static int zenModeFromInterruptionFilter(int interruptionFilter, int defValue) {
         switch (interruptionFilter) {
             case INTERRUPTION_FILTER_ALL: return Global.ZEN_MODE_OFF;
@@ -3798,14 +3753,14 @@ public class NotificationManager {
     }
 
     // TODO(b/414326600): use @IntDef for @AllowlistStatus (currently its' defined on system-server
+
     /**
      * Notifies the metrics system that a notification was posted to the HSU (Headless System User).
      *
      * @param sbn notification posted
      * @param status status of the post request
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.STATUS_BAR_SERVICE)
     public void logHsuNotificationPostStatus(StatusBarNotification sbn, int status) {
         if (localLOGV) {

@@ -20,6 +20,7 @@ import static android.view.WindowManager.LayoutParams.INVALID_WINDOW_TYPE;
 import static android.view.WindowManager.LayoutParams.TYPE_PRESENTATION;
 import static android.view.WindowManager.LayoutParams.TYPE_PRIVATE_PRESENTATION;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -228,9 +229,8 @@ public class Presentation extends Dialog {
      * styles.  This theme is applied on top of the current theme in
      * <var>outerContext</var>.  If 0, the default presentation theme will be used.
      * @param type Window type.
-     *
-     * @hide
      */
+    @Hide
     public Presentation(@NonNull Context outerContext, @NonNull Display display, int theme,
             @WindowType int type) {
         super(createPresentationContext(outerContext, display, theme, type), theme, false);

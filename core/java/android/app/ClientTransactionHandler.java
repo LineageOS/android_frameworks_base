@@ -15,6 +15,7 @@
  */
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityOptions.SceneTransitionInfo;
@@ -43,9 +44,8 @@ import java.util.Map;
 /**
  * Defines operations that a {@link android.app.servertransaction.ClientTransaction} or its items
  * can perform on client.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public abstract class ClientTransactionHandler {
 

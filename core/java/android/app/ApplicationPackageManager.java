@@ -33,6 +33,7 @@ import static android.content.pm.Flags.isDeviceUpgradingUsesSharedMemory;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
@@ -170,7 +171,7 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-/** @hide */
+@Hide
 @RavenwoodKeepPartialClass
 @RavenwoodKeepStaticInitializer
 @RavenwoodProvidingImplementation(target = PackageManager.class)
@@ -695,26 +696,28 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public @NonNull List<SharedLibraryInfo> getSharedLibraries(int flags) {
         return this.getSharedLibraries(PackageInfoFlags.of(flags));
     }
 
-    /** @hide
-     * @param flags */
+    /**
+     * @param flags
+     */
+    @Hide
     @Override
     public @NonNull List<SharedLibraryInfo> getSharedLibraries(PackageInfoFlags flags) {
         return getSharedLibrariesAsUser(flags, getUserId());
     }
 
-    /** @hide */
+    @Hide
     @Override
     public @NonNull List<SharedLibraryInfo> getSharedLibrariesAsUser(int flags, int userId) {
         return getSharedLibrariesAsUser(PackageInfoFlags.of(flags), userId);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @SuppressWarnings("unchecked")
     public @NonNull List<SharedLibraryInfo> getSharedLibrariesAsUser(PackageInfoFlags flags,
@@ -752,7 +755,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public @NonNull String getServicesSystemSharedLibraryPackageName() {
         try {
@@ -762,9 +765,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public @NonNull String getSharedSystemSharedLibraryPackageName() {
         try {
             return mPM.getSharedSystemSharedLibraryPackageName();
@@ -861,7 +862,7 @@ public class ApplicationPackageManager extends PackageManager {
         return mHasSystemFeatureCache.query(new HasSystemFeatureQuery(name, version));
     }
 
-    /** @hide */
+    @Hide
     public static void invalidateHasSystemFeatureCache() {
         mHasSystemFeatureCache.invalidateCache();
     }
@@ -877,9 +878,7 @@ public class ApplicationPackageManager extends PackageManager {
         return getPermissionManager().isPermissionRevokedByPolicy(pkgName, permName);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public String getPermissionControllerPackageName() {
         if (mPermissionsControllerPackageName == null) {
@@ -892,9 +891,7 @@ public class ApplicationPackageManager extends PackageManager {
         return mPermissionsControllerPackageName;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public String getSdkSandboxPackageName() {
         try {
@@ -1177,7 +1174,7 @@ public class ApplicationPackageManager extends PackageManager {
 
     private static final String CACHE_KEY_PACKAGES_FOR_UID_API = "get_packages_for_uid";
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static final PropertyInvalidatedCache<Integer, GetPackagesForUidResult>
             sGetPackagesForUidCache = new PropertyInvalidatedCache<>(
@@ -1206,12 +1203,12 @@ public class ApplicationPackageManager extends PackageManager {
         return sGetPackagesForUidCache.query(uid).value();
     }
 
-    /** @hide */
+    @Hide
     public static void disableGetPackagesForUidCache() {
         sGetPackagesForUidCache.disableLocal();
     }
 
-    /** @hide */
+    @Hide
     public static void invalidateGetPackagesForUidCache() {
         sGetPackagesForUidCache.invalidateCache();
     }
@@ -1283,14 +1280,14 @@ public class ApplicationPackageManager extends PackageManager {
         return getInstalledPackagesAsUser(flags, getUserId());
     }
 
-    /** @hide */
+    @Hide
     @Override
     @SuppressWarnings("unchecked")
     public List<PackageInfo> getInstalledPackagesAsUser(int flags, int userId) {
         return getInstalledPackagesAsUser(PackageInfoFlags.of(flags), userId);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @SuppressWarnings("unchecked")
     public List<PackageInfo> getInstalledPackagesAsUser(PackageInfoFlags flags, int userId) {
@@ -1383,14 +1380,14 @@ public class ApplicationPackageManager extends PackageManager {
         return getInstalledApplicationsAsUser(flags, getUserId());
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("unchecked")
     @Override
     public List<ApplicationInfo> getInstalledApplicationsAsUser(int flags, int userId) {
         return getInstalledApplicationsAsUser(ApplicationInfoFlags.of(flags), userId);
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("unchecked")
     @Override
     public List<ApplicationInfo> getInstalledApplicationsAsUser(ApplicationInfoFlags flags,
@@ -1408,7 +1405,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("unchecked")
     @Override
     public List<InstantAppInfo> getInstantApps() {
@@ -1423,7 +1420,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public Drawable getInstantAppIcon(String packageName) {
         try {
@@ -1558,13 +1555,19 @@ public class ApplicationPackageManager extends PackageManager {
         return queryIntentActivitiesAsUser(intent, flags, getUserId());
     }
 
-    /** @hide Same as above but for a specific user */
+    /**
+     * Same as above but for a specific user
+     */
+    @Hide
     @Override
     public List<ResolveInfo> queryIntentActivitiesAsUser(Intent intent, int flags, int userId) {
         return queryIntentActivitiesAsUser(intent, ResolveInfoFlags.of(flags), userId);
     }
 
-    /** @hide Same as above but for a specific user */
+    /**
+     * Same as above but for a specific user
+     */
+    @Hide
     @Override
     @SuppressWarnings("unchecked")
     public List<ResolveInfo> queryIntentActivitiesAsUser(Intent intent, ResolveInfoFlags flags,
@@ -1645,17 +1648,13 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public List<ResolveInfo> queryBroadcastReceiversAsUser(Intent intent, int flags, int userId) {
         return queryBroadcastReceiversAsUser(intent, ResolveInfoFlags.of(flags), userId);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     @SuppressWarnings("unchecked")
     public List<ResolveInfo> queryBroadcastReceiversAsUser(Intent intent, ResolveInfoFlags flags,
@@ -1793,13 +1792,13 @@ public class ApplicationPackageManager extends PackageManager {
         return resolveContentProviderAsUser(name, flags, getUserId());
     }
 
-    /** @hide **/
+    @Hide
     @Override
     public ProviderInfo resolveContentProviderAsUser(String name, int flags, int userId) {
         return resolveContentProviderAsUser(name, ComponentInfoFlags.of(flags), userId);
     }
 
-    /** @hide **/
+    @Hide
     @Override
     public ProviderInfo resolveContentProviderAsUser(String name, ComponentInfoFlags flags,
             int userId) {
@@ -1811,7 +1810,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /** @hide **/
+    @Hide
     @Override
     public ProviderInfo resolveContentProviderForUid(@NonNull String authority,
             ComponentInfoFlags flags, int callingUid) {
@@ -2229,7 +2228,7 @@ public class ApplicationPackageManager extends PackageManager {
             getApplicationInfo(appPackageName, sDefaultFlags));
     }
 
-    /** @hide */
+    @Hide
     @Override
     public Resources getResourcesForApplicationAsUser(String appPackageName, int userId)
             throws NameNotFoundException {
@@ -3135,7 +3134,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isPackageSuspended(String packageName) throws NameNotFoundException {
         try {
@@ -3172,7 +3171,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setApplicationCategoryHint(String packageName, int categoryHint) {
         try {
@@ -3400,7 +3399,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setSystemAppState(String packageName, @SystemAppState int state) {
         try {
@@ -3424,7 +3423,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public KeySet getKeySetByAlias(String packageName, String alias) {
         Objects.requireNonNull(packageName);
@@ -3436,7 +3435,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public KeySet getSigningKeySet(String packageName) {
         Objects.requireNonNull(packageName);
@@ -3447,7 +3446,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isSignedBy(String packageName, KeySet ks) {
         Objects.requireNonNull(packageName);
@@ -3459,7 +3458,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isSignedByExactly(String packageName, KeySet ks) {
         Objects.requireNonNull(packageName);
@@ -3471,9 +3470,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public VerifierDeviceIdentity getVerifierDeviceIdentity() {
         try {
@@ -3528,9 +3525,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void addCrossProfileIntentFilter(IntentFilter filter, int sourceUserId, int targetUserId,
             int flags) {
@@ -3542,9 +3537,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean removeCrossProfileIntentFilter(IntentFilter filter, int sourceUserId,
             int targetUserId, int flags) {
@@ -3556,9 +3549,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void clearCrossProfileIntentFilters(int sourceUserId) {
         try {
@@ -3568,9 +3559,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Drawable loadItemIcon(PackageItemInfo itemInfo, ApplicationInfo appInfo) {
         Drawable dr = loadUnbadgedItemIcon(itemInfo, appInfo);
         if (itemInfo.showUserIcon != UserHandle.USER_NULL) {
@@ -3579,9 +3568,7 @@ public class ApplicationPackageManager extends PackageManager {
         return getUserBadgedIcon(dr, new UserHandle(getUserId()));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Drawable loadUnbadgedItemIcon(@NonNull PackageItemInfo itemInfo,
             @Nullable ApplicationInfo appInfo) {
         if (itemInfo.showUserIcon != UserHandle.USER_NULL) {
@@ -3665,9 +3652,7 @@ public class ApplicationPackageManager extends PackageManager {
         return getUserManager().hasBadge(userId);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int getInstallReason(String packageName, UserHandle user) {
         try {
@@ -3677,7 +3662,7 @@ public class ApplicationPackageManager extends PackageManager {
         }
     }
 
-    /** @hide */
+    @Hide
     private static class MoveCallbackDelegate extends IPackageMoveObserver.Stub implements
             Handler.Callback {
         private static final int MSG_CREATED = 1;
@@ -4374,7 +4359,7 @@ public class ApplicationPackageManager extends PackageManager {
 
     private static final String CACHE_KEY_QUERY_INTENT_ACTIVITIES_API = "query_intent_activities";
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static final PropertyInvalidatedCache<IntentActivitiesQuery, List<ResolveInfo>>
             sQueryIntentActivitiesCache = new PropertyInvalidatedCache<>(
@@ -4413,7 +4398,7 @@ public class ApplicationPackageManager extends PackageManager {
                 }
             };
 
-    /** @hide */
+    @Hide
     public static void disableQueryIntentActivitiesCacheForCurrentProcess() {
         if (!android.content.pm.Flags.cacheQueryIntentActivitiesInClientSide()) {
             return;
@@ -4421,7 +4406,7 @@ public class ApplicationPackageManager extends PackageManager {
         sQueryIntentActivitiesCache.disableForCurrentProcess();
     }
 
-    /** @hide */
+    @Hide
     public static void invalidateQueryIntentActivitiesCache() {
         if (!android.content.pm.Flags.cacheQueryIntentActivitiesInClientSide()) {
             return;

@@ -16,6 +16,7 @@
 package android.app;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.backup.BackupAgent;
@@ -176,8 +177,6 @@ public class AppComponentFactory {
         return (BackupAgent) cl.loadClass(className).newInstance();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final AppComponentFactory DEFAULT = new AppComponentFactory();
 }

@@ -15,14 +15,15 @@
  */
 
 package android.app;
+import android.annotation.Hide;
+
 
 /**
  * A listener that is called when an Activity is paused. Since this is tracked client side
  * it should not be trusted to represent the exact current state, but can be used as a hint
  * for cleanup.
- *
- * @hide
  */
+@Hide
 public interface OnActivityPausedListener {
     /**
      * Called when the given activity is paused.

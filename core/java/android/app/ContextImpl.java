@@ -33,6 +33,7 @@ import static android.permission.flags.Flags.shouldRegisterAttributionSource;
 import static android.view.WindowManager.LayoutParams.WindowType;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -433,7 +434,7 @@ class ContextImpl extends Context {
     static final byte STATE_READY = 2;
     static final byte STATE_NOT_FOUND = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATE_" }, value = {
             STATE_UNINITIALIZED,
             STATE_INITIALIZING,
@@ -589,21 +590,21 @@ class ContextImpl extends Context {
         return "android";
     }
 
-    /** @hide */
+    @Hide
     @Override
     @RavenwoodKeep
     public String getBasePackageName() {
         return mBasePackageName != null ? mBasePackageName : getPackageName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     @RavenwoodKeep
     public String getOpPackageName() {
         return mAttributionSource.getPackageName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     @RavenwoodKeep
     public @Nullable String getAttributionTag() {
@@ -1092,9 +1093,8 @@ class ContextImpl extends Context {
 
     /**
      * Helper for getting code-cache dir potentially before application bind.
-     *
-     * @hide
      */
+    @Hide
     static File getCodeCacheDirBeforeBind(File dataDir) {
         return new File(dataDir, CODE_CACHE_DIR);
     }
@@ -1125,9 +1125,7 @@ class ContextImpl extends Context {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     @Override
     public File getPreloadsFileCache() {
@@ -1295,7 +1293,7 @@ class ContextImpl extends Context {
         startActivity(intent, null);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void startActivityAsUser(Intent intent, UserHandle user) {
         startActivityAsUser(intent, null, user);
@@ -1327,7 +1325,7 @@ class ContextImpl extends Context {
                 (Activity) null, intent, -1, applyLaunchDisplayIfNeeded(options));
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void startActivityAsUser(Intent intent, Bundle options, UserHandle user) {
         try {
@@ -1348,7 +1346,7 @@ class ContextImpl extends Context {
         startActivities(intents, null);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int startActivitiesAsUser(Intent[] intents, Bundle options, UserHandle userHandle) {
         if ((intents[0].getFlags()&Intent.FLAG_ACTIVITY_NEW_TASK) == 0) {
@@ -2340,7 +2338,7 @@ class ContextImpl extends Context {
                 mMainThread.getHandler(), null, user);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean bindServiceAsUser(Intent service, ServiceConnection conn, int flags,
             Handler handler, UserHandle user) {
@@ -2361,27 +2359,27 @@ class ContextImpl extends Context {
                 null, user);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public IServiceConnection getServiceDispatcher(ServiceConnection conn, Handler handler,
             long flags) {
         return mPackageInfo.getServiceDispatcher(conn, getOuterContext(), handler, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public IApplicationThread getIApplicationThread() {
         return mMainThread.getApplicationThread();
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public IBinder getProcessToken() {
         return getIApplicationThread().asBinder();
     }
 
-    /** @hide */
+    @Hide
     @Override
     @RavenwoodKeep
     public Handler getMainThreadHandler() {
@@ -2568,7 +2566,7 @@ class ContextImpl extends Context {
         return SystemServiceRegistry.getSystemServiceName(serviceClass);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @RavenwoodKeep
     public boolean isUiContext() {
@@ -2586,7 +2584,7 @@ class ContextImpl extends Context {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isConfigurationContext() {
         return isUiContext() || mIsConfigurationBasedContext;
@@ -2621,7 +2619,7 @@ class ContextImpl extends Context {
         return PermissionManager.checkPermission(permission, pid, uid, deviceId);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @RavenwoodKeep
     public int checkPermission(String permission, int pid, int uid, IBinder callerToken) {
@@ -2728,7 +2726,7 @@ class ContextImpl extends Context {
                 message);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getPermissionRequestState(String permission) {
         Objects.requireNonNull(permission, "Permission name can't be null");
@@ -2809,7 +2807,7 @@ class ContextImpl extends Context {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int checkUriPermission(Uri uri, int pid, int uid, int modeFlags, IBinder callerToken) {
         try {
@@ -3513,9 +3511,7 @@ class ContextImpl extends Context {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int getAssociatedDisplayId()  {
         return isAssociatedWithDisplay() ? getDisplayId() : Display.INVALID_DISPLAY;
@@ -3771,51 +3767,51 @@ class ContextImpl extends Context {
         return file;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @RavenwoodKeep
     public UserHandle getUser() {
         return mUser;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @RavenwoodKeep
     public int getUserId() {
         return mUser.getIdentifier();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public AutofillClient getAutofillClient() {
         return mAutofillClient;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setAutofillClient(AutofillClient client) {
         mAutofillClient = client;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public AutofillOptions getAutofillOptions() {
         return mAutofillOptions;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setAutofillOptions(AutofillOptions options) {
         mAutofillOptions = options;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public ContentCaptureOptions getContentCaptureOptions() {
         return mContentCaptureOptions;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setContentCaptureOptions(ContentCaptureOptions options) {
         mContentCaptureOptions = options;
@@ -4314,7 +4310,7 @@ class ContextImpl extends Context {
             mMainThread.appNotRespondingViaProvider(icp.asBinder());
         }
 
-        /** @hide */
+        @Hide
         protected int resolveUserIdFromAuthority(String auth) {
             return ContentProvider.getUserIdFromAuthority(auth, getUserId());
         }

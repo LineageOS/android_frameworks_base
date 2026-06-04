@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Intent;
@@ -26,9 +27,7 @@ import android.os.Parcelable;
 
 import java.util.Objects;
 
-/**
- * @hide
- */
+@Hide
 public class ResultInfo implements Parcelable {
     @UnsupportedAppUsage
     public final String mResultWho;

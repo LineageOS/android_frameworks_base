@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.appfunctions.AppFunctionManager;
@@ -24,9 +25,7 @@ import android.content.pm.SignedPackage;
 import java.util.List;
 import java.util.Set;
 
-/**
- * @hide
- */
+@Hide
 public interface AppInteractionAccessServiceInterface {
 
     /** @see AppFunctionManager#getAppFunctionAccessRequestState(String, String)  */

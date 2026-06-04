@@ -17,6 +17,7 @@
 package android.app;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -51,17 +52,14 @@ import java.util.Map;
  *
  * <p>To obtain an instance of this class, use {@link Context#getSystemService(Class)} with
  * {@link ThemeManager}.
- *
- * @hide
  */
+@Hide
 @SystemService(Context.THEME_SERVICE)
 @FlaggedApi(android.server.Flags.FLAG_ENABLE_THEME_SERVICE)
 public class ThemeManager {
     private final IThemeManager mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public ThemeManager(IThemeManager service) {
         mService = service;
     }
@@ -82,8 +80,8 @@ public class ThemeManager {
      *                user's theme. If a property is {@code null}, the value from the user's
      *                current theme settings is used.
      * @return A {@link FabricatedOverlay} object representing the generated color resources.
-     * @hide
      */
+    @Hide
     public FabricatedOverlay generateDynamicColorOverlay(ThemeInfo options) {
         try {
             return new FabricatedOverlay(mService.generateDynamicColorOverlay(options));
@@ -97,8 +95,8 @@ public class ThemeManager {
      *
      * @return A {@link ThemeInfo} object with the current theme settings, or {@code null} if the
      * theming service is not yet fully initialized (e.g., during early boot).
-     * @hide
      */
+    @Hide
     @Nullable
     public ThemeInfo getUserThemeInfo() {
         try {
@@ -119,8 +117,8 @@ public class ThemeManager {
      *
      * @param callback The {@link IThemeSettingsCallback} to register.
      * @return {@code true} if the callback was successfully registered, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean registerThemeSettingsCallback(@NonNull IThemeSettingsCallback callback) {
         try {
             return mService.registerThemeSettingsCallback(callback);
@@ -185,8 +183,8 @@ public class ThemeManager {
      * {@link ThemeSettings} objects.
      *
      * @param newSettings The {@link ThemeSettings} object containing the new theme settings.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.UPDATE_THEME_SETTINGS)
     public boolean updateThemeSettings(@NonNull ThemeSettings newSettings) {
         try {
@@ -203,8 +201,8 @@ public class ThemeManager {
      *
      * @return The {@link ThemeSettings} object containing the current theme settings,
      * or {@code null} if an error occurs, no settings are found, or the service is not yet ready.
-     * @hide
      */
+    @Hide
     @Nullable
     public ThemeSettings getThemeSettings() {
         try {
@@ -223,8 +221,8 @@ public class ThemeManager {
      *
      * @return The non-null {@link ThemeSettings} object containing the current or default theme
      * settings.
-     * @hide
      */
+    @Hide
     @NonNull
     public ThemeSettings getThemeSettingsOrDefault() {
         try {
@@ -240,8 +238,8 @@ public class ThemeManager {
      * @param fabricatedOverlay A {@link FabricatedOverlay} to extract color names and values from
      * @return A map where keys are color resource names (e.g., "android:color/system_accent1_100")
      * and values are the corresponding {@link Color} objects.
-     * @hide
      */
+    @Hide
     public static Map<String, Color> extractColorPairs(FabricatedOverlay fabricatedOverlay) {
         final List<FabricatedOverlayInternalEntry> colorEntries = fabricatedOverlay.getEntries(
                 TypedValue.TYPE_INT_COLOR_ARGB8,

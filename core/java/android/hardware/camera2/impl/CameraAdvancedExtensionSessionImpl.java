@@ -16,6 +16,7 @@
 
 package android.hardware.camera2.impl;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -118,9 +119,7 @@ public final class CameraAdvancedExtensionSessionImpl extends CameraExtensionSes
     // Lock to synchronize cross-thread access to device public interface
     final Object mInterfaceLock;
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CAMERA)
     public static CameraAdvancedExtensionSessionImpl createCameraAdvancedExtensionSession(
             @NonNull android.hardware.camera2.impl.CameraDeviceImpl cameraDevice,
@@ -321,9 +320,7 @@ public final class CameraAdvancedExtensionSessionImpl extends CameraExtensionSes
                 /*isAdvanced=*/true);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public synchronized void initialize() throws CameraAccessException, RemoteException {
         if (mInitialized) {
             Log.d(TAG, "Session already initialized");

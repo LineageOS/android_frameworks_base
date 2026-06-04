@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemService;
 import android.content.Context;
@@ -28,9 +29,8 @@ import android.util.Singleton;
 
 /**
  * Class for managing an app's permission to access a particular {@link android.net.Uri}.
- *
- * @hide
  */
+@Hide
 @SystemService(Context.URI_GRANTS_SERVICE)
 public class UriGrantsManager {
 
@@ -40,7 +40,7 @@ public class UriGrantsManager {
         mContext = context;
     }
 
-    /** @hide */
+    @Hide
     public static IUriGrantsManager getService() {
         return IUriGrantsManagerSingleton.get();
     }
@@ -60,9 +60,8 @@ public class UriGrantsManager {
      * <p>Typically called by Settings, requires {@code CLEAR_APP_GRANTED_URI_PERMISSIONS}.
      *
      * @param packageName application to clear its granted permissions
-     *
-     * @hide
      */
+    @Hide
     public void clearGrantedUriPermissions(String packageName) {
         try {
             getService().clearGrantedUriPermissions(packageName, mContext.getUserId());
@@ -80,9 +79,8 @@ public class UriGrantsManager {
      * @param packageName application to look for the granted permissions, or {@code null} to get
      * granted permissions for all applications
      * @return list of granted URI permissions
-     *
-     * @hide
      */
+    @Hide
     public ParceledListSlice<GrantedUriPermission> getGrantedUriPermissions(
             @Nullable String packageName) {
         try {

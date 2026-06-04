@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.Bundle;
@@ -45,7 +46,7 @@ public final class RecoverableSecurityException extends SecurityException implem
     private final CharSequence mUserMessage;
     private final RemoteAction mUserAction;
 
-    /** @hide */
+    @Hide
     public RecoverableSecurityException(Parcel in) {
         this(new SecurityException(in.readString()), in.readCharSequence(),
                 RemoteAction.CREATOR.createFromParcel(in));
@@ -108,8 +109,8 @@ public final class RecoverableSecurityException extends SecurityException implem
      * @param channelId the {@link NotificationChannel} to use, which must have
      *            been already created using
      *            {@link NotificationManager#createNotificationChannel}.
-     * @hide
      */
+    @Hide
     public void showAsNotification(Context context, String channelId) {
         final NotificationManager nm = context.getSystemService(NotificationManager.class);
         final Notification.Builder builder = new Notification.Builder(context, channelId)
@@ -134,9 +135,8 @@ public final class RecoverableSecurityException extends SecurityException implem
      * <p>
      * This method will only display the most recent exception from any single
      * remote UID; dialogs from older exceptions will always be replaced.
-     *
-     * @hide
      */
+    @Hide
     public void showAsDialog(Activity activity) {
         final LocalDialog dialog = new LocalDialog();
         final Bundle args = new Bundle();
@@ -158,9 +158,8 @@ public final class RecoverableSecurityException extends SecurityException implem
      * Implementation detail for
      * {@link RecoverableSecurityException#showAsDialog(Activity)}; needs to
      * remain static to be recreated across orientation changes.
-     *
-     * @hide
      */
+    @Hide
     public static class LocalDialog extends DialogFragment {
         @Override
         public Dialog onCreateDialog(Bundle savedInstanceState) {

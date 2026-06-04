@@ -20,6 +20,7 @@ import static com.android.internal.util.Preconditions.checkNotNull;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -496,9 +497,8 @@ public class MultiResolutionImageReader implements AutoCloseable {
 
     /**
      * Post the onActiveOutputSurfaces callback.
-     *
-     * @hide
      */
+    @Hide
     public void postOnActiveOutputSurfacesCallback(
             List<Surface> activeOutputSurfaces, long timestamp, long frameNumber) {
         final Executor executor;
@@ -547,9 +547,8 @@ public class MultiResolutionImageReader implements AutoCloseable {
      * one specified.</p>
      *
      * @param reader The ImageReader object that won't be flushed.
-     *
-     * @hide
      */
+    @Hide
     public void flushOther(ImageReader reader) {
         for (int i = 0; i < mReaders.length; i++) {
             if (reader != null && reader == mReaders[i]) {
@@ -569,9 +568,8 @@ public class MultiResolutionImageReader implements AutoCloseable {
 
     /**
      * Get the internal ImageReader objects
-     *
-     * @hide
      */
+    @Hide
     public @NonNull ImageReader[] getReaders() {
         return mReaders;
     }
@@ -603,8 +601,8 @@ public class MultiResolutionImageReader implements AutoCloseable {
      * @throws IllegalArgumentException If {@code configuredSize} is {@code null}, or the ({@code
      *                                  configuredSize} and {@code physicalCameraId}) combo is not
      *                                  part of this {@code MultiResolutionImageReader}.
-     * @hide
      */
+    @Hide
     public @NonNull Surface getSurface(@NonNull Size configuredSize,
             @NonNull String physicalCameraId) {
         checkNotNull(configuredSize, "configuredSize must not be null");
@@ -680,18 +678,16 @@ public class MultiResolutionImageReader implements AutoCloseable {
      * may produce outputs concurrently from multiple internal readers.</p>
      *
      * @return True if concurrent readers are enabled.
-     *
-     * @hide
      */
+    @Hide
     public boolean isConcurrencyEnabled() {
         return mConcurrencyEnabled;
     }
 
     /**
      * Returns the MultiResolutionImageReader's IOnActiveOutputSurfaceCallback.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull IOnActiveOutputSurfaceCallback getIOnActiveOutputSurfaceCallback() {
         return mIOnActiveOutputSurfaceCallback;
     }

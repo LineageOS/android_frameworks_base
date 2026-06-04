@@ -16,11 +16,10 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.app.backup.BackupRestoreEventLogger;
 
-/**
- * @hide
- */
+@Hide
 public class NotificationLoggingConstants {
     // Key under which the payload blob is stored
     public static final String KEY_NOTIFICATIONS = "notifications";

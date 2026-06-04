@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -32,9 +33,8 @@ import java.lang.annotation.RetentionPolicy;
  * is in the background. This can help keep the app in memory and potentially give it extra
  * run-time. The app does not need to define an actual service component nor add it to their
  * manifest file.
- *
- * @hide
  */
+@Hide
 public class ForegroundServiceDelegationOptions {
 
     /**
@@ -210,9 +210,8 @@ public class ForegroundServiceDelegationOptions {
 
     /**
      * The helper class to build the instance of {@link ForegroundServiceDelegate}.
-     *
-     * @hide
      */
+    @Hide
     public static class Builder {
         int mClientPid; // The actual app PID
         int mClientUid; // The actual app UID

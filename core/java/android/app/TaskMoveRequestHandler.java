@@ -20,6 +20,7 @@ import static android.Manifest.permission.REPOSITION_SELF_WINDOWS;
 import static android.view.Display.INVALID_DISPLAY;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -35,8 +36,8 @@ import java.util.concurrent.Executor;
 /**
  * This class holds utility constants used for handling {@link ActivityManager.AppTask#moveTaskTo}
  * requests and is responsible for client-side handling of server's responses.
- * @hide
  */
+@Hide
 public class TaskMoveRequestHandler {
     @IntDef(prefix = { "RESULT_" }, value = {
             RESULT_APPROVED,

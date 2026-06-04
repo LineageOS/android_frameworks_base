@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.app.ActivityManager.RunningTaskInfo;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
@@ -25,9 +26,8 @@ import android.os.RemoteException;
 /**
  * Classes interested in observing only a subset of changes using ITaskStackListener can extend
  * this class to avoid having to implement all the methods.
- *
- * @hide
  */
+@Hide
 public abstract class TaskStackListener extends ITaskStackListener.Stub {
 
     /** Whether this listener and the callback dispatcher are in different processes. */

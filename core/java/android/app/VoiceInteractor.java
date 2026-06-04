@@ -17,6 +17,7 @@
 package android.app;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -75,7 +76,7 @@ public final class VoiceInteractor {
 
     static final Request[] NO_REQUESTS = new Request[0];
 
-    /** @hide */
+    @Hide
     public static final String KEY_CANCELLATION_SIGNAL = "key_cancellation_signal";
 
     @Nullable IVoiceInteractor mInteractor;
@@ -362,8 +363,8 @@ public final class VoiceInteractor {
          * @param prompt Optional confirmation to speak to the user or null if nothing
          *     should be spoken.
          * @param extras Additional optional information or null.
-         * @hide
          */
+        @Hide
         public ConfirmationRequest(CharSequence prompt, Bundle extras) {
             mPrompt = (prompt != null ? new Prompt(prompt) : null);
             mExtras = extras;
@@ -425,8 +426,8 @@ public final class VoiceInteractor {
              * or one of several synonyms.
              * @param label The label that will both be matched against what the user speaks
              *     and displayed visually.
-             * @hide
              */
+            @Hide
             public Option(CharSequence label) {
                 mLabel = label;
                 mIndex = -1;
@@ -550,8 +551,8 @@ public final class VoiceInteractor {
          *     presented or null if nothing should be asked.
          * @param options The set of {@link Option}s the user is selecting from.
          * @param extras Additional optional information or null.
-         * @hide
          */
+        @Hide
         public PickOptionRequest(CharSequence prompt, Option[] options, Bundle extras) {
             mPrompt = (prompt != null ? new Prompt(prompt) : null);
             mOptions = options;
@@ -639,8 +640,8 @@ public final class VoiceInteractor {
          * @param message Optional message to speak to the user about the completion status of
          *     the task or null if nothing should be spoken.
          * @param extras Additional optional information or null.
-         * @hide
          */
+        @Hide
         public CompleteVoiceRequest(CharSequence message, Bundle extras) {
             mPrompt = (message != null ? new Prompt(message) : null);
             mExtras = extras;
@@ -698,8 +699,8 @@ public final class VoiceInteractor {
          * @param message Optional message to speak to the user indicating why the task could
          *     not be completed by voice or null if nothing should be spoken.
          * @param extras Additional optional information or null.
-         * @hide
          */
+        @Hide
         public AbortVoiceRequest(CharSequence message, Bundle extras) {
             mPrompt = (message != null ? new Prompt(message) : null);
             mExtras = extras;

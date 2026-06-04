@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.content.ComponentName;
 import android.os.Parcel;
@@ -27,9 +28,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Information returned after waiting for an activity start.
- *
- * @hide
  */
+@Hide
 public class WaitResult implements Parcelable {
 
     /**

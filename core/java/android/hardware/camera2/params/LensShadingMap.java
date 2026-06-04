@@ -26,6 +26,7 @@ import static com.android.internal.util.Preconditions.checkArgumentNonnegative;
 import static com.android.internal.util.Preconditions.checkArgumentPositive;
 import static com.android.internal.util.Preconditions.checkArrayElementsInRange;
 
+import android.annotation.Hide;
 import android.hardware.camera2.CaptureResult;
 import android.hardware.camera2.utils.HashCodeHelpers;
 
@@ -63,9 +64,8 @@ public final class LensShadingMap {
      *            or if rows or columns is not positive
      * @throws NullPointerException
      *            if {@code elements} is {@code null}
-     *
-     * @hide
      */
+    @Hide
     public LensShadingMap(final float[] elements, final int rows, final int columns) {
 
         mRows = checkArgumentPositive(rows, "rows must be positive");

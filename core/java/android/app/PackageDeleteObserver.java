@@ -16,12 +16,13 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Intent;
 import android.content.pm.IPackageDeleteObserver2;
 import android.os.Build;
 
-/** @hide */
+@Hide
 public class PackageDeleteObserver {
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -40,7 +41,7 @@ public class PackageDeleteObserver {
         }
     };
 
-    /** @hide */
+    @Hide
     public IPackageDeleteObserver2 getBinder() {
         return mBinder;
     }

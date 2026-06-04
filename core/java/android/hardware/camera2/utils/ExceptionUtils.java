@@ -16,16 +16,16 @@
 
 package android.hardware.camera2.utils;
 
+import android.annotation.Hide;
 import android.hardware.ICameraService;
 import android.hardware.camera2.CameraAccessException;
 import android.os.DeadObjectException;
 import android.os.RemoteException;
 import android.os.ServiceSpecificException;
 
-/**
- * @hide
- */
+@Hide
 public class ExceptionUtils {
+
     /**
      * Converts and throws {@link ServiceSpecificException} from camera binder interfaces as
      * {@link CameraAccessException}, {@link IllegalArgumentException}, or {@link SecurityException}
@@ -39,9 +39,8 @@ public class ExceptionUtils {
      * <p>
      * The return type is set to the only checked exception this method throws to ensure
      * that the caller knows exactly which checked exception to declare/handle.
-     *
-     * @hide
      */
+    @Hide
     public static CameraAccessException throwAsPublicException(ServiceSpecificException e)
             throws CameraAccessException {
         int reason;
@@ -88,9 +87,8 @@ public class ExceptionUtils {
      * <p>
      * The return type is set to the only checked exception this method throws to ensure
      * that the caller knows exactly which checked exception to declare/handle.
-     *
-     * @hide
      */
+    @Hide
     public static CameraAccessException throwAsPublicException(RemoteException e)
             throws CameraAccessException {
         if (e instanceof DeadObjectException) {
@@ -104,7 +102,7 @@ public class ExceptionUtils {
 
     /**
      * Static methods only. Do not initialize.
-     * @hide
      */
+    @Hide
     private ExceptionUtils() {}
 }

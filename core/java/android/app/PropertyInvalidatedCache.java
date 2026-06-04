@@ -20,6 +20,7 @@ import static android.text.TextUtils.formatSimple;
 
 import static com.android.internal.util.Preconditions.checkArgumentPositive;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Binder;
@@ -67,15 +68,15 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * @param <Query> The class used to index cache entries: must be hashable and comparable
  * @param <Result> The class holding cache entries; use a boxed primitive if possible
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class PropertyInvalidatedCache<Query, Result> {
 
     /**
      * This is a configuration class that customizes a cache instance.
-     * @hide
      */
+    @Hide
     public static abstract class QueryHandler<Q,R> {
         /**
          * Compute a result given a query.  The semantics are those of Functor.
@@ -100,45 +101,44 @@ public class PropertyInvalidatedCache<Query, Result> {
      * invalidation) depends on SELinux rules; these rules are defined against
      * <prefix>.<module>.  Therefore, the module chosen for a cache property must match
      * the permissions granted to the processes that contain the corresponding caches.
-     * @hide
      */
 
     /**
      * The well-known key prefix.
-     * @hide
      */
+    @Hide
     private static final String CACHE_KEY_PREFIX = "cache_key";
 
     /**
      * The module used for unit tests and cts tests.  It is expected that no process in
      * the system has permissions to write properties with this module.
-     * @hide
      */
+    @Hide
     public static final String MODULE_TEST = "test";
 
     /**
      * The module used for system server/framework caches.  This is not visible outside
      * the system processes.
-     * @hide
      */
+    @Hide
     public static final String MODULE_SYSTEM = "system_server";
 
     /**
      * The module used for bluetooth caches.
-     * @hide
      */
+    @Hide
     public static final String MODULE_BLUETOOTH = "bluetooth";
 
     /**
      * The module used for telephony caches.
-     * @hide
      */
+    @Hide
     public static final String MODULE_TELEPHONY = "telephony";
 
     /**
      * The module used by the adservices caches.
-     * @hide
      */
+    @Hide
     public static final String MODULE_ADSERVICES = "adservices";
 
     /**
@@ -178,8 +178,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * implementation.  The current maximum is 92 characters. If this method creates a
      * property name that is too long, SystemProperties.set() will fail without a good
      * error message.
-     * @hide
      */
+    @Hide
     public static @NonNull String createPropertyName(@NonNull String module,
             @NonNull String apiName) {
         throwIfInvalidModule(module);
@@ -296,8 +296,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * Create a cache key for the system module.  The parameter is the API name.  This reduces
      * some of the boilerplate in system caches.  It is not needed in other modules because other
      * modules must use the {@link IpcDataCache} interfaces.
-     * @hide
      */
+    @Hide
     @NonNull
     public static String createSystemCacheKey(@NonNull String api) {
         return createPropertyName(MODULE_SYSTEM, api);
@@ -1077,8 +1077,8 @@ public class PropertyInvalidatedCache<Query, Result> {
     /**
      * A NonceWatcher lets an external client test if a nonce value has changed from the last time
      * the watcher was checked.
-     * @hide
      */
+    @Hide
     public static class NonceWatcher implements AutoCloseable {
         // The handler for the key.
         private final NonceHandler mHandler;
@@ -1122,8 +1122,8 @@ public class PropertyInvalidatedCache<Query, Result> {
         /**
          * Return true if the nonce has changed from the last time isChanged() was called.  The
          * method is not thread safe.
-         * @hide
          */
+        @Hide
         public boolean isChanged() {
             long current = mHandler.getNonce();
             if (current != mLastSeen) {
@@ -1138,8 +1138,8 @@ public class PropertyInvalidatedCache<Query, Result> {
          * this returns: clients must confirm with {@link #isChanged}. The wait operation is only
          * effective in a process that writes the nonces.  The function returns the number of times
          * the nonce had changed since the last call to the method.
-         * @hide
          */
+        @Hide
         public int waitForChange() throws InterruptedException {
             mSem.acquire(1);
             return 1 + mSem.drainPermits();
@@ -1151,8 +1151,8 @@ public class PropertyInvalidatedCache<Query, Result> {
          * effective in a process that writes the nonces.  The function returns the number of times
          * the nonce changed since the last call to the method.  A return value of zero means the
          * timeout expired.  Beware that a timeout of 0 means the function will not wait at all.
-         * @hide
          */
+        @Hide
         public int waitForChange(long timeout, TimeUnit timeUnit) throws InterruptedException {
             if (mSem.tryAcquire(1, timeout, timeUnit)) {
                 return 1 + mSem.drainPermits();
@@ -1164,8 +1164,8 @@ public class PropertyInvalidatedCache<Query, Result> {
         /**
          * Wake the watcher by releasing the semaphore.  This can be used to wake clients that are
          * blocked in {@link #waitForChange} without affecting the underlying nonce.
-         * @hide
          */
+        @Hide
         public void wakeUp() {
             mSem.release();
         }
@@ -1173,8 +1173,8 @@ public class PropertyInvalidatedCache<Query, Result> {
 
     /**
      * Return a NonceWatcher for the cache.
-     * @hide
      */
+    @Hide
     public NonceWatcher getNonceWatcher() {
         return new NonceWatcher(mNonce);
     }
@@ -1182,16 +1182,16 @@ public class PropertyInvalidatedCache<Query, Result> {
     /**
      * Return a NonceWatcher for the given property.  If a handler does not exist for the
      * property, one is created.  This throws if the property name is not a valid cache key.
-     * @hide
      */
+    @Hide
     public static NonceWatcher getNonceWatcher(@NonNull String propertyName) {
         return new NonceWatcher(getNonceHandler(propertyName));
     }
 
     /**
      * Return the current cache nonce.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public long getNonce() {
         return mNonce.getNonce();
@@ -1271,8 +1271,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * module; this is immutable.  New instances are created with member methods.  It is important
      * to note that the member methods create new instances: they do not modify 'this'.  The api
      * is allowed to be null in the record constructor to facility reuse of Args instances.
-     * @hide
      */
+    @Hide
     public static record Args(@NonNull Namespace mNamespace, @Nullable String mApi,
             int mMaxEntries, boolean mIsolateUids, boolean mTestMode, boolean mCacheNulls) {
 
@@ -1336,8 +1336,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * @param args The cache configuration.
      * @param cacheName Name of this cache in debug and dumpsys
      * @param computer The code to compute values that are not in the cache.
-     * @hide
      */
+    @Hide
     public PropertyInvalidatedCache(@NonNull Args args, @NonNull String cacheName,
             @Nullable QueryHandler<Query, Result> computer) {
         mCacheName = cacheName;
@@ -1366,8 +1366,8 @@ public class PropertyInvalidatedCache<Query, Result> {
     /**
      * Return the API porting of a legacy property.  This method is used to transition caches to
      * the Args constructor.
-     * @hide
      */
+    @Hide
     public static String apiFromProperty(@NonNull String name) {
         return argsFromProperty(name).mApi;
     }
@@ -1382,9 +1382,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      *
      * @param maxEntries Maximum number of entries to cache; LRU discard
      * @param propertyName Name of the system property holding the cache invalidation nonce.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     public PropertyInvalidatedCache(int maxEntries, @NonNull String propertyName) {
         this(argsFromProperty(propertyName).maxEntries(maxEntries), propertyName, null);
@@ -1399,8 +1398,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * @param maxEntries Maximum number of entries to cache; LRU discard
      * @param propertyName Name of the system property holding the cache invalidation nonce
      * @param cacheName Name of this cache in debug and dumpsys
-     * @hide
      */
+    @Hide
     @Deprecated
     public PropertyInvalidatedCache(int maxEntries, @NonNull String propertyName,
             @NonNull String cacheName) {
@@ -1417,8 +1416,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * need not be an actual api.
      * @param cacheName Name of this cache in debug and dumpsys
      * @param computer The code to compute values that are not in the cache.
-     * @hide
      */
+    @Hide
     public PropertyInvalidatedCache(int maxEntries, @NonNull String module, @NonNull String api,
             @NonNull String cacheName, @NonNull QueryHandler<Query, Result> computer) {
         this(new Args(module).maxEntries(maxEntries).api(api), cacheName, computer);
@@ -1462,8 +1461,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * @param mode The desired test mode.
      * @throws IllegalStateException if the supplied mode is already set.
      * @throws IllegalStateException if the process is not running an instrumentation test.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static void setTestMode(boolean mode) {
         throwIfNotTest();
@@ -1499,8 +1498,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * values to the system properties.  The effect is local to the current process.  Test mode
      * must be true when this method is called.
      * @throws IllegalStateException if the process is not running an instrumentation test.
-     * @hide
      */
+    @Hide
     public void testPropertyName() {
         throwIfNotTest();
         synchronized (sGlobalLock) {
@@ -1522,8 +1521,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * server has exited, the cache values are no longer valid, but the server is no longer
      * present to invalidate the cache.  Note that this is not necessary if the server is
      * system_server, because the entire operating system reboots if that process exits.
-     * @hide
      */
+    @Hide
     public final void clear() {
         synchronized (mLock) {
             if (DEBUG) {
@@ -1540,8 +1539,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * "negative cache" in the query: we don't cache null results at all.
      * TODO(216112648): deprecate this as a public interface, in favor of an instance of
      * QueryHandler.
-     * @hide
      */
+    @Hide
     public Result recompute(@NonNull Query query) {
         return mComputer.apply(query);
     }
@@ -1551,8 +1550,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * always use the cache but the method can be overridden for a specific class.
      * TODO(216112648): deprecate this as a public interface, in favor of an instance of
      * QueryHandler.
-     * @hide
      */
+    @Hide
     public boolean bypass(@NonNull Query query) {
         return mComputer.shouldBypassCache(query);
     }
@@ -1561,8 +1560,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * Disable the use of this cache in this process.  This method is used internally and during
      * testing.  To disable a cache in normal code, use disableLocal().  A disabled cache cannot
      * be re-enabled.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void disableInstance() {
         synchronized (mLock) {
@@ -1598,8 +1597,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * disabled remain disabled (the "disabled" setting is sticky).  However, new caches
      * with this name will not be disabled.  It is not an error if the cache name is not
      * found in the list of disabled caches.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void forgetDisableLocal() {
         synchronized (sGlobalLock) {
@@ -1612,8 +1611,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * name.  This does not affect caches that have a different name but use the same
      * property.
      * TODO(216112648) Remove this in favor of disableForCurrentProcess().
-     * @hide
      */
+    @Hide
     public void disableLocal() {
         disableForCurrentProcess();
     }
@@ -1622,21 +1621,21 @@ public class PropertyInvalidatedCache<Query, Result> {
      * Disable this cache in the current process, and all other present and future caches that use
      * the same name.  This does not affect caches that have a different name but use the same
      * property.  Once disabled, a cache cannot be reenabled.
-     * @hide
      */
+    @Hide
     public void disableForCurrentProcess() {
         disableLocal(cacheName());
     }
 
-    /** @hide */
+    @Hide
     public static void disableForCurrentProcess(@NonNull String cacheName) {
         disableLocal(cacheName);
     }
 
     /**
      * Return whether a cache instance is disabled.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean isDisabled() {
         return mDisabled || !sEnabled;
@@ -1644,8 +1643,8 @@ public class PropertyInvalidatedCache<Query, Result> {
 
     /**
      * Get a value from the cache or recompute it.
-     * @hide
      */
+    @Hide
     public @Nullable Result query(@NonNull Query query) {
         // Let access to mDisabled race: it's atomic anyway.
         long currentNonce = (!isDisabled()) ? getCurrentNonce() : NONCE_DISABLED;
@@ -1729,8 +1728,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * the cache objects to invalidate all of the cache objects becomes confusing and you should
      * just use the static version of this function.
      * @throws IllegalStateException if the process is not running an instrumentation test.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void disableSystemWide() {
         throwIfNotTest();
@@ -1741,8 +1740,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * Non-static version of invalidateCache() for situations in which a cache instance is
      * available.  This is slightly faster than than the static versions because it does not have
      * to look up the NonceHandler for a given property name.
-     * @hide
      */
+    @Hide
     public void invalidateCache() {
         mNonce.invalidate();
     }
@@ -1751,8 +1750,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * Non-static version of corkInvalidations() for situations in which the cache instance is
      * available.  This is slightly faster than than the static versions because it does not have
      * to look up the NonceHandler for a given property name.
-     * @hide
      */
+    @Hide
     public void corkInvalidations() {
         mNonce.cork();
     }
@@ -1761,24 +1760,24 @@ public class PropertyInvalidatedCache<Query, Result> {
      * Non-static version of uncorkInvalidations() for situations in which the cache instance is
      * available.  This is slightly faster than than the static versions because it does not have
      * to look up the NonceHandler for a given property name.
-     * @hide
      */
+    @Hide
     public void uncorkInvalidations() {
         mNonce.uncork();
     }
 
     /**
      * Invalidate caches in all processes that are keyed for the module and api.
-     * @hide
      */
+    @Hide
     public static void invalidateCache(@NonNull String module, @NonNull String api) {
         getNonceHandler(new CacheKey(nameToNamespace(module), api)).invalidate();
     }
 
     /**
      * Invalidate caches in all processes that have the module and api specified in the args.
-     * @hide
      */
+    @Hide
     public static void invalidateCache(@NonNull Args args) {
         invalidateCache(args.mNamespace.mName, args.mApi);
     }
@@ -1790,8 +1789,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * efficient way to invalidate cache, because no lookup is required.
      *
      * @param name Name of the cache-key property to invalidate
-     * @hide
      */
+    @Hide
     public static void invalidateCache(@NonNull String name) {
         invalidateCache(argsFromProperty(name));
     }
@@ -1807,8 +1806,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * corkInvalidations() and uncorkInvalidations() must be called in pairs.
      *
      * @param name Name of the cache-key property to cork
-     * @hide
      */
+    @Hide
     public static void corkInvalidations(@NonNull String name) {
         getNonceHandler(name).cork();
     }
@@ -1819,8 +1818,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * transitioning it to normal operation (unless explicitly disabled system-wide).
      *
      * @param name Name of the cache-key property to uncork
-     * @hide
      */
+    @Hide
     public static void uncorkInvalidations(@NonNull String name) {
         getNonceHandler(name).uncork();
     }
@@ -1828,8 +1827,8 @@ public class PropertyInvalidatedCache<Query, Result> {
     /**
      * Return the name of the cache, to be used in debug messages.  This is exposed
      * primarily for testing.
-     * @hide
      */
+    @Hide
     public final @NonNull String cacheName() {
         return mCacheName;
     }
@@ -1839,8 +1838,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * override this, but should instead add the necessary toString() method to the Query
      * class.
      * TODO(216112648) add a method in the QueryHandler and deprecate this API.
-     * @hide
      */
+    @Hide
     protected @NonNull String queryToString(@NonNull Query query) {
         return Objects.toString(query);
     }
@@ -1851,8 +1850,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * not have privileges to write the nonce. Once disabled it is not possible to re-enable
      * caching in the current process.  See {@link #testPropertyName} for a more focused way to
      * bypass caches when the test is for a server.
-     * @hide
      */
+    @Hide
     public static void disableForTestMode() {
         Log.d(TAG, "disabling all caches in the process");
         sEnabled = false;
@@ -1869,8 +1868,8 @@ public class PropertyInvalidatedCache<Query, Result> {
     /**
      * Return the number of entries in the cache.  This is used for testing and has package-only
      * visibility.
-     * @hide
      */
+    @Hide
     public int size() {
         synchronized (mLock) {
             return mCache.size();
@@ -2051,8 +2050,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * provided {@link PrintWriter}.  Optional switches allow the caller to choose
      * specific caches (selection is by cache name or property name); if these switches
      * are used then the output includes both cache statistics and cache entries.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @NeverCompile
     public static void dumpCacheInfo(@NonNull PrintWriter pw, @NonNull String[] args) {
@@ -2091,8 +2090,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * provided ParcelFileDescriptor.  Optional switches allow the caller to choose
      * specific caches (selection is by cache name or property name); if these switches
      * are used then the output includes both cache statistics and cache entries.
-     * @hide
      */
+    @Hide
     @NeverCompile
     public static void dumpCacheInfo(@NonNull ParcelFileDescriptor pfd, @NonNull String[] args) {
         // Create a PrintWriter that uses a byte array.  The code can safely write to
@@ -2120,8 +2119,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * {@link PropertyInvalidatedCache}.
      *
      * @param pw The PrintWriter object for the output stream.
-     * @hide
      */
+    @Hide
     public void dumpCacheEntries(@NonNull PrintWriter pw) {
         synchronized (mLock) {
             mCache.dumpDetailed(pw);
@@ -2142,8 +2141,8 @@ public class PropertyInvalidatedCache<Query, Result> {
      * system.  It is only necessary to distinguish between the unmapped and mapped states.  Once
      * a client has mapped a nonce, that mapping is known to be good for the lifetime of the
      * system.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static class NonceStore {
 
@@ -2179,7 +2178,7 @@ public class PropertyInvalidatedCache<Query, Result> {
         @VisibleForTesting
         public final int mMaxByte;
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public NonceStore(long ptr, boolean mutable) {
             mPtr = ptr;

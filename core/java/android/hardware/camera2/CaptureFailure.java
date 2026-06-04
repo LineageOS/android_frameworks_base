@@ -15,6 +15,7 @@
  */
 package android.hardware.camera2;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -50,7 +51,7 @@ public class CaptureFailure {
      */
     public static final int REASON_FLUSHED = 1;
 
-     /** @hide */
+     @Hide
      @Retention(RetentionPolicy.SOURCE)
      @IntDef(prefix = {"REASON_"}, value =
          {REASON_ERROR,
@@ -64,9 +65,7 @@ public class CaptureFailure {
     private final long mFrameNumber;
     private final String mErrorPhysicalCameraId;
 
-    /**
-     * @hide
-     */
+    @Hide
     public CaptureFailure(CaptureRequest request, int reason,
             boolean wasImageCaptured, int sequenceId, long frameNumber,
             String errorPhysicalCameraId) {

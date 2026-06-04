@@ -17,6 +17,7 @@
 package android.app.wallpaper;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.app.Flags;
 import android.app.WallpaperInfo;
@@ -160,8 +161,8 @@ public final class WallpaperDescription implements Parcelable {
 
     /**
      * @return the subsamling size as described in {@link Builder#setSampleSize(float)}.
-     * @hide
      */
+    @Hide
     public float getSampleSize() {
         return mSampleSize;
     }
@@ -189,7 +190,7 @@ public final class WallpaperDescription implements Parcelable {
 
     ////// XML storage
 
-    /** @hide */
+    @Hide
     public void saveToXml(TypedXmlSerializer out) throws IOException, XmlPullParserException {
         if (mComponent != null) {
             out.attribute(null, "component", mComponent.flattenToShortString());
@@ -230,7 +231,7 @@ public final class WallpaperDescription implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static WallpaperDescription restoreFromXml(TypedXmlPullParser in) throws IOException,
             XmlPullParserException {
         final int outerDepth = in.getDepth();
@@ -540,8 +541,8 @@ public final class WallpaperDescription implements Parcelable {
          * height.
          *
          * @param sampleSize Sub-sampling value
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setSampleSize(float sampleSize) {
             mSampleSize = sampleSize;

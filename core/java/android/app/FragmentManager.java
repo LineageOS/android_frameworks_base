@@ -22,6 +22,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
@@ -167,7 +168,10 @@ public abstract class FragmentManager {
      */
     public abstract FragmentTransaction beginTransaction();
 
-    /** @hide -- remove once prebuilts are in. */
+    /**
+     * -- remove once prebuilts are in.
+     */
+    @Hide
     @Deprecated
     public FragmentTransaction openTransaction() {
         return beginTransaction();

@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -32,9 +33,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.concurrent.Executor;
 
-/**
- * @hide
- */
+@Hide
 @RavenwoodKeepWholeClass
 public class FullscreenRequestHandler {
     @IntDef(prefix = { "RESULT_" }, value = {
@@ -52,7 +51,7 @@ public class FullscreenRequestHandler {
     public static final int RESULT_FAILED_ALREADY_FULLY_EXPANDED = 3;
     public static final int RESULT_FAILED_NOT_SUPPORTED = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "REQUEST_ALLOW_MODE_" }, value = {
             REQUEST_ALLOW_MODE_INHERIT,
             REQUEST_ALLOW_MODE_NONE,
@@ -64,30 +63,26 @@ public class FullscreenRequestHandler {
 
     /**
      * Inherit the request allow mode of its parent window container.
-     *
-     * @hide
      */
+    @Hide
     public static final int REQUEST_ALLOW_MODE_INHERIT = 0;
 
     /**
      * No request is allowed on the container.
-     *
-     * @hide
      */
+    @Hide
     public static final int REQUEST_ALLOW_MODE_NONE = 1;
 
     /**
      * Enter fullscreen requests are allowed.
-     *
-     * @hide
      */
+    @Hide
     public static final int REQUEST_ALLOW_MODE_ENTER = 2;
 
     /**
      * Exit fullscreen requests are allowed.
-     *
-     * @hide
      */
+    @Hide
     public static final int REQUEST_ALLOW_MODE_EXIT = 3;
 
     public static final String REMOTE_CALLBACK_RESULT_KEY = "result";
@@ -164,7 +159,7 @@ public class FullscreenRequestHandler {
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static String requestResultToString(@RequestResult int result) {
         switch (result) {

@@ -26,6 +26,7 @@ import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.IAccessibilityServiceClient;
 import android.accessibilityservice.IAccessibilityServiceConnection;
 import android.accessibilityservice.MagnificationConfig;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -280,9 +281,8 @@ public final class UiAutomation {
      *
      * @param context the context associated with the automation
      * @param connection The connection for performing privileged operations.
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public UiAutomation(Context context, IUiAutomationConnection connection) {
         this(getDisplayId(context), context.getMainLooper(), connection);
@@ -297,9 +297,8 @@ public final class UiAutomation {
      * @param connection The connection for performing privileged operations.
      *
      * @deprecated use {@link #UiAutomation(Context, IUiAutomationConnection)} instead
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public UiAutomation(Looper looper, IUiAutomationConnection connection) {
@@ -323,9 +322,8 @@ public final class UiAutomation {
     /**
      * Connects this UiAutomation to the accessibility introspection APIs with default flags
      * and default timeout.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void connect() {
         try {
@@ -337,9 +335,8 @@ public final class UiAutomation {
 
     /**
      * Connects this UiAutomation to the accessibility introspection APIs with default timeout.
-     *
-     * @hide
      */
+    @Hide
     public void connect(int flags) {
         try {
             connectWithTimeout(flags, CONNECT_TIMEOUT_MILLIS);
@@ -359,8 +356,8 @@ public final class UiAutomation {
      * @throws IllegalStateException If the connection to the accessibility subsystem is already
      *            established.
      * @throws TimeoutException If not connected within the timeout
-     * @hide
      */
+    @Hide
     public void connectWithTimeout(int flags, long timeoutMillis) throws TimeoutException {
         if (DEBUG) {
             Log.d(LOG_TAG, "connectWithTimeout: user=" + Process.myUserHandle().getIdentifier()
@@ -423,18 +420,16 @@ public final class UiAutomation {
      * Get the flags used to connect the service.
      *
      * @return The flags used to connect
-     *
-     * @hide
      */
+    @Hide
     public int getFlags() {
         return mFlags;
     }
 
     /**
      * Disconnects this UiAutomation from the accessibility introspection APIs.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void disconnect() {
         synchronized (mLock) {
@@ -467,9 +462,8 @@ public final class UiAutomation {
      * The id of the {@link IAccessibilityInteractionConnection} for querying
      * the screen content. This is here for legacy purposes since some tools use
      * hidden APIs to introspect the screen.
-     *
-     * @hide
      */
+    @Hide
     public int getConnectionId() {
         synchronized (mLock) {
             throwIfNotConnectedLocked();
@@ -481,9 +475,8 @@ public final class UiAutomation {
      * Reports if the object has been destroyed
      *
      * @return {code true} if the object has been destroyed.
-     *
-     * @hide
      */
+    @Hide
     public boolean isDestroyed() {
         return mIsDestroyed;
     }
@@ -559,8 +552,8 @@ public final class UiAutomation {
      * Provides reference to the cache through a locked connection.
      *
      * @return the accessibility cache.
-     * @hide
      */
+    @Hide
     public @Nullable AccessibilityCache getCache() {
         final int connectionId;
         synchronized (mLock) {
@@ -924,9 +917,8 @@ public final class UiAutomation {
      * @return The root info.
      * @throws IllegalStateException If the connection to the accessibility subsystem is not
      * established.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public AccessibilityNodeInfo getRootInActiveWindow(
             @AccessibilityNodeInfo.PrefetchingStrategy int prefetchingStrategy) {
@@ -1766,9 +1758,7 @@ public final class UiAutomation {
         return executeShellCommandInternal(command, true /* includeStderr */);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public int getDisplayId() {
         return mDisplayId;

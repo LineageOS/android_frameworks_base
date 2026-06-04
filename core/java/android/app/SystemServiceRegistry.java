@@ -32,6 +32,7 @@ import android.accounts.IAccountManager;
 import android.adservices.AdServicesFrameworkInitializer;
 import android.aiseal.AiSealManager;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -353,7 +354,7 @@ import java.util.Objects;
 public final class SystemServiceRegistry {
     private static final String TAG = "SystemServiceRegistry";
 
-    /** @hide */
+    @Hide
     public static boolean sEnableServiceNotFoundWtf = false;
 
     /**
@@ -2273,10 +2274,11 @@ public final class SystemServiceRegistry {
         Preconditions.checkState(sInitializing, "Internal error: %s"
                 + " can only be called during class initialization.", methodName);
     }
+
     /**
      * Creates an array which is used to cache per-Context service instances.
-     * @hide
      */
+    @Hide
     @RavenwoodKeep
     public static Object[] createServiceCache() {
         return new Object[sServiceCacheSize];
@@ -2311,8 +2313,8 @@ public final class SystemServiceRegistry {
 
     /**
      * Gets a system service from a given context.
-     * @hide
      */
+    @Hide
     @RavenwoodKeep
     public static Object getSystemService(@NonNull ContextImpl ctx, String name) {
         final ServiceFetcher<?> fetcher = getSystemServiceFetcher(name);
@@ -2414,8 +2416,8 @@ public final class SystemServiceRegistry {
 
     /**
      * Gets the name of the system-level service that is represented by the specified class.
-     * @hide
      */
+    @Hide
     @RavenwoodKeep
     public static String getSystemServiceName(Class<?> serviceClass) {
         if (serviceClass == null) {
@@ -2462,8 +2464,8 @@ public final class SystemServiceRegistry {
      * {@link #getSystemServiceName(Class)}
      *
      * @return system service class name. {@code null} if service name is invalid.
-     * @hide
      */
+    @Hide
     @Nullable
     public static String getSystemServiceClassName(@NonNull String name) {
         return SYSTEM_SERVICE_CLASS_NAMES.get(name);
@@ -2902,7 +2904,7 @@ public final class SystemServiceRegistry {
         }
     }
 
-    /** @hide */
+    @Hide
     @RavenwoodKeep
     public static void onServiceNotFound(ServiceNotFoundException e) {
         // We're mostly interested in tracking down long-lived core system

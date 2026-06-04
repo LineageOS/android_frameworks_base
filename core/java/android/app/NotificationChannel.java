@@ -23,6 +23,7 @@ import static android.service.notification.Flags.FLAG_NOTIFICATION_CONVERSATION_
 import static android.service.notification.Flags.FLAG_NOTIFICATION_GET_ORIGINAL_IMPORTANCE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -81,8 +82,8 @@ public final class NotificationChannel implements Parcelable {
 
     /**
      * A reserved prefix for dynamic bundle channels
-     *  @hide
      */
+    @Hide
     public static final String DYNAMIC_BUNDLE_PREFIX = "android.app.dynamic.";
 
     /**
@@ -109,15 +110,15 @@ public final class NotificationChannel implements Parcelable {
     @TestApi
     public static final String RECS_ID = "android.app.recs";
 
-    /** @hide */
+    @Hide
     public static final ArrayList<String> SYSTEM_RESERVED_IDS = new ArrayList<>(
             List.of(NEWS_ID, SOCIAL_MEDIA_ID, PROMOTIONS_ID, RECS_ID));
 
     /**
      * TODO: STOPSHIP  remove
      * Conversation id to use for apps that aren't providing them yet.
-     * @hide
      */
+    @Hide
     public static final String PLACEHOLDER_CONVERSATION_ID = ":placeholder_id";
 
     /**
@@ -165,16 +166,14 @@ public final class NotificationChannel implements Parcelable {
     /**
      * The maximum length for text fields in a NotificationChannel. Fields will be truncated at this
      * limit.
-     * @hide
      */
+    @Hide
     public static final int MAX_TEXT_LENGTH = 1000;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int MAX_VIBRATION_LENGTH = 500;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int MAX_SERIALIZED_VIBRATION_LENGTH = 32_768;
 
     private static final String TAG_CHANNEL = "channel";
@@ -214,43 +213,31 @@ public final class NotificationChannel implements Parcelable {
     private static final String ATT_BUNDLE = "is_bundle";
     private static final String ATT_EMOJI = "emoji";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int USER_LOCKED_PRIORITY = 0x00000001;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int USER_LOCKED_VISIBILITY = 0x00000002;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int USER_LOCKED_IMPORTANCE = 0x00000004;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int USER_LOCKED_LIGHTS = 0x00000008;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int USER_LOCKED_VIBRATION = 0x00000010;
 
     @SystemApi
     public static final int USER_LOCKED_SOUND = 0x00000020;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int USER_LOCKED_SHOW_BADGE = 0x00000080;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int USER_LOCKED_ALLOW_BUBBLE = 0x00000100;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int[] LOCKABLE_FIELDS = new int[] {
             USER_LOCKED_PRIORITY,
             USER_LOCKED_VISIBILITY,
@@ -262,17 +249,13 @@ public final class NotificationChannel implements Parcelable {
             USER_LOCKED_ALLOW_BUBBLE
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int DEFAULT_ALLOW_BUBBLE = -1;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int ALLOW_BUBBLE_ON = 1;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int ALLOW_BUBBLE_OFF = 0;
 
     private static final int DEFAULT_LIGHT_COLOR = 0;
@@ -341,9 +324,7 @@ public final class NotificationChannel implements Parcelable {
         this.mImportance = importance;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected NotificationChannel(Parcel in) {
         if (in.readByte() != 0) {
             mId = getTrimmedString(in.readString());
@@ -540,9 +521,7 @@ public final class NotificationChannel implements Parcelable {
         mUserLockedFields |= field;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void unlockFields(int field) {
         mUserLockedFields &= ~field;
     }
@@ -628,9 +607,7 @@ public final class NotificationChannel implements Parcelable {
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setId(String id) {
         mId = getTrimmedString(id);
     }
@@ -853,9 +830,7 @@ public final class NotificationChannel implements Parcelable {
         mAllowBubbles = allowBubbles ? ALLOW_BUBBLE_ON : ALLOW_BUBBLE_OFF;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setAllowBubbles(int allowed) {
         mAllowBubbles = allowed;
     }
@@ -880,9 +855,8 @@ public final class NotificationChannel implements Parcelable {
     /**
      * Sets whether this channel is a reserved notification channel for bundling (silencing
      * and minimizing).
-     *
-     * @hide
      */
+    @Hide
     public void setIsBundleChannel(boolean isBundleChannel) {
         mIsBundleChannel = isBundleChannel;
     }
@@ -1058,9 +1032,7 @@ public final class NotificationChannel implements Parcelable {
         return mAllowBubbles == ALLOW_BUBBLE_ON;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getAllowBubbles() {
         return mAllowBubbles;
     }
@@ -1096,9 +1068,7 @@ public final class NotificationChannel implements Parcelable {
         return mDeleted;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public long getDeletedTimeMs() {
         return mDeletedTime;
     }
@@ -1108,9 +1078,7 @@ public final class NotificationChannel implements Parcelable {
         return mUserLockedFields;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isUserVisibleTaskShown() {
         return mUserVisibleTaskShown;
     }
@@ -1185,37 +1153,31 @@ public final class NotificationChannel implements Parcelable {
     /**
      * Returns the time of the notification post or last update for this channel.
      * @return time of post / last update
-     * @hide
      */
+    @Hide
     public long getLastNotificationUpdateTimeMs() {
         return mLastNotificationUpdateTimeMs;
     }
 
     /**
      * Sets the time of the notification post or last update for this channel.
-     * @hide
      */
+    @Hide
     public void setLastNotificationUpdateTimeMs(long updateTimeMs) {
         mLastNotificationUpdateTimeMs = updateTimeMs;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setEmoji(String emoji) {
         mEmoji = emoji;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public String getEmoji() {
         return mEmoji;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void populateFromXmlForRestore(XmlPullParser parser, boolean pkgInstalled,
             Context context) {
         populateFromXml(XmlUtils.makeTyped(parser), true, pkgInstalled, context);
@@ -1297,15 +1259,13 @@ public final class NotificationChannel implements Parcelable {
      * Returns whether the sound for this channel was successfully restored
      *  from backup.
      * @return false if the sound was not restored successfully. true otherwise (default value)
-     * @hide
      */
+    @Hide
     public boolean isSoundRestored() {
         return mSoundRestored;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setSoundRestored(boolean soundRestored) {
         mSoundRestored = soundRestored;
     }
@@ -1315,9 +1275,7 @@ public final class NotificationChannel implements Parcelable {
         writeXml(XmlUtils.makeTyped(out), false, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void writeXmlForBackup(XmlSerializer out, Context context) throws IOException {
         writeXml(XmlUtils.makeTyped(out), true, context);
     }
@@ -1556,8 +1514,8 @@ public final class NotificationChannel implements Parcelable {
      * Get the reserved bundle channel ID for an Adjustment type
      * @param type the Adjustment type
      * @return the channel ID, or null if type is invalid
-     * @hide
      */
+    @Hide
     public static @Nullable String getChannelIdForBundleType(int type) {
         switch (type) {
             case TYPE_CONTENT_RECOMMENDATION:
@@ -1650,7 +1608,7 @@ public final class NotificationChannel implements Parcelable {
         return result;
     }
 
-    /** @hide */
+    @Hide
     public void dump(PrintWriter pw, String prefix, boolean redacted) {
         String redactedName = redacted ? TextUtils.trimToLengthWithEllipsis(mName, 3) : mName;
         String output = "NotificationChannel{"
@@ -1702,7 +1660,7 @@ public final class NotificationChannel implements Parcelable {
                 + ", emoji=" + getEmoji();
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
 

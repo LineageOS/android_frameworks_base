@@ -18,6 +18,7 @@ package android.hardware.camera2.params;
 
 import static com.android.internal.util.Preconditions.checkArrayElementsNotNull;
 
+import android.annotation.Hide;
 import android.graphics.ImageFormat;
 import android.graphics.PixelFormat;
 import android.hardware.DataSpace;
@@ -115,9 +116,8 @@ public final class StreamConfigurationMap {
      *        and thus needs a separate list of slow high-resolution output sizes
      * @throws NullPointerException if any of the arguments except highSpeedVideoConfigurations
      *         were {@code null} or any subelements were {@code null}
-     *
-     * @hide
      */
+    @Hide
     public StreamConfigurationMap(
             StreamConfiguration[] configurations,
             StreamConfigurationDuration[] minFrameDurations,
@@ -195,9 +195,8 @@ public final class StreamConfigurationMap {
      *        IMPLEMENTATION_DEFINED format configuration must be present
      * @throws NullPointerException if any of the arguments except highSpeedVideoConfigurations
      *         were {@code null} or any subelements were {@code null}
-     *
-     * @hide
      */
+    @Hide
     public StreamConfigurationMap(
             StreamConfiguration[] configurations,
             StreamConfigurationDuration[] minFrameDurations,
@@ -691,8 +690,8 @@ public final class StreamConfigurationMap {
      *
      * @see CameraDevice#createCaptureSession(SessionConfiguration)
      * @see #isOutputSupportedFor(Class)
-     * @hide
      */
+    @Hide
     public boolean isOutputSupportedFor(Size size, int format) {
         int internalFormat = imageFormatToInternal(format);
         int dataspace = imageFormatToDataspace(format);
@@ -1405,8 +1404,8 @@ public final class StreamConfigurationMap {
      * @see ImageFormat
      * @see PixelFormat
      * @see #checkArgumentFormat
-     * @hide
      */
+    @Hide
     public static int imageFormatToPublic(int format) {
         switch (format) {
             case HAL_PIXEL_FORMAT_BLOB:
@@ -1449,8 +1448,8 @@ public final class StreamConfigurationMap {
      * @see ImageFormat
      * @see PixelFormat
      * @see #checkArgumentFormat
-     * @hide
      */
+    @Hide
     public static int depthFormatToPublic(int format) {
         switch (format) {
             case HAL_PIXEL_FORMAT_BLOB:
@@ -1658,9 +1657,8 @@ public final class StreamConfigurationMap {
      * HAL_PIXEL_FORMAT_Y8 ===>            ImageFormat.Y8
      * HAL_PIXEL_FORMAT_Y16 ===>           ImageFormat.Y16
      * HAL_PIXEL_FORMAT_FORMAT_YV12 ==>    ImageFormat.YV12
-     *
-     * @hide
      */
+    @Hide
     static int internalFormatAndDataspaceToImageFormat(int internalFormat, int dataSpace) {
         // Convert all depth formats
         if (dataSpace == HAL_DATASPACE_DEPTH) {
@@ -1721,9 +1719,8 @@ public final class StreamConfigurationMap {
      * @return {@code formats}
      *
      * @see #imageFormatToInternal
-     *
-     * @hide
      */
+    @Hide
     public static int[] imageFormatToInternal(int[] formats) {
         if (formats == null) {
             return null;
@@ -2052,9 +2049,8 @@ public final class StreamConfigurationMap {
 
     /**
      * Size comparison method used by size comparators.
-     *
-     * @hide
      */
+    @Hide
     public static int compareSizes(int widthA, int heightA, int widthB, int heightB) {
         long left = widthA * (long) heightA;
         long right = widthB * (long) heightB;
@@ -2162,9 +2158,7 @@ public final class StreamConfigurationMap {
         sb.append(")");
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String formatToString(int format) {
         if (Flags.cameraHeifGainmap()) {
             if (format == ImageFormat.HEIC_ULTRAHDR) {
@@ -2236,7 +2230,8 @@ public final class StreamConfigurationMap {
     private static final int HAL_PIXEL_FORMAT_YCRCB_420_SP = 0x11;
     private static final int HAL_PIXEL_FORMAT_YCBCR_422_I = 0x14;
     private static final int HAL_PIXEL_FORMAT_RAW16 = 0x20;
-    /** @hide */
+
+    @Hide
     public static final int HAL_PIXEL_FORMAT_BLOB = 0x21;
     private static final int HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED = 0x22;
     private static final int HAL_PIXEL_FORMAT_YCBCR_420_888 = 0x23;
@@ -2255,36 +2250,28 @@ public final class StreamConfigurationMap {
 
     private static final int HAL_DATASPACE_UNKNOWN = 0x0;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int HAL_DATASPACE_ARBITRARY = 0x1;
 
-    /** @hide */
+    @Hide
     public static final int HAL_DATASPACE_V0_JFIF =
             (2 << HAL_DATASPACE_STANDARD_SHIFT) |
             (3 << HAL_DATASPACE_TRANSFER_SHIFT) |
             (1 << HAL_DATASPACE_RANGE_SHIFT);
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int HAL_DATASPACE_DEPTH = 0x1000;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int HAL_DATASPACE_DYNAMIC_DEPTH = 0x1002;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int HAL_DATASPACE_HEIF = 0x1004;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int HAL_DATASPACE_JPEG_R = 0x1005;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int HAL_DATASPACE_JFIF = 0x8C20000;
     private static final long DURATION_20FPS_NS = 50000000L;
     /**

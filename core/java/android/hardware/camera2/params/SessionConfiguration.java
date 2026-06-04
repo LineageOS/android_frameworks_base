@@ -19,6 +19,7 @@ package android.hardware.camera2.params;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -91,12 +92,12 @@ public final class SessionConfiguration implements Parcelable {
 
     /**
      * First vendor-specific session mode
-     * @hide
      */
+    @Hide
     public static final int SESSION_VENDOR_START =
         CameraDevice.SESSION_OPERATION_MODE_VENDOR_START;
 
-     /** @hide */
+     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SESSION_"}, value =
             {SESSION_REGULAR,

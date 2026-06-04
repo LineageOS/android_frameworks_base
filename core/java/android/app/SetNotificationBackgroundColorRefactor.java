@@ -16,22 +16,21 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.app.Flags;
 
 /**
  * Helper for reading or using the update ranking time flag state.
- *
- * @hide
  */
+@Hide
 public class SetNotificationBackgroundColorRefactor {
     /** The aconfig flag name */
     public static final String FLAG_NAME = Flags.FLAG_NOTIFICATION_TRANSPARENT_BADGE_RING;
 
     /**
      * Is the flag enabled.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isEnabled() {
         return Flags.notificationTransparentBadgeRing();
     }
@@ -39,9 +38,8 @@ public class SetNotificationBackgroundColorRefactor {
     /**
      * Called to ensure code is only run when the flag is disabled. This will throw an exception if
      * the flag is enabled to ensure that the refactor author catches issues in testing.
-     *
-     * @hide
      */
+    @Hide
     public static void assertInLegacyMode() {
         if (isEnabled()) {
             throw new IllegalStateException(

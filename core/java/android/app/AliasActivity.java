@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
@@ -44,12 +45,13 @@ import java.io.IOException;
  */
 @Deprecated
 public class AliasActivity extends Activity {
+
     /**
      * This is the name under which you should store in your component the
      * meta-data information about the alias.  It is a reference to an XML
      * resource describing an intent that launches the real application.
-     * @hide
      */
+    @Hide
     public final String ALIAS_META_DATA = "android.app.alias";
 
     @Override

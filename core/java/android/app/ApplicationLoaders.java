@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.pm.SharedLibraryInfo;
 import android.os.Build;
@@ -34,7 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** @hide */
+@Hide
 public class ApplicationLoaders {
     private static final String TAG = "ApplicationLoaders";
 
@@ -287,9 +288,7 @@ public class ApplicationLoaders {
         baseDexClassLoader.addDexPath(dexPath);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void addNative(ClassLoader classLoader, Collection<String> libPaths) {
         if (!(classLoader instanceof PathClassLoader)) {
             throw new IllegalStateException("class loader is not a PathClassLoader");

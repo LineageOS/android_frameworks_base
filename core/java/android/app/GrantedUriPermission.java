@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.UriPermission;
@@ -25,9 +26,8 @@ import android.os.Parcelable;
 
 /**
  * Represents an {@link UriPermission} granted to a package.
- *
- * @hide
  */
+@Hide
 public class GrantedUriPermission implements Parcelable {
 
     public final Uri uri;

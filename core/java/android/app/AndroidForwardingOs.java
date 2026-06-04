@@ -19,6 +19,7 @@ package android.app;
 import static android.content.ContentResolver.DEPRECATE_DATA_COLUMNS;
 import static android.content.ContentResolver.DEPRECATE_DATA_PREFIX;
 
+import android.annotation.Hide;
 import android.content.ContentResolver;
 import android.net.Uri;
 import android.os.FileUtils;
@@ -44,9 +45,8 @@ import java.nio.file.StandardCopyOption;
  *
  * <p>For example, this is used to implement special filesystem paths that will be redirected to
  * {@link ContentResolver#openFileDescriptor(Uri, String)}.
- *
- * @hide
  */
+@Hide
 class AndroidForwardingOs extends ForwardingOs {
     private static final String TAG = "AndroidForwardingOs";
 

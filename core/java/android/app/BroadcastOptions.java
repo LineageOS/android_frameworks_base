@@ -18,6 +18,7 @@ package android.app;
 
 import static android.app.ActivityOptions.BackgroundActivityStartMode;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -73,7 +74,7 @@ public class BroadcastOptions extends ComponentOptions {
     private @Nullable String[] mIncludedPackages;
     private @Nullable String mDebugReason;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_DONT_SEND_TO_RESTRICTED_APPS,
             FLAG_ALLOW_BACKGROUND_ACTIVITY_STARTS,
@@ -96,9 +97,8 @@ public class BroadcastOptions extends ComponentOptions {
 
     /**
      * Change ID which is invalid.
-     *
-     * @hide
      */
+    @Hide
     public static final long CHANGE_INVALID = Long.MIN_VALUE;
 
     /**
@@ -152,15 +152,15 @@ public class BroadcastOptions extends ComponentOptions {
 
     /**
      * Corresponds to {@link #setRequireAllOfPermissions}
-     * @hide
      */
+    @Hide
     public static final String KEY_REQUIRE_ALL_OF_PERMISSIONS =
             "android:broadcast.requireAllOfPermissions";
 
     /**
      * Corresponds to {@link #setRequireNoneOfPermissions}
-     * @hide
      */
+    @Hide
     public static final String KEY_REQUIRE_NONE_OF_PERMISSIONS =
             "android:broadcast.requireNoneOfPermissions";
 
@@ -171,19 +171,19 @@ public class BroadcastOptions extends ComponentOptions {
             "android:broadcast.requireCompatChangeId";
 
     /**
-     * @hide
      * @deprecated Use {@link android.os.PowerExemptionManager#
      * TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED} instead.
      */
+    @Hide
     @Deprecated
     public static final int TEMPORARY_WHITELIST_TYPE_FOREGROUND_SERVICE_ALLOWED =
             PowerExemptionManager.TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED;
 
     /**
-     * @hide
      * @deprecated Use {@link android.os.PowerExemptionManager#
      * TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_NOT_ALLOWED} instead.
      */
+    @Hide
     @Deprecated
     public static final int TEMPORARY_WHITELIST_TYPE_FOREGROUND_SERVICE_NOT_ALLOWED =
             PowerExemptionManager.TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_NOT_ALLOWED;
@@ -244,8 +244,8 @@ public class BroadcastOptions extends ComponentOptions {
     /**
      * The list of delivery group policies which specify how multiple broadcasts belonging to
      * the same delivery group has to be handled.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "DELIVERY_GROUP_POLICY_" }, value = {
             DELIVERY_GROUP_POLICY_ALL,
             DELIVERY_GROUP_POLICY_MOST_RECENT,
@@ -269,12 +269,11 @@ public class BroadcastOptions extends ComponentOptions {
     /**
      * Delivery group policy that indicates that the extras data from the broadcasts in the
      * delivery group need to be merged into a single broadcast and the rest can be dropped.
-     *
-     * @hide
      */
+    @Hide
     public static final int DELIVERY_GROUP_POLICY_MERGED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "DEFERRAL_POLICY_" }, value = {
             DEFERRAL_POLICY_DEFAULT,
             DEFERRAL_POLICY_NONE,
@@ -368,7 +367,7 @@ public class BroadcastOptions extends ComponentOptions {
         mDebugReason = opts.getString(KEY_DEBUG_REASON);
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static BroadcastOptions makeWithDeferUntilActive(boolean deferUntilActive) {
         final BroadcastOptions opts = BroadcastOptions.makeBasic();
@@ -482,8 +481,8 @@ public class BroadcastOptions extends ComponentOptions {
      *             {@link #setRequireCompatChange(long, boolean)} instead,
      *             possibly combined with
      *             {@link Intent#FLAG_RECEIVER_REGISTERED_ONLY}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void setMinManifestReceiverApiLevel(int apiLevel) {
         mMinManifestReceiverApiLevel = apiLevel;
@@ -498,8 +497,8 @@ public class BroadcastOptions extends ComponentOptions {
      *             {@link #setRequireCompatChange(long, boolean)} instead,
      *             possibly combined with
      *             {@link Intent#FLAG_RECEIVER_REGISTERED_ONLY}.
-     * @hide
      */
+    @Hide
     @Deprecated
     public int getMinManifestReceiverApiLevel() {
         return mMinManifestReceiverApiLevel;
@@ -556,9 +555,9 @@ public class BroadcastOptions extends ComponentOptions {
     }
 
     /**
-     * @hide
      * @return #setDontSendToRestrictedApps
      */
+    @Hide
     public boolean isDontSendToRestrictedApps() {
         return (mFlags & FLAG_DONT_SEND_TO_RESTRICTED_APPS) != 0;
     }
@@ -578,9 +577,9 @@ public class BroadcastOptions extends ComponentOptions {
     }
 
     /**
-     * @hide
      * @return #setAllowBackgroundActivityStarts
      */
+    @Hide
     @Deprecated
     public boolean allowsBackgroundActivityStarts() {
         return (mFlags & FLAG_ALLOW_BACKGROUND_ACTIVITY_STARTS) != 0;
@@ -660,10 +659,10 @@ public class BroadcastOptions extends ComponentOptions {
      * When set, this broadcast will be understood as having originated from an
      * alarm going off.  Only the OS itself can use this option; uses by other
      * senders will be ignored.
-     * @hide
      *
      * @param senderIsAlarm Whether the broadcast is alarm-triggered.
      */
+    @Hide
     public void setAlarmBroadcast(boolean senderIsAlarm) {
         if (senderIsAlarm) {
             mFlags |= FLAG_IS_ALARM_BROADCAST;
@@ -675,8 +674,8 @@ public class BroadcastOptions extends ComponentOptions {
     /**
      * Did this broadcast originate from an alarm triggering?
      * @return true if this broadcast is an alarm message, false otherwise
-     * @hide
      */
+    @Hide
     public boolean isAlarmBroadcast() {
         return (mFlags & FLAG_IS_ALARM_BROADCAST) != 0;
     }
@@ -722,8 +721,8 @@ public class BroadcastOptions extends ComponentOptions {
      * Did this broadcast originate from a push message from the server?
      *
      * @return true if this broadcast is a push message, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean isPushMessagingBroadcast() {
         return mTemporaryAppAllowlistReasonCode == PowerExemptionManager.REASON_PUSH_MESSAGING;
     }
@@ -733,14 +732,14 @@ public class BroadcastOptions extends ComponentOptions {
      * quota?
      *
      * @return true if this broadcast is a push message over quota, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean isPushMessagingOverQuotaBroadcast() {
         return mTemporaryAppAllowlistReasonCode
                 == PowerExemptionManager.REASON_PUSH_MESSAGING_OVER_QUOTA;
     }
 
-    /** @hide */
+    @Hide
     public long getRequireCompatChangeId() {
         return mRequireCompatChangeId;
     }
@@ -776,7 +775,7 @@ public class BroadcastOptions extends ComponentOptions {
         mIdForResponseEvent = id;
     }
 
-    /** @hide */
+    @Hide
     @IntRange(from = 0)
     public long getIdForResponseEvent() {
         return mIdForResponseEvent;
@@ -875,8 +874,8 @@ public class BroadcastOptions extends ComponentOptions {
      *
      * @return the delivery group namespace fragment that was previously set using
      *         {@link #setDeliveryGroupMatchingKey(String, String)}.
-     * @hide
      */
+    @Hide
     @Nullable
     public String getDeliveryGroupMatchingNamespaceFragment() {
         return mDeliveryGroupMatchingNamespaceFragment;
@@ -888,8 +887,8 @@ public class BroadcastOptions extends ComponentOptions {
      *
      * @return the delivery group key fragment that was previously set using
      *         {@link #setDeliveryGroupMatchingKey(String, String)}.
-     * @hide
      */
+    @Hide
     @Nullable
     public String getDeliveryGroupMatchingKeyFragment() {
         return mDeliveryGroupMatchingKeyFragment;
@@ -914,9 +913,8 @@ public class BroadcastOptions extends ComponentOptions {
      * <p> If neither matching key using {@link #setDeliveryGroupMatchingKey(String, String)} nor
      * matching filter using this API is specified, then by default
      * {@link Intent#filterEquals(Intent)} will be used to identify the delivery group.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public BroadcastOptions setDeliveryGroupMatchingFilter(@NonNull IntentFilter matchingFilter) {
         mDeliveryGroupMatchingFilter = Objects.requireNonNull(matchingFilter);
@@ -929,8 +927,8 @@ public class BroadcastOptions extends ComponentOptions {
      *
      * @return the {@link IntentFilter} object that was previously set using
      *         {@link #setDeliveryGroupMatchingFilter(IntentFilter)}.
-     * @hide
      */
+    @Hide
     @Nullable
     public IntentFilter getDeliveryGroupMatchingFilter() {
         return mDeliveryGroupMatchingFilter;
@@ -939,9 +937,8 @@ public class BroadcastOptions extends ComponentOptions {
     /**
      * Clears the {@link IntentFilter} object that was previously set using
      * {@link #setDeliveryGroupMatchingFilter(IntentFilter)}.
-     *
-     * @hide
      */
+    @Hide
     public void clearDeliveryGroupMatchingFilter() {
         mDeliveryGroupMatchingFilter = null;
     }
@@ -952,9 +949,8 @@ public class BroadcastOptions extends ComponentOptions {
      *
      * <p>Note that this value will be ignored if the delivery group policy is not set as
      * {@link #DELIVERY_GROUP_POLICY_MERGED}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public BroadcastOptions setDeliveryGroupExtrasMerger(@NonNull BundleMerger extrasMerger) {
         mDeliveryGroupExtrasMerger = Objects.requireNonNull(extrasMerger);
@@ -967,8 +963,8 @@ public class BroadcastOptions extends ComponentOptions {
      *
      * @return the {@link BundleMerger} object that was previously set using
      *         {@link #setDeliveryGroupExtrasMerger(BundleMerger)}.
-     * @hide
      */
+    @Hide
     @Nullable
     public BundleMerger getDeliveryGroupExtrasMerger() {
         return mDeliveryGroupExtrasMerger;
@@ -977,8 +973,8 @@ public class BroadcastOptions extends ComponentOptions {
     /**
      * Clear the {@link BundleMerger} object that was previously set using
      * {@link #setDeliveryGroupExtrasMerger(BundleMerger)}.
-     * @hide
      */
+    @Hide
     public void clearDeliveryGroupExtrasMerger() {
         mDeliveryGroupExtrasMerger = null;
     }
@@ -988,9 +984,8 @@ public class BroadcastOptions extends ComponentOptions {
      * some direct interaction by the user such as a notification tap or button
      * press. This signal is used internally to ensure the broadcast is
      * delivered quickly with low latency.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BROADCAST_OPTION_INTERACTIVE)
     public @NonNull BroadcastOptions setInteractive(boolean interactive) {
         if (interactive) {
@@ -1005,9 +1000,8 @@ public class BroadcastOptions extends ComponentOptions {
      * Returns whether the broadcast should be considered as having originated
      * from some direct interaction by the user such as a notification tap or
      * button press.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.BROADCAST_OPTION_INTERACTIVE)
     public boolean isInteractive() {
         return (mFlags & FLAG_INTERACTIVE) != 0;
@@ -1076,9 +1070,8 @@ public class BroadcastOptions extends ComponentOptions {
      *
      * <p> This will only take effect when used by {@link Process#SHELL_UID}
      * or {@link Process#ROOT_UID} or by apps under instrumentation.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public BroadcastOptions setDebugLogEnabled(boolean enabled) {
         if (enabled) {
@@ -1093,17 +1086,16 @@ public class BroadcastOptions extends ComponentOptions {
      * @return if additional debug messages for broadcast delivery are enabled.
      *
      * @see #setDebugLogEnabled(boolean)
-     * @hide
      */
+    @Hide
     public boolean isDebugLogEnabled() {
         return (mFlags & FLAG_DEBUG_LOG) != 0;
     }
 
     /**
      * Set the list of packages to send the broadcast to.
-     *
-     * @hide
      */
+    @Hide
     public BroadcastOptions setIncludedPackages(@Nullable String[] packageNames) {
         mIncludedPackages = packageNames;
         return this;
@@ -1112,9 +1104,8 @@ public class BroadcastOptions extends ComponentOptions {
     /**
      * Get the list of packages to send the broadcast to, that was previously set using
      * {@link #setIncludedPackages(String[])}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public String[] getIncludedPackages() {
         return mIncludedPackages;
@@ -1126,9 +1117,8 @@ public class BroadcastOptions extends ComponentOptions {
      *
      * <p> This will only take effect when used by core uids, as determined by
      * {@link UserHandle#isCore(int)}.
-     *
-     * @hide
      */
+    @Hide
     public BroadcastOptions setDebugReason(@Nullable String debugReason) {
         mDebugReason = debugReason;
         return this;
@@ -1137,9 +1127,8 @@ public class BroadcastOptions extends ComponentOptions {
     /**
      * Get the reason for triggering the broadcast, that was previously set using
      * {@link #setDebugReason(String)}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public String getDebugReason() {
         return mDebugReason;
@@ -1228,7 +1217,7 @@ public class BroadcastOptions extends ComponentOptions {
         return new BroadcastOptions(options);
     }
 
-    /** @hide */
+    @Hide
     public static @Nullable BroadcastOptions fromBundleNullable(@Nullable Bundle options) {
         return (options != null) ? new BroadcastOptions(options) : null;
     }
