@@ -238,6 +238,42 @@ public class BrightnessPowerModifierTest {
     }
 
     @Test
+    public void testPowerThrottling_underQuotaKeepCap() throws RemoteException {
+        // Start with Temperature.THROTTLING_LIGHT (quota 100)
+        mTestInjector.mCapturedPmicMonitor.setThermalStatus(Temperature.THROTTLING_LIGHT);
+        mTestHandler.flush();
+
+        float powerQuota = 100f;
+        float avgPowerConsumed = 200f;
+        onDisplayChanged(
+                List.of(new ThrottlingLevel(PowerManager.THERMAL_STATUS_LIGHT, powerQuota)));
+        mTestInjector.mCapturedPmicMonitor.setAvgPowerConsumed(avgPowerConsumed);
+
+        float expectedBrightnessCap = (powerQuota / avgPowerConsumed) * DEFAULT_BRIGHTNESS;
+        mTestHandler.flush();
+
+        // Cap should be 0.3
+        assertModifierState(DEFAULT_BRIGHTNESS, expectedBrightnessCap, expectedBrightnessCap,
+                CUSTOM_ANIMATION_RATE, true);
+
+        // User dims screen manually below the cap (e.g. to 0.2f)
+        float userBrightness = 0.2f;
+        DisplayBrightnessState.Builder stateBuilder = DisplayBrightnessState.builder();
+        stateBuilder.setBrightness(userBrightness);
+        mModifier.apply(mMockRequest, stateBuilder);
+
+        // Trigger PMIC change, power is under quota (e.g. 80f)
+        // Calculated cap would be (100 / 80) * 0.2 = 0.25 (which is lower than previous cap 0.3).
+        // The cap should NOT shrink to 0.25, it should stay 0.3.
+        mTestInjector.mCapturedPmicMonitor.setAvgPowerConsumed(80f);
+        mTestHandler.flush();
+
+        // Cap should stay 0.3, not shrink to 0.25
+        assertModifierState(userBrightness, expectedBrightnessCap, userBrightness,
+                CUSTOM_ANIMATION_RATE_NOT_SET, true);
+    }
+
+    @Test
     public void testThermalThrottlingRemoveBrightnessCap() throws RemoteException {
         // Start with Temperature.THROTTLING_LIGHT
         mTestInjector.mCapturedPmicMonitor.setThermalStatus(Temperature.THROTTLING_LIGHT);
