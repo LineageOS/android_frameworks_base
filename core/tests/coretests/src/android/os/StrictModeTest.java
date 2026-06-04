@@ -66,16 +66,6 @@ public class StrictModeTest {
     }
 
     @Test
-    public void testBinderHints() {
-        assertEquals(0x00780000, StrictMode.BINDER_HINT_ALL_MASK);
-        assertEquals(0x00380000, StrictMode.BINDER_HINT_PROC_STATE_MASK);
-        assertEquals(0x00080000, StrictMode.BINDER_HINT_PROC_STATE_CACHED);
-        assertEquals(0x00100000, StrictMode.BINDER_HINT_PROC_STATE_BACKGROUND);
-        assertEquals(0x00180000, StrictMode.BINDER_HINT_PROC_STATE_FOREGROUND);
-        assertEquals(0x00200000, StrictMode.BINDER_HINT_PROC_STATE_PERSISTENT);
-    }
-
-    @Test
     public void testCredentialProtectedWhileLockedMask() {
         // First set it disabled
         assertFalse(StrictMode.getAndDisableCredentialProtectedWhileLocked());

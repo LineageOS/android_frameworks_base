@@ -2324,12 +2324,6 @@ public final class ActivityThread extends ClientTransactionHandler
             updateProcessState(state, true);
         }
 
-        int getProcessState() {
-            synchronized (ActivityThread.this.mAppThread) {
-                return mLastProcessState;
-            }
-        }
-
         /**
          * Updates {@link #mNetworkBlockSeq}. This is used by ActivityManagerService to inform
          * the main thread that it needs to wait for the network rules to get updated before
@@ -4386,14 +4380,6 @@ public final class ActivityThread extends ClientTransactionHandler
     @Override
     TransactionExecutor getTransactionExecutor() {
         return mTransactionExecutor;
-    }
-
-    /**
-     * Returns the last process state reported by ActivityManager.
-     * @hide
-     */
-    public int getProcessState() {
-        return mAppThread.getProcessState();
     }
 
     @Override

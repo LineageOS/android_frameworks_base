@@ -46,7 +46,6 @@ import static org.mockito.Mockito.when;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
-import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.ActivityThread;
 import android.app.ActivityThread.ActivityClientRecord;
@@ -181,23 +180,6 @@ public class ActivityThreadTest {
     @Test
     public void testTemporaryDirectory() throws Exception {
         assertEquals(System.getProperty("java.io.tmpdir"), System.getenv("TMPDIR"));
-    }
-
-    @Test
-    public void testGetProcessState() {
-        final TestActivity activity = mActivityTestRule.launchActivity(new Intent());
-        final ActivityThread activityThread = activity.getActivityThread();
-        final IApplicationThread appThread = activityThread.getApplicationThread();
-
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
-            final int testState = ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
-            try {
-                appThread.setProcessState(testState);
-            } catch (Exception e) {
-                fail("Failed to set process state: " + e.getMessage());
-            }
-            assertEquals(testState, activityThread.getProcessState());
-        });
     }
 
     @Test

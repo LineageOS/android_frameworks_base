@@ -373,44 +373,8 @@ public final class StrictMode {
      */
     public static final int BINDER_HINT_BLOCKING_MAIN_THREAD = 1 << 22;
 
-    /**
-     * Mask for the process state hint. This is a 3-bit enum, unlike the other single-bit flags.
-     *
-     * Bits 19-21 are reserved to encode a 3-bit integer representing the process state
-     * of the caller, which is set on the thread policy mask so that Binder transactions can
-     * automatically propagate the caller's process state to the receiver thread.
-     *
-     * @hide
-     */
-    public static final int BINDER_HINT_PROC_STATE_MASK = 0x00380000; // Bits 19-21
-
     /** @hide */
-    public static final int BINDER_HINT_ALL_MASK = 0x00780000; // Bits 19-22
-
-    /** @hide */
-    private static final int PROC_STATE_SHIFT = 19;
-
-    /** @hide */
-    public static final int BINDER_HINT_PROC_STATE_UNKNOWN = 0 << PROC_STATE_SHIFT;
-
-    /** @hide */
-    // 001 (0x00080000)
-    public static final int BINDER_HINT_PROC_STATE_PERSISTENT = 1 << PROC_STATE_SHIFT;
-
-    /** @hide */
-    // 010 (0x00100000)
-    public static final int BINDER_HINT_PROC_STATE_FOREGROUND = 2 << PROC_STATE_SHIFT;
-
-    /** @hide */
-    // 011 (0x00180000)
-    public static final int BINDER_HINT_PROC_STATE_BACKGROUND = 3 << PROC_STATE_SHIFT;
-
-    /** @hide */
-    // 100 (0x00200000)
-    public static final int BINDER_HINT_PROC_STATE_CACHED = 4 << PROC_STATE_SHIFT;
-
-    /** @hide */
-    public static final int PENALTY_ALL = 0xff870000;
+    public static final int PENALTY_ALL = 0xffbf0000;
 
     /** @hide */
     public static final int NETWORK_POLICY_ACCEPT = 0;
