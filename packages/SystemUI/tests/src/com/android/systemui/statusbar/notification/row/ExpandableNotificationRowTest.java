@@ -1687,6 +1687,32 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         assertThat(row.getShowingLayout().getScaleY()).isEqualTo(1f);
     }
 
+    @Test
+    @EnableFlags(FLAG_ENABLE_AUTOMATION_NOTIFICATION_UI)
+    public void onAppearAnimationFinished_syncsHeightWithBackground() throws Exception {
+        mKosmos.setAnimatedNotificationBackgroundProvider(mAnimatedNotificationBackgroundProvider);
+        final ExpandableNotificationRow row = mKosmos.createRow();
+        row.setAnimatedBackgroundEnabled(true);
+
+        // Start animation (sets mIsAppearing = true)
+        row.onAppearAnimationStarted(true /* isAppear */, ClipSide.BOTTOM);
+
+        // Stub background height
+        int targetBgHeight = 189;
+        when(mAnimatedNotificationBackground.getWrappedMock().getBackgroundHeight())
+                .thenReturn(targetBgHeight);
+
+        // Initially ENR height is not targetBgHeight
+        row.setActualHeight(150);
+        assertThat(row.getActualHeight()).isNotEqualTo(targetBgHeight);
+
+        // Finish animation (should trigger sync)
+        row.onAppearAnimationFinished(true /* wasAppearing */, false /* cancelled */);
+
+        // Verify ENR height is now targetBgHeight
+        assertThat(row.getActualHeight()).isEqualTo(targetBgHeight);
+    }
+
     @After
     public void tearDown() throws Exception {
         TestableLooper.get(this).processAllMessages();

@@ -104,6 +104,9 @@ constructor(
     /** Set the actual height of the notification on the background. */
     open fun setActualHeight(height: Int) {}
 
+    /** Get the current height of the background drawable/bounds. */
+    abstract fun getBackgroundHeight(): Int
+
     /** Sets radii for the background panel's corners. */
     open fun setRadii(top: Float, bottom: Float) {}
 

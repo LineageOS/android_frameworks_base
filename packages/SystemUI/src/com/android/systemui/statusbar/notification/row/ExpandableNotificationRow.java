@@ -3857,12 +3857,13 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
             int top;
             int bottom;
+            int targetHeight = fullHeight > 0 ? fullHeight : getIntrinsicHeight();
             if (clipSide == ClipSide.BOTTOM) {
                 top = targetTop;
-                bottom = (int) (targetTop + heightFraction * (fullHeight - targetTop));
+                bottom = (int) (targetTop + heightFraction * (targetHeight - targetTop));
             } else {
-                top = (int) (fullHeight - heightFraction * (fullHeight - targetTop));
-                bottom = fullHeight;
+                top = (int) (targetHeight - heightFraction * (targetHeight - targetTop));
+                bottom = targetHeight;
             }
 
             SizeF minSize = mAnimatedBackgroundParams.getMinSize();
@@ -3881,7 +3882,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 if (clipSide == ClipSide.BOTTOM) {
                     bottom = (int) (targetTop + minHeight);
                 } else {
-                    top = (int) (fullHeight - minHeight);
+                    top = (int) (targetHeight - minHeight);
                 }
             }
 
@@ -4007,6 +4008,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (isAppear && usingAnimatedBackground()) {
             mForceUnclippedBackground = false;
             mAnimatedNotificationBackground.onAppearAnimationSkipped();
+            adjustHeightToMatchAnimatedBackground();
             updateBackgroundClippingBehavior();
             mIsAnimatedBackgroundCycling = false;
         }
@@ -4027,7 +4029,6 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Override
     protected void onAppearAnimationFinished(boolean wasAppearing, boolean cancelled) {
         boolean wasDisappearing = !(mIsAppearing || mIsAnimatedBackgroundCycling);
-        mIsAppearing = false;
         mLogger.logAppearAnimationFinished(
                 /* entry = */ mLoggingKey,
                 /* isAppear = */ wasAppearing,
@@ -4041,18 +4042,20 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 mAnimatedNotificationBackground.onAppearAnimationFinished(
                     wasAppearing, /* isCycllng= */ mIsAnimatedBackgroundCycling, cancelled);
             }
+            adjustHeightToMatchAnimatedBackground();
             mIsAnimatedBackgroundCycling = false;
             if (wasAppearing) {
                 mForceUnclippedBackground = false;
             } else {
-                // The regular 'wasAppearing' block handles this reset for regular cases, but for
-                // the animated background case we need to reset either way. Basically, these are in
-                // an else block so we don't call them twice.
+                // The regular 'wasAppearing' block handles this reset for regular cases,
+                // but for the animated background case we need to reset either way.
+                // Basically, these are in an else block so we don't call them twice.
                 resetAllContentAlphas();
                 scaleContentForAnimatedBackground(1.0f);
             }
             updateBackgroundClippingBehavior();
         }
+
         if (wasAppearing) {
             // During the animation the visible view might have changed, so let's make sure all
             // alphas and the scale are reset
@@ -4065,6 +4068,18 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             }
         } else {
             setHeadsUpAnimatingAway(false);
+        }
+        mIsAppearing = false;
+    }
+
+    /**
+     * This method should always be used when the appear animation completes in any way, to ensure
+     * that the notification view and its animated background agree in their height.
+     */
+    private void adjustHeightToMatchAnimatedBackground() {
+        int bgHeight = mAnimatedNotificationBackground.getBackgroundHeight();
+        if (bgHeight > 0 && bgHeight != getActualHeight()) {
+            setActualHeight(bgHeight, true);
         }
     }
 
@@ -4203,10 +4218,12 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             // Ignore layout height updates during appear animation to prevent stutter on HUNs
             return;
         }
+        if (usingAnimatedBackground()) {
+            mAnimatedNotificationBackground.setActualHeight(height);
+        }
         boolean changed = height != getActualHeight();
         super.setActualHeight(height, notifyListeners);
         if (usingAnimatedBackground() && !isDrawingAppearAnimation() && !mIsAppearing) {
-            mAnimatedNotificationBackground.setActualHeight(height);
             mAnimatedNotificationBackground.onAppearAnimationFinished(
                     false, mIsAnimatedBackgroundCycling, false);
             mIsAnimatedBackgroundCycling = false;
