@@ -996,3 +996,24 @@ policy_metadata {
   allowed_roles: ROLE_DEVICE_CONTROLLER
   feature_flag: "android.app.admin.flags.policy_streamlining_wifi_network_selection"
 }
+policy_groups {
+  class_name {
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  documentation: "Represents a type safe identifier for a policy. Use it as a key for {@link\nDevicePolicyManager#setPolicy setPolicy} and related APIs.\n\n<p>Policies should be structured as:\n\n<pre>{@code\n{@literal @}TypePolicyDefinition\nprivate static final PolicyIdentifier<Type> POLICY_NAME =\n    new PolicyIdentifier<>(\"POLICY_NAME\");\n}</pre>\n\n<p>Currently policy definitions are restricted to fields of {@link PolicyIdentifier}. This\nrestriction might be lifted in the future.\n\n@param <T> Represents the type of the value that is associated with this identifier."
+}
+policy_groups {
+  class_name {
+    class_name: "DateTime"
+    package_name: "android.app.admin.policy"
+  }
+  documentation: "Policies related to date and time."
+}
+policy_groups {
+  class_name {
+    class_name: "DeviceConnectivityManagement"
+    package_name: "android.app.admin.policy"
+  }
+  documentation: "Policies related to device connectivity management."
+}
