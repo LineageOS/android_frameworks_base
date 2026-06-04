@@ -35,6 +35,7 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
+import com.android.internal.logging.InstanceId
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
@@ -45,7 +46,10 @@ import com.android.systemui.media.controls.shared.model.MediaAction
 import com.android.systemui.media.controls.shared.model.MediaButton
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.data.repository.fakePausedMediaDataWithCustomActions
+import com.android.systemui.media.remedia.data.repository.mediaNextActionButton
+import com.android.systemui.media.remedia.data.repository.mediaPauseActionButton
 import com.android.systemui.media.remedia.data.repository.mediaPlayActionButton
+import com.android.systemui.media.remedia.data.repository.mediaPrevActionButton
 import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
 import com.android.systemui.media.remedia.domain.interactor.mediaInteractor
@@ -385,6 +389,114 @@ class MediaInShadeTest(private val isSplitShade: Boolean, private val orientatio
             composeTestRule.waitForIdle()
 
             composeTestRule.onNodeWithText(HIDE_BUTTON_TEXT).assertIsDisplayed()
+        }
+
+    @Test
+    fun carouselDidNotReorderWhileVisible() =
+        kosmos.runTest {
+            val media1 =
+                fakeActiveMediaData.copy(
+                    app = "app1",
+                    artist = "Fake artist 1",
+                    song = "Fake song 1",
+                    notificationKey = "fake_notification_key_1",
+                    instanceId = InstanceId.fakeInstanceId(1),
+                )
+            val media2 =
+                fakePausedMediaDataWithCustomActions.copy(
+                    app = "app2",
+                    artist = "Fake artist 2",
+                    song = "Fake song 2",
+                    semanticActions =
+                        MediaButton(
+                            playOrPause = mediaPlayActionButton,
+                            nextOrCustom = mediaNextActionButton,
+                            prevOrCustom = mediaPrevActionButton,
+                        ),
+                    notificationKey = "fake_notification_key_2",
+                    instanceId = InstanceId.fakeInstanceId(2),
+                )
+
+            setFakeCurrentMediaData(mutableStateListOf(media1, media2))
+            composeTestRule.setContent {
+                ObserveReadsRoot {
+                    PlatformTheme {
+                        WithStatusIconContext(tintedIconManagerFactory) {
+                            with(shadeScene) {
+                                TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
+                            }
+                        }
+                    }
+                }
+            }
+            runCurrent()
+            composeTestRule.waitForIdle()
+
+            // Verify the media1 is displayed.
+            composeTestRule
+                .onNodeWithContentDescription("Fake song 1", substring = true)
+                .assertIsDisplayed()
+            composeTestRule
+                .onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC)
+                .assertIsDisplayed()
+
+            // Swipe left to show media 2
+            composeTestRule
+                .onNodeWithContentDescription("Fake song 1", substring = true)
+                .performTouchInput { swipeLeft() }
+
+            // Verify the media2 is displayed
+            composeTestRule
+                .onNodeWithContentDescription("Fake song 2", substring = true)
+                .assertIsDisplayed()
+            composeTestRule
+                .onNodeWithContentDescription(PLAY_BUTTON_CONTENT_DESC)
+                .assertIsDisplayed()
+
+            val updatedMedia1 =
+                media1.copy(
+                    semanticActions =
+                        MediaButton(
+                            playOrPause = mediaPlayActionButton,
+                            nextOrCustom = mediaNextActionButton,
+                            prevOrCustom = mediaPrevActionButton,
+                        ),
+                    isPlaying = false,
+                )
+            val updatedMedia2 =
+                media2.copy(
+                    semanticActions =
+                        MediaButton(
+                            playOrPause = mediaPauseActionButton,
+                            nextOrCustom = mediaNextActionButton,
+                            prevOrCustom = mediaPrevActionButton,
+                        ),
+                    isPlaying = true,
+                )
+
+            // Pause media1 and play media2
+            setFakeCurrentMediaData(mutableStateListOf(updatedMedia1, updatedMedia2))
+
+            // verify media 2 is displayed
+            composeTestRule
+                .onNodeWithContentDescription("Fake song 2", substring = true)
+                .assertIsDisplayed()
+            composeTestRule
+                .onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC)
+                .assertIsDisplayed()
+
+            // Swipe right to show media 1
+            composeTestRule
+                .onNodeWithContentDescription("Fake song 2", substring = true)
+                .performTouchInput { swipeRight() }
+
+            // Verify media 1 is displayed
+            composeTestRule
+                .onNodeWithContentDescription("Fake song 1", substring = true)
+                .assertIsDisplayed()
+            composeTestRule
+                .onNodeWithContentDescription(PLAY_BUTTON_CONTENT_DESC)
+                .assertIsDisplayed()
         }
 
     private fun testMultipleMediaInShade() {
