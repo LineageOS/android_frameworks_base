@@ -106,9 +106,14 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
         if (DEBUG) {
             Log.d(TAG, "logInteraction - AdjustVolume")
         }
-        logInteraction(
+
+        SysUiStatsLog.write(
+            SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
             SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__ADJUST_VOLUME,
-            source,
+            getInteractionDeviceType(source),
+            getLoggingPackageName(),
+            source.isSuggestedDevice,
+            getLoggingSuggestionProvider(source.getSuggestionProvider()),
         )
     }
 
@@ -119,42 +124,57 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
      */
     fun logInteractionTransferPlayback(target: MediaDevice) {
         if (DEBUG) Log.d(TAG, "logInteraction - TransferPlayback")
-        logInteraction(
+
+        SysUiStatsLog.write(
+            SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
             SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__TRANSFER_PLAYBACK,
-            target,
+            getInteractionDeviceType(target),
+            getLoggingPackageName(),
+            target.isSuggestedDevice,
+            getLoggingSuggestionProvider(target.getSuggestionProvider()),
         )
     }
 
     /** Do the metric logging of tapping metadata. */
     fun logInteractionTapMetadata() {
         if (DEBUG) Log.d(TAG, "logInteraction - TapMetadata")
-        logInteraction(
-            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__TAP_METADATA
+
+        SysUiStatsLog.write(
+            SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__TAP_METADATA,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__TARGET__UNKNOWN_TYPE,
+            getLoggingPackageName(),
+            /* isSuggestedDevice= */ false,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__SUGGESTION_PROVIDER__UNSPECIFIED,
         )
     }
 
     /** Do the metric logging of tapping connect new device button. */
     fun logInteractionConnectNewDevice() {
         if (DEBUG) Log.d(TAG, "logInteraction - ConnectNewDevice")
-        logInteraction(
-            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__CONNECT_NEW_DEVICE
+
+        SysUiStatsLog.write(
+            SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
+            SysUiStatsLog
+                .MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__CONNECT_NEW_DEVICE,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__TARGET__UNKNOWN_TYPE,
+            getLoggingPackageName(),
+            /* isSuggestedDevice= */ false,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__SUGGESTION_PROVIDER__UNSPECIFIED,
         )
     }
 
     /** Do the metric logging of tapping audio sharing button. */
     fun logInteractionShareAudio() {
         if (DEBUG) Log.d(TAG, "logInteraction - ShareAudio")
-        logInteraction(
-            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__SHARE_AUDIO
-        )
-    }
 
-    /** Do the metric logging of clicking the Missing Permissions link. */
-    fun logInteractionResolveMissingPermissions() {
-        if (DEBUG) Log.d(TAG, "logInteraction - ResolveMissingPermissions")
-        logInteraction(
-            SysUiStatsLog
-                .MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__RESOLVE_MISSING_PERMISSIONS
+        SysUiStatsLog.write(
+            SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__SHARE_AUDIO,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__TARGET__UNKNOWN_TYPE,
+            getLoggingPackageName(),
+            /* isSuggestedDevice= */ false,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__SUGGESTION_PROVIDER__UNSPECIFIED,
         )
     }
 
@@ -163,8 +183,14 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
         if (DEBUG) {
             Log.d(TAG, "logInteraction - Stop sharing")
         }
-        logInteraction(
-            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__STOP_SHARING
+
+        SysUiStatsLog.write(
+            SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__STOP_SHARING,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__TARGET__UNKNOWN_TYPE,
+            getLoggingPackageName(),
+            false, /* isSuggestedDevice */
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__SUGGESTION_PROVIDER__UNSPECIFIED,
         )
     }
 
@@ -173,8 +199,14 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
         if (DEBUG) {
             Log.d(TAG, "logInteraction - Stop casting")
         }
-        logInteraction(
-            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__STOP_CASTING
+
+        SysUiStatsLog.write(
+            SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__STOP_CASTING,
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__TARGET__UNKNOWN_TYPE,
+            getLoggingPackageName(),
+            false, /* isSuggestedDevice */
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__SUGGESTION_PROVIDER__UNSPECIFIED,
         )
     }
 
@@ -183,9 +215,14 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
         if (DEBUG) {
             Log.d(TAG, "logInteraction - Expansion")
         }
-        logInteraction(
+
+        SysUiStatsLog.write(
+            SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
             SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__EXPANSION,
-            source,
+            getInteractionDeviceType(source),
+            getLoggingPackageName(),
+            source.isSuggestedDevice,
+            getLoggingSuggestionProvider(source.getSuggestionProvider()),
         )
     }
 
@@ -194,20 +231,14 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
         if (DEBUG) {
             Log.d(TAG, "logInteraction - Contraction")
         }
-        logInteraction(
-            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__CONTRACTION,
-            source,
-        )
-    }
 
-    private fun logInteraction(interactionType: Int, device: MediaDevice? = null) {
         SysUiStatsLog.write(
             SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
-            interactionType,
-            getInteractionDeviceType(device),
+            SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__CONTRACTION,
+            getInteractionDeviceType(source),
             getLoggingPackageName(),
-            device?.isSuggestedDevice ?: false,
-            getLoggingSuggestionProvider(device?.getSuggestionProvider()),
+            source.isSuggestedDevice,
+            getLoggingSuggestionProvider(source.getSuggestionProvider()),
         )
     }
 
