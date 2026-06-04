@@ -160,6 +160,17 @@ public class RemoteTaskListenerHolder {
         }
     }
 
+    /**
+     * Returns the last broadcasted list of remote tasks.
+     */
+    @NonNull
+    public List<RemoteTask> getLastBroadcastedTasks() {
+        synchronized (this) {
+            return mLastBroadcastedTasks == null
+                    ? new ArrayList<>() : new ArrayList<>(mLastBroadcastedTasks);
+        }
+    }
+
     private void notifyAllListeners() {
         synchronized (this) {
             if (mListeners == null) {

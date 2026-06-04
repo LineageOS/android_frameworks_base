@@ -16,13 +16,18 @@
 
 package com.android.server.companion.datatransfer.continuity.handoff.tasks;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
 import android.companion.datatransfer.continuity.RemoteTask;
 import android.platform.test.annotations.Presubmit;
 import android.testing.AndroidTestingRunner;
-import java.util.ArrayList;
-import java.util.List;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Presubmit
 @RunWith(AndroidTestingRunner.class)
@@ -121,6 +126,23 @@ public class RemoteTaskListenerHolderTest {
         mRemoteTaskListenerHolder.notifyTaskHandedOff(1, 2);
         listener1.verifyListenerEvents(List.of(), tasks);
         listener2.verifyListenerEvents(List.of(), tasks);
+    }
+
+    @Test
+    public void testGetLastBroadcastedTasks() {
+        List<RemoteTask> tasks = List.of(createRemoteTask(1, 1), createRemoteTask(2, 2));
+        mRemoteTaskListenerHolder.notifyAllRemoteTasksChanged(tasks);
+
+        List<RemoteTask> result = mRemoteTaskListenerHolder.getLastBroadcastedTasks();
+
+        assertEquals(tasks, result);
+    }
+
+    @Test
+    public void testGetLastBroadcastedTasks_empty() {
+        List<RemoteTask> result = mRemoteTaskListenerHolder.getLastBroadcastedTasks();
+
+        assertTrue(result.isEmpty());
     }
 
     private RemoteTask createRemoteTask(int associationId, int taskId) {

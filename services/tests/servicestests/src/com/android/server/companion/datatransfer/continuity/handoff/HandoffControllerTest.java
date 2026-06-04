@@ -16,8 +16,7 @@
 
 package com.android.server.companion.datatransfer.continuity.handoff;
 
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -28,15 +27,16 @@ import android.companion.datatransfer.continuity.TaskContinuityManager;
 import android.platform.test.annotations.Presubmit;
 
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
-import com.android.server.companion.datatransfer.continuity.handoff.tasks.FakeRemoteTaskListener;
-import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskFactory;
-import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
-import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.FakeRemoteTaskListener;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.LocalTaskStore;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskFactory;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
+import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -51,13 +51,15 @@ public class HandoffControllerTest extends TaskContinuityTest {
     @Mock private TaskBroadcaster mMockTaskBroadcaster;
     @Mock private InboundHandoffRequestHandler mMockInboundHandoffRequestHandler;
     @Mock private OutboundHandoffRequestHandler mMockOutboundHandoffRequestHandler;
+    @Mock private LocalTaskStore mMockLocalTaskStore;
 
     private HandoffController mHandoffController;
 
     @Before
     public void setUp() {
         mHandoffController =
-                new HandoffController(USER_ID, mMockContext, mMockTaskContinuityMessenger);
+                new HandoffController(
+                        USER_ID, mMockContext, mMockTaskContinuityMessenger, mMockLocalTaskStore);
         mHandoffController.mInboundHandoffRequestHandler.set(mMockInboundHandoffRequestHandler);
         mHandoffController.mOutboundHandoffRequestHandler.set(mMockOutboundHandoffRequestHandler);
         mHandoffController.mTaskBroadcaster.set(mMockTaskBroadcaster);
@@ -96,8 +98,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
                 new TaskContinuityMessage.Builder()
                         .setHandoffRequestMessage(handoffRequestMessage)
                         .build());
-        verify(mMockInboundHandoffRequestHandler)
-                .pushTaskToAssociation(associationId, taskId);
+        verify(mMockInboundHandoffRequestHandler).pushTaskToAssociation(associationId, taskId);
     }
 
     @Test
@@ -112,30 +113,13 @@ public class HandoffControllerTest extends TaskContinuityTest {
 
     @Test
     public void testGetLocalTasks_returnsTasksFromLocalTaskStore() {
-        int taskId = 1;
-        String packageName = "com.android.test";
-        android.app.ActivityManager.RunningTaskInfo taskInfo =
-                new android.app.ActivityManager.RunningTaskInfo();
-        taskInfo.taskId = taskId;
-        taskInfo.userId = USER_ID;
-        taskInfo.baseActivity = new android.content.ComponentName(packageName, "Activity");
-        taskInfo.isFocused = true;
-        taskInfo.lastActiveTime = 1000L;
+        List<RemoteTaskInfo> expectedTasks =
+                List.of(new RemoteTaskInfo(1, "pkg", true, 100, new HandoffOptions(true, false)));
+        when(mMockLocalTaskStore.getLocalTasks()).thenReturn(expectedTasks);
 
-        when(mMockActivityTaskManager.getTasks(anyInt(), eq(true)))
-                .thenReturn(List.of(taskInfo));
-        when(mMockActivityTaskManagerInternal.isHandoffEnabledForTask(taskId)).thenReturn(true);
-        when(mMockAppOpsManager.checkOpNoThrow(
-                eq(android.app.AppOpsManager.OP_CONTINUE_ACROSS_DEVICES),
-                anyInt(),
-                eq(packageName)))
-                .thenReturn(android.app.AppOpsManager.MODE_ALLOWED);
+        List<RemoteTaskInfo> actualTasks = mHandoffController.getLocalTasks();
 
-        List<RemoteTaskInfo> tasks = mHandoffController.getLocalTasks();
-
-        org.junit.Assert.assertEquals(1, tasks.size());
-        org.junit.Assert.assertEquals(taskId, tasks.get(0).id());
-        org.junit.Assert.assertEquals(packageName, tasks.get(0).packageName());
+        assertEquals(expectedTasks, actualTasks);
     }
 
     @Test
