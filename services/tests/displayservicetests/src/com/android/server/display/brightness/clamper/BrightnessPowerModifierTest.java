@@ -205,6 +205,39 @@ public class BrightnessPowerModifierTest {
     }
 
     @Test
+    public void testPowerThrottling_screenOffResetCap() throws RemoteException {
+        // Start with Temperature.THROTTLING_LIGHT
+        mTestInjector.mCapturedPmicMonitor.setThermalStatus(Temperature.THROTTLING_LIGHT);
+        mTestHandler.flush();
+
+        // update a new device config for power-throttling.
+        float powerQuota = 100f;
+        float avgPowerConsumed = 200f;
+        onDisplayChanged(
+                List.of(new ThrottlingLevel(PowerManager.THERMAL_STATUS_LIGHT, powerQuota)));
+        mTestInjector.mCapturedPmicMonitor.setAvgPowerConsumed(avgPowerConsumed);
+
+        float expectedBrightnessCap = (powerQuota / avgPowerConsumed) * DEFAULT_BRIGHTNESS;
+        mTestHandler.flush();
+
+        // Cap should be 0.3
+        assertModifierState(DEFAULT_BRIGHTNESS, expectedBrightnessCap, expectedBrightnessCap,
+                CUSTOM_ANIMATION_RATE, true);
+
+        // Screen goes off (brightness = 0.0)
+        DisplayBrightnessState.Builder stateBuilder = DisplayBrightnessState.builder();
+        stateBuilder.setBrightness(0.0f);
+        mModifier.apply(mMockRequest, stateBuilder);
+
+        // Trigger PMIC change, power is still under quota (e.g. 50f)
+        mTestInjector.mCapturedPmicMonitor.setAvgPowerConsumed(50f);
+        mTestHandler.flush();
+
+        // The cap should be reset to BRIGHTNESS_MAX (1.0) when the screen is off.
+        assertModifierState(0.0f, BRIGHTNESS_MAX, 0.0f, CUSTOM_ANIMATION_RATE_NOT_SET, false);
+    }
+
+    @Test
     public void testThermalThrottlingRemoveBrightnessCap() throws RemoteException {
         // Start with Temperature.THROTTLING_LIGHT
         mTestInjector.mCapturedPmicMonitor.setThermalStatus(Temperature.THROTTLING_LIGHT);
