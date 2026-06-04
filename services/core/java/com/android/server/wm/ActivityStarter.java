@@ -1435,7 +1435,7 @@ class ActivityStarter {
                 callingPackage,
                 callingFeatureId,
                 sourceDisplayId,
-                resultRecord != null ? request.requestCode : -1);
+                resultRecord != null ? requestCode : -1);
         if (mInterceptor.intercept(intent, rInfo, aInfo, resolvedType, inTask, inTaskFragment,
                 callingPid, callingUid, checkedOptions, suggestedLaunchDisplayArea,
                 request.componentSpecified)) {
