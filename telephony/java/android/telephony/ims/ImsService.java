@@ -17,6 +17,7 @@
 package android.telephony.ims;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -121,9 +122,9 @@ public class ImsService extends Service {
      * there or not depends on whether or not {@link ImsFeature#FEATURE_EMERGENCY_MMTEL} is defined
      * for this ImsService. If it is set, it will be removed during sanitization before the final
      * capabilities bitfield is sent back to the framework.
-     * @hide This is encoded into the {@link ImsFeature#FEATURE_EMERGENCY_MMTEL}, but we will be
      * adding other capabilities in a central location, so track this capability here as well.
      */
+    @Hide
     public static final long CAPABILITY_EMERGENCY_OVER_MMTEL = 1 << 0;
 
     /**
@@ -170,21 +171,19 @@ public class ImsService extends Service {
      * cellular subscription while there is an ongoing call will be cancelled by Telephony.
      * Similarly, any incoming call notification on another cellular subscription while there is an
      * ongoing call will be rejected.
-     * @hide TODO: move this to system API when we have a backing implementation + CTS testing
      */
+    @Hide
     public static final long CAPABILITY_SUPPORTS_SIMULTANEOUS_CALLING = 1 << 3;
 
     /**
      * Used for internal correctness checks of capabilities set by the ImsService implementation and
      * tracks the index of the largest defined flag in the capabilities long.
-     * @hide
      */
+    @Hide
     public static final long CAPABILITY_MAX_INDEX =
             Long.numberOfTrailingZeros(CAPABILITY_SUPPORTS_SIMULTANEOUS_CALLING);
 
-    /**
-     * @hide
-     */
+    @Hide
     @LongDef(flag = true,
             prefix = "CAPABILITY_",
             value = {
@@ -200,8 +199,8 @@ public class ImsService extends Service {
 
     /**
      * Used for logging purposes, see {@link #getCapabilitiesString(long)}
-     * @hide
      */
+    @Hide
     private static final Map<Long, String> CAPABILITIES_LOG_MAP = Map.of(
             CAPABILITY_EMERGENCY_OVER_MMTEL, "EMERGENCY_OVER_MMTEL",
             CAPABILITY_SIP_DELEGATE_CREATION, "SIP_DELEGATE_CREATION",
@@ -210,8 +209,8 @@ public class ImsService extends Service {
 
     /**
      * The intent that must be defined as an intent-filter in the AndroidManifest of the ImsService.
-     * @hide
      */
+    @Hide
     public static final String SERVICE_INTERFACE = "android.telephony.ims.ImsService";
 
     // A map of slot Id -> map of features (indexed by ImsFeature feature id) corresponding to that
@@ -243,8 +242,8 @@ public class ImsService extends Service {
 
     /**
      * Listener that notifies the framework of ImsService changes.
-     * @hide
      */
+    @Hide
     public static class Listener extends IImsServiceControllerListener.Stub {
         /**
          * The IMS features that this ImsService supports has changed.
@@ -256,9 +255,7 @@ public class ImsService extends Service {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected final IBinder mImsServiceController = new IImsServiceController.Stub() {
         @Override
         public void setListener(IImsServiceControllerListener l) {
@@ -440,9 +437,7 @@ public class ImsService extends Service {
         }
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public IBinder onBind(Intent intent) {
         if(SERVICE_INTERFACE.equals(intent.getAction())) {
@@ -573,9 +568,7 @@ public class ImsService extends Service {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public ImsFeature getImsFeature(int slotId, int featureType) {
         synchronized (mFeaturesBySlot) {
@@ -595,9 +588,7 @@ public class ImsService extends Service {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public boolean isImsFeatureCreatedForSlot(int slotId,
             @ImsFeature.FeatureType int featureType) {
@@ -795,8 +786,8 @@ public class ImsService extends Service {
      * will be called for the same slotId.
      *
      * @param slotId The slot ID that IMS will be reset for.
-     * @hide
      */
+    @Hide
     public void resetIms(int slotId) {
         throw new UnsupportedOperationException();
     }
@@ -954,8 +945,8 @@ public class ImsService extends Service {
 
     /**
      * @return A string representation of the ImsService capabilities for logging.
-     * @hide
      */
+    @Hide
     public static String getCapabilitiesString(@ImsServiceCapability long caps) {
         StringBuffer result = new StringBuffer();
         result.append("capabilities={ ");

@@ -17,6 +17,7 @@
 package android.telephony.ims.feature;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -201,8 +202,8 @@ public class RcsFeature extends ImsFeature {
 
         /**
          * Use {@link ImsRcsManager.RcsImsCapabilityFlag} instead in case used for public API
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = "CAPABILITY_TYPE_", flag = true, value = {
                 CAPABILITY_TYPE_NONE,
@@ -233,8 +234,8 @@ public class RcsFeature extends ImsFeature {
 
         /**
          * This is used to check the upper range of RCS capability
-         * @hide
          */
+        @Hide
         public static final int CAPABILITY_TYPE_MAX = CAPABILITY_TYPE_PRESENCE_UCE + 1;
 
         /**
@@ -309,8 +310,8 @@ public class RcsFeature extends ImsFeature {
      *
      * @param context The context that is used in the ImsService.
      * @param slotId The slot ID associated with the RcsFeature.
-     * @hide
      */
+    @Hide
     @Override
     public void initialize(@NonNull Context context, @NonNull int slotId) {
         super.initialize(context, slotId);
@@ -424,9 +425,7 @@ public class RcsFeature extends ImsFeature {
 
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public final IImsRcsFeature getBinder() {
         return mImsRcsBinder;
@@ -489,8 +488,8 @@ public class RcsFeature extends ImsFeature {
      * Set default Executor from ImsService.
      * @param executor The default executor for the framework to use when executing the methods
      * overridden by the implementation of RcsFeature.
-     * @hide
      */
+    @Hide
     public final void setDefaultExecutor(@NonNull Executor executor) {
         if (mImsRcsBinder.mExecutor == null) {
             mExecutor = executor;

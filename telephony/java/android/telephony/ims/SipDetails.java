@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -31,10 +32,11 @@ import java.util.Objects;
  * Contains the information for SIP.
  */
 public final class SipDetails implements Parcelable {
+
     /**
      * Define a SIP method type related to this information.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "METHOD_", value = {
             METHOD_UNKNOWN,
@@ -64,8 +66,8 @@ public final class SipDetails implements Parcelable {
 
     /**
      * Builder for creating {@link SipDetails} instances.
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private int mMethod;
         // Command Sequence value defined in RFC3261 Section 8.1.1.5

@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -69,7 +70,7 @@ public final class SipDelegateConfiguration implements Parcelable {
      */
     public static final int SIP_TRANSPORT_TCP = 1;
 
-    /**@hide*/
+    @Hide
     @IntDef(prefix = "SIP_TRANSPORT_", value = {
             SIP_TRANSPORT_UDP,
             SIP_TRANSPORT_TCP
@@ -172,8 +173,8 @@ public final class SipDelegateConfiguration implements Parcelable {
 
         /**
          * Helper for parcelling this object.
-         * @hide
          */
+        @Hide
         public void addToParcel(Parcel dest) {
             dest.writeInt(mLocalTxPort);
             dest.writeInt(mLocalRxPort);
@@ -186,8 +187,8 @@ public final class SipDelegateConfiguration implements Parcelable {
 
         /**
          * Helper for unparcelling this object.
-         * @hide
          */
+        @Hide
         public static IpSecConfiguration fromParcel(Parcel source) {
             return new IpSecConfiguration(source.readInt(), source.readInt(), source.readInt(),
                     source.readInt(), source.readInt(), source.readInt(), source.readString());
@@ -629,8 +630,8 @@ public final class SipDelegateConfiguration implements Parcelable {
 
     /**
      * @return A copy of this instance with an incremented version.
-     * @hide
      */
+    @Hide
     public SipDelegateConfiguration copyAndIncrementVersion() {
         SipDelegateConfiguration c = new SipDelegateConfiguration(getVersion() + 1, mTransportType,
                 mLocalAddress, mSipServerAddress);

@@ -17,6 +17,7 @@
 package android.telephony.ims;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Binder;
@@ -37,7 +38,7 @@ import java.util.concurrent.Executor;
  */
 public abstract class ImsStateCallback {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "REASON_", value = {
             REASON_UNKNOWN_TEMPORARY_ERROR,
@@ -97,9 +98,7 @@ public abstract class ImsStateCallback {
 
     private IImsStateCallbackStub mCallback;
 
-    /**
-     * @hide
-     */
+    @Hide
     public void init(@NonNull @CallbackExecutor Executor executor) {
         if (executor == null) {
             throw new IllegalArgumentException("ImsStateCallback Executor must be non-null");
@@ -166,8 +165,8 @@ public abstract class ImsStateCallback {
 
     /**
      * The callback to notify the death of telephony process
-     * @hide
      */
+    @Hide
     public final void binderDied() {
         if (mCallback != null) {
             mCallback.getExecutor().execute(() -> onError());
@@ -176,8 +175,8 @@ public abstract class ImsStateCallback {
 
     /**
      * Return the callback binder
-     * @hide
      */
+    @Hide
     public IImsStateCallbackStub getCallbackBinder() {
         return mCallback;
     }

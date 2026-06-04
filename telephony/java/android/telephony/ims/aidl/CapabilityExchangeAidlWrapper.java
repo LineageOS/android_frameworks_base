@@ -16,6 +16,7 @@
 
 package android.telephony.ims.aidl;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.Uri;
@@ -34,8 +35,8 @@ import java.util.Set;
  * The ICapabilityExchangeEventListener wrapper class to store the listener which is registered by
  * the framework. This wrapper class also delivers the request to the framework when receive the
  * request from the network.
- * @hide
  */
+@Hide
 public class CapabilityExchangeAidlWrapper implements CapabilityExchangeEventListener {
 
     private static final String LOG_TAG = "CapExchangeListener";

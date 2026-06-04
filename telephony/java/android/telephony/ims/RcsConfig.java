@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ContentValues;
@@ -45,8 +46,8 @@ import java.util.zip.GZIPOutputStream;
 
 /**
  * RCS config data and methods to process the config
- * @hide
  */
+@Hide
 public final class RcsConfig {
     private static final String LOG_TAG = "RcsConfig";
     private static final boolean DBG = Build.IS_ENG;

@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -113,7 +114,7 @@ public final class DelegateRegistrationState implements Parcelable {
      */
     public static final int DEREGISTERING_REASON_UNSPECIFIED = 8;
 
-/** @hide */
+@Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "DEREGISTERED_REASON_", value = {
             DEREGISTERED_REASON_UNKNOWN,
@@ -123,7 +124,7 @@ public final class DelegateRegistrationState implements Parcelable {
     public @interface DeregisteredReason {}
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "DEREGISTERING_REASON_", value = {
             DEREGISTERING_REASON_PDN_CHANGE,

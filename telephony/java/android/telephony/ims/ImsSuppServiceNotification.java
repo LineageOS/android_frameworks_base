@@ -17,6 +17,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -56,7 +57,7 @@ public final class ImsSuppServiceNotification implements Parcelable {
         this.history = history;
     }
 
-    /** @hide */
+    @Hide
     public ImsSuppServiceNotification(Parcel in) {
         notificationType = in.readInt();
         code = in.readInt();

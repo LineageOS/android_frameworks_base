@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -64,7 +65,7 @@ public final class ImsException extends Exception {
      */
     public static final int CODE_ERROR_INVALID_SUBSCRIPTION = 3;
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CODE_ERROR_", value = {
             CODE_ERROR_UNSPECIFIED,

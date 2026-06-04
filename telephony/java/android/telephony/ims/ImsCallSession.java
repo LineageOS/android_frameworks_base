@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -39,9 +40,8 @@ import java.util.concurrent.Executor;
 /**
  * Provides the call initiation/termination, and media exchange between two IMS endpoints.
  * It directly communicates with IMS service which implements the IMS protocol behavior.
- *
- * @hide
  */
+@Hide
 public class ImsCallSession {
     private static final String TAG = "ImsCallSession";
 

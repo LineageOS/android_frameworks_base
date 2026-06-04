@@ -16,6 +16,7 @@
 
 package android.telephony.ims.compat;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.Service;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -66,16 +67,16 @@ import com.android.internal.annotations.VisibleForTesting;
  * - EMERGENCY_MMTEL_FEATURE: This ImsService implements the MMTelFeature class and will be
  *   available to place emergency calls at all times. This MUST be implemented by the default
  *   ImsService provided in the device overlay.
- *   @hide
  */
+@Hide
 public class ImsService extends Service {
 
     private static final String LOG_TAG = "ImsService(Compat)";
 
     /**
      * The intent that must be defined as an intent-filter in the AndroidManifest of the ImsService.
-     * @hide
      */
+    @Hide
     public static final String SERVICE_INTERFACE = "android.telephony.ims.compat.ImsService";
 
     // A map of slot Id -> map of features (indexed by ImsFeature feature id) corresponding to that
@@ -84,9 +85,7 @@ public class ImsService extends Service {
     // call ImsFeature#onFeatureRemoved.
     private final SparseArray<SparseArray<ImsFeature>> mFeaturesBySlot = new SparseArray<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected final IBinder mImsServiceController = new IImsServiceController.Stub() {
 
@@ -127,9 +126,7 @@ public class ImsService extends Service {
     public ImsService() {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public IBinder onBind(Intent intent) {
         if(SERVICE_INTERFACE.equals(intent.getAction())) {
@@ -139,9 +136,7 @@ public class ImsService extends Service {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public SparseArray<ImsFeature> getFeatures(int slotId) {
         return mFeaturesBySlot.get(slotId);
@@ -254,8 +249,8 @@ public class ImsService extends Service {
     /**
      * @return An implementation of MMTelFeature that will be used by the system for MMTel
      * functionality. Must be able to handle emergency calls at any time as well.
-     * @hide
      */
+    @Hide
     public @Nullable MMTelFeature onCreateEmergencyMMTelImsFeature(int slotId) {
         return null;
     }
@@ -263,16 +258,16 @@ public class ImsService extends Service {
     /**
      * @return An implementation of MMTelFeature that will be used by the system for MMTel
      * functionality.
-     * @hide
      */
+    @Hide
     public @Nullable MMTelFeature onCreateMMTelImsFeature(int slotId) {
         return null;
     }
 
     /**
      * @return An implementation of RcsFeature that will be used by the system for RCS.
-     * @hide
      */
+    @Hide
     public @Nullable RcsFeature onCreateRcsFeature(int slotId) {
         return null;
     }

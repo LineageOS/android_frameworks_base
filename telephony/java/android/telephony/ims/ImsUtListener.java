@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -171,16 +172,12 @@ public class ImsUtListener {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ImsUtListener(IImsUtListener serviceInterface) {
         mServiceInterface = serviceInterface;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public IImsUtListener getListenerInterface() {
         return mServiceInterface;
     }

@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.Uri;
 import android.os.Parcel;
@@ -25,8 +26,8 @@ import android.os.Parcelable;
  * When the resource for the presence subscribe event has been terminated, the method
  * SubscribeResponseCallback#onResourceTerminated wil be called with a list of
  * RcsContactTerminatedReason.
- * @hide
  */
+@Hide
 public final class RcsContactTerminatedReason implements Parcelable {
     private final Uri mContactUri;
     private final String mReason;

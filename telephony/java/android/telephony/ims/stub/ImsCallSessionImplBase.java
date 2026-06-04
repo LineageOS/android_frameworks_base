@@ -16,6 +16,7 @@
 
 package android.telephony.ims.stub;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -70,7 +71,7 @@ public class ImsCallSessionImplBase implements AutoCloseable {
      */
     public static final int USSD_MODE_REQUEST = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(
         prefix = "MEDIA_STREAM_TYPE_",
         value = {
@@ -82,16 +83,17 @@ public class ImsCallSessionImplBase implements AutoCloseable {
 
     /**
      * Media Stream Type - Audio
-     * @hide
      */
+    @Hide
     public static final int MEDIA_STREAM_TYPE_AUDIO = 1;
+
     /**
      * Media Stream Type - Video
-     * @hide
      */
+    @Hide
     public static final int MEDIA_STREAM_TYPE_VIDEO = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
         prefix = "MEDIA_STREAM_DIRECTION_",
         value = {
@@ -103,13 +105,14 @@ public class ImsCallSessionImplBase implements AutoCloseable {
 
     /**
      * Media Stream Direction - Uplink
-     * @hide
      */
+    @Hide
     public static final int MEDIA_STREAM_DIRECTION_UPLINK = 1;
+
     /**
      * Media Stream Direction - Downlink
-     * @hide
      */
+    @Hide
     public static final int MEDIA_STREAM_DIRECTION_DOWNLINK = 2;
 
     /**
@@ -158,9 +161,7 @@ public class ImsCallSessionImplBase implements AutoCloseable {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         private State() {
         }
     }
@@ -404,9 +405,7 @@ public class ImsCallSessionImplBase implements AutoCloseable {
         }
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     public final void setListener(IImsCallSessionListener listener) throws RemoteException {
         setListener(new ImsCallSessionListener(listener));
     }
@@ -568,8 +567,8 @@ public class ImsCallSessionImplBase implements AutoCloseable {
      * @param number number to transfer the call
      * @param isConfirmationRequired if {@code True}, indicates a confirmed transfer,
      * if {@code False} it indicates an unconfirmed transfer.
-     * @hide
      */
+    @Hide
     public void transfer(@NonNull String number, boolean isConfirmationRequired) {
     }
 
@@ -577,8 +576,8 @@ public class ImsCallSessionImplBase implements AutoCloseable {
      * Transfer an established call to another call session
      *
      * @param otherSession The other ImsCallSession to transfer the ongoing session to.
-     * @hide
      */
+    @Hide
     public void transfer(@NonNull ImsCallSessionImplBase otherSession) {
     }
 
@@ -721,8 +720,8 @@ public class ImsCallSessionImplBase implements AutoCloseable {
 
     /**
      * See {@link #getImsVideoCallProvider()}, used directly in older ImsService implementations.
-     * @hide
      */
+    @Hide
     public IImsVideoCallProvider getVideoCallProvider() {
         ImsVideoCallProvider provider = getImsVideoCallProvider();
         return provider != null ? provider.getInterface() : null;
@@ -789,20 +788,20 @@ public class ImsCallSessionImplBase implements AutoCloseable {
      * @param bitsPerSecond This value is the bitrate received from the NW through the Recommended
      *        bitrate MAC Control Element message and ImsStack converts this value from MAC bitrate
      *        to audio/video codec bitrate (defined in TS26.114).
-     * @hide
      */
+    @Hide
     public void callSessionNotifyAnbr(@MediaStreamType int mediaType,
             @MediaStreamDirection int direction, @IntRange(from = 0) int bitsPerSecond) {
         // Base Implementation - Should be overridden by IMS service
         Log.i(LOG_TAG, "ImsCallSessionImplBase callSessionNotifyAnbr - mediaType: " + mediaType);
     }
 
-    /** @hide */
+    @Hide
     public IImsCallSession getServiceImpl() {
         return mServiceImpl;
     }
 
-    /** @hide */
+    @Hide
     public void setServiceImpl(IImsCallSession serviceImpl) {
         mServiceImpl = serviceImpl;
     }
@@ -811,8 +810,8 @@ public class ImsCallSessionImplBase implements AutoCloseable {
      * Set default Executor from MmTelFeature.
      * @param executor The default executor for the framework to use when executing the methods
      * overridden by the implementation of ImsCallSession.
-     * @hide
      */
+    @Hide
     public final void setDefaultExecutor(@NonNull Executor executor) {
         mExecutor = executor;
     }

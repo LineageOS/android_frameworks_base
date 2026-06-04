@@ -17,6 +17,7 @@
 package android.telephony.ims;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -70,7 +71,7 @@ public final class ImsRegistrationAttributes implements Parcelable {
      */
     public static final int ATTR_VIRTUAL_FOR_ANONYMOUS_EMERGENCY_CALL = 1 << 2;
 
-    /** @hide */
+    @Hide
     // Defines the underlying radio technology type that we have registered for IMS over.
     @IntDef(prefix = "ATTR_",
             value = {
@@ -183,6 +184,7 @@ public final class ImsRegistrationAttributes implements Parcelable {
     private final ArrayList<String> mFeatureTags;
     private final @Nullable SipDetails mSipDetails;
     private final @Nullable String mPcscfAddress;
+
     /**
      * Create a new {@link ImsRegistrationAttributes} instance.
      * This is for backward compatibility.
@@ -191,8 +193,8 @@ public final class ImsRegistrationAttributes implements Parcelable {
      * @param transportType The transport type that IMS has been registered on.
      * @param imsAttributeFlags The attributes associated with the IMS registration.
      * @param featureTags The feature tags included in the IMS registration.
-     * @hide
      */
+    @Hide
     public ImsRegistrationAttributes(
             @ImsRegistrationImplBase.ImsRegistrationTech int registrationTech,
             @AccessNetworkConstants.TransportType int transportType,
@@ -215,8 +217,8 @@ public final class ImsRegistrationAttributes implements Parcelable {
      * @param featureTags The feature tags included in the IMS registration.
      * @param details The SIP information associated with the IMS registration.
      * @see Builder
-     * @hide
      */
+    @Hide
     public ImsRegistrationAttributes(
             @ImsRegistrationImplBase.ImsRegistrationTech int registrationTech,
             @AccessNetworkConstants.TransportType int transportType,
@@ -241,8 +243,8 @@ public final class ImsRegistrationAttributes implements Parcelable {
      * @param details The SIP information associated with the IMS registration.
      * @param pcscfAddress The current P-CSCF address which UE currently registers with.
      * @see Builder
-     * @hide
      */
+    @Hide
     public ImsRegistrationAttributes(
             @ImsRegistrationImplBase.ImsRegistrationTech int registrationTech,
             @AccessNetworkConstants.TransportType int transportType,
@@ -258,7 +260,7 @@ public final class ImsRegistrationAttributes implements Parcelable {
         mPcscfAddress = pcscfAddress;
     }
 
-    /**@hide*/
+    @Hide
     public ImsRegistrationAttributes(Parcel source) {
         mRegistrationTech = source.readInt();
         mTransportType = source.readInt();

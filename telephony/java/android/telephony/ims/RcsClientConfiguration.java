@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.StringDef;
 import android.annotation.SystemApi;
@@ -32,7 +33,7 @@ import java.util.Objects;
 @SystemApi
 public final class RcsClientConfiguration implements Parcelable {
 
-    /**@hide*/
+    @Hide
     @StringDef(prefix = "RCS_PROFILE_",
             value = {RCS_PROFILE_1_0, RCS_PROFILE_2_3, RCS_PROFILE_2_4})
     @Retention(RetentionPolicy.SOURCE)

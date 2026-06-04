@@ -16,6 +16,7 @@
 
 package android.telephony.ims.aidl;
 
+import android.annotation.Hide;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -46,8 +47,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * When the remote {@link SipDelegate} is created, this instance tracks the
  * {@link ISipDelegate} associated with it and implements the
  * {@link SipDelegateConnection} sent back to the local callback.
- * @hide
  */
+@Hide
 public class SipDelegateConnectionAidlWrapper implements SipDelegateConnection,
         IBinder.DeathRecipient {
     private static final String LOG_TAG = "SipDelegateCAW";

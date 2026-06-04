@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,7 +46,7 @@ public final class RcsContactUceCapability implements Parcelable {
     /** Contains OPTIONS information associated with the contact */
     public static final int CAPABILITY_MECHANISM_OPTIONS = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CAPABILITY_MECHANISM_", value = {
         CAPABILITY_MECHANISM_PRESENCE,
@@ -65,7 +66,7 @@ public final class RcsContactUceCapability implements Parcelable {
      */
     public static final int SOURCE_TYPE_CACHED = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "SOURCE_TYPE_", value = {
         SOURCE_TYPE_NETWORK,
@@ -98,7 +99,7 @@ public final class RcsContactUceCapability implements Parcelable {
      */
     public static final int REQUEST_RESULT_FOUND = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "REQUEST_RESULT_", value = {
         REQUEST_RESULT_UNKNOWN,
@@ -131,8 +132,8 @@ public final class RcsContactUceCapability implements Parcelable {
          * capability extensions.
          * @param contact The contact URI that the capabilities are attached to.
          * @param sourceType The type where the capabilities of this contact were retrieved from.
-         * @hide
          */
+        @Hide
         public OptionsBuilder(@NonNull Uri contact, @SourceType int sourceType) {
             mCapabilities = new RcsContactUceCapability(contact, CAPABILITY_MECHANISM_OPTIONS,
                     sourceType);

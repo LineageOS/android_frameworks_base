@@ -19,6 +19,7 @@ package android.telephony.ims;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -49,9 +50,7 @@ import java.util.function.Consumer;
 @RequiresFeature(PackageManager.FEATURE_TELEPHONY_IMS)
 public interface RegistrationManager {
 
-    /**
-     * @hide
-     */
+    @Hide
     // Defines the underlying radio technology type that we have registered for IMS over.
     @IntDef(prefix = "REGISTRATION_STATE_",
             value = {
@@ -77,7 +76,7 @@ public interface RegistrationManager {
      */
     int REGISTRATION_STATE_REGISTERED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"SUGGESTED_ACTION_"},
             value = {
                 SUGGESTED_ACTION_NONE,
@@ -141,7 +140,7 @@ public interface RegistrationManager {
     @FlaggedApi(Flags.FLAG_SUPPORT_THROTTLE_TIME_FOR_DEREGISTRATION)
     int SUGGESTED_ACTION_TRIGGER_THROTTLE_TIME = 5;
 
-    /**@hide*/
+    @Hide
     // Translate ImsRegistrationImplBase API to new AccessNetworkConstant because WLAN
     // and WWAN are more accurate constants.
     Map<Integer, Integer> IMS_REG_TO_ACCESS_TYPE_MAP = Map.of(
@@ -161,7 +160,7 @@ public interface RegistrationManager {
             ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM,
                     AccessNetworkConstants.TRANSPORT_TYPE_WLAN);
 
-    /** @hide */
+    @Hide
     @NonNull
     static String registrationStateToString(
             final @NetworkRegistrationInfo.RegistrationState int value) {
@@ -180,8 +179,8 @@ public interface RegistrationManager {
     /**
      * @param regtech The registration technology.
      * @return The Access Network type from registration technology.
-     * @hide
      */
+    @Hide
     static int getAccessType(int regtech) {
         if (!RegistrationManager.IMS_REG_TO_ACCESS_TYPE_MAP.containsKey(regtech)) {
             Log.w("RegistrationManager", "getAccessType - invalid regType returned: "
@@ -368,8 +367,8 @@ public interface RegistrationManager {
          * @param info the {@link ImsReasonInfo} associated with why registration was disconnected.
          * @param suggestedAction the expected behavior of radio protocol stack.
          * @param imsRadioTech the network type on which IMS registration has failed.
-         * @hide
          */
+        @Hide
         public void onUnregistered(@NonNull ImsReasonInfo info,
                 @SuggestedAction int suggestedAction,
                 @ImsRegistrationImplBase.ImsRegistrationTech int imsRadioTech) {
@@ -387,8 +386,8 @@ public interface RegistrationManager {
          * @param suggestedAction the expected behavior of radio protocol stack.
          * @param imsRadioTech the network type on which IMS registration has failed.
          * @param throttlingTimeSec The registration throttling time in seconds.
-         * @hide
          */
+        @Hide
         public void onUnregistered(@NonNull ImsReasonInfo info,
                 @SuggestedAction int suggestedAction,
                 @ImsRegistrationImplBase.ImsRegistrationTech int imsRadioTech,
@@ -426,17 +425,17 @@ public interface RegistrationManager {
          * associated URIs.
          * @param uris new array of subscriber {@link Uri}s that are associated with this IMS
          *         subscription.
-         * @hide
          */
+        @Hide
         public void onSubscriberAssociatedUriChanged(@Nullable Uri[] uris) {
         }
 
-        /**@hide*/
+        @Hide
         public final IImsRegistrationCallback getBinder() {
             return mBinder;
         }
 
-        /**@hide*/
+        @Hide
         //Only exposed as public for compatibility with deprecated ImsManager APIs.
         public void setExecutor(Executor executor) {
             mBinder.setExecutor(executor);

@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -76,7 +77,7 @@ public final class ImsCallForwardInfo implements Parcelable {
      */
     public static final int CDIV_CF_REASON_NOT_LOGGED_IN = 6;
 
-    /**@hide*/
+    @Hide
     @IntDef(prefix = {"CDIV_CF_REASON_"}, value = {
             CDIV_CF_REASON_UNCONDITIONAL,
             CDIV_CF_REASON_BUSY,
@@ -98,7 +99,7 @@ public final class ImsCallForwardInfo implements Parcelable {
      */
     public static final int STATUS_ACTIVE = 1;
 
-    /**@hide*/
+    @Hide
     @IntDef(prefix = {"STATUS_"}, value = {
             STATUS_NOT_ACTIVE,
             STATUS_ACTIVE})
@@ -119,33 +120,38 @@ public final class ImsCallForwardInfo implements Parcelable {
      */
     public static final int TYPE_OF_ADDRESS_INTERNATIONAL = 0x91;
 
-    /**@hide*/
+    @Hide
     @IntDef(prefix = {"TYPE_OF_ADDRESS_"}, value = {
             TYPE_OF_ADDRESS_INTERNATIONAL,
             TYPE_OF_ADDRESS_UNKNOWN})
     @Retention(RetentionPolicy.SOURCE)
     public @interface TypeOfAddress{}
 
-    /**@hide*/
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public @CallForwardReasons int mCondition;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public @CallForwardStatus int mStatus;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public @TypeOfAddress int mToA;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public @ImsSsData.ServiceClassFlags int mServiceClass;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public String mNumber;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int mTimeSeconds;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ImsCallForwardInfo() {
     }
@@ -164,7 +170,7 @@ public final class ImsCallForwardInfo implements Parcelable {
         mTimeSeconds = replyTimerSec;
     }
 
-    /** @hide */
+    @Hide
     public ImsCallForwardInfo(Parcel in) {
         readFromParcel(in);
     }
