@@ -29,6 +29,7 @@ import static android.hardware.gnss.V2_1.IGnssMeasurementCallback.GnssMeasuremen
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -89,8 +90,8 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * The status of the multipath indicator.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({MULTIPATH_INDICATOR_UNKNOWN, MULTIPATH_INDICATOR_DETECTED,
             MULTIPATH_INDICATOR_NOT_DETECTED})
@@ -113,8 +114,8 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * GNSS measurement tracking loop state
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "STATE_" }, value = {
             STATE_CODE_LOCK, STATE_BIT_SYNC, STATE_SUBFRAME_SYNC,
             STATE_TOW_DECODED, STATE_MSEC_AMBIGUOUS, STATE_SYMBOL_SYNC, STATE_GLO_STRING_SYNC,
@@ -179,8 +180,8 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * GNSS measurement accumulated delta range state
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "ADR_STATE_" }, value = {
             ADR_STATE_UNKNOWN, ADR_STATE_VALID, ADR_STATE_RESET, ADR_STATE_CYCLE_SLIP,
             ADR_STATE_HALF_CYCLE_RESOLVED, ADR_STATE_HALF_CYCLE_REPORTED
@@ -265,8 +266,8 @@ public final class GnssMeasurement implements Parcelable {
      * GNSS measurement code type.
      * <p>The code type is used to specify the observation descriptor defined in GNSS Observation
      * Data File Header Section Description in the RINEX standard (Version 4.00).
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef({
         CODE_TYPE_A, CODE_TYPE_B, CODE_TYPE_C, CODE_TYPE_D, CODE_TYPE_E,

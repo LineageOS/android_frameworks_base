@@ -16,6 +16,8 @@
 
 package com.android.location.provider;
 
+import android.annotation.Hide;
+
 import com.android.internal.util.Preconditions;
 
 import android.hardware.location.IActivityRecognitionHardware;
@@ -28,8 +30,8 @@ import java.util.HashSet;
 
 /**
  * A class that exposes {@link IActivityRecognitionHardware} functionality to unbundled services.
- * @hide
  */
+@Hide
 public final class ActivityRecognitionProvider {
     private final IActivityRecognitionHardware mService;
     private final HashSet<Sink> mSinkSet = new HashSet<>();

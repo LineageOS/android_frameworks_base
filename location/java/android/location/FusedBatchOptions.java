@@ -16,13 +16,14 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * A data class representing a set of options to configure batching sessions.
- * @hide
  */
+@Hide
 public class FusedBatchOptions implements Parcelable {
     private volatile long mPeriodInNS = 0;
     private volatile int mSourcesToUse = 0;

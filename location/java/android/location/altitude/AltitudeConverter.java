@@ -17,6 +17,7 @@
 package android.location.altitude;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.WorkerThread;
 import android.content.Context;
@@ -272,8 +273,8 @@ public final class AltitudeConverter {
      *                                  Specifically, the latitude must be between -90 and 90 (both
      *                                  inclusive), and the longitude must be between -180 and 180
      *                                  (both inclusive).
-     * @hide
      */
+    @Hide
     @WorkerThread
     public @NonNull GetGeoidHeightResponse getGeoidHeight(@NonNull Context context,
             @NonNull GetGeoidHeightRequest request) throws IOException {

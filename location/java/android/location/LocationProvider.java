@@ -16,6 +16,7 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.location.provider.ProviderProperties;
 
@@ -71,9 +72,7 @@ public class LocationProvider {
         return propertiesMeetCriteria(mName, mProperties, criteria);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean propertiesMeetCriteria(String name, ProviderProperties properties,
             Criteria criteria) {
         if (LocationManager.PASSIVE_PROVIDER.equals(name)) {

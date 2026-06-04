@@ -16,6 +16,7 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -52,11 +53,12 @@ public final class GnssMeasurementsEvent implements Parcelable {
      * {@link LocationManager#registerGnssMeasurementsCallback}.
      */
     public static abstract class Callback {
+
         /**
          * The status of the GNSS measurements event.
          * @deprecated Do not use.
-         * @hide
          */
+        @Hide
         @Deprecated
         @Retention(RetentionPolicy.SOURCE)
         @IntDef({STATUS_NOT_SUPPORTED, STATUS_READY, STATUS_LOCATION_DISABLED, STATUS_NOT_ALLOWED})
@@ -286,8 +288,8 @@ public final class GnssMeasurementsEvent implements Parcelable {
          *
          * This API exists for JNI since it is easier for JNI to work with an array than a
          * collection.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setMeasurements(@Nullable GnssMeasurement... measurements) {
             mMeasurements = measurements == null ? Collections.emptyList() : Arrays.asList(
@@ -309,8 +311,8 @@ public final class GnssMeasurementsEvent implements Parcelable {
          *
          * This API exists for JNI since it is easier for JNI to work with an array than a
          * collection.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setGnssAutomaticGainControls(@Nullable GnssAutomaticGainControl... agcs) {
             mGnssAgcs = agcs == null ? Collections.emptyList() : Arrays.asList(agcs);

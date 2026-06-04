@@ -17,6 +17,7 @@
 package android.location;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -38,42 +39,59 @@ import java.util.concurrent.Executor;
 public final class GnssCapabilities implements Parcelable {
 
     // IMPORTANT - must match the Capabilities enum in IGnssCallback.hal
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_SCHEDULING = 1;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_MSB = 1 << 1;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_MSA = 1 << 2;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_SINGLE_SHOT = 1 << 3;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_ON_DEMAND_TIME = 1 << 4;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_GEOFENCING = 1 << 5;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_MEASUREMENTS = 1 << 6;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_NAV_MESSAGES = 1 << 7;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_LOW_POWER_MODE = 1 << 8;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_SATELLITE_BLOCKLIST = 1 << 9;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_MEASUREMENT_CORRECTIONS = 1 << 10;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_ANTENNA_INFO = 1 << 11;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_CORRELATION_VECTOR = 1 << 12;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_SATELLITE_PVT = 1 << 13;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_MEASUREMENT_CORRECTIONS_FOR_DRIVING = 1 << 14;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_ACCUMULATED_DELTA_RANGE = 1 << 15;
-    /** @hide */
+
+    @Hide
     public static final int TOP_HAL_CAPABILITY_ENGINE_RESTART_AFTER_POWER_MODE_CHANGE = 1 << 16;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"TOP_HAL_CAPABILITY_"}, value = {TOP_HAL_CAPABILITY_SCHEDULING,
             TOP_HAL_CAPABILITY_MSB, TOP_HAL_CAPABILITY_MSA, TOP_HAL_CAPABILITY_SINGLE_SHOT,
             TOP_HAL_CAPABILITY_ON_DEMAND_TIME, TOP_HAL_CAPABILITY_GEOFENCING,
@@ -89,14 +107,17 @@ public final class GnssCapabilities implements Parcelable {
     public @interface TopHalCapabilityFlags {}
 
     // IMPORTANT - must match the Capabilities enum in IMeasurementCorrectionsCallback.hal
-    /** @hide */
+
+    @Hide
     public static final int SUB_HAL_MEASUREMENT_CORRECTIONS_CAPABILITY_LOS_SATS = 1;
-    /** @hide */
+
+    @Hide
     public static final int SUB_HAL_MEASUREMENT_CORRECTIONS_CAPABILITY_EXCESS_PATH_LENGTH = 2;
-    /** @hide */
+
+    @Hide
     public static final int SUB_HAL_MEASUREMENT_CORRECTIONS_CAPABILITY_REFLECTING_PLANE = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"SUB_HAL_MEASUREMENT_CORRECTIONS_CAPABILITY_"}, value = {
             SUB_HAL_MEASUREMENT_CORRECTIONS_CAPABILITY_LOS_SATS,
             SUB_HAL_MEASUREMENT_CORRECTIONS_CAPABILITY_EXCESS_PATH_LENGTH,
@@ -105,20 +126,26 @@ public final class GnssCapabilities implements Parcelable {
     public @interface SubHalMeasurementCorrectionsCapabilityFlags {}
 
     // IMPORATANT - must match values in IGnssPowerIndicationCallback.aidl
-    /** @hide */
+
+    @Hide
     public static final int SUB_HAL_POWER_CAPABILITY_TOTAL = 1;
-    /** @hide */
+
+    @Hide
     public static final int SUB_HAL_POWER_CAPABILITY_SINGLEBAND_TRACKING = 2;
-    /** @hide */
+
+    @Hide
     public static final int SUB_HAL_POWER_CAPABILITY_MULTIBAND_TRACKING = 4;
-    /** @hide */
+
+    @Hide
     public static final int SUB_HAL_POWER_CAPABILITY_SINGLEBAND_ACQUISITION = 8;
-    /** @hide */
+
+    @Hide
     public static final int SUB_HAL_POWER_CAPABILITY_MULTIBAND_ACQUISITION = 16;
-    /** @hide */
+
+    @Hide
     public static final int SUB_HAL_POWER_CAPABILITY_OTHER_MODES = 32;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"SUB_HAL_POWER_CAPABILITY_"}, value = {
             SUB_HAL_POWER_CAPABILITY_TOTAL, SUB_HAL_POWER_CAPABILITY_SINGLEBAND_TRACKING,
             SUB_HAL_POWER_CAPABILITY_MULTIBAND_TRACKING,
@@ -135,7 +162,7 @@ public final class GnssCapabilities implements Parcelable {
     /** The capability is not supported. */
     public static final int CAPABILITY_UNSUPPORTED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"CAPABILITY_"}, value = {CAPABILITY_UNKNOWN,
             CAPABILITY_SUPPORTED,
             CAPABILITY_UNSUPPORTED})
@@ -145,9 +172,8 @@ public final class GnssCapabilities implements Parcelable {
 
     /**
      * Returns an empty GnssCapabilities object.
-     *
-     * @hide
      */
+    @Hide
     public static GnssCapabilities empty() {
         return new GnssCapabilities(/*topFlags=*/ 0, /*isAdrCapabilityKnown=*/ false,
                 /*measurementCorrectionsFlags=*/ 0, /*powerFlags=*/ 0, /*gnssSignalTypes=*/
@@ -176,9 +202,8 @@ public final class GnssCapabilities implements Parcelable {
 
     /**
      * Returns a new GnssCapabilities object with top hal values set from the given flags.
-     *
-     * @hide
      */
+    @Hide
     public GnssCapabilities withTopHalFlags(@TopHalCapabilityFlags int flags,
             boolean isAdrCapabilityKnown) {
         if (mTopFlags == flags && mIsAdrCapabilityKnown == isAdrCapabilityKnown) {
@@ -192,9 +217,8 @@ public final class GnssCapabilities implements Parcelable {
     /**
      * Returns a new GnssCapabilities object with gnss measurement corrections sub hal values set
      * from the given flags.
-     *
-     * @hide
      */
+    @Hide
     public GnssCapabilities withSubHalMeasurementCorrectionsFlags(
             @SubHalMeasurementCorrectionsCapabilityFlags int flags) {
         if (mMeasurementCorrectionsFlags == flags) {
@@ -208,9 +232,8 @@ public final class GnssCapabilities implements Parcelable {
     /**
      * Returns a new GnssCapabilities object with gnss measurement corrections sub hal values set
      * from the given flags.
-     *
-     * @hide
      */
+    @Hide
     public GnssCapabilities withSubHalPowerFlags(@SubHalPowerCapabilityFlags int flags) {
         if (mPowerFlags == flags) {
             return this;
@@ -222,9 +245,8 @@ public final class GnssCapabilities implements Parcelable {
 
     /**
      * Returns a new GnssCapabilities object with a list of GnssSignalType.
-     *
-     * @hide
      */
+    @Hide
     public GnssCapabilities withSignalTypes(@NonNull List<GnssSignalType> gnssSignalTypes) {
         Objects.requireNonNull(gnssSignalTypes);
         if (mGnssSignalTypes.equals(gnssSignalTypes)) {
