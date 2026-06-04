@@ -739,7 +739,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
             } catch (IllegalArgumentException e) {
                 message = "FORMAT_ERROR \"" + messageString + "\", args=("
                         + String.join(
-                        ", ", Arrays.stream(args).map(Object::toString).toList()) + ")";
+                        ", ", Arrays.stream(args).map(String::valueOf).toList()) + ")";
             }
         } else {
             message = messageString;
