@@ -16,6 +16,7 @@
 
 package android.security.keystore;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.ParcelFormatException;
@@ -24,8 +25,8 @@ import android.os.ParcelFormatException;
  * The Java side of the KeystoreResponse.
  * <p>
  * Serialization code for this and subclasses must be kept in sync with system/security/keystore.
- * @hide
  */
+@Hide
 public class KeystoreResponse implements Parcelable {
     public final int error_code_;
     public final String error_msg_;

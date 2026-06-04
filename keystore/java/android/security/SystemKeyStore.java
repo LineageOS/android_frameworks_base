@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.os.Environment;
 import android.os.FileUtils;
 import android.os.StrictMode;
@@ -31,9 +32,7 @@ import java.security.SecureRandom;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 
-/**
- *@hide
- */
+@Hide
 public class SystemKeyStore {
 
     private static final String SYSTEM_KEYSTORE_DIRECTORY = "misc/systemkeys";

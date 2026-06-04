@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -39,9 +40,7 @@ import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * @hide
- */
+@Hide
 public class Credentials {
     private static final String LOGTAG = "Credentials";
 

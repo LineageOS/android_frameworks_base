@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyInfo;
 import android.security.keystore.KeyProperties;
@@ -44,9 +45,8 @@ import java.security.spec.X509EncodedKeySpec;
  * 497</a> <b>for the {@link java.security.KeyFactory} methods supported by Android Keystore</b>.
  * There is one deviation, which is the lack of support for {@link PKCS8EncodedKeySpec} in {@link
  * #engineGetKeySpec(Key, Class)} as described above.
- *
- * @hide
  */
+@Hide
 public abstract class AndroidKeyStoreKeyFactorySpi extends KeyFactorySpi {
     /**
      * Whether the given Java Security Standard Algorithm Name is supported.

@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.security.keystore2.Flags;
 
 import java.security.Provider;
@@ -33,9 +34,8 @@ import java.security.Provider;
  *
  * <p>Once Bouncy Castle provider is fixed, this provider can be merged into the
  * {@code AndroidKeyStoreProvider}.
- *
- * @hide
  */
+@Hide
 class AndroidKeyStoreBCWorkaroundProvider extends Provider {
 
     // IMPLEMENTATION NOTE: Class names are hard-coded in this provider to avoid loading these

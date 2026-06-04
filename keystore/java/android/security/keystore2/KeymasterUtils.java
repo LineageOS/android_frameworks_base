@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.security.keymaster.KeymasterDefs;
 
 import java.security.AlgorithmParameters;
@@ -24,14 +25,12 @@ import java.security.spec.ECGenParameterSpec;
 import java.security.spec.ECParameterSpec;
 import java.security.spec.InvalidParameterSpecException;
 
-/**
- * @hide
- */
+@Hide
 public final class KeymasterUtils {
 
     private KeymasterUtils() {}
 
-    /** @hide */
+    @Hide
     static int getDigestOutputSizeBits(int keymasterDigest) {
         switch (keymasterDigest) {
             case KeymasterDefs.KM_DIGEST_NONE:
@@ -53,7 +52,7 @@ public final class KeymasterUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     static boolean isKeymasterBlockModeIndCpaCompatibleWithSymmetricCrypto(
             int keymasterBlockMode) {
         switch (keymasterBlockMode) {
@@ -68,7 +67,7 @@ public final class KeymasterUtils {
         }
     }
 
-    /** @hide */
+    @Hide
     static boolean isKeymasterPaddingSchemeIndCpaCompatibleWithAsymmetricCrypto(
             int keymasterPadding) {
         switch (keymasterPadding) {

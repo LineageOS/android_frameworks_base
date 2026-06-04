@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.os.RemoteException;
 
 /**
@@ -23,10 +24,9 @@ import android.os.RemoteException;
  *
  * It is used by Keystore2 service wrappers to handle and convert {@link RemoteException}
  * and {@link android.os.ServiceSpecificException} into {@link KeyStoreException}.
- *
- * @hide
  * @param <R>
  */
+@Hide
 @FunctionalInterface
 interface CheckedRemoteRequest<R> {
     R execute() throws RemoteException;

@@ -17,6 +17,7 @@
 package android.security.keystore;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -46,13 +47,11 @@ public abstract class KeyProperties {
 
     /**
      * OID for Ed25519. Defined in RFC 8410.
-     * @hide
      */
+    @Hide
     public static final String ED25519_OID = "1.3.101.112";
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "AUTH_" }, value = {
             AUTH_BIOMETRIC_STRONG,
@@ -71,9 +70,7 @@ public abstract class KeyProperties {
      */
     public static final int AUTH_BIOMETRIC_STRONG = 1 << 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "PURPOSE_" }, value = {
             PURPOSE_ENCRYPT,
@@ -132,9 +129,7 @@ public abstract class KeyProperties {
      */
     public static final int PURPOSE_ATTEST_KEY = 1 << 7;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static abstract class Purpose {
         private Purpose() {}
 
@@ -198,9 +193,7 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @Target({ElementType.TYPE_USE})
     @StringDef(prefix = { "KEY_" }, value = {
@@ -225,9 +218,10 @@ public abstract class KeyProperties {
     /** Elliptic Curve (EC) Cryptography key. */
     public static final String KEY_ALGORITHM_EC = "EC";
 
-    /** Curve 25519 based Agreement key.
-     * @hide
+    /**
+     * Curve 25519 based Agreement key.
      */
+    @Hide
     public static final String KEY_ALGORITHM_XDH = "XDH";
 
     /** Advanced Encryption Standard (AES) key. */
@@ -278,9 +272,7 @@ public abstract class KeyProperties {
     /** Keyed-Hash Message Authentication Code (HMAC) key using SHA-512 as the hash. */
     public static final String KEY_ALGORITHM_HMAC_SHA512 = "HmacSHA512";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static abstract class KeyAlgorithm {
         private KeyAlgorithm() {}
 
@@ -363,10 +355,10 @@ public abstract class KeyProperties {
         }
 
         /**
-         * @hide
          *
          * @return keymaster digest or {@code -1} if the algorithm does not involve a digest.
          */
+        @Hide
         public static int toKeymasterDigest(@NonNull @KeyAlgorithmEnum String algorithm) {
             String algorithmUpper = algorithm.toUpperCase(Locale.US);
             if (algorithmUpper.startsWith("HMAC")) {
@@ -392,9 +384,7 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = { "BLOCK_MODE_" }, value = {
         BLOCK_MODE_ECB,
@@ -416,9 +406,7 @@ public abstract class KeyProperties {
     /** Galois/Counter Mode (GCM) block mode. */
     public static final String BLOCK_MODE_GCM = "GCM";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static abstract class BlockMode {
         private BlockMode() {}
 
@@ -479,9 +467,7 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = { "ENCRYPTION_PADDING_" }, value = {
         ENCRYPTION_PADDING_NONE,
@@ -511,9 +497,7 @@ public abstract class KeyProperties {
      */
     public static final String ENCRYPTION_PADDING_RSA_OAEP = "OAEPPadding";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static abstract class EncryptionPadding {
         private EncryptionPadding() {}
 
@@ -562,9 +546,7 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = { "SIGNATURE_PADDING_" }, value = {
         SIGNATURE_PADDING_RSA_PKCS1,
@@ -582,15 +564,11 @@ public abstract class KeyProperties {
      */
     public static final String SIGNATURE_PADDING_RSA_PSS = "PSS";
 
-    /**
-     * @hide
-     */
+    @Hide
     public abstract static class SignaturePadding {
         private SignaturePadding() {}
 
-        /**
-         * @hide
-         */
+        @Hide
         public static int toKeymaster(@NonNull @SignaturePaddingEnum String padding) {
             switch (padding.toUpperCase(Locale.US)) {
                 case SIGNATURE_PADDING_RSA_PKCS1:
@@ -628,9 +606,7 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = { "DIGEST_" }, value = {
         DIGEST_NONE,
@@ -678,9 +654,7 @@ public abstract class KeyProperties {
      */
     public static final String DIGEST_SHA512 = "SHA-512";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static abstract class Digest {
         private Digest() {}
 
@@ -727,9 +701,7 @@ public abstract class KeyProperties {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull public static @DigestEnum
                 AlgorithmParameterSpec fromKeymasterToMGF1ParameterSpec(int digest) {
             switch (digest) {
@@ -798,9 +770,7 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "ORIGIN_" }, value = {
             ORIGIN_GENERATED,
@@ -830,9 +800,7 @@ public abstract class KeyProperties {
     public static final int ORIGIN_SECURELY_IMPORTED = 1 << 3;
 
 
-    /**
-     * @hide
-     */
+    @Hide
     public static abstract class Origin {
         private Origin() {}
 
@@ -884,9 +852,7 @@ public abstract class KeyProperties {
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "SECURITY_LEVEL_" }, value = {
             SECURITY_LEVEL_UNKNOWN,
@@ -921,15 +887,11 @@ public abstract class KeyProperties {
      */
     public static final int SECURITY_LEVEL_STRONGBOX = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     public abstract static class SecurityLevel {
         private SecurityLevel() {}
 
-        /**
-         * @hide
-         */
+        @Hide
         public static int toKeymaster(int securityLevel) {
             switch (securityLevel) {
                 case SECURITY_LEVEL_SOFTWARE:
@@ -944,9 +906,7 @@ public abstract class KeyProperties {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public static int fromKeymaster(int securityLevel) {
             switch (securityLevel) {
@@ -963,15 +923,11 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public abstract static class EcCurve {
         private EcCurve() {}
 
-        /**
-         * @hide
-         */
+        @Hide
         public static int toKeymasterCurve(ECParameterSpec spec) {
             int keySize = spec.getCurve().getField().getFieldSize();
             switch (keySize) {
@@ -988,9 +944,7 @@ public abstract class KeyProperties {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public static int fromKeymasterCurve(int ecCurve) {
             switch (ecCurve) {
                 case android.hardware.security.keymint.EcCurve.P_224:
@@ -1015,8 +969,8 @@ public abstract class KeyProperties {
      *     Keystore 2.0 access-control</a>
      * {@See KeyGenParameterSpec.Builder#setNamespace}
      * {@See android.security.keystore2.AndroidKeyStoreLoadStoreParameter}
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "NAMESPACE_" }, value = {
             NAMESPACE_APPLICATION,
@@ -1044,28 +998,28 @@ public abstract class KeyProperties {
     /**
      * The namespace identifier for the LOCKSETTINGS Keystore namespace.
      * This must be kept in sync with system/sepolicy/private/keystore2_key_contexts
-     * @hide
      */
+    @Hide
     public static final int NAMESPACE_LOCKSETTINGS = 103;
 
     /**
      * The namespace identifier for the KEYCHAIN Keystore namespace.
      * This must be kept in sync with system/sepolicy/private/keystore2_key_contexts
-     * @hide
      */
+    @Hide
     public static final int NAMESPACE_KEYCHAIN = 104;
 
     /**
      * The legacy UID that corresponds to {@link #NAMESPACE_APPLICATION}.
      * In new code, prefer to work with Keystore namespaces directly.
-     * @hide
      */
+    @Hide
     public static final int UID_SELF = -1;
 
     /**
      * For legacy support, translate namespaces into known UIDs.
-     * @hide
      */
+    @Hide
     public static int namespaceToLegacyUid(@Namespace int namespace) {
         switch (namespace) {
             case NAMESPACE_APPLICATION:
@@ -1080,8 +1034,8 @@ public abstract class KeyProperties {
 
     /**
      * For legacy support, translate namespaces into known UIDs.
-     * @hide
      */
+    @Hide
     public static @Namespace int legacyUidToNamespace(int uid) {
         switch (uid) {
             case UID_SELF:

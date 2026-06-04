@@ -17,6 +17,7 @@
 package android.security.keystore;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -404,8 +405,9 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
      */
 
     /**
-     * @hide should be built with Builder
+     * should be built with Builder
      */
+    @Hide
     public KeyGenParameterSpec(
             String keyStoreAlias,
             @KeyProperties.Namespace int namespace,
@@ -523,9 +525,8 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
      * @deprecated See deprecation message on {@link KeyGenParameterSpec.Builder#setUid(int)}.
      *             Known namespaces will be translated to their legacy UIDs. Unknown
      *             Namespaces will yield {@link IllegalStateException}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public int getUid() {
@@ -899,10 +900,10 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
     }
 
     /**
-     * @hide This is a system-only API
      *
      * Returns {@code true} if the attestation certificate will contain a unique ID field.
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isUniqueIdIncluded() {
         return mUniqueIdIncluded;
@@ -964,9 +965,8 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
      * the specified secure user id, overriding the logic above.
      *
      * This is only applicable when {@link #isUserAuthenticationRequired} is {@code true}
-     *
-     * @hide
      */
+    @Hide
     public long getBoundToSpecificSecureUserId() {
         return mBoundToSecureUserId;
     }
@@ -975,8 +975,8 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
      * Returns whether this key is critical to the device encryption flow.
      *
      * @see Builder#setCriticalToDeviceEncryption(boolean)
-     * @hide
      */
+    @Hide
     public boolean isCriticalToDeviceEncryption() {
         return mCriticalToDeviceEncryption;
     }
@@ -1070,8 +1070,8 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
         /**
          * A Builder constructor taking in an already-built KeyGenParameterSpec, useful for
          * changing values of the KeyGenParameterSpec quickly.
-         * @hide Should be used internally only.
          */
+        @Hide
         public Builder(@NonNull KeyGenParameterSpec sourceSpec) {
             this(sourceSpec.getKeystoreAlias(), sourceSpec.getPurposes());
             mNamespace = sourceSpec.getNamespace();
@@ -1852,9 +1852,8 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
          * is part of the device encryption flow. Setting this flag causes the key to not
          * be cryptographically bound to the LSKF even if the key is otherwise authentication
          * bound.
-         *
-         * @hide
          */
+        @Hide
         public Builder setCriticalToDeviceEncryption(boolean critical) {
             mCriticalToDeviceEncryption = critical;
             return this;
@@ -1936,8 +1935,8 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
          * {@code true}
          *
          * @see KeyGenParameterSpec#getBoundToSpecificSecureUserId()
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setBoundToSpecificSecureUserId(long secureUserId) {
             mBoundToSecureUserId = secureUserId;

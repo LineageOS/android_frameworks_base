@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.security.KeyStoreSecurityLevel;
 import android.system.keystore2.Authorization;
@@ -29,9 +30,8 @@ import java.util.Optional;
 /**
  * X25519 Private Key backed by Keystore.
  * instance of {@link PrivateKey} and {@link XECPrivateKey}
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreXDHPrivateKey extends AndroidKeyStorePrivateKey
         implements XECPrivateKey {
     public AndroidKeyStoreXDHPrivateKey(

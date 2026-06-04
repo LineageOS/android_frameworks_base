@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.RemoteException;
 import android.os.ServiceManager;
@@ -28,9 +29,10 @@ import android.system.keystore2.ResponseCode;
 import android.util.Log;
 
 /**
- * @hide This is the client side for IKeystoreMaintenance AIDL.
+ * This is the client side for IKeystoreMaintenance AIDL.
  * It is used mainly by LockSettingsService.
  */
+@Hide
 public class AndroidKeyStoreMaintenance {
     private static final String TAG = "AndroidKeyStoreMaintenance";
 
@@ -49,8 +51,8 @@ public class AndroidKeyStoreMaintenance {
      *
      * @param userId - Android user id of the user being added
      * @return 0 if successful or a {@code ResponseCode}
-     * @hide
      */
+    @Hide
     public static int onUserAdded(int userId) {
         StrictMode.noteDiskWrite();
         try {
@@ -72,8 +74,8 @@ public class AndroidKeyStoreMaintenance {
      * @param password - a secret derived from the user's synthetic password
      * @param allowExisting - true if the keys already existing should not be considered an error
      * @return 0 if successful or a {@code ResponseCode}
-     * @hide
      */
+    @Hide
     public static int initUserSuperKeys(int userId, @NonNull byte[] password,
             boolean allowExisting) {
         StrictMode.noteDiskWrite();
@@ -94,8 +96,8 @@ public class AndroidKeyStoreMaintenance {
      *
      * @param userId - Android user id of the user being removed
      * @return 0 if successful or a {@code ResponseCode}
-     * @hide
      */
+    @Hide
     public static int onUserRemoved(int userId) {
         StrictMode.noteDiskWrite();
         try {
@@ -116,8 +118,8 @@ public class AndroidKeyStoreMaintenance {
      *
      * @param userId - Android user id of the user
      * @return 0 if successful or a {@code ResponseCode}
-     * @hide
      */
+    @Hide
     public static int onUserLskfRemoved(int userId) {
         StrictMode.noteDiskWrite();
         try {

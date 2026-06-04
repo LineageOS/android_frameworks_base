@@ -15,13 +15,14 @@
  */
 
 package android.security.keystore;
+import android.annotation.Hide;
+
 
 /**
  * Thrown when {@link AttestationUtils} is unable to attest the given key or handle
  * the resulting attestation record.
- *
- * @hide
  */
+@Hide
 public class KeyAttestationException extends Exception {
     /**
      * Constructs a new {@code KeyAttestationException} with the current stack trace and the

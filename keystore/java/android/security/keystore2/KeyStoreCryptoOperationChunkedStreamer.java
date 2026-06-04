@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.security.KeyStoreException;
 import android.security.KeyStoreOperation;
@@ -44,9 +45,8 @@ import libcore.util.EmptyArray;
  * <p>Bidirectional chunked streaming of data via a KeyStore crypto operation is abstracted away as
  * a {@link Stream} to avoid having this class deal with operation tokens and occasional additional
  * parameters to {@code update} and {@code final} operations.
- *
- * @hide
  */
+@Hide
 class KeyStoreCryptoOperationChunkedStreamer implements KeyStoreCryptoOperationStreamer {
 
     /**

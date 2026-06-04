@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.KeyguardManager;
@@ -108,8 +109,8 @@ public final class KeyPairGeneratorSpec implements AlgorithmParameterSpec {
      *            period
      * @throws IllegalArgumentException when any argument is {@code null} or
      *             {@code endDate} is before {@code startDate}.
-     * @hide should be built with KeyPairGeneratorSpecBuilder
      */
+    @Hide
     public KeyPairGeneratorSpec(Context context, String keyStoreAlias, String keyType, int keySize,
             AlgorithmParameterSpec spec, X500Principal subjectDN, BigInteger serialNumber,
             Date startDate, Date endDate, int flags) {
@@ -222,9 +223,7 @@ public final class KeyPairGeneratorSpec implements AlgorithmParameterSpec {
         return mEndDate;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getFlags() {
         return 0;
     }

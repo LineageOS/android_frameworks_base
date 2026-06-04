@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.security.GateKeeper;
 import android.security.keymaster.KeymasterArguments;
@@ -40,9 +41,8 @@ import javax.crypto.spec.SecretKeySpec;
 
 /**
  * {@link SecretKeyFactorySpi} backed by Android Keystore.
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreSecretKeyFactorySpi extends SecretKeyFactorySpi {
 
     @Override

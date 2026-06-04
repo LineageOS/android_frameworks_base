@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.security.KeyStoreSecurityLevel;
 import android.system.keystore2.Authorization;
@@ -28,9 +29,8 @@ import java.security.Key;
 
 /**
  * {@link Key} backed by Android Keystore.
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreKey implements Key {
     // This is the original KeyDescriptor by which the key was loaded from
     // with alias and domain.
@@ -48,9 +48,7 @@ public class AndroidKeyStoreKey implements Key {
     // We do not include this member in comparisons.
     private final KeyStoreSecurityLevel mSecurityLevel;
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public AndroidKeyStoreKey(@NonNull KeyDescriptor descriptor,
             long keyId,

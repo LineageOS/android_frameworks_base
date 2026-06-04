@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.hardware.security.keymint.KeyParameter;
 import android.hardware.security.keymint.SecurityLevel;
 import android.os.StrictMode;
@@ -47,9 +48,8 @@ import javax.crypto.SecretKey;
 
 /**
  * {@link KeyGeneratorSpi} backed by Android KeyStore.
- *
- * @hide
  */
+@Hide
 public abstract class AndroidKeyStoreKeyGeneratorSpi extends KeyGeneratorSpi {
     private static final String TAG = "AndroidKeyStoreKeyGeneratorSpi";
 

@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.hardware.security.keymint.Algorithm;
 import android.hardware.security.keymint.KeyParameter;
 import android.hardware.security.keymint.KeyPurpose;
@@ -44,9 +45,8 @@ import javax.crypto.spec.SecretKeySpec;
 
 /**
  * {@link KeyAgreementSpi} which provides an ECDH implementation backed by Android KeyStore.
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreKeyAgreementSpi extends KeyAgreementSpi
         implements KeyStoreCryptoOperation {
 
@@ -54,9 +54,8 @@ public class AndroidKeyStoreKeyAgreementSpi extends KeyAgreementSpi
 
     /**
      * ECDH implementation.
-     *
-     * @hide
      */
+    @Hide
     public static class ECDH extends AndroidKeyStoreKeyAgreementSpi {
         public ECDH() {
             super(Algorithm.EC);
@@ -65,9 +64,8 @@ public class AndroidKeyStoreKeyAgreementSpi extends KeyAgreementSpi
 
     /**
      * X25519 key agreement support.
-     *
-     * @hide
      */
+    @Hide
     public static class XDH extends AndroidKeyStoreKeyAgreementSpi {
         public XDH() {
             super(Algorithm.EC);

@@ -20,6 +20,7 @@ import static android.security.Credentials.ACTION_MANAGE_CREDENTIALS;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.IntDef;
@@ -122,14 +123,13 @@ import javax.security.auth.x500.X500Principal;
 // TODO reference intent for credential installation when public
 public final class KeyChain {
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String LOG = "KeyChain";
 
     /**
-     * @hide Also used by KeyChainService implementation
+     * Also used by KeyChainService implementation
      */
+    @Hide
     public static final String ACCOUNT_TYPE = "com.android.keychain";
 
     /**
@@ -154,38 +154,38 @@ public final class KeyChain {
 
     /**
      * Extra for use with {@link #ACTION_CHOOSER}
-     * @hide Also used by KeyChainActivity implementation
      */
+    @Hide
     public static final String EXTRA_RESPONSE = "response";
 
     /**
      * Extra for use with {@link #ACTION_CHOOSER}
-     * @hide Also used by KeyChainActivity implementation
      */
+    @Hide
     public static final String EXTRA_URI = "uri";
 
     /**
      * Extra for use with {@link #ACTION_CHOOSER}
-     * @hide Also used by KeyChainActivity implementation
      */
+    @Hide
     public static final String EXTRA_ALIAS = "alias";
 
     /**
      * Extra for use with {@link #ACTION_CHOOSER}
-     * @hide Also used by KeyChainActivity implementation
      */
+    @Hide
     public static final String EXTRA_SENDER = "sender";
 
     /**
      * Extra for use with {@link #ACTION_CHOOSER}
-     * @hide Also used by KeyChainActivity implementation
      */
+    @Hide
     public static final String EXTRA_KEY_TYPES = "key_types";
 
     /**
      * Extra for use with {@link #ACTION_CHOOSER}
-     * @hide Also used by KeyChainActivity implementation
      */
+    @Hide
     public static final String EXTRA_ISSUERS = "issuers";
 
     /**
@@ -195,9 +195,8 @@ public final class KeyChain {
 
     /**
      * Optional extra to specify whether to suppress the certificate selection dialog.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_SUPPRESS_CERTIFICATE_SELECTION =
             "android.security.extra.SUPPRESS_CERTIFICATE_SELECTION";
 
@@ -248,9 +247,8 @@ public final class KeyChain {
      * should be used for authentication, given a list of apps and URIs.
      *
      * <p>The extra value should be a {@link AppUriAuthenticationPolicy}.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_AUTHENTICATION_POLICY =
             "android.security.extra.AUTHENTICATION_POLICY";
 
@@ -316,90 +314,90 @@ public final class KeyChain {
 
     /**
      * Indicates that a call to {@link #generateKeyPair} was successful.
-     * @hide
      */
+    @Hide
     public static final int KEY_GEN_SUCCESS = 0;
 
     /**
      * An alias was missing from the key specifications when calling {@link #generateKeyPair}.
-     * @hide
      */
+    @Hide
     public static final int KEY_GEN_MISSING_ALIAS = 1;
 
     /**
      * A key attestation challenge was provided to {@link #generateKeyPair}, but it shouldn't
      * have been provided.
-     * @hide
      */
+    @Hide
     public static final int KEY_GEN_SUPERFLUOUS_ATTESTATION_CHALLENGE = 2;
 
     /**
      * Algorithm not supported by {@link #generateKeyPair}
-     * @hide
      */
+    @Hide
     public static final int KEY_GEN_NO_SUCH_ALGORITHM = 3;
 
     /**
      * Invalid algorithm parameters when calling {@link #generateKeyPair}
-     * @hide
      */
+    @Hide
     public static final int KEY_GEN_INVALID_ALGORITHM_PARAMETERS = 4;
 
     /**
      * Keystore is not available when calling {@link #generateKeyPair}
-     * @hide
      */
+    @Hide
     public static final int KEY_GEN_NO_KEYSTORE_PROVIDER = 5;
 
     /**
      * StrongBox unavailable when calling {@link #generateKeyPair}
-     * @hide
      */
+    @Hide
     public static final int KEY_GEN_STRONGBOX_UNAVAILABLE = 6;
 
     /**
      * General failure while calling {@link #generateKeyPair}
-     * @hide
      */
+    @Hide
     public static final int KEY_GEN_FAILURE = 7;
 
     /**
      * Successful call to {@link #attestKey}
-     * @hide
      */
+    @Hide
     public static final int KEY_ATTESTATION_SUCCESS = 0;
 
     /**
      * Attestation challenge missing when calling {@link #attestKey}
-     * @hide
      */
+    @Hide
     public static final int KEY_ATTESTATION_MISSING_CHALLENGE = 1;
 
     /**
      * The caller requested Device ID attestation when calling {@link #attestKey}, but has no
      * permissions to get device identifiers.
-     * @hide
      */
+    @Hide
     public static final int KEY_ATTESTATION_CANNOT_COLLECT_DATA = 2;
 
     /**
      * The underlying hardware does not support Device ID attestation or cannot attest to the
      * identifiers that are stored on the device. This indicates permanent inability
      * to get attestation records on the device.
-     * @hide
      */
+    @Hide
     public static final int KEY_ATTESTATION_CANNOT_ATTEST_IDS = 3;
 
     /**
      * General failure when calling {@link #attestKey}
-     * @hide
      */
+    @Hide
     public static final int KEY_ATTESTATION_FAILURE = 4;
 
     /**
      * Error code indicating that no error occurred during KeyChain selection.
-     * @hide
      */
+    @Hide
     @FlaggedApi(android.app.admin.flags.Flags.FLAG_KEYCHAIN_SUPPRESS_CERTIFICATE_SELECTIONS)
     public static final int SELECTION_ERROR_NONE = 0;
 
@@ -418,9 +416,8 @@ public final class KeyChain {
 
     /**
      * Annotation for KeyChain selection error codes.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         KeyChain.SELECTION_ERROR_NONE,
@@ -890,8 +887,8 @@ public final class KeyChain {
      * This prefix is used to disambiguate grant aliase strings from normal key alias strings.
      * Technically, a key alias string can use the same prefix. However, a collision does not
      * lead to privilege escalation, because grants are access controlled in the Keystore daemon.
-     * @hide
      */
+    @Hide
     public static final String GRANT_ALIAS_PREFIX = "ks2_keychain_grant_id:";
 
     private static KeyDescriptor getGrantDescriptor(String keyid) {
@@ -908,12 +905,12 @@ public final class KeyChain {
         return result;
     }
 
-    /** @hide */
+    @Hide
     public static String getGrantString(KeyDescriptor key) {
         return String.format(GRANT_ALIAS_PREFIX + "%016X", key.nspace);
     }
 
-    /** @hide */
+    @Hide
     @Nullable @WorkerThread
     public static KeyPair getKeyPair(@NonNull Context context, @NonNull String alias)
             throws KeyChainException, InterruptedException {
@@ -1064,7 +1061,7 @@ public final class KeyChain {
         return true;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static X509Certificate toCertificate(@NonNull byte[] bytes) {
         if (bytes == null) {
@@ -1079,7 +1076,7 @@ public final class KeyChain {
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static Collection<X509Certificate> toCertificates(@NonNull byte[] bytes) {
         if (bytes == null) {
@@ -1095,9 +1092,9 @@ public final class KeyChain {
     }
 
     /**
-     * @hide for reuse by CertInstaller and Settings.
      * @see KeyChain#bind
      */
+    @Hide
     public static class KeyChainConnection implements Closeable {
         private final Context mContext;
         private final ServiceConnection mServiceConnection;
@@ -1125,8 +1122,8 @@ public final class KeyChain {
      *
      *@throws InterruptedException if interrupted during binding.
      *@throws AssertionError if unable to bind to KeyChainService.
-     * @hide for reuse by CertInstaller and Settings.
      */
+    @Hide
     @WorkerThread
     public static KeyChainConnection bind(@NonNull Context context) throws InterruptedException {
         return bindAsUser(context, Process.myUserHandle());
@@ -1138,8 +1135,8 @@ public final class KeyChain {
      *
      * @throws InterruptedException if interrupted during binding.
      * @throws AssertionError if unable to bind to KeyChainService.
-     * @hide
      */
+    @Hide
     @WorkerThread
     public static KeyChainConnection bindAsUser(@NonNull Context context, UserHandle user)
             throws InterruptedException {
@@ -1198,8 +1195,8 @@ public final class KeyChain {
      *
      * @throws InterruptedException if interrupted during binding.
      * @throws AssertionError if unable to bind to KeyChainService.
-     * @hide
      */
+    @Hide
     public static KeyChainConnection bindAsUser(@NonNull Context context, @Nullable Handler handler,
             UserHandle user) throws InterruptedException {
 

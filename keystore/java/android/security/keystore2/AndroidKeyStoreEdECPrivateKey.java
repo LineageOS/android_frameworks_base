@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import java.util.Optional;
 import android.security.KeyStoreSecurityLevel;
@@ -33,9 +34,8 @@ import java.security.spec.NamedParameterSpec;
  * that, it implemented EdECKey. This means that methods in the EdECPrivateKey interface but not in
  * the EdECKey interface can only be accessed on Android 17+ and their use should be preceded by an
  * API level check.
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreEdECPrivateKey extends AndroidKeyStorePrivateKey
         implements EdECPrivateKey {
     public AndroidKeyStoreEdECPrivateKey(

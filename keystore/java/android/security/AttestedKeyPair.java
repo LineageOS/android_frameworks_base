@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -52,8 +53,9 @@ public final class AttestedKeyPair {
     }
 
     /**
-     * @hide used by platform.
+     * used by platform.
      */
+    @Hide
     public AttestedKeyPair(@Nullable KeyPair keyPair, @Nullable Certificate[] attestationRecord) {
         mKeyPair = keyPair;
         if (attestationRecord == null) {

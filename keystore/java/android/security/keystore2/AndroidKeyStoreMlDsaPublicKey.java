@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.security.keymint.MlDsaVariant;
 import android.security.KeyStoreSecurityLevel;
@@ -51,9 +52,8 @@ import java.security.ProviderException;
  *       parsing the resulting ASN.1 DER-encoded SubjectPublicKeyInfo structure to examine the OID
  *       value in the AlgorithmIdentifier structure.)
  * </ul>
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreMlDsaPublicKey extends AndroidKeyStorePublicKey
         implements AndroidKeyStoreMlDsaKey {
     // Java Security Standard Algorithm Name for the key's ML-DSA parameter set (e.g. "ML-DSA-65").

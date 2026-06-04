@@ -16,14 +16,15 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
+
 /**
  * ML-DSA key backed by Android Keystore.
  *
  * <p>This interface contains methods that are not part of the Java Cryptography Architecture (JCA)
  * but are needed to implement <a href="https://openjdk.org/jeps/497">JEP 497</a>.
- *
- * @hide
  */
+@Hide
 public interface AndroidKeyStoreMlDsaKey {
     /**
      * Returns the Java Security Standard Algorithm Name for the ML-DSA parameter set (e.g.

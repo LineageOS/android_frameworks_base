@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.Uri;
@@ -36,10 +37,9 @@ import java.util.Objects;
  * The mapping from URI to alias, which determines the alias to use when the user visits a URI.
  * This mapping is part of the {@link AppUriAuthenticationPolicy}, which specifies which app this
  * mapping should be used for.
- *
- * @hide
  * @see AppUriAuthenticationPolicy
  */
+@Hide
 public final class UrisToAliases implements Parcelable {
 
     private static final String KEY_AUTHENTICATION_POLICY_URI_TO_ALIAS =

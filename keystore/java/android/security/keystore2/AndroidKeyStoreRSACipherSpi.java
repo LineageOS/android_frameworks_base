@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.security.keymint.KeyParameter;
@@ -42,9 +43,8 @@ import javax.crypto.spec.PSource;
 
 /**
  * Base class for {@link CipherSpi} providing Android KeyStore backed RSA encryption/decryption.
- *
- * @hide
  */
+@Hide
 abstract class AndroidKeyStoreRSACipherSpi extends AndroidKeyStoreCipherSpiBase {
 
     /**
