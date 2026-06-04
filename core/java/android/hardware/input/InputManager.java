@@ -1918,25 +1918,20 @@ public final class InputManager {
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public void addPeripheralCustomization(int vendorId, int productId,
             @NonNull CustomizationTrigger trigger, @NonNull CustomizationAction action) {
-        try {
-            AidlPeripheralCustomizationData data = new AidlPeripheralCustomizationData();
-            data.vendorId = vendorId;
-            data.productId = productId;
-            data.trigger = trigger.getAidlTrigger();
-            data.action = switch (action) {
-                case SimpleCustomizationAction simpleAction ->
-                        AidlCustomizationAction.simpleAction(simpleAction.getAidl());
-                case AppCustomizationAction appAction ->
-                        AidlCustomizationAction.appAction(appAction.getAidl());
-                case UriCustomizationAction uriCustomizationAction ->
-                        AidlCustomizationAction.uriAction(
-                                uriCustomizationAction.getAidl());
-                default -> throw new IllegalArgumentException("Unexpected value: " + action);
-            };
-            mIm.addPeripheralCustomization(data);
-        } catch (RemoteException ex) {
-            throw ex.rethrowFromSystemServer();
-        }
+        AidlPeripheralCustomizationData data = new AidlPeripheralCustomizationData();
+        data.vendorId = vendorId;
+        data.productId = productId;
+        data.trigger = trigger.getAidlTrigger();
+        data.action = switch (action) {
+            case SimpleCustomizationAction simpleAction ->
+                    AidlCustomizationAction.simpleAction(simpleAction.getAidl());
+            case AppCustomizationAction appAction ->
+                    AidlCustomizationAction.appAction(appAction.getAidl());
+            case UriCustomizationAction uriCustomizationAction ->
+                    AidlCustomizationAction.uriAction(uriCustomizationAction.getAidl());
+            default -> throw new IllegalArgumentException("Unexpected value: " + action);
+        };
+        mGlobal.addPeripheralCustomization(data);
     }
 
     /**
@@ -1954,12 +1949,7 @@ public final class InputManager {
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public void removePeripheralCustomization(int vendorId, int productId,
             @NonNull CustomizationTrigger trigger) {
-        try {
-            mIm.removePeripheralCustomization(vendorId, productId,
-                    trigger.getAidlTrigger());
-        } catch (RemoteException ex) {
-            throw ex.rethrowFromSystemServer();
-        }
+        mGlobal.removePeripheralCustomization(vendorId, productId, trigger.getAidlTrigger());
     }
 
     /**
@@ -1974,11 +1964,7 @@ public final class InputManager {
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public void removeAllPeripheralCustomizations(int vendorId, int productId) {
-        try {
-            mIm.removeAllPeripheralCustomizations(vendorId, productId);
-        } catch (RemoteException ex) {
-            throw ex.rethrowFromSystemServer();
-        }
+        mGlobal.removeAllPeripheralCustomizations(vendorId, productId);
     }
 
     /**
@@ -1995,11 +1981,7 @@ public final class InputManager {
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public boolean isKeyAllowedForCustomization(int vendorId, int productId,
             @KeyCustomizationTrigger.CustomizableKeyCode int keyCode) {
-        try {
-            return mIm.isKeyAllowedForCustomization(vendorId, productId, keyCode);
-        } catch (RemoteException ex) {
-            throw ex.rethrowFromSystemServer();
-        }
+        return mGlobal.isKeyAllowedForCustomization(vendorId, productId, keyCode);
     }
 
     /**
@@ -2016,11 +1998,7 @@ public final class InputManager {
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public boolean isButtonAllowedForCustomization(int vendorId, int productId,
             @ButtonCustomizationTrigger.CustomizableButton int buttonCode) {
-        try {
-            return mIm.isButtonAllowedForCustomization(vendorId, productId, buttonCode);
-        } catch (RemoteException ex) {
-            throw ex.rethrowFromSystemServer();
-        }
+        return mGlobal.isButtonAllowedForCustomization(vendorId, productId, buttonCode);
     }
 
     /**
@@ -2037,25 +2015,20 @@ public final class InputManager {
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public CustomizationAction getPeripheralCustomization(int vendorId, int productId,
             @NonNull CustomizationTrigger trigger) {
-        try {
-            AidlPeripheralCustomizationData data =
-                    mIm.getPeripheralCustomization(vendorId, productId, trigger.getAidlTrigger());
-            if (data == null || data.action == null) {
-                return null;
-            }
-            return switch (data.action.getTag()) {
-                case AidlCustomizationAction.simpleAction ->
-                        new SimpleCustomizationAction(data.action.getSimpleAction().actionType);
-                case AidlCustomizationAction.appAction ->
-                        new AppCustomizationAction(data.action.getAppAction());
-                case AidlCustomizationAction.uriAction ->
-                        new UriCustomizationAction(data.action.getUriAction());
-                default -> throw new IllegalStateException(
-                        "Unknown CustomizationAction subclass");
-            };
-        } catch (RemoteException ex) {
-            throw ex.rethrowFromSystemServer();
+        AidlPeripheralCustomizationData data =
+                mGlobal.getPeripheralCustomization(vendorId, productId, trigger.getAidlTrigger());
+        if (data == null || data.action == null) {
+            return null;
         }
+        return switch (data.action.getTag()) {
+            case AidlCustomizationAction.simpleAction ->
+                    new SimpleCustomizationAction(data.action.getSimpleAction().actionType);
+            case AidlCustomizationAction.appAction ->
+                    new AppCustomizationAction(data.action.getAppAction());
+            case AidlCustomizationAction.uriAction ->
+                    new UriCustomizationAction(data.action.getUriAction());
+            default -> throw new IllegalStateException("Unknown CustomizationAction subclass");
+        };
     }
 
     /**
@@ -2072,46 +2045,41 @@ public final class InputManager {
     @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
     public Map<CustomizationTrigger, CustomizationAction> getAllPeripheralCustomizations(
             int vendorId, int productId) {
-        try {
-            List<AidlPeripheralCustomizationData> list =
-                    mIm.getAllPeripheralCustomizations(vendorId, productId);
+        List<AidlPeripheralCustomizationData> list =
+                mGlobal.getAllPeripheralCustomizations(vendorId, productId);
 
-            if (list.isEmpty()) {
-                return Collections.emptyMap();
-            }
-
-            Map<CustomizationTrigger, CustomizationAction> map = new ArrayMap<>(list.size());
-            for (AidlPeripheralCustomizationData data : list) {
-                if (data.action == null) {
-                    continue;
-                }
-                AidlCustomizationTrigger aidlTrigger = data.trigger;
-
-                CustomizationTrigger trigger = switch (aidlTrigger.mType) {
-                    case CustomizationTrigger.TRIGGER_TYPE_BUTTON ->
-                            new ButtonCustomizationTrigger(aidlTrigger.mCode);
-                    case CustomizationTrigger.TRIGGER_TYPE_KEY ->
-                            new KeyCustomizationTrigger(aidlTrigger.mCode);
-                    default -> throw new IllegalStateException(
-                            "Unknown CustomizationTrigger type: " + aidlTrigger.mType);
-                };
-
-                CustomizationAction action = switch (data.action.getTag()) {
-                    case AidlCustomizationAction.simpleAction ->
-                            new SimpleCustomizationAction(data.action.getSimpleAction().actionType);
-                    case AidlCustomizationAction.appAction ->
-                            new AppCustomizationAction(data.action.getAppAction());
-                    case AidlCustomizationAction.uriAction ->
-                            new UriCustomizationAction(data.action.getUriAction());
-                    default -> throw new IllegalStateException(
-                            "Unknown CustomizationAction subclass");
-                };
-                map.put(trigger, action);
-            }
-            return map;
-        } catch (RemoteException ex) {
-            throw ex.rethrowFromSystemServer();
+        if (list.isEmpty()) {
+            return Collections.emptyMap();
         }
+
+        Map<CustomizationTrigger, CustomizationAction> map = new ArrayMap<>(list.size());
+        for (AidlPeripheralCustomizationData data : list) {
+            if (data.action == null) {
+                continue;
+            }
+            AidlCustomizationTrigger aidlTrigger = data.trigger;
+
+            CustomizationTrigger trigger = switch (aidlTrigger.mType) {
+                case CustomizationTrigger.TRIGGER_TYPE_BUTTON ->
+                        new ButtonCustomizationTrigger(aidlTrigger.mCode);
+                case CustomizationTrigger.TRIGGER_TYPE_KEY ->
+                        new KeyCustomizationTrigger(aidlTrigger.mCode);
+                default -> throw new IllegalStateException(
+                        "Unknown CustomizationTrigger type: " + aidlTrigger.mType);
+            };
+
+            CustomizationAction action = switch (data.action.getTag()) {
+                case AidlCustomizationAction.simpleAction ->
+                        new SimpleCustomizationAction(data.action.getSimpleAction().actionType);
+                case AidlCustomizationAction.appAction ->
+                        new AppCustomizationAction(data.action.getAppAction());
+                case AidlCustomizationAction.uriAction ->
+                        new UriCustomizationAction(data.action.getUriAction());
+                default -> throw new IllegalStateException("Unknown CustomizationAction subclass");
+            };
+            map.put(trigger, action);
+        }
+        return map;
     }
 
     /**
@@ -2123,11 +2091,7 @@ public final class InputManager {
     @RequiresPermission(Manifest.permission.HARDWARE_TEST)
     public void addAllowedPeripheralApp(int vendorId, @NonNull String packageName,
             @NonNull byte[] certificateDigest) {
-        try {
-            mIm.addAllowedPeripheralApp(vendorId, packageName, certificateDigest);
-        } catch (RemoteException ex) {
-            throw ex.rethrowFromSystemServer();
-        }
+        mGlobal.addAllowedPeripheralApp(vendorId, packageName, certificateDigest);
     }
 
     /**
@@ -2138,11 +2102,7 @@ public final class InputManager {
     @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
     @RequiresPermission(Manifest.permission.HARDWARE_TEST)
     public void removeAllowedPeripheralApp(int vendorId, @NonNull String packageName) {
-        try {
-            mIm.removeAllowedPeripheralApp(vendorId, packageName);
-        } catch (RemoteException ex) {
-            throw ex.rethrowFromSystemServer();
-        }
+        mGlobal.removeAllowedPeripheralApp(vendorId, packageName);
     }
 
     /**
