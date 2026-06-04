@@ -510,6 +510,7 @@ java_library {
     srcs: ["android/util/LocalLog.java"],
     libs: [
         "unsupportedappusage",
+        "framework-annotations-lib",
         "ravenwood-annotations-lib",
     ],
     sdk_version: "module_current",
