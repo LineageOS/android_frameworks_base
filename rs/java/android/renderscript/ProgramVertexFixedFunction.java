@@ -16,17 +16,17 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 
 /**
- * @hide
  * @deprecated in API 16
  * ProgramVertexFixedFunction is a helper class that provides a
  * simple way to create a fixed function emulation vertex shader
  * without writing any GLSL code.
- *
- **/
+ */
+@Hide
 @Deprecated
 public class ProgramVertexFixedFunction extends ProgramVertex {
 

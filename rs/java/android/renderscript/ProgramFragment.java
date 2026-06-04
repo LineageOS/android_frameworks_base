@@ -16,11 +16,11 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 
 /**
- * @hide
  * @deprecated in API 16
  * <p>The RenderScript fragment program, also known as fragment shader is responsible
  * for manipulating pixel data in a user defined way. It's constructed from a GLSL
@@ -35,8 +35,8 @@ import android.compat.annotation.UnsupportedAppUsage;
  * GLSL code. For example, if the fragment program is expecting a varying input called
  * varTex0, the GLSL code inside the program vertex must provide it.
  * </p>
- *
- **/
+ */
+@Hide
 @Deprecated
 public class ProgramFragment extends Program {
     ProgramFragment(long id, RenderScript rs) {

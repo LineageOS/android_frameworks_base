@@ -16,6 +16,7 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 
@@ -119,8 +120,8 @@ public class Matrix4f {
     * Sets the values of the matrix to those of the parameter
     *
     * @param src matrix to load the values from
-    * @hide
     */
+    @Hide
     public void load(Matrix3f src) {
         mMat[0] = src.mMat[0];
         mMat[1] = src.mMat[1];

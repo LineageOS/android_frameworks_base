@@ -16,13 +16,13 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
 import java.util.Vector;
 
 /**
- * @hide
  * @deprecated in API 16
  * <p>This class is a container for geometric data displayed with
  * RenderScript. Internally, a mesh is a collection of allocations that
@@ -39,7 +39,8 @@ import java.util.Vector;
  *  Parts of the mesh can be rendered with either explicit
  *  index sets or primitive types.
  * </p>
- **/
+ */
+@Hide
 @Deprecated
 public class Mesh extends BaseObj {
 
