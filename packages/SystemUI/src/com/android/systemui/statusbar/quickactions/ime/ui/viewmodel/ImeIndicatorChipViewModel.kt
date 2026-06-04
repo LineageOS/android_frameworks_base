@@ -52,8 +52,6 @@ constructor(
 ) : StatusBarPopupChipViewModel, HydratedActivatable() {
 
     override suspend fun onActivated() {
-        // TODO: b/500272123 - Consider doing this only when ImeIndicator chip becomes active (i.e.
-        // not in Hidden state) for performance improvement.
         coroutineScope {
             // ImeIndicator is a QuickActions LaunchChip (not PopupChip), with no associated popups.
             // On click it launches the InputMethodPicker (SystemUI Dialog, via InputMethodManager
@@ -62,11 +60,12 @@ constructor(
             // with StatusBar popups (NotificationsShade, QuickSettingsShade, QuickActions popups),
             // it needs to be hidden upon showing another popup.
             snapshotFlow {
-                    sceneInteractor.currentOverlaysAsState.isNotEmpty() ||
-                        quickActionsInteractor.activePanel?.chipId != null
+                    chip !is QuickActionChipModel.Hidden &&
+                        (sceneInteractor.currentOverlaysAsState.isNotEmpty() ||
+                            quickActionsInteractor.activePanel?.chipId != null)
                 }
-                .collect { anotherOverlayIsActive ->
-                    if (anotherOverlayIsActive) {
+                .collect { anotherOverlayIsActiveWhileImeChipIsShown ->
+                    if (anotherOverlayIsActiveWhileImeChipIsShown) {
                         imeIndicatorChipInteractor.hideInputMethodPicker(displayId)
                     }
                 }
