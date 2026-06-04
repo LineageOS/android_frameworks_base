@@ -49,6 +49,9 @@ public interface InsightVisitor {
     /** Visits a {@link ListInsight}. */
     default void visit(@NonNull ListInsight insight, int index) {}
 
+    /** Visits a {@link MapInsight}. */
+    default void visit(@NonNull MapInsight insight, int index) {}
+
     /** Visits an unknown {@link ContextInsight}. */
     default void visitUnknown(@NonNull ContextInsight insight, int index) {}
 }
