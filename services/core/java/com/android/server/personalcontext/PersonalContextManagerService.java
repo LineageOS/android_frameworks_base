@@ -1015,7 +1015,7 @@ public class PersonalContextManagerService extends SystemService {
                 @AccessController.Access int accessFlags,
                 VoidServiceCallImplementation impl) {
             final int callingPid = getCallingPid();
-            executeServiceImplementation(metadata, (callingUid, service) -> {
+            executeServiceImplementationForResult(metadata, (callingUid, service) -> {
                 final UserState userState = service.getUserStateSynchronized(metadata.getUserId());
                 if (userState == null) {
                     Slog.w(TAG, "Personal Context not started for user " + metadata.getUserId());
@@ -1035,7 +1035,16 @@ public class PersonalContextManagerService extends SystemService {
             });
         }
 
-        private <T> T executeServiceImplementation(
+        private void executeServiceImplementation(
+                PersonalContextManagerMetadata metadata,
+                VoidServiceCallImplementation impl) {
+            executeServiceImplementationForResult(metadata, (callingUid, service) -> {
+                impl.execute(callingUid, service);
+                return null;
+            });
+        }
+
+        private <T> T executeServiceImplementationForResult(
                 PersonalContextManagerMetadata metadata,
                 ServiceCallImplementation<T> impl) {
             // Verify that the metadata we got was valid.
@@ -1072,7 +1081,7 @@ public class PersonalContextManagerService extends SystemService {
                 PersonalContextManagerMetadata metadata,
                 String packageName) {
             if (Flags.serviceExecutor()) {
-                return Boolean.TRUE.equals(executeServiceImplementation(
+                return Boolean.TRUE.equals(executeServiceImplementationForResult(
                         metadata,
                         (callingUid, service) -> service.isPersonalContextModeEnabled(
                                 packageName, callingUid, metadata.getUserId())));
@@ -1101,27 +1110,39 @@ public class PersonalContextManagerService extends SystemService {
                 setPersonalContextModeEnabled_enforcePermission();
             }
 
-            final int callingUid = Binder.getCallingUid();
-            Binder.withCleanCallingIdentity(
-                    () -> {
-                        int mode =
-                                enabled
-                                        ? PackageManager.PERSONAL_CONTEXT_MODE_USER_ON
-                                        : PackageManager.PERSONAL_CONTEXT_MODE_USER_OFF;
-                        if (mPackageManagerInternal.setPersonalContextMode(
-                                packageName, callingUid, metadata.getUserId(), mode)) {
-                            getService()
-                                    .sendPersonalContextModeChangedBroadcasts(
-                                            packageName, metadata.getUserId());
-                        }
-                    });
+            final int mode = enabled
+                    ? PackageManager.PERSONAL_CONTEXT_MODE_USER_ON
+                    : PackageManager.PERSONAL_CONTEXT_MODE_USER_OFF;
+
+            if (Flags.serviceExecutor()) {
+                executeServiceImplementation(
+                        metadata,
+                        (callingUid, service) -> {
+                            if (mPackageManagerInternal.setPersonalContextMode(
+                                    packageName, callingUid, metadata.getUserId(), mode)) {
+                                service.sendPersonalContextModeChangedBroadcasts(
+                                                packageName, metadata.getUserId());
+                            }
+                        });
+            } else {
+                final int callingUid = Binder.getCallingUid();
+                Binder.withCleanCallingIdentity(
+                        () -> {
+                            if (mPackageManagerInternal.setPersonalContextMode(
+                                    packageName, callingUid, metadata.getUserId(), mode)) {
+                                getService()
+                                        .sendPersonalContextModeChangedBroadcasts(
+                                                packageName, metadata.getUserId());
+                            }
+                        });
+            }
         }
 
         @RequiresNoPermission
         @Override
         public boolean isEnabled(PersonalContextManagerMetadata metadata) {
             if (Flags.serviceExecutor()) {
-                return Boolean.TRUE.equals(executeServiceImplementation(
+                return Boolean.TRUE.equals(executeServiceImplementationForResult(
                         metadata,
                         (callingUid, service) -> service.isEnabledForUser(metadata.getUserId())));
             } else {
@@ -1142,15 +1163,30 @@ public class PersonalContextManagerService extends SystemService {
             if (enforcePermissions(metadata.getUserId())) {
                 setEnabled_enforcePermission();
             }
-            verifyMetadata(metadata);
-            Binder.withCleanCallingIdentity(
-                    () -> {
-                        final Context context = getService().getContext();
-                        Settings.Secure.putIntForUser(
-                                context.getContentResolver(),
-                                Settings.Secure.PERSONAL_CONTEXT_ENABLED,
-                                enabled ? 1 : 0, metadata.getUserId());
-                    });
+
+            if (Flags.serviceExecutor()) {
+                executeServiceImplementation(
+                        metadata,
+                        (callingUid, service) -> {
+                            final Context context = getService().getContext();
+                            Settings.Secure.putIntForUser(
+                                    context.getContentResolver(),
+                                    Settings.Secure.PERSONAL_CONTEXT_ENABLED,
+                                    enabled ? 1 : 0,
+                                    metadata.getUserId());
+                        });
+            } else {
+                verifyMetadata(metadata);
+                Binder.withCleanCallingIdentity(
+                        () -> {
+                            final Context context = getService().getContext();
+                            Settings.Secure.putIntForUser(
+                                    context.getContentResolver(),
+                                    Settings.Secure.PERSONAL_CONTEXT_ENABLED,
+                                    enabled ? 1 : 0,
+                                    metadata.getUserId());
+                        });
+            }
         }
 
         // Suppressing warning as enforcement is currently behind a flag
@@ -1385,15 +1421,24 @@ public class PersonalContextManagerService extends SystemService {
         public void reportEvent(
                 PersonalContextManagerMetadata metadata,
                 InsightEvent event) {
-            verifyMetadata(metadata);
+            if (Flags.serviceExecutor()) {
+                executeServiceImplementation(
+                        metadata,
+                        (callingUid, service) -> service.reportEvent(
+                                metadata.getUserId(),
+                                metadata.getPackageName(),
+                                event));
+            } else {
+                verifyMetadata(metadata);
 
-            // TODO(b/450547433): Add security checks?
+                // TODO(b/450547433): Add security checks?
 
-            Binder.withCleanCallingIdentity(
-                    () -> getService().reportEvent(
-                            metadata.getUserId(),
-                            metadata.getPackageName(),
-                            event));
+                Binder.withCleanCallingIdentity(
+                        () -> getService().reportEvent(
+                                metadata.getUserId(),
+                                metadata.getPackageName(),
+                                event));
+            }
         }
 
         @PermissionManuallyEnforced
@@ -1414,13 +1459,21 @@ public class PersonalContextManagerService extends SystemService {
                 PersonalContextManagerMetadata metadata,
                 int mode) {
             if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Slog.d(TAG, "binder::setOperatingMode. userId:" + metadata.getUserId() + " mode:"
-                        + mode);
+                Slog.d(TAG,
+                        "binder::setOperatingMode. userId:" + metadata.getUserId() + " mode:"
+                                + mode);
             }
+
             setOperatingMode_enforcePermission();
 
-            Binder.withCleanCallingIdentity(
-                    () -> getService().updateOperatingMode(mode));
+            if (Flags.serviceExecutor()) {
+                executeServiceImplementation(
+                        metadata,
+                        (callingUid, service) -> service.updateOperatingMode(mode));
+            } else {
+                Binder.withCleanCallingIdentity(
+                        () -> getService().updateOperatingMode(mode));
+            }
         }
 
         @PermissionManuallyEnforced
@@ -1465,10 +1518,17 @@ public class PersonalContextManagerService extends SystemService {
                 PersonalContextManagerMetadata metadata,
                 InsightSurfaceClientInfo oldClientInfo,
                 InsightSurfaceClientInfo newClientInfo) {
-            verifyMetadata(metadata);
-            Binder.withCleanCallingIdentity(
-                    () -> getService().updateEmbeddedClientInfo(
-                            metadata.getUserId(), oldClientInfo, newClientInfo));
+            if (Flags.serviceExecutor()) {
+                executeServiceImplementation(
+                        metadata,
+                        (callingUid, service) -> service.updateEmbeddedClientInfo(
+                                metadata.getUserId(), oldClientInfo, newClientInfo));
+            } else {
+                verifyMetadata(metadata);
+                Binder.withCleanCallingIdentity(
+                        () -> getService().updateEmbeddedClientInfo(
+                                metadata.getUserId(), oldClientInfo, newClientInfo));
+            }
         }
 
         @RequiresNoPermission
