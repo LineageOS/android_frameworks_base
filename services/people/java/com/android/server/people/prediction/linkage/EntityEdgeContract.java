@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.database.sqlite.SQLiteDatabase;
 import android.provider.BaseColumns;
 import android.text.TextUtils;
+import java.util.List;
 
 /**
  * Contract for the database that stores the edges between contact/shortcut {@link
@@ -45,6 +46,13 @@ import android.text.TextUtils;
 
     private static String getDropTableSql(@NonNull String tableName) {
         return TextUtils.formatSimple("DROP TABLE IF EXISTS %s", tableName);
+    }
+
+    private static String getCreateIndexSql(
+            @NonNull String indexName, @NonNull String tableName, @NonNull String... columns) {
+        return TextUtils.formatSimple(
+                "CREATE INDEX IF NOT EXISTS %s ON %s (%s)",
+                indexName, tableName, TextUtils.join(", ", columns));
     }
 
     /** Table schema for contact edges. */
@@ -86,6 +94,11 @@ import android.text.TextUtils;
 
         /** The SQL statement to drop the table. */
         /* package */ static final String SQL_DROP_TABLE = getDropTableSql(TABLE_NAME);
+
+        /* package */ static final List<String> SQL_CREATE_INDICES =
+                List.of(
+                        getCreateIndexSql("cedge_contactid_idx", TABLE_NAME, CONTACT_ID),
+                        getCreateIndexSql("cedge_fieldid_idx", TABLE_NAME, FIELD_ID));
     }
 
     /** Table schema for shortcut edges. */
@@ -125,6 +138,12 @@ import android.text.TextUtils;
 
         /** The SQL statement to drop the table. */
         /* package */ static final String SQL_DROP_TABLE = getDropTableSql(TABLE_NAME);
+
+        /* package */ static final List<String> SQL_CREATE_INDICES =
+                List.of(
+                        getCreateIndexSql(
+                                "sedge_shortcutid_idx", TABLE_NAME, APP_PACKAGE_ID, SHORTCUT_ID),
+                        getCreateIndexSql("sedge_fieldid_idx", TABLE_NAME, FIELD_ID));
     }
 
     /** Table schema for app package names. */
