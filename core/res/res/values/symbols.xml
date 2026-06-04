@@ -5172,6 +5172,7 @@
   <java-symbol type="bool" name="config_isWindowManagerCameraCompatSplitScreenAspectRatioEnabled" />
   <java-symbol type="bool" name="config_isCameraCompatSimulateRequestedOrientationTreatmentEnabled" />
   <java-symbol type="bool" name="config_isCameraCompatSimulateRequestedOrientationHeuristicEnabled" />
+  <java-symbol type="bool" name="config_isCameraCompatOverrideLensFacingTreatmentEnabled" />
   <java-symbol type="bool" name="config_isCameraCompatSimReqOrientationLandscapeTreatmentEnabled" />
   <java-symbol type="bool" name="config_skipActivityRelaunchWhenDocking" />
 
