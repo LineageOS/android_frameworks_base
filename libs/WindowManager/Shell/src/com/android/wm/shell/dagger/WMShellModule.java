@@ -1956,7 +1956,7 @@ public abstract class WMShellModule {
             @NonNull RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
             @NonNull DisplayController displayController
     ) {
-        if (desktopState.canEnterDesktopMode()) {
+        if (desktopState.canEnterDesktopModeOrShowAppHandle()) {
             return Optional.of(
                     new DesktopFirstListenerManager(shellInit, rootTaskDisplayAreaOrganizer,
                             displayController));
