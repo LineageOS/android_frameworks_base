@@ -419,6 +419,10 @@ public class TelecomManager {
      * for this extra. If present, the application should attempt to initiate the callback
      * using the specified call type. If this extra is not provided, the application should
      * default to using the original call type associated with the call.</p>
+     *
+     * <p>The initiating Dialer app must confirm whether the desired call type is supported by the
+     * target application before specifying this extra. Not all apps will support all callback
+     * types and it is the caller's responsibility to validate this.</p>
      */
     @FlaggedApi(android.telecom.flags.Flags.FLAG_INTEGRATED_CALL_LOGS_STAGE2)
     public static final String EXTRA_CALL_TYPE = "android.telecom.extra.CALL_TYPE";
