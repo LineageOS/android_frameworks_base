@@ -51,6 +51,7 @@ import android.tools.helpers.SYSTEMUI_PACKAGE
 import android.tools.traces.component.ComponentNameMatcher
 import android.tools.traces.component.IComponentNameMatcher
 import android.tools.traces.parsers.WindowManagerStateHelper
+import android.util.Log
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.DisplayInfo
 import android.view.KeyEvent
@@ -639,6 +640,28 @@ class ConnectedDisplayCujSmokeTests {
 
         val appsListSelector = appsListSelector(displayId)
         val appsList = DeviceHelpers.waitForObj(appsListSelector, timeout = UIAUTOMATOR_TIMEOUT)
+
+        // Wait for the All Apps list visible bounds to fully settle (stop moving) before clicking
+        WaitUtils.waitForValueToSettle("All Apps list bounds") { appsList.visibleBounds }
+
+        // Dismiss IME if it automatically opened and is blocking the click
+        val imeShown =
+            wmHelperQuick
+                .StateSyncBuilder()
+                .withImeShown(displayId)
+                .add("imeHasHeight") { dump ->
+                    val imeWindow = dump.wmState.inputMethodWindowState
+                    val contentHeight =
+                        imeWindow?.let { it.frame.height() - it.givenContentInsets.top } ?: 0
+                    contentHeight > 0
+                }
+                .waitFor()
+        if (imeShown) {
+            Log.d(TAG, "IME is shown on display $displayId, dismissing it")
+            device.pressBack()
+            wmHelper.StateSyncBuilder().withImeGone(displayId).waitForAndVerify()
+        }
+
         val appIconSelector = By.text(appName).hasParent(appsListSelector)
 
         // Scroll down All Apps until the app icon is visible.
@@ -839,6 +862,8 @@ class ConnectedDisplayCujSmokeTests {
         const val SETTINGS_PACKAGE = "com.android.settings"
         const val SCROLL_RETRY_MAX = 5
         const val MAXIMIZE_WINDOW_RES_ID = "maximize_window"
+        const val WM_HELPER_QUICK_RETRY_LIMIT = 4
+        val TAG = ConnectedDisplayCujSmokeTests::class.java.simpleName
 
         // Following timeouts are adjusted for each platform by [platformAdjust()].
         val FLICKER_LIB_RETRY_INTERVAL_MS = Duration.ofMillis(500).platformAdjust().toMillis()
@@ -851,6 +876,16 @@ class ConnectedDisplayCujSmokeTests {
                 retryIntervalMs = FLICKER_LIB_RETRY_INTERVAL_MS,
                 ignoreLayersInVirtualDisplay = false,
             )
+
+        // A WindowManagerStateHelper with a short timeout to quickly check the state.
+        val wmHelperQuick =
+            WindowManagerStateHelper(
+                instrumentation,
+                numRetries = WM_HELPER_QUICK_RETRY_LIMIT,
+                retryIntervalMs = FLICKER_LIB_RETRY_INTERVAL_MS,
+                ignoreLayersInVirtualDisplay = false,
+            )
+
         val device = UiDevice.getInstance(instrumentation)
 
         @JvmStatic
