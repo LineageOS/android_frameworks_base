@@ -16,6 +16,13 @@
 
 package com.android.server.people.prediction.linkage;
 
+import static com.android.server.people.prediction.linkage.TestDatabase.APP_PACKAGE_TABLE;
+import static com.android.server.people.prediction.linkage.TestDatabase.CONTACT_EDGE_TABLE;
+import static com.android.server.people.prediction.linkage.TestDatabase.SHORTCUT_EDGE_TABLE;
+import static com.android.server.people.prediction.linkage.TestDatabase.CEDGE_CONTACT_ID_IDX;
+import static com.android.server.people.prediction.linkage.TestDatabase.CEDGE_FIELD_ID_IDX;
+import static com.android.server.people.prediction.linkage.TestDatabase.SEDGE_SHORTCUT_ID_IDX;
+import static com.android.server.people.prediction.linkage.TestDatabase.SEDGE_FIELD_ID_IDX;
 import static com.android.server.people.prediction.utils.CursorUtils.getIntOrNull;
 import static com.android.server.people.prediction.utils.CursorUtils.getStringOrNull;
 import static com.google.common.truth.Truth.assertThat;
@@ -24,8 +31,6 @@ import android.app.people.EntityId;
 import android.app.people.flags.Flags;
 import android.content.ContentValues;
 import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
-import android.database.sqlite.SQLiteException;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
@@ -49,47 +54,6 @@ public final class EntityEdgeContractTest {
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
-    private static final class TestDatabase {
-        private final SQLiteDatabase mDb;
-
-        TestDatabase() {
-            mDb = SQLiteDatabase.create(/* factory= */ null);
-        }
-
-        SQLiteDatabase get() {
-            return mDb;
-        }
-
-        Cursor queryAll(String tableName) {
-            return mDb.query(
-                    tableName,
-                    /* columns= */ null,
-                    /* selection= */ null,
-                    /* selectionArgs= */ null,
-                    /* groupBy= */ null,
-                    /* having= */ null,
-                    /* orderBy= */ null);
-        }
-
-        boolean hasTable(String tableName) {
-            try (Cursor cursor = queryAll("sqlite_master")) {
-                while (cursor.moveToNext()) {
-                    if (!"table".equals(getStringOrNull(cursor, "type"))) {
-                        continue;
-                    }
-                    if (tableName.equals(getStringOrNull(cursor, "name"))) {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-
-        void close() {
-            mDb.close();
-        }
-    }
-
     private TestDatabase testDb;
 
     @Before
@@ -104,23 +68,27 @@ public final class EntityEdgeContractTest {
 
     @Test
     public void testContactEdgeSchema() {
-        String tableName = "contact_edge";
         int contactId = 101;
         String email = "email1@test.com";
 
         // Verify table creation
         testDb.get().execSQL(ContactEdge.SQL_CREATE_TABLE);
-        assertThat(testDb.hasTable(tableName)).isTrue();
+        for (String indexSql : ContactEdge.SQL_CREATE_INDICES) {
+            testDb.get().execSQL(indexSql);
+        }
+        assertThat(testDb.hasTable(CONTACT_EDGE_TABLE)).isTrue();
+        assertThat(testDb.hasIndex(CONTACT_EDGE_TABLE, CEDGE_CONTACT_ID_IDX)).isTrue();
+        assertThat(testDb.hasIndex(CONTACT_EDGE_TABLE, CEDGE_FIELD_ID_IDX)).isTrue();
 
         // Verify insertion
         ContentValues values = new ContentValues();
         values.put(ContactEdge.CONTACT_ID, contactId);
         values.put(ContactEdge.FIELD_TYPE, EntityId.TYPE_EMAIL_ADDRESS);
         values.put(ContactEdge.FIELD_ID, email);
-        long rowId = testDb.get().insert(tableName, null, values);
+        long rowId = testDb.get().insert(CONTACT_EDGE_TABLE, null, values);
 
         // Verify querying
-        try (Cursor cursor = testDb.queryAll(tableName)) {
+        try (Cursor cursor = testDb.queryAll(CONTACT_EDGE_TABLE)) {
             assertThat(cursor.moveToFirst()).isTrue();
             assertThat(getIntOrNull(cursor, ContactEdge._ID)).isEqualTo(rowId);
             assertThat(getIntOrNull(cursor, ContactEdge.CONTACT_ID)).isEqualTo(contactId);
@@ -131,29 +99,66 @@ public final class EntityEdgeContractTest {
 
         // Verify table dropping
         testDb.get().execSQL(ContactEdge.SQL_DROP_TABLE);
-        assertThat(testDb.hasTable(tableName)).isFalse();
+        assertThat(testDb.hasTable(CONTACT_EDGE_TABLE)).isFalse();
+        assertThat(testDb.hasIndex(CONTACT_EDGE_TABLE, CEDGE_CONTACT_ID_IDX)).isFalse();
+        assertThat(testDb.hasIndex(CONTACT_EDGE_TABLE, CEDGE_FIELD_ID_IDX)).isFalse();
+    }
+
+    @Test
+    public void testContactEdgeSchema_rowsWithNullValuesIgnored() {
+        Integer contactId = 101;
+        String email = "email1@test.com";
+
+        testDb.get().execSQL(ContactEdge.SQL_CREATE_TABLE);
+
+        // Contact id is null.
+        ContentValues values1 = new ContentValues();
+        values1.put(ContactEdge.CONTACT_ID, (Integer) null);
+        values1.put(ContactEdge.FIELD_TYPE, EntityId.TYPE_EMAIL_ADDRESS);
+        values1.put(ContactEdge.FIELD_ID, email);
+        // Field type is null.
+        ContentValues values2 = new ContentValues();
+        values2.put(ContactEdge.CONTACT_ID, contactId);
+        values2.put(ContactEdge.FIELD_TYPE, (Integer) null);
+        values2.put(ContactEdge.FIELD_ID, email);
+        // Field id is null.
+        ContentValues values3 = new ContentValues();
+        values3.put(ContactEdge.CONTACT_ID, contactId);
+        values3.put(ContactEdge.FIELD_TYPE, EntityId.TYPE_EMAIL_ADDRESS);
+        values3.put(ContactEdge.FIELD_ID, (String) null);
+        testDb.get().insert(CONTACT_EDGE_TABLE, null, values1);
+        testDb.get().insert(CONTACT_EDGE_TABLE, null, values2);
+        testDb.get().insert(CONTACT_EDGE_TABLE, null, values3);
+
+        try (Cursor cursor = testDb.queryAll(CONTACT_EDGE_TABLE)) {
+            assertThat(cursor.getCount()).isEqualTo(0);
+        }
     }
 
     @Test
     public void testShortcutEdgeSchema() {
-        String tableName = "shortcut_edge";
         int appPackageId = 42;
         String shortcutId = "shortcut_id_123";
         String email = "email1@test.com";
 
         // Verify table creation
         testDb.get().execSQL(ShortcutEdge.SQL_CREATE_TABLE);
-        assertThat(testDb.hasTable(tableName)).isTrue();
+        for (String indexSql : ShortcutEdge.SQL_CREATE_INDICES) {
+            testDb.get().execSQL(indexSql);
+        }
+        assertThat(testDb.hasTable(SHORTCUT_EDGE_TABLE)).isTrue();
+        assertThat(testDb.hasIndex(SHORTCUT_EDGE_TABLE, SEDGE_SHORTCUT_ID_IDX)).isTrue();
+        assertThat(testDb.hasIndex(SHORTCUT_EDGE_TABLE, SEDGE_FIELD_ID_IDX)).isTrue();
 
         // Verify insertion
         ContentValues values = new ContentValues();
         values.put(ShortcutEdge.APP_PACKAGE_ID, appPackageId);
         values.put(ShortcutEdge.SHORTCUT_ID, shortcutId);
         values.put(ShortcutEdge.FIELD_ID, email);
-        long rowId = testDb.get().insert(tableName, null, values);
+        long rowId = testDb.get().insert(SHORTCUT_EDGE_TABLE, null, values);
 
         // Verify querying
-        try (Cursor cursor = testDb.queryAll(tableName)) {
+        try (Cursor cursor = testDb.queryAll(SHORTCUT_EDGE_TABLE)) {
             assertThat(cursor.moveToFirst()).isTrue();
             assertThat(getIntOrNull(cursor, ShortcutEdge._ID)).isEqualTo(rowId);
             assertThat(getIntOrNull(cursor, ShortcutEdge.APP_PACKAGE_ID)).isEqualTo(appPackageId);
@@ -163,25 +168,58 @@ public final class EntityEdgeContractTest {
 
         // Verify table dropping
         testDb.get().execSQL(ShortcutEdge.SQL_DROP_TABLE);
-        assertThat(testDb.hasTable(tableName)).isFalse();
+        assertThat(testDb.hasTable(SHORTCUT_EDGE_TABLE)).isFalse();
+        assertThat(testDb.hasIndex(SHORTCUT_EDGE_TABLE, SEDGE_SHORTCUT_ID_IDX)).isFalse();
+        assertThat(testDb.hasIndex(SHORTCUT_EDGE_TABLE, SEDGE_FIELD_ID_IDX)).isFalse();
+    }
+
+    @Test
+    public void testShortcutEdgeSchema_rowsWithNullValuesIgnored() {
+        int appPackageId = 42;
+        String shortcutId = "shortcut_id_123";
+        String email = "email1@test.com";
+
+        testDb.get().execSQL(ShortcutEdge.SQL_CREATE_TABLE);
+
+        // App package id is null.
+        ContentValues values1 = new ContentValues();
+        values1.put(ShortcutEdge.APP_PACKAGE_ID, (Integer) null);
+        values1.put(ShortcutEdge.SHORTCUT_ID, shortcutId);
+        values1.put(ShortcutEdge.FIELD_ID, email);
+        // Shortcut id is null.
+        ContentValues values2 = new ContentValues();
+        values2.put(ShortcutEdge.APP_PACKAGE_ID, appPackageId);
+        values2.put(ShortcutEdge.SHORTCUT_ID, (String) null);
+        values2.put(ShortcutEdge.FIELD_ID, email);
+        // Field id is null.
+        ContentValues values3 = new ContentValues();
+        values3.put(ShortcutEdge.APP_PACKAGE_ID, appPackageId);
+        values3.put(ShortcutEdge.SHORTCUT_ID, shortcutId);
+        values3.put(ShortcutEdge.FIELD_ID, (String) null);
+        testDb.get().insert(SHORTCUT_EDGE_TABLE, null, values1);
+        testDb.get().insert(SHORTCUT_EDGE_TABLE, null, values2);
+        testDb.get().insert(SHORTCUT_EDGE_TABLE, null, values3);
+
+        try (Cursor cursor = testDb.queryAll(SHORTCUT_EDGE_TABLE)) {
+            assertThat(cursor.getCount()).isEqualTo(0);
+        }
     }
 
     @Test
     public void testAppPackageSchema() {
-        String tableName = "app_package";
         String appPackageName = "com.android.test.app";
 
         // Verify table creation
         testDb.get().execSQL(AppPackage.SQL_CREATE_TABLE);
-        assertThat(testDb.hasTable(tableName)).isTrue();
+        assertThat(testDb.hasTable(APP_PACKAGE_TABLE)).isTrue();
 
         // Verify insertion
         ContentValues values = new ContentValues();
         values.put(AppPackage.NAME, appPackageName);
-        long rowId = testDb.get().insert(tableName, null, values);
+        long rowId = testDb.get().insert(APP_PACKAGE_TABLE, null, values);
 
         // Verify querying
-        try (Cursor cursor = testDb.queryAll(tableName)) {
+        try (Cursor cursor = testDb.queryAll(APP_PACKAGE_TABLE)) {
             assertThat(cursor.moveToFirst()).isTrue();
             assertThat(getIntOrNull(cursor, AppPackage._ID)).isEqualTo(rowId);
             assertThat(getStringOrNull(cursor, AppPackage.NAME)).isEqualTo(appPackageName);
@@ -189,6 +227,39 @@ public final class EntityEdgeContractTest {
 
         // Verify table dropping
         testDb.get().execSQL(AppPackage.SQL_DROP_TABLE);
-        assertThat(testDb.hasTable(tableName)).isFalse();
+        assertThat(testDb.hasTable(APP_PACKAGE_TABLE)).isFalse();
+    }
+
+    @Test
+    public void testAppPackageSchema_rowsWithNullValuesIgnored() {
+        testDb.get().execSQL(AppPackage.SQL_CREATE_TABLE);
+
+        // App package name is null.
+        ContentValues values = new ContentValues();
+        values.put(AppPackage.NAME, (String) null);
+        testDb.get().insert(APP_PACKAGE_TABLE, null, values);
+
+        try (Cursor cursor = testDb.queryAll(APP_PACKAGE_TABLE)) {
+            assertThat(cursor.getCount()).isEqualTo(0);
+        }
+    }
+
+    @Test
+    public void testAppPackageSchema_duplicateIgnored() {
+        String appPackageName = "com.android.test.app";
+
+        testDb.get().execSQL(AppPackage.SQL_CREATE_TABLE);
+        ContentValues values = new ContentValues();
+        values.put(AppPackage.NAME, appPackageName);
+        long rowId = testDb.get().insert(APP_PACKAGE_TABLE, null, values);
+        // Insert again.
+        testDb.get().insert(APP_PACKAGE_TABLE, null, values);
+
+        try (Cursor cursor = testDb.queryAll(APP_PACKAGE_TABLE)) {
+            assertThat(cursor.getCount()).isEqualTo(1);
+            assertThat(cursor.moveToFirst()).isTrue();
+            assertThat(getIntOrNull(cursor, AppPackage._ID)).isEqualTo(rowId);
+            assertThat(getStringOrNull(cursor, AppPackage.NAME)).isEqualTo(appPackageName);
+        }
     }
 }
