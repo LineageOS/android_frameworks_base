@@ -35,6 +35,23 @@ import android.util.Slog;
 /**
  * Base class for a service that the
  * {@code android.app.role.RoleManager.ROLE_CONTENT_SAFETY} role holder must implement.
+ *
+ * <p>When the content safety subsystem is enabled or disabled, {@link #onContentSafetyEnabled()}
+ * and {@link #onContentSafetyDisabled()} will be called, respectively.
+ *
+ * <p>When the content safety subsystem is enabled and an app calls
+ * {@link ContentSafetyManager#requestContentClassification}, the system service will call
+ * {@link #onClassifyContent(ClassifiableContent)}.
+ *
+ * <pre>
+ *     {@code
+ *     <service android:name=".SampleContentSafetyAppService"
+ *              android:permission="android.permission.BIND_CONTENT_SAFETY_SERVICE"
+ *              android:privateComputeCore="true">
+ *         <intent-filter>
+ *             <action android:name="android.app.action.CONTENT_SAFETY_SERVICE" />
+ *         </intent-filter>
+ *      </service>}
  */
 @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
 public class ContentSafetyAppService extends Service {
