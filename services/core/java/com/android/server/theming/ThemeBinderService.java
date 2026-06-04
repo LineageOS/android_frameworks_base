@@ -18,6 +18,7 @@ package com.android.server.theming;
 
 import android.annotation.EnforcePermission;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -43,9 +44,8 @@ import java.io.PrintWriter;
  * <p>This class provides the public API for interacting with the theming service.
  * It handles incoming requests from other system services and applications,
  * delegating the actual theming operations to the {@link ThemeManagerInternal} class.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(android.server.Flags.FLAG_ENABLE_THEME_SERVICE)
 public class ThemeBinderService extends IThemeManager.Stub {
     private final Context mContext;

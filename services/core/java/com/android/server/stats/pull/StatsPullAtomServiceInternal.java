@@ -15,12 +15,13 @@
  */
 
 package com.android.server.stats.pull;
+import android.annotation.Hide;
+
 
 /**
  * System-server internal interface to the {@link StatsPullAtomService}.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class StatsPullAtomServiceInternal {
 
     /**

@@ -16,6 +16,7 @@
 
 package com.android.server.security.authenticationpolicy;
 
+import android.annotation.Hide;
 import android.os.UserHandle;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.AuthenticationPolicyManager.DisableSecureLockDeviceRequestStatus;
@@ -30,9 +31,8 @@ import android.security.authenticationpolicy.ISecureLockDeviceStatusListener;
  *
  * <p>No permission / argument checks will be performed inside.
  * Callers must check the calling app permission and the calling package name.
- *
- * @hide
  */
+@Hide
 public abstract class SecureLockDeviceServiceInternal {
     private static final String TAG = "SecureLockDeviceServiceInternal";
 
@@ -41,9 +41,8 @@ public abstract class SecureLockDeviceServiceInternal {
      * @param user {@link UserHandle} to check that secure lock device is available for
      * @return {@link GetSecureLockDeviceAvailabilityRequestStatus} int indicating whether secure
      * lock device is available for the calling user
-     *
-     * @hide
      */
+    @Hide
     @GetSecureLockDeviceAvailabilityRequestStatus
     public abstract int getSecureLockDeviceAvailability(UserHandle user);
 
@@ -74,15 +73,15 @@ public abstract class SecureLockDeviceServiceInternal {
     /**
      * @see SecureLockDeviceService#onStrongBiometricAuthenticationSuccess
      * @param user that performed the successful biometric authentication
-     * @hide
      */
+    @Hide
     public abstract void onStrongBiometricAuthenticationSuccess(UserHandle user);
 
     /**
      * @see SecureLockDeviceService#hasUserCompletedTwoFactorAuthentication
      * @param user to check for two-factor authentication completion
-     * @hide
      */
+    @Hide
     public abstract boolean hasUserCompletedTwoFactorAuthentication(UserHandle user);
 
     /**

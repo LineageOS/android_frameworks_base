@@ -16,6 +16,7 @@
 
 package com.android.server.theming;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManagerInternal;
@@ -40,9 +41,8 @@ import com.android.server.pm.UserManagerInternal;
  * </ul>
  *
  * <p>It serves as a single source of truth for environmental factors affecting theming logic.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class ThemeEnvironment {
     private static final String TAG = "ThemeEnvironment";

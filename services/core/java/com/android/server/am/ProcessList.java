@@ -94,6 +94,7 @@ import static com.android.server.am.psc.Constants.VISIBLE_APP_ADJ;
 import static com.android.server.wm.WindowProcessController.STOPPED_STATE_FIRST_LAUNCH;
 import static com.android.server.wm.WindowProcessController.STOPPED_STATE_FORCE_STOPPED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SpecialUsers.CanBeALL;
@@ -1455,9 +1456,8 @@ public final class ProcessList extends ProcessListInternal
      * @param pid The process identifier to set.
      * @param uid The uid of the app
      * @param amt Adjustment value -- lmkd allows -1000 to +1000
-     *
-     * @hide
      */
+    @Hide
     public static void setOomAdj(int pid, int uid, int amt) {
         setOomAdj(pid, uid, amt, false);
     }
@@ -1497,9 +1497,8 @@ public final class ProcessList extends ProcessListInternal
      * Set the out-of-memory badness adjustment for a list of processes.
      *
      * @param apps App list to adjust their respective oom score.
-     *
-     * @hide
      */
+    @Hide
     public static void batchSetOomAdj(ArrayList<ProcessRecordInternal> apps) {
         final int totalApps = apps.size();
         if (totalApps == 0) {
@@ -1597,9 +1596,7 @@ public final class ProcessList extends ProcessListInternal
         return true;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void startPsiMonitoringAfterBoot() {
         ByteBuffer buf = ByteBuffer.allocate(4);
         buf.putInt(LMK_START_MONITORING);

@@ -16,6 +16,7 @@
 
 package com.android.server.location.contexthub;
 
+import android.annotation.Hide;
 import android.chre.flags.Flags;
 import android.hardware.location.ContextHubTransaction;
 import android.hardware.location.NanoAppState;
@@ -26,9 +27,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * An abstract class representing transactions requested to the Context Hub Service.
- *
- * @hide
  */
+@Hide
 abstract class ContextHubServiceTransaction {
     private final int mTransactionId;
 

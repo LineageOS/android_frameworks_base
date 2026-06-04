@@ -33,6 +33,7 @@ import static com.android.server.notification.Flags.favoritesIncomingCallLights;
 
 import android.Manifest.permission;
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
@@ -101,8 +102,8 @@ import java.util.Set;
 /**
  * NotificationManagerService helper for handling notification attention effects:
  *  make noise, vibrate, or flash the LED.
- * @hide
  */
+@Hide
 public final class NotificationAttentionHelper {
     static final String TAG = "NotifAttentionHelper";
     static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);

@@ -16,6 +16,7 @@
 
 package com.android.server.utils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.LongSparseArray;
@@ -332,8 +333,8 @@ public class WatchedLongSparseArray<E> extends WatchableImpl
      * and that multiple keys can map to the same value and this will
      * find only one of them.
      * <p>Note also that this method uses {@code equals} unlike {@code indexOfValue}.
-     * @hide
      */
+    @Hide
     public int indexOfValueByValue(E value) {
         return mStorage.indexOfValueByValue(value);
     }

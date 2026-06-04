@@ -16,15 +16,15 @@
 
 package com.android.server.stats.pull.netstats;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.Objects;
 
 /**
  * Information for a subscription that needed for sending NetworkStats related atoms.
- *
- * @hide
  */
+@Hide
 public final class SubInfo {
     public final int subId;
     public final int carrierId;

@@ -31,6 +31,7 @@ import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.PRI
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.SOME_AUTH_REQUIRED_AFTER_ADAPTIVE_AUTH_REQUEST;
 
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -99,9 +100,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Objects;
 
-/**
- * @hide
- */
+@Hide
 public class AuthenticationPolicyService extends SystemService {
     private static final String TAG = "AuthenticationPolicyService";
     private static final boolean DEBUG = Build.IS_DEBUGGABLE;

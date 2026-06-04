@@ -20,6 +20,7 @@ import static android.text.TextUtils.formatSimple;
 
 import static java.util.Comparator.comparingInt;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Handler;
@@ -85,9 +86,8 @@ import java.util.TreeSet;
  * <p>AnrTimer parameterized by the type <code>V</code>.  The public methods on AnrTimer require
  * an instance of <code>V</code>; the instance of <code>V</code> is a key that identifies a
  * specific timer.
- *
- * @hide
  */
+@Hide
 public class AnrTimer<V> implements AutoCloseable {
 
     /**

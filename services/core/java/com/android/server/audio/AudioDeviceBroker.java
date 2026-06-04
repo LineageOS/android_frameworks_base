@@ -52,6 +52,7 @@ import static com.android.server.audio.AudioService.BT_COMM_DEVICE_ACTIVE_SCO;
 import static com.android.server.audio.RouteSelectionStack.RouteClient;
 import static com.android.server.utils.EventLogger.Event.ALOGW;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.compat.CompatChanges;
@@ -119,9 +120,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 /**
- * @hide
  * (non final for mocking/spying)
  */
+@Hide
 public class AudioDeviceBroker {
 
     private static final String TAG = "AS.AudioDeviceBroker";

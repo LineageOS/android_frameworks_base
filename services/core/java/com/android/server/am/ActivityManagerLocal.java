@@ -19,6 +19,7 @@ package com.android.server.am;
 import static com.android.server.am.Flags.FLAG_GET_PACKAGE_NAMES_FOR_PID_API;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -56,8 +57,8 @@ public interface ActivityManagerLocal {
      * @param uid The UID of the app to be checked.
      * @param packageName The package name of the app to be checked.
      * @return whether the foreground service is allowed to have while-in-use permissions.
-     * @hide
      */
+    @Hide
     boolean canAllowWhileInUsePermissionInFgs(int pid, int uid, @NonNull String packageName);
 
     /**
@@ -66,8 +67,8 @@ public interface ActivityManagerLocal {
      *
      * @param uid The UID of the app that starts the foreground service.
      * @param durationMs elapsedRealTime duration in milliseconds.
-     * @hide
      */
+    @Hide
     void tempAllowWhileInUsePermissionInFgs(int uid, long durationMs);
 
     /**

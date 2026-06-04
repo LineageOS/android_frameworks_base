@@ -31,6 +31,7 @@ import static android.media.audio.Flags.blePeripheralDevices;
 import static com.android.media.audio.Flags.bleHearingAidDeviceImpl;
 import static com.android.media.audio.Flags.optimizeBtDeviceSwitch;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.bluetooth.BluetoothA2dp;
@@ -74,10 +75,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+
 /**
- * @hide
  * Class to encapsulate all communication with Bluetooth services
  */
+@Hide
 public class BtHelper {
 
     private static final String TAG = "AS.BtHelper";

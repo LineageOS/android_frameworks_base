@@ -19,6 +19,7 @@ package com.android.server.utils;
 import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.app.AlarmManager;
@@ -46,8 +47,8 @@ import java.util.function.Predicate;
  * kept for each key {@code K}.
  *
  * @param <K> Any class that will be used as the key. Must have a proper equals() implementation.
- * @hide
  */
+@Hide
 public abstract class AlarmQueue<K> implements AlarmManager.OnAlarmListener {
     private static final String TAG = AlarmQueue.class.getSimpleName();
     private static final boolean DEBUG = false;

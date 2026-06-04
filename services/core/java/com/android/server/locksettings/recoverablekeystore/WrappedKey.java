@@ -16,6 +16,7 @@
 
 package com.android.server.locksettings.recoverablekeystore;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.security.keystore.recovery.RecoveryController;
 import android.util.Log;
@@ -37,9 +38,8 @@ import javax.crypto.spec.GCMParameterSpec;
 
 /**
  * A {@link javax.crypto.SecretKey} wrapped with AES/GCM/NoPadding.
- *
- * @hide
  */
+@Hide
 public class WrappedKey {
     private static final String TAG = "WrappedKey";
 
@@ -113,8 +113,8 @@ public class WrappedKey {
      * @param platformKeyGenerationId The generation ID of the key used to wrap this key.
      *
      * @see RecoveryController#RECOVERY_STATUS_SYNC_IN_PROGRESS
-     * @hide
      */
+    @Hide
     public WrappedKey(byte[] nonce, byte[] keyMaterial, @Nullable byte[] keyMetadata,
             int platformKeyGenerationId) {
         this(nonce, keyMaterial, keyMetadata, platformKeyGenerationId,
@@ -130,9 +130,8 @@ public class WrappedKey {
      *     the key material when the key is uploaded to cloud.
      * @param platformKeyGenerationId The generation ID of the key used to wrap this key.
      * @param recoveryStatus recovery status of the key.
-     *
-     * @hide
      */
+    @Hide
     public WrappedKey(byte[] nonce, byte[] keyMaterial, @Nullable byte[] keyMetadata,
             int platformKeyGenerationId, int recoveryStatus) {
         mNonce = nonce;
@@ -144,45 +143,40 @@ public class WrappedKey {
 
     /**
      * Returns the nonce with which the key material was encrypted.
-     *
-     * @hide
      */
+    @Hide
     public byte[] getNonce() {
         return mNonce;
     }
 
     /**
      * Returns the encrypted key material.
-     *
-     * @hide
      */
+    @Hide
     public byte[] getKeyMaterial() {
         return mKeyMaterial;
     }
 
     /**
      * Returns the key metadata.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable byte[] getKeyMetadata() {
         return mKeyMetadata;
     }
 
     /**
      * Returns the generation ID of the platform key, with which this key was wrapped.
-     *
-     * @hide
      */
+    @Hide
     public int getPlatformKeyGenerationId() {
         return mPlatformKeyGenerationId;
     }
 
     /**
      * Returns recovery status of the key.
-     *
-     * @hide
      */
+    @Hide
     public int getRecoveryStatus() {
         return mRecoveryStatus;
     }
@@ -194,9 +188,8 @@ public class WrappedKey {
      * @throws NoSuchAlgorithmException if AES/GCM/NoPadding Cipher or AES key type is unavailable.
      * @throws BadPlatformKeyException if the {@code platformKey} has a different generation ID to
      *     any of the {@code wrappedKeys}.
-     *
-     * @hide
      */
+    @Hide
     public static Map<String, Pair<SecretKey, byte[]>> unwrapKeys(
             PlatformDecryptionKey platformKey,
             Map<String, WrappedKey> wrappedKeys)

@@ -16,6 +16,7 @@
 
 package com.android.server.security.authenticationpolicy;
 
+import android.annotation.Hide;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -44,9 +45,8 @@ import java.util.function.Function;
 
 /**
  * System service for managing watch ranging request.
- *
- * @hide
  */
+@Hide
 public class WatchRangingService implements WatchRangingServiceInternal {
     private static final String TAG = "WatchRangingServiceInternal";
     private static final String PROXIMITY_PROVIDER_SERVICE_BIND_INTENT_ACTION =

@@ -16,6 +16,7 @@
 
 package com.android.server.input;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -55,9 +56,8 @@ import java.util.Map;
 
 /**
  * Input manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class InputManagerInternal {
 
     // Backup and restore information for custom input gestures.
@@ -291,8 +291,8 @@ public abstract class InputManagerInternal {
     /**
      * Register shortcuts for input manager to dispatch.
      * Shortcut code is packed as (metaState << Integer.SIZE) | keyCode
-     * @hide
      */
+    @Hide
     public abstract void registerShortcutKey(long shortcutCode,
             IShortcutService shortcutKeyReceiver) throws RemoteException;
 

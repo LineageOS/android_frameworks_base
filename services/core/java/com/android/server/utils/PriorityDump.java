@@ -16,6 +16,7 @@
 
 package com.android.server.utils;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.io.FileDescriptor;
@@ -96,10 +97,8 @@ public class SpringfieldNuclearPowerPlant extends Binder {
  *
  atest FrameworksServicesTests:PriorityDumpTest
  * </code></pre>
- *
- *
- * @hide
  */
+@Hide
 public final class PriorityDump {
 
     public static final String PRIORITY_ARG = "--dump-priority";
@@ -208,9 +207,8 @@ public final class PriorityDump {
     /**
      * Helper for {@link android.os.Binder#dump(java.io.FileDescriptor, String[])} that supports the
      * {@link #PRIORITY_ARG} and {@link #PROTO_ARG} arguments.
-     *
-     * @hide
      */
+    @Hide
     public interface PriorityDumper {
 
         /**

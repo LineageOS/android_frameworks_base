@@ -16,6 +16,7 @@
 
 package com.android.server.soundtrigger_middleware;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.media.soundtrigger.Phrase;
 import android.media.soundtrigger.RecognitionConfig;
@@ -36,8 +37,8 @@ import java.util.Objects;
  * Service side of the injection interface which enforces a single client.
  * Essentially a facade that presents an ever-present, single injection client to the fake STHAL.
  * Proxies a binder interface, but should never be called as such.
- * @hide
  */
+@Hide
 
 public class SoundTriggerInjection implements ISoundTriggerInjection, IBinder.DeathRecipient {
 

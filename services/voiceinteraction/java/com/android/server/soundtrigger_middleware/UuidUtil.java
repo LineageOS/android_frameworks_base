@@ -16,13 +16,14 @@
 
 package com.android.server.soundtrigger_middleware;
 
+import android.annotation.Hide;
+
 import java.util.regex.Pattern;
 
 /**
  * Utilities for representing UUIDs as strings.
- *
- * @hide
  */
+@Hide
 public class UuidUtil {
     /**
      * Regex pattern that can be used to validate / extract the various fields of a string-formatted

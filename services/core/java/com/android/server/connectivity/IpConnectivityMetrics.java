@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.net.ConnectivityMetricsEvent;
 import android.net.IIpConnectivityMetrics;
@@ -56,9 +57,8 @@ import java.util.function.ToIntFunction;
 
 /**
  * Event buffering service for core networking and connectivity metrics.
- *
- * @hide
  */
+@Hide
 final public class IpConnectivityMetrics extends SystemService {
     private static final String TAG = IpConnectivityMetrics.class.getSimpleName();
     private static final boolean DBG = false;

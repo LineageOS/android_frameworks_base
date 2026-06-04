@@ -16,6 +16,7 @@
 
 package com.android.server.connectivity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.security.LegacyVpnProfileStore;
 
@@ -23,17 +24,18 @@ import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * Mockable indirection to the actual profile store.
- * @hide
  */
+@Hide
 public class VpnProfileStore {
+
     /**
      * Stores the profile under the alias in the profile database. Existing profiles by the
      * same name will be replaced.
      * @param alias The name of the profile
      * @param profile The profile.
      * @return true if the profile was successfully added. False otherwise.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean put(@NonNull String alias, @NonNull byte[] profile) {
         return LegacyVpnProfileStore.put(alias, profile);
@@ -46,8 +48,8 @@ public class VpnProfileStore {
      *         LegacyVpnProfileStore#put or with
      *         android.security.Keystore.put(Credentials.VPN + alias).
      *         Returns null if no profile was found.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public byte[] get(@NonNull String alias) {
         return LegacyVpnProfileStore.get(alias);
@@ -57,8 +59,8 @@ public class VpnProfileStore {
      * Removes a profile by the name alias from the profile database.
      * @param alias Name of the profile to be removed.
      * @return True if a profile was removed. False if no such profile was found.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean remove(@NonNull String alias) {
         return LegacyVpnProfileStore.remove(alias);
@@ -68,8 +70,8 @@ public class VpnProfileStore {
      * Lists the vpn profiles stored in the database.
      * @return An array of strings representing the aliases stored in the profile database.
      *         The return value may be empty but never null.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public @NonNull String[] list(@NonNull String prefix) {
         return LegacyVpnProfileStore.list(prefix);

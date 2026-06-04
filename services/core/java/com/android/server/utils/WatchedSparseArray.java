@@ -16,6 +16,7 @@
 
 package com.android.server.utils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.SparseArray;
@@ -224,9 +225,9 @@ public class WatchedSparseArray<E> extends WatchableImpl
     }
 
     /**
-     * @hide
      * Removes the mapping from the specified key, if there was any, returning the old value.
      */
+    @Hide
     public E removeReturnOld(int key) {
         final E result = mStorage.removeReturnOld(key);
         unregisterChildIf(result);
@@ -394,8 +395,8 @@ public class WatchedSparseArray<E> extends WatchableImpl
      * and that multiple keys can map to the same value and this will
      * find only one of them.
      * <p>Note also that this method uses {@code equals} unlike {@code indexOfValue}.
-     * @hide
      */
+    @Hide
     public int indexOfValueByValue(E value) {
         return mStorage.indexOfValueByValue(value);
     }

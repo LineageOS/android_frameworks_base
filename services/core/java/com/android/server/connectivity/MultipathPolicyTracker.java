@@ -29,6 +29,7 @@ import static android.provider.Settings.Global.NETWORK_DEFAULT_DAILY_MULTIPATH_Q
 import static com.android.server.net.NetworkPolicyManagerInternal.QUOTA_TYPE_MULTIPATH;
 import static com.android.server.net.NetworkPolicyManagerService.OPPORTUNISTIC_QUOTA_UNKNOWN;
 
+import android.annotation.Hide;
 import android.app.usage.NetworkStatsManager;
 import android.app.usage.NetworkStatsManager.UsageCallback;
 import android.content.BroadcastReceiver;
@@ -84,9 +85,8 @@ import java.util.concurrent.TimeUnit;
  *   network (i.e., when the app explicitly selected such networks).
  *
  * Currently, quota is determined on a daily basis, from midnight to midnight local time.
- *
- * @hide
  */
+@Hide
 public class MultipathPolicyTracker {
     private static String TAG = MultipathPolicyTracker.class.getSimpleName();
 

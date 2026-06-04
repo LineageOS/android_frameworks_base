@@ -24,6 +24,7 @@ import static android.net.NetworkCapabilities.TRANSPORT_VPN;
 import static android.net.NetworkCapabilities.TRANSPORT_WIFI;
 import static android.net.NetworkCapabilities.TRANSPORT_WIFI_AWARE;
 
+import android.annotation.Hide;
 import android.net.ConnectivityMetricsEvent;
 import android.net.metrics.ApfProgramEvent;
 import android.net.metrics.ApfStats;
@@ -51,7 +52,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 
-/** @hide */
+@Hide
 final public class IpConnectivityEventBuilder {
     private IpConnectivityEventBuilder() {
     }

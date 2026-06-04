@@ -19,6 +19,7 @@ package com.android.server.accessibility;
 import static android.accessibilityservice.AccessibilityTrace.FLAGS_INPUT_FILTER;
 import static android.util.MathUtils.sqrt;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -76,7 +77,7 @@ public class MouseKeysInterceptor extends BaseEventStreamTransformation
 
     private static final boolean DEBUG = AccessibilityLogUtil.isDebugEnabled(LOG_TAG);
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "MESSAGE_", value = {
             MESSAGE_STOP_MOUSE_ACTION,

@@ -16,6 +16,7 @@
 
 package com.android.server.audio;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
@@ -55,9 +56,8 @@ import java.util.function.Consumer;
  * used by AudioService. As its methods are called on the message handler thread
  * of AudioService, the actual work is offloaded to a dedicated thread.
  * This helps keeping AudioService responsive.
- *
- * @hide
  */
+@Hide
 class SoundEffectsHelper {
     private static final String TAG = "AS.SfxHelper";
 

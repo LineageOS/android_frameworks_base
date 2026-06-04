@@ -18,6 +18,7 @@ package com.android.server.theming;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -50,9 +51,8 @@ import com.android.server.SystemService;
  *     <li>{@link ThemeEnvironment}: Provides access to system properties and state.</li>
  *     <li>{@link ThemeBinderService}: Provides the public Binder interface for apps.</li>
  * </ul>
- *
- * @hide
  */
+@Hide
 @FlaggedApi(android.server.Flags.FLAG_ENABLE_THEME_SERVICE)
 public class ThemeManagerService extends SystemService {
     private static final String TAG = "ThemeManagerService";
@@ -189,7 +189,7 @@ public class ThemeManagerService extends SystemService {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     ThemeManagerInternal getLocalService() {
         return mImpl;

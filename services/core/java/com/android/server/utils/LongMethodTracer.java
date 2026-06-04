@@ -18,6 +18,7 @@ package com.android.server.utils;
 
 import static android.os.Trace.TRACE_TAG_ACTIVITY_MANAGER;
 
+import android.annotation.Hide;
 import android.os.Trace;
 import android.util.Slog;
 
@@ -31,9 +32,8 @@ import com.android.internal.annotations.Keep;
  *
  * <p>The collected tracing information currently appears in the ANR report if the traced process
  * encounters an ANR during or after the tracing window.
- *
- * @hide
  */
+@Hide
 public class LongMethodTracer {
     private static final String TAG = "LongMethodTracer";
 

@@ -16,6 +16,7 @@
 
 package com.android.server.notification;
 
+import android.annotation.Hide;
 import android.app.job.JobInfo;
 import android.app.job.JobParameters;
 import android.app.job.JobScheduler;
@@ -29,8 +30,8 @@ import com.android.server.LocalServices;
 /**
  * JobService implementation for scheduling the notification informing users about
  * notification permissions updates and taking them to review their existing permissions.
- * @hide
  */
+@Hide
 public class ReviewNotificationPermissionsJobService extends JobService {
     public static final String TAG = "ReviewNotificationPermissionsJobService";
 

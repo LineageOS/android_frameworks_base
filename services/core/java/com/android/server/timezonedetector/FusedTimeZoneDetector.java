@@ -15,6 +15,7 @@
  */
 package com.android.server.timezonedetector;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -32,9 +33,8 @@ import java.lang.annotation.Target;
  * <p>This component acts as the central decision-maker for the device's time zone. It receives time
  * zone suggestions from origins like telephony and location, resolves any conflicts, and sets the
  * suggests time zone for the device.
- *
- * @hide
  */
+@Hide
 public interface FusedTimeZoneDetector extends Dumpable {
 
     /** A listener that can set the device time zone. */

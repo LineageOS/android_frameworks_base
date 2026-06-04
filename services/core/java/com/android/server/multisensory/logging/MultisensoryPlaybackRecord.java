@@ -16,6 +16,7 @@
 
 package com.android.server.multisensory.logging;
 
+import android.annotation.Hide;
 import android.icu.text.SimpleDateFormat;
 import android.os.multisensory.MultisensoryManager;
 
@@ -26,9 +27,8 @@ import java.util.Locale;
 /**
  * A single record of playback in the {@link MultisensoryService} that results from {@link
  * MultisensoryService#playToken(int)}.
- *
- * @hide
  */
+@Hide
 public class MultisensoryPlaybackRecord {
 
     private static final SimpleDateFormat DATE_FORMAT =

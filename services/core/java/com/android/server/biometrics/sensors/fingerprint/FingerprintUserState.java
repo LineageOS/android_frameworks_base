@@ -16,6 +16,7 @@
 
 package com.android.server.biometrics.sensors.fingerprint;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.hardware.fingerprint.Fingerprint;
@@ -33,8 +34,8 @@ import java.util.ArrayList;
 
 /**
  * Class managing the set of fingerprint per user across device reboots.
- * @hide
  */
+@Hide
 public class FingerprintUserState extends BiometricUserState<Fingerprint> {
 
     private static final String TAG = "FingerprintState";

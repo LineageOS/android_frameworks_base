@@ -23,6 +23,7 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 
 import android.animation.ObjectAnimator;
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -95,7 +96,7 @@ class FlashNotificationsController {
      */
     private static final int TYPE_LONG_PREVIEW = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_DEFAULT,

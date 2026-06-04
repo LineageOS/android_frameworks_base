@@ -16,6 +16,7 @@
 
 package com.android.server.biometrics.sensors.face;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.hardware.face.Face;
@@ -34,8 +35,8 @@ import java.util.ArrayList;
 
 /**
  * Class managing the set of faces per user across device reboots.
- * @hide
  */
+@Hide
 public class FaceUserState extends BiometricUserState<Face> {
 
     private static final String TAG = "FaceState";

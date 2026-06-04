@@ -15,6 +15,7 @@
  */
 package com.android.server.location.contexthub;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.chre.flags.Flags;
@@ -59,9 +60,7 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * @hide
- */
+@Hide
 public abstract class IContextHubWrapper {
     private static final boolean DEBUG = false;
     private static final String TAG = "IContextHubWrapper";

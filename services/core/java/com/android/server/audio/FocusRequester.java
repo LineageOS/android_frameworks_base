@@ -19,6 +19,7 @@ package com.android.server.audio;
 import static com.android.server.utils.EventLogger.Event.ALOGE;
 import static com.android.server.utils.EventLogger.Event.ALOGW;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.UserProperties;
@@ -41,11 +42,11 @@ import java.io.PrintWriter;
 import java.util.List;
 
 /**
- * @hide
  * Class to handle all the information about a user of audio focus. The lifecycle of each
  * instance is managed by android.media.MediaFocusControl, from its addition to the audio focus
  * stack, or the map of focus owners for an external focus policy, to its release.
  */
+@Hide
 public class FocusRequester {
 
     // on purpose not using this classe's name, as it will only be used from MediaFocusControl

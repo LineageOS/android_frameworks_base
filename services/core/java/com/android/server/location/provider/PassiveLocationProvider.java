@@ -21,6 +21,7 @@ import static android.location.provider.ProviderProperties.POWER_USAGE_LOW;
 
 import static com.android.internal.util.ConcurrentUtils.DIRECT_EXECUTOR;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.location.LocationResult;
 import android.location.provider.ProviderProperties;
@@ -36,9 +37,8 @@ import java.util.Collections;
  * A passive location provider reports locations received from other providers
  * for clients that want to listen passively without actually triggering
  * location updates.
- *
- * @hide
  */
+@Hide
 public class PassiveLocationProvider extends AbstractLocationProvider {
 
     private static final ProviderProperties PROPERTIES = new ProviderProperties.Builder()

@@ -18,6 +18,7 @@ package com.android.server.theming;
 
 import static android.util.TypedValue.TYPE_INT_COLOR_ARGB8;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.om.FabricatedOverlay;
 import android.content.om.OverlayIdentifier;
@@ -48,9 +49,8 @@ import java.util.concurrent.CancellationException;
  * <p>
  * This class encapsulates the logic for generating {@link FabricatedOverlay} instances
  * from a {@link ColorScheme} and committing them to the {@link OverlayManagerInternal}.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class ThemeOverlayHelper {
     private static final String TAG = "ThemeOverlayHelper";

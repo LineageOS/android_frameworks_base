@@ -16,6 +16,7 @@
 
 package com.android.server.biometrics.sensors;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.hardware.biometrics.BiometricAuthenticator;
 
@@ -23,8 +24,8 @@ import java.util.List;
 
 /**
  * Interface for utilities managing biometrics and their relevant settings.
- * @hide
  */
+@Hide
 public interface BiometricUtils<T extends BiometricAuthenticator.Identifier> {
     List<T> getBiometricsForUser(Context context, int userId);
     void addBiometricForUser(Context context, int userId, T identifier);

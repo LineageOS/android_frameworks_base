@@ -16,6 +16,7 @@
 
 package com.android.server.security.advancedprotection;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Environment;
@@ -46,9 +47,8 @@ import javax.xml.datatype.DatatypeConfigurationException;
  * #getSystemConfigFile()}.
  *
  * <p>Use {@link #isFeatureIdAvailable(int)} for Advanced Protection feature availability.
- *
- * @hide
  */
+@Hide
 public class AdvancedProtectionConfigLoader {
     private static final String ADVANCED_PROTECTION_CONFIG_DIR = "advanced-protection-config";
     private static final String ETC_DIR = "etc";

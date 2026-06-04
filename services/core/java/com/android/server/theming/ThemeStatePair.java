@@ -16,6 +16,7 @@
 
 package com.android.server.theming;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.content.theming.ThemeStyle;
@@ -50,9 +51,8 @@ import java.util.concurrent.Future;
  * </ol>
  * This snapshot contains all data required by {@link ThemeOverlayHelper} to apply overlays,
  * allowing that expensive operation to execute <b>without holding any locks</b>.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility =
         VisibleForTesting.Visibility.PACKAGE)
 public class ThemeStatePair {

@@ -89,6 +89,7 @@ import android.accessibilityservice.IAccessibilityServiceClient;
 import android.accessibilityservice.MagnificationConfig;
 import android.accessibilityservice.TouchInteractionController;
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.PermissionManuallyEnforced;
@@ -4844,9 +4845,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      * Turns on or off a shortcut type of the accessibility features. The {@code shortcutTypes} is a
      * flag that contains values defined in the
      * {@link ShortcutConstants.USER_SHORTCUT_TYPES}.
-     *
-     * @hide
      */
+    @Hide
     @Override
     @EnforcePermission(MANAGE_ACCESSIBILITY)
     public void enableShortcutsForTargets(

@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 package com.android.server.tv.tunerresourcemanager;
+import android.annotation.Hide;
+
 
 /**
  * A CiCam resource object used by the Tuner Resource Manager to record the CiCam
  * information.
- *
- * @hide
  */
+@Hide
 public final class CiCamResource extends CasResource {
     private CiCamResource(Builder builder) {
         super(builder);

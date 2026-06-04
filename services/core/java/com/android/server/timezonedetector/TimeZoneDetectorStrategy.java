@@ -15,6 +15,7 @@
  */
 package com.android.server.timezonedetector;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
@@ -100,9 +101,8 @@ import java.lang.annotation.Target;
  * <p>Implementations of this class must be thread-safe as calls calls like {@link
  * #generateMetricsState()} and {@link #dump(IndentingPrintWriter, String[])} may be called on
  * different threads concurrently with other operations.
- *
- * @hide
  */
+@Hide
 public interface TimeZoneDetectorStrategy extends Dumpable {
     @IntDef({ORIGIN_UNKNOWN, ORIGIN_MANUAL, ORIGIN_TELEPHONY, ORIGIN_LOCATION, ORIGIN_FUSED})
     @Retention(RetentionPolicy.SOURCE)

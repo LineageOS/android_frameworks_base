@@ -30,6 +30,7 @@ import static android.os.BatteryConsumer.POWER_COMPONENT_BASE;
 import static com.android.internal.util.ConcurrentUtils.DIRECT_EXECUTOR;
 
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresNoPermission;
 import android.annotation.SuppressLint;
@@ -707,8 +708,8 @@ public final class BatteryStatsService extends IBatteryStats.Stub
      * Sets the number of displays to track in BatteryStats. Mainly for testing.
      *
      * @param displayCount The number of displays.
-     * @hide
      */
+    @Hide
     // TODO(b/467244575) : Use stricter checks to restrict for test usage only.
     @VisibleForTesting
     void setDisplayCount(final int displayCount) {
@@ -3485,8 +3486,8 @@ public final class BatteryStatsService extends IBatteryStats.Stub
 
     /**
      * Gets a snapshot of cellular stats
-     * @hide
      */
+    @Hide
     @Override
     @EnforcePermission(anyOf = {UPDATE_DEVICE_STATS, BATTERY_STATS})
     public CellularBatteryStats getCellularBatteryStats() {
@@ -3501,8 +3502,8 @@ public final class BatteryStatsService extends IBatteryStats.Stub
 
     /**
      * Gets a snapshot of Wifi stats
-     * @hide
      */
+    @Hide
     @Override
     @EnforcePermission(anyOf = {UPDATE_DEVICE_STATS, BATTERY_STATS})
     public WifiBatteryStats getWifiBatteryStats() {
@@ -3517,8 +3518,8 @@ public final class BatteryStatsService extends IBatteryStats.Stub
 
     /**
      * Gets a snapshot of Gps stats
-     * @hide
      */
+    @Hide
     @Override
     @EnforcePermission(BATTERY_STATS)
     public GpsBatteryStats getGpsBatteryStats() {
@@ -3533,8 +3534,8 @@ public final class BatteryStatsService extends IBatteryStats.Stub
 
     /**
      * Gets a snapshot of wake lock stats
-     * @hide
      */
+    @Hide
     @Override
     @EnforcePermission(BATTERY_STATS)
     public WakeLockStats getWakeLockStats() {
@@ -3549,8 +3550,8 @@ public final class BatteryStatsService extends IBatteryStats.Stub
 
     /**
      * Gets a snapshot of Bluetooth stats
-     * @hide
      */
+    @Hide
     @Override
     @EnforcePermission(BATTERY_STATS)
     public BluetoothBatteryStats getBluetoothBatteryStats() {
@@ -3719,9 +3720,8 @@ public final class BatteryStatsService extends IBatteryStats.Stub
 
     /**
      * Delay for sending ACTION_CHARGING after device is plugged in.
-     *
-     * @hide
      */
+    @Hide
     @EnforcePermission(POWER_SAVER)
     public boolean setChargingStateUpdateDelayMillis(int delayMillis) {
         super.setChargingStateUpdateDelayMillis_enforcePermission();

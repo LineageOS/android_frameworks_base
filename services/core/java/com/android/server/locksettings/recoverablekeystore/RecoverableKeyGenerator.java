@@ -16,6 +16,7 @@
 
 package com.android.server.locksettings.recoverablekeystore;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.Log;
@@ -37,9 +38,8 @@ import javax.crypto.spec.SecretKeySpec;
  * <p>Generates/imports 256-bit AES keys, which can be used for encrypt and decrypt with AES-GCM.
  * They are synced to disk wrapped by a platform key. This allows them to be exported to a remote
  * service.
- *
- * @hide
  */
+@Hide
 public class RecoverableKeyGenerator {
 
     private static final String TAG = "PlatformKeyGen";
@@ -53,9 +53,8 @@ public class RecoverableKeyGenerator {
      *
      * @throws NoSuchAlgorithmException if "AES" key generation or "AES/GCM/NoPadding" cipher is
      *     unavailable. Should never happen.
-     *
-     * @hide
      */
+    @Hide
     public static RecoverableKeyGenerator newInstance(RecoverableKeyStoreDb database)
             throws NoSuchAlgorithmException {
         // NB: This cannot use AndroidKeyStore as the provider, as we need access to the raw key
@@ -91,9 +90,8 @@ public class RecoverableKeyGenerator {
      *     the database.
      * @throws KeyStoreException if there is a KeyStore error wrapping the generated key.
      * @throws InvalidKeyException if the platform key cannot be used to wrap keys.
-     *
-     * @hide
      */
+    @Hide
     public byte[] generateAndStoreKey(
             PlatformEncryptionKey platformKey, int userId, int uid, String alias,
             @Nullable byte[] metadata)
@@ -136,9 +134,8 @@ public class RecoverableKeyGenerator {
      *     the database.
      * @throws KeyStoreException if there is a KeyStore error wrapping the generated key.
      * @throws InvalidKeyException if the platform key cannot be used to wrap keys.
-     *
-     * @hide
      */
+    @Hide
     public void importKey(
             @NonNull PlatformEncryptionKey platformKey, int userId, int uid, @NonNull String alias,
             @NonNull byte[] keyBytes, @Nullable byte[] metadata)

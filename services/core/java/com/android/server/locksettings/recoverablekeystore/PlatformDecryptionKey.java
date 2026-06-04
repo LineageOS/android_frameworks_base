@@ -16,6 +16,8 @@
 
 package com.android.server.locksettings.recoverablekeystore;
 
+import android.annotation.Hide;
+
 import javax.crypto.SecretKey;
 
 /**
@@ -24,9 +26,8 @@ import javax.crypto.SecretKey;
  * <p>This is a private key stored in AndroidKeyStore. Has an associated generation ID, which is
  * stored with wrapped keys, allowing us to ensure the wrapped key has the same version as the
  * platform key.
- *
- * @hide
  */
+@Hide
 public class PlatformDecryptionKey {
 
     private final int mGenerationId;
@@ -37,9 +38,8 @@ public class PlatformDecryptionKey {
      *
      * @param generationId The generation ID of the platform key.
      * @param key The key handle in AndroidKeyStore.
-     *
-     * @hide
      */
+    @Hide
     public PlatformDecryptionKey(int generationId, SecretKey key) {
         mGenerationId = generationId;
         mKey = key;
@@ -47,18 +47,16 @@ public class PlatformDecryptionKey {
 
     /**
      * Returns the generation ID.
-     *
-     * @hide
      */
+    @Hide
     public int getGenerationId() {
         return mGenerationId;
     }
 
     /**
      * Returns the actual key, which can be used to decrypt.
-     *
-     * @hide
      */
+    @Hide
     public SecretKey getKey() {
         return mKey;
     }

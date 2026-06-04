@@ -16,6 +16,8 @@
 
 package com.android.server.locksettings.recoverablekeystore;
 
+import android.annotation.Hide;
+
 import java.security.Key;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
@@ -25,9 +27,8 @@ import java.security.UnrecoverableKeyException;
 /**
  * Proxies {@link java.security.KeyStore}. As all of its methods are final, it cannot otherwise be
  * mocked for tests.
- *
- * @hide
  */
+@Hide
 public interface KeyStoreProxy {
 
     /** @see KeyStore#containsAlias(String) */

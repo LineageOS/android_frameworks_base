@@ -18,6 +18,7 @@ package com.android.server.accessibility.gestures;
 
 import static com.android.server.accessibility.gestures.TouchExplorer.DEBUG;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Handler;
@@ -34,8 +35,8 @@ import com.android.server.accessibility.Flags;
  * onUp, etc methods as necessary. If you don't override a method your matcher will do nothing in
  * response to that type of event. Finally, be sure to give your gesture a name by overriding
  * getGestureName().
- * @hide
  */
+@Hide
 public abstract class GestureMatcher {
     // Potential states for this individual gesture matcher.
     // In STATE_CLEAR, this matcher is accepting new motion events but has not formally signaled

@@ -16,6 +16,7 @@
 
 package com.android.server.soundtrigger_middleware;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.media.soundtrigger.ModelParameterRange;
@@ -79,9 +80,8 @@ import java.util.Set;
  * performance-critical
  * path.
  * </ul>
- *
- * @hide
  */
+@Hide
 class SoundTriggerModule implements IBinder.DeathRecipient, ISoundTriggerHal.GlobalCallback {
     static private final String TAG = "SoundTriggerModule";
     @NonNull private final HalFactory mHalFactory;

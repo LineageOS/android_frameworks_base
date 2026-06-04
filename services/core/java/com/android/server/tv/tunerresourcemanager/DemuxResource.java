@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 package com.android.server.tv.tunerresourcemanager;
+import android.annotation.Hide;
+
 
 /**
  * A demux resource object used by the Tuner Resource Manager to record the tuner Demux
  * information.
- *
- * @hide
  */
+@Hide
 public final class DemuxResource extends TunerResourceBasic {
 
     private final int mFilterTypes;

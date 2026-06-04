@@ -20,6 +20,7 @@ import static android.security.advancedprotection.AdvancedProtectionManager.ADVA
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_ENABLE_MTE;
 import static android.security.advancedprotection.AdvancedProtectionManager.FeatureId;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.admin.DevicePolicyManager;
 import android.content.Context;
@@ -27,7 +28,7 @@ import android.os.SystemProperties;
 import android.security.advancedprotection.AdvancedProtectionFeature;
 import android.util.Slog;
 
-/** @hide */
+@Hide
 public final class MemoryTaggingExtensionHook
         extends AdvancedProtectionHook {
     private static final String TAG = "AdvancedProtectionMTE";

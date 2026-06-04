@@ -16,6 +16,7 @@
 
 package com.android.server.am;
 
+import android.annotation.Hide;
 import android.os.Trace;
 
 import java.util.HashMap;
@@ -23,9 +24,8 @@ import java.util.UUID;
 
 /**
  * Adds a unique id to a trace.
- *
- * @hide
  */
+@Hide
 public class TraceErrorLogger {
     private static final String COUNTER_PREFIX = "ErrorId:";
     private static final int PLACEHOLDER_VALUE = 1;

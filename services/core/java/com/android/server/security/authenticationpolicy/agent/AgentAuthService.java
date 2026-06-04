@@ -18,6 +18,7 @@ package com.android.server.security.authenticationpolicy.agent;
 
 import static com.android.server.security.authenticationpolicy.agent.AgentSessionMap.Key;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -67,9 +68,8 @@ import java.util.concurrent.TimeUnit;
  *
  * This service is not meant to be exposed directly to an agent, but is an internal service
  * that higher-level Android services will use as a part of their overall orchestration.
- *
- * @hide
  */
+@Hide
 @SuppressLint("MissingPermission")
 public class AgentAuthService implements AgentAuthServiceInternal {
     private static final String TAG = "AgentAuthService";

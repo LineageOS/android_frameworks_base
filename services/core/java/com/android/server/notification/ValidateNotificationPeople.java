@@ -19,6 +19,7 @@ package com.android.server.notification;
 import static com.android.server.notification.NotificationRecord.CONTACT_LEVEL_NONE;
 import static com.android.server.notification.NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.Notification;
 import android.app.Person;
@@ -59,9 +60,8 @@ import java.util.concurrent.TimeUnit;
 /**
  * This {@link NotificationSignalExtractor} attempts to validate
  * people references. Also elevates the priority of real people.
- *
- * @hide
  */
+@Hide
 public class ValidateNotificationPeople implements NotificationSignalExtractor {
     // Using a shorter log tag since setprop has a limit of 32chars on variable name.
     private static final String TAG = "ValidateNoPeople";

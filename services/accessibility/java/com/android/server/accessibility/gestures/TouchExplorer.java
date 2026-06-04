@@ -38,6 +38,7 @@ import static com.android.server.accessibility.gestures.TouchState.ALL_POINTER_I
 
 import android.accessibilityservice.AccessibilityGestureEvent;
 import android.accessibilityservice.AccessibilityService;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.graphics.Insets;
@@ -84,9 +85,8 @@ import java.util.function.Supplier;
  *   <li>7. Tapping and holding for a while performs a long press in a similar fashion
  *          as the click above.</li>
  * <ol>
- *
- * @hide
  */
+@Hide
 public class TouchExplorer extends BaseEventStreamTransformation
         implements GestureManifold.Listener {
 

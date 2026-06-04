@@ -258,6 +258,7 @@ import android.Manifest;
 import android.Manifest.permission;
 import android.annotation.EnforcePermission;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -710,18 +711,20 @@ public class ActivityManagerService extends IActivityManager.Stub
 
     /**
      * A content provider association.
-     * @hide
      */
+    @Hide
     public static final int ASSOCIATION_TYPE_PROVIDER = 1;
+
     /**
      * A broadcast receiver association.
-     * @hide
      */
+    @Hide
     public static final int ASSOCIATION_TYPE_RECEIVER = 2;
+
     /**
      * A service association.
-     * @hide
      */
+    @Hide
     public static final int ASSOCIATION_TYPE_SERVICE = 3;
 
     public static final int MY_PID = myPid();

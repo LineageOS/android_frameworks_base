@@ -24,6 +24,7 @@ import static android.media.audio.Flags.audioFocusDesktop;
 import static android.media.audio.Flags.audioFocusIsolation;
 import static android.media.audiopolicy.Flags.enableFadeManagerConfiguration;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.media.AudioAttributes;
@@ -60,10 +61,7 @@ import java.util.Set;
 import java.util.Stack;
 import java.util.function.Predicate;
 
-/**
- * @hide
- *
- */
+@Hide
 public class MediaFocusControl implements PlayerFocusEnforcer {
 
     private static final String TAG = "MediaFocusControl";

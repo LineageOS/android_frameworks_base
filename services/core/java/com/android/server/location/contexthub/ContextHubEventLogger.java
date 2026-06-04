@@ -16,6 +16,7 @@
 
 package com.android.server.location.contexthub;
 
+import android.annotation.Hide;
 import android.chre.flags.Flags;
 import android.hardware.location.NanoAppMessage;
 import android.util.Log;
@@ -31,9 +32,8 @@ import java.util.Optional;
  * message to a nanoapp, and context hub restarts. The dump() function
  * will be called during debug dumps, giving access to the event information
  * and aggregate data since the instantiation of this class.
- *
- * @hide
  */
+@Hide
 public class ContextHubEventLogger {
 
     /**

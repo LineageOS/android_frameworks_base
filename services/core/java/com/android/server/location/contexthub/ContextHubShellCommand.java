@@ -16,6 +16,7 @@
 
 package com.android.server.location.contexthub;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.ShellCommand;
 
@@ -25,9 +26,8 @@ import java.io.PrintWriter;
  * ShellCommands for ContextHubService.
  *
  * Use with {@code adb shell cmd contexthub ...}.
- *
- * @hide
  */
+@Hide
 public class ContextHubShellCommand extends ShellCommand {
 
     // Internal service impl -- must perform security checks before touching.

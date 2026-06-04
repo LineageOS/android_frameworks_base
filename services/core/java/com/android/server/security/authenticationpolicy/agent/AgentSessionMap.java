@@ -16,6 +16,7 @@
 
 package com.android.server.security.authenticationpolicy.agent;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.content.Context;
@@ -37,9 +38,8 @@ import java.util.stream.Collectors;
  * The map is backed by a {@link java.util.concurrent.ConcurrentHashMap} and offers the
  * same read/write behavior for map entries. There are no ordering guarantees about the state of
  * the values exposed via settings.
- *
- * @hide
  */
+@Hide
 public class AgentSessionMap {
 
     private static final String TAG = "AgentSessionMap";

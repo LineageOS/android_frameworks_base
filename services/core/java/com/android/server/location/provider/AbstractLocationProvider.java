@@ -16,6 +16,7 @@
 
 package com.android.server.location.provider;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.location.LocationResult;
 import android.location.provider.ProviderProperties;
@@ -37,9 +38,8 @@ import java.util.function.UnaryOperator;
 
 /**
  * Base class for all location providers.
- *
- * @hide
  */
+@Hide
 public abstract class AbstractLocationProvider {
 
     /**

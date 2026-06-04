@@ -35,6 +35,7 @@ import static android.hardware.usb.UsbPortStatus.POWER_BRICK_STATUS_DISCONNECTED
 import static android.hardware.usb.UsbPortStatus.POWER_BRICK_STATUS_UNKNOWN;
 import static android.hardware.usb.InternalUsbDataSignalDisableReason.USB_DISABLE_REASON_APM;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.app.ActivityManager;
 import android.app.KeyguardManager;
@@ -102,9 +103,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * AAPM Feature for managing and protecting USB data signal from attacks.
- *
- * @hide
  */
+@Hide
 public class UsbDataAdvancedProtectionHook extends AdvancedProtectionHook {
     private static final String TAG = "AdvancedProtectionUsb";
 

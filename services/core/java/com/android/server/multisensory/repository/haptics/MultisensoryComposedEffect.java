@@ -16,6 +16,7 @@
 
 package com.android.server.multisensory.repository.haptics;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -37,9 +38,8 @@ import java.util.List;
  *
  * <p>The effect supports fallback vibrations if the composition of primitives is not supported and
  * if the device supports amplitude control.
- *
- * @hide
  */
+@Hide
 public class MultisensoryComposedEffect implements MultisensoryHapticEffect {
 
     private static final String TAG = "MultisensoryComposedEffect";

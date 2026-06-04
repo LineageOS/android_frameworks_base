@@ -114,6 +114,7 @@ import static com.android.systemui.shared.Flags.notificationSoundEnabledPreferen
 
 import android.Manifest;
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -358,9 +359,8 @@ import java.util.stream.IntStream;
  * volume and later persist to the database. Similarly, setting the ringer mode
  * will update the state and broadcast a change and in a separate thread later
  * persist the ringer mode.
- *
- * @hide
  */
+@Hide
 public class AudioService extends IAudioService.Stub
         implements AccessibilityManager.TouchExplorationStateChangeListener,
             AccessibilityManager.AccessibilityServicesStateChangeListener,
@@ -9668,10 +9668,10 @@ public class AudioService extends IAudioService.Stub
     }
 
     /**
-     * @hide
      * The states that can be used with AudioService.setBluetoothHearingAidDeviceConnectionState()
      * and AudioService.setBluetoothA2dpDeviceConnectionStateSuppressNoisyIntent()
      */
+    @Hide
     @IntDef({
             BluetoothProfile.STATE_DISCONNECTED,
             BluetoothProfile.STATE_CONNECTED,
@@ -9680,9 +9680,9 @@ public class AudioService extends IAudioService.Stub
     public @interface BtProfileConnectionState {}
 
     /**
-     * @hide
      * The profiles that can be used with AudioService.handleBluetoothActiveDeviceChanged()
      */
+    @Hide
     @IntDef({
             BluetoothProfile.HEARING_AID,
             BluetoothProfile.A2DP,
@@ -17058,7 +17058,6 @@ public class AudioService extends IAudioService.Stub
     }
 
     /**
-     * @hide
      * Sets an additional audio output device delay in milliseconds.
      *
      * The additional output delay is a request to the output device to
@@ -17079,6 +17078,7 @@ public class AudioService extends IAudioService.Stub
      * @return true if successful, false if the device does not support output device delay
      *     or the delay is not in range of {@link #getMaxAdditionalOutputDeviceDelay()}.
      */
+    @Hide
     @Override
     //@RequiresPermission(MODIFY_AUDIO_ROUTING)
     public boolean setAdditionalOutputDeviceDelay(
@@ -17096,7 +17096,6 @@ public class AudioService extends IAudioService.Stub
     }
 
     /**
-     * @hide
      * Returns the current audio output device delay value of key in milliseconds.
      *
      * In aidl implementation, the param of getParameters is "key" and reply delay of all supported
@@ -17119,6 +17118,7 @@ public class AudioService extends IAudioService.Stub
      * @return the delay value of key. This is a non-negative number.
      *     {@code 0} is returned if unsupported.
      */
+    @Hide
     private long getDelayByKeyDevice(@NonNull String key, @NonNull AudioDeviceAttributes device) {
         long delayMillis = 0;
 
@@ -17151,7 +17151,6 @@ public class AudioService extends IAudioService.Stub
     }
 
     /**
-     * @hide
      * Returns the current additional audio output device delay in milliseconds.
      *
      * @param deviceType
@@ -17159,6 +17158,7 @@ public class AudioService extends IAudioService.Stub
      * @return the additional output device delay. This is a non-negative number.
      *     {@code 0} is returned if unsupported.
      */
+    @Hide
     @Override
     @IntRange(from = 0)
     public long getAdditionalOutputDeviceDelay(@NonNull AudioDeviceAttributes device) {
@@ -17172,7 +17172,6 @@ public class AudioService extends IAudioService.Stub
     }
 
     /**
-     * @hide
      * Returns the maximum additional audio output device delay in milliseconds.
      *
      * @param deviceType
@@ -17182,6 +17181,7 @@ public class AudioService extends IAudioService.Stub
      *     representing the additional audio delay supported for the device.
      *     {@code 0} is returned if unsupported.
      */
+    @Hide
     @Override
     @IntRange(from = 0)
     public long getMaxAdditionalOutputDeviceDelay(@NonNull AudioDeviceAttributes device) {
