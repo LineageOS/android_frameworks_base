@@ -44,6 +44,11 @@ class TouchLogger {
             touchLogger?.logDispatchTouch(viewTag, ev, result)
             return result
         }
+
+        @JvmStatic
+        fun logCachedTouch(viewTag: String, ev: MotionEvent) {
+            touchLogger?.logCachedTouch(viewTag, ev)
+        }
     }
 }
 
@@ -60,7 +65,21 @@ private class DispatchTouchLogger(private val buffer: LogBuffer) {
                 long1 = ev.downTime
                 bool1 = result
             },
-            { "Touch: view=$str1, type=${typeToString(int1)}, downtime=$long1, result=$bool1" }
+            { "Touch: view=$str1, type=${typeToString(int1)}, downtime=$long1, result=$bool1" },
+        )
+    }
+
+    fun logCachedTouch(viewTag: String, ev: MotionEvent) {
+        // NOTE: never log position of touches for security purposes
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                str1 = viewTag
+                int1 = ev.action
+                long1 = ev.downTime
+            },
+            { "Touch: CACHED view=$str1, type=${typeToString(int1)}, downtime=$long1" },
         )
     }
 

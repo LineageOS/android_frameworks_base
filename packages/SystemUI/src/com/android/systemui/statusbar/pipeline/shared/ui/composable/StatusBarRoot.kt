@@ -97,6 +97,7 @@ import com.android.systemui.lifecycle.viewModel
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.view.WindowRootView
+import com.android.systemui.shade.TouchLogger
 import com.android.systemui.statusbar.chips.ui.compose.OngoingActivityChips
 import com.android.systemui.statusbar.core.NewStatusBarIcons
 import com.android.systemui.statusbar.core.StatusBarEventForwardingModernization
@@ -800,7 +801,11 @@ fun Modifier.forwardDragAndSwipeToShadeRootView(
             var isIntercepting = false
 
             // Always cache the down event.
-            currentEvent.motionEvent?.let { cachedEvents.add(MotionEvent.obtain(it)) }
+            currentEvent.motionEvent?.let {
+                val copy = MotionEvent.obtain(it)
+                cachedEvents.add(copy)
+                TouchLogger.logCachedTouch("StatusBarRoot", copy)
+            }
 
             onDown(down.position, size, isConsumed)
             try {
@@ -819,12 +824,19 @@ fun Modifier.forwardDragAndSwipeToShadeRootView(
                             isIntercepting = true
 
                             // Slop exceeded. Dispatch the cached events...
-                            cachedEvents.forEach { view.dispatchTouchEvent(it) }
+                            cachedEvents.forEach {
+                                val result = view.dispatchTouchEvent(it)
+                                TouchLogger.logDispatchTouch("StatusBarRoot(cached)", it, result)
+                            }
                             // ...and the current event, then consume it.
                             dispatchAndConsume(event, view)
                         } else {
                             // Slop not exceeded, just cache the event.
-                            event.motionEvent?.let { cachedEvents.add(MotionEvent.obtain(it)) }
+                            event.motionEvent?.let {
+                                val copy = MotionEvent.obtain(it)
+                                cachedEvents.add(copy)
+                                TouchLogger.logCachedTouch("StatusBarRoot", copy)
+                            }
                         }
                     }
 
@@ -844,7 +856,8 @@ private fun dispatchAndConsume(event: PointerEvent, legacyView: View) {
     event.motionEvent?.let {
         val copy = MotionEvent.obtain(it)
         try {
-            legacyView.dispatchTouchEvent(copy)
+            val result = legacyView.dispatchTouchEvent(copy)
+            TouchLogger.logDispatchTouch("StatusBarRoot", copy, result)
         } finally {
             copy.recycle()
         }
