@@ -5297,6 +5297,13 @@ package android.app {
     method @NonNull @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM", "android.permission.READ_APP_INTERACTION"}) public static java.util.List<String> getDeviceAssistancePackageNames(@NonNull android.content.Context);
   }
 
+  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
+    method @NonNull public android.content.Intent createRequestAccessIntent(@NonNull String);
+    field public static final String ACTION_MANAGE_AGENT_APP_INTERACTION_ACCESS = "android.app.action.MANAGE_AGENT_APP_INTERACTION_ACCESS";
+    field public static final String ACTION_MANAGE_APP_INTERACTION_ACCESS = "android.app.action.MANAGE_APP_INTERACTION_ACCESS";
+    field public static final String ACTION_MANAGE_TARGET_APP_INTERACTION_ACCESS = "android.app.action.MANAGE_TARGET_APP_INTERACTION_ACCESS";
+  }
+
   public class AppOpsManager {
     method @FlaggedApi("android.permission.flags.check_op_overload_api_enabled") public int checkOp(@NonNull String, int, @NonNull String);
     method @FlaggedApi("android.permission.flags.check_op_overload_api_enabled") public int checkOp(@NonNull String, int, @NonNull String, @Nullable String);
@@ -12011,6 +12018,7 @@ package android.content {
     field public static final String ALARM_SERVICE = "alarm";
     field public static final String APPWIDGET_SERVICE = "appwidget";
     field @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public static final String APP_FUNCTION_SERVICE = "app_function";
+    field @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static final String APP_INTERACTION_SERVICE = "app_interaction";
     field public static final String APP_OPS_SERVICE = "appops";
     field public static final String APP_SEARCH_SERVICE = "app_search";
     field public static final String AUDIO_SERVICE = "audio";

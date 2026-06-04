@@ -28,6 +28,7 @@ import static android.os.IServiceManager.DUMP_FLAG_PRIORITY_NORMAL;
 import static android.os.IServiceManager.DUMP_FLAG_PROTO;
 import static android.os.Process.SYSTEM_UID;
 import static android.os.Process.myPid;
+import static android.permission.flags.Flags.appInteractionAccessControlEnabled;
 import static android.system.OsConstants.O_CLOEXEC;
 import static android.system.OsConstants.O_RDONLY;
 import static android.view.Display.DEFAULT_DISPLAY;
@@ -133,6 +134,7 @@ import com.android.server.app.GameManagerService;
 import com.android.server.appbinding.AppBindingService;
 import com.android.server.appfunctions.AppFunctionManagerService;
 import com.android.server.apphibernation.AppHibernationService;
+import com.android.server.appinteraction.AppInteractionManagerService;
 import com.android.server.appop.AppOpMigrationHelper;
 import com.android.server.appop.AppOpMigrationHelperImpl;
 import com.android.server.appprediction.AppPredictionManagerService;
@@ -1840,6 +1842,12 @@ public final class SystemServer implements Dumpable {
                     && android.security.Flags.aflApi()) {
                 t.traceBegin("StartIntrusionDetectionService");
                 mSystemServiceManager.startService(IntrusionDetectionService.class);
+                t.traceEnd();
+            }
+
+            if (appInteractionAccessControlEnabled()) {
+                t.traceBegin("StartAppInteractionManager");
+                mSystemServiceManager.startService(AppInteractionManagerService.class);
                 t.traceEnd();
             }
 
