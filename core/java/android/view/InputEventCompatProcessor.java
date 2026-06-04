@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -26,9 +27,8 @@ import java.util.List;
 /**
  * Compatibility processor for InputEvents that allows events to be adjusted before and
  * after it is sent to the application.
- *
- * @hide
  */
+@Hide
 public abstract class InputEventCompatProcessor {
 
     protected Context mContext;

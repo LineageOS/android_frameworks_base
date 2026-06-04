@@ -18,6 +18,7 @@ package android.view;
 
 import static android.view.Surface.FRAME_RATE_CATEGORY_NORMAL;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -304,7 +305,7 @@ public class TextureView extends View {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected void onDetachedFromWindowInternal() {
@@ -313,9 +314,7 @@ public class TextureView extends View {
         super.onDetachedFromWindowInternal();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     @UnsupportedAppUsage
     protected void destroyHardwareResources() {
@@ -893,9 +892,7 @@ public class TextureView extends View {
         mListener = listener;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected int calculateFrameRateCategory() {
         long now = getDrawingTime();
@@ -906,9 +903,7 @@ public class TextureView extends View {
         return super.calculateFrameRateCategory();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void votePreferredFrameRate() {
         super.votePreferredFrameRate();

@@ -16,13 +16,12 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.CanvasProperty;
 import android.graphics.Paint;
 
-/**
- * @hide
- */
+@Hide
 public class RenderNodeAnimator extends android.graphics.animation.RenderNodeAnimator
         implements android.graphics.animation.RenderNodeAnimator.ViewListener {
 
@@ -58,7 +57,7 @@ public class RenderNodeAnimator extends android.graphics.animation.RenderNodeAni
         mViewTarget.invalidateViewProperty(true, false);
     }
 
-    /** @hide */
+    @Hide
     public void setTarget(@NonNull View view) {
         mViewTarget = view;
         setViewListener(this);

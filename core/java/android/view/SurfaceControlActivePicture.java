@@ -16,13 +16,14 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.media.quality.PictureProfileHandle;
 
 /**
  * A record of a visible layer that is using picture processing.
- * @hide
  */
+@Hide
 public class SurfaceControlActivePicture {
     private final int mLayerId;
     private final int mOwnerUid;

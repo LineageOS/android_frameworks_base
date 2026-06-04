@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -46,9 +47,8 @@ public final class ContentInfo implements Parcelable {
     /**
      * Specifies the UI through which content is being inserted. Future versions of Android may
      * support additional values.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"SOURCE_"}, value = {SOURCE_APP, SOURCE_CLIPBOARD, SOURCE_INPUT_METHOD,
             SOURCE_DRAG_AND_DROP, SOURCE_AUTOFILL, SOURCE_PROCESS_TEXT})
     @Retention(RetentionPolicy.SOURCE)
@@ -93,9 +93,8 @@ public final class ContentInfo implements Parcelable {
 
     /**
      * Returns the symbolic name of the given source.
-     *
-     * @hide
      */
+    @Hide
     static String sourceToString(@Source int source) {
         switch (source) {
             case SOURCE_APP: return "SOURCE_APP";
@@ -110,9 +109,8 @@ public final class ContentInfo implements Parcelable {
 
     /**
      * Flags to configure the insertion behavior.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = {"FLAG_"}, value = {FLAG_CONVERT_TO_PLAIN_TEXT})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Flags {}
@@ -124,9 +122,8 @@ public final class ContentInfo implements Parcelable {
 
     /**
      * Returns the symbolic names of the set flags or {@code "0"} if no flags are set.
-     *
-     * @hide
      */
+    @Hide
     static String flagsToString(@Flags int flags) {
         if ((flags & FLAG_CONVERT_TO_PLAIN_TEXT) != 0) {
             return "FLAG_CONVERT_TO_PLAIN_TEXT";

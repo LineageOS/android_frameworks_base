@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.IBinder;
@@ -40,8 +41,8 @@ import libcore.util.NativeAllocationRegistry;
  * unresponsive UI.
  *
  * If in doubt, consult with the Android Framework Input team about your InputChannel usage.
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class InputChannel implements Parcelable {
     private static final String TAG = "InputChannel";

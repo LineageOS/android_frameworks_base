@@ -17,18 +17,19 @@
 package android.view;
 
 import android.animation.Animator;
+import android.annotation.Hide;
 
 /**
  * Exists just to allow for android.graphics & android.view package separation
  *
  * TODO: Get off of this coupling more cleanly somehow
- *
- * @hide
  */
+@Hide
 public interface NativeVectorDrawableAnimator {
-    /** @hide */
+
+    @Hide
     long getAnimatorNativePtr();
 
-    /** @hide */
+    @Hide
     void setThreadedRendererAnimatorListener(Animator.AnimatorListener listener);
 }

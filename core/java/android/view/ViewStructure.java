@@ -20,6 +20,7 @@ import static android.service.autofill.Flags.FLAG_AUTOFILL_CREDMAN_DEV_INTEGRATI
 import static android.service.autofill.Flags.FLAG_AUTOFILL_W_METRICS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -58,8 +59,8 @@ public abstract class ViewStructure {
      * The value stored under this key will be an ordered list of Autofill IDs of child views.
      *
      * TODO(b/241498401): Add @TestApi in Android U
-     * @hide
      */
+    @Hide
     public static final String EXTRA_ACTIVE_CHILDREN_IDS =
             "android.view.ViewStructure.extra.ACTIVE_CHILDREN_IDS";
 
@@ -72,7 +73,8 @@ public abstract class ViewStructure {
      * in the containing View's dataset.
      *
      * TODO(b/241498401): Add @TestApi in Android U
-     * @hide */
+     */
+    @Hide
     public static final String EXTRA_FIRST_ACTIVE_POSITION =
             "android.view.ViewStructure.extra.FIRST_ACTIVE_POSITION";
 
@@ -83,9 +85,8 @@ public abstract class ViewStructure {
      * in assist screenshots.
      *
      * @see android.view.SurfaceControl#SECURE
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CONTAINS_SECURE_LAYERS =
             "android.view.ViewStructure.extra.CONTAINS_SECURE_LAYERS";
 
@@ -175,7 +176,7 @@ public abstract class ViewStructure {
      */
     public abstract void setVisibility(int visibility);
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     public abstract void setAssistBlocked(boolean state);
 
@@ -484,9 +485,8 @@ public abstract class ViewStructure {
 
     /**
      * Sets whether the node is a credential. See {@link View#isCredential}.
-     *
-     * @hide
      */
+    @Hide
     public void setIsCredential(boolean isCredential) {}
 
     /**
@@ -558,7 +558,7 @@ public abstract class ViewStructure {
      */
     public abstract void asyncCommit();
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     public abstract Rect getTempRect();
 

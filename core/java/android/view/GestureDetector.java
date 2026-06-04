@@ -23,6 +23,7 @@ import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFI
 import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED__CLASSIFICATION__SCROLL;
 import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED__CLASSIFICATION__SINGLE_TAP;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UiContext;
@@ -441,9 +442,8 @@ public class GestureDetector {
      *                                events.
      *
      * @throws NullPointerException if {@code listener} is null.
-     *
-     * @hide
      */
+    @Hide
     public GestureDetector(@Nullable @UiContext Context context,
             @NonNull OnGestureListener listener, @Nullable Handler handler,
             @VelocityTracker.VelocityTrackerStrategy int velocityTrackerStrategy) {

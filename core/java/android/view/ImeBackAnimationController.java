@@ -30,6 +30,7 @@ import static android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.WindowConfiguration;
@@ -49,9 +50,8 @@ import java.io.PrintWriter;
 
 /**
  * Controller for IME predictive back animation
- *
- * @hide
  */
+@Hide
 public class ImeBackAnimationController implements OnBackAnimationCallback {
 
     private static final String TAG = "ImeBackAnimationController";

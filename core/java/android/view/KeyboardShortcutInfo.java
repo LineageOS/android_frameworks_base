@@ -19,6 +19,7 @@ import static com.android.internal.util.Preconditions.checkArgument;
 
 import static java.lang.Character.MIN_VALUE;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.graphics.drawable.Icon;
 import android.os.Parcel;
@@ -44,9 +45,8 @@ public final class KeyboardShortcutInfo implements Parcelable {
      *     {@link KeyEvent#META_SHIFT_ON}, {@link KeyEvent#META_META_ON},
      *     {@link KeyEvent#META_ALT_ON}, {@link KeyEvent#META_FUNCTION_ON} and
      *     {@link KeyEvent#META_SYM_ON}.
-     *
-     * @hide
      */
+    @Hide
     public KeyboardShortcutInfo(
             @Nullable CharSequence label, @Nullable Icon icon, int keycode, int modifiers) {
         mLabel = label;
@@ -93,9 +93,8 @@ public final class KeyboardShortcutInfo implements Parcelable {
      *     {@link KeyEvent#META_SHIFT_ON}, {@link KeyEvent#META_META_ON},
      *     {@link KeyEvent#META_ALT_ON}, {@link KeyEvent#META_FUNCTION_ON} and
      *     {@link KeyEvent#META_SYM_ON}.
-     *
-     * @hide
      */
+    @Hide
     public KeyboardShortcutInfo(
             CharSequence label, @Nullable Icon icon, char baseCharacter, int modifiers) {
         mLabel = label;
@@ -124,9 +123,8 @@ public final class KeyboardShortcutInfo implements Parcelable {
 
     /**
      * Returns the icon to be used to describe this shortcut.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Icon getIcon() {
         return mIcon;
@@ -134,9 +132,8 @@ public final class KeyboardShortcutInfo implements Parcelable {
 
     /**
      * Removes an icon that was previously set.
-     *
-     * @hide
      */
+    @Hide
     public void clearIcon() {
         mIcon = null;
     }

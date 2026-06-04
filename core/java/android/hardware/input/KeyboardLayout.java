@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.LocaleList;
 import android.os.Parcel;
@@ -29,9 +30,8 @@ import java.util.Objects;
 
 /**
  * Describes a keyboard layout.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class KeyboardLayout implements Parcelable, Comparable<KeyboardLayout> {
 

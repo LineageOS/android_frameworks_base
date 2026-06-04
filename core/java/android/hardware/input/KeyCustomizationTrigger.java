@@ -19,6 +19,7 @@ package android.hardware.input;
 import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -143,7 +144,7 @@ public final class KeyCustomizationTrigger extends CustomizationTrigger {
     /** Customizable Key code: Volume Up key. */
     public static final int CUSTOMIZABLE_KEYCODE_VOLUME_UP = KeyEvent.KEYCODE_VOLUME_UP;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CUSTOMIZABLE_KEYCODE_"}, value = {
             CUSTOMIZABLE_KEYCODE_F1,
@@ -219,9 +220,7 @@ public final class KeyCustomizationTrigger extends CustomizationTrigger {
         mAidlTrigger.mCode = keyCode;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public KeyCustomizationTrigger(@NonNull AidlCustomizationTrigger aidlTrigger) {
         super(Objects.requireNonNull(aidlTrigger));
 
@@ -256,8 +255,8 @@ public final class KeyCustomizationTrigger extends CustomizationTrigger {
      *
      * @param keyCode The key code to check.
      * @return {@code true} if the key code can be customized, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public static boolean isValidKeyCode(int keyCode) {
         return switch (keyCode) {
             case CUSTOMIZABLE_KEYCODE_F1,

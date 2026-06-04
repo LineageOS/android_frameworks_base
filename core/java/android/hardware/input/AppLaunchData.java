@@ -18,6 +18,7 @@ package android.hardware.input;
 
 import static com.android.hardware.input.Flags.enableNotesRoleBookmarksKbShortcut;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.role.RoleManager;
@@ -29,9 +30,8 @@ import java.util.Objects;
 
 /**
  * Provides data for launching an application.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public interface AppLaunchData {
 

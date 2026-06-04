@@ -24,6 +24,7 @@ import static android.view.accessibility.AccessibilityNodeInfo.EXTRA_DATA_TEXT_C
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
 import android.accessibilityservice.AccessibilityService;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Matrix;
 import android.graphics.Rect;
@@ -74,9 +75,8 @@ import java.util.function.Predicate;
  * called from the interaction connection ViewAncestor gives the system to
  * talk to it and a corresponding *UiThread method that is executed on the
  * UI thread.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public final class AccessibilityInteractionController {
 
@@ -996,9 +996,7 @@ public final class AccessibilityInteractionController {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public View getRootView() {
         if (!isVisibleToAccessibilityService(mViewRootImpl.mView)) {

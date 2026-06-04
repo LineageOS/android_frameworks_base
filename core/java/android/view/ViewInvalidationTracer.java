@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.os.PerfettoCategories;
 import android.util.LongArray;
 
@@ -27,8 +28,8 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Helper class to trace invalidations that cause window redraws.
  * Guarded by Perfetto category "view_invalidation".
- * @hide
  */
+@Hide
 public final class ViewInvalidationTracer {
 
     private static final AtomicLong sFlowIdCounter = new AtomicLong(1);

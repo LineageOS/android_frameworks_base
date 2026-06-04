@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ClipData;
 import android.content.ClipDescription;
@@ -332,7 +333,7 @@ public class DragEvent implements Parcelable {
         return DragEvent.obtain(0, 0f, 0f, 0f, 0f, 0, 0, 0, 0, null, null, null, null, null, false);
     }
 
-    /** @hide */
+    @Hide
     public static DragEvent obtain(int action, float x, float y, float offsetX, float offsetY,
             int displayId, int flags, int inputSource, int metaState, Object localState,
             ClipDescription description, ClipData data, SurfaceControl dragSurface,
@@ -359,7 +360,7 @@ public class DragEvent implements Parcelable {
         return ev;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static DragEvent obtain(DragEvent source) {
         return obtain(source.mAction, source.mX, source.mY, source.mOffsetX, source.mOffsetY,
@@ -408,9 +409,8 @@ public class DragEvent implements Parcelable {
      *
      * @return The input source or {@link InputDevice#SOURCE_UNKNOWN} if unknown.
      * @see InputEvent#getSource()
-     *
-     * @hide
      */
+    @Hide
     @InputDevice.Source
     public int getInputSource() {
         return mInputSource;
@@ -423,25 +423,24 @@ public class DragEvent implements Parcelable {
      *
      * @return The meta key state, as a combination of {@code KeyEvent#META_} flags.
      * @see MotionEvent#getMetaState()
-     *
-     * @hide
      */
+    @Hide
     @KeyEvent.MetaState
     public int getMetaState() {
         return mMetaState;
     }
 
-    /** @hide */
+    @Hide
     public float getOffsetX() {
         return mOffsetX;
     }
 
-    /** @hide */
+    @Hide
     public float getOffsetY() {
         return mOffsetY;
     }
 
-    /** @hide */
+    @Hide
     public int getDisplayId() {
         return mDisplayId;
     }
@@ -474,17 +473,17 @@ public class DragEvent implements Parcelable {
         return mClipDescription;
     }
 
-    /** @hide */
+    @Hide
     public SurfaceControl getDragSurface() {
         return mDragSurface;
     }
 
-    /** @hide */
+    @Hide
     public int getDragFlags() {
         return mFlags;
     }
 
-    /** @hide */
+    @Hide
     public IDragAndDropPermissions getDragAndDropPermissions() {
         return mDragAndDropPermissions;
     }
@@ -538,9 +537,8 @@ public class DragEvent implements Parcelable {
     /**
      * Recycle the DragEvent, to be re-used by a later caller.  After calling
      * this function you must never touch the event again.
-     *
-     * @hide
      */
+    @Hide
     public final void recycle() {
         // Ensure recycle is only called once!
         if (TRACK_RECYCLED_LOCATION) {
@@ -577,8 +575,8 @@ public class DragEvent implements Parcelable {
      * @param action The action.
      * @return The symbolic name of the specified action.
      * @see #getAction()
-     * @hide
      */
+    @Hide
     public static String actionToString(int action) {
         switch (action) {
             case ACTION_DRAG_STARTED:

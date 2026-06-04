@@ -17,6 +17,7 @@
 package android.hardware.input;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -46,7 +47,7 @@ public class VirtualKeyboard implements Closeable {
 
     private final VirtualKeyboardConfig mConfig;
 
-    /** @hide */
+    @Hide
     public VirtualKeyboard(VirtualKeyboardConfig config, IVirtualKeyboard virtualKeyboard) {
         mConfig = config;
         mVirtualKeyboard = Objects.requireNonNull(virtualKeyboard);

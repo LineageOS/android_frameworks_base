@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.RemoteException;
 import android.util.Log;
@@ -29,9 +30,8 @@ import java.util.Set;
  *
  * <p>This registers an InputDevice that is interpreted like a physically-connected device and
  * dispatches received events to it.</p>
- *
- * @hide
  */
+@Hide
 public class VirtualGamepad implements AutoCloseable {
 
     private static final String TAG = "VirtualGamepad";

@@ -17,6 +17,7 @@
 package android.hardware.input;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -46,7 +47,7 @@ import java.lang.annotation.RetentionPolicy;
 @RavenwoodKeepWholeClass
 public final class VirtualTouchEvent implements Parcelable {
 
-    /** @hide */
+    @Hide
     public static final int TOOL_TYPE_UNKNOWN = MotionEvent.TOOL_TYPE_UNKNOWN;
     /** Tool type indicating that the user's finger is the origin of the event. */
     public static final int TOOL_TYPE_FINGER = MotionEvent.TOOL_TYPE_FINGER;
@@ -55,7 +56,8 @@ public final class VirtualTouchEvent implements Parcelable {
      * origin of the event.
      */
     public static final int TOOL_TYPE_PALM = MotionEvent.TOOL_TYPE_PALM;
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = { "TOOL_TYPE_" }, value = {
             TOOL_TYPE_UNKNOWN,
             TOOL_TYPE_FINGER,
@@ -64,7 +66,7 @@ public final class VirtualTouchEvent implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ToolType {}
 
-    /** @hide */
+    @Hide
     public static final int ACTION_UNKNOWN = -1;
     /** Action indicating the tool has been pressed down to the touchscreen. */
     public static final int ACTION_DOWN = MotionEvent.ACTION_DOWN;
@@ -74,7 +76,8 @@ public final class VirtualTouchEvent implements Parcelable {
     public static final int ACTION_MOVE = MotionEvent.ACTION_MOVE;
     /** Action indicating the tool cancelled the current movement. */
     public static final int ACTION_CANCEL = MotionEvent.ACTION_CANCEL;
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = { "ACTION_" }, value = {
             ACTION_UNKNOWN,
             ACTION_DOWN,

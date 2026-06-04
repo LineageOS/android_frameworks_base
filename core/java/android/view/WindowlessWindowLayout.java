@@ -19,6 +19,7 @@ package android.view;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
+import android.annotation.Hide;
 import android.app.WindowConfiguration.WindowingMode;
 import android.graphics.Rect;
 import android.view.WindowInsets.Type.InsetsType;
@@ -30,9 +31,8 @@ import android.window.ClientWindowFrames;
  * This can't be replaced with the regular WindowLayout because WindowLayout computes bounds
  * with insets and cutout values. Since windowless windows aren't affected by insets and
  * instead are bound by their parent, it will compute incorrect bounds for them if insets are used.
- *
- * @hide
  */
+@Hide
 public class WindowlessWindowLayout extends WindowLayout {
 
     @Override

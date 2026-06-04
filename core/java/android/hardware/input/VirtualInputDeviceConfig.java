@@ -19,6 +19,7 @@ package android.hardware.input;
 import static com.android.hardware.input.Flags.createVirtualKeyboardApi;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -150,9 +151,8 @@ public abstract class VirtualInputDeviceConfig {
     /**
      * Returns the {@link ViewBehaviorConfig} for the input device ({@code defaultValue} for
      * default {@link ViewBehaviorConfig}).
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public ViewBehaviorConfig getViewBehaviorConfigOrDefault(
             @Nullable ViewBehaviorConfig defaultValue) {
@@ -164,9 +164,9 @@ public abstract class VirtualInputDeviceConfig {
      * Checks if a display ID is valid.
      *
      * @throws IllegalArgumentException if an invalid display is associated with this device.
-     * @hide
      * @see Builder#setAssociatedDisplayId(int)
      */
+    @Hide
     public void checkForAssociatedDisplay() {
         if (getAssociatedDisplayId() == Display.INVALID_DISPLAY) {
             throw new IllegalArgumentException(
@@ -193,7 +193,7 @@ public abstract class VirtualInputDeviceConfig {
                 + additionalFieldsToString() + ")";
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     String additionalFieldsToString() {
         return "";

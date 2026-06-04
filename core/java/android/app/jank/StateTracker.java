@@ -19,6 +19,7 @@ package android.app.jank;
 import static android.os.Trace.TRACE_TAG_APP;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Trace;
 import android.text.TextUtils;
@@ -39,8 +40,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * tracking. When a state is first added it will get a vsyncid associated to it, when that state
  * is removed or updated to a different state it will have a second vsyncid associated with it. The
  * two vsyncids create a range of ids where that particular state was active.
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_DETAILED_APP_JANK_METRICS_API)
 public class StateTracker {
 
@@ -258,7 +259,7 @@ public class StateTracker {
         return true;
     }
 
-    /** @hide */
+    @Hide
     public static final class StateData {
 
         // Concatenated string of widget category, widget state and widget id.

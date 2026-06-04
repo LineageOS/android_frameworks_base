@@ -20,6 +20,7 @@ import static android.util.MathUtils.acos;
 
 import static java.lang.Math.sin;
 
+import android.annotation.Hide;
 import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -32,11 +33,11 @@ import android.view.flags.Flags;
 
 /**
  * Helper class for drawing round scroll bars on round Wear devices.
- *
- * @hide
  */
+@Hide
 public class RoundScrollbarRenderer {
-    /** @hide */
+
+    @Hide
     public static final String BLUECHIP_ENABLED_SYSPROP = "persist.cw_build.bluechip.enabled";
 
     // The range of the scrollbar position represented as an angle in degrees.

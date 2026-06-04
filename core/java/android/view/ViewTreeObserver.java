@@ -19,6 +19,7 @@ package android.view;
 import static android.view.flags.Flags.FLAG_ENABLE_DISPATCH_ON_SCROLL_CHANGED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -218,8 +219,8 @@ public final class ViewTreeObserver {
      * Parameters used with OnComputeInternalInsetsListener.
      * 
      * We are not yet ready to commit to this API and support it, so
-     * @hide
      */
+    @Hide
     public final static class InternalInsetsInfo {
 
         @UnsupportedAppUsage
@@ -335,8 +336,8 @@ public final class ViewTreeObserver {
      * completed and the client can compute its interior insets.
      * 
      * We are not yet ready to commit to this API and support it, so
-     * @hide
      */
+    @Hide
     public interface OnComputeInternalInsetsListener {
         /**
          * Callback method to be invoked when layout has completed and the
@@ -350,9 +351,7 @@ public final class ViewTreeObserver {
         public void onComputeInternalInsets(InternalInsetsInfo inoutInfo);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public interface OnEnterAnimationCompleteListener {
         public void onEnterAnimationComplete();
     }
@@ -875,8 +874,8 @@ public final class ViewTreeObserver {
      * @throws IllegalStateException If {@link #isAlive()} returns false
      * 
      * We are not yet ready to commit to this API and support it, so
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void addOnComputeInternalInsetsListener(OnComputeInternalInsetsListener listener) {
         checkIsAlive();
@@ -899,8 +898,8 @@ public final class ViewTreeObserver {
      * @see #addOnComputeInternalInsetsListener(OnComputeInternalInsetsListener)
      * 
      * We are not yet ready to commit to this API and support it, so
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void removeOnComputeInternalInsetsListener(OnComputeInternalInsetsListener victim) {
         checkIsAlive();
@@ -910,9 +909,7 @@ public final class ViewTreeObserver {
         mOnComputeInternalInsetsListeners.remove(victim);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void addOnEnterAnimationCompleteListener(OnEnterAnimationCompleteListener listener) {
         checkIsAlive();
         if (mOnEnterAnimationCompleteListeners == null) {
@@ -922,9 +919,7 @@ public final class ViewTreeObserver {
         mOnEnterAnimationCompleteListeners.add(listener);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void removeOnEnterAnimationCompleteListener(OnEnterAnimationCompleteListener listener) {
         checkIsAlive();
         if (mOnEnterAnimationCompleteListeners == null) {
@@ -987,9 +982,8 @@ public final class ViewTreeObserver {
     /**
      * Marks this ViewTreeObserver as not alive. After invoking this method, invoking
      * any other method but {@link #isAlive()} and {@link #kill()} will throw an Exception.
-     *
-     * @hide
      */
+    @Hide
     private void kill() {
         mAlive = false;
     }
@@ -1134,8 +1128,8 @@ public final class ViewTreeObserver {
     /**
      * @return the reason that the last call to dispatchOnPreDraw() returned true to cancel the
      *         current draw, or null if the last call did not cancel.
-     * @hide
      */
+    @Hide
     final String getLastDispatchOnPreDrawCanceledReason() {
         if (mLastDispatchOnPreDrawCanceledReason != null) {
             return mLastDispatchOnPreDrawCanceledReason.toString();
@@ -1233,9 +1227,7 @@ public final class ViewTreeObserver {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public final void dispatchOnEnterAnimationComplete() {
         // NOTE: because of the use of CopyOnWriteArrayList, we *must* use an iterator to
         // perform the dispatching. The iterator is a safe guard against listeners that

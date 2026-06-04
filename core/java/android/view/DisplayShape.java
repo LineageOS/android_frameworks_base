@@ -18,6 +18,7 @@ package android.view;
 
 import static android.view.Surface.ROTATION_0;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
 import android.content.res.Resources;
@@ -51,7 +52,7 @@ public final class DisplayShape implements Parcelable {
     private static final int TYPE_DEFAULT = 3;
     private static final int TYPE_NONE = 4;
 
-    /** @hide */
+    @Hide
     public static final DisplayShape NONE = new DisplayShape(TYPE_NONE, null /* displayUniqueId */,
             0 /* physicalDisplayWidth */, 0 /* physicalDisplayHeight */,
             false /* isRound */, null /* spec */, 0f /* specRatio */, 0 /* displayWidth */,
@@ -142,9 +143,7 @@ public final class DisplayShape implements Parcelable {
         mInitialized = true;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     public static DisplayShape fromResources(
             @NonNull String displayUniqueId, int physicalDisplayWidth,
@@ -153,9 +152,7 @@ public final class DisplayShape implements Parcelable {
                 displayWidth, displayHeight);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     public static DisplayShape createDefaultDisplayShape(
             int displayWidth, int displayHeight, boolean isScreenRound) {
@@ -204,9 +201,8 @@ public final class DisplayShape implements Parcelable {
      *
      * Loads the default config {@link R.string#config_mainDisplayShape} if
      * {@link R.array#config_displayUniqueIdArray} is not set.
-     *
-     * @hide
      */
+    @Hide
     public static String getSpecString(Resources res, String displayUniqueId) {
         final int index = DisplayUtils.getDisplayUniqueIdConfigIndex(res, displayUniqueId);
         final TypedArray array = res.obtainTypedArray(R.array.config_displayShapeArray);
@@ -220,27 +216,21 @@ public final class DisplayShape implements Parcelable {
         return spec;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public DisplayShape setRotation(int rotation) {
         return new DisplayShape(mType, mDisplayUniqueId, mPhysicalDisplayWidth,
                 mPhysicalDisplayHeight, mIsRound, mSpec, mSpecRatio, mDisplayWidth, mDisplayHeight,
                 rotation, mOffsetX, mOffsetY, mScale);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public DisplayShape setOffset(int offsetX, int offsetY) {
         return new DisplayShape(mType, mDisplayUniqueId, mPhysicalDisplayWidth,
                 mPhysicalDisplayHeight, mIsRound, mSpec, mSpecRatio, mDisplayWidth, mDisplayHeight,
                 mRotation, offsetX, offsetY, mScale);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public DisplayShape setScale(float scale) {
         return new DisplayShape(mType, mDisplayUniqueId, mPhysicalDisplayWidth,
                 mPhysicalDisplayHeight, mIsRound, mSpec, mSpecRatio, mDisplayWidth, mDisplayHeight,

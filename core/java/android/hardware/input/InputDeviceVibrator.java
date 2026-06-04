@@ -17,6 +17,7 @@
 package android.hardware.input;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.ActivityThread;
 import android.content.Context;
@@ -169,9 +170,7 @@ final class InputDeviceVibrator extends Vibrator {
         return mVibratorInfo.hasCapability(IVibrator.CAP_AMPLITUDE_CONTROL);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void vibrate(int uid, String opPkg, @NonNull VibrationEffect effect, String reason,
             @NonNull VibrationAttributes attributes) {

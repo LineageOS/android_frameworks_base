@@ -20,6 +20,7 @@ import static java.util.Comparator.comparing;
 import static java.util.Objects.requireNonNull;
 import static java.util.Objects.requireNonNullElse;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UiThread;
@@ -38,9 +39,8 @@ import java.util.function.Consumer;
 
 /**
  * Collects nodes in the view hierarchy which have been identified as scrollable content.
- *
- * @hide
  */
+@Hide
 @UiThread
 public final class ScrollCaptureSearchResults {
     private final Executor mExecutor;

@@ -18,6 +18,7 @@ package android.view;
 
 import static java.lang.Integer.toHexString;
 
+import android.annotation.Hide;
 import android.app.Activity;
 import android.os.IBinder;
 import android.os.Parcel;
@@ -69,8 +70,8 @@ public final class DragAndDropPermissions implements Parcelable {
      * @param dragEvent Drag event
      * @return {@link DragAndDropPermissions} object or null if there are no content URIs associated
      * with the {@link DragEvent}.
-     * @hide
      */
+    @Hide
     public static DragAndDropPermissions obtain(DragEvent dragEvent) {
         if (dragEvent.getDragAndDropPermissions() == null) {
             return null;
@@ -78,7 +79,7 @@ public final class DragAndDropPermissions implements Parcelable {
         return new DragAndDropPermissions(dragEvent.getDragAndDropPermissions());
     }
 
-    /** @hide */
+    @Hide
     private DragAndDropPermissions(IDragAndDropPermissions dragAndDropPermissions) {
         mDragAndDropPermissions = dragAndDropPermissions;
     }
@@ -91,9 +92,8 @@ public final class DragAndDropPermissions implements Parcelable {
      *
      * @param activityToken Binder pointing to an Activity instance to bind the lifetime to.
      * @return True if permissions are successfully taken.
-     *
-     * @hide
      */
+    @Hide
     public boolean take(IBinder activityToken) {
         try {
             if (DEBUG) {
@@ -116,9 +116,8 @@ public final class DragAndDropPermissions implements Parcelable {
      * <p>Note: This API is not exposed to apps.
      *
      * @return True if permissions are successfully taken.
-     *
-     * @hide
      */
+    @Hide
     public boolean takeTransient() {
         try {
             if (DEBUG) {

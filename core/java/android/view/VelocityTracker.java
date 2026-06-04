@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.hardware.input.InputManagerGlobal;
@@ -44,7 +45,7 @@ public final class VelocityTracker {
 
     private static final int ACTIVE_POINTER_ID = -1;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             MotionEvent.AXIS_X,
             MotionEvent.AXIS_Y,
@@ -56,9 +57,8 @@ public final class VelocityTracker {
     /**
      * Use the default Velocity Tracker Strategy. Different axes may use different default
      * strategies.
-     *
-     * @hide
      */
+    @Hide
     public static final int VELOCITY_TRACKER_STRATEGY_DEFAULT =
             IInputConstants.VELOCITY_TRACKER_STRATEGY_DEFAULT;
 
@@ -66,9 +66,8 @@ public final class VelocityTracker {
      * Velocity Tracker Strategy: Impulse.
      * Physical model of pushing an object.  Quality: VERY GOOD.
      * Works with duplicate coordinates, unclean finger liftoff.
-     *
-     * @hide
      */
+    @Hide
     public static final int VELOCITY_TRACKER_STRATEGY_IMPULSE =
             IInputConstants.VELOCITY_TRACKER_STRATEGY_IMPULSE;
 
@@ -78,9 +77,8 @@ public final class VelocityTracker {
      * Frequently underfits the touch data especially when the finger accelerates
      * or changes direction.  Often underestimates velocity.  The direction
      * is overly influenced by historical touch points.
-     *
-     * @hide
      */
+    @Hide
     public static final int VELOCITY_TRACKER_STRATEGY_LSQ1 =
             IInputConstants.VELOCITY_TRACKER_STRATEGY_LSQ1;
 
@@ -90,9 +88,8 @@ public final class VelocityTracker {
      * Pretty much ideal, but can be confused by certain kinds of touch data,
      * particularly if the panel has a tendency to generate delayed,
      * duplicate or jittery touch coordinates when the finger is released.
-     *
-     * @hide
      */
+    @Hide
     public static final int VELOCITY_TRACKER_STRATEGY_LSQ2 =
             IInputConstants.VELOCITY_TRACKER_STRATEGY_LSQ2;
 
@@ -101,36 +98,32 @@ public final class VelocityTracker {
      * 3rd order least squares.  Quality: UNUSABLE.
      * Frequently overfits the touch data yielding wildly divergent estimates
      * of the velocity when the finger is released.
-     *
-     * @hide
      */
+    @Hide
     public static final int VELOCITY_TRACKER_STRATEGY_LSQ3 =
             IInputConstants.VELOCITY_TRACKER_STRATEGY_LSQ3;
 
     /**
      * Velocity Tracker Strategy: WLSQ2_DELTA.
      * 2nd order weighted least squares, delta weighting.  Quality: EXPERIMENTAL
-     *
-     * @hide
      */
+    @Hide
     public static final int VELOCITY_TRACKER_STRATEGY_WLSQ2_DELTA =
             IInputConstants.VELOCITY_TRACKER_STRATEGY_WLSQ2_DELTA;
 
     /**
      * Velocity Tracker Strategy: WLSQ2_CENTRAL.
      * 2nd order weighted least squares, central weighting.  Quality: EXPERIMENTAL
-     *
-     * @hide
      */
+    @Hide
     public static final int VELOCITY_TRACKER_STRATEGY_WLSQ2_CENTRAL =
             IInputConstants.VELOCITY_TRACKER_STRATEGY_WLSQ2_CENTRAL;
 
     /**
      * Velocity Tracker Strategy: WLSQ2_RECENT.
      * 2nd order weighted least squares, recent weighting.  Quality: EXPERIMENTAL
-     *
-     * @hide
      */
+    @Hide
     public static final int VELOCITY_TRACKER_STRATEGY_WLSQ2_RECENT =
             IInputConstants.VELOCITY_TRACKER_STRATEGY_WLSQ2_RECENT;
 
@@ -141,9 +134,8 @@ public final class VelocityTracker {
      * more tolerant of errors.  Like 'lsq1', this strategy tends to underestimate
      * the velocity of a fling but this strategy tends to respond to changes in
      * direction more quickly and accurately.
-     *
-     * @hide
      */
+    @Hide
     public static final int VELOCITY_TRACKER_STRATEGY_INT1 =
             IInputConstants.VELOCITY_TRACKER_STRATEGY_INT1;
 
@@ -152,9 +144,8 @@ public final class VelocityTracker {
      * 2nd order integrating filter.  Quality: EXPERIMENTAL.
      * For comparison purposes only.  Unlike 'int1' this strategy can compensate
      * for acceleration but it typically overestimates the effect.
-     *
-     * @hide
      */
+    @Hide
     public static final int VELOCITY_TRACKER_STRATEGY_INT2 =
             IInputConstants.VELOCITY_TRACKER_STRATEGY_INT2;
 
@@ -164,9 +155,8 @@ public final class VelocityTracker {
      * For comparison purposes only.  This algorithm is strongly influenced by
      * old data points, consistently underestimates velocity and takes a very long
      * time to adjust to changes in direction.
-     *
-     * @hide
      */
+    @Hide
     public static final int VELOCITY_TRACKER_STRATEGY_LEGACY =
             IInputConstants.VELOCITY_TRACKER_STRATEGY_LEGACY;
 
@@ -176,7 +166,7 @@ public final class VelocityTracker {
      */
     private static final Map<String, Integer> STRATEGIES = new ArrayMap<>();
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"VELOCITY_TRACKER_STRATEGY_"}, value = {
             VELOCITY_TRACKER_STRATEGY_DEFAULT,
@@ -250,9 +240,8 @@ public final class VelocityTracker {
      *
      * @param strategy The strategy, or null to use the default.
      * @return The velocity tracker.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public static VelocityTracker obtain(String strategy) {
@@ -267,9 +256,8 @@ public final class VelocityTracker {
      *
      * @param strategy The strategy Id, VELOCITY_TRACKER_STRATEGY_DEFAULT to use the default.
      * @return The velocity tracker.
-     *
-     * @hide
      */
+    @Hide
     public static VelocityTracker obtain(int strategy) {
         if (strategy == VELOCITY_TRACKER_STRATEGY_DEFAULT) {
             return obtain();
@@ -291,9 +279,8 @@ public final class VelocityTracker {
     /**
      * Return strategy Id of VelocityTracker object.
      * @return The velocity tracker strategy Id.
-     *
-     * @hide
      */
+    @Hide
     public int getStrategyId() {
         return mStrategy;
     }

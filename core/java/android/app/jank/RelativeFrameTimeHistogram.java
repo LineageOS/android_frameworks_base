@@ -17,6 +17,7 @@
 package android.app.jank;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.Arrays;
@@ -99,9 +100,8 @@ public class RelativeFrameTimeHistogram {
     /**
      *  This takes the relative frame time and returns what bucket it belongs to in the counters
      *   array.
-     *
-     * @hide
      */
+    @Hide
     public static int getRelativeFrameTimeBucketIndex(int relativeFrameTime) {
         if (relativeFrameTime < 20) {
             if (relativeFrameTime >= -20) {
@@ -137,9 +137,8 @@ public class RelativeFrameTimeHistogram {
 
     /**
      * Returns the number of predefined buckets in the histogram.
-     *
-     * @hide
      */
+    @Hide
     public static int getHistogramBucketCount() {
         return sBucketEndpoints.length - 1;
     }

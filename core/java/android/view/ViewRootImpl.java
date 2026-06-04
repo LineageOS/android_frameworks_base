@@ -145,6 +145,7 @@ import android.animation.LayoutTransition;
 import android.annotation.AnyThread;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.Size;
@@ -334,9 +335,8 @@ import java.util.function.Predicate;
  * The top of a view hierarchy, implementing the needed protocol between View
  * and the WindowManager.  This is for the most part an internal implementation
  * detail of {@link WindowManagerGlobal}.
- *
- * @hide
  */
+@Hide
 @SuppressWarnings({"EmptyCatchBlock", "PointlessBooleanExpression"})
 public final class ViewRootImpl implements ViewParent,
         View.AttachInfo.Callbacks, ThreadedRenderer.DrawCallbacks,
@@ -384,9 +384,8 @@ public final class ViewRootImpl implements ViewParent,
      * thread.
      *
      * <p>When disabled, an exception will be logged instead.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.CUR_DEVELOPMENT)
     public static final long ENFORCE_THREAD_CHECKS_ON_VIEW_ROOT_IMPL_APIS = 464275874L;
@@ -827,7 +826,7 @@ public final class ViewRootImpl implements ViewParent,
     int mSyncSeqId = 0;
     int mLastSyncSeqId = 0;
 
-    /** @hide */
+    @Hide
     public static final class NoPreloadHolder {
         public static final boolean sAlwaysSeqId;
         static {
@@ -1163,8 +1162,8 @@ public final class ViewRootImpl implements ViewParent,
 
     /**
      * Used by InputMethodManager.
-     * @hide
      */
+    @Hide
     @NonNull
     public HandwritingInitiator getHandwritingInitiator() {
         return mHandwritingInitiator;
@@ -1580,9 +1579,8 @@ public final class ViewRootImpl implements ViewParent,
      * keep the same DecorView, but the activity controlling it
      * is a different instance, and we need to update our
      * callbacks.
-     *
-     * @hide
      */
+    @Hide
     public void notifyChildRebuilt() {
         checkThreadCompat();
         if (mView instanceof RootViewSurfaceTaker) {
@@ -2079,9 +2077,8 @@ public final class ViewRootImpl implements ViewParent,
     /**
      * @return the width of the root view. Note that this will return {@code -1} until the first
      *         layout traversal, when the width is set.
-     *
-     * @hide
      */
+    @Hide
     public int getWidth() {
         return mWidth;
     }
@@ -2089,9 +2086,8 @@ public final class ViewRootImpl implements ViewParent,
     /**
      * @return the height of the root view. Note that this will return {@code -1} until the first
      *         layout traversal, when the height is set.
-     *
-     * @hide
      */
+    @Hide
     public int getHeight() {
         return mHeight;
     }
@@ -2760,9 +2756,8 @@ public final class ViewRootImpl implements ViewParent,
      * Notify about move to a different display.
      * @param displayId The id of the display where this view root is moved to.
      * @param config Configuration of the resources on new display after move.
-     *
-     * @hide
      */
+    @Hide
     public void onMovedToDisplay(int displayId, Configuration config) {
         checkThreadCompat();
         if (mDisplay.getDisplayId() == displayId) {
@@ -2852,9 +2847,8 @@ public final class ViewRootImpl implements ViewParent,
 
     /**
      * Notify the when the animating insets types have changed.
-     *
-     * @hide
      */
+    @Hide
     public void updateAnimatingTypes(@InsetsType int animatingTypes,
             @Nullable ImeTracker.Token statsToken) {
         checkThreadCompat();
@@ -3291,9 +3285,8 @@ public final class ViewRootImpl implements ViewParent,
      * to the list and it is started just prior to starting the drawing phase of traversal.
      *
      * @param transition The LayoutTransition to be started on the next traversal.
-     *
-     * @hide
      */
+    @Hide
     public void requestTransitionStart(LayoutTransition transition) {
         checkThreadCompat();
         if (mPendingTransitions == null || !mPendingTransitions.contains(transition)) {
@@ -3318,9 +3311,8 @@ public final class ViewRootImpl implements ViewParent,
     /**
      * Notifies the HardwareRenderer of an expensive upcoming frame, to
      * allow better handling of power and scheduling requirements.
-     *
-     * @hide
      */
+    @Hide
     public void notifyRendererOfExpensiveFrame() {
         if (mAttachInfo.mThreadedRenderer != null) {
             mAttachInfo.mThreadedRenderer.notifyExpensiveFrameWithRateLimit(null);
@@ -3329,9 +3321,8 @@ public final class ViewRootImpl implements ViewParent,
 
     /**
      * Same as notifyRendererOfExpensiveFrame(), but adding {@code reason} for tracing.
-     *
-     * @hide
      */
+    @Hide
     public void notifyRendererOfExpensiveFrame(String reason) {
         if (mAttachInfo.mThreadedRenderer != null) {
             mAttachInfo.mThreadedRenderer.notifyExpensiveFrameWithRateLimit(reason);
@@ -3341,9 +3332,8 @@ public final class ViewRootImpl implements ViewParent,
     /**
      * Notifies the HardwareRenderer that upcoming frames need to increase the
      * GPU work load for speedup the rendering.
-     *
-     * @hide
      */
+    @Hide
     public void notifyRendererForGpuLoadUp(String reason) {
         if (mAttachInfo.mThreadedRenderer != null) {
             mAttachInfo.mThreadedRenderer.notifyRendererForGpuLoadUp(reason);
@@ -5392,9 +5382,8 @@ public final class ViewRootImpl implements ViewParent,
      * Send a fake focus event for unfocused apps in split screen as some game engines wait to
      * get focus before drawing the content of the app. This will be used so that apps do not get
      * blacked out when they are resumed and do not have focus yet.
-     *
-     * @hide
      */
+    @Hide
     // TODO(b/263094829): Investigate dispatching this for onPause as well
     public void dispatchCompatFakeFocus() {
         boolean aboutToHaveFocus = false;
@@ -5847,9 +5836,7 @@ public final class ViewRootImpl implements ViewParent,
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void outputDisplayList(View view) {
         view.mRenderNode.output();
     }
@@ -5929,9 +5916,7 @@ public final class ViewRootImpl implements ViewParent,
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isHardwareEnabled() {
         return mAttachInfo.mThreadedRenderer != null && mAttachInfo.mThreadedRenderer.isEnabled();
     }
@@ -6950,9 +6935,7 @@ public final class ViewRootImpl implements ViewParent,
         return mScrollY;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public View getAccessibilityFocusedHost() {
         return mAccessibilityFocusedHost;
@@ -6961,9 +6944,8 @@ public final class ViewRootImpl implements ViewParent,
     /**
      * Get accessibility-focused virtual view. The bounds and sourceNodeId of the returned node is
      * up-to-date while other fields may be stale.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public AccessibilityNodeInfo getAccessibilityFocusedVirtualView() {
         return mAccessibilityFocusedVirtualView;
@@ -8996,9 +8978,8 @@ public final class ViewRootImpl implements ViewParent,
 
     /**
      * Returns whether this view is currently handling a pointer event.
-     *
-     * @hide
      */
+    @Hide
     public boolean isHandlingPointerEvent() {
         return mAttachInfo.mHandlingPointerEvent;
     }
@@ -10036,8 +10017,8 @@ public final class ViewRootImpl implements ViewParent,
 
     /**
      * Used by InputMethodManager.
-     * @hide
      */
+    @Hide
     public int getLastClickToolType() {
         return mLastClickToolType;
     }
@@ -10670,7 +10651,7 @@ public final class ViewRootImpl implements ViewParent,
         return mUsesSyncedInsetsAnimationByDefault;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public void setUsesSyncedInsetsAnimationByDefault(boolean allowed) {
         mUsesSyncedInsetsAnimationByDefault = allowed;
@@ -11208,9 +11189,8 @@ public final class ViewRootImpl implements ViewParent,
      *
      * @param visible {@code true} if it became visible, {@code false} otherwise.
      * @param statsToken the token tracking the current IME request.
-     *
-     * @hide
      */
+    @Hide
     public void notifyImeVisibilityChanged(boolean visible, @NonNull ImeTracker.Token statsToken) {
         ImeTracker.forLogging().onProgress(statsToken,
                 ImeTracker.PHASE_IME_NOTIFY_IME_VISIBILITY_CHANGED);
@@ -11786,9 +11766,8 @@ public final class ViewRootImpl implements ViewParent,
      * it. The compat processor could also choose to produce more synthetic events in response to
      * the incoming one. Events that are not consumed by the compat processor are added to the
      * {@link ViewRootImpl}'s queue for further processing inside ViewRootImpl.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void processRawInputEvent(InputEvent event) {
         List<InputEvent> processedEvents = null;
@@ -12411,8 +12390,8 @@ public final class ViewRootImpl implements ViewParent,
     /**
      * Checks the input event receiver for input availability.
      * May return false negatives.
-     * @hide
      */
+    @Hide
     public boolean probablyHasInput() {
         if (mInputEventReceiver == null) {
             return false;
@@ -12625,8 +12604,8 @@ public final class ViewRootImpl implements ViewParent,
      *                   sent to system to be synced. If false, VRI will not try to sync the buffer,
      *                   but only report back that a buffer was drawn.
      * @param reason A debug string indicating the reason for reporting the next draw
-     * @hide
      */
+    @Hide
     public void setReportNextDraw(boolean syncBuffer, String reason) {
         checkThreadCompat();
         mSyncBuffer = syncBuffer;
@@ -13542,8 +13521,8 @@ public final class ViewRootImpl implements ViewParent,
 
     /**
      * Gets an accessibility embedded connection interface for this ViewRootImpl.
-     * @hide
      */
+    @Hide
     public IAccessibilityEmbeddedConnection getAccessibilityEmbeddedConnection() {
         if (mAccessibilityEmbeddedConnection == null) {
             mAccessibilityEmbeddedConnection = new AccessibilityEmbeddedConnection(
@@ -13554,8 +13533,8 @@ public final class ViewRootImpl implements ViewParent,
 
     /**
      * Get the token used to track this window with the accessibility manager.
-     * @hide
      */
+    @Hide
     public IBinder getAccessibilityLeashToken() {
         return mLeashToken;
     }
@@ -13785,9 +13764,7 @@ public final class ViewRootImpl implements ViewParent,
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setDisplayDecoration(boolean displayDecoration) {
         if (displayDecoration == mDisplayDecorationCached) return;
 
@@ -14890,9 +14867,7 @@ public final class ViewRootImpl implements ViewParent,
         ThreadedRenderer.preInitBufferAllocator();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Choreographer getChoreographer() {
         return mChoreographer;
     }

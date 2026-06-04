@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.ActivityThread;
 import android.hardware.lights.ColorSequence;
@@ -64,9 +65,8 @@ class InputDeviceLightsManager extends LightsManager {
 
     /**
      * Returns the state of a specified light.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public @NonNull LightState getLightState(@NonNull Light light) {
         Preconditions.checkNotNull(light);
@@ -75,9 +75,8 @@ class InputDeviceLightsManager extends LightsManager {
 
     /**
      * Returns the color sequence for a given light effect playing on the light.
-     *
-     * @hide
      */
+    @Hide
     @Override
     @Nullable
     public ColorSequence getLightSequence(@androidx.annotation.NonNull Light light) {
@@ -142,7 +141,7 @@ class InputDeviceLightsManager extends LightsManager {
             Reference.reachabilityFence(this);
         }
 
-        /** @hide */
+        @Hide
         @Override
         protected void finalize() throws Throwable {
             try {

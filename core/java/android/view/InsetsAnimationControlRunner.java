@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.SparseArray;
@@ -27,9 +28,8 @@ import android.view.inputmethod.ImeTracker;
 
 /**
  * Interface representing a runner for an insets animation.
- *
- * @hide
  */
+@Hide
 public interface InsetsAnimationControlRunner {
 
     /**

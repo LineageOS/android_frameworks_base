@@ -30,6 +30,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Insets;
@@ -45,9 +46,8 @@ import android.view.inputmethod.ImeTracker;
 
 /**
  * Runs a fake animation of resizing insets to produce insets animation callbacks.
- *
- * @hide
  */
+@Hide
 public class InsetsResizeAnimationRunner implements InsetsAnimationControlRunner,
         InternalInsetsAnimationController, WindowInsetsAnimationControlListener {
 

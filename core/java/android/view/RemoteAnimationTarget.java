@@ -34,6 +34,7 @@ import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnima
 import static android.view.WindowManager.LayoutParams.INVALID_WINDOW_TYPE;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -54,9 +55,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Describes an activity to be animated as part of a remote animation.
- *
- * @hide
  */
+@Hide
 public class RemoteAnimationTarget implements Parcelable {
 
     /**
@@ -332,8 +332,8 @@ public class RemoteAnimationTarget implements Parcelable {
 
     /**
      * Releases any resources held by this animation target.
-     * @hide
      */
+    @Hide
     public void release() {
         if (leash != null) {
             leash.release();

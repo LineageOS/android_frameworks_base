@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -41,14 +42,14 @@ import java.lang.annotation.RetentionPolicy;
 @RavenwoodKeepWholeClass
 public final class VirtualKeyEvent implements Parcelable {
 
-    /** @hide */
+    @Hide
     public static final int ACTION_UNKNOWN = -1;
     /** Action indicating the given key has been pressed. */
     public static final int ACTION_DOWN = KeyEvent.ACTION_DOWN;
     /** Action indicating the previously pressed key has been lifted. */
     public static final int ACTION_UP = KeyEvent.ACTION_UP;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ACTION_" }, value = {
             ACTION_UNKNOWN,
             ACTION_DOWN,
@@ -60,8 +61,8 @@ public final class VirtualKeyEvent implements Parcelable {
 
     /**
      * The set of allowed keycodes.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "KEYCODE_" }, value = {
             KeyEvent.KEYCODE_0,
             KeyEvent.KEYCODE_1,

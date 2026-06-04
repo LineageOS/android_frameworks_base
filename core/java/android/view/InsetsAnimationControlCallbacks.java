@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.view.WindowInsets.Type.InsetsType;
 import android.view.WindowInsetsAnimation.Bounds;
@@ -23,9 +24,8 @@ import android.view.WindowInsetsAnimation.Bounds;
 /**
  * Provide an interface to let InsetsAnimationControlImpl and InsetsResizeAnimationRunner call back
  * into its owner.
- *
- * @hide
  */
+@Hide
 public interface InsetsAnimationControlCallbacks {
 
     /**

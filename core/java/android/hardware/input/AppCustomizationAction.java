@@ -19,6 +19,7 @@ package android.hardware.input;
 import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -49,9 +50,8 @@ public final class AppCustomizationAction extends CustomizationAction {
 
     /**
      * Creates a new {@link AppCustomizationAction} wrapping the specified AIDL object.
-     *
-     * @hide
      */
+    @Hide
     public AppCustomizationAction(@NonNull AidlAppAction aidlAppAction) {
         Objects.requireNonNull(aidlAppAction, "aidlAppAction must not be null");
         this.mAidlAppAction = new AidlAppAction();
@@ -101,9 +101,8 @@ public final class AppCustomizationAction extends CustomizationAction {
 
     /**
      * Gets the underlying AIDL parcelable object.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public AidlAppAction getAidl() {
         AidlAppAction copy = new AidlAppAction();

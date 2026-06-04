@@ -19,6 +19,7 @@ import static android.view.flags.Flags.FLAG_VIEW_VELOCITY_API;
 
 import android.animation.LayoutTransition;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -302,7 +303,7 @@ public class ViewOverlay {
             }
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void invalidate(boolean invalidateCache) {
             super.invalidate(invalidateCache);
@@ -369,9 +370,7 @@ public class ViewOverlay {
             return null;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         @FlaggedApi(FLAG_VIEW_VELOCITY_API)
         public float getFrameContentVelocity() {

@@ -20,6 +20,7 @@ import static android.system.OsConstants.EINVAL;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -157,7 +158,7 @@ public class Surface implements Parcelable {
     private boolean mIsSharedBufferModeEnabled;
     private boolean mIsAutoRefreshEnabled;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "SCALING_MODE_" }, value = {
             SCALING_MODE_FREEZE,
@@ -167,16 +168,20 @@ public class Surface implements Parcelable {
     })
     public @interface ScalingMode {}
     // From system/window.h
-    /** @hide */
+
+    @Hide
     public static final int SCALING_MODE_FREEZE = 0;
-    /** @hide */
+
+    @Hide
     public static final int SCALING_MODE_SCALE_TO_WINDOW = 1;
-    /** @hide */
+
+    @Hide
     public static final int SCALING_MODE_SCALE_CROP = 2;
-    /** @hide */
+
+    @Hide
     public static final int SCALING_MODE_NO_SCALE_CROP = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ROTATION_" }, value = {
             ROTATION_0,
             ROTATION_90,
@@ -206,7 +211,7 @@ public class Surface implements Parcelable {
      */
     public static final int ROTATION_270 = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"FRAME_RATE_COMPATIBILITY_"},
             value = {FRAME_RATE_COMPATIBILITY_DEFAULT, FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
@@ -253,25 +258,27 @@ public class Surface implements Parcelable {
      * to operate at the exact frame rate.
      *
      * This is used internally by the platform and should not be used by apps.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_COMPATIBILITY_EXACT = 100;
 
     // From window.h. Keep these in sync.
+
     /**
      * This surface is ignored while choosing the refresh rate.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_COMPATIBILITY_NO_VOTE = 101;
 
     // From window.h. Keep these in sync.
+
     /**
      * This surface will vote for the minimum refresh rate.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_COMPATIBILITY_MIN = 102;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CHANGE_FRAME_RATE_"},
             value = {CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS, CHANGE_FRAME_RATE_ALWAYS})
@@ -290,7 +297,7 @@ public class Surface implements Parcelable {
      */
     public static final int CHANGE_FRAME_RATE_ALWAYS = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"FRAME_RATE_CATEGORY_"},
             value = {FRAME_RATE_CATEGORY_DEFAULT, FRAME_RATE_CATEGORY_NO_PREFERENCE,
@@ -299,33 +306,34 @@ public class Surface implements Parcelable {
     public @interface FrameRateCategory {}
 
     // From native_window.h or window.h. Keep these in sync.
+
     /**
      * Default value. This value can also be set to return to default behavior, indicating that this
      * layer has no data for the frame rate.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_DEFAULT = 0;
 
     /**
      * The layer will explicitly not influence the frame rate.
      * This may indicate a frame rate suitable for no animation updates (such as a cursor blinking
      * or a sporadic update).
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_NO_PREFERENCE = 1;
 
     /**
      * Indicates a frame rate suitable for animations that looks fine even if played at a low frame
      * rate.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_LOW = 2;
 
     /**
      * Indicates a middle frame rate suitable for animations that do not require higher frame
      * rates, or do not benefit from high smoothness. This is normally 60 Hz or close to it.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_NORMAL = 3;
 
     /**
@@ -334,21 +342,21 @@ public class Surface implements Parcelable {
      * high refresh rate, and is not an explicit request from the app.
      * As opposed to {@link #FRAME_RATE_CATEGORY_HIGH}, this vote may be ignored in favor of
      * more explicit votes.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_HIGH_HINT = 4;
 
     /**
      * Indicates a frame rate suitable for animations that require a high frame rate, which may
      * increase smoothness but may also increase power usage.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_HIGH = 5;
 
     /**
      * Create an empty surface, which will later be filled in by readFromParcel().
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public Surface() {
         registerNativeMemoryUsage();
@@ -439,8 +447,8 @@ public class Surface implements Parcelable {
      * Free all server-side state associated with this surface and
      * release this object's reference.  This method can only be
      * called from the process that created the surface.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void destroy() {
         synchronized (mLock) {
@@ -454,8 +462,8 @@ public class Surface implements Parcelable {
     /**
      * Destroys the HwuiContext without completely
      * releasing the Surface.
-     * @hide
      */
+    @Hide
     public void hwuiDestroy() {
         if (mHwuiContext != null) {
             mHwuiContext.destroy();
@@ -481,8 +489,8 @@ public class Surface implements Parcelable {
      * the native surface contained within this object changes.
      *
      * @return The current generation number.
-     * @hide
      */
+    @Hide
     public int getGenerationId() {
         synchronized (mLock) {
             return mGenerationId;
@@ -492,9 +500,8 @@ public class Surface implements Parcelable {
     /**
      * Returns the next frame number which will be dequeued for rendering.
      * Intended for use with SurfaceFlinger's deferred transactions API.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public long getNextFrameNumber() {
         synchronized (mLock) {
@@ -507,8 +514,8 @@ public class Surface implements Parcelable {
      * Returns true if the consumer of this Surface is running behind the producer.
      *
      * @return True if the consumer is more than one buffer ahead of the producer.
-     * @hide
      */
+    @Hide
     public boolean isConsumerRunningBehind() {
         synchronized (mLock) {
             checkNotReleasedLocked();
@@ -519,9 +526,8 @@ public class Surface implements Parcelable {
     /**
      * Returns the default size of this Surface provided by the consumer of the surface.
      * Should only be used by the producer of the surface.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public Point getDefaultSize() {
         synchronized (mLock) {
@@ -651,9 +657,8 @@ public class Surface implements Parcelable {
      * @return A canvas for drawing into the surface.
      *
      * @throws IllegalStateException If the canvas cannot be locked.
-     *
-     * @hide
      */
+    @Hide
     public Canvas lockHardwareWideColorGamutCanvas() {
         synchronized (mLock) {
             checkNotReleasedLocked();
@@ -711,8 +716,8 @@ public class Surface implements Parcelable {
      * in to it.
      *
      * @param other {@link SurfaceControl} to copy from.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void copyFrom(SurfaceControl other) {
         if (other == null) {
@@ -733,8 +738,8 @@ public class Surface implements Parcelable {
      * surface's IGraphicBufferProducer.
      *
      * @param queue {@link BLASTBufferQueue} to copy from.
-     * @hide
      */
+    @Hide
     public void copyFrom(BLASTBufferQueue queue) {
         if (queue == null) {
             throw new IllegalArgumentException("queue must not be null");
@@ -757,9 +762,8 @@ public class Surface implements Parcelable {
      * in to it.
      *
      * @param other {@link SurfaceControl} to create surface from.
-     *
-     * @hide
      */
+    @Hide
     public void createFrom(SurfaceControl other) {
         if (other == null) {
             throw new IllegalArgumentException("other must not be null");
@@ -783,9 +787,9 @@ public class Surface implements Parcelable {
     /**
      * This is intended to be used by {@link SurfaceView#updateWindow} only.
      * @param other access is not thread safe
-     * @hide
      * @deprecated
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void transferFrom(Surface other) {
@@ -879,8 +883,8 @@ public class Surface implements Parcelable {
 
     /**
      * Allocate buffers ahead of time to avoid allocation delays during rendering
-     * @hide
      */
+    @Hide
     public void allocateBuffers() {
         synchronized (mLock) {
             checkNotReleasedLocked();
@@ -890,8 +894,8 @@ public class Surface implements Parcelable {
 
     /**
      * Set the scaling mode to be used for this surfaces buffers
-     * @hide
      */
+    @Hide
      public void setScalingMode(@ScalingMode int scalingMode) {
         synchronized (mLock) {
             checkNotReleasedLocked();
@@ -916,8 +920,8 @@ public class Surface implements Parcelable {
      * Transfer ownership of buffer with a color space and present it on the Surface.
      * The supported color spaces are SRGB and Display P3, other color spaces will be
      * treated as SRGB.
-     * @hide
      */
+    @Hide
     public void attachAndQueueBufferWithColorSpace(HardwareBuffer buffer, ColorSpace colorSpace) {
         synchronized (mLock) {
             checkNotReleasedLocked();
@@ -936,8 +940,8 @@ public class Surface implements Parcelable {
 
     /**
      * Returns whether or not this Surface is backed by a single-buffered SurfaceTexture
-     * @hide
      */
+    @Hide
     public boolean isSingleBuffered() {
         return mIsSingleBuffered;
     }
@@ -974,9 +978,8 @@ public class Surface implements Parcelable {
      *
      * @see #isSharedBufferModeEnabled()
      * @see #setAutoRefreshEnabled(boolean)
-     *
-     * @hide
      */
+    @Hide
     public void setSharedBufferModeEnabled(boolean enabled) {
         if (mIsSharedBufferModeEnabled != enabled) {
             int error = nativeSetSharedBufferModeEnabled(mNativeObject, enabled);
@@ -993,9 +996,8 @@ public class Surface implements Parcelable {
      * @return True if shared buffer mode is enabled on this surface, false otherwise
      *
      * @see #setSharedBufferModeEnabled(boolean)
-     *
-     * @hide
      */
+    @Hide
     public boolean isSharedBufferModeEnabled() {
         return mIsSharedBufferModeEnabled;
     }
@@ -1018,9 +1020,8 @@ public class Surface implements Parcelable {
      *
      * @see #isAutoRefreshEnabled()
      * @see #setSharedBufferModeEnabled(boolean)
-     *
-     * @hide
      */
+    @Hide
     public void setAutoRefreshEnabled(boolean enabled) {
         if (mIsAutoRefreshEnabled != enabled) {
             int error = nativeSetAutoRefreshEnabled(mNativeObject, enabled);
@@ -1034,9 +1035,8 @@ public class Surface implements Parcelable {
 
     /**
      * @return True if auto-refresh is enabled on this surface, false otherwise
-     *
-     * @hide
      */
+    @Hide
     public boolean isAutoRefreshEnabled() {
         return mIsAutoRefreshEnabled;
     }
@@ -1412,9 +1412,8 @@ public class Surface implements Parcelable {
      *
      * @param rotation The rotation.
      * @return The rotation symbolic name.
-     *
-     * @hide
      */
+    @Hide
     public static String rotationToString(int rotation) {
         switch (rotation) {
             case Surface.ROTATION_0: {

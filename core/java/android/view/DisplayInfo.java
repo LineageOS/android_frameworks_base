@@ -26,6 +26,7 @@ import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.LOGI
 import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.NAME;
 import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.TYPE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.WindowConfiguration;
@@ -54,8 +55,8 @@ import java.util.Objects;
 
 /**
  * Describes the characteristics of a particular logical display.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class DisplayInfo implements Parcelable {
     /**
@@ -164,9 +165,8 @@ public final class DisplayInfo implements Parcelable {
 
     /**
      * The {@link DisplayCutout} if present, otherwise {@code null}.
-     *
-     * @hide
      */
+    @Hide
     // Remark on @UnsupportedAppUsage: Display.getCutout should be used instead
     @Nullable
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
@@ -333,34 +333,34 @@ public final class DisplayInfo implements Parcelable {
     public float refreshRateOverride;
 
     /**
-     * @hide
      * Get current remove mode of the display - what actions should be performed with the display's
      * content when it is removed.
      *
      * @see Display#getRemoveMode()
      */
+    @Hide
     // TODO (b/114338689): Remove the flag and use IWindowManager#getRemoveContentMode
     public int removeMode = Display.REMOVE_MODE_MOVE_CONTENT_TO_PRIMARY;
 
     /**
-     * @hide
      * The current minimum brightness constraint of the display. Value between 0.0 and 1.0,
      * derived from the config constraints of the display device of this logical display.
      */
+    @Hide
     public float brightnessMinimum;
 
     /**
-     * @hide
      * The current maximum brightness constraint of the display. Value between 0.0 and 1.0,
      * derived from the config constraints of the display device of this logical display.
      */
+    @Hide
     public float brightnessMaximum;
 
     /**
-     * @hide
      * The current default brightness of the display. Value between 0.0 and 1.0,
      * derived from the configuration of the display device of this logical display.
      */
+    @Hide
     public float brightnessDefault;
 
     /**
@@ -415,9 +415,8 @@ public final class DisplayInfo implements Parcelable {
      * Indicates whether the display is eligible for hosting tasks.
      *
      * For example, if the display is used for mirroring, this will be {@code false}.
-     *
-     * @hide
      */
+    @Hide
     public boolean canHostTasks;
 
     public static final @android.annotation.NonNull Creator<DisplayInfo> CREATOR = new Creator<>() {

@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.LayoutRes;
 import android.content.Context;
@@ -150,7 +151,7 @@ public final class ViewStub extends View {
         mInflatedId = inflatedId;
     }
 
-    /** @hide **/
+    @Hide
     public Runnable setInflatedIdAsync(@IdRes int inflatedId) {
         mInflatedId = inflatedId;
         return null;
@@ -190,7 +191,7 @@ public final class ViewStub extends View {
         mLayoutResource = layoutResource;
     }
 
-    /** @hide **/
+    @Hide
     public Runnable setLayoutResourceAsync(@LayoutRes int layoutResource) {
         mLayoutResource = layoutResource;
         return null;
@@ -252,7 +253,7 @@ public final class ViewStub extends View {
         }
     }
 
-    /** @hide **/
+    @Hide
     public Runnable setVisibilityAsync(int visibility) {
         if (visibility == VISIBLE || visibility == INVISIBLE) {
             ViewGroup parent = (ViewGroup) getParent();
@@ -349,7 +350,7 @@ public final class ViewStub extends View {
         void onInflate(ViewStub stub, View inflated);
     }
 
-    /** @hide **/
+    @Hide
     public class ViewReplaceRunnable implements Runnable {
         public final View view;
 

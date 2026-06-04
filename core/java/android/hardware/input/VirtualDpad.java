@@ -17,6 +17,7 @@
 package android.hardware.input;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.RemoteException;
@@ -50,7 +51,7 @@ public class VirtualDpad implements Closeable {
 
     private final VirtualDpadConfig mConfig;
 
-    /** @hide */
+    @Hide
     public VirtualDpad(VirtualDpadConfig config, IVirtualDpad virtualDpad) {
         mConfig = config;
         mVirtualDpad = virtualDpad;
@@ -106,8 +107,8 @@ public class VirtualDpad implements Closeable {
 
     /**
      * Returns whether the given key code is supported by this Dpad device.
-     * @hide
      */
+    @Hide
     public static boolean isKeyCodeSupported(int keyCode) {
         return SUPPORTED_KEY_CODES.contains(keyCode);
     }

@@ -19,6 +19,7 @@ package android.view;
 
 import static com.android.hardware.input.Flags.removeFallbackModifiers;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -354,8 +355,8 @@ public class KeyCharacterMap implements Parcelable {
      * Obtain empty key character map
      * @param deviceId The input device ID
      * @return The KeyCharacterMap object
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @Nullable
     public static KeyCharacterMap obtainEmptyMap(int deviceId) {
@@ -393,8 +394,8 @@ public class KeyCharacterMap implements Parcelable {
      * @throws UnavailableException if the key character map
      *                could not be loaded because it was malformed or the default key character map
      *                is missing from the system.
-     * @hide
      */
+    @Hide
     public static KeyCharacterMap load(@NonNull String layoutDescriptor, @NonNull String overlay) {
         KeyCharacterMap virtualKcm = KeyCharacterMap.load(VIRTUAL_KEYBOARD);
         KeyCharacterMap kcmWithOverlay = nativeObtainMapWithOverlay(virtualKcm.mPtr,
@@ -408,9 +409,8 @@ public class KeyCharacterMap implements Parcelable {
     /**
      * Gets the mapped key for the provided scan code. Returns the provided default if no mapping
      * found in the KeyCharacterMap.
-     *
-     * @hide
      */
+    @Hide
     public int getMappedKeyOrDefault(int scanCode, int defaultKeyCode) {
         int keyCode = nativeGetMappedKey(mPtr, scanCode);
         return keyCode == KeyEvent.KEYCODE_UNKNOWN ? defaultKeyCode : keyCode;
@@ -463,9 +463,8 @@ public class KeyCharacterMap implements Parcelable {
      * @param keyCode The key code.
      * @param metaState The meta key modifier state.
      * @return The fallback action, or null if none.  Remember to recycle the fallback action.
-     *
-     * @hide
      */
+    @Hide
     public FallbackAction getFallbackAction(int keyCode, int metaState) {
         FallbackAction action = FallbackAction.obtain();
         metaState = KeyEvent.normalizeMetaState(metaState);
@@ -602,8 +601,8 @@ public class KeyCharacterMap implements Parcelable {
      *
      * @param accent The accent character.  eg. '`'
      * @return The combining character
-     * @hide
      */
+    @Hide
     public static int getCombiningChar(int accent) {
         return sAccentToCombining.get(accent);
     }
@@ -842,8 +841,8 @@ public class KeyCharacterMap implements Parcelable {
     /**
      * Specifies a substitute key code and meta state as a fallback action
      * for an unhandled key.
-     * @hide
      */
+    @Hide
     public static final class FallbackAction {
         private static final int MAX_RECYCLED = 10;
         private static final Object sRecycleLock = new Object();

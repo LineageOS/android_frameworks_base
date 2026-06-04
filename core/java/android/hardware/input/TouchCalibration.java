@@ -16,15 +16,15 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * Encapsulates calibration data for input devices.
- *
- * @hide
  */
+@Hide
 public class TouchCalibration implements Parcelable {
 
     public static final TouchCalibration IDENTITY = new TouchCalibration();

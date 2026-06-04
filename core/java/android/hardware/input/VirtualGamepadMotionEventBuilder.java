@@ -16,14 +16,14 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.SystemClock;
 
 /**
  * A builder for creating {@link VirtualGamepadMotionEvent} objects.
- *
- * @hide
  */
+@Hide
 public final class VirtualGamepadMotionEventBuilder {
     private float mX = Float.NaN;
     private float mY = Float.NaN;

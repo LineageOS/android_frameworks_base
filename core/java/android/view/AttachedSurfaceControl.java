@@ -17,6 +17,7 @@ package android.view;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -159,9 +160,8 @@ public interface AttachedSurfaceControl {
     /**
      * Returns a SurfaceSyncGroup that can be used to sync {@link AttachedSurfaceControl} in a
      * {@link SurfaceSyncGroup}
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     default SurfaceSyncGroup getOrCreateSurfaceSyncGroup() {
         return null;

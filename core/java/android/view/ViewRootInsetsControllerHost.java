@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -33,8 +34,8 @@ import java.util.List;
 
 /**
  * Implements {@link InsetsController.Host} for {@link ViewRootImpl}s.
- * @hide
  */
+@Hide
 public class ViewRootInsetsControllerHost implements InsetsController.Host {
 
     private final String TAG = "VRInsetsControllerHost";

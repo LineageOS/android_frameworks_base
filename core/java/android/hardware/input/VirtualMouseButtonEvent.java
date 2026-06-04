@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -36,13 +37,14 @@ import java.lang.annotation.RetentionPolicy;
 @RavenwoodKeepWholeClass
 public final class VirtualMouseButtonEvent implements Parcelable {
 
-    /** @hide */
+    @Hide
     public static final int ACTION_UNKNOWN = -1;
     /** Action indicating the mouse button has been pressed. */
     public static final int ACTION_BUTTON_PRESS = MotionEvent.ACTION_BUTTON_PRESS;
     /** Action indicating the mouse button has been released. */
     public static final int ACTION_BUTTON_RELEASE = MotionEvent.ACTION_BUTTON_RELEASE;
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = {"ACTION_"}, value = {
             ACTION_UNKNOWN,
             ACTION_BUTTON_PRESS,
@@ -51,7 +53,7 @@ public final class VirtualMouseButtonEvent implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface Action {}
 
-    /** @hide */
+    @Hide
     public static final int BUTTON_UNKNOWN = -1;
     /** Action indicating the mouse button involved in this event is in the left position. */
     public static final int BUTTON_PRIMARY = MotionEvent.BUTTON_PRIMARY;
@@ -69,7 +71,8 @@ public final class VirtualMouseButtonEvent implements Parcelable {
      * next.
      */
     public static final int BUTTON_FORWARD = MotionEvent.BUTTON_FORWARD;
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = {"BUTTON_"}, value = {
             BUTTON_UNKNOWN,
             BUTTON_PRIMARY,

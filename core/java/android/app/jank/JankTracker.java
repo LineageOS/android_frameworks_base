@@ -17,6 +17,7 @@
 package android.app.jank;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -39,9 +40,8 @@ import java.util.List;
  * This class is responsible for registering callbacks that will receive JankData batches.
  * It handles managing the background thread that JankData will be processed on. As well as acting
  * as an intermediary between widgets and the state tracker, routing state changes to the tracker.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_DETAILED_APP_JANK_METRICS_API)
 public class JankTracker {
     public static final String NAMESPACE_SYSTEM_PERFORMANCE = "system_performance";

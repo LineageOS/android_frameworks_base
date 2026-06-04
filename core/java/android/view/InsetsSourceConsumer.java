@@ -29,6 +29,7 @@ import static android.internal.perfetto.protos.Insetssourceconsumer.InsetsSource
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.Size;
@@ -49,9 +50,8 @@ import java.util.Objects;
 
 /**
  * Controls the visibility and animations of a single window insets source.
- *
- * @hide
  */
+@Hide
 public class InsetsSourceConsumer {
 
     protected static final int ANIMATION_STATE_NONE = 0;

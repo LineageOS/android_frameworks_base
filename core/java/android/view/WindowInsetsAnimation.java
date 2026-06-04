@@ -17,6 +17,7 @@
 package android.view;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -289,7 +290,7 @@ public final class WindowInsetsAnimation {
          */
         public static final int DISPATCH_MODE_CONTINUE_ON_SUBTREE = 1;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "DISPATCH_MODE_" }, value = {
                 DISPATCH_MODE_STOP,
                 DISPATCH_MODE_CONTINUE_ON_SUBTREE

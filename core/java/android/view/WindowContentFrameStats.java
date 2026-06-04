@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -45,9 +46,7 @@ public final class WindowContentFrameStats extends FrameStats implements Parcela
     private long[] mFramesPostedTimeNano;
     private long[] mFramesReadyTimeNano;
 
-    /**
-     * @hide
-     */
+    @Hide
     public WindowContentFrameStats() {
         /* do nothing */
     }
@@ -59,9 +58,8 @@ public final class WindowContentFrameStats extends FrameStats implements Parcela
      * @param framesPostedTimeNano The times in milliseconds for when the frame contents were posted.
      * @param framesPresentedTimeNano The times in milliseconds for when the frame contents were presented.
      * @param framesReadyTimeNano The times in milliseconds for when the frame contents were ready to be presented.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void init(long refreshPeriodNano, long[] framesPostedTimeNano,
             long[] framesPresentedTimeNano, long[] framesReadyTimeNano) {

@@ -27,6 +27,7 @@ import static android.view.WindowManagerPolicyConstants.APPLICATION_PANEL_SUBLAY
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -141,7 +142,8 @@ import java.util.function.Consumer;
  * alpha to the surface content directly.
  */
 public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCallback {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SURFACE_LIFECYCLE_"},
             value = {SURFACE_LIFECYCLE_DEFAULT,
@@ -507,7 +509,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         this(context, attrs, defStyleAttr, defStyleRes, true /* enableBackgroundLayer */);
     }
 
-    /** @hide */
+    @Hide
     public SurfaceView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr,
             int defStyleRes, boolean enableBackgroundLayer) {
         super(context, attrs, defStyleAttr, defStyleRes);
@@ -627,9 +629,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      *
      * <p class="note"><strong>Note:</strong> Alpha value of the view is ignored and the underlying
      * surface is rendered opaque by default.</p>
-     *
-     * @hide
      */
+    @Hide
     public void setUseAlpha() {
         // TODO(b/241474646): Remove me
         return;
@@ -766,7 +767,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         setMeasuredDimension(width, height);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage
     protected boolean setFrame(int left, int top, int right, int bottom) {
@@ -831,8 +832,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * the bounds set by {@link #setClipBounds(Rect)} are applied to the surface as window-crop.
      *
      * @param enabled whether to enable surface clipping
-     * @hide
      */
+    @Hide
     public void setEnableSurfaceClipping(boolean enabled) {
         mClipSurfaceToBounds = enabled;
         if (mRtDrivenClipping && isHardwareAccelerated()) {
@@ -904,8 +905,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * underlying surface, as well as the corners of the hole created to expose the surface.
      *
      * @param cornerRadius the new radius of the corners in pixels
-     * @hide
      */
+    @Hide
     public void setCornerRadius(float cornerRadius) {
         mCornerRadius = cornerRadius;
         if (mCornerRadius > 0f && mRoundedViewportPaint == null) {
@@ -923,8 +924,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * Returns the corner radius for the SurfaceView.
 
      * @return the radius of the corners in pixels
-     * @hide
      */
+    @Hide
     public float getCornerRadius() {
         return mCornerRadius;
     }
@@ -1011,9 +1012,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
 
     /**
      * @return Whether the surface backing this view appears on top of its parent.
-     *
-     * @hide
      */
+    @Hide
     public boolean isZOrderedOnTop() {
         return mRequestedSubLayer > 0;
     }
@@ -1032,11 +1032,10 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * @param allowDynamicChange Whether this can happen after the surface is created.
      * @return Whether the Z ordering changed.
      *
-     * @hide
-     *
      * @deprecated Use {@link #setCompositionOrder(int)} instead. It provides more control
      * over the Z ordering behavior.
      */
+    @Hide
     @Deprecated
     public boolean setZOrderedOnTop(boolean onTop, boolean allowDynamicChange) {
         final int subLayer;
@@ -1156,8 +1155,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      *
      * @param handle The non-null {@link PictureProfileHandle} to send to the layer.
      * @throws IllegalArgumentException if the provided handle is null.
-     * @hide
      */
+    @Hide
     public void sendPictureProfileHandle(PictureProfileHandle handle) {
         if (handle == null) {
             throw new IllegalArgumentException("PictureProfileHandle is null");
@@ -1424,7 +1423,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         return mVisible || (!respectVisibility && mAttachedToWindow);
     }
 
-    /** @hide */
+    @Hide
     protected void updateSurface() {
         if (!mHaveFrame) {
             if (DEBUG) {
@@ -1657,16 +1656,12 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public SurfaceControl getRenderingSurfaceControl() {
         return mBlastSurfaceControl;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public String getName() {
         final String name;
         if (mOverrideName != null) {
@@ -1678,9 +1673,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         return "SurfaceView[" + name + "]";
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setOverrideName(@Nullable String name) {
         mOverrideName = name;
     }
@@ -1738,9 +1731,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         sch.dispatchSurfaceRedrawNeededAsync(mSurfaceHolder, callbacks);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void vriDrawStarted(boolean isWmSync) {
         ViewRootImpl viewRoot = getViewRootImpl();
@@ -1910,9 +1901,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * @param positionTop The top position to set.
      * @param postScaleX The X axis post scale
      * @param postScaleY The Y axis post scale
-     *
-     * @hide
      */
+    @Hide
     protected void onSetSurfacePositionAndScale(@NonNull Transaction transaction,
             @NonNull SurfaceControl surface, int positionLeft, int positionTop,
             float postScaleX, float postScaleY) {
@@ -1921,7 +1911,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                 0f /*dtdy*/, postScaleY /*dsdy*/);
     }
 
-    /** @hide */
+    @Hide
     public void requestUpdateSurfacePositionAndScale() {
         if (mSurfaceControl == null) {
             return;
@@ -1938,9 +1928,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
 
     /**
      * @return The last render position of the backing surface or an empty rect.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull Rect getSurfaceRenderPosition() {
         return mRTLastReportedPosition;
     }
@@ -2162,8 +2151,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * dimensions are dimensions are dependent on its current layout.
      *
      * @return true if the surface has dimensions that are fixed in size
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(
             maxTargetSdk = Build.VERSION_CODES.TIRAMISU,
             publicAlternatives = "Track {@link SurfaceHolder#setFixedSize} instead")
@@ -2180,8 +2169,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * and size of the content hasn't updated yet. This color will fill the expanded area when the
      * view becomes larger.
      * @param bgColor An opaque color to fill the background. Alpha component will be ignored.
-     * @hide
      */
+    @Hide
     public void setResizeBackgroundColor(int bgColor) {
         final SurfaceControl.Transaction transaction = new SurfaceControl.Transaction();
         setResizeBackgroundColor(transaction, bgColor);
@@ -2192,8 +2181,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
     /**
      * Version of {@link #setResizeBackgroundColor(int)} that allows you to provide
      * {@link SurfaceControl.Transaction}.
-     * @hide
      */
+    @Hide
     public void setResizeBackgroundColor(@NonNull SurfaceControl.Transaction t, int bgColor) {
         if (mBackgroundControl == null) {
             return;
@@ -2204,8 +2193,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
 
     /**
      * Sets whether the background layer should be enabled.
-     * @hide
      */
+    @Hide
     public void setBackgroundLayerEnabled(@NonNull SurfaceControl.Transaction t, boolean enabled) {
         if (mEnableBackgroundLayer == enabled) {
             return;
@@ -2442,8 +2431,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
     /**
      * Set window stopped to false and update surface visibility when ViewRootImpl surface is
      * created.
-     * @hide
      */
+    @Hide
     @Override
     public void surfaceCreated(SurfaceControl.Transaction t) {
         setWindowStopped(false);
@@ -2452,8 +2441,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
     /**
      * Set window stopped to true and update surface visibility when ViewRootImpl surface is
      * destroyed.
-     * @hide
      */
+    @Hide
     @Override
     public void surfaceDestroyed() {
         setWindowStopped(true);
@@ -2463,8 +2452,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
     /**
      * Called when a valid ViewRootImpl surface is replaced by another valid surface. In this
      * case update relative z to the new parent surface.
-     * @hide
      */
+    @Hide
     @Override
     public void surfaceReplaced(Transaction t) {
         if (mSurfaceControl != null && mBackgroundControl != null) {
@@ -2586,9 +2575,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      *
      * @param enabled {@code true} to enable accessibility hierarchy embedding, {@code false} to
      *                disable.
-     *
-     * @hide
      */
+    @Hide
     public void setAccessibilityHierarchyEmbeddingEnabled(boolean enabled) {
         if (mShouldEmbedAccessibilityHierarchy == enabled) {
             return;
@@ -2605,9 +2593,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * @return {@code true} if accessibility hierarchy embedding is enabled, {@code false}
      *         otherwise.
      * @see #setAccessibilityHierarchyEmbeddingEnabled(boolean)
-     *
-     * @hide
      */
+    @Hide
     public boolean isAccessibilityHierarchyEmbeddingEnabled() {
         return mShouldEmbedAccessibilityHierarchy;
     }
@@ -2628,9 +2615,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * <p>If {@link #setSecure(boolean)} has been enabled, will add a property to the
      * {@link android.app.assist.AssistStructure.ViewNode} to indicate that content will not
      * be available for this part of the screen.
-     *
-     * @hide
      */
+    @Hide
     @Override
     protected void onProvideStructure(@NonNull ViewStructure structure,
             @ViewStructureType int viewFor, int flags) {
@@ -2641,7 +2627,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
@@ -2761,9 +2747,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void syncNextFrame(Consumer<Transaction> t) {
         final android.gui.ITransactionReadyCallback.Stub callback =
                 new android.gui.ITransactionReadyCallback.Stub() {

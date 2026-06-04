@@ -20,6 +20,7 @@ import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.content.ComponentName;
 import android.graphics.Bitmap;
@@ -46,9 +47,8 @@ import java.util.function.IntConsumer;
  * <p>
  * Similar to {@link android.content.ContextWrapper}, it enables to customize behavior without
  * touching the original {@link WindowManager}.
- *
- * @hide
  */
+@Hide
 public class WindowManagerWrapper implements WindowManager {
 
     @NonNull

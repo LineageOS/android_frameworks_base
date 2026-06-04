@@ -17,6 +17,7 @@
 package android.view;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -42,20 +43,20 @@ public interface WindowInsetsController {
 
     /**
      * Makes status bars become opaque with solid dark background and light foreground.
-     * @hide
      */
+    @Hide
     int APPEARANCE_OPAQUE_STATUS_BARS = 1;
 
     /**
      * Makes navigation bars become opaque with solid dark background and light foreground.
-     * @hide
      */
+    @Hide
     int APPEARANCE_OPAQUE_NAVIGATION_BARS = 1 << 1;
 
     /**
      * Makes items on system bars become less noticeable without changing the layout of the bars.
-     * @hide
      */
+    @Hide
     int APPEARANCE_LOW_PROFILE_BARS = 1 << 2;
 
     /**
@@ -72,14 +73,14 @@ public interface WindowInsetsController {
 
     /**
      * Makes status bars semi-transparent with dark background and light foreground.
-     * @hide
      */
+    @Hide
     int APPEARANCE_SEMI_TRANSPARENT_STATUS_BARS = 1 << 5;
 
     /**
      * Makes navigation bars semi-transparent with dark background and light foreground.
-     * @hide
      */
+    @Hide
     int APPEARANCE_SEMI_TRANSPARENT_NAVIGATION_BARS = 1 << 6;
 
     /**
@@ -99,14 +100,14 @@ public interface WindowInsetsController {
     /**
      * Same as {@link #APPEARANCE_LIGHT_NAVIGATION_BARS} but set by the system. The system will
      * respect {@link #APPEARANCE_LIGHT_NAVIGATION_BARS} when this is cleared.
-     * @hide
      */
+    @Hide
     int APPEARANCE_FORCE_LIGHT_NAVIGATION_BARS = 1 << 9;
 
     /**
      * Determines the appearance of system bars.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {
             APPEARANCE_OPAQUE_STATUS_BARS,
@@ -173,8 +174,8 @@ public interface WindowInsetsController {
 
     /**
      * Determines the behavior of system bars when hiding them by calling {@link #hide}.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {BEHAVIOR_DEFAULT, BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE})
     @interface Behavior {
@@ -242,8 +243,8 @@ public interface WindowInsetsController {
      *
      * @param listener The {@link WindowInsetsAnimationControlListener} that gets called when
      *                 the animation is driven by the system and not the host
-     * @hide
      */
+    @Hide
     void setSystemDrivenInsetsAnimationLoggingListener(
             @Nullable WindowInsetsAnimationControlListener listener);
 
@@ -272,8 +273,8 @@ public interface WindowInsetsController {
      * @see WindowInsetsController#getSystemBarsAppearance()
      * @see android.R.attr#windowLightStatusBar
      * @see android.R.attr#windowLightNavigationBar
-     * @hide
      */
+    @Hide
     void setSystemBarsAppearanceFromResource(@Appearance int appearance, @Appearance int mask);
 
     /**
@@ -291,8 +292,8 @@ public interface WindowInsetsController {
      * "fake" IME navigation bar.
      *
      * @param height the insets height of the IME caption bar.
-     * @hide
      */
+    @Hide
     default void setImeCaptionBarInsetsHeight(int height) {
     }
 
@@ -314,21 +315,18 @@ public interface WindowInsetsController {
 
     /**
      * Disables or enables the animations.
-     *
-     * @hide
      */
+    @Hide
     void setAnimationsDisabled(boolean disable);
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     InsetsState getState();
 
     /**
      * @return Insets types that have been requested to be visible.
-     * @hide
      */
+    @Hide
     @InsetsType int getRequestedVisibleTypes();
 
     /**

@@ -19,6 +19,7 @@ package android.view;
 import static android.graphics.FrameInfo.FLAG_WINDOW_VISIBILITY_CHANGED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -193,8 +194,8 @@ public final class FrameMetrics {
      * Identifiers for metrics available for each frame.
      *
      * @see #getMetric(int)
-     * @hide
      */
+    @Hide
     @IntDef({
             UNKNOWN_DELAY_DURATION,
             INPUT_HANDLING_DURATION,
@@ -220,9 +221,8 @@ public final class FrameMetrics {
      * May change from release to release.
      *
      * Must be kept in sync with frameworks/base/libs/hwui/FrameInfo.h.
-     *
-     * @hide
      */
+    @Hide
     @IntDef ({
             Index.FLAGS,
             Index.FRAME_TIMELINE_VSYNC_ID,
@@ -314,9 +314,7 @@ public final class FrameMetrics {
         Index.INTENDED_VSYNC, Index.FRAME_DEADLINE,
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final long[] mTimingData;
 
@@ -334,9 +332,7 @@ public final class FrameMetrics {
         System.arraycopy(other.mTimingData, 0, mTimingData, 0, mTimingData.length);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public FrameMetrics() {
         mTimingData = new long[Index.FRAME_STATS_COUNT];
     }

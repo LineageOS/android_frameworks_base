@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.WindowConfiguration;
@@ -49,8 +50,8 @@ import java.util.Objects;
 * as children of the display, it manages Surfaces as children of a given root.
 *
 * By parcelling the root surface, the app can offer another app content for embedding.
-* @hide
 */
+@Hide
 public class WindowlessWindowManager implements IWindowSession {
     private final static String TAG = "WindowlessWindowManager";
 
@@ -167,8 +168,8 @@ public class WindowlessWindowManager implements IWindowSession {
     /**
      * Sets the associated window container for the given windowless window. This should only be
      * used for windowless windows that are not hosted in other windows.
-     * @hide
      */
+    @Hide
     public void setAssociatedWindowContainer(IBinder window,
             @Nullable WindowContainerToken attachedToToken) {
         State state;
@@ -375,9 +376,10 @@ public class WindowlessWindowManager implements IWindowSession {
         return false;
     }
 
-    /** Access to package members for SystemWindow leashing
-     * @hide
+    /**
+     * Access to package members for SystemWindow leashing
      */
+    @Hide
     protected IBinder getWindowBinder(View rootView) {
         final ViewRootImpl root = rootView.getViewRootImpl();
         if (root == null) {
@@ -386,7 +388,7 @@ public class WindowlessWindowManager implements IWindowSession {
         return root.mWindow.asBinder();
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     protected SurfaceControl getSurfaceControl(View rootView) {
         final ViewRootImpl root = rootView.getViewRootImpl();
@@ -396,7 +398,7 @@ public class WindowlessWindowManager implements IWindowSession {
         return getSurfaceControl(root.mWindow);
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     protected SurfaceControl getSurfaceControl(IWindow window) {
         final State s = mStateForWindow.get(window.asBinder());
@@ -413,8 +415,8 @@ public class WindowlessWindowManager implements IWindowSession {
      *
      * WM will enforce that callers also hold the INTERNAL_SYSTEM_WINDOW permission.
      * If `focused` is false, WM will resolve focus on the next window.
-     * @hide
      */
+    @Hide
     boolean requestInputFocus(@NonNull ViewRootImpl viewRoot, boolean focused) {
         final State s = mStateForWindow.get(viewRoot.mWindow.asBinder());
         if (s == null) {

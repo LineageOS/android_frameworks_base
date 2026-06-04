@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -26,7 +27,8 @@ import java.lang.annotation.RetentionPolicy;
  * {@link View#performHapticFeedback(int)} 
  */
 public class HapticFeedbackConstants {
-    /** @hide **/
+
+    @Hide
     @IntDef(flag = true, prefix = "FLAG_", value = {
             FLAG_IGNORE_VIEW_SETTING,
             FLAG_IGNORE_GLOBAL_SETTING,
@@ -34,7 +36,7 @@ public class HapticFeedbackConstants {
     @Retention(RetentionPolicy.SOURCE)
     public @interface Flags {}
 
-    /** @hide **/
+    @Hide
     @IntDef(flag = true, prefix = "PRIVATE_FLAG_", value = {
             PRIVATE_FLAG_APPLY_INPUT_METHOD_SETTINGS,
     })
@@ -43,7 +45,7 @@ public class HapticFeedbackConstants {
 
     private HapticFeedbackConstants() {}
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             NO_HAPTICS,
             LONG_PRESS,
@@ -111,8 +113,8 @@ public class HapticFeedbackConstants {
 
     /**
      * The user has pressed either a day or month or year date of a Calendar.
-     * @hide
      */
+    @Hide
     public static final int CALENDAR_DATE = 5;
 
     /**
@@ -144,8 +146,8 @@ public class HapticFeedbackConstants {
 
     /**
      * The user has moved the dragged object within a droppable area.
-     * @hide
      */
+    @Hide
     public static final int DRAG_CROSSING = 11;
 
     /**
@@ -160,14 +162,14 @@ public class HapticFeedbackConstants {
 
     /**
      * The user's squeeze crossed the gesture's initiation threshold.
-     * @hide
      */
+    @Hide
     public static final int EDGE_SQUEEZE = 14;
 
     /**
      * The user's squeeze crossed the gesture's release threshold.
-     * @hide
      */
+    @Hide
     public static final int EDGE_RELEASE = 15;
 
     /**
@@ -183,23 +185,20 @@ public class HapticFeedbackConstants {
 
     /**
      * A haptic effect to provide texture while scrolling.
-     *
-     * @hide
      */
+    @Hide
     public static final int SCROLL_TICK = 18;
 
     /**
      * A haptic effect to signal that a list element has been focused while scrolling.
-     *
-     * @hide
      */
+    @Hide
     public static final int SCROLL_ITEM_FOCUS = 19;
 
     /**
      * A haptic effect to signal reaching the scrolling limits of a list while scrolling.
-     *
-     * @hide
      */
+    @Hide
     public static final int SCROLL_LIMIT = 20;
 
     /**
@@ -263,39 +262,39 @@ public class HapticFeedbackConstants {
     /**
      * The phone has booted with safe mode enabled.
      * This is a private constant.  Feel free to renumber as desired.
-     * @hide
      */
+    @Hide
     public static final int SAFE_MODE_ENABLED = 10001;
 
     /**
      * Invocation of the voice assistant via hardware button.
      * This is a private constant.  Feel free to renumber as desired.
-     * @hide
      */
+    @Hide
     public static final int ASSISTANT_BUTTON = 10002;
 
     /**
      * The user has performed a long press on the power button hardware that is resulting
      * in an action being performed.
      * This is a private constant.  Feel free to renumber as desired.
-     * @hide
      */
+    @Hide
     public static final int LONG_PRESS_POWER_BUTTON = 10003;
 
     /**
      * A haptic effect to signal the confirmation of a user biometric authentication
      * (e.g. fingerprint reading).
      * This is a private constant to be used only by system apps.
-     * @hide
      */
+    @Hide
     public static final int BIOMETRIC_CONFIRM = 10004;
 
     /**
      * A haptic effect to signal the rejection of a user biometric authentication attempt
      * (e.g. fingerprint reading).
      * This is a private constant to be used only by system apps.
-     * @hide
      */
+    @Hide
     public static final int BIOMETRIC_REJECT = 10005;
 
     /**
@@ -321,8 +320,7 @@ public class HapticFeedbackConstants {
      * {@link ViewRootImpl#performHapticFeedback(int, boolean, int, int)}: Perform the haptic
      * feedback with the input method vibration settings, e.g. applying the keyboard vibration
      * user settings to the KEYBOARD_* constants.
-     *
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_APPLY_INPUT_METHOD_SETTINGS = 0x0001;
 }

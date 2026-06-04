@@ -16,11 +16,12 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.os.SystemClock;
 
 import java.util.function.Consumer;
 
-/** @hide */
+@Hide
 class HdrRenderState implements Consumer<Display> {
     // Targeting an animation from 1x to 5x over 400ms means we need to increase by 0.01/ms
     private static final float TRANSITION_PER_MS = 0.01f;

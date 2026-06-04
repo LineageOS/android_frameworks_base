@@ -16,14 +16,15 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * A class to create and manage FrameRateCategoryRate for
  * categories Normal and High.
- * @hide
  */
+@Hide
 public class FrameRateCategoryRate implements Parcelable {
 
     private final float mNormal;
@@ -35,8 +36,8 @@ public class FrameRateCategoryRate implements Parcelable {
      *
      * @param normal rate for the category Normal.
      * @param high rate for the category High.
-     * @hide
      */
+    @Hide
     public FrameRateCategoryRate(float normal, float high) {
         this.mNormal = normal;
         this.mHigh = high;
@@ -44,16 +45,16 @@ public class FrameRateCategoryRate implements Parcelable {
 
     /**
      * @return the value for the category normal;
-     * @hide
      */
+    @Hide
     public float getNormal() {
         return mNormal;
     }
 
     /**
      * @return the value for the category high;
-     * @hide
      */
+    @Hide
     public float getHigh() {
         return mHigh;
     }

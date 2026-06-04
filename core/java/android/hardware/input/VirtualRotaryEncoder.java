@@ -17,6 +17,7 @@
 package android.hardware.input;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.RemoteException;
@@ -40,7 +41,7 @@ public class VirtualRotaryEncoder implements Closeable {
 
     private final VirtualRotaryEncoderConfig mConfig;
 
-    /** @hide */
+    @Hide
     public VirtualRotaryEncoder(VirtualRotaryEncoderConfig config,
             IVirtualRotaryEncoder virtualRotaryEncoder) {
         mConfig = config;

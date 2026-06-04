@@ -17,6 +17,7 @@
 package android.app.jank;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringDef;
@@ -118,8 +119,8 @@ public final class AppJankStats {
     /**
      * Provide an organized way to group widgets that have similar purposes or perform related
      * functions.
-     * @hide
      */
+    @Hide
     @StringDef(prefix = {"WIDGET_CATEGORY_"}, value = {
             WIDGET_CATEGORY_UNSPECIFIED,
             WIDGET_CATEGORY_SCROLL,
@@ -133,9 +134,8 @@ public final class AppJankStats {
     @Retention(RetentionPolicy.SOURCE)
     public @interface WidgetCategory {
     }
-    /**
-     * @hide
-     */
+
+    @Hide
     @StringDef(prefix = {"WIDGET_STATE_"}, value = {
             WIDGET_STATE_UNSPECIFIED,
             WIDGET_STATE_NONE,

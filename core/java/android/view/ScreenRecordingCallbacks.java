@@ -21,6 +21,7 @@ import static android.view.WindowManager.SCREEN_RECORDING_STATE_NOT_VISIBLE;
 import static android.view.WindowManager.SCREEN_RECORDING_STATE_VISIBLE;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.os.Binder;
@@ -39,9 +40,8 @@ import java.util.function.Consumer;
  * This class is responsible for calling app-registered screen recording callbacks. This class
  * registers a single screen recording callback with WindowManagerService and calls the
  * app-registered callbacks whenever that WindowManagerService callback is called.
- *
- * @hide
  */
+@Hide
 public final class ScreenRecordingCallbacks {
 
     private static ScreenRecordingCallbacks sInstance;

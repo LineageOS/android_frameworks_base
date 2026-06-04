@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.FrameInfo;
 import android.os.Build;
@@ -40,9 +41,8 @@ import java.lang.ref.WeakReference;
  *
  * The display event receive is NOT thread safe.  Moreover, its methods must only
  * be called on the Looper thread to which it is attached.
- *
- * @hide
  */
+@Hide
 @WeaklyReferencedCallback
 @RavenwoodKeepPartialClass
 public abstract class DisplayEventReceiver {
@@ -143,9 +143,8 @@ public abstract class DisplayEventReceiver {
 
     /**
      * Class to capture all inputs required for syncing events data.
-     *
-     * @hide
      */
+    @Hide
     @RavenwoodKeepWholeClass
     public static final class VsyncEventData {
         // The max capacity of frame timeline choices.
