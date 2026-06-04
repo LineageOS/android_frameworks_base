@@ -1259,7 +1259,12 @@ public class Transitions implements RemoteCallable<Transitions>,
     private void releaseSurfaces(@Nullable TransitionInfo info) {
         if (info == null) return;
         info.releaseAnimSurfaces();
-        if (com.android.window.flags.Flags.releaseAllTransitionSurfacesOnIdle()) {
+
+        // Perform immediate release only if there is no pending sync/sleep transition (which would
+        // force-finish the playing transitions), because the animators may continue to run on the
+        // animation thread even after SYNC_ALLOWANCE_MS. In that case, let GC reclaim them instead.
+        if (com.android.window.flags.Flags.releaseAllTransitionSurfacesOnIdle()
+                && mReadyDuringSync.isEmpty()) {
             recordReleaseSurfaces(mCleanupSurfaces, info.getChanges());
         }
     }
