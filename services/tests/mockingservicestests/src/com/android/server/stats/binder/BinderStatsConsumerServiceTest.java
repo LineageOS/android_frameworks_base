@@ -118,6 +118,7 @@ public class BinderStatsConsumerServiceTest {
         builder.writeLong(/* secondsWithAtLeast250Calls= */ 0);
         builder.writeIntArray(new int[0]);
         builder.writeBoolean(/* isBlockingMainThread= */ false);
+        builder.writeInt(/* clientProcessState= */ 0);
         return builder.usePooledBuffer().build();
     }
 
@@ -151,6 +152,7 @@ public class BinderStatsConsumerServiceTest {
         builder.writeLong(stat.callCount >= 250 ? aggregationCount : 0);
         builder.writeIntArray(expectedHistogram);
         builder.writeBoolean(stat.isBlockingMainThread);
+        builder.writeInt(stat.clientProcessState);
         return builder.usePooledBuffer().build();
     }
 
@@ -473,6 +475,70 @@ public class BinderStatsConsumerServiceTest {
         AtomsProto.Atom actualAtom =
                 StatsEventTestUtils.convertToAtom(mStatsEventCaptor.getValue());
         assertEquals(expectedAtom, actualAtom);
+    }
+
+    @Test
+    public void testReportSingleSecondGranularityStats_differentProcessState() throws Exception {
+        SingleSecondBinderStats[] stats = new SingleSecondBinderStats[2];
+        stats[0] = new SingleSecondBinderStats();
+        stats[0].clientUid = 1000;
+        stats[0].interfaceDescriptor = "com.example.IFoo";
+        stats[0].aidlMethod = "bar";
+        stats[0].clientProcessState = 3; // ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE
+        stats[0].callCount = 10;
+        stats[0].durationCount = 1;
+        stats[0].durationMicrosSum = 1;
+        stats[0].durationMicrosSquaredSum = 1;
+        stats[0].cpuTimeCount = 1;
+        stats[0].cpuTimeMicrosSum = 1;
+        stats[0].cpuTimeMicrosSquaredSum = 1;
+        stats[0].durationBinIndices = new byte[1];
+        stats[0].durationBinIndices[0] = 0;
+
+        stats[1] = new SingleSecondBinderStats();
+        stats[1].clientUid = 1000;
+        stats[1].interfaceDescriptor = "com.example.IFoo";
+        stats[1].aidlMethod = "bar";
+        stats[1].clientProcessState = 4; // ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE
+        stats[1].callCount = 1;
+        stats[1].durationCount = 1;
+        stats[1].durationMicrosSum = 1;
+        stats[1].durationMicrosSquaredSum = 1;
+        stats[1].cpuTimeCount = 1;
+        stats[1].cpuTimeMicrosSum = 1;
+        stats[1].cpuTimeMicrosSquaredSum = 932;
+        stats[1].durationBinIndices = new byte[1];
+        stats[1].durationBinIndices[0] = 0;
+
+        mService.reportSecondGranularityStats(stats, TEST_START_TIME);
+
+        flushStats();
+
+        // Expecting 2 atoms because process states are different
+        verify(() -> StatsLog.write(mStatsEventCaptor.capture()), times(2));
+
+        int[] expectedHistogram = new int[0];
+        if (android.os.binder.flags.Flags.binderStatsV3()) {
+            expectedHistogram = new int[100];
+            expectedHistogram[0] = 1;
+        }
+
+        StatsEvent expectedEvent1 =
+                buildSingleSecondBinderCallsStats(stats[0], 1, expectedHistogram);
+        StatsEvent expectedEvent2 =
+                buildSingleSecondBinderCallsStats(stats[1], 1, expectedHistogram);
+
+        AtomsProto.Atom expectedAtom1 = StatsEventTestUtils.convertToAtom(expectedEvent1);
+        AtomsProto.Atom expectedAtom2 = StatsEventTestUtils.convertToAtom(expectedEvent2);
+        List<StatsEvent> actualEvents = mStatsEventCaptor.getAllValues();
+        AtomsProto.Atom actualAtom1 = StatsEventTestUtils.convertToAtom(actualEvents.get(0));
+        AtomsProto.Atom actualAtom2 = StatsEventTestUtils.convertToAtom(actualEvents.get(1));
+
+        // Note: The order in actualEvents might depend on how ConcurrentHashMap/Queue works,
+        // but since they were added in the same call and flushStats flushes them, they should be
+        // there.
+        assertTrue((actualAtom1.equals(expectedAtom1) && actualAtom2.equals(expectedAtom2))
+                || (actualAtom1.equals(expectedAtom2) && actualAtom2.equals(expectedAtom1)));
     }
 
     @Test

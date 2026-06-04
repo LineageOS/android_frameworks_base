@@ -124,7 +124,7 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
                     callStats.cpuTimeSumMicros, callStats.cpuTimeSumSquaredMicros,
                     /* secondsWithAtLeast125Calls = */ 0,
                     /* secondsWithAtLeast250Calls = */ 0, EMPTY_HISTOGRAM,
-                    /* is_blocking_main_thread = */ false);
+                    /* is_blocking_main_thread = */ false, /* client_process_state = */ 0);
         }
     }
 
@@ -214,8 +214,9 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
                 }
             }
 
-            BinderStatsKey key = new BinderStatsKey(stats.clientUid, callingUid,
-                    stats.interfaceDescriptor, stats.aidlMethod, stats.isBlockingMainThread);
+            BinderStatsKey key =
+                    new BinderStatsKey(stats.clientUid, callingUid, stats.interfaceDescriptor,
+                            stats.aidlMethod, stats.isBlockingMainThread, stats.clientProcessState);
 
             // Drop stats if Buffer is full.
             if (!mStatsBuffer.containsKey(key)
@@ -303,7 +304,8 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
                     aggregatedStats.mCpuTimeMicrosSum, aggregatedStats.mCpuTimeMicrosSquaredSum,
                     aggregatedStats.mSecondsWithAtLeast125Calls,
                     aggregatedStats.mSecondsWithAtLeast250Calls,
-                    aggregatedStats.getLatencyHistogram(), key.isBlockingMainThread());
+                    aggregatedStats.getLatencyHistogram(), key.isBlockingMainThread(),
+                    key.clientProcessState());
             mDroppedStatsTracker.addTotalReported(aggregatedStats.mCallCount);
         }
     }
@@ -360,7 +362,7 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
 
     // Key for the aggregation map
     private record BinderStatsKey(int clientUid, int callingUid, String interfaceDescriptor,
-            String aidlMethod, boolean isBlockingMainThread) {
+            String aidlMethod, boolean isBlockingMainThread, byte clientProcessState) {
         BinderStatsKey {
             Objects.requireNonNull(interfaceDescriptor);
             Objects.requireNonNull(aidlMethod);
