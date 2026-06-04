@@ -1968,7 +1968,7 @@ final class InstallPackageHelper {
             // To prevent a new package from being installed if its package name is
             // already in use by an existing static library on the system.
             final WatchedLongSparseArray<SharedLibraryInfo> staticLibInfos =
-                    mSharedLibraries.getStaticLibraryInfos(parsedPackage.getPackageName());
+                    mSharedLibraries.getStaticLibraryInfos(parsedPackage.getManifestPackageName());
             if (staticLibInfos != null && staticLibInfos.size() > 0) {
                 SharedLibraryInfo anyStaticLib = staticLibInfos.valueAt(0);
                 if (!parsedPackage.isStaticSharedLibrary()) {

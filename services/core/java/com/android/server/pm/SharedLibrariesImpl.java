@@ -431,7 +431,7 @@ public final class SharedLibrariesImpl implements SharedLibrariesRead, Watchable
                 // back to any existing version to ensure signature consistency across
                 // all versions sharing the same package name.
                 final WatchedLongSparseArray<SharedLibraryInfo> staticLibInfos =
-                        getStaticLibraryInfos(parsedPackage.getPackageName());
+                        getStaticLibraryInfos(parsedPackage.getManifestPackageName());
                 if (staticLibInfos != null && staticLibInfos.size() > 0) {
                     sharedLibPackage = mPm.mSettings.getPackageLPr(
                             staticLibInfos.valueAt(0).getPackageName());
