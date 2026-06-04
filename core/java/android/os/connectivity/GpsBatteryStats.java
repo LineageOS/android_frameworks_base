@@ -15,6 +15,7 @@
  */
 package android.os.connectivity;
 
+import android.annotation.Hide;
 import android.location.GnssSignalQuality;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -23,9 +24,8 @@ import java.util.Arrays;
 
 /**
  * API for GPS power stats
- *
- * @hide
  */
+@Hide
 public final class GpsBatteryStats implements Parcelable {
 
   private long mLoggingDurationMs;

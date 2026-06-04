@@ -63,8 +63,8 @@ public final class PccSandboxManager {
      *
      * @param service An interface to the backing service.
      * @param context A {@link Context}.
-     * @hide
      */
+    @Hide
     public PccSandboxManager(IPccSandboxManager service, Context context) {
         mService = service;
         mContext = context;

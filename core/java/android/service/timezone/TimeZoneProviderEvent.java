@@ -17,6 +17,7 @@
 package android.service.timezone;
 
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -32,9 +33,8 @@ import java.util.Objects;
 
 /**
  * Encapsulates a reported event from a {@link TimeZoneProviderService}.
- *
- * @hide
  */
+@Hide
 public final class TimeZoneProviderEvent implements Parcelable {
 
     @IntDef(prefix = "EVENT_TYPE_",

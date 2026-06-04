@@ -19,6 +19,7 @@ package android.service.messaging;
 import static android.service.messaging.AlternativeMessageTransportService.UPGRADE_STATUS_REJECTED;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -57,8 +58,8 @@ import java.util.function.Consumer;
  * }
  * </code>
  * <p> Upon completion {@link #close} should be called to unbind the AMTS service.
- * @hide
  */
+@Hide
 // TODO(b/474304887): Make this class thread-safe
 public class AlternativeMessageTransportServiceWrapper implements AutoCloseable {
     private static final String TAG = "AMTSWrapper";
@@ -78,7 +79,8 @@ public class AlternativeMessageTransportServiceWrapper implements AutoCloseable 
     @GuardedBy("mServiceTimeoutLock")
     @Nullable
     private ScheduledFuture<?> mServiceCloseFuture;
-    /** @hide */
+
+    @Hide
     public AlternativeMessageTransportServiceWrapper(
             Context context, ScheduledExecutorService scheduler) {
         mContext = Objects.requireNonNull(context);
@@ -93,8 +95,8 @@ public class AlternativeMessageTransportServiceWrapper implements AutoCloseable 
      * @param executor the executor to run the callback.
      * @param onServiceReadyCallback the callback when service becomes ready.
      * @return true upon successfully binding to a message upgrade service, false otherwise
-     * @hide
      */
+    @Hide
     private boolean bindToService(
             String defaultSmsPackage,
             @CallbackExecutor Executor executor,
@@ -118,9 +120,8 @@ public class AlternativeMessageTransportServiceWrapper implements AutoCloseable 
     /**
      * Unbinds the {@link AlternativeMessageTransportService}. This method should be called exactly
      * once.
-     *
-     * @hide
      */
+    @Hide
     private void disconnect() {
         if (mServiceConnection != null) {
             mContext.unbindService(mServiceConnection);
@@ -138,9 +139,8 @@ public class AlternativeMessageTransportServiceWrapper implements AutoCloseable 
      * @param defaultSmsPackage the default SMS app's package name.
      * @param clientCallbackExecutor the executor to run the callback on.
      * @param clientCallback the callback to notify about the upgrade status.
-     *
-     * @hide
      */
+    @Hide
     public void upgradeMessage(
             @NonNull Uri messageUri,
             @NonNull String defaultSmsPackage,
@@ -179,7 +179,7 @@ public class AlternativeMessageTransportServiceWrapper implements AutoCloseable 
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void close() {
         disconnect();

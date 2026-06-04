@@ -15,6 +15,7 @@
  */
 package android.net.sntp;
 
+import android.annotation.Hide;
 import android.text.TextUtils;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -33,9 +34,8 @@ import java.util.Random;
  * than a nanosecond, but is imprecise (i.e. it truncates).
  *
  * See also <a href=https://www.eecis.udel.edu/~mills/y2k.html>NTP docs</a>.
- *
- * @hide
  */
+@Hide
 public final class Timestamp64 {
 
     public static final Timestamp64 ZERO = fromComponents(0, 0);

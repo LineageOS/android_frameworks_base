@@ -16,6 +16,7 @@
 
 package com.android.internal.view.menu;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -33,9 +34,7 @@ import android.widget.ActionMenuView;
 import android.widget.ForwardingListener;
 import android.widget.TextView;
 
-/**
- * @hide
- */
+@Hide
 public class ActionMenuItemView extends TextView
         implements MenuView.ItemView, View.OnClickListener, ActionMenuView.ActionMenuChildView {
     private static final String TAG = "ActionMenuItemView";

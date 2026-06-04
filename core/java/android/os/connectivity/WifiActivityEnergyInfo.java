@@ -17,6 +17,7 @@
 package android.os.connectivity;
 
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -55,7 +56,7 @@ public final class WifiActivityEnergyInfo implements Parcelable {
     @IntRange(from = 0)
     private long mControllerEnergyUsedMicroJoules;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"STACK_STATE_"}, value = {
             STACK_STATE_INVALID,
@@ -132,7 +133,7 @@ public final class WifiActivityEnergyInfo implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public WifiActivityEnergyInfo(
             @ElapsedRealtimeLong long timeSinceBootMillis,
             @StackState int stackState,
@@ -248,8 +249,8 @@ public final class WifiActivityEnergyInfo implements Parcelable {
 
     /**
      * Returns true if the record is valid, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean isValid() {
         return mControllerTxDurationMillis >= 0
                 && mControllerRxDurationMillis >= 0

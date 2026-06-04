@@ -16,6 +16,7 @@
 
 package android.service.ambientcontext;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -36,9 +37,8 @@ public final class AmbientContextDetectionResult implements Parcelable {
 
     /**
      * The bundle key for this class of object, used in {@code RemoteCallback#sendResult}.
-     *
-     * @hide
      */
+    @Hide
     public static final String RESULT_RESPONSE_BUNDLE_KEY =
             "android.app.ambientcontext.AmbientContextDetectionResultBundleKey";
     @NonNull private final List<AmbientContextEvent> mEvents;
@@ -87,7 +87,7 @@ public final class AmbientContextDetectionResult implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     AmbientContextDetectionResult(@NonNull android.os.Parcel in) {
         byte flg = in.readByte();

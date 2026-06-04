@@ -19,6 +19,7 @@ import static android.net.NetworkCapabilities.TRANSPORT_CELLULAR;
 import static android.net.NetworkCapabilities.TRANSPORT_WIFI;
 import static android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.ConnectivityManager;
@@ -33,9 +34,8 @@ import java.util.List;
 
 /**
  * Utility class for VCN callers get information from VCN network
- *
- * @hide
  */
+@Hide
 public class VcnUtils {
     /** Get the WifiInfo of the VCN's underlying WiFi network */
     @Nullable

@@ -32,6 +32,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -224,9 +225,8 @@ public abstract class WallpaperService extends Service {
      * when the QSS is opened. However, on Wear 7 (SDK 37) and above, 1P watch faces
      * will be expected to either implement their own scaling, or to override this
      * method to allow the WallpaperController to continue to scale for them.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)
     public static final long WEAROS_WALLPAPER_HANDLES_SCALING = 272527315L;
@@ -576,8 +576,8 @@ public abstract class WallpaperService extends Service {
          *
          * @param clockFunction Supplies current times in millis.
          * @param handler Used for posting/deferring asynchronous calls.
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         public Engine(Supplier<Long> clockFunction, Handler handler) {
             mClockFunction = clockFunction;
@@ -633,8 +633,8 @@ public abstract class WallpaperService extends Service {
          * {@link #removeLocalColorsAreas(List)}
          * When local colors change, call {@link #notifyLocalColorsChanged(List, List)}
          * See {@link com.android.systemui.wallpapers.ImageWallpaper} for an example
-         * @hide
          */
+        @Hide
         public boolean supportsLocalColorExtraction() {
             return false;
         }
@@ -662,9 +662,8 @@ public abstract class WallpaperService extends Service {
          * will zoom in the wallpaper by default and zoom it out as the user interacts,
          * to create depth. Otherwise, zoom will have to be handled manually
          * in {@link #onZoomChanged(float)}.
-         *
-         * @hide
          */
+        @Hide
         public boolean shouldZoomOutWallpaper() {
             return mIsWearOs && !CompatChanges.isChangeEnabled(WEAROS_WALLPAPER_HANDLES_SCALING);
         }
@@ -674,9 +673,8 @@ public abstract class WallpaperService extends Service {
          * If true is returned, the engine will not report shown until rendering finished is
          * reported. Otherwise, the engine will report shown immediately right after redraw phase
          * in {@link #updateSurface(boolean, boolean, boolean)}.
-         *
-         * @hide
          */
+        @Hide
         public boolean shouldWaitForEngineShown() {
             return false;
         }
@@ -684,9 +682,8 @@ public abstract class WallpaperService extends Service {
         /**
          * Reports the rendering is finished, stops waiting, then invokes
          * {@link IWallpaperEngineWrapper#reportShown()}.
-         *
-         * @hide
          */
+        @Hide
         public void reportEngineShown(boolean waitForEngineShown) {
             if (mIWallpaperEngine.mShownReported) return;
             Trace.beginSection("WPMS.reportEngineShown-" + waitForEngineShown);
@@ -742,7 +739,7 @@ public abstract class WallpaperService extends Service {
             }
         }
 
-        /** @hide */
+        @Hide
         public void setShowForAllUsers(boolean show) {
             mWindowPrivateFlags = show
                     ? (mWindowPrivateFlags
@@ -754,7 +751,7 @@ public abstract class WallpaperService extends Service {
             }
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public void setFixedSizeAllowed(boolean allowed) {
             mFixedSizeAllowed = allowed;
@@ -762,8 +759,8 @@ public abstract class WallpaperService extends Service {
 
         /**
          * Returns the current scale of the surface
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         public float getZoom() {
             return mZoom;
@@ -871,8 +868,8 @@ public abstract class WallpaperService extends Service {
         /**
          * Called when the dim amount of the wallpaper changed. This can be used to recompute the
          * wallpaper colors based on the new dim, and call {@link #notifyColorsChanged()}.
-         * @hide
          */
+        @Hide
         public void onDimAmountChanged(float dimAmount) {
         }
 
@@ -1019,8 +1016,8 @@ public abstract class WallpaperService extends Service {
          * persisted by WallpaperManagerService.
          *
          * @return Wallpaper colors to be persisted.
-         * @hide
          */
+        @Hide
         @MainThread
         public @Nullable WallpaperColors computeColorsWithDim(float dimAmount) {
             return null;
@@ -1030,8 +1027,8 @@ public abstract class WallpaperService extends Service {
          * Send the changed local color areas for the connection
          * @param regions
          * @param colors
-         * @hide
          */
+        @Hide
         public void notifyLocalColorsChanged(@NonNull List<RectF> regions,
                 @NonNull List<WallpaperColors> colors)
                 throws RuntimeException {
@@ -1138,8 +1135,8 @@ public abstract class WallpaperService extends Service {
         /**
          * Sets internal engine state. Only for testing.
          * @param created {@code true} or {@code false}.
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         public void setCreated(boolean created) {
             mCreated = created;
@@ -1198,10 +1195,10 @@ public abstract class WallpaperService extends Service {
         /**
          * Set the wallpaper zoom to the given value. This value will be ignored when in ambient
          * mode (and zoom will be reset to 0).
-         * @hide
          * @param zoom between 0 and 1 (inclusive) indicating fully zoomed in to fully zoomed out
          *              respectively.
          */
+        @Hide
         @VisibleForTesting
         public void setZoom(float zoom) {
             if (DEBUG) {
@@ -1740,8 +1737,8 @@ public abstract class WallpaperService extends Service {
          *
          * @param inAmbientMode {@code true} if in ambient mode.
          * @param animationDuration For how long the transition will last, in ms.
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         public void doAmbientModeChanged(boolean inAmbientMode, long animationDuration) {
             if (!mDestroyed) {
@@ -2179,8 +2176,8 @@ public abstract class WallpaperService extends Service {
         /**
          * Add local colors areas of interest
          * @param regions list of areas
-         * @hide
          */
+        @Hide
         public void addLocalColorsAreas(@NonNull List<RectF> regions) {
             if (supportsLocalColorExtraction()) return;
             if (DEBUG) {
@@ -2197,8 +2194,8 @@ public abstract class WallpaperService extends Service {
         /**
          * Remove local colors areas of interest if they exist
          * @param regions list of areas
-         * @hide
          */
+        @Hide
         public void removeLocalColorsAreas(@NonNull List<RectF> regions) {
             if (supportsLocalColorExtraction()) return;
             mBackgroundHandler.post(() -> {
@@ -2414,9 +2411,7 @@ public abstract class WallpaperService extends Service {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @VisibleForTesting
         public void detach() {
             if (mDestroyed) {
@@ -2525,9 +2520,7 @@ public abstract class WallpaperService extends Service {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public SurfaceControl getRenderingSurfaceControl() {
             return mBbqSurfaceControl;
         }
@@ -2537,8 +2530,8 @@ public abstract class WallpaperService extends Service {
      * Returns a Looper which messages such as {@link WallpaperService#DO_ATTACH},
      * {@link WallpaperService#DO_DETACH} etc. are sent to.
      * By default, returns the process's main looper.
-     * @hide
      */
+    @Hide
     @NonNull
     public Looper onProvideEngineLooper() {
         return super.getMainLooper();

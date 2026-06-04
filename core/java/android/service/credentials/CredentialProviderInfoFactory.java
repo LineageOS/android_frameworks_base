@@ -19,6 +19,7 @@ package android.service.credentials;
 import static java.util.Objects.requireNonNull;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -61,9 +62,8 @@ import java.util.Set;
 
 /**
  * {@link CredentialProviderInfo} generator.
- *
- * @hide
  */
+@Hide
 public final class CredentialProviderInfoFactory {
     private static final String TAG = CredentialManager.TAG;
 

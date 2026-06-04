@@ -37,6 +37,7 @@ import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_NO_MOVE_ANIMA
 import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_OVERRIDE_LAYOUT_IN_DISPLAY_CUTOUT_MODE;
 import static android.view.WindowManager.LayoutParams.RENDERING_HINT_FORCE_DRAW_BAR_BACKGROUNDS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UiContext;
@@ -143,9 +144,8 @@ import java.util.List;
  * <p>
  * todo: need to pull the generic functionality out into a base class
  * in android.widget.
- *
- * @hide
  */
+@Hide
 public class PhoneWindow extends Window implements MenuBuilder.Callback {
 
     private final static String TAG = "PhoneWindow";
@@ -2900,7 +2900,7 @@ public class PhoneWindow extends Window implements MenuBuilder.Callback {
         return contentParent;
     }
 
-    /** @hide */
+    @Hide
     public void alwaysReadCloseOnTouchAttr() {
         mAlwaysReadCloseOnTouchAttr = true;
     }
@@ -4168,8 +4168,8 @@ public class PhoneWindow extends Window implements MenuBuilder.Callback {
      * System request to begin scroll capture.
      *
      * @param listener to receive the response
-     * @hide
      */
+    @Hide
     @Override
     public void requestScrollCapture(IScrollCaptureResponseListener listener) {
         getViewRootImpl().dispatchScrollCaptureRequest(listener);

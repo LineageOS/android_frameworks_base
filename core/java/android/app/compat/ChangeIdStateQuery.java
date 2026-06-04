@@ -16,6 +16,7 @@
 
 package android.app.compat;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -31,9 +32,8 @@ import java.util.Objects;
  *
  * <p>For {@link com.android.internal.compat.IPlatformCompat#isChangeEnabledByPackageName}
  * and {@link com.android.internal.compat.IPlatformCompat#isChangeEnabledByUid}
- *
- * @hide
  */
+@Hide
 @Immutable
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 final class ChangeIdStateQuery {

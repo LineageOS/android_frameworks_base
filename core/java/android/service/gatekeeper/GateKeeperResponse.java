@@ -16,6 +16,7 @@
 
 package android.service.gatekeeper;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -23,8 +24,8 @@ import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * Response object for a GateKeeper verification request.
- * @hide
  */
+@Hide
 public final class GateKeeperResponse implements Parcelable {
 
     public static final int RESPONSE_ERROR = -1;

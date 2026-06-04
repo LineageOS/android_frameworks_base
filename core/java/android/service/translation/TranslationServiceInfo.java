@@ -17,6 +17,7 @@
 package android.service.translation;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -45,9 +46,8 @@ import java.io.PrintWriter;
 
 /**
  * {@link ServiceInfo} and meta-data about an {@link TranslationService}.
- *
- * @hide
  */
+@Hide
 public final class TranslationServiceInfo {
 
     private static final String TAG = "TranslationServiceInfo";

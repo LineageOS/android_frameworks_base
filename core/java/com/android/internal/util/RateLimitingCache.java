@@ -16,6 +16,7 @@
 
 package com.android.internal.util;
 
+import android.annotation.Hide;
 import android.os.SystemClock;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -40,8 +41,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * attempting to get a fresh value minus one.
  *
  * @param <Value> The type of the return value
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class RateLimitingCache<Value> {
 
@@ -53,9 +54,9 @@ public class RateLimitingCache<Value> {
 
     /**
      * The interface to fetch the actual value, if the cache is null or expired.
-     * @hide
      * @param <V> The return value type
      */
+    @Hide
     public interface ValueFetcher<V> {
         /** Called when the cache needs to be updated.
          * @return the latest value fetched from the source

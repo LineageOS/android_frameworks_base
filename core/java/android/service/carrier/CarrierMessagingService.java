@@ -16,6 +16,7 @@
 
 package android.service.carrier;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -77,7 +78,7 @@ public abstract class CarrierMessagingService extends Service {
      */
     public static final int RECEIVE_OPTIONS_SKIP_NOTIFY_WHEN_CREDENTIAL_PROTECTED_STORAGE_UNAVAILABLE = 0x2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "RECEIVE_OPTIONS_" }, value = {
             RECEIVE_OPTIONS_DEFAULT,
             RECEIVE_OPTIONS_DROP,
@@ -338,7 +339,7 @@ public abstract class CarrierMessagingService extends Service {
      */
     public static final int SEND_STATUS_MMS_ERROR_MMS_DISABLED_BY_CARRIER = 411;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"SEND_STATUS_"},
             value = {
@@ -491,7 +492,7 @@ public abstract class CarrierMessagingService extends Service {
      */
     public static final int DOWNLOAD_STATUS_MMS_ERROR_MMS_DISABLED_BY_CARRIER = 611;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"DOWNLOAD_STATUS_"},
             value = {
@@ -519,7 +520,7 @@ public abstract class CarrierMessagingService extends Service {
      */
     public static final int SEND_FLAG_REQUEST_DELIVERY_STATUS = 0x1;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "SEND_FLAG_" }, value = {
             SEND_FLAG_REQUEST_DELIVERY_STATUS
     })

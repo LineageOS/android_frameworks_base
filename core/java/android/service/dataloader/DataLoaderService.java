@@ -16,6 +16,7 @@
 
 package android.service.dataloader;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -121,9 +122,7 @@ public abstract class DataLoaderService extends Service {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public final @NonNull IBinder onBind(@NonNull Intent intent) {
         return (IBinder) mBinder;
     }
@@ -185,11 +184,11 @@ public abstract class DataLoaderService extends Service {
      */
     @SystemApi
     public static final class FileSystemConnector {
+
         /**
          * Create a wrapper for a native instance.
-         *
-         * @hide
          */
+        @Hide
         FileSystemConnector(long nativeInstance) {
             mNativeInstance = nativeInstance;
         }

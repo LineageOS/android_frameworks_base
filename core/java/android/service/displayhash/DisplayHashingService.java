@@ -18,6 +18,7 @@ package android.service.displayhash;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -45,11 +46,11 @@ import java.util.Map;
 @SystemApi
 public abstract class DisplayHashingService extends Service {
 
-    /** @hide **/
+    @Hide
     public static final String EXTRA_VERIFIED_DISPLAY_HASH =
             "android.service.displayhash.extra.VERIFIED_DISPLAY_HASH";
 
-    /** @hide **/
+    @Hide
     public static final String EXTRA_INTERVAL_BETWEEN_REQUESTS =
             "android.service.displayhash.extra.INTERVAL_BETWEEN_REQUESTS";
 

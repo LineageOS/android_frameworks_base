@@ -16,6 +16,7 @@
 
 package android.service.oemlock;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -36,7 +37,7 @@ import android.os.RemoteException;
 public class OemLockManager {
     private IOemLockService mService;
 
-    /** @hide */
+    @Hide
     public OemLockManager(IOemLockService service) {
         mService = service;
     }
@@ -134,9 +135,8 @@ public class OemLockManager {
 
     /**
      * @return Whether the bootloader is able to OEM unlock the device.
-     *
-     * @hide
      */
+    @Hide
     public boolean isOemUnlockAllowed() {
         try {
             return mService.isOemUnlockAllowed();
@@ -147,9 +147,8 @@ public class OemLockManager {
 
     /**
      * @return Whether the device has been OEM unlocked by the bootloader.
-     *
-     * @hide
      */
+    @Hide
     public boolean isDeviceOemUnlocked() {
         try {
             return mService.isDeviceOemUnlocked();

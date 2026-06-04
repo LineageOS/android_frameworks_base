@@ -18,6 +18,7 @@ package android.service.persistentdata;
 
 import static android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIME;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -75,9 +76,7 @@ public class PersistentDataBlockManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface FlashLockState {}
 
-    /**
-     * @hide
-     */
+    @Hide
     public PersistentDataBlockManager(IPersistentDataBlockService service) {
         sService = service;
     }

@@ -16,6 +16,7 @@
 
 package android.view.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread;
@@ -38,9 +39,8 @@ import java.util.List;
 /**
  * Controller of {@link InputEventCompatProcessor}s. One handler instance holds one feature,
  * and handlers can be chained.
- *
- * @hide
  */
+@Hide
 public class InputEventCompatHandler {
     private static final String TAG = InputEventCompatHandler.class.getSimpleName();
 

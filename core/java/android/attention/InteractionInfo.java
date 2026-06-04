@@ -17,6 +17,7 @@
 package android.attention;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.annotation.UptimeMillisLong;
 
@@ -34,7 +35,7 @@ public final class InteractionInfo {
     private final int mInteractionTypes;
     private final @UptimeMillisLong long mInteractionTimeMillis;
 
-    /** @hide */
+    @Hide
     public InteractionInfo(@AttentionManager.InteractionType int interactionType,
             @UptimeMillisLong long interactionTimeMillis) {
         this.mInteractionTypes = interactionType;

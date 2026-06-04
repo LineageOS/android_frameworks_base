@@ -16,6 +16,7 @@
 
 package android.view.displayhash;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.graphics.Rect;
@@ -33,14 +34,11 @@ import java.util.concurrent.Executor;
  * generated the {@link DisplayHash} or {@link #onDisplayHashError(int)} when it failed.
  */
 public interface DisplayHashResultCallback {
-    /**
-     * @hide
-     */
+
+    @Hide
     String EXTRA_DISPLAY_HASH = "DISPLAY_HASH";
 
-    /**
-     * @hide
-     */
+    @Hide
     String EXTRA_DISPLAY_HASH_ERROR_CODE = "DISPLAY_HASH_ERROR_CODE";
 
     /**
@@ -78,7 +76,7 @@ public interface DisplayHashResultCallback {
      */
     int DISPLAY_HASH_ERROR_TOO_MANY_REQUESTS = -6;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"DISPLAY_HASH_ERROR_"}, value = {
             DISPLAY_HASH_ERROR_UNKNOWN,
             DISPLAY_HASH_ERROR_INVALID_BOUNDS,

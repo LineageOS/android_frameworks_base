@@ -16,6 +16,7 @@
 package android.service.cloudsearch;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.Service;
@@ -54,9 +55,8 @@ public abstract class CloudSearchService extends Service {
      *
      * <p>The service must also require the {@link android.permission#MANAGE_CLOUDSEARCH}
      * permission.
-     *
-     * @hide
      */
+    @Hide
     public static final String SERVICE_INTERFACE =
             "android.service.cloudsearch.CloudSearchService";
 

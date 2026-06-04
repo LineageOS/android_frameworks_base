@@ -16,6 +16,7 @@
 
 package android.service.textservice;
 
+import android.annotation.Hide;
 import android.app.Service;
 import android.content.Intent;
 import android.os.Bundle;
@@ -100,9 +101,7 @@ public abstract class SpellCheckerService extends Service {
         private InternalISpellCheckerSession mInternalSession;
         private volatile SentenceLevelAdapter mSentenceLevelAdapter;
 
-        /**
-         * @hide
-         */
+        @Hide
         public final void setInternalISpellCheckerSession(InternalISpellCheckerSession session) {
             mInternalSession = session;
         }

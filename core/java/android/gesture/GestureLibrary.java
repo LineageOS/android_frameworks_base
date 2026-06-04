@@ -17,6 +17,8 @@
 
 package android.gesture;
 
+import android.annotation.Hide;
+
 import java.util.Set;
 import java.util.ArrayList;
 
@@ -35,7 +37,7 @@ public abstract class GestureLibrary {
         return false;
     }
 
-    /** @hide */
+    @Hide
     public Learner getLearner() {
         return mStore.getLearner();
     }

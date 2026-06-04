@@ -16,6 +16,7 @@
 
 package com.android.internal.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.net.Ikev2VpnProfile;
@@ -55,9 +56,8 @@ import java.util.Objects;
  * <p>This class is serialized and deserialized via the {@link #encode()} and {@link #decode()}
  * functions for persistent storage in the Android Keystore. The encoding is entirely custom, but
  * must be kept for backward compatibility for devices upgrading between Android versions.
- *
- * @hide
  */
+@Hide
 public final class VpnProfile implements Cloneable, Parcelable {
     private static final String TAG = "VpnProfile";
 

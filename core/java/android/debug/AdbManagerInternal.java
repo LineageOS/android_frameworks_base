@@ -16,14 +16,15 @@
 
 package android.debug;
 
+import android.annotation.Hide;
+
 import java.io.File;
 
 /**
  * This class allows the control of ADB-related functions that should only be called from the system
  * server.
- *
- * @hide Only should be called from the system server.
  */
+@Hide
 public abstract class AdbManagerInternal {
     /**
      * Registers a ADB transport mechanism.

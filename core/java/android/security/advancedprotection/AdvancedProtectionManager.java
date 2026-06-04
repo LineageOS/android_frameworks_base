@@ -25,6 +25,7 @@ import static android.os.UserManager.DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICE;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -68,9 +69,8 @@ public final class AdvancedProtectionManager {
     /**
      * Advanced Protection's identifier for setting policies or restrictions in {@link
      * DevicePolicyManager}.
-     *
-     * @hide
      */
+    @Hide
     public static final String ADVANCED_PROTECTION_SYSTEM_ENTITY =
             "android.security.advancedprotection";
 
@@ -148,9 +148,8 @@ public final class AdvancedProtectionManager {
      * <p>When a feature is deprecated, its identifier must not be removed from this list or from
      * {@link #FEATURE_ID_TO_NAME} to maintain compatibility with older devices that might still
      * reference the deprecated ID.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"FEATURE_ID_"},
             value = {
@@ -168,7 +167,7 @@ public final class AdvancedProtectionManager {
 
     private static final ArrayMap<Integer, String> FEATURE_ID_TO_NAME = buildFeatureIdToNameMap();
 
-    /** @hide */
+    @Hide
     public static final Set<Integer> ALL_FEATURE_IDS = Set.copyOf(FEATURE_ID_TO_NAME.keySet());
 
     private static ArrayMap<Integer, String> buildFeatureIdToNameMap() {
@@ -196,8 +195,8 @@ public final class AdvancedProtectionManager {
      * Returns the corresponding Advanced Protection feature string to an ID.
      *
      * @throws IllegalArgumentException if the feature ID is invalid
-     * @hide
      */
+    @Hide
     public static String featureIdToString(@FeatureId int featureId)
             throws IllegalArgumentException {
         if (FEATURE_ID_TO_NAME.containsKey(featureId)) {
@@ -210,8 +209,8 @@ public final class AdvancedProtectionManager {
      * Returns the corresponding Advanced Protection feature ID to a string.
      *
      * @throws IllegalArgumentException if the feature string is invalid
-     * @hide
      */
+    @Hide
     public static @FeatureId int featureStringToId(@NonNull String featureString)
             throws IllegalArgumentException {
         Objects.requireNonNull(featureString);
@@ -235,18 +234,16 @@ public final class AdvancedProtectionManager {
      * <p>{@link #EXTRA_SUPPORT_DIALOG_TYPE}: The type of the action.
      *
      * <p>Output: Nothing.
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_SHOW_ADVANCED_PROTECTION_SUPPORT_DIALOG =
             "android.security.advancedprotection.action.SHOW_ADVANCED_PROTECTION_SUPPORT_DIALOG";
 
     /**
      * An int extra used with {@link #createSupportIntent} to identify the feature that needs to
      * show a support dialog explaining it was disabled by advanced protection.
-     *
-     * @hide
      */
+    @Hide
     @FeatureId
     public static final String EXTRA_SUPPORT_DIALOG_FEATURE =
             "android.security.advancedprotection.extra.SUPPORT_DIALOG_FEATURE";
@@ -254,9 +251,8 @@ public final class AdvancedProtectionManager {
     /**
      * An int extra used with {@link #createSupportIntent} to identify the type of the action that
      * needs to be explained in the support dialog.
-     *
-     * @hide
      */
+    @Hide
     @SupportDialogType
     public static final String EXTRA_SUPPORT_DIALOG_TYPE =
             "android.security.advancedprotection.extra.SUPPORT_DIALOG_TYPE";
@@ -264,28 +260,25 @@ public final class AdvancedProtectionManager {
     /**
      * Type for {@link #EXTRA_SUPPORT_DIALOG_TYPE} indicating an unknown action was blocked by
      * advanced protection, hence the support dialog should display a default explanation.
-     *
-     * @hide
      */
+    @Hide
     public static final int SUPPORT_DIALOG_TYPE_UNKNOWN = 0;
 
     /**
      * Type for {@link #EXTRA_SUPPORT_DIALOG_TYPE} indicating a user performed an action that was
      * blocked by advanced protection.
-     *
-     * @hide
      */
+    @Hide
     public static final int SUPPORT_DIALOG_TYPE_BLOCKED_INTERACTION = 1;
 
     /**
      * Type for {@link #EXTRA_SUPPORT_DIALOG_TYPE} indicating a user pressed on a setting toggle
      * that was disabled by advanced protection.
-     *
-     * @hide
      */
+    @Hide
     public static final int SUPPORT_DIALOG_TYPE_DISABLED_SETTING = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"SUPPORT_DIALOG_TYPE_"},
             value = {
@@ -296,7 +289,7 @@ public final class AdvancedProtectionManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface SupportDialogType {}
 
-    /** @hide */
+    @Hide
     public static String supportDialogTypeToString(@SupportDialogType int type) {
         return switch (type) {
             case SUPPORT_DIALOG_TYPE_UNKNOWN -> "UNKNOWN";
@@ -320,7 +313,7 @@ public final class AdvancedProtectionManager {
 
     @NonNull private final IAdvancedProtectionService mService;
 
-    /** @hide */
+    @Hide
     public AdvancedProtectionManager(@NonNull IAdvancedProtectionService service) {
         mService = service;
     }
@@ -578,8 +571,8 @@ public final class AdvancedProtectionManager {
      *     dialog or {@link #SUPPORT_DIALOG_TYPE_UNKNOWN} for default explanation.
      * @return Intent An intent to be used to start the dialog-activity that explains a feature was
      *     disabled by advanced protection.
-     * @hide
      */
+    @Hide
     public static @NonNull Intent createSupportIntent(
             @FeatureId int featureId, @SupportDialogType int type) {
         if (!ALL_FEATURE_IDS.contains(featureId)) {
@@ -617,8 +610,8 @@ public final class AdvancedProtectionManager {
      *     dialog or {@link #SUPPORT_DIALOG_TYPE_UNKNOWN} for default explanation.
      * @return Intent An intent to be used to start the dialog-activity that explains a feature was
      *     disabled by advanced protection.
-     * @hide
      */
+    @Hide
     public static @NonNull Intent createSupportIntentForPolicyIdentifierOrRestriction(
             @NonNull String identifier, @SupportDialogType int type) {
         Objects.requireNonNull(identifier);
@@ -656,7 +649,7 @@ public final class AdvancedProtectionManager {
         return createSupportIntent(featureId, dialogType);
     }
 
-    /** @hide */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_ADVANCED_PROTECTION_MODE)
     public void logDialogShown(
             @FeatureId int featureId, @SupportDialogType int type, boolean learnMoreClicked) {

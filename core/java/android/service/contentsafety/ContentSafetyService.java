@@ -24,6 +24,7 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -91,7 +92,7 @@ public abstract class ContentSafetyService extends Service {
     public static final String SERVICE_INTERFACE =
             "android.service.contentsafety.ContentSafetyService";
 
-    /** @hide */
+    @Hide
     @Nullable
     @Override
     public final IBinder onBind(@Nullable Intent intent) {

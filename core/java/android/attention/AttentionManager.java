@@ -18,6 +18,7 @@ package android.attention;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -83,9 +84,7 @@ public final class AttentionManager {
 
     private final IAttentionManager mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public AttentionManager(@NonNull IAttentionManager service) {
         Objects.requireNonNull(service);
         mService = service;
@@ -157,9 +156,7 @@ public final class AttentionManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = { "INTERACTION_TYPE_" }, value = {
             INTERACTION_TYPE_NONE,
             INTERACTION_TYPE_KEY,

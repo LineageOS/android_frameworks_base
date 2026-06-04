@@ -16,19 +16,18 @@
 
 package android.hardware.iris;
 
+import android.annotation.Hide;
 import android.annotation.SystemService;
 import android.content.Context;
 
 /**
  * A class that coordinates access to the iris authentication hardware.
- * @hide
  */
+@Hide
 @SystemService(Context.IRIS_SERVICE)
 public class IrisManager {
 
-    /**
-     * @hide
-     */
+    @Hide
     public IrisManager(Context context, IIrisService service) {
     }
 }

@@ -16,6 +16,7 @@
 
 package android.service.wallpaper;
 
+import android.annotation.Hide;
 import android.content.res.Resources;
 import android.os.Bundle;
 import android.preference.PreferenceActivity;
@@ -24,8 +25,8 @@ import android.preference.PreferenceActivity;
  * Base class for activities that will be used to configure the settings of
  * a wallpaper.  You should derive from this class to allow it to select the
  * proper theme of the activity depending on how it is being used.
- * @hide
  */
+@Hide
 public class WallpaperSettingsActivity extends PreferenceActivity {
     /**
      * This boolean extra in the launch intent indicates that the settings

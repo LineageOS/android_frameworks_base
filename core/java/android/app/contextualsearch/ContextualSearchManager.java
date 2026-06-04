@@ -19,6 +19,7 @@ package android.app.contextualsearch;
 import static android.Manifest.permission.ACCESS_CONTEXTUAL_SEARCH;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SuppressLint;
 import android.annotation.NonNull;
@@ -112,8 +113,8 @@ public final class ContextualSearchManager {
      * TODO: un-hide in W
      *
      * @see #ACTION_LAUNCH_CONTEXTUAL_SEARCH
-     * @hide
      */
+    @Hide
     public static final String EXTRA_INVOCATION_TIME_MS =
             "android.app.contextualsearch.extra.INVOCATION_TIME_MS";
 
@@ -132,9 +133,8 @@ public final class ContextualSearchManager {
      * Only supposed to be used with ACTION_LAUNCH_CONTEXTUAL_SEARCH.
      *
      * @see #ACTION_LAUNCH_CONTEXTUAL_SEARCH
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_IS_AUDIO_PLAYING =
             "android.app.contextualsearch.extra.IS_AUDIO_PLAYING";
 
@@ -150,9 +150,8 @@ public final class ContextualSearchManager {
 
     /**
      * System feature declaring that the device supports Contextual Search.
-     *
-     * @hide
      */
+    @Hide
     public static final String FEATURE_CONTEXTUAL_SEARCH =
             "com.google.android.feature.CONTEXTUAL_SEARCH";
 
@@ -208,9 +207,8 @@ public final class ContextualSearchManager {
     /**
      * The {@link Entrypoint} annotation is used to standardize the entrypoints supported by
      * {@link #startContextualSearch(int entrypoint)} method.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"ENTRYPOINT_"}, value = {
             ENTRYPOINT_LONG_PRESS_NAV_HANDLE,
             ENTRYPOINT_LONG_PRESS_HOME,
@@ -240,7 +238,7 @@ public final class ContextualSearchManager {
 
     private final IContextualSearchManager mService;
 
-    /** @hide */
+    @Hide
     public ContextualSearchManager() {
         if (DEBUG) Log.d(TAG, "ContextualSearchManager created");
         IBinder b = ServiceManager.getService(Context.CONTEXTUAL_SEARCH_SERVICE);

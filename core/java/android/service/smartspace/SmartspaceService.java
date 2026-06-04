@@ -18,6 +18,7 @@ package android.service.smartspace;
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -56,9 +57,8 @@ public abstract class SmartspaceService extends Service {
      *
      * <p>The service must also require the {@link android.permission#MANAGE_SMARTSPACE}
      * permission.
-     *
-     * @hide
      */
+    @Hide
     public static final String SERVICE_INTERFACE =
             "android.service.smartspace.SmartspaceService";
     private static final boolean DEBUG = false;

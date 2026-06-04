@@ -22,6 +22,7 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -78,7 +79,7 @@ public abstract class ContentSafetySettingsService extends Service {
     public static final String SERVICE_INTERFACE =
             "android.service.contentsafety.ContentSafetySettingsService";
 
-    /** @hide */
+    @Hide
     public static final String DEVICE_CONFIG_UPDATE_BUNDLE_KEY = "device_config_update";
 
     private Handler mHandler;
@@ -90,7 +91,7 @@ public abstract class ContentSafetySettingsService extends Service {
         mHandler = new Handler(Looper.getMainLooper(), null /* callback */, true /* async */);
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     @Override
     public final IBinder onBind(@Nullable Intent intent) {

@@ -16,6 +16,7 @@
 
 package com.android.internal.os;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -25,8 +26,8 @@ import android.os.Build;
  * arguments. This class maintains a pool of instances and
  * it is responsibility of the client to recycle and instance
  * once it is no longer used.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SomeArgs {
 

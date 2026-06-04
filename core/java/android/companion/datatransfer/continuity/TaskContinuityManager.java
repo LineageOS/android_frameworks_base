@@ -17,6 +17,7 @@
 package android.companion.datatransfer.continuity;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -52,7 +53,7 @@ public class TaskContinuityManager {
     private final ArrayMap<HandoffFeatureStateListener, HandoffFeatureStateListenerHolder>
             mHandoffFeatureStateListenerHolders = new ArrayMap<>();
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"HANDOFF_AVAILABILITY_STATUS"},
             value = {
@@ -84,7 +85,7 @@ public class TaskContinuityManager {
      */
     public static final int HANDOFF_AVAILABILITY_STATUS_UNSUPPORTED_HARDWARE = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"HANDOFF_REQUEST_RESULT"},
             value = {
@@ -139,7 +140,7 @@ public class TaskContinuityManager {
     /** Indicates a request for handoff failed because handoff is disabled on the current device. */
     public static final int HANDOFF_REQUEST_RESULT_FAILURE_HANDOFF_DISABLED = 7;
 
-    /** @hide */
+    @Hide
     public TaskContinuityManager(
             @NonNull Context context, @NonNull ITaskContinuityManager service) {
 

@@ -16,6 +16,7 @@
 
 package android.service.games;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Intent;
@@ -25,7 +26,7 @@ import android.os.Parcelable;
 import com.android.internal.annotations.VisibleForTesting;
 
 
-/** @hide */
+@Hide
 @VisibleForTesting
 public final class GameSessionActivityResult implements Parcelable {
 

@@ -16,6 +16,7 @@
 
 package android.app.wallpapereffectsgeneration;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -52,7 +53,7 @@ public final class TexturedMesh implements Parcelable {
     @NonNull
     private float[] mVertices;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"INDICES_LAYOUT_"}, value = {
             INDICES_LAYOUT_UNDEFINED,
             INDICES_LAYOUT_TRIANGLES})
@@ -71,7 +72,7 @@ public final class TexturedMesh implements Parcelable {
     @IndicesLayoutType
     private int mIndicesLayoutType;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"VERTICES_LAYOUT_"}, value = {
             VERTICES_LAYOUT_UNDEFINED,
             VERTICES_LAYOUT_POSITION3_UV2})

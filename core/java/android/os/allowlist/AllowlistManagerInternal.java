@@ -16,6 +16,7 @@
 
 package android.os.allowlist;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 
@@ -24,9 +25,8 @@ import java.util.Set;
 /**
  * Allowlist manager local system service interface.
  * <p>Only for use within the system server.
- *
- * @hide
  */
+@Hide
 public interface AllowlistManagerInternal {
     /**
      * Get the package name of the allowlist provider.

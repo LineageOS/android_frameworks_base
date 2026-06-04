@@ -18,6 +18,7 @@ package android.graphics.fonts;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -50,7 +51,7 @@ public class FontManager {
     private static final String TAG = "FontManager";
     private final @NonNull IFontManager mIFontManager;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "RESULT_",
             value = { RESULT_SUCCESS, RESULT_ERROR_FAILED_TO_WRITE_FONT_FILE,
                     RESULT_ERROR_VERIFICATION_FAILURE, RESULT_ERROR_VERSION_MISMATCH,
@@ -159,72 +160,64 @@ public class FontManager {
      * Indicates a failure of opening font file.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_FAILED_TO_OPEN_FONT_FILE = -10001;
 
     /**
      * Indicates a failure of opening signature file.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_FAILED_TO_OPEN_SIGNATURE_FILE = -10002;
 
     /**
      * Indicates a failure of invalid shell command arguments.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_INVALID_SHELL_ARGUMENT = -10003;
 
     /**
      * Indicates a failure of reading signature file.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_INVALID_SIGNATURE_FILE = -10004;
 
     /**
      * Indicates a failure due to exceeding allowed signature file size (8kb).
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_SIGNATURE_TOO_LARGE = -10005;
 
     /**
      * Indicates a failure of opening XML file.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_FAILED_TO_OPEN_XML_FILE = -10006;
 
     /**
      * Indicates a failure due to invalid XML file.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_INVALID_XML = -10007;
 
     /**
      * Indicates a failure due to invalid debug certificate file.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_INVALID_DEBUG_CERTIFICATE = -10008;
 
     private FontManager(@NonNull IFontManager iFontManager) {
@@ -413,8 +406,8 @@ public class FontManager {
      * Do not use this method directly. Use getSystemService(Context.FONT_SERVICE) instead.
      *
      * @return A new instance of FontManager
-     * @hide
      */
+    @Hide
     public static FontManager create(@NonNull IFontManager iFontManager) {
         Objects.requireNonNull(iFontManager);
         return new FontManager(iFontManager);

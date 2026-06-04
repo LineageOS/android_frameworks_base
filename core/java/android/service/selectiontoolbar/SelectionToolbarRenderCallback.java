@@ -16,14 +16,14 @@
 
 package android.service.selectiontoolbar;
 
+import android.annotation.Hide;
 import android.view.selectiontoolbar.WidgetInfo;
 
 /**
  * The callback that the render service uses to communicate with the host of the selection toolbar
  * container.
- *
- * @hide
  */
+@Hide
 public interface SelectionToolbarRenderCallback {
     /**
      * The selection toolbar is shown.

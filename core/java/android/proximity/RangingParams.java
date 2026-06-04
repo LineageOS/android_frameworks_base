@@ -16,11 +16,12 @@
 
 package android.proximity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/** @hide */
+@Hide
 public final class RangingParams implements Parcelable {
 
     private static final double DEFAULT_THRESHOLD_METERS = 1.5;

@@ -17,6 +17,7 @@
 package android.app.wallpapereffectsgeneration;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -60,7 +61,7 @@ public final class WallpaperEffectsGenerationManager {
 
     private final IWallpaperEffectsGenerationManager mService;
 
-    /** @hide */
+    @Hide
     public WallpaperEffectsGenerationManager(
             @NonNull IWallpaperEffectsGenerationManager service) {
         mService = service;

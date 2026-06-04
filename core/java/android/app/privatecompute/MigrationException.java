@@ -17,6 +17,7 @@
 package android.app.privatecompute;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 
@@ -36,8 +37,8 @@ public final class MigrationException extends Exception {
 
     /**
      * Error codes for {@link #getErrorCode()}.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "ERROR_" }, value = {
             ERROR_INVOCATION_FAILED,
             ERROR_TIMEOUT

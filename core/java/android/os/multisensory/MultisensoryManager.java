@@ -17,6 +17,7 @@
 package android.os.multisensory;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemService;
@@ -37,7 +38,7 @@ import java.lang.annotation.RetentionPolicy;
 @SystemService(Context.MULTISENSORY_MANAGER_SERVICE)
 public class MultisensoryManager {
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"TOKEN_"},
             value = {
@@ -153,7 +154,7 @@ public class MultisensoryManager {
     /* Played when the user touches the delete key */
     public static final int TOKEN_KEYPRESS_DELETE = 22;
 
-    /** @hide */
+    @Hide
     private static final @NonNull @Token int[] MULTISENSORY_TOKENS = {
         TOKEN_FAILURE_HIGH_EMPHASIS,
         TOKEN_FAILURE,
@@ -193,8 +194,9 @@ public class MultisensoryManager {
     private final IMultisensoryService mService;
 
     /**
-     * @hide to prevent subclassing from outside the framework
+     * to prevent subclassing from outside the framework
      */
+    @Hide
     public MultisensoryManager() {
         mService =
                 IMultisensoryService.Stub.asInterface(

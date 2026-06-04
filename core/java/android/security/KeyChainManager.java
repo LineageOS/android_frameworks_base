@@ -17,6 +17,7 @@
 package android.security;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -33,9 +34,8 @@ public final class KeyChainManager {
 
     /**
      * Annotation for Key Pair scope.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"KEYPAIR_SCOPE_"}, value = {
             KEYPAIR_SCOPE_USER,
             KEYPAIR_SCOPE_DEVICE

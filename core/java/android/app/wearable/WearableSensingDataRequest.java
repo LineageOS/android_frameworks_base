@@ -16,6 +16,7 @@
 
 package android.app.wearable;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -87,9 +88,8 @@ public final class WearableSensingDataRequest implements Parcelable {
 
     /**
      * Returns a String representation of this data request that shows its contents.
-     *
-     * @hide
      */
+    @Hide
     public String toExpandedString() {
         if (mRequestDetails != null) {
             // Trigger unparcelling so that its individual fields will be listed in toString
@@ -102,18 +102,16 @@ public final class WearableSensingDataRequest implements Parcelable {
 
     /**
      * The bundle key for this class of object, used in {@code RemoteCallback#sendResult}.
-     *
-     * @hide
      */
+    @Hide
     public static final String REQUEST_BUNDLE_KEY =
             "android.app.wearable.WearableSensingDataRequestBundleKey";
 
     /**
      * The bundle key for the status callback for a data request, used in {@code
      * RemoteCallback#sendResult}.
-     *
-     * @hide
      */
+    @Hide
     public static final String REQUEST_STATUS_CALLBACK_BUNDLE_KEY =
             "android.app.wearable.WearableSensingDataRequestStatusCallbackBundleKey";
 

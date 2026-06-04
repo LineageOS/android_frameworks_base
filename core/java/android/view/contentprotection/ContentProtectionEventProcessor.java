@@ -16,6 +16,7 @@
 
 package android.view.contentprotection;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ContentCaptureOptions;
@@ -39,9 +40,8 @@ import java.util.stream.Stream;
 
 /**
  * Main entry point for processing {@link ContentCaptureEvent} for the content protection flow.
- *
- * @hide
  */
+@Hide
 public class ContentProtectionEventProcessor {
 
     private static final String TAG = "ContentProtectionEventProcessor";
