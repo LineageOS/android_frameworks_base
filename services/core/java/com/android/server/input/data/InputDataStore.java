@@ -179,6 +179,20 @@ public final class InputDataStore {
     }
 
     /**
+     * Deletes the local disk storage file associated with the provided {@link PersistedData}.
+     *
+     * @param userId The user id associated with the data to delete.
+     * @param persistedData The persistent data configuration specifying the file to delete.
+     */
+    public <T> void deleteData(int userId, PersistedData<T> persistedData) {
+        final String fileName = persistedData.getFileName();
+        final PersistedData.StorageType storageType = persistedData.getStorageType();
+        synchronized (mLock) {
+            mFileInjector.deleteFile(userId, fileName, storageType);
+        }
+    }
+
+    /**
      * Serializes the given list of {@link PersistedData} objects to XML in the provided output
      * stream.
      *
@@ -225,6 +239,11 @@ public final class InputDataStore {
             } else {
                 file.failWrite(stream);
             }
+        }
+
+        void deleteFile(int userId, String fileName, PersistedData.StorageType storageType) {
+            AtomicFile atomicFile = getAtomicFileForUserId(userId, fileName, storageType);
+            atomicFile.delete();
         }
 
         AtomicFile getAtomicFileForUserId(int userId, String fileName,

@@ -43,7 +43,6 @@ import android.hardware.input.KeyCustomizationTrigger;
 import android.hardware.input.SimpleCustomizationAction;
 import android.hardware.input.UriCustomizationAction;
 import android.net.Uri;
-import android.os.Binder;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
@@ -84,6 +83,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
     private static final int MSG_PERSIST_PERIPHERAL_CUSTOMIZATIONS = 1;
     private static final int MSG_LOAD_CURRENT_USER_PERIPHERAL_CUSTOMIZATIONS = 2;
+    private static final int MSG_DELETE_PERIPHERAL_CUSTOMIZATIONS = 3;
 
     private static final int CLEAR_BUTTON_INTERCEPTION_MASK = 0;
     private static final int NOT_REMAPPABLE = -1;
@@ -541,6 +541,8 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 vendorId, productId, trigger);
 
         PeripheralCustomizationRecord dataToSave = null;
+        boolean shouldDelete = false;
+
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
                 // TODO(b/494449948): Support background user customizations once
@@ -557,8 +559,10 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
                     if (record.keyRemappingMap().isEmpty()) {
                         userMap.remove(modelKey);
+                        shouldDelete = true;
+                    } else {
+                        dataToSave = new PeripheralCustomizationRecord(record);
                     }
-                    dataToSave = new PeripheralCustomizationRecord(record);
                 }
 
                 if (userMap.isEmpty()) {
@@ -586,18 +590,19 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                     + customizationTrigger);
         }
 
-        if (dataToSave != null) {
+        if (shouldDelete) {
+            PeripheralCustomizationPersistedData persistedData =
+                    new PeripheralCustomizationPersistedData(vendorId, productId);
+            mIoHandler.sendMessage(mIoHandler.obtainMessage(
+                    MSG_DELETE_PERIPHERAL_CUSTOMIZATIONS, userId, 0, persistedData));
+        } else if (dataToSave != null) {
             mIoHandler.sendMessage(mIoHandler.obtainMessage(
                     MSG_PERSIST_PERIPHERAL_CUSTOMIZATIONS, userId, 0, dataToSave));
         }
     }
 
     private void removeAllPeripheralCustomizationsInternal(@UserIdInt int userId,
-            int vendorId, int productId, @NonNull List<InputDevice> devices, int callingUid) {
-        // TODO(b/514412228): Support empty file with no package name.
-        PeripheralCustomizationRecord dataToSave =
-                new PeripheralCustomizationRecord(
-                        vendorId, productId, getCallingPackageName(callingUid), new ArrayMap<>());
+            int vendorId, int productId, @NonNull List<InputDevice> devices) {
         synchronized (mUserLock) {
             if (userId != mCurrentUserId) {
                 // TODO(b/494449948): Support background user customizations once
@@ -620,14 +625,17 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
             mNative.requestPolicyInterceptionForButtons(device.getId(),
                     CLEAR_BUTTON_INTERCEPTION_MASK);
         }
+
+        PeripheralCustomizationPersistedData persistedData =
+                new PeripheralCustomizationPersistedData(vendorId, productId);
         mIoHandler.sendMessage(mIoHandler.obtainMessage(
-                MSG_PERSIST_PERIPHERAL_CUSTOMIZATIONS, userId, 0, dataToSave));
+                MSG_DELETE_PERIPHERAL_CUSTOMIZATIONS, userId, 0, persistedData));
     }
 
     public void removeAllPeripheralCustomizations(@UserIdInt int userId, int vendorId,
             int productId, int callingUid) {
         List<InputDevice> devices = getDevices(vendorId, productId);
-        removeAllPeripheralCustomizationsInternal(userId, vendorId, productId, devices, callingUid);
+        removeAllPeripheralCustomizationsInternal(userId, vendorId, productId, devices);
     }
 
     public boolean isKeyAllowedForCustomization(int vendorId, int productId,
@@ -875,6 +883,13 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 loadCustomizationsForCurrentUser(userId, deviceId, identifier);
                 yield true;
             }
+            case MSG_DELETE_PERIPHERAL_CUSTOMIZATIONS -> {
+                PeripheralCustomizationPersistedData persistedData =
+                        (PeripheralCustomizationPersistedData) msg.obj;
+                int userId = msg.arg1;
+                mInputDataStore.deleteData(userId, persistedData);
+                yield true;
+            }
             default -> false;
         };
     }
@@ -937,8 +952,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
 
                 List<InputDevice> devices = getDevices(vendorId, productId);
 
-                removeAllPeripheralCustomizationsInternal(userId, vendorId, productId, devices,
-                        Binder.getCallingUid());
+                removeAllPeripheralCustomizationsInternal(userId, vendorId, productId, devices);
             }
         }
     }
