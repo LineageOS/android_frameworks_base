@@ -17,7 +17,6 @@
 package com.android.systemui.util.kotlin
 
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.systemui.Flags
 import com.android.systemui.util.time.SystemClock
 import kotlin.math.max
 import kotlin.time.Duration
@@ -522,11 +521,7 @@ public inline fun <T, R> Flow<T>.mapDirect(noinline transform: (value: T) -> R):
 public inline fun <T, R> Flow<T>.mapDirectFlagGuarded(
     noinline transform: (value: T) -> R
 ): Flow<R> {
-    return if (Flags.mapDirectMigration()) {
-        this.mapDirect(transform)
-    } else {
-        this.mapLatest(transform)
-    }
+    return this.mapDirect(transform)
 }
 
 
@@ -538,11 +533,7 @@ public inline fun <T, R> Flow<T>.mapDirectFlagGuarded(
 public inline fun <T, R> Flow<T>.mapLatestConflatedFlagGuarded(
     noinline transform: (value: T) -> R
 ): Flow<R> {
-    return if (Flags.mapDirectMigration()) {
-        this.mapDirect(transform)
-    } else {
-        this.mapLatest(transform).conflate()
-    }
+    return this.mapDirect(transform)
 }
 
 
