@@ -23,6 +23,7 @@ import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -83,14 +84,11 @@ import java.util.function.LongConsumer;
 @SystemApi
 @SystemService(Context.ON_DEVICE_INTELLIGENCE_SERVICE)
 public final class OnDeviceIntelligenceManager {
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String API_VERSION_BUNDLE_KEY = "ApiVersionBundleKey";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String AUGMENT_REQUEST_CONTENT_BUNDLE_KEY =
             "AugmentRequestContentBundleKey";
 
@@ -108,9 +106,7 @@ public final class OnDeviceIntelligenceManager {
     private final Map<OnDeviceSandboxedInferenceService.LifecycleListener, ILifecycleListener.Stub>
             mLifecycleListeners = new ConcurrentHashMap<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     public OnDeviceIntelligenceManager(Context context, IOnDeviceIntelligenceManager service) {
         mService = service;
     }
@@ -421,9 +417,8 @@ public final class OnDeviceIntelligenceManager {
      * @param callbackExecutor   executor to run the callback on.
      * @param outcomeReceiver    callback to populate the token info or exception in case of
      *                           failure.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
     @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_26Q2)
     public void requestTokenInfo(@NonNull Feature feature, @NonNull Content content,
@@ -932,7 +927,7 @@ public final class OnDeviceIntelligenceManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
     @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_26Q2)
     public void generateEmbeddings(
@@ -976,7 +971,7 @@ public final class OnDeviceIntelligenceManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
     @FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_26Q2)
     public void generateImageDescription(
@@ -1042,9 +1037,7 @@ public final class OnDeviceIntelligenceManager {
     /** Request Embeddings of the passed-in Bundle. */
     public static final int REQUEST_TYPE_EMBEDDINGS = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(value = {
             REQUEST_TYPE_INFERENCE,
             REQUEST_TYPE_PREPARE,
@@ -1074,9 +1067,8 @@ public final class OnDeviceIntelligenceManager {
      *
      * In all other scenarios the system-server might throw a
      * {@link android.os.BadParcelableException} if the Bundle validation fails.
-     *
-     * @hide
      */
+    @Hide
     @Target({ElementType.PARAMETER, ElementType.FIELD})
     public @interface StateParams {
     }
@@ -1093,9 +1085,8 @@ public final class OnDeviceIntelligenceManager {
      *
      * In all other scenarios the system-server might throw a
      * {@link android.os.BadParcelableException} if the Bundle validation fails.
-     *
-     * @hide
      */
+    @Hide
     @Target({ElementType.PARAMETER, ElementType.FIELD, ElementType.TYPE_USE})
     public @interface InferenceParams {
     }
@@ -1106,9 +1097,8 @@ public final class OnDeviceIntelligenceManager {
      *
      * In all other scenarios the system-server might throw a
      * {@link android.os.BadParcelableException} if the Bundle validation fails.
-     *
-     * @hide
      */
+    @Hide
     @Target({ElementType.PARAMETER, ElementType.FIELD})
     public @interface ResponseParams {
     }

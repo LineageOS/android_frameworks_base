@@ -19,6 +19,7 @@ package android.net.wifi.nl80211;
 import static android.net.wifi.flags.Flags.FLAG_DEPRECATE_WIFICOND;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.net.wifi.ScanResult;
@@ -156,9 +157,8 @@ public final class DeviceWiphyCapabilities implements Parcelable {
      *        {@link ScanResult#CHANNEL_WIDTH_80MHZ_PLUS_MHZ} and
      *        {@link ScanResult#CHANNEL_WIDTH_320MHZ}
      * @param support {@code true} if supported, {@code false} otherwise.
-     *
-     * @hide
      */
+    @Hide
     public void setChannelWidthSupported(@ChannelWidth int chWidth, boolean support) {
         switch (chWidth) {
             case ScanResult.CHANNEL_WIDTH_160MHZ:
@@ -189,9 +189,8 @@ public final class DeviceWiphyCapabilities implements Parcelable {
      * Set maximum number of transmit spatial streams
      *
      * @param streams number of spatial streams
-     *
-     * @hide
      */
+    @Hide
     public void setMaxNumberTxSpatialStreams(int streams) {
         mMaxNumberTxSpatialStreams = streams;
     }
@@ -216,9 +215,8 @@ public final class DeviceWiphyCapabilities implements Parcelable {
 
     /**
      * Set the maximum number of AKM suites supported in the connection request to the driver.
-     *
-     * @hide
      */
+    @Hide
     public void setMaxNumberAkms(int akms) {
         mMaxNumberAkms = akms;
     }
@@ -227,9 +225,8 @@ public final class DeviceWiphyCapabilities implements Parcelable {
      * Set maximum number of receive spatial streams
      *
      * @param streams number of streams
-     *
-     * @hide
      */
+    @Hide
     public void setMaxNumberRxSpatialStreams(int streams) {
         mMaxNumberRxSpatialStreams = streams;
     }

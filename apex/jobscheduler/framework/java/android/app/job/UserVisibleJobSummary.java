@@ -16,6 +16,7 @@
 
 package android.app.job;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -25,9 +26,8 @@ import java.util.Objects;
 
 /**
  * Summary of a scheduled job that the user is meant to be aware of.
- *
- * @hide
  */
+@Hide
 public class UserVisibleJobSummary implements Parcelable {
     private final int mCallingUid;
     @NonNull

@@ -16,6 +16,7 @@
 
 package com.android.extensions.computercontrol;
 
+import android.annotation.Hide;
 import android.os.UserHandle;
 
 import androidx.annotation.NonNull;
@@ -25,8 +26,8 @@ import java.util.List;
 /**
  * Listener to get notified when the packages being automated within a
  * {@link ComputerControlSession} changes.
- * @hide
  */
+@Hide
 public interface AutomatedPackageListener {
     /**
      * Called when the set of automated packages for a specific user and session owner has changed.

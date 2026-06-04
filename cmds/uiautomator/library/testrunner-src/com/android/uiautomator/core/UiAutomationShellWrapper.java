@@ -1,6 +1,7 @@
 package com.android.uiautomator.core;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.annotation.Hide;
 import android.app.ActivityManager;
 import android.app.IActivityController;
 import android.app.IActivityManager;
@@ -11,9 +12,7 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.RemoteException;
 
-/**
- * @hide
- */
+@Hide
 public class UiAutomationShellWrapper {
 
     private static final String HANDLER_THREAD_NAME = "UiAutomatorHandlerThread";

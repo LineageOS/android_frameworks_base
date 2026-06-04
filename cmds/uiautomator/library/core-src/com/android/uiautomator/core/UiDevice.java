@@ -16,6 +16,7 @@
 
 package com.android.uiautomator.core;
 
+import android.annotation.Hide;
 import android.app.UiAutomation;
 import android.app.UiAutomation.AccessibilityEventFilter;
 import android.graphics.Point;
@@ -70,9 +71,7 @@ public class UiDevice {
         /* hide constructor */
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void initialize(UiAutomatorBridge uiAutomatorBridge) {
         mUiAutomationBridge = uiAutomatorBridge;
     }

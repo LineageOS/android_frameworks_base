@@ -17,6 +17,7 @@
 package android.security.identity;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,9 +39,8 @@ import java.util.Map;
 @FlaggedApi(Flags.FLAG_API_DEPRECATION)
 @Deprecated
 public abstract class IdentityCredential {
-    /**
-     * @hide
-     */
+
+    @Hide
     protected IdentityCredential() {}
 
     /**
@@ -166,7 +166,6 @@ public abstract class IdentityCredential {
     }
 
     /**
-     * @hide
      *
      * Sets whether the usage count of an authentication key should be increased. This must be
      * called prior to calling
@@ -185,6 +184,7 @@ public abstract class IdentityCredential {
      * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
      * instead.
      */
+    @Hide
     public void setIncrementKeyUsageCount(boolean incrementKeyUsageCount) {
         throw new UnsupportedOperationException();
     }
@@ -192,11 +192,10 @@ public abstract class IdentityCredential {
     /**
      * Called by android.hardware.biometrics.CryptoObject#getOpId() to get an
      * operation handle.
-     *
-     * @hide
      * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
      * instead.
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_API_DEPRECATION)
     @Deprecated
     public abstract long getCredstoreOperationHandle();

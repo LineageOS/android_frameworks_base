@@ -19,6 +19,7 @@ package android.app.job;
 import static android.app.job.JobInfo.NETWORK_BYTES_UNKNOWN;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -44,7 +45,8 @@ import android.os.PersistableBundle;
  * {@link Builder#setExtras(PersistableBundle)} for any information that needs to be persisted.
  */
 final public class JobWorkItem implements Parcelable {
-    /** @hide */
+
+    @Hide
     public static final int SIZE_BYTES_UNKNOWN = -1;
     @NonNull
     private final PersistableBundle mExtras;
@@ -65,8 +67,8 @@ final public class JobWorkItem implements Parcelable {
      * <p>
      * If this value is negative, it is because this object was created in process and has not
      * been built from a parcel.
-     * @hide
      */
+    @Hide
     private int mEstimatedSizeBytes = SIZE_BYTES_UNKNOWN;
 
     /**
@@ -202,37 +204,27 @@ final public class JobWorkItem implements Parcelable {
         return mDeliveryCount;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void bumpDeliveryCount() {
         mDeliveryCount++;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setWorkId(int id) {
         mWorkId = id;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getWorkId() {
         return mWorkId;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setGrants(Object grants) {
         mGrants = grants;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public Object getGrants() {
         return mGrants;
@@ -287,8 +279,8 @@ final public class JobWorkItem implements Parcelable {
         /**
          * @see JobWorkItem#getDeliveryCount()
          * @return This object for method chaining
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setDeliveryCount(int deliveryCount) {
             mDeliveryCount = deliveryCount;
@@ -387,8 +379,8 @@ final public class JobWorkItem implements Parcelable {
 
         /**
          * Set the estimated size of this JobWorkItem.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setEstimatedSizeBytes(int estimatedSizeBytes) {
             mEstimatedSizeBytes = estimatedSizeBytes;
@@ -403,7 +395,7 @@ final public class JobWorkItem implements Parcelable {
             return build(Compatibility.isChangeEnabled(JobInfo.REJECT_NEGATIVE_NETWORK_ESTIMATES));
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public JobWorkItem build(boolean rejectNegativeNetworkEstimates) {
             JobWorkItem jobWorkItem = new JobWorkItem(this);
@@ -412,9 +404,7 @@ final public class JobWorkItem implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void enforceValidity(boolean rejectNegativeNetworkEstimates) {
         if (rejectNegativeNetworkEstimates) {
             if (mNetworkUploadBytes != NETWORK_BYTES_UNKNOWN && mNetworkUploadBytes < 0) {
@@ -450,8 +440,8 @@ final public class JobWorkItem implements Parcelable {
      * impact on memory and will not be available if this object came from within the current
      * process.
      * If the estimate is unavailable, then the returned value will be negative.
-     * @hide
      */
+    @Hide
     public int getEstimatedSizeBytes() {
         return mEstimatedSizeBytes;
     }

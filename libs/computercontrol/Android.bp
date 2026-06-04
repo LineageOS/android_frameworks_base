@@ -56,6 +56,7 @@ droidstubs {
     libs: [
         "androidx.annotation_annotation",
         "framework",
+        "framework-annotations-lib",
     ],
     flags: [
         "--hide InternalClasses",
@@ -76,6 +77,8 @@ droidstubs {
             new_since: ":computercontrol.extension.api.latest",
         },
     },
+
+    api_surface: "public",
 }
 
 genrule {

@@ -17,6 +17,7 @@
 package android.app.job;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -104,17 +105,17 @@ import java.util.Map;
  */
 @SystemService(Context.JOB_SCHEDULER_SERVICE)
 public abstract class JobScheduler {
+
     /**
      * Whether to throw an exception when an app doesn't properly implement all the necessary
      * data transfer APIs.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     public static final long THROW_ON_INVALID_DATA_TRANSFER_IMPLEMENTATION = 255371817L;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "RESULT_" }, value = {
             RESULT_FAILURE,
             RESULT_SUCCESS,
@@ -269,7 +270,7 @@ public abstract class JobScheduler {
     @FlaggedApi(Flags.FLAG_ENHANCED_PENDING_AND_STOP_REASONS_API)
     public static final int PENDING_JOB_REASON_DEVICE_STATE_BATTERY_SAVER = 18;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"PENDING_JOB_REASON_"}, value = {
             PENDING_JOB_REASON_UNDEFINED,
             PENDING_JOB_REASON_APP,
@@ -323,7 +324,7 @@ public abstract class JobScheduler {
         throw new RuntimeException("Not implemented. Must override in a subclass.");
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public static String sanitizeNamespace(@Nullable String namespace) {
         if (namespace == null) {
@@ -597,10 +598,10 @@ public abstract class JobScheduler {
      * Returns {@code true} if the app currently holds the
      * {@link android.Manifest.permission#RUN_USER_INITIATED_JOBS} permission, allowing it to run
      * user-initiated jobs.
-     * @hide
      * TODO(255371817): consider exposing this to apps who could call
      * {@link #scheduleAsPackage(JobInfo, String, int, String)}
      */
+    @Hide
     public boolean hasRunUserInitiatedJobsPermission(@NonNull String packageName,
             @UserIdInt int userId) {
         return false;
@@ -609,8 +610,8 @@ public abstract class JobScheduler {
     /**
      * <b>For internal system callers only!</b>
      * Returns a list of all currently-executing jobs.
-     * @hide
      */
+    @Hide
     @Nullable
     public List<JobInfo> getStartedJobs() {
         return null;
@@ -621,25 +622,21 @@ public abstract class JobScheduler {
      * Returns a snapshot of the state of all jobs known to the system.
      *
      * <p class="note">This is a slow operation, so it should be called sparingly.
-     * @hide
      */
+    @Hide
     @Nullable
     public List<JobSnapshot> getAllJobSnapshots() {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(allOf = {
             android.Manifest.permission.MANAGE_ACTIVITY_TASKS,
             android.Manifest.permission.INTERACT_ACROSS_USERS_FULL})
     public void registerUserVisibleJobObserver(@NonNull IUserVisibleJobObserver observer) {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(allOf = {
             android.Manifest.permission.MANAGE_ACTIVITY_TASKS,
             android.Manifest.permission.INTERACT_ACROSS_USERS_FULL})
@@ -648,9 +645,7 @@ public abstract class JobScheduler {
 
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(allOf = {
             android.Manifest.permission.MANAGE_ACTIVITY_TASKS,
             android.Manifest.permission.INTERACT_ACROSS_USERS_FULL})

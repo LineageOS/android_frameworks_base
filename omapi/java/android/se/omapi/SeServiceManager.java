@@ -22,6 +22,7 @@
 package android.se.omapi;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -39,9 +40,7 @@ import android.os.ServiceManager;
 @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)
 public class SeServiceManager {
 
-    /**
-     * @hide
-     */
+    @Hide
     public SeServiceManager() {
     }
 
@@ -53,9 +52,7 @@ public class SeServiceManager {
     public static final class ServiceRegisterer {
         private final String mServiceName;
 
-        /**
-         * @hide
-         */
+        @Hide
         public ServiceRegisterer(String serviceName) {
             mServiceName = serviceName;
         }

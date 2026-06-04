@@ -19,6 +19,7 @@ package android.app.job;
 import static android.app.job.JobScheduler.THROW_ON_INVALID_DATA_TRANSFER_IMPLEMENTATION;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -98,7 +99,7 @@ public abstract class JobService extends Service {
      */
     public static final int JOB_END_NOTIFICATION_POLICY_REMOVE = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"JOB_END_NOTIFICATION_POLICY_"}, value = {
             JOB_END_NOTIFICATION_POLICY_DETACH,
             JOB_END_NOTIFICATION_POLICY_REMOVE,
@@ -109,7 +110,7 @@ public abstract class JobService extends Service {
 
     private JobServiceEngine mEngine;
 
-    /** @hide */
+    @Hide
     public final IBinder onBind(Intent intent) {
         if (mEngine == null) {
             mEngine = new JobServiceEngine(this) {
@@ -335,11 +336,10 @@ public abstract class JobService extends Service {
      *
      * <p>
      * This must be implemented for all data transfer jobs.
-     *
-     * @hide
      * @see JobInfo.Builder#setEstimatedNetworkBytes(long, long)
      * @see JobInfo#NETWORK_BYTES_UNKNOWN
      */
+    @Hide
     // TODO(255371817): specify the actual time JS will wait for progress before requesting
     @BytesLong
     public long getTransferredDownloadBytes(@NonNull JobParameters params) {
@@ -359,11 +359,10 @@ public abstract class JobService extends Service {
      *
      * <p>
      * This must be implemented for all data transfer jobs.
-     *
-     * @hide
      * @see JobInfo.Builder#setEstimatedNetworkBytes(long, long)
      * @see JobInfo#NETWORK_BYTES_UNKNOWN
      */
+    @Hide
     // TODO(255371817): specify the actual time JS will wait for progress before requesting
     @BytesLong
     public long getTransferredUploadBytes(@NonNull JobParameters params) {
@@ -386,10 +385,9 @@ public abstract class JobService extends Service {
      *
      * <p>
      * This must be implemented for all data transfer jobs.
-     *
-     * @hide
      * @see JobInfo#NETWORK_BYTES_UNKNOWN
      */
+    @Hide
     // TODO(255371817): specify the actual time JS will wait for progress before requesting
     @BytesLong
     public long getTransferredDownloadBytes(@NonNull JobParameters params,
@@ -416,10 +414,9 @@ public abstract class JobService extends Service {
      *
      * <p>
      * This must be implemented for all data transfer jobs.
-     *
-     * @hide
      * @see JobInfo#NETWORK_BYTES_UNKNOWN
      */
+    @Hide
     // TODO(255371817): specify the actual time JS will wait for progress before requesting
     @BytesLong
     public long getTransferredUploadBytes(@NonNull JobParameters params,

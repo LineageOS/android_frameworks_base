@@ -17,6 +17,7 @@
 package android.app.job;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -56,59 +57,66 @@ import java.lang.ref.Cleaner;
 public class JobParameters implements Parcelable {
     private static final String TAG = "JobParameters";
 
-    /** @hide */
+    @Hide
     public static final int INTERNAL_STOP_REASON_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     public static final int INTERNAL_STOP_REASON_CANCELED =
             JobProtoEnums.INTERNAL_STOP_REASON_CANCELLED; // 0.
-    /** @hide */
+
+    @Hide
     public static final int INTERNAL_STOP_REASON_CONSTRAINTS_NOT_SATISFIED =
             JobProtoEnums.INTERNAL_STOP_REASON_CONSTRAINTS_NOT_SATISFIED; // 1.
-    /** @hide */
+
+    @Hide
     public static final int INTERNAL_STOP_REASON_PREEMPT =
             JobProtoEnums.INTERNAL_STOP_REASON_PREEMPT; // 2.
+
     /**
      * The job ran for at least its minimum execution limit.
-     * @hide
      */
+    @Hide
     public static final int INTERNAL_STOP_REASON_TIMEOUT =
             JobProtoEnums.INTERNAL_STOP_REASON_TIMEOUT; // 3.
-    /** @hide */
+
+    @Hide
     public static final int INTERNAL_STOP_REASON_DEVICE_IDLE =
             JobProtoEnums.INTERNAL_STOP_REASON_DEVICE_IDLE; // 4.
-    /** @hide */
+
+    @Hide
     public static final int INTERNAL_STOP_REASON_DEVICE_THERMAL =
             JobProtoEnums.INTERNAL_STOP_REASON_DEVICE_THERMAL; // 5.
+
     /**
      * The job is in the {@link android.app.usage.UsageStatsManager#STANDBY_BUCKET_RESTRICTED}
      * bucket.
-     *
-     * @hide
      */
+    @Hide
     public static final int INTERNAL_STOP_REASON_RESTRICTED_BUCKET =
             JobProtoEnums.INTERNAL_STOP_REASON_RESTRICTED_BUCKET; // 6.
+
     /**
      * The app was uninstalled.
-     * @hide
      */
+    @Hide
     public static final int INTERNAL_STOP_REASON_UNINSTALL =
             JobProtoEnums.INTERNAL_STOP_REASON_UNINSTALL; // 7.
+
     /**
      * The app's data was cleared.
-     * @hide
      */
+    @Hide
     public static final int INTERNAL_STOP_REASON_DATA_CLEARED =
             JobProtoEnums.INTERNAL_STOP_REASON_DATA_CLEARED; // 8.
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int INTERNAL_STOP_REASON_RTC_UPDATED =
             JobProtoEnums.INTERNAL_STOP_REASON_RTC_UPDATED; // 9.
+
     /**
      * The app called jobFinished() on its own.
-     * @hide
      */
+    @Hide
     public static final int INTERNAL_STOP_REASON_SUCCESSFUL_FINISH =
             JobProtoEnums.INTERNAL_STOP_REASON_SUCCESSFUL_FINISH; // 10.
 
@@ -118,10 +126,11 @@ public class JobParameters implements Parcelable {
     @TestApi
     public static final int INTERNAL_STOP_REASON_USER_UI_STOP =
             JobProtoEnums.INTERNAL_STOP_REASON_USER_UI_STOP; // 11.
+
     /**
      * The app didn't respond quickly enough from JobScheduler's perspective.
-     * @hide
      */
+    @Hide
     public static final int INTERNAL_STOP_REASON_ANR =
             JobProtoEnums.INTERNAL_STOP_REASON_ANR; // 12.
 
@@ -129,15 +138,15 @@ public class JobParameters implements Parcelable {
      * The job ran for at least its minimum execution limit and the app lost the strong reference
      * to the {@link JobParameters}. This could indicate that the job is empty because the app
      * can no longer call {@link JobService#jobFinished(JobParameters, boolean)}.
-     * @hide
      */
+    @Hide
     public static final int INTERNAL_STOP_REASON_TIMEOUT_ABANDONED =
             JobProtoEnums.INTERNAL_STOP_REASON_TIMEOUT_ABANDONED; // 13.
 
     /**
      * The job was stopped because the device entered battery saver mode.
-     * @hide
      */
+    @Hide
     public static final int INTERNAL_STOP_REASON_DEVICE_STATE_BATTERY_SAVER =
             JobProtoEnums.INTERNAL_STOP_REASON_DEVICE_STATE_BATTERY_SAVER; // 14.
 
@@ -147,9 +156,8 @@ public class JobParameters implements Parcelable {
      * Note the order of these values will affect "dumpsys batterystats", and we do not want to
      * change the order of existing fields, so adding new fields is okay but do not remove or
      * change existing fields. When deprecating a field, just replace that with "-1" in this array.
-     *
-     * @hide
      */
+    @Hide
     public static final int[] JOB_STOP_REASON_CODES = {
             INTERNAL_STOP_REASON_UNKNOWN,
             INTERNAL_STOP_REASON_CANCELED,
@@ -169,9 +177,7 @@ public class JobParameters implements Parcelable {
             INTERNAL_STOP_REASON_DEVICE_STATE_BATTERY_SAVER,
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     // TODO(142420609): make it @SystemApi for mainline
     @NonNull
     public static String getInternalReasonCodeDescription(int reasonCode) {
@@ -195,7 +201,7 @@ public class JobParameters implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static int[] getJobStopReasonCodes() {
         return JOB_STOP_REASON_CODES;
@@ -334,7 +340,7 @@ public class JobParameters implements Parcelable {
     @FlaggedApi(Flags.FLAG_ENHANCED_PENDING_AND_STOP_REASONS_API)
     public static final int STOP_REASON_DEVICE_STATE_BATTERY_SAVER = 18;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"STOP_REASON_"}, value = {
             STOP_REASON_UNDEFINED,
             STOP_REASON_CANCELLED_BY_APP,
@@ -385,18 +391,19 @@ public class JobParameters implements Parcelable {
     private JobCleanupCallback mJobCleanupCallback;
     @Nullable
     private Cleaner.Cleanable mCleanable;
+
     /**
      * Override handling of abandoned jobs in the system. Overriding this change
      * will prevent the system to handle abandoned jobs and report it as a new
      * stop reason STOP_REASON_TIMEOUT_ABANDONED.
-     * @hide
      */
+    @Hide
     @ChangeId
     @Disabled
     @Overridable
     public static final long OVERRIDE_HANDLE_ABANDONED_JOBS = 372529068L;
 
-    /** @hide */
+    @Hide
     public JobParameters(IBinder callback, String namespace, int jobId, PersistableBundle extras,
             Bundle transientExtras, ClipData clipData, int clipGrantFlags,
             boolean overrideDeadlineExpired, boolean isExpedited,
@@ -454,16 +461,15 @@ public class JobParameters implements Parcelable {
         return mStopReason;
     }
 
-    /** @hide */
+    @Hide
     public int getInternalStopReasonCode() {
         return mInternalStopReason;
     }
 
     /**
      * Reason onStopJob() was called on this job.
-     *
-     * @hide
      */
+    @Hide
     public String getDebugStopReason() {
         return debugStopReason;
     }
@@ -662,7 +668,7 @@ public class JobParameters implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public IJobCallback getCallback() {
         return IJobCallback.Stub.asInterface(callback);
@@ -698,12 +704,12 @@ public class JobParameters implements Parcelable {
         mCleanable = null;
     }
 
-    /** @hide */
+    @Hide
     public void setNetwork(@Nullable Network network) {
         mNetwork = network;
     }
 
-    /** @hide */
+    @Hide
     public void setStopReason(@StopReason int reason, int internalStopReason,
             String debugStopReason) {
         mStopReason = reason;
@@ -711,7 +717,7 @@ public class JobParameters implements Parcelable {
         this.debugStopReason = debugStopReason;
     }
 
-    /** @hide */
+    @Hide
     public void initCleaner(JobCleanupCallback jobCleanupCallback) {
         mJobCleanupCallback = jobCleanupCallback;
         mCleanable = SystemCleaner.cleaner().register(this, mJobCleanupCallback);
@@ -719,9 +725,8 @@ public class JobParameters implements Parcelable {
 
     /**
      * Lazy initialize the cleaner and enable it
-     *
-     * @hide
      */
+    @Hide
     public void enableCleaner() {
         if (Compatibility.isChangeEnabled(OVERRIDE_HANDLE_ABANDONED_JOBS)) {
             return;
@@ -740,9 +745,8 @@ public class JobParameters implements Parcelable {
 
     /**
      * Disable the cleaner from running and unregister it
-     *
-     * @hide
      */
+    @Hide
     public void disableCleaner() {
         if (Compatibility.isChangeEnabled(OVERRIDE_HANDLE_ABANDONED_JOBS)) {
             return;
@@ -757,14 +761,14 @@ public class JobParameters implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     @Nullable
     public Cleaner.Cleanable getCleanable() {
         return mCleanable;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     @Nullable
     public JobCleanupCallback getJobCleanupCallback() {
@@ -810,9 +814,8 @@ public class JobParameters implements Parcelable {
      * JobCleanupCallback is used track JobParameters leak. If the job is started
      * and jobFinish is not called at the time of garbage collection of JobParameters
      * instance, it is considered a job leak. Force finish the job.
-     *
-     * @hide
      */
+    @Hide
     public static class JobCleanupCallback implements Runnable {
         private final IJobCallback mCallback;
         private final int mJobId;
@@ -830,32 +833,29 @@ public class JobParameters implements Parcelable {
 
         /**
          * Check if the cleaner is enabled
-         *
-         * @hide
          */
+        @Hide
         public boolean isCleanerEnabled() {
             return mIsCleanerEnabled;
         }
 
         /**
          * Enable the cleaner to detect JobParameter leak
-         *
-         * @hide
          */
+        @Hide
         public void enableCleaner() {
             mIsCleanerEnabled = true;
         }
 
         /**
          * Disable the cleaner from running.
-         *
-         * @hide
          */
+        @Hide
         public void disableCleaner() {
             mIsCleanerEnabled = false;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void run() {
             if (!isCleanerEnabled()) {

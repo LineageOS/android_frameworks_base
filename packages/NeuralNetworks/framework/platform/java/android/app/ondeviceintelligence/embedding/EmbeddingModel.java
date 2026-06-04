@@ -18,6 +18,7 @@ package android.app.ondeviceintelligence.embedding;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.IntDef;
@@ -67,7 +68,8 @@ import java.util.stream.Collectors;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)
 public final class EmbeddingModel implements OnDeviceModel, Parcelable {
-    /** @hide */
+
+    @Hide
     @IntDef(value = {MODALITY_TEXT, MODALITY_IMAGE, MODALITY_AUDIO})
     @Retention(RetentionPolicy.SOURCE)
     @Target({ElementType.TYPE_USE, ElementType.METHOD, ElementType.PARAMETER, ElementType.FIELD})
@@ -135,9 +137,8 @@ public final class EmbeddingModel implements OnDeviceModel, Parcelable {
      * @param supportedLocales The list of supported locales.
      * @param releaseDate The release date of the model.
      * @param shutDownDate The shutdown date of the model.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public EmbeddingModel(
             @NonNull Feature feature,
@@ -161,9 +162,8 @@ public final class EmbeddingModel implements OnDeviceModel, Parcelable {
 
     /**
      * Sets the manager for this model.
-     *
-     * @hide
      */
+    @Hide
     public void setOnDeviceIntelligenceManager(@NonNull OnDeviceIntelligenceManager manager) {
         mManager = manager;
     }
@@ -223,8 +223,8 @@ public final class EmbeddingModel implements OnDeviceModel, Parcelable {
      * <p>Returns null if the release date is unknown or unset.
      *
      * <p>Note: This method was added internally in Android 17 release.
-     * @hide
      */
+    @Hide
     @Nullable
     @UnsupportedAppUsage
     public LocalDate getReleaseDate() {
@@ -258,8 +258,8 @@ public final class EmbeddingModel implements OnDeviceModel, Parcelable {
      * <p>Returns null if the shutdown date is unknown or unset.
      *
      * <p>Note: This method was added internally in Android 17 release.
-     * @hide
      */
+    @Hide
     @Nullable
     @UnsupportedAppUsage
     public LocalDate getShutDownDate() {

@@ -19,6 +19,7 @@ package android.net.wifi.nl80211;
 import static android.net.wifi.flags.Flags.FLAG_DEPRECATE_WIFICOND;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -40,10 +41,11 @@ import java.util.Objects;
 public final class RadioChainInfo implements Parcelable {
     private static final String TAG = "RadioChainInfo";
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public int chainId;
-    /** @hide */
+
+    @Hide
     @VisibleForTesting
     public int level;
 

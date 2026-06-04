@@ -20,6 +20,7 @@ import static android.net.wifi.flags.Flags.FLAG_DEPRECATE_WIFICOND;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -78,7 +79,7 @@ public class WifiNl80211Manager {
 
     private static final String TIMEOUT_ALARM_TAG = TAG + " Send Management Frame Timeout";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SCAN_TYPE_"},
             value = {SCAN_TYPE_SINGLE_SCAN,
@@ -178,7 +179,7 @@ public class WifiNl80211Manager {
         void onPnoRequestFailed();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public class WificondEventHandler extends IWificondEventCallback.Stub {
         private Map<CountryCodeChangedListener, Executor> mCountryCodeChangedListenerHolder =
@@ -270,7 +271,8 @@ public class WifiNl80211Manager {
      */
     @Deprecated
     public static class SignalPollResult {
-        /** @hide */
+
+        @Hide
         public SignalPollResult(int currentRssiDbm, int txBitrateMbps, int rxBitrateMbps,
                 int associationFrequencyMHz) {
             this.currentRssiDbm = currentRssiDbm;
@@ -304,7 +306,8 @@ public class WifiNl80211Manager {
      * Transmission counters obtained using {@link #getTxPacketCounters(String)}.
      */
     public static class TxPacketCounters {
-        /** @hide */
+
+        @Hide
         public TxPacketCounters(int txPacketSucceeded, int txPacketFailed) {
             this.txPacketSucceeded = txPacketSucceeded;
             this.txPacketFailed = txPacketFailed;
@@ -376,7 +379,7 @@ public class WifiNl80211Manager {
         void onFailure(@SendMgmtFrameError int reason);
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SEND_MGMT_FRAME_ERROR_"},
             value = {SEND_MGMT_FRAME_ERROR_UNKNOWN,
@@ -421,7 +424,7 @@ public class WifiNl80211Manager {
      */
     public static final int SEND_MGMT_FRAME_ERROR_ALREADY_STARTED = 5;
 
-    /** @hide */
+    @Hide
     public WifiNl80211Manager(Context context) {
         mAlarmManager = context.getSystemService(AlarmManager.class);
         mEventHandler = new Handler(context.getMainLooper());
@@ -442,14 +445,14 @@ public class WifiNl80211Manager {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public WifiNl80211Manager(Context context, IWificond wificond) {
         this(context);
         mWificond = wificond;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public WificondEventHandler getWificondEventHandler() {
         return mWificondEventHandler;
@@ -626,8 +629,8 @@ public class WifiNl80211Manager {
     /**
      * Called by the binder subsystem upon remote object death.
      * Invoke all the register death handlers and clear state.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void binderDied() {
         mEventHandler.post(() -> {

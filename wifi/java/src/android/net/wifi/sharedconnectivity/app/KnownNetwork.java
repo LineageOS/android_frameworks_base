@@ -18,6 +18,7 @@ package android.net.wifi.sharedconnectivity.app;
 
 import static android.net.wifi.WifiAnnotations.SecurityType;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -54,9 +55,7 @@ public final class KnownNetwork implements Parcelable {
      */
     public static final int NETWORK_SOURCE_CLOUD_SELF = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             NETWORK_SOURCE_UNKNOWN,
@@ -284,9 +283,8 @@ public final class KnownNetwork implements Parcelable {
 
     /**
      * Creates a {@link KnownNetwork} object from a parcel.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static KnownNetwork readFromParcel(@NonNull Parcel in) {
         int networkSource = in.readInt();

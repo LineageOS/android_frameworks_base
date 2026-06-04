@@ -18,6 +18,7 @@ package com.android.extensions.computercontrol;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.DurationMillisLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.SuppressLint;
@@ -108,7 +109,7 @@ public final class ComputerControlSession implements AutoCloseable {
             android.companion.virtual.computercontrol.ComputerControlSession
                     .ERROR_PERMISSION_DENIED;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "ERROR_", value = {
             ERROR_UNKNOWN,
@@ -156,7 +157,7 @@ public final class ComputerControlSession implements AutoCloseable {
             android.companion.virtual.computercontrol.ComputerControlSession
                     .CLOSE_REASON_SESSION_EMPTY;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CLOSE_REASON_", value = {
             CLOSE_REASON_UNKNOWN,
@@ -222,7 +223,7 @@ public final class ComputerControlSession implements AutoCloseable {
             android.companion.virtual.computercontrol.ComputerControlSession
                     .BLOCK_REASON_SUSPENDED;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "BLOCK_REASON_", value = {
             BLOCK_REASON_UNKNOWN,
@@ -242,7 +243,7 @@ public final class ComputerControlSession implements AutoCloseable {
     public static final int ACTION_GO_BACK =
             android.companion.virtual.computercontrol.ComputerControlSession.ACTION_GO_BACK;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "ACTION_", value = {
             ACTION_GO_BACK,
@@ -275,7 +276,7 @@ public final class ComputerControlSession implements AutoCloseable {
      */
     public static final int UNSTABLE_REASON_INSETS_CHANGE = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "UNSTABLE_REASON_", value = {
             UNSTABLE_REASON_UNKNOWN,
@@ -425,7 +426,7 @@ public final class ComputerControlSession implements AutoCloseable {
             return mErrorCode;
         }
 
-        /** @hide */
+        @Hide
         @IntDef(value = {
                 ERROR_UNKNOWN,
                 ERROR_TIMEOUT,
@@ -439,7 +440,7 @@ public final class ComputerControlSession implements AutoCloseable {
         public @interface ErrorCode {
         }
 
-        /** @hide */
+        @Hide
         public ScreenshotException(@ErrorCode int errorCode) {
             super("errorCode=" + errorCode);
             mErrorCode = errorCode;
@@ -545,13 +546,13 @@ public final class ComputerControlSession implements AutoCloseable {
             return mErrorCode;
         }
 
-        /** @hide */
+        @Hide
         @IntDef({ERROR_UNKNOWN, ERROR_CANCELED, ERROR_FAILED, ERROR_NOT_PERMITTED})
         @Retention(RetentionPolicy.SOURCE)
         public @interface ErrorCode {
         }
 
-        /** @hide */
+        @Hide
         public InteractionException(@ErrorCode int errorCode) {
             super("errorCode=" + errorCode);
             mErrorCode = errorCode;
@@ -771,9 +772,8 @@ public final class ComputerControlSession implements AutoCloseable {
 
     /**
      * Returns an {@link InteractiveMirror} which mirrors this {@link ComputerControlSession}.
-     *
-     * @hide
      */
+    @Hide
     public InteractiveMirror createInteractiveMirror(
             IResultReceiver a11yEmbeddedConnectionReceiver) {
         return mSession.createInteractiveMirror(a11yEmbeddedConnectionReceiver);
@@ -1030,7 +1030,7 @@ public final class ComputerControlSession implements AutoCloseable {
      */
     public interface TargetPackagesAdditionCallback {
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = "ERROR_", value = {
                 ERROR_UNKNOWN,
@@ -1083,9 +1083,7 @@ public final class ComputerControlSession implements AutoCloseable {
         mSession.close();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void onMirrorInsetsChanged() {
         mSession.onMirrorInsetsChanged();
     }
@@ -1150,8 +1148,8 @@ public final class ComputerControlSession implements AutoCloseable {
          * none is set.
          *
          * @see Builder#setPreviewIntent(PendingIntent)
-         * @hide
          */
+        @Hide
         @Nullable
         public PendingIntent getPreviewIntent() {
             return mPreviewIntent;

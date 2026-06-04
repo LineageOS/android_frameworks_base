@@ -17,6 +17,7 @@
 package android.app.ondeviceintelligence.embedding;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -50,11 +51,10 @@ public final class EmbeddingRequest implements Parcelable, AutoCloseable {
      * Key for the request options bundle to specify the task type. The value must be one of the
      * TASK_TYPE_* constants from {@link TaskType}, for example {@link
      * TaskType#TASK_TYPE_RETRIEVAL_QUERY}.
-     *
-     * @hide
      *     <p>Note: This option was added internally in Android 17 (API 37) but will become a formal
      *     System API in API 37.1 minor release.
      */
+    @Hide
     public static final String OPTION_TASK_TYPE =
             "android.app.ondeviceintelligence.embedding.OPTION_TASK_TYPE";
 
@@ -64,15 +64,14 @@ public final class EmbeddingRequest implements Parcelable, AutoCloseable {
      * EmbeddingModel#getOutputDimension()}.
      *
      * <p>If the model does not support truncation, this value may be ignored.
-     *
-     * @hide
      *     <p>Note: This method was added internally in Android 17 (API 37) but will become a formal
      *     System API in API 37.1 minor release.
      */
+    @Hide
     public static final String OPTION_OUTPUT_DIMENSION =
             "android.app.ondeviceintelligence.embedding.OPTION_OUTPUT_DIMENSION";
 
-    /** @hide */
+    @Hide
     @IntDef(
             value = {
                 TASK_TYPE_RETRIEVAL_QUERY,
@@ -95,13 +94,12 @@ public final class EmbeddingRequest implements Parcelable, AutoCloseable {
      *
      * <p>Note: This is a best-effort override and the remote service might ignore the option
      * provided.
-     *
-     * @hide
      */
+    @Hide
     public static final String OPTION_OVERRIDE_REQUEST_KIND =
             "android.app.ondeviceintelligence.embedding.OPTION_OVERRIDE_REQUEST_KIND";
 
-    /** @hide */
+    @Hide
     @IntDef(
             value = {
                 REQUEST_KIND_UNSPECIFIED,
@@ -115,9 +113,8 @@ public final class EmbeddingRequest implements Parcelable, AutoCloseable {
 
     /**
      * Default request kind to use when request kind is not specified.
-     *
-     * @hide
      */
+    @Hide
     public static final int REQUEST_KIND_UNSPECIFIED = 0;
 
     /**
@@ -134,9 +131,8 @@ public final class EmbeddingRequest implements Parcelable, AutoCloseable {
      * <p>(The remote service should use a LIFO queuing strategy for interactive requests since the
      * user is believed to be more likely to switch back to the UI screen corresponding to the most
      * recent request rather than earlier requests.)
-     *
-     * @hide
      */
+    @Hide
     public static final int REQUEST_KIND_INTERACTIVE = 1;
 
     /**
@@ -147,9 +143,8 @@ public final class EmbeddingRequest implements Parcelable, AutoCloseable {
      * priority queue, to be executed once there are no outstanding REQUEST_KIND_INTERACTIVE or
      * REQUEST_KIND_OPPORTUNISTIC requests and all prior REQUEST_KIND_NON_INTERACTIVE requests have
      * completed.
-     *
-     * @hide
      */
+    @Hide
     public static final int REQUEST_KIND_NON_INTERACTIVE = 2;
 
     /**
@@ -160,67 +155,58 @@ public final class EmbeddingRequest implements Parcelable, AutoCloseable {
      * request of kind REQUEST_KIND_INTERACTIVE comes in while the opportunistic request is
      * processing, the opportunistic request should be terminated and should immediately fail at
      * that point.
-     *
-     * @hide
      */
+    @Hide
     public static final int REQUEST_KIND_OPPORTUNISTIC = 3;
 
     /**
      * Used to generate embeddings that are optimized for document search or information retrieval.
-     *
-     * @hide
      */
+    @Hide
     public static final int TASK_TYPE_RETRIEVAL_QUERY = 0;
 
     /**
      * Used for indexing documents for storage and a subsequent retrieval.
-     *
-     * @hide
      */
+    @Hide
     public static final int TASK_TYPE_RETRIEVAL_DOCUMENT = 1;
 
     /**
      * Used for question answering style data where you want to match a question to an answer.
-     *
-     * @hide
      */
+    @Hide
     public static final int TASK_TYPE_QUESTION_ANSWERING = 2;
 
     /**
      * Used for fact verification.
-     *
-     * @hide
      */
+    @Hide
     public static final int TASK_TYPE_FACT_VERIFICATION = 3;
 
     /**
      * Used to generate embeddings that are optimized to classify texts according to preset labels.
-     *
-     * @hide
      */
+    @Hide
     public static final int TASK_TYPE_CLASSIFICATION = 4;
 
     /**
      * Used to generate embeddings that are optimized to cluster texts based on their similarities.
-     *
-     * @hide
      */
+    @Hide
     public static final int TASK_TYPE_CLUSTERING = 5;
 
     /**
      * Used to generate embeddings that are optimized to assess text similarity. This is not
      * intended for retrieval use cases.
-     *
-     * @hide
      */
+    @Hide
     public static final int TASK_TYPE_SEMANTIC_SIMILARITY = 6;
 
     /**
      * Used to retrieve a code block based on a natural language query, such as sort an array or
      * reverse a linked list. Embeddings of the code blocks are computed using retrieval_document.
-     *
-     * @hide
      */
+    @Hide
     public static final int TASK_TYPE_CODE_RETRIEVAL = 7;
 
     private final List<Content> mContent;
@@ -242,8 +228,8 @@ public final class EmbeddingRequest implements Parcelable, AutoCloseable {
      * @param requestOptions The options to configure the model execution (e.g. taskType).
      *     <p>Note: This method was added internally in Android 17 (API 37) but will become a formal
      *     System API in API 37.1 minor release.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public EmbeddingRequest(
             @NonNull List<Content> content, @Nullable PersistableBundle requestOptions) {
@@ -262,9 +248,8 @@ public final class EmbeddingRequest implements Parcelable, AutoCloseable {
      *
      * <p>Note: This method was added internally in Android 17 (API 37) but will become a formal
      * System API in API 37.1 minor release.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Nullable
     public PersistableBundle getRequestOptions() {

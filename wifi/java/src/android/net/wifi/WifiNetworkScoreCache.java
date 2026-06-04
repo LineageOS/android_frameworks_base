@@ -17,6 +17,7 @@
 package android.net.wifi;
 
 import android.Manifest.permission;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -39,8 +40,8 @@ import java.util.Objects;
  * {@link INetworkScoreCache} implementation for Wifi Networks.
  *
  * TODO: This should not be part of wifi mainline module.
- * @hide
  */
+@Hide
 public class WifiNetworkScoreCache extends INetworkScoreCache.Stub {
     private static final String TAG = "WifiNetworkScoreCache";
     private static final boolean DBG = Log.isLoggable(TAG, Log.DEBUG);

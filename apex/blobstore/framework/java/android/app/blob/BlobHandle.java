@@ -22,6 +22,7 @@ import static android.app.blob.XmlTags.ATTR_LABEL;
 import static android.app.blob.XmlTags.ATTR_TAG;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -43,7 +44,8 @@ import java.util.Objects;
  */
 // TODO: use datagen tool?
 public final class BlobHandle implements Parcelable {
-    /** @hide */
+
+    @Hide
     public static final String ALGO_SHA_256 = "SHA-256";
 
     private static final String[] SUPPORTED_ALGOS = {
@@ -56,37 +58,33 @@ public final class BlobHandle implements Parcelable {
     /**
      * Cyrptographically secure hash algorithm used to generate hash of the blob this handle is
      * representing.
-     *
-     * @hide
      */
+    @Hide
     @NonNull public final String algorithm;
 
     /**
      * Hash of the blob this handle is representing using {@link #algorithm}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull public final byte[] digest;
 
     /**
      * Label of the blob that can be surfaced to the user.
-     * @hide
      */
+    @Hide
     @NonNull public final CharSequence label;
 
     /**
      * Time in milliseconds after which the blob should be invalidated and not
      * allowed to be accessed by any other app, in {@link System#currentTimeMillis()} timebase.
-     *
-     * @hide
      */
+    @Hide
     @CurrentTimeMillisLong public final long expiryTimeMillis;
 
     /**
      * An opaque {@link String} associated with the blob.
-     *
-     * @hide
      */
+    @Hide
     @NonNull public final String tag;
 
     private BlobHandle(String algorithm, byte[] digest, CharSequence label, long expiryTimeMillis,
@@ -106,7 +104,7 @@ public final class BlobHandle implements Parcelable {
         this.tag = in.readString();
     }
 
-    /** @hide */
+    @Hide
     public static @NonNull BlobHandle create(@NonNull String algorithm, @NonNull byte[] digest,
             @NonNull CharSequence label, @CurrentTimeMillisLong long expiryTimeMillis,
             @NonNull String tag) {
@@ -219,7 +217,7 @@ public final class BlobHandle implements Parcelable {
         return Objects.hash(algorithm, Arrays.hashCode(digest), label, expiryTimeMillis, tag);
     }
 
-    /** @hide */
+    @Hide
     public void dump(IndentingPrintWriter fout, boolean dumpFull) {
         if (dumpFull) {
             fout.println("algo: " + algorithm);
@@ -232,7 +230,7 @@ public final class BlobHandle implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void assertIsValid() {
         Preconditions.checkArgumentIsSupported(SUPPORTED_ALGOS, algorithm);
         Preconditions.checkByteArrayNotEmpty(digest, "digest");
@@ -255,7 +253,7 @@ public final class BlobHandle implements Parcelable {
                 + "}";
     }
 
-    /** @hide */
+    @Hide
     public static String safeDigest(@NonNull byte[] digest) {
         final String digestStr = encodeDigest(digest);
         return digestStr.substring(0, 2) + ".." + digestStr.substring(digestStr.length() - 2);
@@ -265,7 +263,7 @@ public final class BlobHandle implements Parcelable {
         return Base64.encodeToString(digest, Base64.NO_WRAP);
     }
 
-    /** @hide */
+    @Hide
     public boolean isExpired() {
         return expiryTimeMillis != 0 && expiryTimeMillis < System.currentTimeMillis();
     }
@@ -282,7 +280,7 @@ public final class BlobHandle implements Parcelable {
         }
     };
 
-    /** @hide */
+    @Hide
     public void writeToXml(@NonNull XmlSerializer out) throws IOException {
         XmlUtils.writeStringAttribute(out, ATTR_ALGO, algorithm);
         XmlUtils.writeByteArrayAttribute(out, ATTR_DIGEST, digest);
@@ -291,7 +289,7 @@ public final class BlobHandle implements Parcelable {
         XmlUtils.writeStringAttribute(out, ATTR_TAG, tag);
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static BlobHandle createFromXml(@NonNull XmlPullParser in) throws IOException {
         final String algo = XmlUtils.readStringAttribute(in, ATTR_ALGO);

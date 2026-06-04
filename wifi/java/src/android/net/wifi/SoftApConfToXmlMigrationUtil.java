@@ -18,6 +18,7 @@ package android.net.wifi;
 
 import static android.os.Environment.getDataMiscDirectory;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.net.MacAddress;
 import android.util.Log;
@@ -49,8 +50,8 @@ import java.nio.charset.StandardCharsets;
  * while AOSP only supported it in Android 11. </li>
  * <li>Most of this class was copied over from WifiApConfigStore class in Android 10 and
  * SoftApStoreData class in Android 11</li>
- * @hide
  */
+@Hide
 public final class SoftApConfToXmlMigrationUtil {
     private static final String TAG = "SoftApConfToXmlMigrationUtil";
 

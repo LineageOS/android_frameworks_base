@@ -21,6 +21,7 @@
 package android.nfc.cardemulation;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -208,9 +209,7 @@ public final class ApduServiceInfo implements Parcelable {
                 offHost, staticOffHost, false);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ApduServiceInfo(ResolveInfo info, boolean onHost, String description,
             List<AidGroup> staticAidGroups, List<AidGroup> dynamicAidGroups,
             boolean requiresUnlock, int bannerResource, int uid,
@@ -221,9 +220,7 @@ public final class ApduServiceInfo implements Parcelable {
                 settingsActivityName, offHost, staticOffHost, isEnabled);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ApduServiceInfo(ResolveInfo info, boolean onHost, String description,
             List<AidGroup> staticAidGroups, List<AidGroup> dynamicAidGroups,
             boolean requiresUnlock, boolean requiresScreenOn, int bannerResource, int uid,
@@ -235,9 +232,7 @@ public final class ApduServiceInfo implements Parcelable {
                         Comparator.comparing(Pattern::toString)));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ApduServiceInfo(ResolveInfo info, boolean onHost, String description,
             List<AidGroup> staticAidGroups, List<AidGroup> dynamicAidGroups,
             boolean requiresUnlock, boolean requiresScreenOn, int bannerResource, int uid,
@@ -1234,10 +1229,11 @@ public final class ApduServiceInfo implements Parcelable {
     }
 
     private static final Pattern AID_PATTERN = Pattern.compile("[0-9A-Fa-f]{10,32}\\*?\\#?");
+
     /**
      * Copied over from {@link CardEmulation#isValidAid(String)}
-     * @hide
      */
+    @Hide
     private static boolean isValidAid(String aid) {
         if (aid == null)
             return false;
