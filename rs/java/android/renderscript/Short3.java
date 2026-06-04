@@ -16,6 +16,8 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
+
 /**
  * Vector version of the basic short type.
  * Provides three short fields packed.
@@ -33,7 +35,7 @@ public class Short3 {
     public Short3() {
     }
 
-    /** @hide */
+    @Hide
     public Short3(short i) {
         this.x = this.y = this.z = i;
     }
@@ -44,31 +46,33 @@ public class Short3 {
         this.z = z;
     }
 
-    /** @hide */
+    @Hide
     public Short3(Short3 source) {
         this.x = source.x;
         this.y = source.y;
         this.z = source.z;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param a
      */
+    @Hide
     public void add(Short3 a) {
         this.x += a.x;
         this.y += a.y;
         this.z += a.z;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Short3 add(Short3 a, Short3 b) {
         Short3 result = new Short3();
         result.x = (short)(a.x + b.x);
@@ -78,24 +82,26 @@ public class Short3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param value
      */
+    @Hide
     public void add(short value) {
         x += value;
         y += value;
         z += value;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Short3 add(Short3 a, short b) {
         Short3 result = new Short3();
         result.x = (short)(a.x + b);
@@ -105,24 +111,26 @@ public class Short3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param a
      */
+    @Hide
     public void sub(Short3 a) {
         this.x -= a.x;
         this.y -= a.y;
         this.z -= a.z;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Short3 sub(Short3 a, Short3 b) {
         Short3 result = new Short3();
         result.x = (short)(a.x - b.x);
@@ -132,24 +140,26 @@ public class Short3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param value
      */
+    @Hide
     public void sub(short value) {
         x -= value;
         y -= value;
         z -= value;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Short3 sub(Short3 a, short b) {
         Short3 result = new Short3();
         result.x = (short)(a.x - b);
@@ -159,24 +169,26 @@ public class Short3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param a
      */
+    @Hide
     public void mul(Short3 a) {
         this.x *= a.x;
         this.y *= a.y;
         this.z *= a.z;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Short3 mul(Short3 a, Short3 b) {
         Short3 result = new Short3();
         result.x = (short)(a.x * b.x);
@@ -186,24 +198,26 @@ public class Short3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param value
      */
+    @Hide
     public void mul(short value) {
         x *= value;
         y *= value;
         z *= value;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Short3 mul(Short3 a, short b) {
         Short3 result = new Short3();
         result.x = (short)(a.x * b);
@@ -213,24 +227,26 @@ public class Short3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param a
      */
+    @Hide
     public void div(Short3 a) {
         this.x /= a.x;
         this.y /= a.y;
         this.z /= a.z;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Short3 div(Short3 a, Short3 b) {
         Short3 result = new Short3();
         result.x = (short)(a.x / b.x);
@@ -240,24 +256,26 @@ public class Short3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param value
      */
+    @Hide
     public void div(short value) {
         x /= value;
         y /= value;
         z /= value;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Short3 div(Short3 a, short b) {
         Short3 result = new Short3();
         result.x = (short)(a.x / b);
@@ -267,24 +285,26 @@ public class Short3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector Modulo
      *
      * @param a
      */
+    @Hide
     public void mod(Short3 a) {
         this.x %= a.x;
         this.y %= a.y;
         this.z %= a.z;
     }
 
-    /** @hide
+    /**
      * Vector Modulo
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Short3 mod(Short3 a, Short3 b) {
         Short3 result = new Short3();
         result.x = (short)(a.x % b.x);
@@ -294,24 +314,26 @@ public class Short3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector Modulo
      *
      * @param value
      */
+    @Hide
     public void mod(short value) {
         x %= value;
         y %= value;
         z %= value;
     }
 
-    /** @hide
+    /**
      * Vector Modulo
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Short3 mod(Short3 a, short b) {
         Short3 result = new Short3();
         result.x = (short)(a.x % b);
@@ -321,96 +343,105 @@ public class Short3 {
         return result;
     }
 
-    /** @hide
+    /**
      * get vector length
      *
      * @return
      */
+    @Hide
     public short length() {
         return 3;
     }
 
-    /** @hide
+    /**
      * set vector negate
      */
+    @Hide
     public void negate() {
         this.x = (short)(-x);
         this.y = (short)(-y);
         this.z = (short)(-z);
     }
 
-    /** @hide
+    /**
      * Vector dot Product
      *
      * @param a
      * @return
      */
+    @Hide
     public short dotProduct(Short3 a) {
         return (short)((x * a.x) + (y * a.y) + (z * a.z));
     }
 
-    /** @hide
+    /**
      * Vector dot Product
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static short dotProduct(Short3 a, Short3 b) {
         return (short)((b.x * a.x) + (b.y * a.y) + (b.z * a.z));
     }
 
-    /** @hide
+    /**
      * Vector add Multiple
      *
      * @param a
      * @param factor
      */
+    @Hide
     public void addMultiple(Short3 a, short factor) {
         x += a.x * factor;
         y += a.y * factor;
         z += a.z * factor;
     }
 
-    /** @hide
+    /**
      * set vector value by Short3
      *
      * @param a
      */
+    @Hide
     public void set(Short3 a) {
         this.x = a.x;
         this.y = a.y;
         this.z = a.z;
     }
 
-    /** @hide
+    /**
      * set the vector field value by Short
      *
      * @param a
      * @param b
      * @param c
      */
+    @Hide
     public void setValues(short a, short b, short c) {
         this.x = a;
         this.y = b;
         this.z = c;
     }
 
-    /** @hide
+    /**
      * return the element sum of vector
      *
      * @return
      */
+    @Hide
     public short elementSum() {
         return (short)(x + y + z);
     }
 
-    /** @hide
+    /**
      * get the vector field value by index
      *
      * @param i
      * @return
      */
+    @Hide
     public short get(int i) {
         switch (i) {
         case 0:
@@ -424,12 +455,13 @@ public class Short3 {
         }
     }
 
-    /** @hide
+    /**
      * set the vector field value by index
      *
      * @param i
      * @param value
      */
+    @Hide
     public void setAt(int i, short value) {
         switch (i) {
         case 0:
@@ -446,12 +478,13 @@ public class Short3 {
         }
     }
 
-    /** @hide
+    /**
      * add the vector field value by index
      *
      * @param i
      * @param value
      */
+    @Hide
     public void addAt(int i, short value) {
         switch (i) {
         case 0:
@@ -468,12 +501,13 @@ public class Short3 {
         }
     }
 
-    /** @hide
+    /**
      * copy the vector to short array
      *
      * @param data
      * @param offset
      */
+    @Hide
     public void copyTo(short[] data, int offset) {
         data[offset] = (short)(x);
         data[offset + 1] = (short)(y);

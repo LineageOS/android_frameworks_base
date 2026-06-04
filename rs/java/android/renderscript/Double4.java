@@ -16,6 +16,8 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
+
 /**
  * Vector version of the basic double type.
  * Provides four double fields packed.
@@ -33,7 +35,8 @@ public class Double4 {
 
     public Double4() {
     }
-    /** @hide */
+
+    @Hide
     public Double4(Double4 data) {
         this.x = data.x;
         this.y = data.y;
@@ -48,13 +51,14 @@ public class Double4 {
         this.w = w;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double4 add(Double4 a, Double4 b) {
         Double4 res = new Double4();
         res.x = a.x + b.x;
@@ -65,11 +69,12 @@ public class Double4 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param value
      */
+    @Hide
     public void add(Double4 value) {
         x += value.x;
         y += value.y;
@@ -77,11 +82,12 @@ public class Double4 {
         w += value.w;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param value
      */
+    @Hide
     public void add(double value) {
         x += value;
         y += value;
@@ -89,13 +95,14 @@ public class Double4 {
         w += value;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double4 add(Double4 a, double b) {
         Double4 res = new Double4();
         res.x = a.x + b;
@@ -106,11 +113,12 @@ public class Double4 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param value
      */
+    @Hide
     public void sub(Double4 value) {
         x -= value.x;
         y -= value.y;
@@ -118,11 +126,12 @@ public class Double4 {
         w -= value.w;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param value
      */
+    @Hide
     public void sub(double value) {
         x -= value;
         y -= value;
@@ -130,13 +139,14 @@ public class Double4 {
         w -= value;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double4 sub(Double4 a, double b) {
         Double4 res = new Double4();
         res.x = a.x - b;
@@ -147,13 +157,14 @@ public class Double4 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double4 sub(Double4 a, Double4 b) {
         Double4 res = new Double4();
         res.x = a.x - b.x;
@@ -164,11 +175,12 @@ public class Double4 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param value
      */
+    @Hide
     public void mul(Double4 value) {
         x *= value.x;
         y *= value.y;
@@ -176,11 +188,12 @@ public class Double4 {
         w *= value.w;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param value
      */
+    @Hide
     public void mul(double value) {
         x *= value;
         y *= value;
@@ -188,13 +201,14 @@ public class Double4 {
         w *= value;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double4 mul(Double4 a, Double4 b) {
         Double4 res = new Double4();
         res.x = a.x * b.x;
@@ -205,13 +219,14 @@ public class Double4 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double4 mul(Double4 a, double b) {
         Double4 res = new Double4();
         res.x = a.x * b;
@@ -222,11 +237,12 @@ public class Double4 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param value
      */
+    @Hide
     public void div(Double4 value) {
         x /= value.x;
         y /= value.y;
@@ -234,11 +250,12 @@ public class Double4 {
         w /= value.w;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param value
      */
+    @Hide
     public void div(double value) {
         x /= value;
         y /= value;
@@ -246,13 +263,14 @@ public class Double4 {
         w /= value;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double4 div(Double4 a, double b) {
         Double4 res = new Double4();
         res.x = a.x / b;
@@ -263,13 +281,14 @@ public class Double4 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double4 div(Double4 a, Double4 b) {
         Double4 res = new Double4();
         res.x = a.x / b.x;
@@ -280,33 +299,36 @@ public class Double4 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector dot Product
      *
      * @param a
      * @return
      */
+    @Hide
     public double dotProduct(Double4 a) {
         return (x * a.x) + (y * a.y) + (z * a.z) + (w * a.w);
     }
 
-    /** @hide
+    /**
      * Vector dot Product
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static double dotProduct(Double4 a, Double4 b) {
         return (b.x * a.x) + (b.y * a.y) + (b.z * a.z) + (b.w * a.w);
     }
 
-    /** @hide
+    /**
      * Vector add Multiple
      *
      * @param a
      * @param factor
      */
+    @Hide
     public void addMultiple(Double4 a, double factor) {
         x += a.x * factor;
         y += a.y * factor;
@@ -314,11 +336,12 @@ public class Double4 {
         w += a.w * factor;
     }
 
-    /** @hide
+    /**
      * Set vector value by double4
      *
      * @param a
      */
+    @Hide
     public void set(Double4 a) {
         this.x = a.x;
         this.y = a.y;
@@ -326,9 +349,10 @@ public class Double4 {
         this.w = a.w;
     }
 
-    /** @hide
+    /**
      * Set vector negate
      */
+    @Hide
     public void negate() {
         x = -x;
         y = -y;
@@ -336,30 +360,33 @@ public class Double4 {
         w = -w;
     }
 
-    /** @hide
+    /**
      * Get vector length
      *
      * @return
      */
+    @Hide
     public int length() {
         return 4;
     }
 
-    /** @hide
+    /**
      * Return the element sum of vector
      *
      * @return
      */
+    @Hide
     public double elementSum() {
         return x + y + z + w;
     }
 
-    /** @hide
+    /**
      * Get the vector field value by index
      *
      * @param i
      * @return
      */
+    @Hide
     public double get(int i) {
         switch (i) {
         case 0:
@@ -375,12 +402,13 @@ public class Double4 {
         }
     }
 
-    /** @hide
+    /**
      * Set the vector field value by index
      *
      * @param i
      * @param value
      */
+    @Hide
     public void setAt(int i, double value) {
         switch (i) {
         case 0:
@@ -400,12 +428,13 @@ public class Double4 {
         }
     }
 
-    /** @hide
+    /**
      * Add the vector field value by index
      *
      * @param i
      * @param value
      */
+    @Hide
     public void addAt(int i, double value) {
         switch (i) {
         case 0:
@@ -425,7 +454,7 @@ public class Double4 {
         }
     }
 
-    /** @hide
+    /**
      * Set the vector field value
      *
      * @param x
@@ -433,6 +462,7 @@ public class Double4 {
      * @param z
      * @param w
      */
+    @Hide
     public void setValues(double x, double y, double z, double w) {
         this.x = x;
         this.y = y;
@@ -440,12 +470,13 @@ public class Double4 {
         this.w = w;
     }
 
-    /** @hide
+    /**
      * Copy the vector to double array
      *
      * @param data
      * @param offset
      */
+    @Hide
     public void copyTo(double[] data, int offset) {
         data[offset] = x;
         data[offset + 1] = y;

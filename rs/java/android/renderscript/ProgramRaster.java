@@ -16,15 +16,16 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 
 /**
- * @hide
  * @deprecated in API 16
  * Program raster is primarily used to specify whether point sprites are enabled and to control
  * the culling mode. By default, back faces are culled.
- **/
+ */
+@Hide
 @Deprecated
 public class ProgramRaster extends BaseObj {
 

@@ -15,7 +15,6 @@
  */
 
 /**
- * @hide
  * <p>The RenderScript vertex program, also known as a vertex shader, describes a stage in
  * the graphics pipeline responsible for manipulating geometric data in a user-defined way.
  * The object is constructed by providing the RenderScript system with the following data:</p>
@@ -34,20 +33,20 @@
  * The signatures don't have to be exact or in any strict order. As long as the input name in the shader
  * matches a channel name and size available on the mesh, the runtime takes care of connecting the
  * two. Unlike OpenGL, there is no need to link the vertex and fragment programs.</p>
- **/
+ */
 package android.renderscript;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 
 /**
- * @hide
  * @deprecated in API 16
  * ProgramVertex, also know as a vertex shader, describes a
  * stage in the graphics pipeline responsible for manipulating
  * geometric data in a user-defined way.
- *
- **/
+ */
+@Hide
 @Deprecated
 public class ProgramVertex extends Program {
 
@@ -76,15 +75,14 @@ public class ProgramVertex extends Program {
     }
 
     /**
-     * @hide
      * @deprecated in API 16
      * Builder class for creating ProgramVertex objects.
      * The builder starts empty and the user must minimally provide
      * the GLSL shader code, and the varying inputs. Constant, or
      * uniform parameters to the shader may optionally be provided as
      * well.
-     *
-     **/
+     */
+    @Hide
     public static class Builder extends BaseProgramBuilder {
         /**
          * @deprecated in API 16

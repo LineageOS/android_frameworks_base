@@ -17,6 +17,7 @@
 package android.renderscript;
 
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.res.Resources;
 import android.util.Log;
@@ -27,7 +28,6 @@ import java.io.UnsupportedEncodingException;
 
 
 /**
- * @hide
  *
  * Program is a base class for all the objects that modify
  * various stages of the graphics pipeline
@@ -35,7 +35,8 @@ import java.io.UnsupportedEncodingException;
  * @deprecated Renderscript has been deprecated in API level 31. Please refer to the <a
  * href="https://developer.android.com/guide/topics/renderscript/migration-guide">migration
  * guide</a> for the proposed alternatives.
- **/
+ */
+@Hide
 @Deprecated
 public class Program extends BaseObj {
     static final int MAX_INPUT = 8;

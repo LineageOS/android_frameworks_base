@@ -16,6 +16,8 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
+
 import java.util.BitSet;
 
 /**
@@ -624,9 +626,8 @@ public class FieldPacker {
 
     /**
      * Get the actual length used for the FieldPacker.
-     *
-     * @hide
      */
+    @Hide
     public int getPos() {
         return mPos;
     }

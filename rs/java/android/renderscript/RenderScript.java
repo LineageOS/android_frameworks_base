@@ -16,6 +16,7 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.res.AssetManager;
@@ -98,10 +99,10 @@ public class RenderScript {
     public static final int CREATE_FLAG_LOW_POWER = 0x0004;
 
     /**
-     * @hide
      * Context creation flag which instructs the implementation to wait for
      * a debugger to be attached before continuing execution.
     */
+    @Hide
     public static final int CREATE_FLAG_WAIT_FOR_ATTACH = 0x0008;
 
 
@@ -153,14 +154,13 @@ public class RenderScript {
     static final long sMinorVersion = 1;
 
     /**
-     * @hide
      *
      * Only exist to be compatible with old version RenderScript Support lib.
      * Will eventually be removed.
      *
      * @return Always return 1
-     *
      */
+    @Hide
     @UnsupportedAppUsage
     public static long getMinorID() {
         return 1;
@@ -1491,12 +1491,11 @@ public class RenderScript {
      * calls create(ctx, sdkVersion, ContextType.NORMAL, CREATE_FLAG_NONE)
      *
      * Used by the RenderScriptThunker to maintain backward compatibility.
-     *
-     * @hide
      * @param ctx The context.
      * @param sdkVersion The target SDK Version.
      * @return RenderScript
      */
+    @Hide
     @UnsupportedAppUsage
     public static RenderScript create(Context ctx, int sdkVersion) {
         return create(ctx, sdkVersion, ContextType.NORMAL, CREATE_FLAG_NONE);
