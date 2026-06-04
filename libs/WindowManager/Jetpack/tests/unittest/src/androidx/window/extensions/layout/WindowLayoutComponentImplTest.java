@@ -308,6 +308,8 @@ public class WindowLayoutComponentImplTest {
                 mMockFoldingFeatureProducer,
                 mMockDisplayStateProvider
         );
+        final ArgumentCaptor<WindowLayoutInfo> layoutInfoCaptor =
+                ArgumentCaptor.forClass(WindowLayoutInfo.class);
         final androidx.window.extensions.core.util.function.Consumer<WindowLayoutInfo> consumer =
                 mock(androidx.window.extensions.core.util.function.Consumer.class);
         final ArgumentCaptor<Consumer<DisplayEngagementModeState>> callbackCaptor =
@@ -318,6 +320,11 @@ public class WindowLayoutComponentImplTest {
         // The register call is asynchronous, so wait for it to complete.
         verify(mMockWindowManager, timeout(TIMEOUT_MS)).registerDisplayEngagementModeCallback(
                 any(Executor.class), callbackCaptor.capture());
+
+        // Verify that the consumer FIRST gets the default value (0 because mock is not stubbed)
+        // This ensures the initial update from SystemApiEngagementModeListener has finished.
+        verify(consumer, timeout(TIMEOUT_MS)).accept(layoutInfoCaptor.capture());
+        assertThat(layoutInfoCaptor.getValue().getEngagementModeFlags()).isEqualTo(0);
 
         mWindowLayoutComponent.removeWindowLayoutInfoListener(consumer);
 
