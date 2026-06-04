@@ -47,6 +47,7 @@ import android.app.ActivityManagerInternal.ForegroundServiceStateListener;
 import android.app.AnrTypes;
 import android.app.IApplicationThread;
 import android.app.Notification;
+import android.app.IServiceConnection;
 import android.app.NotificationChannel;
 import android.app.compat.CompatChanges;
 import android.app.privatecompute.flags.Flags;
@@ -74,6 +75,7 @@ import android.service.ondeviceintelligence.OnDeviceSandboxedInferenceService;
 import android.service.voice.HotwordDetectionService;
 import android.service.voice.VisualQueryDetectionService;
 import android.service.wearable.WearableSensingService;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.SparseArray;
 import android.webkit.WebViewZygote;
@@ -1880,11 +1882,41 @@ public final class ActiveServicesTest {
                 .updateConnectionFlags(r3, bothFlags);
     }
 
+    @Test
+    public void testRemoveConnectionLocked_UpdatesAutoCreateCount() {
+        prepareTestRebindServiceConnections();
+        final ProcessRecord client = mock(ProcessRecord.class);
+        final ProcessServiceRecord clientPsr = mock(ProcessServiceRecord.class);
+        setFieldValue(ProcessRecord.class, client, "mServices", clientPsr);
+        final ProcessRecord host = null;
+
+        final ConnectionRecord cr = createConnectionRecord(host, Context.BIND_AUTO_CREATE);
+        setFieldValue(AppBindRecord.class, cr.binding, "client", client);
+        when(cr.binding.service.getConnections()).thenReturn(new ArrayMap<>());
+
+        cr.binding.connections.add(cr);
+        cr.binding.intent.mAutoCreateCount.set(1);
+
+        mActiveServices.removeConnectionLocked(cr, /* skipApp= */ null, /* skipAct= */ null,
+                /* enqueueOomAdj= */ false);
+
+        assertThat(cr.binding.intent.mAutoCreateCount.get()).isEqualTo(0);
+        assertThat(cr.binding.connections.contains(cr)).isFalse();
+    }
+
     /**
      * Helper to prepare {@code mActiveServices} as a real object and mock
      * {@code mService.mProcessStateController}.
      */
     private void prepareTestRebindServiceConnections() {
+        setMockHandlerOnAms();
+        setFieldValue(ActivityManagerService.class, mService, "mBatteryStatsService",
+                mock(BatteryStatsService.class));
+        ProcessStatsService processStats = mock(ProcessStatsService.class);
+        setFieldValue(ProcessStatsService.class, processStats, "mLock", new Object());
+        setFieldValue(ActivityManagerService.class, mService, "mProcessStats", processStats);
+        setFieldValue(ActivityManagerService.class, mService, "mProcessList",
+                mock(ProcessList.class));
         mActiveServices = new ActiveServices(mService);
         mService.mProcessStateController = mock(ProcessStateController.class);
     }
@@ -1895,11 +1927,34 @@ public final class ActiveServicesTest {
     private ConnectionRecord createConnectionRecord(ProcessRecord host, long flags) {
         final ServiceRecord sr = mock(ServiceRecord.class);
         when(sr.getHostProcess()).thenReturn(host);
+        ComponentName componentName = new ComponentName(PACKAGE_NAME_1, SERVICE_NAME);
+        when(sr.getComponentName()).thenReturn(componentName);
+        setFieldValue(ServiceRecord.class, sr, "name", componentName);
+        setFieldValue(ServiceRecord.class, sr, "packageName", PACKAGE_NAME_1);
+        sr.appInfo = new ApplicationInfo();
+        ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.applicationInfo = sr.appInfo;
+        setFieldValue(ServiceRecord.class, sr, "serviceInfo", serviceInfo);
+        setFieldValue(ServiceRecord.class, sr, "pendingStarts",
+                new ArrayList<ServiceRecord.StartItem>());
+        setFieldValue(ServiceRecord.class, sr, "deliveredStarts",
+                new ArrayList<ServiceRecord.StartItem>());
+        setFieldValue(ServiceRecord.class, sr, "bindings",
+                new ArrayMap<Intent.FilterComparison, IntentBindRecord>());
 
-        final AppBindRecord abr = new AppBindRecord(sr, mock(IntentBindRecord.class),
+        final IntentBindRecord ibr = new IntentBindRecord(sr,
+                new Intent.FilterComparison(new Intent()));
+
+        final AppBindRecord abr = new AppBindRecord(sr, ibr,
                 mock(ProcessRecord.class), mock(ProcessRecord.class));
 
-        return new ConnectionRecord(abr, null, null, flags, 0, null, 0, null, null, null);
+        IServiceConnection conn = mock(IServiceConnection.class);
+        when(conn.asBinder()).thenReturn(mock(IBinder.class));
+
+        return new ConnectionRecord(abr, /* activity= */ null, conn, flags,
+                /* clientLabel= */ 0, /* clientIntent= */ null, /* clientUid= */ 0,
+                /* clientProcessName= */ null, /* clientPackageName= */ null,
+                /* aliasComponent= */ null);
     }
 
     @Test
