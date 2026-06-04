@@ -553,21 +553,27 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
     }
 
     // TODO(b/442624418): Replace this explicit role holder check with a new role permission.
+    @SuppressLint("AndroidFrameworkRequiresPermission")
     private void checkCallerIsRecentsOrHomeRoleHolder() {
         final int callingUid = Binder.getCallingUid();
         if (mActivityTaskManagerInternal.isCallerRecents(callingUid)) {
             return;
         }
-        final RoleManager roleManager = getContext().getSystemService(RoleManager.class);
-        final List<String> homePackages = roleManager.getRoleHolders(RoleManager.ROLE_HOME);
-        final String[] callerPackages =
-                getContext().getPackageManager().getPackagesForUid(callingUid);
-        for (int i = 0; i < callerPackages.length; i++) {
-            for (int j = 0; j < homePackages.size(); j++) {
-                if (callerPackages[i].equals(homePackages.get(j))) {
-                    return;
+        final long token = Binder.clearCallingIdentity();
+        try {
+            final RoleManager roleManager = getContext().getSystemService(RoleManager.class);
+            final List<String> homePackages = roleManager.getRoleHolders(RoleManager.ROLE_HOME);
+            final String[] callerPackages =
+                    getContext().getPackageManager().getPackagesForUid(callingUid);
+            if (callerPackages != null) {
+                for (int i = 0; i < callerPackages.length; i++) {
+                    if (homePackages.contains(callerPackages[i])) {
+                        return;
+                    }
                 }
             }
+        } finally {
+            Binder.restoreCallingIdentity(token);
         }
         throw new SecurityException("Caller is neither recents, nor a HOME role holder.");
     }
