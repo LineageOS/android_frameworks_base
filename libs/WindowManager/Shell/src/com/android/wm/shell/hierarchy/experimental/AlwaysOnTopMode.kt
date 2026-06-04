@@ -99,15 +99,13 @@ class AlwaysOnTopMode(
         }
     }
 
-    /** @see Mode.requestEnterMode */
-    override fun requestEnterMode(
-        request: Mode.EnterRequestContext,
-        wct: WindowContainerTransaction,
-    ): Boolean {
+    /** @see Mode.createEnterModeTransaction */
+    override fun createEnterModeTransaction(
+        request: Mode.EnterRequestContext
+    ): WindowContainerTransaction {
         val task = request.tasks.first()
         val root = rootsPerDisplay[request.displayId]!!
-        wct.reparent(task.token, root.token, true)
-        return true
+        return WindowContainerTransaction().reparent(task.token, root.token, true)
     }
 
     /** @see Mode.printShellCommandHelp */
@@ -145,8 +143,8 @@ class AlwaysOnTopMode(
                     return
                 }
 
-                val wct = WindowContainerTransaction()
-                requestEnterMode(Mode.EnterRequestContext(displayId, listOf(task)), wct)
+                val wct =
+                    createEnterModeTransaction(Mode.EnterRequestContext(displayId, listOf(task)))
                 hierarchyUpdateRequester.wm(
                     "Moving focused task $taskId into ${getId()}",
                     TRANSIT_CHANGE,

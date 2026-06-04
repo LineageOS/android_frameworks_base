@@ -190,16 +190,15 @@ class PipMode(
         activeContainer = null
     }
 
-    override fun requestEnterMode(
-        request: Mode.EnterRequestContext,
-        wct: WindowContainerTransaction,
-    ): Boolean {
+    override fun createEnterModeTransaction(
+        request: Mode.EnterRequestContext
+    ): WindowContainerTransaction {
         val task = request.tasks.first()
         Log.d(TAG, "Entering PIP mode for $task")
         val displayId = request.displayId
-        val root = rootsPerDisplay[displayId] ?: return false
-        wct.reparent(task.token, root.token, true)
-        wct.reorder(root.token, true)
+        val root =
+            rootsPerDisplay[displayId]
+                ?: throw IllegalStateException("No root for the display displayId: $displayId")
 
         // Initial bounds
         val displayBounds = root.props.bounds
@@ -211,10 +210,11 @@ class PipMode(
         val left = right - sizePx
         val top = bottom - sizePx
 
-        wct.setBounds(task.token, Rect(left.toInt(), top.toInt(), right.toInt(), bottom.toInt()))
-
         activeContainer = task
-        return true
+        return WindowContainerTransaction()
+            .reparent(task.token, root.token, true)
+            .reorder(root.token, true)
+            .setBounds(task.token, Rect(left.toInt(), top.toInt(), right.toInt(), bottom.toInt()))
     }
 
     override fun containersChanged(

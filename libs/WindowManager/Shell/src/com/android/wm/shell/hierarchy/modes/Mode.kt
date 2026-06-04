@@ -23,11 +23,12 @@ import com.android.wm.shell.hierarchy.updates.HierarchySnapshot
 import java.io.PrintWriter
 
 val NULL_SURFACE_TRANSACTION = SurfaceControl.Transaction()
-val NO_OP_PRESENTATION_STATE = object : PresentationState {
-    override fun getId(): String {
-        return "NoOpState"
+val NO_OP_PRESENTATION_STATE =
+    object : PresentationState {
+        override fun getId(): String {
+            return "NoOpState"
+        }
     }
-}
 
 /**
  * Encapsulates logic for a part of the container hierarchy. Modes are responsible for defining the
@@ -83,12 +84,11 @@ interface Mode {
      *
      * @param updateContext Additional information related to the change.
      * @param enteringContainers The set of containers that are newly added to this mode. These
-     *                           containers may belong to disjoint parts of the hierarchy.
+     *   containers may belong to disjoint parts of the hierarchy.
      * @param changedContainers The set of containers that were pre-existing in this mode that have
-     *                          changes. These containers may belong to disjoint parts of the
-     *                          hierarchy.
+     *   changes. These containers may belong to disjoint parts of the hierarchy.
      * @param globalStateChanged Whether the global state outside the mode has changed (ie. changes
-     *                           in the root or display container properties)
+     *   in the root or display container properties)
      * @param snapshot The snapshot of containers in the hierarchy prior to this update
      */
     fun containersChanged(
@@ -105,15 +105,15 @@ interface Mode {
      * This mode should update any setup (ie. removing adjacent containers) or bookkeeping/internal
      * state for all `leavingContainers`.
      *
-     * This is always called BEFORE `containersChanged()` to ensure an ordering of calls between
-     * the last & current mode managing a container.
+     * This is always called BEFORE `containersChanged()` to ensure an ordering of calls between the
+     * last & current mode managing a container.
      *
      * @param updateContext Additional information related to the change.
-     * @param leavingContainers The set of containers that are leaving this mode (either to move
-     *                          to a different mode, or removed from the hierarchy entirely. These
-     *                          containers may belong to disjoint parts of the hierarchy.
+     * @param leavingContainers The set of containers that are leaving this mode (either to move to
+     *   a different mode, or removed from the hierarchy entirely. These containers may belong to
+     *   disjoint parts of the hierarchy.
      * @param removedContainers The subset of `leavingContainers` containers that were removed from
-     *                          the hierarchy entirely.
+     *   the hierarchy entirely.
      * @param snapshot The snapshot of containers in the hierarchy prior to this update.
      */
     fun containersRemoved(
@@ -128,9 +128,9 @@ interface Mode {
     //
 
     /**
-     * Requests this mode to update the given {@param wct} to start managing the given
-     * tasks (in the request). For example, this can mean reparenting the task into one of the root
-     * containers that is associated with this mode.
+     * Requests this mode to update the given {@param wct} to start managing the given tasks (in the
+     * request). For example, this can mean reparenting the task into one of the root containers
+     * that is associated with this mode.
      *
      * A mode implementing this method is not expected to request an update to the hierarchy, only
      * to update the given WindowContainerTransaction (ie. calling this method should have NO
@@ -141,29 +141,26 @@ interface Mode {
      *
      * If the mode supports a more specific request type, then it must validate the request given.
      */
-    fun requestEnterMode(
-        request: EnterRequestContext,
-        wct: WindowContainerTransaction
-    ): Boolean {
+    fun createEnterModeTransaction(request: EnterRequestContext): WindowContainerTransaction {
         throw IllegalStateException("Not supported")
     }
 
     /**
      * Requests this mode to update the given {@param wct} to layout the containers under this mode
-     * in the new display configuration. This happens prior to the display change being applied
-     * to the hierarchy.
+     * in the new display configuration. This happens prior to the display change being applied to
+     * the hierarchy.
      *
      * The caller is expected to apply the transaction, NOT the mode.
      *
      * FUTURE: Revisit to see if we need intermediate containers to be updated as well (ie. if there
-     *         are roots who are built within parent containers, updating the display may require
-     *         the parents to be updated before the roots themselves can be properly/easily updated.
+     * are roots who are built within parent containers, updating the display may require the
+     * parents to be updated before the roots themselves can be properly/easily updated.
      */
     fun requestUpdateForDisplayChange(
         directlyAssignedContainer: Container,
         curDisplayProps: DisplayContainerProperties,
         newDisplayProps: DisplayContainerProperties,
-        wct: WindowContainerTransaction
+        wct: WindowContainerTransaction,
     ) {}
 
     //
@@ -183,8 +180,8 @@ interface Mode {
     //
 
     /**
-     * Returns an identifier that can be used to resolve the mode directly if needed (ie. from
-     * shell commands)
+     * Returns an identifier that can be used to resolve the mode directly if needed (ie. from shell
+     * commands)
      */
     fun getId(): String {
         return this::class.simpleName!!
@@ -202,8 +199,8 @@ interface Mode {
     }
 
     /**
-     * Handles a shell command. This is primarily for debugging purposes and should not be used
-     * in tests since it's not really "api".
+     * Handles a shell command. This is primarily for debugging purposes and should not be used in
+     * tests since it's not really "api".
      */
     fun onShellCommand(displayId: Int, args: MutableList<String>, pw: PrintWriter) {}
 
@@ -232,10 +229,10 @@ interface Mode {
 
     /**
      * Additional data which is necessary when resolving how to move another task to be associated
-     * with a mode. This can be extended by having per-mode types with additional info, but the
-     * mode must validate the request type before using it.
+     * with a mode. This can be extended by having per-mode types with additional info, but the mode
+     * must validate the request type before using it.
      *
-     * @see requestEnterMode
+     * @see createEnterModeTransaction
      */
     open class EnterRequestContext(
         // The display this request is associated with
