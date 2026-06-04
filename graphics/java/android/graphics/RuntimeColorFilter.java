@@ -19,6 +19,7 @@ package android.graphics;
 import android.annotation.ColorInt;
 import android.annotation.ColorLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import com.android.graphics.hwui.flags.Flags;
@@ -302,7 +303,7 @@ public class RuntimeColorFilter extends ColorFilter {
         nativeUpdateChild(getNativeInstance(), xfermodeName, xfermode.getNativeInstance());
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected long createNativeInstance() {
         return nativeCreateRuntimeColorFilter(mAgsl);

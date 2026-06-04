@@ -16,6 +16,7 @@
 
 package android.graphics.drawable;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -521,9 +522,7 @@ public class ShapeDrawable extends Drawable {
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         mMutated = false;

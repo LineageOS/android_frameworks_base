@@ -18,6 +18,7 @@ package android.graphics.drawable;
 
 import android.animation.ObjectAnimator;
 import android.animation.TimeInterpolator;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -543,9 +544,7 @@ public class AnimatedStateListDrawable extends StateListDrawable {
         return new AnimatedStateListState(mState, this, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         mMutated = false;

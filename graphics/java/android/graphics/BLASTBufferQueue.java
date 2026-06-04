@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.gui.ITransactionHangCallback;
 import android.gui.ITransactionReadyCallback;
@@ -27,9 +28,7 @@ import android.view.SurfaceControl;
 import java.lang.ref.Reference;
 import java.util.function.Consumer;
 
-/**
- * @hide
- */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class BLASTBufferQueue {
     // Note: This field is accessed by native code.

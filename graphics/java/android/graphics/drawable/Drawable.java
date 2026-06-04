@@ -18,6 +18,7 @@ package android.graphics.drawable;
 
 import android.annotation.AttrRes;
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -207,9 +208,8 @@ public abstract class Drawable {
      * to be aware of the source density override, as it is only used by Launcher to load higher
      * resolution icons from external Resources packages, which do not execute custom code.
      * This is all to support the {@link Resources#getDrawableForDensity(int, int, Theme)} API.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected int mSrcDensityOverride = 0;
 
@@ -440,9 +440,8 @@ public abstract class Drawable {
          *
          * @param source The Drawable providing the hint.
          * @param fps The suggested frame rate in frames per second. 0 indicates no hint.
-         *
-         * @hide
          */
+        @Hide
         default void onFrameRateHint(@NonNull Drawable source, float fps) {}
     }
 
@@ -582,7 +581,6 @@ public abstract class Drawable {
     }
 
     /**
-     * @hide
      *
      * Internal-only method for setting xfermode on certain supported drawables.
      *
@@ -590,6 +588,7 @@ public abstract class Drawable {
      * Drawables draw is private implementation detail, and not something apps
      * should rely upon.
      */
+    @Hide
     public void setXfermode(@Nullable Xfermode mode) {
         // Base implementation drops it on the floor for compatibility. Whee!
     }
@@ -1207,9 +1206,8 @@ public abstract class Drawable {
      * This is hidden because only framework drawables can be cached, so
      * custom drawables don't need to support constant state, mutate(), or
      * clearMutated().
-     *
-     * @hide
      */
+    @Hide
     public void clearMutated() {
         // Default implementation is no-op.
     }
@@ -1345,8 +1343,8 @@ public abstract class Drawable {
     /**
      * Version of {@link #createFromXml(Resources, XmlPullParser, Theme)} that accepts a density
      * override.
-     * @hide
      */
+    @Hide
     @NonNull
     public static Drawable createFromXmlForDensity(@NonNull Resources r,
             @NonNull XmlPullParser parser, int density, @Nullable Theme theme)
@@ -1474,8 +1472,8 @@ public abstract class Drawable {
      * Sets the source override density for this Drawable. If non-zero, this density is to be used
      * for any calls to {@link Resources#getDrawableForDensity(int, int, Theme)} or
      * {@link Resources#getValueForDensity(int, int, TypedValue, boolean)}.
-     * @hide
      */
+    @Hide
     final void setSrcDensityOverride(int density) {
         mSrcDensityOverride = density;
     }
@@ -1616,8 +1614,8 @@ public abstract class Drawable {
     /**
      * Obtains styled attributes from the theme, if available, or unstyled
      * resources if the theme is null.
-     * @hide
      */
+    @Hide
     protected static @NonNull TypedArray obtainAttributes(@NonNull Resources res,
             @Nullable Theme theme, @NonNull AttributeSet set, @NonNull int[] attrs) {
         if (theme == null) {
@@ -1700,9 +1698,8 @@ public abstract class Drawable {
     /**
      * Parses a {@link android.graphics.PorterDuff.Mode} from a tintMode
      * attribute's enum value.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static PorterDuff.Mode parseTintMode(int value, Mode defaultMode) {
         switch (value) {
@@ -1719,9 +1716,8 @@ public abstract class Drawable {
     /**
      * Parses a {@link android.graphics.BlendMode} from a tintMode
      * attribute's enum value.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static BlendMode parseBlendMode(int value, BlendMode defaultMode) {
         switch (value) {

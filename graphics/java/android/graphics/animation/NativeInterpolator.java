@@ -15,10 +15,10 @@
  */
 
 package android.graphics.animation;
+import android.annotation.Hide;
 
-/**
- * @hide
- */
+
+@Hide
 public interface NativeInterpolator {
     /**
      * Generates a native interpolator object that can be used by HardwareRenderer to draw

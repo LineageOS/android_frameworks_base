@@ -15,8 +15,10 @@
  */
 
 package android.graphics.text;
+import android.annotation.Hide;
 
-/** @hide */
+
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class GraphemeBreak {
     private GraphemeBreak() { }

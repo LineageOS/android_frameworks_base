@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 
@@ -59,7 +60,7 @@ public class Picture {
         this(nativeConstructor(src != null ? src.mNativePicture : 0));
     }
 
-    /** @hide */
+    @Hide
     public Picture(long nativePicture) {
         if (nativePicture == 0) {
             throw new IllegalArgumentException();
@@ -72,8 +73,8 @@ public class Picture {
      * be usable after calling this, and any further calls on the Picture will throw an
      * IllegalStateException.
      * // TODO: Support?
-     * @hide
      */
+    @Hide
     public void close() {
         if (mNativePicture != 0) {
             nativeDestructor(mNativePicture);

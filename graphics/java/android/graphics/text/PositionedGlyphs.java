@@ -19,6 +19,7 @@ package android.graphics.text;
 import static com.android.text.flags.Flags.FLAG_NEW_FONTS_FALLBACK_XML;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.graphics.Paint;
@@ -240,10 +241,9 @@ public final class PositionedGlyphs {
     /**
      * Create single style layout from native result.
      *
-     * @hide
-     *
      * @param layoutPtr the address of native layout object.
      */
+    @Hide
     public PositionedGlyphs(long layoutPtr, float xOffset, float yOffset) {
         mLayoutPtr = layoutPtr;
         mXOffset = xOffset;

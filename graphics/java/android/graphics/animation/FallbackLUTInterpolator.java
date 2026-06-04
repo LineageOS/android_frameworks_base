@@ -17,6 +17,7 @@
 package android.graphics.animation;
 
 import android.animation.TimeInterpolator;
+import android.annotation.Hide;
 import android.util.TimeUtils;
 import android.view.Choreographer;
 
@@ -26,8 +27,8 @@ import android.view.Choreographer;
  * with {@link HasNativeInterpolator}
  *
  * This implements TimeInterpolator to allow for easier interop with Animators
- * @hide
  */
+@Hide
 @HasNativeInterpolator
 public class FallbackLUTInterpolator implements NativeInterpolator, TimeInterpolator {
 

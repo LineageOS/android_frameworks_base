@@ -19,6 +19,7 @@ package android.graphics.animation;
 import android.animation.Animator;
 import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
+import android.annotation.Hide;
 import android.graphics.CanvasProperty;
 import android.graphics.Paint;
 import android.graphics.RecordingCanvas;
@@ -32,9 +33,7 @@ import com.android.internal.util.VirtualRefBasePtr;
 
 import java.util.ArrayList;
 
-/**
- * @hide
- */
+@Hide
 public class RenderNodeAnimator extends Animator {
     // Keep in sync with enum RenderProperty in Animator.h
     public static final int TRANSLATION_X = 0;
@@ -268,7 +267,7 @@ public class RenderNodeAnimator extends Animator {
         throw new UnsupportedOperationException();
     }
 
-    /** @hide */
+    @Hide
     public void setViewListener(ViewListener listener) {
         mViewListener = listener;
     }

@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Handler;
 
@@ -25,9 +26,8 @@ import java.lang.ref.WeakReference;
 
 /**
  * Provides streaming access to frame stats information from HardwareRenderer to apps.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class HardwareRendererObserver {
     private final long[] mFrameMetrics;
@@ -37,8 +37,8 @@ public final class HardwareRendererObserver {
 
     /**
      * Interface for clients that want frame timing information for each frame rendered.
-     * @hide
      */
+    @Hide
     public interface OnFrameMetricsAvailableListener {
         /**
          * Called when information is available for the previously rendered frame.
@@ -102,9 +102,9 @@ public final class HardwareRendererObserver {
 
     /**
      * called by native
-     * @hide
      * @return true to keep listening, false if this is a dead observer
      */
+    @Hide
     static boolean invokeDataAvailable(WeakReference<HardwareRendererObserver> weakObserver) {
         HardwareRendererObserver observer = weakObserver.get();
         if (observer != null) {

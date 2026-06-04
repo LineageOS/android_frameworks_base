@@ -18,6 +18,7 @@ package android.graphics;
 
 import android.annotation.ColorInt;
 import android.annotation.ColorLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -342,8 +343,9 @@ public class Mesh {
     }
 
     /**
-     * @hide so only calls from module can utilize it
+     * so only calls from module can utilize it
      */
+    @Hide
     long getNativeWrapperInstance() {
         return mNativeMeshWrapper;
     }

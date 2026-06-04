@@ -19,6 +19,7 @@ package android.graphics.fonts;
 import static android.text.FontConfig.Alias;
 import static android.text.FontConfig.NamedFamilyList;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.FontListParser;
@@ -40,9 +41,8 @@ import java.util.Map;
 
 /**
  * Parser for font customization
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class FontCustomizationParser {
     private static final String TAG = "FontCustomizationParser";

@@ -21,6 +21,7 @@ import static com.android.text.flags.Flags.FLAG_NEW_FONTS_FALLBACK_XML;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -177,7 +178,7 @@ public final class FontFamily {
                     VARIABLE_FONT_FAMILY_TYPE_NONE);
         }
 
-        /** @hide */
+        @Hide
         public @NonNull FontFamily build(@NonNull String langTags, int variant,
                 boolean isCustomFallback, boolean isDefaultFallback, int variableFamilyType) {
 
@@ -201,8 +202,8 @@ public final class FontFamily {
          * not be identified the variable font family type.
          *
          * @see #buildVariableFamily()
-         * @hide
          */
+        @Hide
         public static final int VARIABLE_FONT_FAMILY_TYPE_UNKNOWN = -1;
 
         /**
@@ -210,36 +211,39 @@ public final class FontFamily {
          *
          * The font family is used as bundle of static fonts.
          * @see #buildVariableFamily()
-         * @hide
          */
+        @Hide
         public static final int VARIABLE_FONT_FAMILY_TYPE_NONE = 0;
+
         /**
          * A variable font family type that indicates single font file can be used for multiple
          * weight. For the italic style, fake italic may be applied.
          *
          * @see #buildVariableFamily()
-         * @hide
          */
+        @Hide
         public static final int VARIABLE_FONT_FAMILY_TYPE_SINGLE_FONT_WGHT_ONLY = 1;
+
         /**
          * A variable font family type that indicates single font file can be used for multiple
          * weight and italic.
          *
          * @see #buildVariableFamily()
-         * @hide
          */
+        @Hide
         public static final int VARIABLE_FONT_FAMILY_TYPE_SINGLE_FONT_WGHT_ITAL = 2;
+
         /**
          * A variable font family type that indicates two font files are included in the family:
          * one can be used for upright with various weights, the other one can be used for italic
          * with various weights.
          *
          * @see #buildVariableFamily()
-         * @hide
          */
+        @Hide
         public static final int VARIABLE_FONT_FAMILY_TYPE_TWO_FONTS_WGHT = 3;
 
-        /** @hide */
+        @Hide
         @Retention(SOURCE)
         @IntDef(prefix = { "VARIABLE_FONT_FAMILY_TYPE_" }, value = {
                 VARIABLE_FONT_FAMILY_TYPE_UNKNOWN,
@@ -262,7 +266,7 @@ public final class FontFamily {
          */
         private static final int TAG_wght = 0x77676874;  // w(0x77), g(0x67), h(0x68), t(0x74)
 
-        /** @hide */
+        @Hide
         public static @VariableFontFamilyType int analyzeAndResolveVariableType(
                 ArrayList<Font> fonts) {
             if (fonts.size() > 2) {
@@ -320,24 +324,25 @@ public final class FontFamily {
     private final long mNativePtr;
 
     // Use Builder instead.
-    /** @hide */
+
+    @Hide
     public FontFamily(long ptr) {
         mNativePtr = ptr;
     }
 
     /**
      * Returns a BCP-47 compliant language tags associated with this font family.
-     * @hide
      * @return a BCP-47 compliant language tag.
      */
+    @Hide
     public @Nullable String getLangTags() {
         return nGetLangTags(mNativePtr);
     }
 
     /**
-     * @hide
      * @return a family variant
      */
+    @Hide
     public int getVariant() {
         return nGetVariant(mNativePtr);
     }
@@ -364,7 +369,7 @@ public final class FontFamily {
         return nGetFontSize(mNativePtr);
     }
 
-    /** @hide */
+    @Hide
     public long getNativePtr() {
         return mNativePtr;
     }

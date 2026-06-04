@@ -20,6 +20,7 @@ import static com.android.text.flags.Flags.FLAG_NO_BREAK_NO_HYPHENATION_SPAN;
 import static com.android.text.flags.Flags.FLAG_WORD_STYLE_AUTO;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -90,7 +91,7 @@ public final class LineBreakConfig implements Parcelable {
     @FlaggedApi(FLAG_NO_BREAK_NO_HYPHENATION_SPAN)
     public static final int HYPHENATION_ENABLED = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "HYPHENATION_" }, value = {
             HYPHENATION_UNSPECIFIED, HYPHENATION_ENABLED, HYPHENATION_DISABLED,
     })
@@ -186,7 +187,7 @@ public final class LineBreakConfig implements Parcelable {
     @FlaggedApi(FLAG_WORD_STYLE_AUTO)
     public static final int LINE_BREAK_STYLE_AUTO = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "LINE_BREAK_STYLE_" }, value = {
             LINE_BREAK_STYLE_NONE, LINE_BREAK_STYLE_LOOSE, LINE_BREAK_STYLE_NORMAL,
             LINE_BREAK_STYLE_STRICT, LINE_BREAK_STYLE_UNSPECIFIED, LINE_BREAK_STYLE_NO_BREAK,
@@ -262,7 +263,7 @@ public final class LineBreakConfig implements Parcelable {
     @FlaggedApi(FLAG_WORD_STYLE_AUTO)
     public static final int LINE_BREAK_WORD_STYLE_AUTO = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "LINE_BREAK_WORD_STYLE_" }, value = {
         LINE_BREAK_WORD_STYLE_NONE, LINE_BREAK_WORD_STYLE_PHRASE, LINE_BREAK_WORD_STYLE_UNSPECIFIED,
             LINE_BREAK_WORD_STYLE_AUTO
@@ -338,8 +339,8 @@ public final class LineBreakConfig implements Parcelable {
          * @param config a config value used for resetting. {@code null} is allowed. If {@code null}
          *              is passed, all configs are reset to unspecified.
          * @return This {@code Builder}.
-         * @hide
          */
+        @Hide
         public @NonNull Builder reset(@Nullable LineBreakConfig config) {
             if (config == null) {
                 mLineBreakStyle = LINE_BREAK_STYLE_UNSPECIFIED;
@@ -434,8 +435,8 @@ public final class LineBreakConfig implements Parcelable {
      * @param lineBreakStyle The line-break style for text wrapping.
      * @param lineBreakWordStyle The line-break word style for text wrapping.
      * @return The {@code LineBreakConfig} instance.
-     * @hide
      */
+    @Hide
     public static @NonNull LineBreakConfig getLineBreakConfig(@LineBreakStyle int lineBreakStyle,
             @LineBreakWordStyle int lineBreakWordStyle) {
         LineBreakConfig.Builder builder = new LineBreakConfig.Builder();
@@ -444,7 +445,7 @@ public final class LineBreakConfig implements Parcelable {
                 .build();
     }
 
-    /** @hide */
+    @Hide
     public static final LineBreakConfig NONE =
             new Builder().setLineBreakStyle(LINE_BREAK_STYLE_NONE)
                     .setLineBreakWordStyle(LINE_BREAK_WORD_STYLE_NONE).build();
@@ -458,8 +459,8 @@ public final class LineBreakConfig implements Parcelable {
      *
      * <p>Use {@link LineBreakConfig.Builder} to create the
      * {@code LineBreakConfig} instance.
-     * @hide
      */
+    @Hide
     public LineBreakConfig(@LineBreakStyle int lineBreakStyle,
             @LineBreakWordStyle int lineBreakWordStyle,
             @Hyphenation int hyphenation) {
@@ -483,8 +484,8 @@ public final class LineBreakConfig implements Parcelable {
      * This method never returns {@link #LINE_BREAK_STYLE_UNSPECIFIED}.
      *
      * @return The line break style.
-     * @hide
      */
+    @Hide
     public static @LineBreakStyle int getResolvedLineBreakStyle(@Nullable LineBreakConfig config) {
         final int targetSdkVersion = VMRuntime.getRuntime().getTargetSdkVersion();
         final int defaultStyle;
@@ -516,8 +517,8 @@ public final class LineBreakConfig implements Parcelable {
      * This method never returns {@link #LINE_BREAK_WORD_STYLE_UNSPECIFIED}.
      *
      * @return The line break word style.
-     * @hide
      */
+    @Hide
     public static @LineBreakWordStyle int getResolvedLineBreakWordStyle(
             @Nullable LineBreakConfig config) {
         final int targetSdkVersion = VMRuntime.getRuntime().getTargetSdkVersion();
@@ -551,8 +552,8 @@ public final class LineBreakConfig implements Parcelable {
      * This method never returns {@link #HYPHENATION_UNSPECIFIED}.
      *
      * @return A hyphenation preference.
-     * @hide
      */
+    @Hide
     public static @Hyphenation int getResolvedHyphenation(
             @Nullable LineBreakConfig config) {
         if (config == null) {

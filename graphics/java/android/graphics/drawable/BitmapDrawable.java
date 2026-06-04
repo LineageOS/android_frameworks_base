@@ -16,6 +16,7 @@
 
 package android.graphics.drawable;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -721,8 +722,9 @@ public class BitmapDrawable extends Drawable {
     }
 
     /**
-     * @hide Candidate for future API inclusion
+     * Candidate for future API inclusion
      */
+    @Hide
     @Override
     public void setXfermode(Xfermode xfermode) {
         mBitmapState.mPaint.setXfermode(xfermode);
@@ -744,9 +746,7 @@ public class BitmapDrawable extends Drawable {
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         mMutated = false;

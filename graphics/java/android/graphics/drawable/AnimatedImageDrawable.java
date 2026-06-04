@@ -16,6 +16,7 @@
 
 package android.graphics.drawable;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -285,11 +286,11 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
     }
 
     /**
-     * @hide
      * This should only be called by ImageDecoder.
      *
      * decoder is only non-null if it has a PostProcess
      */
+    @Hide
     public AnimatedImageDrawable(long nativeImageDecoder,
             @Nullable ImageDecoder decoder, int width, int height,
             long colorSpaceHandle, boolean extended, int srcDensity, int dstDensity,

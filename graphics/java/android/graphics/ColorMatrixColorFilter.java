@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -77,9 +78,8 @@ public class ColorMatrixColorFilter extends ColorFilter {
      * @see #getColorMatrix(ColorMatrix)
      * @see #setColorMatrixArray(float[])
      * @see ColorMatrix#reset()
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setColorMatrix(@Nullable ColorMatrix matrix) {
         if (matrix == null) {
@@ -106,9 +106,8 @@ public class ColorMatrixColorFilter extends ColorFilter {
      *
      * @throws ArrayIndexOutOfBoundsException if the specified array's
      *         length is < 20
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setColorMatrixArray(@Nullable float[] array) {
         // called '...Array' so that passing null isn't ambiguous

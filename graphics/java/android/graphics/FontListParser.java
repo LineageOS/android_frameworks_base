@@ -18,6 +18,7 @@ package android.graphics;
 
 import static android.text.FontConfig.NamedFamilyList;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -46,8 +47,8 @@ import java.util.regex.Pattern;
 
 /**
  * Parser for font config files.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class FontListParser {
     private static final String TAG = "FontListParser";
@@ -145,9 +146,8 @@ public class FontListParser {
      *
      * @throws XmlPullParserException
      * @throws IOException
-     *
-     * @hide
      */
+    @Hide
     public static FontConfig readFamilies(
             @NonNull XmlPullParser parser,
             @NonNull String fontDir,

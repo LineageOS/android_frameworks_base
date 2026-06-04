@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -23,8 +24,8 @@ import com.android.internal.util.VirtualRefBasePtr;
 
 /**
  * TODO: Make public?
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class CanvasProperty<T> {
 
@@ -44,7 +45,7 @@ public final class CanvasProperty<T> {
         mProperty = new VirtualRefBasePtr(nativeContainer);
     }
 
-    /** @hide */
+    @Hide
     public long getNativeContainer() {
         return mProperty.get();
     }

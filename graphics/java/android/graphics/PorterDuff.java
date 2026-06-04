@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 /**
@@ -364,23 +365,17 @@ public class PorterDuff {
             this.nativeInt = nativeInt;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage
         public final int nativeInt;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static int modeToInt(Mode mode) {
         return mode.nativeInt;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static Mode intToMode(int val) {
         switch (val) {
             default:

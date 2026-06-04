@@ -18,6 +18,7 @@ package android.graphics;
 
 import android.annotation.ColorInt;
 import android.annotation.ColorLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -47,8 +48,9 @@ public class Shader {
     }
 
     /**
-     * @hide Only to be used by subclasses in android.graphics.
+     * Only to be used by subclasses in android.graphics.
      */
+    @Hide
     protected Shader(ColorSpace colorSpace) {
         mColorSpace = colorSpace;
         if (colorSpace == null) {
@@ -63,8 +65,9 @@ public class Shader {
     private final ColorSpace mColorSpace;
 
     /**
-     * @hide Only to be used by subclasses in android.graphics.
+     * Only to be used by subclasses in android.graphics.
      */
+    @Hide
     protected ColorSpace colorSpace() {
         return mColorSpace;
     }
@@ -147,15 +150,17 @@ public class Shader {
     }
 
     /**
-     *  @hide Only to be used by subclasses in the graphics package.
+     * Only to be used by subclasses in the graphics package.
      */
+    @Hide
     protected long createNativeInstance(long nativeMatrix, boolean filterFromPaint) {
         return 0;
     }
 
     /**
-     *  @hide Only to be used by subclasses in the graphics package.
+     * Only to be used by subclasses in the graphics package.
      */
+    @Hide
     protected synchronized final void discardNativeInstance() {
         discardNativeInstanceLocked();
     }
@@ -172,17 +177,18 @@ public class Shader {
     /**
      * Callback for subclasses to specify whether the most recently
      * constructed native instance is still valid.
-     *  @hide Only to be used by subclasses in the graphics package.
      */
+    @Hide
     protected boolean shouldDiscardNativeInstance(boolean filterBitmap) {
         return false;
     }
 
 
     /**
-     * @hide so it can be called by android.graphics.drawable but must not be called from outside
+     * so it can be called by android.graphics.drawable but must not be called from outside
      * the module.
      */
+    @Hide
     public final synchronized long getNativeInstance(boolean filterFromPaint) {
         if (shouldDiscardNativeInstance(filterFromPaint)) {
             discardNativeInstanceLocked();
@@ -200,17 +206,19 @@ public class Shader {
     }
 
     /**
-     * @hide so it can be called by android.graphics.drawable but must not be called from outside
+     * so it can be called by android.graphics.drawable but must not be called from outside
      * the module.
      */
+    @Hide
     public final long getNativeInstance() {
         // If the caller has no paint flag for filtering bitmaps, we just pass false
         return getNativeInstance(false);
     }
 
     /**
-     * @hide Only to be called by subclasses in the android.graphics package.
+     * Only to be called by subclasses in the android.graphics package.
      */
+    @Hide
     protected static @ColorLong long[] convertColors(@NonNull @ColorInt int[] colors) {
         if (colors.length < 2) {
             throw new IllegalArgumentException("needs >= 2 number of colors");
@@ -229,9 +237,8 @@ public class Shader {
      *
      * @throws IllegalArgumentException if the colors do not all share the same,
      *      valid ColorSpace, or if there are less than 2 colors.
-     *
-     * @hide Only to be called by subclasses in the android.graphics package.
      */
+    @Hide
     protected static ColorSpace detectColorSpace(@NonNull @ColorLong long[] colors) {
         if (colors.length < 2) {
             throw new IllegalArgumentException("needs >= 2 number of colors");

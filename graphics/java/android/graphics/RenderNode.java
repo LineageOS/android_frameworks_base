@@ -20,6 +20,7 @@ import android.animation.Animator;
 import android.annotation.BytesLong;
 import android.annotation.ColorInt;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -204,9 +205,8 @@ public final class RenderNode {
 
     /**
      * Not for general use; use only if you are ThreadedRenderer or RecordingCanvas.
-     *
-     * @hide
      */
+    @Hide
     public final long mNativeRenderNode;
     private final AnimationHost mAnimationHost;
     private RecordingCanvas mCurrentRecordingCanvas;
@@ -240,7 +240,7 @@ public final class RenderNode {
         mAnimationHost = null;
     }
 
-    /** @hide */
+    @Hide
     public static RenderNode create(String name, @Nullable AnimationHost animationHost) {
         return new RenderNode(name, animationHost);
     }
@@ -250,9 +250,8 @@ public final class RenderNode {
      *
      * Note: This will *NOT* incRef() on the native object, however it will
      * decRef() when it is destroyed. The caller should have already incRef'd it
-     *
-     * @hide
      */
+    @Hide
     public static RenderNode adopt(long nativePtr) {
         return new RenderNode(nativePtr);
     }
@@ -262,23 +261,21 @@ public final class RenderNode {
      *
      * This is not suitable for generic position listening, it is only designed & intended
      * for use by things which require external position events like SurfaceView, PopupWindow, etc..
-     *
-     * @hide
      */
+    @Hide
     public interface PositionUpdateListener {
+
         /**
          * Called by native by a Rendering Worker thread to update window position
-         *
-         * @hide
          */
+        @Hide
         void positionChanged(long frameNumber, int left, int top, int right, int bottom);
 
         /**
          * Called by native by a Rendering Worker thread to update window position; includes
          * the local rect that represents the clipped area of the RenderNode's bounds.
-         *
-         * @hide
          */
+        @Hide
         default void positionChanged(long frameNumber, int left, int top, int right, int bottom,
                 int clipLeft, int clipTop, int clipRight, int clipBottom,
                 int nodeWidth, int nodeHeight, boolean shouldDisableClip, boolean boundsSwapped) {
@@ -287,8 +284,8 @@ public final class RenderNode {
 
         /**
          * Called by JNI
-         *
-         * @hide */
+         */
+        @Hide
         static boolean callPositionChanged(WeakReference<PositionUpdateListener> weakListener,
                 long frameNumber, int left, int top, int right, int bottom) {
             final PositionUpdateListener listener = weakListener.get();
@@ -302,8 +299,8 @@ public final class RenderNode {
 
         /**
          * Called by JNI
-         *
-         * @hide */
+         */
+        @Hide
         static boolean callPositionChanged2(WeakReference<PositionUpdateListener> weakListener,
                 long frameNumber, int left, int top, int right, int bottom,
                 int clipLeft, int clipTop, int clipRight, int clipBottom,
@@ -325,9 +322,8 @@ public final class RenderNode {
          * TODO: Fold this into positionChanged & have HWUI do the ASurfaceControl calls?
          *   (njawad) update to consume different stretch parameters for horizontal/vertical stretch
          *   to ensure SkiaGLRenderEngine can also apply the same stretch to a surface
-         *
-         * @hide
          */
+        @Hide
         default void applyStretch(long frameNumber, float width, float height,
                 float vecX, float vecY,
                 float maxStretchX, float maxStretchY, float childRelativeLeft,
@@ -335,8 +331,8 @@ public final class RenderNode {
 
         /**
          * Called by JNI
-         *
-         * @hide */
+         */
+        @Hide
         static boolean callApplyStretch(WeakReference<PositionUpdateListener> weakListener,
                 long frameNumber, float width, float height,
                 float vecX, float vecY,
@@ -356,15 +352,14 @@ public final class RenderNode {
         /**
          * Called by native on RenderThread to notify that the view is no longer in the
          * draw tree. UI thread is blocked at this point.
-         *
-         * @hide
          */
+        @Hide
         void positionLost(long frameNumber);
 
         /**
          * Called by JNI
-         *
-         * @hide */
+         */
+        @Hide
         static boolean callPositionLost(WeakReference<PositionUpdateListener> weakListener,
                 long frameNumber) {
             final PositionUpdateListener listener = weakListener.get();
@@ -436,9 +431,8 @@ public final class RenderNode {
     /**
      * Enable callbacks for position changes. Call only from the UI thread or with
      * external synchronization.
-     *
-     * @hide
      */
+    @Hide
     public void addPositionUpdateListener(@NonNull PositionUpdateListener listener) {
         CompositePositionUpdateListener comp = mCompositePositionUpdateListener;
         if (comp == null) {
@@ -455,8 +449,8 @@ public final class RenderNode {
      * external synchronization.
      *
      * @param listener Callback to remove
-     * @hide
      */
+    @Hide
     public void removePositionUpdateListener(@NonNull PositionUpdateListener listener) {
         CompositePositionUpdateListener comp = mCompositePositionUpdateListener;
         if (comp != null) {
@@ -529,18 +523,18 @@ public final class RenderNode {
     }
 
     /**
-     * @hide
      * @deprecated use {@link #beginRecording(int, int)} instead
      */
+    @Hide
     @Deprecated
     public RecordingCanvas start(int width, int height) {
         return beginRecording(width, height);
     }
 
     /**
-     * @hide
      * @deprecated use {@link #endRecording()} instead
      */
+    @Hide
     @Deprecated
     public void end(RecordingCanvas canvas) {
         if (canvas != mCurrentRecordingCanvas) {
@@ -616,18 +610,18 @@ public final class RenderNode {
     ///////////////////////////////////////////////////////////////////////////
 
     /**
-     * @hide
      * @deprecated use {@link #setUseCompositingLayer(boolean, Paint)} instead
      */
+    @Hide
     @Deprecated
     public boolean setLayerType(int layerType) {
         return nSetLayerType(mNativeRenderNode, layerType);
     }
 
     /**
-     * @hide
      * @deprecated use {@link #setUseCompositingLayer(boolean, Paint)} instead
      */
+    @Hide
     @Deprecated
     public boolean setLayerPaint(@Nullable Paint paint) {
         return nSetLayerPaint(mNativeRenderNode, paint != null ? paint.getNativeInstance() : 0);
@@ -812,12 +806,12 @@ public final class RenderNode {
         throw new IllegalArgumentException("Unrecognized outline?");
     }
 
-    /** @hide */
+    @Hide
     public boolean clearStretch() {
         return nClearStretch(mNativeRenderNode);
     }
 
-    /** @hide */
+    @Hide
     public boolean stretch(float vecX, float vecY,
         float maxStretchAmountX, float maxStretchAmountY) {
         if (Float.isInfinite(vecX) || Float.isNaN(vecX)) {
@@ -930,9 +924,8 @@ public final class RenderNode {
 
     /**
      * Controls the RenderNode's circular reveal clip.
-     *
-     * @hide
      */
+    @Hide
     public boolean setRevealClip(boolean shouldClip,
             float x, float y, float radius) {
         return nSetRevealClip(mNativeRenderNode, shouldClip, x, y, radius);
@@ -943,8 +936,8 @@ public final class RenderNode {
      * transforms (such as {@link #setScaleX(float)}, {@link #setRotationZ(float)}, etc.)
      *
      * @param matrix A transform matrix to apply to this display list
-     * @hide TODO Do we want this?
      */
+    @Hide
     public boolean setStaticMatrix(Matrix matrix) {
         return nSetStaticMatrix(mNativeRenderNode, matrix.ni());
     }
@@ -957,9 +950,8 @@ public final class RenderNode {
      *
      * @param matrix The matrix, null indicates that the matrix should be cleared.
      * @see #getAnimationMatrix()
-     *
-     * @hide TODO Do we want this?
      */
+    @Hide
     public boolean setAnimationMatrix(@Nullable Matrix matrix) {
         return nSetAnimationMatrix(mNativeRenderNode,
                 (matrix != null) ? matrix.ni() : 0);
@@ -973,9 +965,8 @@ public final class RenderNode {
      *
      * @return the current Animation matrix.
      * @see #setAnimationMatrix(Matrix)
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Matrix getAnimationMatrix() {
         Matrix output = new Matrix();
@@ -1024,8 +1015,8 @@ public final class RenderNode {
      * @param renderEffect to be applied to the backdrop contents of this RenderNode. Passing
      *          null clears all previously configured RenderEffects
      * @return True if the value changed, false if the new value was the same as the previous value.
-     * @hide
      */
+    @Hide
     public boolean setBackdropRenderEffect(@Nullable RenderEffect renderEffect) {
         return nSetBackdropRenderEffect(mNativeRenderNode,
                 renderEffect != null ? renderEffect.getNativeInstance() : 0);
@@ -1057,8 +1048,8 @@ public final class RenderNode {
 
     /**
      * Note: Constant values should match CanvasTransform.h UsageHint.
-     * @hide
      */
+    @Hide
     // LINT.IfChange(UsageHint)
     @IntDef({USAGE_UNKNOWN, USAGE_BACKGROUND, USAGE_NAVIGATION_BAR_BACKGROUND})
     // LINT.ThenChange(/libs/hwui/CanvasTransform.h:UsageHint)
@@ -1068,31 +1059,27 @@ public final class RenderNode {
 
     /**
      * The default usage hint
-     *
-     * @hide
      */
+    @Hide
     public static final int USAGE_UNKNOWN = 0;
 
     /**
      * Usage is background content
-     *
-     * @hide
      */
+    @Hide
     public static final int USAGE_BACKGROUND = 1;
 
     /**
      * Usage is the navigation bar background
-     *
-     * @hide
      */
+    @Hide
     public static final int USAGE_NAVIGATION_BAR_BACKGROUND = 4;
 
     /**
      * Provides a hint on what this RenderNode's display list content contains. This hint is used
      * for automatic content transforms to improve accessibility or similar.
-     *
-     * @hide
      */
+    @Hide
     public void setUsageHint(@UsageHint int usageHint) {
         nSetUsageHint(mNativeRenderNode, usageHint);
     }
@@ -1405,8 +1392,8 @@ public final class RenderNode {
      *
      * @param left The left position, in pixels, of the RenderNode
      * @return true if the value changed, false otherwise
-     * @hide
      */
+    @Hide
     public boolean setLeft(int left) {
         return nSetLeft(mNativeRenderNode, left);
     }
@@ -1416,8 +1403,8 @@ public final class RenderNode {
      *
      * @param top The top position, in pixels, of the RenderNode
      * @return true if the value changed, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean setTop(int top) {
         return nSetTop(mNativeRenderNode, top);
     }
@@ -1427,8 +1414,8 @@ public final class RenderNode {
      *
      * @param right The right position, in pixels, of the RenderNode
      * @return true if the value changed, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean setRight(int right) {
         return nSetRight(mNativeRenderNode, right);
     }
@@ -1438,8 +1425,8 @@ public final class RenderNode {
      *
      * @param bottom The bottom position, in pixels, of the RenderNode
      * @return true if the value changed, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean setBottom(int bottom) {
         return nSetBottom(mNativeRenderNode, bottom);
     }
@@ -1506,8 +1493,8 @@ public final class RenderNode {
      * @param right  The right position of the RenderNode, in pixels
      * @param bottom The bottom position of the RenderNode, in pixels
      * @return true if any values changed, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean setLeftTopRightBottom(int left, int top, int right, int bottom) {
         return nSetLeftTopRightBottom(mNativeRenderNode, left, top, right, bottom);
     }
@@ -1559,9 +1546,8 @@ public final class RenderNode {
     /**
      * Outputs the RenderNode to the log. This method exists for use by
      * tools to output display lists for selected nodes to the log.
-     *
-     * @hide TODO: Expose? Should the shape of this be different than forced dump to logcat?
      */
+    @Hide
     public void output() {
         nOutput(mNativeRenderNode);
     }
@@ -1586,8 +1572,8 @@ public final class RenderNode {
      * memory allocated but not used. In particular structures such as DisplayLists are similar
      * to things like ArrayLists - they need to resize as commands are added to them. As such,
      * memory used can be less than memory allocated.
-     *
-     * @hide */
+     */
+    @Hide
     public @BytesLong long computeApproximateMemoryAllocated() {
         return nGetAllocatedSize(mNativeRenderNode);
     }
@@ -1637,9 +1623,8 @@ public final class RenderNode {
     /**
      * Captures whether this RenderNote represents a TextureView
      * TODO(b/281695725): Clean this up once TextureView use setFrameRate API
-     *
-     * @hide
      */
+    @Hide
     public void setIsTextureView() {
         nSetIsTextureView(mNativeRenderNode);
     }
@@ -1653,21 +1638,21 @@ public final class RenderNode {
      *
      * For now this interface exists to de-couple RenderNode from anything View-specific in a
      * bit of a kludge.
-     *
-     * @hide
      */
+    @Hide
     public interface AnimationHost {
-        /** @hide */
+
+        @Hide
         void registerAnimatingRenderNode(RenderNode renderNode, Animator animator);
 
-        /** @hide */
+        @Hide
         void registerVectorDrawableAnimator(NativeVectorDrawableAnimator animator);
 
-        /** @hide */
+        @Hide
         boolean isAttached();
     }
 
-    /** @hide */
+    @Hide
     public void addAnimator(RenderNodeAnimator animator) {
         if (!isAttached()) {
             throw new IllegalStateException("Cannot start this animator on a detached view!");
@@ -1676,12 +1661,12 @@ public final class RenderNode {
         mAnimationHost.registerAnimatingRenderNode(this, animator);
     }
 
-    /** @hide */
+    @Hide
     public boolean isAttached() {
         return mAnimationHost != null && mAnimationHost.isAttached();
     }
 
-    /** @hide */
+    @Hide
     public void registerVectorDrawableAnimator(NativeVectorDrawableAnimator animatorSet) {
         if (!isAttached()) {
             throw new IllegalStateException("Cannot start this animator on a detached view!");
@@ -1689,12 +1674,12 @@ public final class RenderNode {
         mAnimationHost.registerVectorDrawableAnimator(animatorSet);
     }
 
-    /** @hide */
+    @Hide
     public void endAllAnimators() {
         nEndAllAnimators(mNativeRenderNode);
     }
 
-    /** @hide */
+    @Hide
     public void forceEndAnimators() {
         nForceEndAnimators(mNativeRenderNode);
     }

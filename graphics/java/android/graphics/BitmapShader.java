@@ -17,6 +17,7 @@
 package android.graphics;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -42,7 +43,7 @@ public class BitmapShader extends Shader {
     private int mTileX;
     private int mTileY;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"FILTER_MODE"}, value = {
             FILTER_MODE_DEFAULT,
             FILTER_MODE_NEAREST,
@@ -204,13 +205,13 @@ public class BitmapShader extends Shader {
         return mMaxAniso;
     }
 
-    /** @hide */
+    @Hide
     /* package */ synchronized long getNativeInstanceWithDirectSampling() {
         mRequestDirectSampling = true;
         return getNativeInstance();
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected long createNativeInstance(long nativeMatrix, boolean filterFromPaint) {
         mBitmap.checkRecycled("BitmapShader's bitmap has been recycled");
@@ -228,7 +229,7 @@ public class BitmapShader extends Shader {
                 mOverrideGainmap != null ? mOverrideGainmap.mNativePtr : 0);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean shouldDiscardNativeInstance(boolean filterFromPaint) {
         return mIsDirectSampled != mRequestDirectSampling
