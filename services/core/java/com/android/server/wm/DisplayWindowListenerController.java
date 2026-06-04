@@ -16,6 +16,9 @@
 
 package com.android.server.wm;
 
+import static com.android.server.wm.WindowManagerDebugConfig.TAG_WITH_CLASS_NAME;
+import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
+
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.RemoteCallbackList;
@@ -32,11 +35,11 @@ import java.util.Set;
  * to be remote.
  */
 class DisplayWindowListenerController {
+    static final String TAG = TAG_WITH_CLASS_NAME ? "DisplayWindowListenerController" : TAG_WM;
+
     RemoteCallbackList<IDisplayWindowListener> mDisplayListeners = new RemoteCallbackList<>();
 
     private final WindowManagerService mService;
-
-    private static final String TAG = "DisplayWindowListenerController";
 
     DisplayWindowListenerController(WindowManagerService service) {
         mService = service;
