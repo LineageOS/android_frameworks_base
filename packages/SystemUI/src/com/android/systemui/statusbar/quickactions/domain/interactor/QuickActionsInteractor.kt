@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.quickactions.domain.interactor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.statusbar.CommandQueue
 import com.android.systemui.statusbar.quickactions.data.repository.QuickActionChipsRepository
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionPanelModel
 import javax.inject.Inject
@@ -29,7 +30,21 @@ class QuickActionsInteractor
 constructor(
     private val repository: QuickActionChipsRepository,
     private val sceneInteractor: SceneInteractor,
+    private val commandQueue: CommandQueue,
 ) {
+    // TODO: b/521130622 - Get proper fix of the quick action dismissal issue and remove this
+    // workaround
+    private val commandQueueCallback =
+        object : CommandQueue.Callbacks {
+            override fun animateCollapsePanels(flags: Int, force: Boolean) {
+                close()
+            }
+        }
+
+    init {
+        commandQueue.addCallback(commandQueueCallback)
+    }
+
     /**
      * The currently active QuickActionPanel. The panel is only considered active if the
      * Overlays.QuickActions is present in currentOverlays or if it is transitioning in or out.
