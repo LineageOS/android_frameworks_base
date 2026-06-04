@@ -24,6 +24,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_DREAM_OCCLUSION_REFACTOR
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.accessibility.data.repository.fakeAccessibilityRepository
+import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
 import com.android.systemui.dreams.data.repository.dreamRepository
 import com.android.systemui.dreams.data.repository.fake
 import com.android.systemui.dreams.domain.interactor.dreamOcclusionInteractor
@@ -115,11 +117,14 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
                 dialogDelegateFactory,
                 dreamEdgeSwipeViewModelFactory,
                 powerInteractor,
+                accessibilityInteractor,
             )
         }
 
     @Before
     fun setUp() {
+        kosmos.fakeAccessibilityRepository.setRecommendedTimeout(15.seconds)
+
         activatableJob = with(kosmos) { underTest.activateIn(testScope) }
         onTeardown { activatableJob.cancel() }
 
@@ -187,6 +192,30 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.showDialog()
             assertDreamSwitcherDialogShowing(true)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
+    fun occlusionTimeout_usesAccessibilityTimeout() =
+        kosmos.runTest {
+            // First, ensure the dream is not occluded so we can trigger a fresh occlusion
+            setSceneTransition(Idle(Scenes.Dream))
+
+            // Set custom accessibility timeout
+            val customTimeout = 60.seconds
+            fakeAccessibilityRepository.setRecommendedTimeout(customTimeout)
+
+            // Make dream occluded by switching to Shade scene. This will evaluate the new custom
+            // timeout.
+            setSceneTransition(Idle(Scenes.Shade))
+            Assert.runWithCurrentThreadAsMainThread { advanceTimeBy(16.seconds) }
+
+            // Verify unocclude was NOT called yet because the timeout is longer
+            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
+            Assert.runWithCurrentThreadAsMainThread { advanceTimeBy(45.seconds) }
+
+            // Verify unocclude was called after custom timeout
+            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Dream)
         }
 
     @Test
