@@ -17,6 +17,7 @@
 package android.os.vibrator;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -63,8 +64,8 @@ public final class VibratorEnvelopeEffectInfo implements Parcelable {
      *                                      points within an envelope effect.
      * @param maxControlPointDurationMillis The maximum duration supported between two control
      *                                      points within an envelope effect.
-     * @hide
      */
+    @Hide
     public VibratorEnvelopeEffectInfo(int maxSize,
             long minControlPointDurationMillis,
             long maxControlPointDurationMillis) {

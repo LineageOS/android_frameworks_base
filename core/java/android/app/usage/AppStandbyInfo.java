@@ -16,6 +16,7 @@
 
 package android.app.usage;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -26,8 +27,8 @@ import android.os.Parcelable;
  * Note we're not moving this class to the jobscheduler apex, because it's consumed by
  * UsageStatsManager, which is not updatable anyway, so making this updatable isn't really
  * beneficial.
- * @hide
  */
+@Hide
 public final class AppStandbyInfo implements Parcelable {
 
     public String mPackageName;

@@ -18,6 +18,7 @@ package android.database.sqlite;
 
 import static android.text.TextUtils.emptyIfNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.database.Cursor;
 import android.database.CursorWindow;
@@ -100,9 +101,8 @@ import java.util.function.UnaryOperator;
  * This class must tolerate reentrant execution of SQLite operations because
  * triggers may call custom SQLite functions that perform additional queries.
  * </p>
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteConnection implements CancellationSignal.OnCancelListener {
     private static final String TAG = "SQLiteConnection";
@@ -2160,8 +2160,8 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
      * Return the ROWID of the last row to be inserted under this connection.  Returns 0 if there
      * has never been an insert on this connection.
      * @return The ROWID of the last row to be inserted under this connection.
-     * @hide
      */
+    @Hide
     long getLastInsertRowId() {
         try {
             return nativeLastInsertRowId(mConnectionPtr);
@@ -2173,8 +2173,8 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
     /**
      * Return the number of database changes on the current connection made by the last SQL
      * statement
-     * @hide
      */
+    @Hide
     long getLastChangedRowCount() {
         try {
             return nativeChanges(mConnectionPtr);
@@ -2185,8 +2185,8 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
 
     /**
      * Return the total number of database changes made on the current connection.
-     * @hide
      */
+    @Hide
     long getTotalChangedRowCount() {
         try {
             return nativeTotalChanges(mConnectionPtr);

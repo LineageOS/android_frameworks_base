@@ -16,6 +16,7 @@
 
 package android.service.notification;
 
+import android.annotation.Hide;
 import android.service.notification.ZenModeConfig.ScheduleInfo;
 import android.util.ArraySet;
 import android.util.Log;
@@ -26,9 +27,7 @@ import java.util.Calendar;
 import java.util.Objects;
 import java.util.TimeZone;
 
-/**
- * @hide
- */
+@Hide
 public class ScheduleCalendar {
     public static final String TAG = "ScheduleCalendar";
     public static final boolean DEBUG = Log.isLoggable("ConditionProviders", Log.DEBUG);
@@ -207,9 +206,8 @@ public class ScheduleCalendar {
      *   - a lenient Calendar implementation will interpret 02:xx on a day when 2-3AM is skipped
      *     as 03:xx
      *   - The skipped hour is never 11PM / 23:00.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public long getClosestActualTime(long refTime, int hour, int min) {
         long resTime = getTime(refTime, hour, min);

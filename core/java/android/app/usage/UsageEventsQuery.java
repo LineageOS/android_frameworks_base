@@ -17,6 +17,7 @@
 package android.app.usage;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.app.usage.UsageEvents.Event;
@@ -94,7 +95,7 @@ public final class UsageEventsQuery implements Parcelable {
         return Arrays.copyOf(mEventTypes, mEventTypes.length);
     }
 
-    /** @hide */
+    @Hide
     public @UserIdInt int getUserId() {
         return mUserId;
     }
@@ -220,8 +221,8 @@ public final class UsageEventsQuery implements Parcelable {
         /**
          * Specifices the user id for the query.
          * @param userId for whom the query should be performed.
-         * @hide
          */
+        @Hide
         public @NonNull Builder setUserId(@UserIdInt int userId) {
             mUserId = userId;
             return this;

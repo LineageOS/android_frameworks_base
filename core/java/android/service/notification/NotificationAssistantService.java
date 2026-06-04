@@ -19,6 +19,7 @@ package android.service.notification;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -75,7 +76,7 @@ import java.util.Set;
 public abstract class NotificationAssistantService extends NotificationListenerService {
     private static final String TAG = "NotificationAssistants";
 
-    /** @hide */
+    @Hide
     @Retention(SOURCE)
     @IntDef({SOURCE_FROM_APP, SOURCE_FROM_ASSISTANT})
     public @interface Source {}
@@ -160,9 +161,7 @@ public abstract class NotificationAssistantService extends NotificationListenerS
      */
     public static final String FEEDBACK_RATING = "feedback.rating";
 
-    /**
-     * @hide
-     */
+    @Hide
     protected Handler mHandler;
 
     @SuppressLint("OnNameExpected")

@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -30,11 +31,10 @@ import java.util.Map;
  * the length of the body, the response headers, and the response
  * status code. The PluginData class is the container for all these
  * parts.
- *
- * @hide
  * @deprecated This class was intended to be used by Gears. Since Gears was
  * deprecated, so is this class.
  */
+@Hide
 @Deprecated
 public final class PluginData {
     /**
@@ -66,11 +66,10 @@ public final class PluginData {
      * @param headers The response headers. Map of
      * lowercase header name to [ unmodified header name, header value]
      * @param length The HTTP response status code.
-     *
-     * @hide
      * @deprecated This class was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public PluginData(
@@ -88,11 +87,10 @@ public final class PluginData {
      * Returns the input stream that contains the plugin content.
      *
      * @return An InputStream instance with the plugin content.
-     *
-     * @hide
      * @deprecated This class was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public InputStream getInputStream() {
@@ -103,11 +101,10 @@ public final class PluginData {
      * Returns the length of the plugin content.
      *
      * @return the length of the plugin content.
-     *
-     * @hide
      * @deprecated This class was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public long getContentLength() {
@@ -121,11 +118,10 @@ public final class PluginData {
      * @return A Map<String, String[]> containing all headers. The
      * mapping is 'lowercase header name' to ['unmodified header
      * name', header value].
-     *
-     * @hide
      * @deprecated This class was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public Map<String, String[]> getHeaders() {
@@ -136,11 +132,10 @@ public final class PluginData {
      * Returns the HTTP status code for the response.
      *
      * @return The HTTP statue code, e.g 200.
-     *
-     * @hide
      * @deprecated This class was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int getStatusCode() {

@@ -21,6 +21,7 @@ import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -165,16 +166,19 @@ public class VoiceInteractionSession implements KeyEvent.Callback, ComponentCall
     @FlaggedApi(Flags.FLAG_ENABLE_ASSIST_RESOURCE_ATTRIBUTES)
     public static final int SHOW_WITH_ASSIST_STRUCTURE_SCREEN_CONTENT = 1 << 8;
 
-    /** @hide */
+    @Hide
     public static final int VOICE_INTERACTION_ACTIVITY_EVENT_START = 1;
-    /** @hide */
+
+    @Hide
     public static final int VOICE_INTERACTION_ACTIVITY_EVENT_RESUME = 2;
-    /** @hide */
+
+    @Hide
     public static final int VOICE_INTERACTION_ACTIVITY_EVENT_PAUSE = 3;
-    /** @hide */
+
+    @Hide
     public static final int VOICE_INTERACTION_ACTIVITY_EVENT_STOP = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "VOICE_INTERACTION_ACTIVITY_EVENT_" }, value = {
             VOICE_INTERACTION_ACTIVITY_EVENT_START,
             VOICE_INTERACTION_ACTIVITY_EVENT_RESUME,

@@ -15,13 +15,14 @@
  */
 
 package android.service.notification;
+import android.annotation.Hide;
+
 
 
 /**
  * Exponentially weighted moving average estimator for event rate.
- *
- * @hide
  */
+@Hide
 public class RateEstimator {
     private static final double RATE_ALPHA = 0.7;
     private static final double MINIMUM_DT = 0.0005;

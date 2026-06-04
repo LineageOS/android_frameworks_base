@@ -19,6 +19,7 @@ package android.app.time;
 import static android.app.time.DetectorStatusTypes.detectionAlgorithmStatusToString;
 import static android.app.time.DetectorStatusTypes.requireValidDetectionAlgorithmStatus;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.time.DetectorStatusTypes.DetectionAlgorithmStatus;
 import android.os.Parcel;
@@ -28,9 +29,8 @@ import java.util.Objects;
 
 /**
  * Information about the status of the telephony-based time zone detection algorithm.
- *
- * @hide
  */
+@Hide
 public final class TelephonyTimeZoneAlgorithmStatus implements Parcelable {
 
     private final @DetectionAlgorithmStatus int mAlgorithmStatus;

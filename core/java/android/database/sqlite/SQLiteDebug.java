@@ -16,6 +16,7 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -37,9 +38,8 @@ public final class SQLiteDebug {
 
     /**
      * Inner class to avoid getting the value frozen in zygote.
-     *
-     * @hide
      */
+    @Hide
     public static final class NoPreloadHolder {
         /**
          * Controls the printing of informational SQL log messages.
@@ -109,8 +109,8 @@ public final class SQLiteDebug {
      * This value can be changed dynamically while the system is running.
      * For example, "adb shell setprop db.log.slow_query_threshold 200" will
      * log all queries that take 200ms or longer to run.
-     * @hide
      */
+    @Hide
     public static boolean shouldLogSlowQuery(long elapsedTimeMillis) {
         final int slowQueryMillis = Math.min(
                 SystemProperties.getInt(NoPreloadHolder.SLOW_QUERY_THRESHOLD_PROP,
@@ -181,11 +181,13 @@ public final class SQLiteDebug {
         @UnsupportedAppUsage
         public int lookaside;
 
-        /** @hide */
+        @Hide
         public int cacheHits;
-        /** @hide */
+
+        @Hide
         public int cacheMisses;
-        /** @hide */
+
+        @Hide
         public int cacheSize;
 
         /** true if connection specific stats or whole connection pool if false */
@@ -231,7 +233,7 @@ public final class SQLiteDebug {
         dump(printer, args, false);
     }
 
-    /** @hide */
+    @Hide
     public static void dump(Printer printer, String[] args, boolean isSystem) {
         boolean verbose = false;
         for (String arg : args) {

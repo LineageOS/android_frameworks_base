@@ -27,6 +27,7 @@ import static android.os.VibrationEffect.EFFECT_TEXTURE_TICK;
 import static android.os.VibrationEffect.EFFECT_THUD;
 import static android.os.VibrationEffect.EFFECT_TICK;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -45,10 +46,10 @@ import java.util.Objects;
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class PrebakedSegment extends VibrationEffectSegment {
 
-    /** @hide */
+    @Hide
     public static final int DEFAULT_STRENGTH = VibrationEffect.EFFECT_STRENGTH_MEDIUM;
 
-    /** @hide */
+    @Hide
     public static final boolean DEFAULT_SHOULD_FALLBACK = true;
 
     private final int mEffectId;
@@ -59,7 +60,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         this(in.readInt(), in.readByte() != 0, in.readInt(), in.readLong());
     }
 
-    /** @hide */
+    @Hide
     public PrebakedSegment(int effectId, boolean shouldFallback, int effectStrength) {
         this(effectId, shouldFallback, effectStrength, -1);
     }
@@ -68,8 +69,8 @@ public final class PrebakedSegment extends VibrationEffectSegment {
      * @param startTimeMillis The time in milliseconds at which this segment should start within the
      *                        overall {@link VibrationEffect}. Each PrebakedSegment is expected to
      *                        have a non-negative start time.
-     * @hide
      */
+    @Hide
     public PrebakedSegment(int effectId, boolean shouldFallback, int effectStrength,
             long startTimeMillis) {
         super(startTimeMillis);
@@ -96,7 +97,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         return -1;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public long getDuration(@Nullable VibratorInfo vibratorInfo) {
         if (vibratorInfo == null) {
@@ -122,7 +123,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         return duration > 0 ? duration : getDuration();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean areVibrationFeaturesSupported(@NonNull VibratorInfo vibratorInfo) {
         if (vibratorInfo.isEffectSupported(mEffectId) == Vibrator.VIBRATION_EFFECT_SUPPORT_YES) {
@@ -145,7 +146,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         };
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isHapticFeedbackCandidate() {
         return switch (mEffectId) {
@@ -161,14 +162,14 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         };
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PrebakedSegment resolve(int defaultAmplitude) {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PrebakedSegment scale(float scaleFactor) {
@@ -176,7 +177,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PrebakedSegment applyAdaptiveScale(float scaleFactor) {
@@ -184,7 +185,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PrebakedSegment applyEffectStrength(int effectStrength) {
@@ -194,7 +195,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PrebakedSegment applyStartTime(long startTimeMillis) {
@@ -210,7 +211,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         };
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void validate() {
         switch (mEffectId) {
@@ -261,7 +262,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
                 + "}";
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String toDebugString() {
         return String.format("Prebaked=%s(%s, %s fallback%s)",

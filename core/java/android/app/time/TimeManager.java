@@ -17,6 +17,7 @@
 package android.app.time;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -72,8 +73,8 @@ public final class TimeManager {
      *
      * @throws ServiceNotFoundException if the underlying time or time zone detector services are
      *     not available.
-     * @hide
      */
+    @Hide
     public TimeManager() throws ServiceNotFoundException {
         // TimeManager is an API over one or possibly more services. At least until there's an
         // internal refactoring.

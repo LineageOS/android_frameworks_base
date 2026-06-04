@@ -20,6 +20,7 @@ import static java.util.Objects.requireNonNull;
 
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -116,9 +117,8 @@ public abstract class HotwordDetectionService extends Service
 
     /**
      * Source for the given audio stream.
-     *
-     * @hide
      */
+    @Hide
     @Documented
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
@@ -127,9 +127,10 @@ public abstract class HotwordDetectionService extends Service
     })
     @interface AudioSource {}
 
-    /** @hide */
+    @Hide
     public static final int AUDIO_SOURCE_MICROPHONE = 1;
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_SOURCE_EXTERNAL = 2;
 
     /**

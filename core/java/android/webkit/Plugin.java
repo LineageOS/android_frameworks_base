@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -25,24 +26,25 @@ import com.android.internal.R;
 /**
  * Represents a plugin (Java equivalent of the PluginPackageAndroid
  * C++ class in libs/WebKitLib/WebKit/WebCore/plugins/android/)
- *
- * @hide
  * @deprecated This interface was intended to be used by Gears. Since Gears was
  * deprecated, so is this class.
  */
+@Hide
 @Deprecated
 public class Plugin {
+
     /**
-     * @hide
      * @deprecated This interface was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     public interface PreferencesClickHandler {
+
         /**
-         * @hide
          * @deprecated This interface was intended to be used by Gears. Since Gears was
          * deprecated, so is this class.
          */
+        @Hide
         public void handleClickEvent(Context context);
     }
 
@@ -53,10 +55,10 @@ public class Plugin {
     private PreferencesClickHandler mHandler;
 
     /**
-     * @hide
      * @deprecated This interface was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     public Plugin(String name,
                   String path,
@@ -70,100 +72,100 @@ public class Plugin {
     }
 
     /**
-     * @hide
      * @deprecated This interface was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     public String toString() {
         return mName;
     }
 
     /**
-     * @hide
      * @deprecated This interface was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     public String getName() {
         return mName;
     }
 
     /**
-     * @hide
      * @deprecated This interface was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     public String getPath() {
         return mPath;
     }
 
     /**
-     * @hide
      * @deprecated This interface was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     public String getFileName() {
         return mFileName;
     }
 
     /**
-     * @hide
      * @deprecated This interface was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     public String getDescription() {
         return mDescription;
     }
 
     /**
-     * @hide
      * @deprecated This interface was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     public void setName(String name) {
         mName = name;
     }
 
     /**
-     * @hide
      * @deprecated This interface was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     public void setPath(String path) {
         mPath = path;
     }
 
     /**
-     * @hide
      * @deprecated This interface was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     public void setFileName(String fileName) {
         mFileName = fileName;
     }
 
     /**
-     * @hide
      * @deprecated This interface was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     public void setDescription(String description) {
         mDescription = description;
     }
 
     /**
-     * @hide
      * @deprecated This interface was intended to be used by Gears. Since Gears was
      * deprecated, so is this class.
      */
+    @Hide
     @Deprecated
     public void setClickHandler(PreferencesClickHandler handler) {
         mHandler = handler;
@@ -171,11 +173,10 @@ public class Plugin {
 
    /**
     * Invokes the click handler for this plugin.
-    *
-    * @hide
     * @deprecated This interface was intended to be used by Gears. Since Gears was
     * deprecated, so is this class.
     */
+   @Hide
     @Deprecated
     public void dispatchClickEvent(Context context) {
         if (mHandler != null) {
@@ -185,11 +186,10 @@ public class Plugin {
 
    /**
     * Default click handler. The plugins should implement their own.
-    *
-    * @hide
     * @deprecated This interface was intended to be used by Gears. Since Gears was
     * deprecated, so is this class.
     */
+   @Hide
     @Deprecated
     private class DefaultClickHandler implements PreferencesClickHandler,
                                                  DialogInterface.OnClickListener {
@@ -207,11 +207,12 @@ public class Plugin {
                         .show();
             }
         }
+
         /**
-         * @hide
          * @deprecated This interface was intended to be used by Gears. Since Gears was
          * deprecated, so is this class.
          */
+        @Hide
         @Deprecated
         public void onClick(DialogInterface dialog, int which) {
             mDialog.dismiss();

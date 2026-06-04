@@ -17,6 +17,7 @@
 package android.app.usage;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -25,9 +26,8 @@ import android.os.Parcelable;
  * A pair of {package, estimated launch time} to denote the estimated launch time for a given
  * package.
  * Used as a vehicle of data across the binder IPC.
- *
- * @hide
  */
+@Hide
 public final class AppLaunchEstimateInfo implements Parcelable {
 
     public final String packageName;

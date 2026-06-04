@@ -17,6 +17,7 @@
 package android.os.vibrator;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -38,7 +39,7 @@ public final class HapticGeneratorChannelStream implements Closeable {
 
     private final IHapticChannelStream mStream;
 
-    /** @hide */
+    @Hide
     HapticGeneratorChannelStream(@NonNull IHapticChannelStream stream) {
         this.mStream = stream;
     }

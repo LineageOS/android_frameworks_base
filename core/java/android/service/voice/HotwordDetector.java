@@ -19,6 +19,7 @@ package android.service.voice;
 import static android.Manifest.permission.CAPTURE_AUDIO_HOTWORD;
 import static android.Manifest.permission.RECORD_AUDIO;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -39,30 +40,26 @@ public interface HotwordDetector {
 
     /**
      * Indicates that it is a non-trusted hotword detector.
-     *
-     * @hide
      */
+    @Hide
     int DETECTOR_TYPE_NORMAL = 0;
 
     /**
      * Indicates that it is a DSP trusted hotword detector.
-     *
-     * @hide
      */
+    @Hide
     int DETECTOR_TYPE_TRUSTED_HOTWORD_DSP = 1;
 
     /**
      * Indicates that it is a software trusted hotword detector.
-     *
-     * @hide
      */
+    @Hide
     int DETECTOR_TYPE_TRUSTED_HOTWORD_SOFTWARE = 2;
 
     /**
      * Indicates that it is a visual query detector.
-     *
-     * @hide
      */
+    @Hide
     int DETECTOR_TYPE_VISUAL_QUERY_DETECTOR = 3;
 
     /**
@@ -141,16 +138,12 @@ public interface HotwordDetector {
         throw new UnsupportedOperationException("Not implemented. Must override in a subclass.");
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     default boolean isUsingSandboxedDetectionService() {
         throw new UnsupportedOperationException("Not implemented. Must override in a subclass.");
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     static String detectorTypeToString(int detectorType) {
         switch (detectorType) {
             case DETECTOR_TYPE_NORMAL:
@@ -166,7 +159,7 @@ public interface HotwordDetector {
         }
     }
 
-    /** @hide */
+    @Hide
     default void dump(String prefix, PrintWriter pw) {
         throw new UnsupportedOperationException("Not implemented. Must override in a subclass.");
     }

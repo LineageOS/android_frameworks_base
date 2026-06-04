@@ -20,6 +20,7 @@ import static android.appwidget.flags.Flags.FLAG_GENERATED_PREVIEWS;
 import static android.appwidget.flags.Flags.generatedPreviews;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -67,7 +68,7 @@ public class AppWidgetProviderInfo implements Parcelable {
      */
     public static final int RESIZE_BOTH = RESIZE_HORIZONTAL | RESIZE_VERTICAL;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             RESIZE_HORIZONTAL,
             RESIZE_VERTICAL,
@@ -75,7 +76,7 @@ public class AppWidgetProviderInfo implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ResizeModeFlags {}
 
-    /** @hide */
+    @Hide
     public static final int WIDGET_CATEGORY_UNKNOWN = -1;
 
     /**
@@ -107,7 +108,7 @@ public class AppWidgetProviderInfo implements Parcelable {
     @FlaggedApi(android.appwidget.flags.Flags.FLAG_NOT_KEYGUARD_CATEGORY)
     public static final int WIDGET_CATEGORY_NOT_KEYGUARD = 8;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             WIDGET_CATEGORY_HOME_SCREEN,
             WIDGET_CATEGORY_KEYGUARD,
@@ -142,7 +143,7 @@ public class AppWidgetProviderInfo implements Parcelable {
      */
     public static final int WIDGET_FEATURE_CONFIGURATION_OPTIONAL = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             WIDGET_FEATURE_RECONFIGURABLE,
             WIDGET_FEATURE_HIDE_FROM_PICKER,
@@ -370,11 +371,11 @@ public class AppWidgetProviderInfo implements Parcelable {
     @FeatureFlags
     public int widgetFeatures;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public ActivityInfo providerInfo;
 
-    /** @hide */
+    @Hide
     public boolean isExtendedFromAppWidgetProvider;
 
     /**
@@ -611,9 +612,7 @@ public class AppWidgetProviderInfo implements Parcelable {
         return loadDefaultIcon ? providerInfo.loadIcon(context.getPackageManager()) : null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void updateDimensions(DisplayMetrics displayMetrics) {
         // Converting complex to dp.
         minWidth = TypedValue.complexToDimensionPixelSize(minWidth, displayMetrics);

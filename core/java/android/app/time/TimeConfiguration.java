@@ -16,6 +16,7 @@
 
 package android.app.time;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.StringDef;
 import android.annotation.SystemApi;
@@ -57,9 +58,8 @@ public final class TimeConfiguration implements Parcelable {
 
     /**
      * All configuration properties
-     *
-     * @hide
      */
+    @Hide
     @StringDef(SETTING_AUTO_DETECTION_ENABLED)
     @Retention(RetentionPolicy.SOURCE)
     @interface Setting {}
@@ -84,9 +84,8 @@ public final class TimeConfiguration implements Parcelable {
 
     /**
      * Returns {@code true} if all known settings are present.
-     *
-     * @hide
      */
+    @Hide
     public boolean isComplete() {
         return hasIsAutoDetectionEnabled();
     }
@@ -108,9 +107,8 @@ public final class TimeConfiguration implements Parcelable {
 
     /**
      * Returns {@code true} if the {@link #isAutoDetectionEnabled()} setting is present.
-     *
-     * @hide
      */
+    @Hide
     public boolean hasIsAutoDetectionEnabled() {
         return mBundle.containsKey(SETTING_AUTO_DETECTION_ENABLED);
     }
@@ -163,9 +161,8 @@ public final class TimeConfiguration implements Parcelable {
         /**
          * Merges {@code other} settings into this instances, replacing existing values in this
          * where the settings appear in both.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder mergeProperties(@NonNull TimeConfiguration toCopy) {
             mBundle.putAll(toCopy.mBundle);

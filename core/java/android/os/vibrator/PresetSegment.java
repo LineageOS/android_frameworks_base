@@ -17,6 +17,7 @@
 package android.os.vibrator;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -52,8 +53,8 @@ public final class PresetSegment extends VibrationEffectSegment {
      *     overall {@link VibrationEffect}. The default value is -1. When the value is negative, it
      *     means the segment is not the first segment of an atomic event, it is an intermediate
      *     segment.
-     * @hide
      */
+    @Hide
     public PresetSegment(@VibrationEffect.Preset.PresetType int presetId, float scale,
             long startTimeMillis) {
         super(startTimeMillis);
@@ -80,7 +81,8 @@ public final class PresetSegment extends VibrationEffectSegment {
     }
 
     // LINT.IfChange
-    /** @hide */
+
+    @Hide
     @Override
     public long getDuration(@Nullable VibratorInfo vibratorInfo) {
         if (vibratorInfo == null) {
@@ -93,7 +95,7 @@ public final class PresetSegment extends VibrationEffectSegment {
         return getDuration();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean areVibrationFeaturesSupported(@NonNull VibratorInfo vibratorInfo) {
         if (VibrationEffect.Preset.isPrimitive(mPresetId)) {
@@ -103,20 +105,20 @@ public final class PresetSegment extends VibrationEffectSegment {
     }
     // LINT.ThenChange(../VibrationEffect.java)
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isHapticFeedbackCandidate() {
         return true;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PresetSegment resolve(int defaultAmplitude) {
         return this; // Presets are not amplitude-based in this way
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PresetSegment scale(float scaleFactor) {
@@ -127,7 +129,7 @@ public final class PresetSegment extends VibrationEffectSegment {
         return new PresetSegment(mPresetId, newScale, getStartTimeMillis());
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PresetSegment applyAdaptiveScale(float scaleFactor) {
@@ -138,14 +140,14 @@ public final class PresetSegment extends VibrationEffectSegment {
         return new PresetSegment(mPresetId, newScale, getStartTimeMillis());
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PresetSegment applyEffectStrength(int effectStrength) {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PresetSegment applyStartTime(long startTimeMillis) {
@@ -155,7 +157,7 @@ public final class PresetSegment extends VibrationEffectSegment {
         return new PresetSegment(mPresetId, mScale, startTimeMillis);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void validate() {
         // Basic validation for ID and scale
@@ -193,7 +195,7 @@ public final class PresetSegment extends VibrationEffectSegment {
                 + '}';
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public String toDebugString() {

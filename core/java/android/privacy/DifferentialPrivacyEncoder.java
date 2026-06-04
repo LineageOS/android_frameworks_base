@@ -15,6 +15,8 @@
  */
 
 package android.privacy;
+import android.annotation.Hide;
+
 
 /**
  * An interface for differential privacy encoder.
@@ -32,9 +34,8 @@ package android.privacy;
  * <p><b>WARNING:</b> Privacy protection works only when encoder uses a suitable DP configuration,
  * and the configuration and algorithm that is suitable is highly dependent on the use case.
  * If the configuration is not suitable for the use case, it may hurt privacy or utility or both.
- *
- * @hide
  */
+@Hide
 public interface DifferentialPrivacyEncoder {
 
     /**

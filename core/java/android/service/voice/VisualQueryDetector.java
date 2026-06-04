@@ -20,6 +20,7 @@ import static android.Manifest.permission.CAMERA;
 import static android.Manifest.permission.RECORD_AUDIO;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -273,19 +274,19 @@ public class VisualQueryDetector {
         }
     }
 
-    /** @hide */
+    @Hide
     public void dump(String prefix, PrintWriter pw) {
         synchronized (mInitializationDelegate.getLock()) {
             mInitializationDelegate.dump(prefix, pw);
         }
     }
 
-    /** @hide */
+    @Hide
     public HotwordDetector getInitializationDelegate() {
         return mInitializationDelegate;
     }
 
-    /** @hide */
+    @Hide
     void registerOnDestroyListener(Consumer<AbstractDetector> onDestroyListener) {
         synchronized (mInitializationDelegate.getLock()) {
             mInitializationDelegate.registerOnDestroyListener(onDestroyListener);

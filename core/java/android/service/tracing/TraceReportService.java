@@ -18,6 +18,7 @@ package android.service.tracing;
 
 import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -72,9 +73,8 @@ public class TraceReportService extends Service {
 
     /**
      * Public to allow this to be used by TracingServiceProxy in system_server.
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_REPORT_TRACE = 1;
 
     /**
@@ -143,9 +143,8 @@ public class TraceReportService extends Service {
 
     /**
      * Returns an IBinder for handling binder calls from system_server.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     @Override
     public final IBinder onBind(@NonNull Intent intent) {

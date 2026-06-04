@@ -18,6 +18,7 @@ package android.app.time;
 
 import static android.app.time.Capabilities.CAPABILITY_NOT_APPLICABLE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -106,9 +107,8 @@ public final class TimeCapabilities implements Parcelable {
      * requestedChanges}, if {@code this} capabilities allow. The new configuration is returned. If
      * the capabilities do not permit one or more of the requested changes then {@code null} is
      * returned.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public TimeConfiguration tryApplyConfigChanges(
             @NonNull TimeConfiguration config, @NonNull TimeConfiguration requestedChanges) {
@@ -159,9 +159,8 @@ public final class TimeCapabilities implements Parcelable {
 
     /**
      * A builder of {@link TimeCapabilities} objects.
-     *
-     * @hide
      */
+    @Hide
     public static class Builder {
 
         @NonNull private final UserHandle mUserHandle;

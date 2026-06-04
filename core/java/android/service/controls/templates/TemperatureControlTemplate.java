@@ -16,6 +16,7 @@
 
 package android.service.controls.templates;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Bundle;
@@ -44,9 +45,7 @@ public final class TemperatureControlTemplate extends ControlTemplate {
     private static final String KEY_CURRENT_ACTIVE_MODE = "key_current_active_mode";
     private static final String KEY_MODES = "key_modes";
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             MODE_UNKNOWN,
@@ -90,9 +89,7 @@ public final class TemperatureControlTemplate extends ControlTemplate {
      */
     public static final @Mode int MODE_ECO = 5;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {
             FLAG_MODE_OFF,
@@ -195,8 +192,8 @@ public final class TemperatureControlTemplate extends ControlTemplate {
 
     /**
      * @param b
-     * @hide
      */
+    @Hide
     TemperatureControlTemplate(@NonNull Bundle b) {
         super(b);
         mTemplate = ControlTemplate.createTemplateFromBundle(b.getBundle(KEY_TEMPLATE));
@@ -207,8 +204,8 @@ public final class TemperatureControlTemplate extends ControlTemplate {
 
     /**
      * @return
-     * @hide
      */
+    @Hide
     @Override
     @NonNull
     Bundle getDataBundle() {

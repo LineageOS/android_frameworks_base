@@ -17,6 +17,7 @@
 package android.view.textclassifier;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -251,9 +252,8 @@ public final class TextLanguage implements Parcelable {
 
         /**
          * Sets the information about the {@link SystemTextClassifier} that sent this request.
-         *
-         * @hide
          */
+        @Hide
         @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
         public void setSystemTextClassifierMetadata(
                 @Nullable SystemTextClassifierMetadata systemTcMetadata) {
@@ -262,9 +262,8 @@ public final class TextLanguage implements Parcelable {
 
         /**
          * Returns the information about the {@link SystemTextClassifier} that sent this request.
-         *
-         * @hide
          */
+        @Hide
         @Nullable
         public SystemTextClassifierMetadata getSystemTextClassifierMetadata() {
             return mSystemTcMetadata;

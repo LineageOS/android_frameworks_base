@@ -16,6 +16,7 @@
 
 package android.service.controls.templates;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.graphics.drawable.Icon;
@@ -60,8 +61,8 @@ public final class ThumbnailTemplate extends ControlTemplate {
 
     /**
      * @param b
-     * @hide
      */
+    @Hide
     ThumbnailTemplate(Bundle b) {
         super(b);
         mActive = b.getBoolean(KEY_ACTIVE);
@@ -102,9 +103,8 @@ public final class ThumbnailTemplate extends ControlTemplate {
 
     /**
      * Rescales the image down if necessary (in the case of a Bitmap).
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void prepareTemplateForBinder(@NonNull Context context) {
         int width = context.getResources()
@@ -120,8 +120,8 @@ public final class ThumbnailTemplate extends ControlTemplate {
 
     /**
      * @return
-     * @hide
      */
+    @Hide
     @Override
     @NonNull
     Bundle getDataBundle() {

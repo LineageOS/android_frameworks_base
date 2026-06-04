@@ -15,13 +15,14 @@
  */
 
 package android.app.time;
+import android.annotation.Hide;
+
 
 /**
  * Constants related to the LocationTimeZoneManager service that are used by shell commands and
  * tests.
- *
- * @hide
  */
+@Hide
 public final class LocationTimeZoneManager {
 
     /** The name of the primary location time zone provider, used for shell commands. */

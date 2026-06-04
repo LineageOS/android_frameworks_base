@@ -16,6 +16,7 @@
 
 package android.appwidget;
 
+import android.annotation.Hide;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -26,9 +27,8 @@ import androidx.annotation.Nullable;
 
 /**
  * Activity to proxy config activity launches
- *
- * @hide
  */
+@Hide
 public class AppWidgetConfigActivityProxy extends Activity {
 
     private static final int CONFIG_ACTIVITY_REQUEST_CODE = 1;

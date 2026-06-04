@@ -16,6 +16,7 @@
 
 package android.app.usage;
 
+import android.annotation.Hide;
 import android.app.usage.UsageEvents.Event;
 
 import java.util.ArrayList;
@@ -23,9 +24,8 @@ import java.util.ArrayList;
 /**
  * A container to keep {@link Event usage events} in non-descending order of their
  * {@link Event#mTimeStamp timestamps}.
- *
- * @hide
  */
+@Hide
 public class EventList {
 
     private final ArrayList<Event> mEvents;

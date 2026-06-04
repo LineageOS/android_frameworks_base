@@ -18,6 +18,7 @@ package android.service.notification;
 
 import static android.text.TextUtils.formatSimple;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Notification;
 import android.app.NotificationManager;
@@ -76,7 +77,7 @@ public class StatusBarNotification implements Parcelable {
     private final Map<Integer, Context> mContextForDisplayId =
             Collections.synchronizedMap(new ArrayMap<>());
 
-    /** @hide */
+    @Hide
     public StatusBarNotification(String pkg, String opPkg, int id,
             String tag, int uid, int initialPid, Notification notification, UserHandle user,
             String overrideGroupKey, long postTime) {
@@ -144,9 +145,7 @@ public class StatusBarNotification implements Parcelable {
         this.groupKey = groupKey();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static int getUidFromKey(@NonNull String key) {
         String[] parts = key.split("\\|");
         if (parts.length >= 5) {
@@ -160,9 +159,7 @@ public class StatusBarNotification implements Parcelable {
         return -1;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String getPkgFromKey(@NonNull String key) {
         String[] parts = key.split("\\|");
         if (parts.length >= 2) {
@@ -260,9 +257,7 @@ public class StatusBarNotification implements Parcelable {
             }
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     public StatusBarNotification cloneLight() {
         final Notification no = new Notification();
         this.notification.cloneInto(no, false); // light copy
@@ -277,9 +272,8 @@ public class StatusBarNotification implements Parcelable {
     /**
      * @param notification Some kind of clone of this.notification.
      * @return A shallow copy of self, with notification in place of this.notification.
-     *
-     * @hide
      */
+    @Hide
     public StatusBarNotification cloneShallow(Notification notification) {
         StatusBarNotification result = new StatusBarNotification(this.pkg, this.opPkg,
                 this.id, this.tag, this.uid, this.initialPid,
@@ -305,11 +299,11 @@ public class StatusBarNotification implements Parcelable {
     }
 
     /**
-     * @hide
      *
      * Convenience method to check the notification's flags for
      * {@link Notification#FLAG_NO_DISMISS}.
      */
+    @Hide
     public boolean isNonDismissable() {
         return (notification.flags & Notification.FLAG_NO_DISMISS) != 0;
     }
@@ -336,8 +330,8 @@ public class StatusBarNotification implements Parcelable {
 
     /**
      * Like {@link #getUserId()} but handles special users.
-     * @hide
      */
+    @Hide
     public int getNormalizedUserId() {
         int userId = getUserId();
         if (userId == UserHandle.USER_ALL) {
@@ -380,7 +374,7 @@ public class StatusBarNotification implements Parcelable {
         return opPkg;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public int getInitialPid() {
         return initialPid;
@@ -425,9 +419,8 @@ public class StatusBarNotification implements Parcelable {
 
     /**
      * The ID passed to setGroup(), or the override, or null.
-     *
-     * @hide
      */
+    @Hide
     public String getGroup() {
         if (overrideGroupKey != null) {
             return overrideGroupKey;
@@ -450,23 +443,17 @@ public class StatusBarNotification implements Parcelable {
         return overrideGroupKey;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearPackageContext() {
         mContextForDisplayId.clear();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public InstanceId getInstanceId() {
         return mInstanceId;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setInstanceId(InstanceId instanceId) {
         mInstanceId = instanceId;
     }
@@ -474,8 +461,8 @@ public class StatusBarNotification implements Parcelable {
     /**
      * @return a PackageManager for the user associated with this notification, or if userId is < 0
      *         (USER_ALL etc) then return PackageManager for context
-     * @hide
      */
+    @Hide
     public PackageManager getPackageManagerForUser(Context context) {
         Context contextForUser = context;
         int userId = user.getIdentifier();
@@ -495,9 +482,7 @@ public class StatusBarNotification implements Parcelable {
         return contextForUser.getPackageManager();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public Context getPackageContext(Context context) {
         if (context == null) return null;
@@ -521,9 +506,8 @@ public class StatusBarNotification implements Parcelable {
 
     /**
      * Returns a LogMaker that contains all basic information of the notification.
-     *
-     * @hide
      */
+    @Hide
     public LogMaker getLogMaker() {
         LogMaker logMaker = new LogMaker(MetricsEvent.VIEW_UNKNOWN).setPackageName(getPackageName())
                 .addTaggedData(MetricsEvent.NOTIFICATION_ID, getId())
@@ -551,9 +535,7 @@ public class StatusBarNotification implements Parcelable {
         return logMaker;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public String getShortcutId() {
         return getNotification().getShortcutId();
     }
@@ -562,8 +544,8 @@ public class StatusBarNotification implements Parcelable {
      *  Returns a probably-unique string based on the notification's group name,
      *  with no more than MAX_LOG_TAG_LENGTH characters.
      * @return String based on group name of notification.
-     * @hide
      */
+    @Hide
     public String getGroupLogTag() {
         return shortenTag(getGroup());
     }
@@ -572,8 +554,8 @@ public class StatusBarNotification implements Parcelable {
      *  Returns a probably-unique string based on the notification's channel ID,
      *  with no more than MAX_LOG_TAG_LENGTH characters.
      * @return String based on channel ID of notification.
-     * @hide
      */
+    @Hide
     public String getChannelIdLogTag() {
         if (notification.getChannelId() == null) {
             return null;

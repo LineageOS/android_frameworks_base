@@ -16,6 +16,7 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -33,9 +34,8 @@ import java.util.function.Consumer;
  * (Latest source as of now: http://www.sqlite.org/src/artifact/78c8085bc7af1922)
  * <p>
  * Also draft spec: http://www.sqlite.org/draft/tokenreq.html
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteTokenizer {
     private static boolean isAlpha(char ch) {

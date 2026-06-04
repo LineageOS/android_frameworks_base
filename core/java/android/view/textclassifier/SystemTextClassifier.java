@@ -16,6 +16,7 @@
 
 package android.view.textclassifier;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.WorkerThread;
@@ -39,9 +40,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * proxy to the request to TextClassifierService via the TextClassificationManagerService.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = Visibility.PACKAGE)
 public final class SystemTextClassifier implements TextClassifier {
 

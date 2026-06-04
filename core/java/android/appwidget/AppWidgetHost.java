@@ -20,6 +20,7 @@ import static android.appwidget.flags.Flags.FLAG_ENGAGEMENT_METRICS;
 import static android.appwidget.flags.Flags.engagementMetrics;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
@@ -215,17 +216,13 @@ public class AppWidgetHost {
         return tempListener;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public AppWidgetHost(Context context, int hostId, InteractionHandler handler, Looper looper) {
         this(context, hostId, handler, looper, sServiceFactory);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public AppWidgetHost(Context context, int hostId, InteractionHandler handler, Looper looper,
             Function<Context, IAppWidgetService> serviceFactory) {
         mContextOpPackageName = context.getOpPackageName();
@@ -321,9 +318,8 @@ public class AppWidgetHost {
      * @throws android.content.ActivityNotFoundException If configuration activity is not found.
      *
      * @see #startAppWidgetConfigureActivityForResult
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public final IntentSender getIntentSenderForConfigureActivity(int appWidgetId,
             int intentFlags)  {
@@ -380,9 +376,8 @@ public class AppWidgetHost {
 
     /**
      * Set the visibiity of all widgets associated with this host to hidden
-     *
-     * @hide
      */
+    @Hide
     public void setAppWidgetHidden() {
         if (mService == null) {
             return;
@@ -397,9 +392,8 @@ public class AppWidgetHost {
 
     /**
      * Set the host's interaction handler.
-     *
-     * @hide
      */
+    @Hide
     public void setInteractionHandler(InteractionHandler interactionHandler) {
         mInteractionHandler = interactionHandler;
     }
@@ -517,25 +511,22 @@ public class AppWidgetHost {
     /**
      * This interface specifies the actions to be performed on the app widget based on the calls
      * from the service
-     *
-     * @hide
      */
+    @Hide
     public interface AppWidgetHostListener {
 
         /**
          * This function is called when the service want to reset the app widget provider info
          * @param appWidget The new app widget provider info
-         *
-         * @hide
          */
+        @Hide
         void onUpdateProviderInfo(@Nullable AppWidgetProviderInfo appWidget);
 
         /**
          * This function is called when the {@code RemoteViews} of the app widget is updated
          * @param views The new {@code RemoteViews} to be set for the app widget
-         *
-         * @hide
          */
+        @Hide
         void updateAppWidget(@Nullable RemoteViews views);
 
         /**
@@ -543,9 +534,8 @@ public class AppWidgetHost {
          * implementation is to update the widget directly.
          * @param packageName The package name used for uid verification on the service side
          * @param appWidgetId The widget id of the listener
-         *
-         * @hide
          */
+        @Hide
         default void updateAppWidgetDeferred(String packageName, int appWidgetId) {
             RemoteViews latestViews = null;
             try {
@@ -560,16 +550,14 @@ public class AppWidgetHost {
         /**
          * This function is called when the view ID is changed for the app widget
          * @param viewId The new view ID to be be set for the widget
-         *
-         * @hide
          */
+        @Hide
         void onViewDataChanged(int viewId);
 
         /**
          * This function returns the current set of widget event data being tracked by this widget.
-         *
-         * @hide
          */
+        @Hide
         @FlaggedApi(FLAG_ENGAGEMENT_METRICS)
         @Nullable
         default AppWidgetEvent collectWidgetEvent() {
@@ -603,8 +591,8 @@ public class AppWidgetHost {
      * The AppWidgetHost retains a pointer to the newly-created listener.
      * @param appWidgetId The ID of the app widget for which to add the listener
      * @param listener The listener interface that deals with actions towards the widget view
-     * @hide
      */
+    @Hide
     public void setListener(int appWidgetId, @NonNull AppWidgetHostListener listener) {
         synchronized (mListeners) {
             mListeners.put(appWidgetId, listener);
@@ -623,9 +611,8 @@ public class AppWidgetHost {
     /**
      * Delete the listener for the given widget
      * @param appWidgetId The ID of the app widget for which the listener is to be deleted
-
-     * @hide
      */
+    @Hide
     public void removeListener(int appWidgetId) {
         reportEventForWidget(appWidgetId);
         synchronized (mListeners) {
@@ -661,9 +648,8 @@ public class AppWidgetHost {
 
     /**
      * Report any pending widget event data to the AppWidgetService.
-     *
-     * @hide
      */
+    @Hide
     public void reportAllWidgetEvents() {
         if (mService == null || !engagementMetrics()) {
             return;
@@ -697,9 +683,8 @@ public class AppWidgetHost {
 
     /**
      * Report a pending widget event to the AppWidgetService.
-     *
-     * @hide
      */
+    @Hide
     public void reportEventForWidget(int appWidgetId) {
         if (mService == null || !engagementMetrics()) {
             return;

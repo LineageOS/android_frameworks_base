@@ -17,6 +17,8 @@
 
 package org.apache.http.conn.ssl;
 
+import android.annotation.Hide;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -25,9 +27,8 @@ import javax.security.auth.x500.X500Principal;
 /**
  * A distinguished name (DN) parser. This parser only supports extracting a
  * string value from a DN. It doesn't support values in the hex-string style.
- *
- * @hide
  */
+@Hide
 @Deprecated
 final class AndroidDistinguishedNameParser {
     private final String dn;

@@ -16,6 +16,7 @@
 
 package android.view.textclassifier;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.text.Spannable;
@@ -32,8 +33,8 @@ import java.util.function.Function;
 
 /**
  * Parameters for generating and applying links.
- * @hide
  */
+@Hide
 public final class TextLinksParams {
 
     /**
@@ -60,8 +61,8 @@ public final class TextLinksParams {
      *
      * @param mask the link mask
      *      e.g. {@link LinkifyMask#PHONE_NUMBERS} | {@link LinkifyMask#EMAIL_ADDRESSES}
-     * @hide
      */
+    @Hide
     @NonNull
     public static TextLinksParams fromLinkMask(@LinkifyMask int mask) {
         final List<String> entitiesToFind = new ArrayList<>();
@@ -98,8 +99,8 @@ public final class TextLinksParams {
      * @param textLinks the links to apply to the text
      *
      * @return a status code indicating whether or not the links were successfully applied
-     * @hide
      */
+    @Hide
     @TextLinks.Status
     public int apply(@NonNull Spannable text, @NonNull TextLinks textLinks) {
         Objects.requireNonNull(text);

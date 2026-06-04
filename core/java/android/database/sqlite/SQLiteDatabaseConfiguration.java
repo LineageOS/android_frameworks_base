@@ -16,6 +16,7 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.text.TextUtils;
 import android.util.ArrayMap;
@@ -38,9 +39,8 @@ import java.util.regex.Pattern;
  * Each connection maintains its own copy of this object so it can
  * keep track of which settings have already been applied.
  * </p>
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteDatabaseConfiguration {
     // The pattern we use to strip email addresses from database paths

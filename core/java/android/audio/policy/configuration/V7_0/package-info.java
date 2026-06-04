@@ -17,7 +17,8 @@
 /**
  * Hide the android.audio.policy.configuration.V7_0 API as that is managed
  * separately.
- *
- * @hide
  */
+@Hide
 package android.audio.policy.configuration.V7_0;
+import android.annotation.Hide;
+

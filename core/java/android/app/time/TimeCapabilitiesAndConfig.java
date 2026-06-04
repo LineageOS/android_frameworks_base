@@ -16,6 +16,7 @@
 
 package android.app.time;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -47,9 +48,8 @@ public final class TimeCapabilitiesAndConfig implements Parcelable {
 
     /**
      * Creates a new instance.
-     *
-     * @hide
      */
+    @Hide
     public TimeCapabilitiesAndConfig(
             @NonNull TimeCapabilities timeCapabilities,
             @NonNull TimeConfiguration timeConfiguration) {

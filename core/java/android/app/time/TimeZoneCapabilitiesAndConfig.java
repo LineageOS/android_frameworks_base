@@ -16,6 +16,7 @@
 
 package android.app.time;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -62,9 +63,8 @@ public final class TimeZoneCapabilitiesAndConfig implements Parcelable {
 
     /**
      * Creates a new instance.
-     *
-     * @hide
      */
+    @Hide
     public TimeZoneCapabilitiesAndConfig(
             @NonNull TimeZoneDetectorStatus detectorStatus,
             @NonNull TimeZoneCapabilities capabilities,
@@ -92,9 +92,8 @@ public final class TimeZoneCapabilitiesAndConfig implements Parcelable {
 
     /**
      * Returns the time zone detector's status.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public TimeZoneDetectorStatus getDetectorStatus() {
         return mDetectorStatus;

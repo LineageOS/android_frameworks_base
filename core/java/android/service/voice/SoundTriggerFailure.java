@@ -16,6 +16,7 @@
 
 package android.service.voice;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -59,9 +60,7 @@ public final class SoundTriggerFailure implements Parcelable {
      */
     public static final int ERROR_CODE_UNEXPECTED_PREEMPTION = 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"ERROR_CODE_"}, value = {
             ERROR_CODE_UNKNOWN,
             ERROR_CODE_MODULE_DIED,
@@ -80,9 +79,7 @@ public final class SoundTriggerFailure implements Parcelable {
         this(errorCode, errorMessage, getSuggestedActionBasedOnErrorCode(errorCode));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public SoundTriggerFailure(@SoundTriggerErrorCode int errorCode, @NonNull String errorMessage,
             @FailureSuggestedAction.FailureSuggestedActionDef int suggestedAction) {
         if (TextUtils.isEmpty(errorMessage)) {

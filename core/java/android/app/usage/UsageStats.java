@@ -31,6 +31,7 @@ import static android.app.usage.UsageEvents.Event.ROLLOVER_FOREGROUND_SERVICE;
 import static android.app.usage.UsageEvents.Event.USER_INTERACTION;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -50,66 +51,58 @@ import android.util.SparseIntArray;
  */
 public final class UsageStats implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public String mPackageName;
 
-    /**
-     * @hide
-     */
+    @Hide
     public int mPackageToken = -1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public long mBeginTimeStamp;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public long mEndTimeStamp;
 
     /**
      * Last time an activity is at foreground (have focus), this is corresponding to
      * {@link android.app.usage.UsageEvents.Event#ACTIVITY_RESUMED} event.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public long mLastTimeUsed;
 
     /**
      * Last time an activity is visible.
-     * @hide
      */
+    @Hide
     public long mLastTimeVisible;
 
     /**
      * Total time this package's activity is in foreground.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public long mTotalTimeInForeground;
 
     /**
      * Total time this package's activity is visible.
-     * @hide
      */
+    @Hide
     public long mTotalTimeVisible;
 
     /**
      * Last time foreground service is started.
-     * @hide
      */
+    @Hide
     public long mLastTimeForegroundServiceUsed;
 
     /**
      * Total time this package's foreground service is started.
-     * @hide
      */
+    @Hide
     public long mTotalTimeForegroundServiceUsed;
 
     /**
@@ -117,25 +110,22 @@ public final class UsageStats implements Parcelable {
      * since the epoch. Note that component usage is only reported in certain cases (e.g. broadcast
      * receiver, service, content provider).
      * See {@link UsageEvents.Event#APP_COMPONENT_USED}
-     * @hide
      */
+    @Hide
     public long mLastTimeComponentUsed;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public int mLaunchCount;
 
-    /**
-     * @hide
-     */
+    @Hide
     public int mAppLaunchCount;
 
-    /** Last activity ACTIVITY_RESUMED or ACTIVITY_PAUSED event.
-     * @hide
+    /**
+     * Last activity ACTIVITY_RESUMED or ACTIVITY_PAUSED event.
      * @deprecated use {@link #mActivities} instead.
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public int mLastEvent;
@@ -144,26 +134,23 @@ public final class UsageStats implements Parcelable {
      * Key is instanceId of the activity (ActivityRecode appToken hashCode)..
      * Value is this activity's last event, one of ACTIVITY_RESUMED, ACTIVITY_PAUSED or
      * ACTIVITY_STOPPED.
-     * @hide
      */
+    @Hide
     public SparseIntArray mActivities = new SparseIntArray();
+
     /**
      * If a foreground service is started, it has one entry in this map.
      * When a foreground service is stopped, it is removed from this set.
      * Key is foreground service class name.
      * Value is the foreground service's last event, it is FOREGROUND_SERVICE_START.
-     * @hide
      */
+    @Hide
     public ArrayMap<String, Integer> mForegroundServices = new ArrayMap<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     public ArrayMap<String, ArrayMap<String, Integer>> mChooserCounts = new ArrayMap<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     public SparseArray<SparseIntArray> mChooserCountsObfuscated = new SparseArray<>();
 
     @TestApi
@@ -189,9 +176,7 @@ public final class UsageStats implements Parcelable {
         mChooserCounts = new ArrayMap<>(stats.mChooserCounts);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public UsageStats getObfuscatedForInstantApp() {
         final UsageStats ret = new UsageStats(this);
 
@@ -291,8 +276,8 @@ public final class UsageStats implements Parcelable {
     /**
      * Returns the last time the package was used - defined by the latest of
      * mLastTimeUsed, mLastTimeVisible, mLastTimeForegroundServiceUsed, or mLastTimeComponentUsed.
-     * @hide
      */
+    @Hide
     public long getLastTimePackageUsed() {
         return Math.max(mLastTimeUsed,
                         Math.max(mLastTimeVisible,
@@ -469,8 +454,8 @@ public final class UsageStats implements Parcelable {
      * @param timeStamp timeStamp of the event.
      * @param eventType type of the event.
      * @param instanceId hashCode of the ActivityRecord's appToken.
-     * @hide
      */
+    @Hide
     private void updateActivity(String className, long timeStamp, int eventType, int instanceId) {
         if (eventType != ACTIVITY_RESUMED
                 && eventType != ACTIVITY_PAUSED
@@ -531,8 +516,8 @@ public final class UsageStats implements Parcelable {
      * @param className className of the foreground service.
      * @param timeStamp timeStamp of the event.
      * @param eventType type of the event.
-     * @hide
      */
+    @Hide
     private void updateForegroundService(String className, long timeStamp, int eventType) {
         if (eventType != FOREGROUND_SERVICE_STOP
                 && eventType != FOREGROUND_SERVICE_START) {
@@ -575,8 +560,8 @@ public final class UsageStats implements Parcelable {
      * @param eventType event type as in {@link UsageEvents.Event}
      * @param instanceId if className is an activity, the hashCode of ActivityRecord's appToken.
      *                 if className is not an activity, instanceId is not used.
-     * @hide
      */
+    @Hide
     public void update(String className, long timeStamp, int eventType, int instanceId) {
         switch(eventType) {
             case ACTIVITY_RESUMED:

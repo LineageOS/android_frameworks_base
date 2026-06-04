@@ -17,6 +17,7 @@
 package android.service.notification;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -40,9 +41,8 @@ public final class ZenDeviceEffects implements Parcelable {
 
     /**
      * Enum for the user-modifiable fields in this object.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             flag = true,
             prefix = {"FIELD_"},
@@ -64,55 +64,43 @@ public final class ZenDeviceEffects implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ModifiableField {}
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int FIELD_GRAYSCALE = 1 << 0;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_SUPPRESS_AMBIENT_DISPLAY = 1 << 1;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_DIM_WALLPAPER = 1 << 2;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_NIGHT_MODE = 1 << 3;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_DISABLE_AUTO_BRIGHTNESS = 1 << 4;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_DISABLE_TAP_TO_WAKE = 1 << 5;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_DISABLE_TILT_TO_WAKE = 1 << 6;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_DISABLE_TOUCH = 1 << 7;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_MINIMIZE_RADIO_USAGE = 1 << 8;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_MAXIMIZE_DOZE = 1 << 9;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_EXTRA_EFFECTS = 1 << 10;
 
-    /** @hide */
+    @Hide
     public static final int FIELD_NIGHT_LIGHT = 1 << 11;
 
-    /** @hide */
+    @Hide
     public static final int FIELD_BRIGHTNESS_CAP = 1 << 12;
 
     private static final int MAX_EFFECTS_LENGTH = 2_000; // characters
@@ -167,7 +155,7 @@ public final class ZenDeviceEffects implements Parcelable {
         mExtraEffects = Collections.unmodifiableSet(extraEffects);
     }
 
-    /** @hide */
+    @Hide
     public void validate() {
         int extraEffectsLength = 0;
         for (String extraEffect : mExtraEffects) {
@@ -243,7 +231,7 @@ public final class ZenDeviceEffects implements Parcelable {
         return "[" + String.join(", ", effects) + "]";
     }
 
-    /** @hide */
+    @Hide
     public static String fieldsToString(@ModifiableField int bitmask) {
         ArrayList<String> modified = new ArrayList<>();
         if ((bitmask & FIELD_GRAYSCALE) != 0) {
@@ -318,32 +306,32 @@ public final class ZenDeviceEffects implements Parcelable {
     /**
      * Whether the display's automatic brightness adjustment should be disabled while the rule is
      * active.
-     * @hide
      */
+    @Hide
     public boolean shouldDisableAutoBrightness() {
         return mDisableAutoBrightness;
     }
 
     /**
      * Whether "tap to wake" should be disabled while the rule is active.
-     * @hide
      */
+    @Hide
     public boolean shouldDisableTapToWake() {
         return mDisableTapToWake;
     }
 
     /**
      * Whether "tilt to wake" should be disabled while the rule is active.
-     * @hide
      */
+    @Hide
     public boolean shouldDisableTiltToWake() {
         return mDisableTiltToWake;
     }
 
     /**
      * Whether touch interactions should be disabled while the rule is active.
-     * @hide
      */
+    @Hide
     public boolean shouldDisableTouch() {
         return mDisableTouch;
     }
@@ -351,8 +339,8 @@ public final class ZenDeviceEffects implements Parcelable {
     /**
      * Whether radio (wi-fi, LTE, etc) traffic, and its attendant battery consumption, should be
      * minimized while the rule is active.
-     * @hide
      */
+    @Hide
     public boolean shouldMinimizeRadioUsage() {
         return mMinimizeRadioUsage;
     }
@@ -360,17 +348,16 @@ public final class ZenDeviceEffects implements Parcelable {
     /**
      * Whether Doze should be enhanced (e.g. with more aggressive activation, or less frequent
      * maintenance windows) while the rule is active.
-     * @hide
      */
+    @Hide
     public boolean shouldMaximizeDoze() {
         return mMaximizeDoze;
     }
 
     /**
      * Whether the night display transformation should be activated while the rule is active.
-     *
-     * @hide
      */
+    @Hide
     public boolean shouldUseNightLight() {
         return mNightLight;
     }
@@ -379,9 +366,8 @@ public final class ZenDeviceEffects implements Parcelable {
      * Gets the brightness cap that should be applied while the rule is active. This is reflected as
      * a {@code float} normalized to a range of [0, 1] where 1 indicates the maximum brightness
      * supported by the display.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     @FloatRange(from = BRIGHTNESS_CAP_MIN, to = BRIGHTNESS_CAP_MAX)
     public Float getBrightnessCap() {
@@ -401,8 +387,8 @@ public final class ZenDeviceEffects implements Parcelable {
 
     /**
      * Whether any of the effects are set up.
-     * @hide
      */
+    @Hide
     public boolean hasEffects() {
         return mGrayscale
                 || mSuppressAmbientDisplay
@@ -555,8 +541,8 @@ public final class ZenDeviceEffects implements Parcelable {
         /**
          * Sets whether the display's automatic brightness adjustment should be disabled while the
          * rule is active.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setShouldDisableAutoBrightness(boolean disableAutoBrightness) {
             mDisableAutoBrightness = disableAutoBrightness;
@@ -565,8 +551,8 @@ public final class ZenDeviceEffects implements Parcelable {
 
         /**
          * Sets whether "tap to wake" should be disabled while the rule is active.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setShouldDisableTapToWake(boolean disableTapToWake) {
             mDisableTapToWake = disableTapToWake;
@@ -575,8 +561,8 @@ public final class ZenDeviceEffects implements Parcelable {
 
         /**
          * Sets whether "tilt to wake" should be disabled while the rule is active.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setShouldDisableTiltToWake(boolean disableTiltToWake) {
             mDisableTiltToWake = disableTiltToWake;
@@ -585,8 +571,8 @@ public final class ZenDeviceEffects implements Parcelable {
 
         /**
          * Sets whether touch interactions should be disabled while the rule is active.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setShouldDisableTouch(boolean disableTouch) {
             mDisableTouch = disableTouch;
@@ -596,8 +582,8 @@ public final class ZenDeviceEffects implements Parcelable {
         /**
          * Sets whether radio (wi-fi, LTE, etc) traffic, and its attendant battery consumption,
          * should be minimized while the rule is active.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setShouldMinimizeRadioUsage(boolean minimizeRadioUsage) {
             mMinimizeRadioUsage = minimizeRadioUsage;
@@ -607,8 +593,8 @@ public final class ZenDeviceEffects implements Parcelable {
         /**
          * Sets whether Doze should be enhanced (e.g. with more aggressive activation, or less
          * frequent maintenance windows) while the rule is active.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setShouldMaximizeDoze(boolean maximizeDoze) {
             mMaximizeDoze = maximizeDoze;
@@ -618,9 +604,8 @@ public final class ZenDeviceEffects implements Parcelable {
         /**
          * Sets whether the night display transformation should be activated while the rule is
          * active.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setShouldUseNightLight(boolean nightLight) {
             mNightLight = nightLight;
@@ -631,9 +616,8 @@ public final class ZenDeviceEffects implements Parcelable {
          * Sets whether the maximum brightness of the display should be capped while the rule is
          * active. This is reflected as a {@code float} normalized to a range of [0, 1] where 1
          * indicates the maximum brightness supported by the display.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setBrightnessCap(
                 @Nullable @FloatRange(from = BRIGHTNESS_CAP_MIN, to = BRIGHTNESS_CAP_MAX)
@@ -664,9 +648,8 @@ public final class ZenDeviceEffects implements Parcelable {
          * custom {@link DeviceEffectsApplier}.
          *
          * @apiNote The total size of the extra effects (concatenation of strings) is limited.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder addExtraEffects(@NonNull Set<String> extraEffects) {
             mExtraEffects.addAll(Objects.requireNonNull(extraEffects));
@@ -679,9 +662,8 @@ public final class ZenDeviceEffects implements Parcelable {
          * custom {@link DeviceEffectsApplier}.
          *
          * @apiNote The total size of the extra effects (concatenation of strings) is limited.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder addExtraEffect(@NonNull String extraEffect) {
             mExtraEffects.add(Objects.requireNonNull(extraEffect));
@@ -694,9 +676,8 @@ public final class ZenDeviceEffects implements Parcelable {
          * boolean value, currently the structure dictates {@code true} to be most restrictive,
          * essentially logically-ORing the effect set. For {@link #getBrightnessCap()}, the lower
          * range is chosen.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder add(@Nullable ZenDeviceEffects effects) {
             if (effects == null) return this;

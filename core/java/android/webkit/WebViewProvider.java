@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -496,8 +497,9 @@ public interface WebViewProvider {
         }
 
         /**
-         * @hide Only used by WebView.
+         * Only used by WebView.
          */
+        @Hide
         @SuppressWarnings("unused")
         @Nullable
         default PointerIcon onResolvePointerIcon(@NonNull MotionEvent event, int pointerIndex) {

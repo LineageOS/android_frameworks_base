@@ -16,13 +16,12 @@
 
 package android.appwidget;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.widget.RemoteViews;
 
-/**
- * @hide
- */
+@Hide
 public class PendingHostUpdate implements Parcelable {
 
     static final int TYPE_VIEWS_UPDATE = 0;

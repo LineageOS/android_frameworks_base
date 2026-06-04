@@ -19,6 +19,7 @@ package android.appwidget;
 import static android.appwidget.flags.Flags.FLAG_ENGAGEMENT_METRICS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.usage.UsageEvents;
@@ -40,10 +41,11 @@ import java.util.Arrays;
  */
 @FlaggedApi(FLAG_ENGAGEMENT_METRICS)
 public final class AppWidgetEvent implements Parcelable {
+
     /**
      * Max number of clicked and scrolled IDs stored per event.
-     * @hide
      */
+    @Hide
     public static final int MAX_NUM_ITEMS = 10;
 
     private final int mAppWidgetId;
@@ -182,8 +184,8 @@ public final class AppWidgetEvent implements Parcelable {
 
     /**
      * Create a PersistableBundle that represents this event.
-     * @hide
      */
+    @Hide
     @NonNull
     public PersistableBundle toBundle() {
         PersistableBundle extras = new PersistableBundle();
@@ -210,8 +212,8 @@ public final class AppWidgetEvent implements Parcelable {
 
     /**
      * Create an AppWidgetEvent from a {@link UsageEvents.Event}.
-     * @hide
      */
+    @Hide
     @NonNull
     public static AppWidgetEvent fromUsageEvent(@NonNull UsageEvents.Event usageEvent) {
         PersistableBundle extras = usageEvent.getExtras();
@@ -250,8 +252,8 @@ public final class AppWidgetEvent implements Parcelable {
 
     /**
      * Returns true if the given {@link UsageEvents.Event} contains an app widget interaction event.
-     * @hide
      */
+    @Hide
     public static boolean isAppWidgetEvent(@NonNull UsageEvents.Event event) {
         return event.getEventType() == UsageEvents.Event.USER_INTERACTION
             && event.getExtras().getString(UsageStatsManager.EXTRA_EVENT_ACTION).equals(
@@ -261,9 +263,8 @@ public final class AppWidgetEvent implements Parcelable {
 
     /**
      * Builder class to construct AppWidgetEvent objects.
-     *
-     * @hide
      */
+    @Hide
     public static class Builder {
         @NonNull
         private final ArraySet<Integer> mClickedIds = new ArraySet<>(MAX_NUM_ITEMS);

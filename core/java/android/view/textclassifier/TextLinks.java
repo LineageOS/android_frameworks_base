@@ -17,6 +17,7 @@
 package android.view.textclassifier;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -58,8 +59,8 @@ public final class TextLinks implements Parcelable {
 
     /**
      * Return status of an attempt to apply TextLinks to text.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({STATUS_LINKS_APPLIED, STATUS_NO_LINKS_FOUND, STATUS_NO_LINKS_APPLIED,
             STATUS_DIFFERENT_TEXT, STATUS_UNSUPPORTED_CHARACTER})
@@ -80,7 +81,7 @@ public final class TextLinks implements Parcelable {
     /** The specified text contains unsupported characters. */
     public static final int STATUS_UNSUPPORTED_CHARACTER = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({APPLY_STRATEGY_IGNORE, APPLY_STRATEGY_REPLACE})
     public @interface ApplyStrategy {}
@@ -388,8 +389,8 @@ public final class TextLinks implements Parcelable {
          * Returns whether the TextClassifier can fallback to legacy links if smart linkify is
          * disabled.
          * <strong>Note: </strong>This is not parcelled.
-         * @hide
          */
+        @Hide
         public boolean isLegacyFallback() {
             return mLegacyFallback;
         }
@@ -414,9 +415,8 @@ public final class TextLinks implements Parcelable {
 
         /**
          * Sets the information about the {@link SystemTextClassifier} that sent this request.
-         *
-         * @hide
          */
+        @Hide
         @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
         public void setSystemTextClassifierMetadata(
                 @Nullable SystemTextClassifierMetadata systemTcMetadata) {
@@ -425,9 +425,8 @@ public final class TextLinks implements Parcelable {
 
         /**
          * Returns the information about the {@link SystemTextClassifier} that sent this request.
-         *
-         * @hide
          */
+        @Hide
         @Nullable
         public SystemTextClassifierMetadata getSystemTextClassifierMetadata() {
             return mSystemTcMetadata;
@@ -496,8 +495,8 @@ public final class TextLinks implements Parcelable {
              * <p><strong>Note: </strong>This is not parcelled.
              *
              * @return this builder
-             * @hide
              */
+            @Hide
             @NonNull
             public Builder setLegacyFallback(boolean legacyFallback) {
                 mLegacyFallback = legacyFallback;
@@ -595,18 +594,20 @@ public final class TextLinks implements Parcelable {
 
         /**
          * How the clickspan is triggered.
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef({INVOCATION_METHOD_UNSPECIFIED, INVOCATION_METHOD_TOUCH,
                 INVOCATION_METHOD_KEYBOARD})
         public @interface InvocationMethod {}
 
-        /** @hide */
+        @Hide
         public static final int INVOCATION_METHOD_UNSPECIFIED = -1;
-        /** @hide */
+
+        @Hide
         public static final int INVOCATION_METHOD_TOUCH = 0;
-        /** @hide */
+
+        @Hide
         public static final int INVOCATION_METHOD_KEYBOARD = 1;
 
         private final TextLink mTextLink;
@@ -620,7 +621,7 @@ public final class TextLinks implements Parcelable {
             onClick(widget, INVOCATION_METHOD_UNSPECIFIED);
         }
 
-        /** @hide */
+        @Hide
         public final void onClick(View widget, @InvocationMethod int invocationMethod) {
             if (widget instanceof TextView) {
                 final TextView textView = (TextView) widget;
@@ -650,7 +651,7 @@ public final class TextLinks implements Parcelable {
             return mTextLink;
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting(visibility = Visibility.PRIVATE)
         @Nullable
         public final String getUrl() {

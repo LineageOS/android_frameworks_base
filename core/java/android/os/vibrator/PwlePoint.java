@@ -16,21 +16,22 @@
 
 package android.os.vibrator;
 
+import android.annotation.Hide;
+
 import java.util.Objects;
 
 /**
  * A {@link PwlePoint} represents a single point in an envelope vibration effect. Defined by its
  * amplitude, frequency and time to transition to this point from the previous one in the envelope.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class PwlePoint {
     private final float mAmplitude;
     private final float mFrequencyHz;
     private final int mTimeMillis;
 
-    /** @hide */
+    @Hide
     public PwlePoint(float amplitude, float frequencyHz, int timeMillis) {
         mAmplitude = amplitude;
         mFrequencyHz = frequencyHz;

@@ -18,6 +18,7 @@ package android.appwidget;
 
 import android.annotation.BroadcastBehavior;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresFeature;
@@ -122,8 +123,8 @@ public class AppWidgetManager {
 
     /**
      * Similar to ACTION_APPWIDGET_PICK, but used from keyguard
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String
             ACTION_KEYGUARD_APPWIDGET_PICK = "android.appwidget.action.KEYGUARD_APPWIDGET_PICK";
@@ -324,16 +325,15 @@ public class AppWidgetManager {
     /**
      * An intent extra to pass to the AppWidget picker which allows the picker to filter
      * the list based on the {@link AppWidgetProviderInfo#widgetCategory}.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CATEGORY_FILTER = "categoryFilter";
 
     /**
      * An intent extra to pass to the AppWidget picker to specify whether or not to sort
      * the list of caller-specified extra AppWidgets along with the rest of the AppWidgets
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CUSTOM_SORT = "customSort";
 
     /**
@@ -368,9 +368,8 @@ public class AppWidgetManager {
     /**
      * A combination broadcast of APPWIDGET_ENABLED and APPWIDGET_UPDATE.
      * Sent during boot time and when the host is binding the widget for the very first time
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(explicitOnly = true)
     public static final String ACTION_APPWIDGET_ENABLE_AND_UPDATE = "android.appwidget.action"
@@ -507,15 +506,15 @@ public class AppWidgetManager {
      *
      * A single widget interaction event describes what user interactions happened during a single
      * impression of the widget.
-     * @hide
      */
+    @Hide
     static final String EVENT_TYPE_WIDGET_INTERACTION = "widget_interaction";
 
     /**
      * This is the value of {@link UsageStatsManager.EXTRA_EVENT_CATEGORY} in the event bundle for
      * widget user interaction events.
-     * @hide
      */
+    @Hide
     public static final String EVENT_CATEGORY_APPWIDGET = "android.appwidget";
 
     /**
@@ -527,8 +526,8 @@ public class AppWidgetManager {
      * the view with {@link RemoteViews#setAppWidgetEventTag}.
      *
      * @see android.widget.RemoteViews#setAppWidgetEventTag
-     * @hide
      */
+    @Hide
     static final String EXTRA_EVENT_CLICKED_VIEWS =
             "android.appwidget.extra.EVENT_CLICKED_VIEWS";
 
@@ -541,16 +540,16 @@ public class AppWidgetManager {
      * the view with {@link RemoteViews#setAppWidgetEventTag}.
      *
      * @see android.widget.RemoteViews#setAppWidgetEventTag
-     * @hide
      */
+    @Hide
     static final String EXTRA_EVENT_SCROLLED_VIEWS =
             "android.appwidget.extra.EVENT_SCROLLED_VIEWS";
 
     /**
      * This bundle extra contains a long that represents the duration of time in milliseconds
      * during which the widget was visible.
-     * @hide
      */
+    @Hide
     static final String EXTRA_EVENT_DURATION_MS =
             "android.appwidget.extra.EVENT_DURATION_MS";
 
@@ -560,23 +559,23 @@ public class AppWidgetManager {
      * event.
      *
      * This Rect indicates the current position and size of the widget.
-     * @hide
      */
+    @Hide
     static final String EXTRA_EVENT_POSITION_RECT =
             "android.appwidget.extra.EVENT_POSITION_RECT";
 
     /**
      * This bundle extra contains a long that describes the start (in epoch milliseconds) of the
      * time range that this event represents.
-     * @hide
      */
+    @Hide
     static final String EXTRA_EVENT_START = "android.appwidget.extra.EVENT_START";
 
     /**
      * This bundle extra contains a long that describes the end (in epoch milliseconds) of the time
      * range that this event represents.
-     * @hide
      */
+    @Hide
     static final String EXTRA_EVENT_END = "android.appwidget.extra.EVENT_END";
 
     private static final String TAG = "AppWidgetManager";
@@ -607,9 +606,8 @@ public class AppWidgetManager {
 
     /**
      * The maximum waiting time for remote adapter conversion in milliseconds
-     *
-     * @hide
      */
+    @Hide
     private static final long MAX_ADAPTER_CONVERSION_WAITING_TIME_MS = 20_000;
 
     /**
@@ -645,8 +643,8 @@ public class AppWidgetManager {
      *
      * @param context The current context in which to operate.
      * @param service The backing system service.
-     * @hide
      */
+    @Hide
     public AppWidgetManager(Context context, IAppWidgetService service) {
         mContext = context;
         mPackageName = context.getOpPackageName();
@@ -1118,9 +1116,8 @@ public class AppWidgetManager {
      *
      * @see android.os.Process#myUserHandle()
      * @see android.os.UserManager#getUserProfiles()
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public List<AppWidgetProviderInfo> getInstalledProviders(int categoryFilter) {
         if (mService == null) {
@@ -1145,9 +1142,8 @@ public class AppWidgetManager {
      *
      * @see android.os.Process#myUserHandle()
      * @see android.os.UserManager#getUserProfiles()
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public List<AppWidgetProviderInfo> getInstalledProvidersForProfile(int categoryFilter,
             @Nullable UserHandle profile, @Nullable String packageName) {
@@ -1212,8 +1208,8 @@ public class AppWidgetManager {
      * @param appWidgetId     The AppWidget instance for which to set the RemoteViews.
      * @param provider      The {@link android.content.BroadcastReceiver} that will be the AppWidget
      *                      provider for this AppWidget.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void bindAppWidgetId(int appWidgetId, ComponentName provider) {
         if (mService == null) {
@@ -1234,9 +1230,8 @@ public class AppWidgetManager {
      *                      provider for this AppWidget.
      * @param options       Bundle containing options for the AppWidget. See also
      *                      {@link #updateAppWidgetOptions(int, Bundle)}
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void bindAppWidgetId(int appWidgetId, ComponentName provider, Bundle options) {
         if (mService == null) {
@@ -1331,8 +1326,8 @@ public class AppWidgetManager {
      * @param packageName The package for which the permission is being queried
      * @param userId The user id of the user under which the package runs.
      * @return true if the package was granted permission by the user to bind app widgets
-     * @hide
      */
+    @Hide
     public boolean hasBindAppWidgetPermission(String packageName, int userId) {
         if (mService == null) {
             return false;
@@ -1351,8 +1346,8 @@ public class AppWidgetManager {
      *
      * @param packageName        The package for which the permission is being queried
      * @return true if the package was granted permission by the user to bind app widgets
-     * @hide
      */
+    @Hide
     public boolean hasBindAppWidgetPermission(String packageName) {
         if (mService == null) {
             return false;
@@ -1371,9 +1366,8 @@ public class AppWidgetManager {
      *
      * @param packageName The package whose permission is being changed
      * @param permission Whether to give the package permission to bind widgets
-     *
-     * @hide
      */
+    @Hide
     public void setBindAppWidgetPermission(String packageName, boolean permission) {
         if (mService == null) {
             return;
@@ -1421,9 +1415,7 @@ public class AppWidgetManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isBoundWidgetPackage(String packageName, int userId) {
         if (mService == null) {
             return false;
@@ -1463,8 +1455,8 @@ public class AppWidgetManager {
 
     /**
      * Only used during development. Can be deleted before release.
-     * @hide
      */
+    @Hide
     public boolean requestPinAppWidget(@NonNull ComponentName provider,
             @Nullable PendingIntent successCallback) {
         return requestPinAppWidget(provider, null, successCallback);
@@ -1521,8 +1513,8 @@ public class AppWidgetManager {
      * Note an app widget is tapped on.
      *
      * @param appWidgetId App widget id.
-     * @hide
      */
+    @Hide
     public void noteAppWidgetTapped(int appWidgetId) {
         try {
             mService.noteAppWidgetTapped(mPackageName, appWidgetId);
@@ -1616,7 +1608,7 @@ public class AppWidgetManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public void setConfigActivityComplete(int widgetId) {
         try {
             mService.setConfigActivityComplete(widgetId);
@@ -1665,9 +1657,7 @@ public class AppWidgetManager {
         }, name));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class ServiceCollectionCache {
 
         private final Context mContext;

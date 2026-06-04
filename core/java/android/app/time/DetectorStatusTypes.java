@@ -15,6 +15,7 @@
  */
 package android.app.time;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,9 +36,8 @@ import java.lang.annotation.Target;
  *       e.g. for time zone devices can have a "location" detection algorithm, where the device's
  *       location is used to detect the time zone.
  * </ul>
- *
- * @hide
  */
+@Hide
 public final class DetectorStatusTypes {
 
     /** A status code for a detector. */

@@ -16,6 +16,7 @@
 
 package android.os.vibrator;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.os.Parcel;
@@ -51,8 +52,8 @@ public final class StepSegment extends VibrationEffectSegment {
      * @param amplitude The vibration amplitude, a value between 0 and 1 inclusive, or
      *                  {@link VibrationEffect#DEFAULT_AMPLITUDE}.
      * @param duration The duration of the segment in milliseconds. Must be positive.
-     * @hide
      */
+    @Hide
     public StepSegment(float amplitude, int duration) {
         this(amplitude, duration, -1);
     }
@@ -67,8 +68,8 @@ public final class StepSegment extends VibrationEffectSegment {
      *                        overall {@link VibrationEffect}. The default value is -1. When the
      *                        value is negative, it means the segment is not the first segment of an
      *                        atomic event, it is an intermediate segment.
-     * @hide
      */
+    @Hide
     public StepSegment(float amplitude, int duration, long startTimeMillis) {
         super(startTimeMillis);
         mAmplitude = amplitude;
@@ -95,20 +96,20 @@ public final class StepSegment extends VibrationEffectSegment {
         return mDuration;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean areVibrationFeaturesSupported(@NonNull VibratorInfo vibratorInfo) {
         return !amplitudeRequiresAmplitudeControl(mAmplitude)
                 || vibratorInfo.hasAmplitudeControl();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isHapticFeedbackCandidate() {
         return true;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void validate() {
         VibrationEffectSegment.checkDurationArgument(mDuration, "duration");
@@ -117,7 +118,7 @@ public final class StepSegment extends VibrationEffectSegment {
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public StepSegment resolve(int defaultAmplitude) {
@@ -134,7 +135,7 @@ public final class StepSegment extends VibrationEffectSegment {
                 getStartTimeMillis());
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public StepSegment scale(float scaleFactor) {
@@ -148,7 +149,7 @@ public final class StepSegment extends VibrationEffectSegment {
         return new StepSegment(newAmplitude, mDuration, getStartTimeMillis());
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public StepSegment applyAdaptiveScale(float scaleFactor) {
@@ -162,14 +163,14 @@ public final class StepSegment extends VibrationEffectSegment {
         return new StepSegment(newAmplitude, mDuration, getStartTimeMillis());
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public StepSegment applyEffectStrength(int effectStrength) {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public StepSegment applyStartTime(long startTimeMillis) {
@@ -189,7 +190,7 @@ public final class StepSegment extends VibrationEffectSegment {
                 + "}";
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String toDebugString() {
         return String.format("Step=%dms(amplitude=%.2f%s)", mDuration, mAmplitude,

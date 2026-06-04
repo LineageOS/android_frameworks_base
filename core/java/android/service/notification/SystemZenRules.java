@@ -16,6 +16,7 @@
 
 package android.service.notification;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
@@ -36,8 +37,8 @@ import java.util.Objects;
 
 /**
  * Helper methods for schedule-type (system-owned) rules.
- * @hide
  */
+@Hide
 public final class SystemZenRules {
 
     private static final String TAG = "SystemZenRules";

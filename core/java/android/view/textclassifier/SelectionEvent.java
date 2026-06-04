@@ -16,6 +16,7 @@
 
 package android.view.textclassifier;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,7 +39,7 @@ import java.util.Objects;
  */
 public final class SelectionEvent implements Parcelable {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({ACTION_OVERTYPE, ACTION_COPY, ACTION_PASTE, ACTION_CUT,
             ACTION_SHARE, ACTION_SMART_SHARE, ACTION_DRAG, ACTION_ABANDON,
@@ -77,7 +78,7 @@ public final class SelectionEvent implements Parcelable {
     /** User reset the smart selection. */
     public static final int ACTION_RESET = 201;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({ACTION_OVERTYPE, ACTION_COPY, ACTION_PASTE, ACTION_CUT,
             ACTION_SHARE, ACTION_SMART_SHARE, ACTION_DRAG, ACTION_ABANDON,
@@ -104,7 +105,7 @@ public final class SelectionEvent implements Parcelable {
     /** Something else other than User or the default TextClassifier triggered a selection. */
     public static final int EVENT_AUTO_SELECTION = 5;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({INVOCATION_MANUAL, INVOCATION_LINK, INVOCATION_UNKNOWN})
     public @interface InvocationMethod {}
@@ -378,8 +379,8 @@ public final class SelectionEvent implements Parcelable {
 
     /**
      * Sets the event type.
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void setEventType(@EventType int eventType) {
         mEventType = eventType;
@@ -409,18 +410,16 @@ public final class SelectionEvent implements Parcelable {
 
     /**
      * Sets the information about the {@link SystemTextClassifier} that sent this request.
-     *
-     * @hide
      */
+    @Hide
     void setSystemTextClassifierMetadata(@Nullable SystemTextClassifierMetadata systemTcMetadata) {
         mSystemTcMetadata = systemTcMetadata;
     }
 
     /**
      * Returns the information about the {@link SystemTextClassifier} that sent this request.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public SystemTextClassifierMetadata getSystemTextClassifierMetadata() {
         return mSystemTcMetadata;
@@ -445,8 +444,8 @@ public final class SelectionEvent implements Parcelable {
 
     /**
      * Sets the {@link TextClassificationContext} for this event.
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void setTextClassificationSessionContext(TextClassificationContext context) {
         mPackageName = context.getPackageName();
@@ -464,8 +463,8 @@ public final class SelectionEvent implements Parcelable {
 
     /**
      * Sets the invocationMethod for this event.
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void setInvocationMethod(@InvocationMethod int invocationMethod) {
         mInvocationMethod = invocationMethod;
@@ -529,7 +528,7 @@ public final class SelectionEvent implements Parcelable {
         return mEventIndex;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public SelectionEvent setEventIndex(int index) {
         mEventIndex = index;
@@ -544,7 +543,7 @@ public final class SelectionEvent implements Parcelable {
         return mSessionId;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public SelectionEvent setSessionId(@Nullable TextClassificationSessionId id) {
         mSessionId = id;
@@ -559,7 +558,7 @@ public final class SelectionEvent implements Parcelable {
         return mStart;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public SelectionEvent setStart(int start) {
         mStart = start;
@@ -574,7 +573,7 @@ public final class SelectionEvent implements Parcelable {
         return mEnd;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public SelectionEvent setEnd(int end) {
         mEnd = end;
@@ -589,7 +588,7 @@ public final class SelectionEvent implements Parcelable {
         return mSmartStart;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public SelectionEvent setSmartStart(int start) {
         this.mSmartStart = start;
@@ -604,7 +603,7 @@ public final class SelectionEvent implements Parcelable {
         return mSmartEnd;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public SelectionEvent setSmartEnd(int end) {
         mSmartEnd = end;

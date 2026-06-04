@@ -16,6 +16,7 @@
 
 package android.service.controls.templates;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -24,8 +25,8 @@ import com.android.internal.util.Preconditions;
 
 /**
  * Wrapper for parceling/unparceling {@link ControlTemplate}.
- * @hide
  */
+@Hide
 public final class ControlTemplateWrapper implements Parcelable {
 
     private final @NonNull ControlTemplate mControlTemplate;

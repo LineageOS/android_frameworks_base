@@ -15,6 +15,8 @@
  */
 
 package android.view.textclassifier;
+import android.annotation.Hide;
+
 
 /**
  * Logging for android.view.textclassifier package.
@@ -22,9 +24,8 @@ package android.view.textclassifier;
  * To enable full log:
  * 1. adb shell setprop log.tag.androidtc VERBOSE
  * 2. adb shell stop && adb shell start
- *
- * @hide
  */
+@Hide
 public final class Log {
 
     /**

@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.graphics.Bitmap;
@@ -291,7 +292,7 @@ public class WebViewClient {
     /** Resource load was canceled by Safe Browsing */
     public static final int ERROR_UNSAFE_RESOURCE = -16;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SAFE_BROWSING_THREAT_" }, value = {
             SAFE_BROWSING_THREAT_UNKNOWN,
             SAFE_BROWSING_THREAT_MALWARE,

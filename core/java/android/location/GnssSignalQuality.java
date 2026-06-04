@@ -16,13 +16,13 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.server.location.ServerLocationProtoEnums;
 
 /**
  * Gnss signal quality information.
- *
- * @hide
  */
+@Hide
 public interface GnssSignalQuality {
 
     int GNSS_SIGNAL_QUALITY_UNKNOWN =

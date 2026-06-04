@@ -18,6 +18,7 @@ package android.app.time;
 
 import static android.app.time.Capabilities.CAPABILITY_NOT_APPLICABLE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -127,9 +128,8 @@ public final class TimeZoneCapabilities implements Parcelable {
      *
      * <p>Not part of the SDK API because it is intended for use by SettingsUI, which can display
      * text about needing it to be on for location-based time zone detection.
-     *
-     * @hide
      */
+    @Hide
     public boolean isUseLocationEnabled() {
         return mUseLocationEnabled;
     }
@@ -161,9 +161,8 @@ public final class TimeZoneCapabilities implements Parcelable {
      * Returns the capability state associated with the user's ability to modify the time zone
      * notification setting. The setting can be updated via {@link
      * TimeManager#updateTimeZoneConfiguration(TimeZoneConfiguration)}.
-     *
-     * @hide
      */
+    @Hide
     @CapabilityState
     public int getConfigureNotificationsEnabledCapability() {
         return mConfigureNotificationsEnabledCapability;
@@ -173,9 +172,8 @@ public final class TimeZoneCapabilities implements Parcelable {
      * Returns the capability state associated with the user's ability to modify the time zone
      * offset change (e.g. DST) notification setting. The setting can be updated via {@link
      * TimeManager#updateTimeZoneConfiguration(TimeZoneConfiguration)}.
-     *
-     * @hide
      */
+    @Hide
     @CapabilityState
     public int getConfigureTimeZoneOffsetChangeNotificationsEnabledCapability() {
         return mConfigureTimeZoneOffsetChangeNotificationsEnabledCapability;
@@ -186,9 +184,8 @@ public final class TimeZoneCapabilities implements Parcelable {
      * {@code requestedChanges}, if {@code this} capabilities allow. The new configuration is
      * returned. If the capabilities do not permit one or more of the requested changes then {@code
      * null} is returned.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public TimeZoneConfiguration tryApplyConfigChanges(
             @NonNull TimeZoneConfiguration config,
@@ -287,9 +284,8 @@ public final class TimeZoneCapabilities implements Parcelable {
 
     /**
      * A builder of {@link TimeZoneCapabilities} objects.
-     *
-     * @hide
      */
+    @Hide
     public static class Builder {
 
         @NonNull private UserHandle mUserHandle;

@@ -16,6 +16,7 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -209,7 +210,7 @@ public final class SQLiteDatabase extends SQLiteClosable {
      */
     public static final int CONFLICT_NONE = 0;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static final String[] CONFLICT_VALUES = new String[]
             {"", " OR ROLLBACK ", " OR ABORT ", " OR FAIL ", " OR IGNORE ", " OR REPLACE "};
@@ -272,8 +273,8 @@ public final class SQLiteDatabase extends SQLiteClosable {
      * literals must be enclosed in single quotes; double-quotes are reserved for identifiers like
      * column names.
      * See https://www.sqlite.org/quirks.html#double_quoted_string_literals_are_accepted
-     * @hide
      */
+    @Hide
     // LINT.IfChange
     public static final int NO_DOUBLE_QUOTED_STRS = 0x00000020;
     // LINT.ThenChange(/core/jni/android_database_SQLiteConnection.cpp)
@@ -305,9 +306,8 @@ public final class SQLiteDatabase extends SQLiteClosable {
     /**
      * Open flag: Flag for {@link #openDatabase} to enable the legacy Compatibility WAL when opening
      * database.
-     *
-     * @hide
      */
+    @Hide
     public static final int ENABLE_LEGACY_COMPATIBILITY_WAL = 0x80000000;
 
     /**
@@ -318,9 +318,7 @@ public final class SQLiteDatabase extends SQLiteClosable {
      */
     public static final int MAX_SQL_CACHE_SIZE = 100;
 
-    /**
-     * @hide
-     */
+    @Hide
     @StringDef(prefix = {"JOURNAL_MODE_"},
             value =
                     {
@@ -408,9 +406,7 @@ public final class SQLiteDatabase extends SQLiteClosable {
      */
     public static final String JOURNAL_MODE_OFF = "OFF";
 
-    /**
-     * @hide
-     */
+    @Hide
     @StringDef(prefix = {"SYNC_MODE_"},
             value =
                     {
@@ -1097,7 +1093,7 @@ public final class SQLiteDatabase extends SQLiteClosable {
     }
 
 
-    /** @hide */
+    @Hide
     public static boolean deleteDatabase(@NonNull File file, boolean removeCheckFile) {
         if (file == null) {
             throw new IllegalArgumentException("file must not be null");
@@ -1139,8 +1135,8 @@ public final class SQLiteDatabase extends SQLiteClosable {
      * @throws IllegalStateException if the database is not open.
      *
      * @see #isReadOnly()
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void reopenReadWrite() {
         synchronized (mLock) {
@@ -2209,7 +2205,7 @@ public final class SQLiteDatabase extends SQLiteClosable {
         executeSql(sql, bindArgs);
     }
 
-    /** @hide */
+    @Hide
     public int executeSql(@NonNull String sql, @NonNull Object[] bindArgs)
             throws SQLException {
         acquireReference();
@@ -2352,8 +2348,8 @@ public final class SQLiteDatabase extends SQLiteClosable {
      * Returns true if the database is in-memory db.
      *
      * @return True if the database is in-memory.
-     * @hide
      */
+    @Hide
     public boolean isInMemoryDatabase() {
         synchronized (mLock) {
             return mConfigurationLocked.isInMemoryDb();
@@ -2454,7 +2450,7 @@ public final class SQLiteDatabase extends SQLiteClosable {
         }
     }
 
-    /** @hide */
+    @Hide
     @NeverCompile
     public double getStatementCacheMissRate() {
         synchronized (mLock) {
@@ -2948,8 +2944,8 @@ public final class SQLiteDatabase extends SQLiteClosable {
      * A callback interface for a custom sqlite3 function.
      * This can be used to create a function that can be called from
      * sqlite3 database triggers.
-     * @hide
      */
+    @Hide
     public interface CustomFunction {
         public void callback(String[] args);
     }
@@ -3065,8 +3061,8 @@ public final class SQLiteDatabase extends SQLiteClosable {
         /**
          * Creates a new instance of builder {@link Builder#Builder(OpenParams) initialized} with
          * {@code this} parameters.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder toBuilder() {
             return new Builder(this);
@@ -3129,8 +3125,8 @@ public final class SQLiteDatabase extends SQLiteClosable {
 
             /**
              * Returns true if {@link #ENABLE_WRITE_AHEAD_LOGGING} flag is set
-             * @hide
              */
+            @Hide
             public boolean isWriteAheadLoggingEnabled() {
                 return (mOpenFlags & ENABLE_WRITE_AHEAD_LOGGING) != 0;
             }
@@ -3178,8 +3174,8 @@ public final class SQLiteDatabase extends SQLiteClosable {
             /**
              * Sets {@link #ENABLE_WRITE_AHEAD_LOGGING} flag if {@code enabled} is {@code true},
              * unsets otherwise
-             * @hide
              */
+            @Hide
             public void setWriteAheadLoggingEnabled(boolean enabled) {
                 if (enabled) {
                     addOpenFlags(ENABLE_WRITE_AHEAD_LOGGING);
@@ -3283,7 +3279,7 @@ public final class SQLiteDatabase extends SQLiteClosable {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"OPEN_", "CREATE_", "NO_", "ENABLE_"}, value = {
             OPEN_READWRITE,
             OPEN_READONLY,
@@ -3295,7 +3291,7 @@ public final class SQLiteDatabase extends SQLiteClosable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface DatabaseOpenFlags {}
 
-    /** @hide */
+    @Hide
     public static void wipeDetected(String filename, String reason) {
         wtfAsSystemServer(TAG, "DB wipe detected:"
                 + " package=" + ActivityThread.currentPackageName()
@@ -3306,7 +3302,7 @@ public final class SQLiteDatabase extends SQLiteClosable {
                 new Throwable("STACKTRACE"));
     }
 
-    /** @hide */
+    @Hide
     public static String getFileTimestamps(String path) {
         try {
             BasicFileAttributes attr = Files.readAttributes(
@@ -3319,7 +3315,7 @@ public final class SQLiteDatabase extends SQLiteClosable {
         }
     }
 
-    /** @hide */
+    @Hide
     static void wtfAsSystemServer(String tag, String message, Throwable stacktrace) {
         Log.e(tag, message, stacktrace);
         ContentResolver.onDbCorruption(tag, message, stacktrace);
