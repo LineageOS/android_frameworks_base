@@ -9310,7 +9310,111 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        Flags.FLAG_ENABLE_DISCONNECT_RESIZE,
+    )
+    fun onDisplayDisconnect_desktopModeSupported_taskResizedBasedOnLastKnownBounds() {
+        val defaultDisplayTask = setUpFreeformTask()
+        val transition = Binder()
+        val secondDisplayLayout = mock(DisplayLayout::class.java)
+        whenever(displayController.getDisplayLayout(SECOND_DISPLAY))
+            .thenReturn(secondDisplayLayout)
+        whenever(secondDisplayLayout.height()).thenReturn(1600)
+        whenever(secondDisplayLayout.width()).thenReturn(2560)
+        whenever(secondDisplayLayout.densityDpi()).thenReturn(240)
+        whenever(secondDisplayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(Rect(0, 0, 2560, 1600))
+        }
+        taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
+        taskRepository.setActiveDesk(
+            displayId = SECOND_DISPLAY,
+            deskId = DISCONNECTED_DESK_ID,
+        )
+        val secondDisplayTask =
+            setUpFreeformTask(
+                    displayId = SECOND_DISPLAY,
+                    deskId = DISCONNECTED_DESK_ID,
+                    bounds = Rect(100, 100, 500, 500),
+                )
+                .apply { isResizeable = true }
+
+        val lastKnownBounds = Rect(200, 200, 600, 600)
+        taskRepository.lastKnownBoundsByTaskPerDisplay[secondDisplayTask.taskId] =
+            mutableMapOf(DEFAULT_DISPLAY to lastKnownBounds)
+
+        val wct =
+            performDisplayDisconnectTransition(
+                transition = transition,
+                desktopSupportedOnDefaultDisplay = true,
+                taskOnSecondDisplayHasFocus = true,
+                defaultDisplayTask = defaultDisplayTask,
+                secondDisplayTask = secondDisplayTask,
+            )
+        assertThat(findBoundsChange(wct, secondDisplayTask)).isEqualTo(lastKnownBounds)
+        verify(taskSnapshotManager).takeTaskSnapshot(secondDisplayTask.taskId, true)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        Flags.FLAG_ENABLE_DISCONNECT_RESIZE,
+    )
+    fun onDisplayDisconnect_noLastKnownBounds_taskResizedBasedOnInitialBounds() {
+        val defaultDisplayTask = setUpFreeformTask()
+        val transition = Binder()
+        val secondDisplayLayout = mock(DisplayLayout::class.java)
+        val defaultDisplayLayout = mock(DisplayLayout::class.java)
+        whenever(displayController.getDisplayLayout(SECOND_DISPLAY))
+            .thenReturn(secondDisplayLayout)
+        whenever(displayController.getDisplayLayout(DEFAULT_DISPLAY))
+            .thenReturn(defaultDisplayLayout)
+        whenever(defaultDisplayLayout.height()).thenReturn(1000)
+        whenever(defaultDisplayLayout.width()).thenReturn(1000)
+        whenever(defaultDisplayLayout.densityDpi()).thenReturn(160)
+        whenever(defaultDisplayLayout.getStableBoundsForDesktopMode(any())).thenAnswer {
+            i -> (i.arguments.first() as Rect).set(Rect(0, 0, 1000, 1000))
+        }
+        whenever(defaultDisplayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(Rect(0, 0, 1000, 1000))
+        }
+
+        taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
+        taskRepository.setActiveDesk(
+            displayId = SECOND_DISPLAY,
+            deskId = DISCONNECTED_DESK_ID,
+        )
+        val secondDisplayTask =
+            setUpFreeformTask(
+                    displayId = SECOND_DISPLAY,
+                    deskId = DISCONNECTED_DESK_ID,
+                    bounds = Rect(100, 100, 500, 500),
+                )
+                .apply { isResizeable = true }
+
+        taskRepository.removeKnownBounds(secondDisplayTask.taskId)
+
+        val wct =
+            performDisplayDisconnectTransition(
+                transition = transition,
+                desktopSupportedOnDefaultDisplay = true,
+                taskOnSecondDisplayHasFocus = true,
+                defaultDisplayTask = defaultDisplayTask,
+                secondDisplayTask = secondDisplayTask,
+            )
+
+        val initialBounds = controller.getInitialBounds(
+            defaultDisplayLayout,
+            secondDisplayTask,
+            0,
+        )
+        assertThat(findBoundsChange(wct, secondDisplayTask)).isEqualTo(initialBounds)
+        verify(taskSnapshotManager).takeTaskSnapshot(secondDisplayTask.taskId, true)
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
+    @DisableFlags(Flags.FLAG_ENABLE_DISCONNECT_RESIZE)
     fun onDisplayDisconnect_desktopModeSupported_taskResizedBasedOnDensity() {
         val defaultDisplayTask = setUpFreeformTask()
         val transition = Binder()

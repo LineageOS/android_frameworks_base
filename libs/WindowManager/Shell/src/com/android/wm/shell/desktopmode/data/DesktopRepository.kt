@@ -685,6 +685,12 @@ class DesktopRepository(
         lastKnownBoundsByTaskPerDisplay.remove(taskId)
     }
 
+    /** Returns the last known bounds for a task on a specific display, or null if not found. */
+    fun getLastKnownBounds(taskId: Int, displayId: Int): Rect? {
+        val bounds = lastKnownBoundsByTaskPerDisplay[taskId]?.get(displayId)
+        if (bounds != null) return Rect(bounds) else return null
+    }
+
     fun isActiveTask(taskId: Int) = desksSequence().any { taskId in it.activeTasks }
 
     /** Returns whether the given task is active in the given desk. */
