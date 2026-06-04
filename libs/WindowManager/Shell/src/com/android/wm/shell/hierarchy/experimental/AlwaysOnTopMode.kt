@@ -33,6 +33,7 @@ import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
+import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import java.io.PrintWriter
 
@@ -44,6 +45,7 @@ import java.io.PrintWriter
 class AlwaysOnTopMode(
     private val appContext: Context,
     private val hierarchy: ContainerHierarchy,
+    private val hierarchyUpdateRequester: HierarchyUpdateRequester,
     private val modeRequester: HandheldModeRequester,
 ) : Mode {
     private val rootsPerDisplay = mutableMapOf<Int, Container>()
@@ -59,13 +61,13 @@ class AlwaysOnTopMode(
                 .setDisplayId(displayId)
                 .setWindowingMode(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW)
                 .build()
-        val root = hierarchy.update.createTask(params, this)
+        val root = hierarchyUpdateRequester.createTask(params, this)
 
         // Set the initial state of the root task
         val wct = WindowContainerTransaction()
         wct.setBounds(root.token, Rect(500, 500, 1000, 1000))
         wct.setAlwaysOnTop(root.token, true)
-        hierarchy.update.wm("Setup AlwaysOnTopMode root", TRANSIT_CHANGE, wct)
+        hierarchyUpdateRequester.wm("Setup AlwaysOnTopMode root", TRANSIT_CHANGE, wct)
         rootsPerDisplay[displayId] = root
 
         // Create an overlay that can launch tasks into this root
@@ -87,7 +89,7 @@ class AlwaysOnTopMode(
     override fun onDisplayRemoved(updateContext: Mode.UpdateContext, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
         val root = rootsPerDisplay.remove(displayId)
-        hierarchy.update.removeTask(root!!)
+        hierarchyUpdateRequester.removeTask(root!!)
 
         val overlay = overlays.remove(root.token)
         if (overlay != null) {
@@ -145,7 +147,7 @@ class AlwaysOnTopMode(
 
                 val wct = WindowContainerTransaction()
                 requestEnterMode(Mode.EnterRequestContext(displayId, listOf(task)), wct)
-                hierarchy.update.wm(
+                hierarchyUpdateRequester.wm(
                     "Moving focused task $taskId into ${getId()}",
                     TRANSIT_CHANGE,
                     wct,

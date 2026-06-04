@@ -20,6 +20,7 @@ import android.window.WindowContainerTransaction
 import com.android.wm.shell.Flags
 import com.android.wm.shell.common.DisplayChangeController
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 import com.android.wm.shell.hierarchy.utils.HierarchyDebugUtils
 import com.android.wm.shell.sysui.ShellCommandHandler
 import com.android.wm.shell.sysui.ShellInit
@@ -34,6 +35,7 @@ class ContainerHierarchyController(
     private val shellCommandHandler: ShellCommandHandler,
     private val displayController: DisplayController,
     private val hierarchy: ContainerHierarchy,
+    private val hierarchyUpdateRequester: HierarchyUpdateRequester,
 ) : DisplayChangeController.OnDisplayChangingListener {
 
     init {
@@ -55,7 +57,7 @@ class ContainerHierarchyController(
         newDisplayAreaInfo: DisplayAreaInfo?,
         outWct: WindowContainerTransaction?,
     ) {
-        hierarchy.update.updateDisplay(displayId, outWct!!)
+        hierarchyUpdateRequester.updateDisplay(displayId, outWct!!)
     }
 
     private fun dump(pw: PrintWriter, prefix: String) {

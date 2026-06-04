@@ -45,6 +45,7 @@ import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot
+import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import com.android.wm.shell.transition.AnimationPlan
 import com.android.wm.shell.transition.DetachResult
@@ -58,6 +59,7 @@ import java.io.PrintWriter
 class PipMode(
     private val appContext: Context,
     private val hierarchy: ContainerHierarchy,
+    private val hierarchyUpdateRequester: HierarchyUpdateRequester,
     private val modeRequester: HandheldModeRequester,
 ) : Mode {
     private val TAG = PipMode::class.simpleName
@@ -82,7 +84,7 @@ class PipMode(
                 .setWindowingMode(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW)
                 .build()
 
-        val pipRoot = hierarchy.update.createTask(params, this)
+        val pipRoot = hierarchyUpdateRequester.createTask(params, this)
         rootsPerDisplay[displayId] = pipRoot
 
         val windowContext = display.displayProps().createWindowContext(appContext)
@@ -133,7 +135,9 @@ class PipMode(
                                 listOf(child),
                             )
                         )
-                    wct?.let { hierarchy.update.wm("PIP back to split", TRANSIT_CHANGE, it) }
+                    wct?.let {
+                        hierarchyUpdateRequester.wm("PIP back to split", TRANSIT_CHANGE, it)
+                    }
                     activeContainer = null
                 }
             },
@@ -182,7 +186,7 @@ class PipMode(
             // TODO: Hide overlay via transaction?
         }
 
-        hierarchy.update.wm("Exit PIP", TRANSIT_CHANGE, wct)
+        hierarchyUpdateRequester.wm("Exit PIP", TRANSIT_CHANGE, wct)
         activeContainer = null
     }
 

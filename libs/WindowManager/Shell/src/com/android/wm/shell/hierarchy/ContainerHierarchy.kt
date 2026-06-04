@@ -18,7 +18,6 @@ package com.android.wm.shell.hierarchy
 import android.window.WindowContainerToken
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
-import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 
 /**
@@ -32,9 +31,6 @@ class ContainerHierarchy {
      */
     var root: Container =
         Container(WindowContainerToken.createProxy(":root"), RootContainerProperties())
-
-    /** The requester to request updates to this hierarchy. */
-    var update: HierarchyUpdateRequester = NoOpUpdateRequester()
 
     //
     // Hierarchy convenience methods
@@ -57,6 +53,3 @@ class ContainerHierarchy {
     /** Returns a list of containers in top-down breadth-first traversal order. */
     fun toContainerList(): List<Container> = HierarchyUtils.toContainersList(root)
 }
-
-/** A no-op implementation of a requester. */
-private class NoOpUpdateRequester : HierarchyUpdateRequester

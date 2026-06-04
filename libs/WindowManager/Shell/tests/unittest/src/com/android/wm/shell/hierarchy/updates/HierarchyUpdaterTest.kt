@@ -46,6 +46,7 @@ import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.server.testutils.spy
 import com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_MODES
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -55,11 +56,8 @@ import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.containers.StubContainer
-import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
 import com.android.wm.shell.hierarchy.modes.Mode
-import com.android.wm.shell.hierarchy.modes.PresentationState
 import com.android.wm.shell.hierarchy.modes.StubMode
-import com.android.wm.shell.hierarchy.modes.StubPresentationState
 import com.android.wm.shell.hierarchy.properties.DeviceState
 import com.android.wm.shell.hierarchy.properties.DisplayAreaContainerProperties
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
@@ -69,6 +67,7 @@ import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGE
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_KEYGUARD
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_USER
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot.Companion.CHANGED_USER_PROFILES
+import com.android.wm.shell.hierarchy.updates.HierarchyUpdater.HierarchyUpdaterCallback
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.AnimationPlan
@@ -78,11 +77,13 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
+import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
-import org.mockito.kotlin.reset
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
@@ -90,7 +91,8 @@ import org.mockito.kotlin.verify
 /**
  * Tests for [HierarchyUpdater].
  *
- * Build/Install/Run: atest WMShellUnitTests:ContainerHierarchyUpdaterTest
+ * Build/Install/Run: atest
+ * WMShellUnitTests:com.android.wm.shell.hierarchy.updates.HierarchyUpdaterTest
  */
 @EnableFlags(FLAG_ENABLE_SHELL_MODES)
 @SmallTest
@@ -102,9 +104,9 @@ class HierarchyUpdaterTest : ShellTestCase() {
     private val transitions = mock<Transitions>()
     private val displayInsetsController = mock<DisplayInsetsController>()
     private val deviceStateManager = mock<DeviceStateManager>()
-    private val formFactorCapabilities = mock<FormFactorCapabilities>()
     private val shellInit = mock<ShellInit>()
     private val testExecutor = TestSyncExecutor()
+    private val hierarchyUpdaterCallback = mock<HierarchyUpdaterCallback>()
 
     // Create a test hierarchy
     private val display =
@@ -155,11 +157,11 @@ class HierarchyUpdaterTest : ShellTestCase() {
                 displayInsetsController,
                 deviceStateManager,
                 hierarchy,
-                formFactorCapabilities,
                 shellInit,
                 testExecutor,
                 mock<Handler>(),
             )
+        updater.hierarchyUpdatedCallback = hierarchyUpdaterCallback
     }
 
     @Test
@@ -321,189 +323,14 @@ class HierarchyUpdaterTest : ShellTestCase() {
     }
 
     @Test
-    fun testNotifyModeAndStates_onDisplaysAddedRemoved() {
-        val displayId = 3
-        val localModeDefaultState = StubPresentationState("LocalModeDefault")
-        val localMode =
-            object : StubMode("LocalMode") {
-                override fun getDefaultState(): PresentationState = localModeDefaultState
-            }
-        val globalState = StubPresentationState("Global")
-
-        // Stub formFactorCapabilities to return the modes and states
-        formFactorCapabilities.stub {
-            on { getAvailableModesForDisplay(displayId) } doAnswer { listOf(localMode) }
-            on { getAvailableStatesForDisplay(displayId) } doAnswer { listOf(globalState) }
-        }
-
-        // Add a display
+    fun testNotifyModeAndStates() {
         val snapshot = HierarchySnapshot(hierarchy.toContainerList())
-        val newDisplay =
-            Container(
-                WindowContainerToken.createProxy("Display$displayId"),
-                DisplayContainerProperties(displayId),
-            )
-        newDisplay.parent = hierarchy.root
 
-        updater.notifyModes(Mode.UpdateContext(), snapshot)
+        val context = Mode.UpdateContext()
+        updater.notifyModes(context, snapshot)
 
-        // Verify prepareForDisplay was called for the mode, its default state, and any global
-        // states
-        assertThat(localMode.displaysAdded).contains(newDisplay)
-        assertThat(localModeDefaultState.displaysAdded).contains(newDisplay)
-        assertThat(globalState.displaysAdded).contains(newDisplay)
-
-        // Remove the display
-        val snapshot2 = HierarchySnapshot(hierarchy.toContainerList())
-        newDisplay.parent = null
-
-        updater.notifyModes(Mode.UpdateContext(), snapshot2)
-
-        // Verify cleanupForDisplay was called for the mode, its default state, and any global
-        // states
-        assertThat(localMode.displaysRemoved).contains(newDisplay)
-        assertThat(localModeDefaultState.displaysRemoved).contains(newDisplay)
-        assertThat(globalState.displaysRemoved).contains(newDisplay)
-    }
-
-    @Test
-    fun testNotifyMode_onChildAdded() {
-        // Create a new child
-        val newChild =
-            Container(
-                WindowContainerToken.createProxy("new child"),
-                TaskContainerProperties(ActivityManager.RunningTaskInfo().apply { taskId = 1234 }),
-            )
-        newChild.state = child2Mode.getDefaultState()
-
-        // Add it to the hierarchy and notify
-        val snapshot = HierarchySnapshot(hierarchy.toContainerList())
-        newChild.parent = child2
-        updater.notifyModes(Mode.UpdateContext(), snapshot)
-
-        // Verify the container was attached to the associated ancestor mode
-        verify(child2Mode).containersChanged(any(), any(), any(), any(), any())
-        assertThat(child2Mode.enteringContainers).contains(newChild)
-        assertThat(child2Mode.changedContainers).contains(child2)
-        verify(child1Mode, never()).containersChanged(any(), any(), any(), any(), any())
-
-        // Verify the container was attached to the default state
-        val defaultState = child2Mode.getDefaultState() as StubPresentationState
-        assertThat(defaultState.enteringContainers).contains(newChild)
-    }
-
-    @Test
-    fun testNotifyMode_onChildRemoved() {
-        // Create a new child
-        val newChild =
-            Container(
-                WindowContainerToken.createProxy("new child"),
-                TaskContainerProperties(ActivityManager.RunningTaskInfo().apply { taskId = 1234 }),
-            )
-        newChild.state = child2Mode.getDefaultState()
-
-        // Add it to the hierarchy and notify
-        val snapshot1 = HierarchySnapshot(hierarchy.toContainerList())
-        newChild.parent = child2
-        updater.notifyModes(Mode.UpdateContext(), snapshot1)
-
-        reset(child1Mode)
-        reset(child2Mode)
-
-        // Remove it from the hierarchy and notify
-        val snapshot2 = HierarchySnapshot(hierarchy.toContainerList())
-        newChild.parent = null
-        newChild.state = null // Clear state to trigger filter
-        updater.notifyModes(Mode.UpdateContext(), snapshot2)
-
-        // Verify the container was detached from the associated ancestor mode
-        verify(child2Mode).containersRemoved(any(), any(), any(), any())
-        assertThat(child2Mode.removedContainers).contains(newChild)
-        verify(child1Mode, never()).containersRemoved(any(), any(), any(), any())
-
-        // Verify default state cleanup
-        val defaultState = child2Mode.getDefaultState() as StubPresentationState
-        assertThat(defaultState.leavingContainers).contains(newChild)
-        assertThat(defaultState.removedContainers).contains(newChild)
-    }
-
-    @Test
-    fun testNotifyMode_onChildReparented() {
-        // Create a new child
-        val newChild =
-            Container(
-                WindowContainerToken.createProxy("new child"),
-                TaskContainerProperties(ActivityManager.RunningTaskInfo().apply { taskId = 1234 }),
-            )
-        newChild.parent = child1
-
-        // Add it to the hierarchy under child1 and notify
-        val snapshot1 = HierarchySnapshot(hierarchy.toContainerList())
-        updater.notifyModes(Mode.UpdateContext(), snapshot1)
-
-        reset(child1Mode)
-        reset(child2Mode)
-
-        // Move it the child under child2 and notify
-        val snapshot2 = HierarchySnapshot(hierarchy.toContainerList())
-        newChild.parent = child2
-        updater.notifyModes(Mode.UpdateContext(), snapshot2)
-
-        // Verify the container was detached from the previous mode, and attached to the new mode
-        verify(child2Mode).containersChanged(any(), any(), any(), any(), any())
-        assertThat(child2Mode.enteringContainers).contains(newChild)
-        assertThat(child2Mode.changedContainers).contains(child2)
-        assertThat(child2Mode.changedContainers).doesNotContain(newChild)
-        verify(child1Mode).containersRemoved(any(), any(), any(), any())
-        assertThat(child1Mode.leavingContainers).contains(newChild)
-        assertThat(child1Mode.removedContainers).isEmpty()
-
-        // Verify default states changes
-        val defaultState1 = child1Mode.getDefaultState() as StubPresentationState
-        val defaultState2 = child2Mode.getDefaultState() as StubPresentationState
-        assertThat(defaultState1.leavingContainers).contains(newChild)
-        assertThat(defaultState2.enteringContainers).contains(newChild)
-    }
-
-    @Test
-    fun testNotifyStateChange_fromDefaultToGlobalState() {
-        // Notify initial state
-        val snapshot1 = HierarchySnapshot(hierarchy.toContainerList())
-        updater.notifyModes(Mode.UpdateContext(), snapshot1)
-
-        // Reset the initial state for subsequent changes
-        val defaultState = child1Mode.getDefaultState() as StubPresentationState
-        defaultState.clear()
-
-        // Create a new global presentation state
-        val globalState = StubPresentationState("Global")
-
-        // Update child1 to use the new global state
-        val snapshot2 = HierarchySnapshot(hierarchy.toContainerList())
-        child1.state = globalState
-        updater.notifyModes(Mode.UpdateContext(), snapshot2)
-
-        // Verify that the old state (default state) received containersRemoved
-        assertThat(defaultState.leavingContainers).contains(child1)
-        assertThat(defaultState.removedContainers).isEmpty()
-
-        // Verify that the new state (global state) received containersChanged
-        assertThat(globalState.enteringContainers).contains(child1)
-
-        // Reset the default state's lists and mock for the reverse check
-        defaultState.clear()
-        globalState.clear()
-
-        // Update child1 to use the default state again
-        val snapshot3 = HierarchySnapshot(hierarchy.toContainerList())
-        child1.state = null
-        updater.notifyModes(Mode.UpdateContext(), snapshot3)
-
-        // Verify that the global state received containersRemoved
-        assertThat(globalState.leavingContainers).contains(child1)
-
-        // Verify that the default state received containersChanged
-        assertThat(defaultState.enteringContainers).contains(child1)
+        verify(hierarchyUpdaterCallback)
+            .onPostHierarchyUpdate(eq(hierarchy), eq(context), eq(snapshot), isNull())
     }
 
     @Test
@@ -520,7 +347,8 @@ class HierarchyUpdaterTest : ShellTestCase() {
         child2.mode = mode2
 
         // Notify modes of the current state first
-        updater.notifyModes(Mode.UpdateContext())
+        val initialContext = Mode.UpdateContext()
+        updater.notifyModes(initialContext)
 
         // Create a transition that updates focus (by starting a new task)
         val taskId = 10
@@ -538,52 +366,28 @@ class HierarchyUpdaterTest : ShellTestCase() {
             }
         val info = TransitionInfo(TRANSIT_OPEN, 0).apply { addChange(change) }
         val animationPlan = mock<AnimationPlan>()
+        val startTransaction = mock<SurfaceControl.Transaction>()
 
         // Notify the transition
-        updater.observeTransition(animationPlan, info, info, mock<SurfaceControl.Transaction>())
+        updater.observeTransition(animationPlan, info, info, startTransaction)
 
-        // Verify that child2 mode is updated (because ancestor changed)
-        assertThat(mode2.globalStateSnapshot).isNotNull()
-    }
-
-    @Test
-    fun testNotifyMode_onModeContainerChange() {
-        // Create containers
-        val wct1 = WindowContainerToken.createProxy("test")
-        val child1 = StubContainer(wct1)
-        val mode1 = StubMode()
-        child1.parent = hierarchy.root
-        child1.mode = mode1
-
-        // Trigger a change on child1
-        val snapshot = HierarchySnapshot(hierarchy.toContainerList())
-        child1.setBounds(Rect(0, 0, 50, 50))
-        updater.notifyModes(Mode.UpdateContext(), snapshot)
-
-        // Verify that child1 mode is updated (because an ancestor changed)
-        assertThat(mode1.changedContainers).contains(child1)
-    }
-
-    @Test
-    fun testNotifyMode_onDescendantContainerChange() {
-        // Create containers
-        val wct1 = WindowContainerToken.createProxy("test")
-        val child1 = StubContainer(wct1)
-        val mode1 = StubMode()
-        child1.parent = hierarchy.root
-        child1.mode = mode1
-
-        val wct2 = WindowContainerToken.createProxy("test")
-        val child2 = StubContainer(wct2)
-        child2.parent = child1
-
-        // Trigger a change on child2
-        val snapshot = HierarchySnapshot(hierarchy.toContainerList())
-        child2.setBounds(Rect(0, 0, 50, 50))
-        updater.notifyModes(Mode.UpdateContext(), snapshot)
-
-        // Verify that child1 mode is updated (because a descendant changed)
-        assertThat(mode1.changedContainers).contains(child2)
+        val inOrder = inOrder(hierarchyUpdaterCallback)
+        inOrder
+            .verify(hierarchyUpdaterCallback)
+            .onPostHierarchyUpdate(eq(hierarchy), eq(initialContext), any(), isNull())
+        inOrder
+            .verify(hierarchyUpdaterCallback)
+            .onPreHierarchyUpdate(any(), eq(hierarchy), eq(info), eq(info))
+        inOrder
+            .verify(hierarchyUpdaterCallback)
+            .onPostHierarchyUpdate(
+                eq(hierarchy),
+                argThat {
+                    reason == "Transition #${info.debugId}" && preTransitionTx == startTransaction
+                },
+                any(),
+                eq(animationPlan),
+            )
     }
 
     @Test
@@ -731,8 +535,13 @@ class HierarchyUpdaterTest : ShellTestCase() {
             }
         updater.handleTaskInfoChanged(taskInfo)
 
-        // Verify that child1 mode is updated
-        assertThat(child1Mode.changedContainers).contains(child1)
+        verify(hierarchyUpdaterCallback)
+            .onPostHierarchyUpdate(
+                eq(hierarchy),
+                argThat { reason == "${child1.name} info change" && dumpOnlyContainer == child1 },
+                any(),
+                isNull(),
+            )
     }
 
     @Test
@@ -750,8 +559,15 @@ class HierarchyUpdaterTest : ShellTestCase() {
 
         // Verify that the display container props have the latest insets
         assertThat(display.displayProps().insetsState.insetsState).isEqualTo(newInsets)
-        // Verify that the children modes are updated when the display changes
-        assertGlobalStateChangeReportedToChildrenModes(display, CHANGED_INSETS)
+        verify(hierarchyUpdaterCallback)
+            .onPostHierarchyUpdate(
+                eq(hierarchy),
+                argThat { reason == "${display.name} insets changed" },
+                argThat { snapshot: HierarchySnapshot ->
+                    isGlobalSnapshot(snapshot, display, CHANGED_INSETS)
+                },
+                isNull(),
+            )
     }
 
     @Test
@@ -763,8 +579,15 @@ class HierarchyUpdaterTest : ShellTestCase() {
         // Verify that the display container props have the latest user
         assertThat(hierarchy.root.rootProps().userState.currentUserId).isEqualTo(newUserId)
 
-        // Verify that the children modes are updated when the user changes
-        assertGlobalStateChangeReportedToChildrenModes(hierarchy.root, CHANGED_USER)
+        verify(hierarchyUpdaterCallback)
+            .onPostHierarchyUpdate(
+                eq(hierarchy),
+                argThat { reason == "Update current user: $newUserId" },
+                argThat { snapshot: HierarchySnapshot ->
+                    isGlobalSnapshot(snapshot, hierarchy.root, CHANGED_USER)
+                },
+                isNull(),
+            )
     }
 
     @Test
@@ -777,7 +600,15 @@ class HierarchyUpdaterTest : ShellTestCase() {
         assertThat(hierarchy.root.rootProps().userState.currentUserProfiles).isEqualTo(profiles)
 
         // Verify that the children modes are updated when the user profile changes
-        assertGlobalStateChangeReportedToChildrenModes(hierarchy.root, CHANGED_USER_PROFILES)
+        verify(hierarchyUpdaterCallback)
+            .onPostHierarchyUpdate(
+                eq(hierarchy),
+                argThat { reason == "Update current user profiles" },
+                argThat { snapshot: HierarchySnapshot ->
+                    isGlobalSnapshot(snapshot, hierarchy.root, CHANGED_USER_PROFILES)
+                },
+                isNull(),
+            )
     }
 
     @Test
@@ -789,8 +620,17 @@ class HierarchyUpdaterTest : ShellTestCase() {
         assertThat(hierarchy.root.rootProps().deviceState.keyguardState)
             .isEqualTo(DeviceState.KeyguardState.Occluded)
 
-        // Verify that the children modes are updated when the keyguard state changes
-        assertGlobalStateChangeReportedToChildrenModes(hierarchy.root, CHANGED_KEYGUARD)
+        verify(hierarchyUpdaterCallback)
+            .onPostHierarchyUpdate(
+                eq(hierarchy),
+                argThat {
+                    reason == "Update keyguard state: ${DeviceState.KeyguardState.Occluded}"
+                },
+                argThat { snapshot: HierarchySnapshot ->
+                    isGlobalSnapshot(snapshot, hierarchy.root, CHANGED_KEYGUARD)
+                },
+                isNull(),
+            )
     }
 
     @Test
@@ -803,8 +643,15 @@ class HierarchyUpdaterTest : ShellTestCase() {
         // Verify that the display container props have the latest folded state
         assertThat(hierarchy.root.rootProps().deviceState.isFolded).isTrue()
 
-        // Verify that the children modes are updated when the folded state changes
-        assertGlobalStateChangeReportedToChildrenModes(hierarchy.root, CHANGED_IS_FOLDED)
+        verify(hierarchyUpdaterCallback)
+            .onPostHierarchyUpdate(
+                eq(hierarchy),
+                argThat { reason == "Update folded state: true" },
+                argThat { snapshot: HierarchySnapshot ->
+                    isGlobalSnapshot(snapshot, hierarchy.root, CHANGED_IS_FOLDED)
+                },
+                isNull(),
+            )
     }
 
     @Test
@@ -927,17 +774,16 @@ class HierarchyUpdaterTest : ShellTestCase() {
         verify(container.leash, never()).release()
     }
 
-    /** Asserts that a global state has changed and that child modes should be notified. */
-    private fun assertGlobalStateChangeReportedToChildrenModes(
+    private fun isGlobalSnapshot(
+        snapshot: HierarchySnapshot,
         expectedContainer: Container,
-        expectedChangeFlag: Int,
-    ) {
-        assertThat(child1Mode.globalStateSnapshot).isNotNull()
-        assertThat(child1Mode.changedContainers).isEmpty()
-        assertThat(child2Mode.globalStateSnapshot).isNotNull()
-        assertThat(child2Mode.changedContainers).isEmpty()
+        expectedFlag: Int,
+    ): Boolean {
+        val modeContainers = listOf(child1, child2)
 
-        val expectedContainerChgs = child1Mode.globalStateSnapshot!!.getChanges(expectedContainer)
-        assertThat(expectedContainerChgs[expectedChangeFlag]).isTrue()
+        return modeContainers.all { container ->
+            snapshot.snapshots.containsKey(container) &&
+                snapshot.getChangedAncestors(container).isNotEmpty()
+        } && snapshot.getChanges(expectedContainer)[expectedFlag]
     }
 }

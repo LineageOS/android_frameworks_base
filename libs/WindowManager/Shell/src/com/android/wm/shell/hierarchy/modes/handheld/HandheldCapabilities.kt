@@ -24,11 +24,14 @@ import com.android.wm.shell.hierarchy.experimental.testsplit.PipMode
 import com.android.wm.shell.hierarchy.experimental.testsplit.SplitMode
 import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
 import com.android.wm.shell.hierarchy.modes.Mode
+import com.android.wm.shell.hierarchy.updates.FormFactorHierarchyUpdaterCallback
+import com.android.wm.shell.hierarchy.updates.HierarchyUpdater
 import com.android.wm.shell.sysui.ShellInit
 
 /** Manages modes that are handheld-specific. */
 class HandheldCapabilities(
     private val hierarchy: ContainerHierarchy,
+    private val hierarchyUpdater: HierarchyUpdater,
     private val rootMode: HandheldRootMode,
     private val alwaysOnTopMode: AlwaysOnTopMode,
     private val multiContainerMode: MultiContainerMode,
@@ -46,6 +49,7 @@ class HandheldCapabilities(
     private fun onInit() {
         // Bind the root mode
         hierarchy.root.mode = rootMode
+        hierarchyUpdater.hierarchyUpdatedCallback = FormFactorHierarchyUpdaterCallback(this)
     }
 
     /** @see FormFactorCapabilities.getAvailableModesForDisplay */
