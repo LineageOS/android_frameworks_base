@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -37,9 +38,8 @@ public final class NotificationHint extends ContextHint {
 
     /**
      * Creates a new {@link NotificationHint}.
-     *
-     * @hide
      */
+    @Hide
     NotificationHint(
             @NonNull ConstructorParams baseParams, @NonNull NotificationEvent notificationEvent) {
         super(baseParams);
@@ -48,15 +48,14 @@ public final class NotificationHint extends ContextHint {
 
     /**
      * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     *
-     * @hide
      */
+    @Hide
     NotificationHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         super(baseParams);
         mNotificationEvent = NotificationEvent.fromBundle(bundle);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @HintType
     public int getHintType() {
@@ -77,7 +76,7 @@ public final class NotificationHint extends ContextHint {
         return mNotificationEvent.toBundle();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToSignatureParcel(@NonNull Parcel dest) {
         final StatusBarNotification sbn;

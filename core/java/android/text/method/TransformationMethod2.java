@@ -15,14 +15,14 @@
  */
 package android.text.method;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 /**
  * TransformationMethod2 extends the TransformationMethod interface
  * and adds the ability to relax restrictions of TransformationMethod.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public interface TransformationMethod2 extends TransformationMethod {
     /**

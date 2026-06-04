@@ -19,6 +19,7 @@ package android.service.personalcontext.insight;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -64,7 +65,7 @@ public final class BundleInsight extends ContextInsight {
         mInsightTypeName = requireNonNull(insightTypeName);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @InsightType
     public int getInsightType() {
@@ -78,7 +79,7 @@ public final class BundleInsight extends ContextInsight {
         return mInsightTypeName;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void accept(@NonNull InsightVisitor visitor, int index) {
         visitor.visit(this, index);

@@ -19,14 +19,14 @@ package android.app.lskfreset;
 import static android.app.lskfreset.flags.Flags.FLAG_ENABLE_LSKF_RESET_MANAGER;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SystemService;
 import android.content.Context;
 
 /**
  * Provides LSKF reset related functionalities.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(FLAG_ENABLE_LSKF_RESET_MANAGER)
 @SystemService(Context.LSKF_RESET_SERVICE)
 public final class LskfResetManager {
@@ -37,9 +37,8 @@ public final class LskfResetManager {
 
     /**
      * TODO(b/415960504): add comments when implementing this class
-     *
-     * @hide
      */
+    @Hide
     public LskfResetManager(ILskfResetManager mService, Context context) {
         this.mService = mService;
         this.mContext = context;

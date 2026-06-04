@@ -19,6 +19,7 @@ package android.text.style;
 import static com.android.text.flags.Flags.FLAG_TTS_SPAN_DURATION;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -527,7 +528,7 @@ public class TtsSpan implements ParcelableSpan {
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     public void writeToParcelInternal(Parcel dest, int flags) {
         dest.writeString(mType);
         dest.writePersistableBundle(mArgs);
@@ -538,7 +539,7 @@ public class TtsSpan implements ParcelableSpan {
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     public int getSpanTypeIdInternal() {
         return TextUtils.TTS_SPAN;
     }

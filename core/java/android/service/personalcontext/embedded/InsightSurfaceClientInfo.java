@@ -19,6 +19,7 @@ package android.service.personalcontext.embedded;
 import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.StyleRes;
 import android.annotation.SystemApi;
 import android.content.res.Configuration;
@@ -77,9 +78,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
      * @param packageName the package name of the client application
      * @param configuration resource configuration from the client's local context
      * @param client interface used to pass sessions and insights back to the client
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public InsightSurfaceClientInfo(
             UUID id,
@@ -261,9 +261,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
      * Get the {@link IInsightSurfaceClient} interface for the client.
      *
      * @return the client's {@link IInsightSurfaceClient}
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public IInsightSurfaceClient getClient() {
         return mClient;
@@ -274,9 +273,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
      *
      * @param surfacePackage the created {@link SurfaceControlViewHost.SurfacePackage}
      * @param session the {@link IInsightSurfaceSession} for the surface
-     *
-     * @hide
      */
+    @Hide
     public void onSurfaceCreated(
             @NonNull SurfaceControlViewHost.SurfacePackage surfacePackage,
             @NonNull IInsightSurfaceSession session) {
@@ -292,9 +290,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
      * The given {@link SurfaceControlViewHost.SurfacePackage} has been updated.
      *
      * @param surfacePackage the updated {@link SurfaceControlViewHost.SurfacePackage}
-     *
-     * @hide
      */
+    @Hide
     public void onSurfaceUpdated(@NonNull SurfaceControlViewHost.SurfacePackage surfacePackage) {
         try {
             mClient.onSurfaceUpdated(surfacePackage);
@@ -308,9 +305,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
      * The given {@link SurfaceControlViewHost.SurfacePackage} has been released.
      *
      * @param surfacePackage the released {@link SurfaceControlViewHost.SurfacePackage}
-     *
-     * @hide
      */
+    @Hide
     public void onSurfaceReleased(@NonNull SurfaceControlViewHost.SurfacePackage surfacePackage) {
         try {
             mClient.onSurfaceReleased(surfacePackage);
@@ -322,9 +318,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
 
     /**
      * Called when there has been a visualization error, such as no visualization was produced.
-     *
-     * @hide
      */
+    @Hide
     public void onVisualizationError(@InsightSurfaceSessionException.ClientError int errorCode) {
         try {
             mClient.onVisualizationError(errorCode);
@@ -336,9 +331,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
 
     /**
      * The client has been registered with the personal context engine.
-     *
-     * @hide
      */
+    @Hide
     public void onRegistered() {
         try {
             mClient.onRegistered();
@@ -405,9 +399,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
     /**
      * Returns a new {@link InsightSurfaceClientInfo} from this info and the updated values in the
      * given {@link InsightSurfaceClientUpdate}.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public InsightSurfaceClientInfo createInfoFromUpdate(InsightSurfaceClientUpdate update) {
         return new InsightSurfaceClientInfo(

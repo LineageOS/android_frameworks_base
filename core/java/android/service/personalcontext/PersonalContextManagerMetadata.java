@@ -16,6 +16,7 @@
 
 package android.service.personalcontext;
 
+import android.annotation.Hide;
 import android.annotation.UserIdInt;
 import android.content.Context;
 import android.os.Parcel;
@@ -25,9 +26,8 @@ import androidx.annotation.NonNull;
 
 /**
  * Metadata included with all calls to PersonalContextManager.
- *
- * @hide
  */
+@Hide
 public final class PersonalContextManagerMetadata implements Parcelable {
     @UserIdInt
     private final int mUserId;

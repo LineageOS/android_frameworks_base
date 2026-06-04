@@ -19,6 +19,7 @@ package android.app.admin;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.AnyRes;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -46,9 +47,8 @@ import java.util.function.Supplier;
  * Used to store the required information to load a resource that was updated using
  * {@link DevicePolicyResourcesManager#setDrawables} and
  * {@link DevicePolicyResourcesManager#setStrings}.
- *
- * @hide
  */
+@Hide
 public final class ParcelableResource implements Parcelable {
 
     private static String TAG = "DevicePolicyManager";

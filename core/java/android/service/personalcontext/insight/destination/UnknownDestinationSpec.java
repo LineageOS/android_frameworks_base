@@ -16,13 +16,14 @@
 
 package android.service.personalcontext.insight.destination;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.service.personalcontext.insight.ContextInsight;
 
 /**
  * Destination spec for an unknown renderer.
- * @hide
  */
+@Hide
 public final class UnknownDestinationSpec implements DestinationSpec {
     // TODO(b/516534291): Make this public.
 

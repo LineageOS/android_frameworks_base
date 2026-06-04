@@ -16,14 +16,15 @@
 
 package android.text;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.text.CharacterIterator;
 
 /**
  * An implementation of {@link java.text.CharacterIterator} that iterates over a given CharSequence.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class CharSequenceCharacterIterator implements CharacterIterator {
     private final int mBeginIndex, mEndIndex;

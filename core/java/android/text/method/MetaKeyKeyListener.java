@@ -16,6 +16,7 @@
 
 package android.text.method;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.text.Editable;
 import android.text.NoCopySpan;
@@ -103,8 +104,9 @@ public abstract class MetaKeyKeyListener {
     public static final int META_SYM_LOCKED = KeyEvent.META_SYM_LOCKED;
 
     /**
-     * @hide pending API review
+     * pending API review
      */
+    @Hide
     public static final int META_SELECTING = KeyEvent.META_SELECTING;
 
     // These bits are privately used by the meta key key listener.
@@ -361,8 +363,8 @@ public abstract class MetaKeyKeyListener {
 
     /**
      * Start selecting text.
-     * @hide pending API review
      */
+    @Hide
     @UnsupportedAppUsage
     public static void startSelecting(View view, Spannable content) {
         content.setSpan(SELECTING, 0, 0, PRESSED);
@@ -371,8 +373,8 @@ public abstract class MetaKeyKeyListener {
     /**
      * Stop selecting text.  This does not actually collapse the selection;
      * call {@link android.text.Selection#setSelection} too.
-     * @hide pending API review
      */
+    @Hide
     @UnsupportedAppUsage
     public static void stopSelecting(View view, Spannable content) {
         content.removeSpan(SELECTING);

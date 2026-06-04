@@ -21,6 +21,7 @@ import static android.service.personalcontext.embedded.InsightSurfaceSessionExce
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
 import android.app.Service;
@@ -127,8 +128,8 @@ public abstract class InsightSurfaceVisualizerService extends Service {
 
     /**
      * A helper object to create {@link SurfaceControlViewHost}s.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public interface SurfaceControlViewHostFactory {
         /**
@@ -142,8 +143,8 @@ public abstract class InsightSurfaceVisualizerService extends Service {
 
     /**
      * A helper object to inject dependencies into {@link InsightSurfaceVisualizerService}.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public interface Injector {
         /**
@@ -220,8 +221,8 @@ public abstract class InsightSurfaceVisualizerService extends Service {
      * Create an {@link InsightSurfaceVisualizerService} for test purposes.
      *
      * @param injector an {@link Injector} to be provided by tests
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public InsightSurfaceVisualizerService(Injector injector) {
         mInjector = injector;
@@ -516,9 +517,7 @@ public abstract class InsightSurfaceVisualizerService extends Service {
             SurfaceControlViewHost host,
             SurfaceControlViewHost.SurfacePackage surfacePackage) {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public static class RootView extends FrameLayout {
         private InsightSurfaceClientInfo mClientInfo;

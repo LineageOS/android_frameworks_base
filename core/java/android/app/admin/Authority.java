@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -30,9 +31,7 @@ import android.os.Parcelable;
 @SystemApi
 public abstract class Authority implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     protected Authority() {}
 
     @Override

@@ -16,6 +16,8 @@
 
 package android.text;
 
+import android.annotation.Hide;
+
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.GrowingArrayUtils;
@@ -25,9 +27,8 @@ import com.android.internal.util.GrowingArrayUtils;
  * PackedIntVector stores a two-dimensional array of integers,
  * optimized for inserting and deleting rows and for
  * offsetting the values in segments of a given column.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class PackedIntVector {

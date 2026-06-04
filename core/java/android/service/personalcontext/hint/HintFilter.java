@@ -18,6 +18,7 @@ package android.service.personalcontext.hint;
 
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -271,7 +272,7 @@ public final class HintFilter implements Parcelable {
                 };
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FILTER_TYPE_" }, value = {
             FILTER_TYPE_NONE,
             FILTER_TYPE_ALLOWED,
@@ -439,7 +440,7 @@ public final class HintFilter implements Parcelable {
         return result;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public Set<ContextHint> getInterestedHintClusters(
             @NonNull Set<ContextHint> allContextHints) {

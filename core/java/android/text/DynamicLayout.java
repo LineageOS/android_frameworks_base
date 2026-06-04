@@ -22,6 +22,7 @@ import static com.android.text.flags.Flags.FLAG_USE_BOUNDS_FOR_WIDTH;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -479,10 +480,9 @@ public class DynamicLayout extends Layout {
      * Make a layout for the transformed text (password transformation being the primary example of
      * a transformation) that will be updated as the base text is changed. If ellipsize is non-null,
      * the Layout will ellipsize the text down to ellipsizedWidth.
-     *
-     * @hide
      * @deprecated Use {@link Builder} instead.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public DynamicLayout(@NonNull CharSequence base, @NonNull CharSequence display,
@@ -641,7 +641,7 @@ public class DynamicLayout extends Layout {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void reflow(CharSequence s, int where, int before, int after) {
         if (s != mBase)
@@ -895,9 +895,7 @@ public class DynamicLayout extends Layout {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ArraySet<Integer> getBlocksAlwaysNeedToBeRedrawn() {
         return mBlocksAlwaysNeedToBeRedrawn;
     }
@@ -957,9 +955,8 @@ public class DynamicLayout extends Layout {
      * @param endLine the last line of the range, possibly equal to startLine, lower
      * than getLineCount()
      * @param newLineCount the number of lines that will replace the range, possibly 0
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void updateBlocks(int startLine, int endLine, int newLineCount) {
         if (mBlockEndLines == null) {
@@ -1080,8 +1077,8 @@ public class DynamicLayout extends Layout {
 
     /**
      * This method is used for test purposes only.
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void setBlocksDataForTest(int[] blockEndLines, int[] blockIndices, int numberOfBlocks,
             int totalLines) {
@@ -1095,56 +1092,44 @@ public class DynamicLayout extends Layout {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public int[] getBlockEndLines() {
         return mBlockEndLines;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public int[] getBlockIndices() {
         return mBlockIndices;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getBlockIndex(int index) {
         return mBlockIndices[index];
     }
 
     /**
-     * @hide
      * @param index
      */
+    @Hide
     public void setBlockIndex(int index, int blockIndex) {
         mBlockIndices[index] = blockIndex;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public int getNumberOfBlocks() {
         return mNumberOfBlocks;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int getIndexFirstChangedBlock() {
         return mIndexFirstChangedBlock;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setIndexFirstChangedBlock(int i) {
         mIndexFirstChangedBlock = i;
@@ -1165,9 +1150,7 @@ public class DynamicLayout extends Layout {
         return mInts.getValue(line, DESCENT);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int getLineExtra(int line) {
         return mInts.getValue(line, EXTRA);
@@ -1203,17 +1186,13 @@ public class DynamicLayout extends Layout {
         return mBottomPadding;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public @Paint.StartHyphenEdit int getStartHyphenEdit(int line) {
         return StaticLayout.unpackStartHyphenEdit(mInts.getValue(line, HYPHEN) & HYPHEN_MASK);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public @Paint.EndHyphenEdit int getEndHyphenEdit(int line) {
         return StaticLayout.unpackEndHyphenEdit(mInts.getValue(line, HYPHEN) & HYPHEN_MASK);
@@ -1423,8 +1402,8 @@ public class DynamicLayout extends Layout {
     /**
      * Value used in mBlockIndices when a block has been created or recycled and indicating that its
      * display list needs to be re-created.
-     * @hide
      */
+    @Hide
     public static final int INVALID_BLOCK_INDEX = -1;
     // Stores the line numbers of the last line of each block (inclusive)
     private int[] mBlockEndLines;

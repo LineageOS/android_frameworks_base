@@ -17,6 +17,7 @@
 package android.service.personalcontext.insight;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -43,7 +44,7 @@ import java.util.Objects;
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class InsightActionDetails implements Parcelable {
 
-    /** @hide */
+    @Hide
     @IntDef(
             flag = true,
             prefix = {"ACTION_TYPE_"},

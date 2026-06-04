@@ -15,14 +15,15 @@
  */
 
 package android.service.personalcontext.insight.destination;
+import android.annotation.Hide;
+
 
 /**
  * Destination spec for a renderer that uses RenderTokens. There is no structure documentation, and
  * this is an internal {@link DestinationSpec}, to support legacy flows that use
  * {@link android.service.personalcontext.RenderToken}
- *
- * @hide
  */
+@Hide
 public final class LegacyRenderTokenDestinationSpec implements DestinationSpec {
     private LegacyRenderTokenDestinationSpec() {}
 }

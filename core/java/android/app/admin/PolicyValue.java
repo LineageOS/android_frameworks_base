@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcelable;
 
@@ -23,9 +24,8 @@ import java.util.Objects;
 
 /**
  * Wrapper class to ensure that all policy values stored in the policy engine are parcelable.
- *
- * @hide
  */
+@Hide
 public abstract class PolicyValue<V> implements Parcelable {
     private V mValue;
 

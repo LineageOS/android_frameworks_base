@@ -16,6 +16,7 @@
 
 package android.text.style;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.text.ParcelableSpan;
@@ -57,7 +58,7 @@ public class SubscriptSpan extends MetricAffectingSpan implements ParcelableSpan
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getSpanTypeIdInternal() {
         return TextUtils.SUBSCRIPT_SPAN;
@@ -73,7 +74,7 @@ public class SubscriptSpan extends MetricAffectingSpan implements ParcelableSpan
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcelInternal(Parcel dest, int flags) {
     }

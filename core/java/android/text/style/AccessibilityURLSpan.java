@@ -15,6 +15,7 @@
  */
 package android.text.style;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.text.TextUtils;
@@ -24,8 +25,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
 /**
  * URLSpan's onClick method does not work from an accessibility service. This version of it does.
  * It is used to replace URLSpans in {@link AccessibilityNodeInfo#setText(CharSequence)}
- * @hide
  */
+@Hide
 @SuppressWarnings("ParcelableCreator")
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class AccessibilityURLSpan extends URLSpan implements Parcelable {

@@ -16,6 +16,7 @@
 
 package android.text.style;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Parcel;
 import android.text.ParcelableSpan;
@@ -25,9 +26,8 @@ import android.text.TextUtils;
  * A SpellCheckSpan is an internal data structure created by the TextView's SpellChecker to
  * annotate portions of the text that are about to or currently being spell checked. They are
  * automatically removed once the spell check is completed.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SpellCheckSpan implements ParcelableSpan {
 
@@ -63,7 +63,7 @@ public class SpellCheckSpan implements ParcelableSpan {
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     public void writeToParcelInternal(Parcel dest, int flags) {
         dest.writeInt(mSpellCheckInProgress ? 1 : 0);
     }
@@ -73,7 +73,7 @@ public class SpellCheckSpan implements ParcelableSpan {
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     public int getSpanTypeIdInternal() {
         return TextUtils.SPELL_CHECK_SPAN;
     }

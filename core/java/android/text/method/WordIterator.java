@@ -16,6 +16,7 @@
 
 package android.text.method;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.icu.lang.UCharacter;
@@ -35,8 +36,8 @@ import java.util.Locale;
  * for performance reasons.
  *
  * Also provides methods to determine word boundaries.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class WordIterator implements Selection.PositionIterator {
     // Size of the window for the word iterator, should be greater than the longest word's length

@@ -15,6 +15,8 @@
  */
 
 package android.text;
+import android.annotation.Hide;
+
 
 /**
  * This is the interface for text to which markup objects can be
@@ -52,9 +54,8 @@ extends Spanned
      * attached in the first place.
      *
      * See {@link Spanned} for an explanation of what the flags mean.
-     *
-     * @hide
      */
+    @Hide
     default void removeSpan(Object what, int flags) {
         removeSpan(what);
     }

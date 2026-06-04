@@ -17,6 +17,7 @@
 package android.service.personalcontext.hint;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -53,31 +54,27 @@ public abstract class NotificationEvent {
 
     /**
      * Indicates an attempt to unbundle an unknown event type.
-     *
-     * @hide
      */
+    @Hide
     static final int EVENT_TYPE_UNKNOWN = -1;
 
     /**
      * Indicates a notification was posted. Corresponds to {@link NotificationEnqueuedEvent}.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static final int EVENT_TYPE_ENQUEUED = 1;
 
     /**
      * Indicates a notification was removed. Corresponds to {@link NotificationRemovedEvent}.
-     *
-     * @hide
      */
+    @Hide
     static final int EVENT_TYPE_REMOVED = 2;
 
     /**
      * Enumeration of notification event types.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"EVENT_TYPE_"}, value = {EVENT_TYPE_UNKNOWN, EVENT_TYPE_ENQUEUED,
             EVENT_TYPE_REMOVED})
     @Retention(RetentionPolicy.SOURCE)
@@ -89,8 +86,8 @@ public abstract class NotificationEvent {
 
     /**
      * @return {@link EventType} of this notification event.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @EventType
     public abstract int getEventType();
@@ -182,9 +179,8 @@ public abstract class NotificationEvent {
          *
          * <p>The expected keys are {@link #KEY_STATUS_BAR_NOTIFICATION}, {@link
          * #KEY_NOTIFICATION_CHANNEL}, and {@link #KEY_RANKING_MAP}.
-         *
-         * @hide
          */
+        @Hide
         NotificationEnqueuedEvent(@NonNull Bundle bundle) {
             mStatusBarNotification = bundle.getParcelable(KEY_STATUS_BAR_NOTIFICATION,
                     StatusBarNotification.class);
@@ -280,9 +276,8 @@ public abstract class NotificationEvent {
          * a call to {@link #toBundleImpl()}.
          *
          * The expected keys are {@link #KEY_STATUS_BAR_NOTIFICATION} and {@link #KEY_RANKING_MAP}.
-         *
-         * @hide
          */
+        @Hide
         NotificationRemovedEvent(@NonNull Bundle bundle) {
             mStatusBarNotification = bundle.getParcelable(KEY_STATUS_BAR_NOTIFICATION,
                     StatusBarNotification.class);

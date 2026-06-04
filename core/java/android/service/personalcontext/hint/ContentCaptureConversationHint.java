@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -53,9 +54,8 @@ public final class ContentCaptureConversationHint extends ContextHint {
 
     /**
      * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     *
-     * @hide
      */
+    @Hide
     ContentCaptureConversationHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         this(
                 baseParams,
@@ -65,7 +65,7 @@ public final class ContentCaptureConversationHint extends ContextHint {
                         "Bundle must contain conversation event"));
     }
 
-    /** @hide */
+    @Hide
     @Override
     @HintType
     public int getHintType() {
@@ -78,7 +78,7 @@ public final class ContentCaptureConversationHint extends ContextHint {
         return mConversationEvent;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     @Override
     public String getSourcePackageName() {
@@ -88,7 +88,7 @@ public final class ContentCaptureConversationHint extends ContextHint {
         return null;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToSignatureParcel(@NonNull Parcel dest) {
         mConversationEvent.writeToSignatureParcel(dest);

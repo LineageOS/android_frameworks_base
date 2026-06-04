@@ -18,6 +18,7 @@ package android.app.admin;
 
 import static android.app.admin.PolicyUpdateReceiver.EXTRA_POLICY_KEY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -55,9 +56,7 @@ public final class UserRestrictionPolicyKey extends PolicyKey {
         return mRestriction;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void writeToBundle(Bundle bundle) {
         bundle.putString(EXTRA_POLICY_KEY, getIdentifier());

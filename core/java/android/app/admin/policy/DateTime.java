@@ -27,6 +27,7 @@ import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.DevicePolicyManager;
@@ -87,9 +88,8 @@ public class DateTime {
 
     /**
      * Possible values {@link AUTO_TIME}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"AUTO_TIME_"},
@@ -168,9 +168,8 @@ public class DateTime {
 
     /**
      * Possible values {@link #AUTO_TIME_ZONE}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"AUTO_TIME_ZONE_"},

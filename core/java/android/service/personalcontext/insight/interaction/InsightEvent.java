@@ -17,6 +17,7 @@
 package android.service.personalcontext.insight.interaction;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -37,11 +38,11 @@ import java.lang.annotation.RetentionPolicy;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class InsightEvent implements Parcelable {
+
     /**
      * Enumeration of event types.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"EVENT_"},
             value = {
@@ -93,7 +94,7 @@ public final class InsightEvent implements Parcelable {
     @NonNull
     private final RenderToken mRenderToken;
 
-    /** @hide */
+    @Hide
     public InsightEvent(
             @EventType int eventType,
             @NonNull PublishedContextInsight publishedInsight,

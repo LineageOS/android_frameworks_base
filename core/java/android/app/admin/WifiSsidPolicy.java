@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.net.wifi.WifiSsid;
@@ -63,8 +64,8 @@ public final class WifiSsidPolicy implements Parcelable {
 
     /**
      * Possible SSID policy types
-     *
-     * @hide */
+     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"WIFI_SSID_POLICY_TYPE_"}, value = {
             WIFI_SSID_POLICY_TYPE_ALLOWLIST,

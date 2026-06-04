@@ -18,6 +18,7 @@ package android.text;
 
 import static android.text.TextDirectionHeuristics.FIRSTSTRONG_LTR;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.view.View;
 
@@ -302,9 +303,8 @@ public final class BidiFormatter {
      *                  directionality.
      * @return LRM for RTL text in LTR context; RLM for LTR text in RTL context;
      *     else, the empty string.
-     *
-     * @hide
      */
+    @Hide
     public String markAfter(CharSequence str, TextDirectionHeuristic heuristic) {
         final boolean isRtl = heuristic.isRtl(str, 0, str.length());
         // getExitDir() is called only if needed (short-circuit).
@@ -331,9 +331,8 @@ public final class BidiFormatter {
      *                  directionality.
      * @return LRM for RTL text in LTR context; RLM for LTR text in RTL context;
      *     else, the empty string.
-     *
-     * @hide
      */
+    @Hide
     public String markBefore(CharSequence str, TextDirectionHeuristic heuristic) {
         final boolean isRtl = heuristic.isRtl(str, 0, str.length());
         // getEntryDir() is called only if needed (short-circuit).
@@ -572,9 +571,8 @@ public final class BidiFormatter {
 
     /**
      * An object that estimates the directionality of a given string by various methods.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static class DirectionalityEstimator {
 

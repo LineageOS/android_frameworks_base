@@ -18,6 +18,7 @@ package android.app.admin;
 
 import static android.app.admin.PolicyUpdateReceiver.EXTRA_POLICY_KEY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -31,9 +32,7 @@ import android.os.Parcelable;
 @SystemApi
 public final class NoArgsPolicyKey extends PolicyKey {
 
-    /**
-     * @hide
-     */
+    @Hide
     public NoArgsPolicyKey(@NonNull String identifier) {
         super(identifier);
     }
@@ -42,9 +41,7 @@ public final class NoArgsPolicyKey extends PolicyKey {
         this(source.readString());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void writeToBundle(Bundle bundle) {
         bundle.putString(EXTRA_POLICY_KEY, getIdentifier());

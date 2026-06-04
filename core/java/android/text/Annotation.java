@@ -16,6 +16,7 @@
 
 package android.text;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 
 /**
@@ -42,7 +43,7 @@ public class Annotation implements ParcelableSpan {
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     public int getSpanTypeIdInternal() {
         return TextUtils.ANNOTATION;
     }
@@ -55,7 +56,7 @@ public class Annotation implements ParcelableSpan {
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     public void writeToParcelInternal(Parcel dest, int flags) {
         dest.writeString(mKey);
         dest.writeString(mValue);

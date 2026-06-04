@@ -16,6 +16,7 @@
 
 package android.text.method;
 
+import android.annotation.Hide;
 import android.app.compat.CompatChanges;
 import android.graphics.Paint;
 import android.icu.lang.UCharacter;
@@ -59,9 +60,8 @@ public abstract class BaseKeyListener extends MetaKeyKeyListener
 
     /**
      * Span used to mark the content that was entered on a physical keyboard.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static class PhysicalInputSpan {}
 
@@ -530,9 +530,8 @@ public abstract class BaseKeyListener extends MetaKeyKeyListener
     /**
      * Replaces the specified range of the content with the given text, and attaches a {@link
      * PhysicalInputSpan} if the event originated from a physical keyboard.
-     *
-     * @hide
      */
+    @Hide
     protected static void replaceText(
             Editable content, int start, int end, CharSequence text, KeyEvent event) {
         replaceText(content, start, end, text, 0, text.length(), event);
@@ -541,9 +540,8 @@ public abstract class BaseKeyListener extends MetaKeyKeyListener
     /**
      * Replaces the specified range of the content with the given text range, and attaches a {@link
      * PhysicalInputSpan} if the event originated from a physical keyboard.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static void replaceText(
             Editable content,

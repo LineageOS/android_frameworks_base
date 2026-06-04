@@ -82,6 +82,7 @@ import android.annotation.BroadcastBehavior;
 import android.annotation.CallbackExecutor;
 import android.annotation.ColorInt;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -341,12 +342,12 @@ public class DevicePolicyManager {
     private final boolean mParentInstance;
     private final DevicePolicyResourcesManager mResourcesManager;
 
-    /** @hide */
+    @Hide
     public DevicePolicyManager(Context context, IDevicePolicyManager service) {
         this(context, service, false);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     protected DevicePolicyManager(Context context, IDevicePolicyManager service,
             boolean parentInstance) {
@@ -380,7 +381,10 @@ public class DevicePolicyManager {
         return mContext;
     }
 
-    /** @hide test will override it. */
+    /**
+     * test will override it.
+     */
+    @Hide
     @VisibleForTesting
     protected int myUserId() {
         return mContext.getUserId();
@@ -510,9 +514,8 @@ public class DevicePolicyManager {
      * the provisioning flow was successful, although this doesn't guarantee the full flow will
      * succeed. Conversely a result code of {@link android.app.Activity#RESULT_CANCELED} implies
      * that the user backed-out of provisioning, or some precondition for provisioning wasn't met.
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_PROVISION_MANAGED_USER
         = "android.app.action.PROVISION_MANAGED_USER";
@@ -1101,96 +1104,84 @@ public class DevicePolicyManager {
 
     /**
      * Action: Bugreport sharing with device owner has been accepted by the user.
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_BUGREPORT_SHARING_ACCEPTED =
             "com.android.server.action.REMOTE_BUGREPORT_SHARING_ACCEPTED";
 
     /**
      * Action: Bugreport sharing with device owner has been declined by the user.
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_BUGREPORT_SHARING_DECLINED =
             "com.android.server.action.REMOTE_BUGREPORT_SHARING_DECLINED";
 
     /**
      * Action: Bugreport has been collected and is dispatched to {@code DevicePolicyManagerService}.
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_REMOTE_BUGREPORT_DISPATCH =
             "android.intent.action.REMOTE_BUGREPORT_DISPATCH";
 
     /**
      * Extra for shared bugreport's SHA-256 hash.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_REMOTE_BUGREPORT_HASH =
             "android.intent.extra.REMOTE_BUGREPORT_HASH";
 
     /**
      * Extra for shared bugreport's nonce in long integer type.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_REMOTE_BUGREPORT_NONCE =
             "android.intent.extra.REMOTE_BUGREPORT_NONCE";
 
     /**
      * Extra for remote bugreport notification shown type.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BUGREPORT_NOTIFICATION_TYPE =
             "android.app.extra.bugreport_notification_type";
 
     /**
      * Default value for preferential network service enabling.
-     *
-     * @hide
      */
+    @Hide
     public static final boolean PREFERENTIAL_NETWORK_SERVICE_ENABLED_DEFAULT = false;
 
     /**
      * Notification type for a started remote bugreport flow.
-     *
-     * @hide
      */
+    @Hide
     public static final int NOTIFICATION_BUGREPORT_STARTED = 1;
 
     /**
      * Notification type for a bugreport that has already been accepted to be shared, but is still
      * being taken.
-     *
-     * @hide
      */
+    @Hide
     public static final int NOTIFICATION_BUGREPORT_ACCEPTED_NOT_FINISHED = 2;
 
     /**
      * Notification type for a bugreport that has been taken and can be shared or declined.
-     *
-     * @hide
      */
+    @Hide
     public static final int NOTIFICATION_BUGREPORT_FINISHED_NOT_ACCEPTED = 3;
 
     /**
      * Default and maximum timeout in milliseconds after which unlocking with weak auth times out,
      * i.e. the user has to use a strong authentication method like password, PIN or pattern.
-     *
-     * @hide
      */
+    @Hide
     public static final long DEFAULT_STRONG_AUTH_TIMEOUT_MS = 72 * 60 * 60 * 1000; // 72h
 
     /**
      * Default and maximum timeout in milliseconds after which unlocking watch with weak auth times
      * out, i.e. the user has to use a strong authentication method like password, PIN or pattern.
      * This timeout applies to watches that have a Trust Agent enabled.
-     *
-     * @hide
      */
+    @Hide
     public static final long DEFAULT_STRONG_AUTH_WATCH_TIMEOUT_MS = 14 * 24 * 60 * 60 * 1000; // 14d
 
     /**
@@ -1858,9 +1849,8 @@ public class DevicePolicyManager {
 
     /**
      * Possible values for {@link #EXTRA_PROVISIONING_TRIGGER}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "PROVISIONING_TRIGGER_" }, value = {
             PROVISIONING_TRIGGER_UNSPECIFIED,
             PROVISIONING_TRIGGER_CLOUD_ENROLLMENT,
@@ -1874,9 +1864,8 @@ public class DevicePolicyManager {
 
     /**
      * Flags for {@link #EXTRA_PROVISIONING_SUPPORTED_MODES}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_SUPPORTED_MODES_" }, value = {
             FLAG_SUPPORTED_MODES_ORGANIZATION_OWNED,
             FLAG_SUPPORTED_MODES_PERSONALLY_OWNED,
@@ -2101,8 +2090,8 @@ public class DevicePolicyManager {
 
     /**
      * Possible Wi-Fi minimum security levels
-     *
-     * @hide */
+     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"WIFI_SECURITY_"}, value = {
             WIFI_SECURITY_OPEN,
@@ -2227,8 +2216,8 @@ public class DevicePolicyManager {
      * If the profile owner of an organization-owned managed profile changes some user
      * restriction explicitly on the parent user, this broadcast will <em>not</em> be
      * sent to the parent user.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String ACTION_DEVICE_POLICY_MANAGER_STATE_CHANGED
             = "android.app.action.DEVICE_POLICY_MANAGER_STATE_CHANGED";
@@ -2306,8 +2295,8 @@ public class DevicePolicyManager {
     /**
      * Constant to indicate the feature of suspending app. Use it as the value of
      * {@link #EXTRA_RESTRICTION}.
-     * @hide
      */
+    @Hide
     public static final String POLICY_SUSPEND_PACKAGES = "policy_suspend_packages";
 
     /**
@@ -2464,9 +2453,7 @@ public class DevicePolicyManager {
     public static final String EXTRA_DEVICE_PASSWORD_REQUIREMENT_ONLY =
             "android.app.extra.DEVICE_PASSWORD_REQUIREMENT_ONLY";
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"PASSWORD_COMPLEXITY_"}, value = {
             PASSWORD_COMPLEXITY_NONE,
@@ -2494,9 +2481,7 @@ public class DevicePolicyManager {
      */
     public static final int NEARBY_STREAMING_SAME_MANAGED_ACCOUNT_ONLY = 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"NEARBY_STREAMING_"}, value = {
         NEARBY_STREAMING_NOT_CONTROLLED_BY_POLICY,
@@ -2522,8 +2507,8 @@ public class DevicePolicyManager {
      * Broadcast action: Tell the status bar to open the device monitoring dialog, e.g. when
      * Network logging was enabled and the user tapped the notification.
      * <p class="note">This is a protected intent that can only be sent by the system.</p>
-     * @hide
      */
+    @Hide
     public static final String ACTION_SHOW_DEVICE_MONITORING_DIALOG
             = "android.app.action.SHOW_DEVICE_MONITORING_DIALOG";
 
@@ -2612,9 +2597,8 @@ public class DevicePolicyManager {
 
     /**
      * Possible policy values for permissions.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "PERMISSION_GRANT_STATE_" }, value = {
             PERMISSION_GRANT_STATE_DEFAULT,
             PERMISSION_GRANT_STATE_GRANTED,
@@ -2776,9 +2760,7 @@ public class DevicePolicyManager {
     @SystemApi
     public static final int STATE_USER_PROFILE_FINALIZED = 5;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "STATE_USER_" }, value = {
             STATE_USER_UNMANAGED,
             STATE_USER_SETUP_INCOMPLETE,
@@ -2964,6 +2946,7 @@ public class DevicePolicyManager {
     public static final int STATUS_HEADLESS_ONLY_SYSTEM_USER = 17;
 
     // TODO(b/435271558): expose as @SystemApi
+
     /**
      * Result code for {@link #checkProvisioningPrecondition}.
      *
@@ -2971,9 +2954,8 @@ public class DevicePolicyManager {
      * the {@link DeviceAdminInfo#HEADLESS_DEVICE_OWNER_MODE_SINGLE_USER} mode but the target user
      * is not the first full user of the device (i.e., first user other than the headless system
      * user).
-     *
-     * @hide
      */
+    @Hide
     public static final int STATUS_HEADLESS_SINGLE_USER_MODE_ONLY_SUPPORTED_ON_FIRST_FULL_USER = 18;
 
     /**
@@ -3043,9 +3025,8 @@ public class DevicePolicyManager {
     /**
      * Result codes for {@link #checkProvisioningPrecondition} indicating all the provisioning pre
      * conditions.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "STATUS_" }, value = {
             STATUS_UNKNOWN_ERROR, STATUS_OK, STATUS_HAS_DEVICE_OWNER, STATUS_USER_HAS_PROFILE_OWNER,
@@ -3161,9 +3142,8 @@ public class DevicePolicyManager {
 
     /**
      * Flags supplied to {@link #setLockTaskFeatures(ComponentName, int)}.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "LOCK_TASK_FEATURE_" }, value = {
             LOCK_TASK_FEATURE_NONE,
@@ -3189,7 +3169,7 @@ public class DevicePolicyManager {
     public static final String ACTION_DEVICE_ADMIN_SERVICE
             = "android.app.action.DEVICE_ADMIN_SERVICE";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = {"ID_TYPE_"}, value = {
         ID_TYPE_BASE_INFO,
@@ -3241,15 +3221,15 @@ public class DevicePolicyManager {
     /**
      * Service-specific error code for {@link #generateKeyPair}:
      * Indicates the call has failed due to StrongBox unavailability.
-     * @hide
      */
+    @Hide
     public static final int KEY_GEN_STRONGBOX_UNAVAILABLE = 1;
 
     /**
      * Service-specific error code for {@link #generateKeyPair}:
      * Indicates the call has failed with an internal error.
-     * @hide
      */
+    @Hide
     public static final int KEY_GEN_FAILURE = 2;
 
     /**
@@ -3281,7 +3261,7 @@ public class DevicePolicyManager {
     public static final String ACTION_PROFILE_OWNER_CHANGED =
             "android.app.action.PROFILE_OWNER_CHANGED";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"PRIVATE_DNS_MODE_"}, value = {
             PRIVATE_DNS_MODE_UNKNOWN,
@@ -3345,9 +3325,7 @@ public class DevicePolicyManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "UPDATE_ERROR_" }, value = {
             InstallSystemUpdateCallback.UPDATE_ERROR_UNKNOWN,
             InstallSystemUpdateCallback.UPDATE_ERROR_INCORRECT_OS_VERSION,
@@ -3376,9 +3354,7 @@ public class DevicePolicyManager {
      */
     public static final int PRIVATE_DNS_SET_ERROR_FAILURE_SETTING = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"PRIVATE_DNS_SET_"}, value = {
             PRIVATE_DNS_SET_NO_ERROR,
             PRIVATE_DNS_SET_ERROR_HOST_NOT_SERVING,
@@ -3663,17 +3639,15 @@ public class DevicePolicyManager {
      * #ACTION_UPDATE_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER} result intent.
      *
      * <p>Default value is {@link #ROLE_HOLDER_UPDATE_FAILURE_STRATEGY_FAIL_PROVISIONING}.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_ROLE_HOLDER_UPDATE_FAILURE_STRATEGY =
             "android.app.extra.ROLE_HOLDER_UPDATE_FAILURE_STRATEGY";
 
     /**
      * Possible values for {@link #EXTRA_ROLE_HOLDER_UPDATE_FAILURE_STRATEGY}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "ROLE_HOLDER_UPDATE_FAILURE_STRATEGY_" }, value = {
             ROLE_HOLDER_UPDATE_FAILURE_STRATEGY_FAIL_PROVISIONING,
             ROLE_HOLDER_UPDATE_FAILURE_STRATEGY_FALLBACK_TO_PLATFORM_PROVISIONING
@@ -3684,17 +3658,15 @@ public class DevicePolicyManager {
     /**
      * A value for {@link #EXTRA_ROLE_HOLDER_UPDATE_FAILURE_STRATEGY} indicating that upon
      * failure to update the role holder, provisioning should fail.
-     *
-     * @hide
      */
+    @Hide
     public static final int ROLE_HOLDER_UPDATE_FAILURE_STRATEGY_FAIL_PROVISIONING = 1;
 
     /**
      * A value for {@link #EXTRA_ROLE_HOLDER_UPDATE_FAILURE_STRATEGY} indicating that upon
      * failure to update the role holder, provisioning should fallback to be platform-driven.
-     *
-     * @hide
      */
+    @Hide
     public static final int ROLE_HOLDER_UPDATE_FAILURE_STRATEGY_FALLBACK_TO_PLATFORM_PROVISIONING =
             2;
 
@@ -3815,8 +3787,8 @@ public class DevicePolicyManager {
 
     /**
      * Maximum supported password length. Kind-of arbitrary.
-     * @hide
      */
+    @Hide
     public static final int MAX_PASSWORD_LENGTH = 16;
 
     /**
@@ -3846,9 +3818,7 @@ public class DevicePolicyManager {
      */
     public static final int PERSONAL_APPS_SUSPENDED_PROFILE_TIMEOUT = 1 << 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = { "PERSONAL_APPS_" }, value = {
             PERSONAL_APPS_NOT_SUSPENDED,
             PERSONAL_APPS_SUSPENDED_EXPLICITLY,
@@ -3871,9 +3841,8 @@ public class DevicePolicyManager {
 
     /**
      * Different device owner types for a managed device.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "DEVICE_OWNER_TYPE_" }, value = {
             DEVICE_OWNER_TYPE_DEFAULT,
@@ -4011,7 +3980,7 @@ public class DevicePolicyManager {
 
     private static final String PREFIX_OPERATION = "OPERATION_";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = PREFIX_OPERATION, value = {
             OPERATION_LOCK_NOW,
             OPERATION_SWITCH_USER,
@@ -4068,7 +4037,7 @@ public class DevicePolicyManager {
 
     private static final String PREFIX_OPERATION_SAFETY_REASON = "OPERATION_SAFETY_REASON_";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = PREFIX_OPERATION_SAFETY_REASON, value = {
             OPERATION_SAFETY_REASON_NONE,
             OPERATION_SAFETY_REASON_DRIVING_DISTRACTION
@@ -4130,9 +4099,8 @@ public class DevicePolicyManager {
     /**
      * Exemptions to platform restrictions, given to an application through
      * {@link #setApplicationExemptions(String, Set)}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "EXEMPT_FROM_"}, value = {
             EXEMPT_FROM_SUSPENSION,
             EXEMPT_FROM_DISMISSIBLE_NOTIFICATIONS,
@@ -4218,7 +4186,7 @@ public class DevicePolicyManager {
     /** Require that MTE be disabled on the device. Can be set by a device owner. */
     public static final int MTE_DISABLED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"MTE_"},
             value = {MTE_ENABLED, MTE_DISABLED, MTE_NOT_CONTROLLED_BY_POLICY})
@@ -4265,8 +4233,8 @@ public class DevicePolicyManager {
      *                       just the calling package name, or any string of the caller's choice
      *                       can be used.
      * @param policy the MTE policy to be set
-     * @hide
      */
+    @Hide
     public void setMtePolicy(@NonNull String systemEntity, @MtePolicy int policy) {
         throwIfParentInstance("setMtePolicyForUser");
         if (mService != null) {
@@ -4327,7 +4295,7 @@ public class DevicePolicyManager {
     @FlaggedApi(android.view.contentprotection.flags.Flags.FLAG_MANAGE_DEVICE_POLICY_ENABLED)
     public static final int CONTENT_PROTECTION_ENABLED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"CONTENT_PROTECTION_"},
             value = {
@@ -4443,7 +4411,7 @@ public class DevicePolicyManager {
     @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
     public static final int APP_FUNCTIONS_DISABLED_CROSS_PROFILE = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"APP_FUNCTIONS_"},
             value = {
@@ -4545,12 +4513,12 @@ public class DevicePolicyManager {
             new IpcDataCache.Config(8, IpcDataCache.MODULE_SYSTEM, "DevicePolicyManagerCaches")
             .cacheNulls(true);
 
-    /** @hide */
+    @Hide
     public static void invalidateBinderCaches() {
         sDpmCaches.invalidateCache();
     }
 
-    /** @hide */
+    @Hide
     public static void disableLocalCaches() {
         sDpmCaches.disableAllForCurrentProcess();
     }
@@ -4562,7 +4530,7 @@ public class DevicePolicyManager {
                 PREFIX_OPERATION_SAFETY_REASON, reason);
     }
 
-    /** @hide */
+    @Hide
     public static boolean isValidOperationSafetyReason(@OperationSafetyReason int reason) {
         return reason == OPERATION_SAFETY_REASON_DRIVING_DISTRACTION;
     }
@@ -4643,8 +4611,8 @@ public class DevicePolicyManager {
 
     /**
      * @see #isAdminActive(ComponentName)
-     * @hide
      */
+    @Hide
     public boolean isAdminActiveAsUser(@NonNull ComponentName admin, int userId) {
         if (mService != null) {
             try {
@@ -4684,8 +4652,8 @@ public class DevicePolicyManager {
 
     /**
      * @see #getActiveAdmins()
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public @Nullable List<ComponentName> getActiveAdminsAsUser(int userId) {
         if (mService != null) {
@@ -4711,8 +4679,8 @@ public class DevicePolicyManager {
     /**
      * Used by package administration code to determine if a package can be stopped
      * or uninstalled.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean packageHasActiveAdmins(String packageName, int userId) {
         if (mService != null) {
@@ -4842,8 +4810,8 @@ public class DevicePolicyManager {
      * that quality constants are ordered so that higher values are more
      * restrictive. The value of {@link #PASSWORD_QUALITY_MANAGED} is
      * the highest.
-     * @hide
      */
+    @Hide
     public static final int PASSWORD_QUALITY_MANAGED = 0x80000;
 
     /**
@@ -5004,7 +4972,10 @@ public class DevicePolicyManager {
         return getPasswordQuality(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public int getPasswordQuality(@Nullable ComponentName admin, int userHandle) {
         if (mService != null) {
@@ -5091,7 +5062,10 @@ public class DevicePolicyManager {
         return getPasswordMinimumLength(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public int getPasswordMinimumLength(@Nullable ComponentName admin, int userHandle) {
         if (mService != null) {
@@ -5183,7 +5157,10 @@ public class DevicePolicyManager {
         return getPasswordMinimumUpperCase(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public int getPasswordMinimumUpperCase(@Nullable ComponentName admin, int userHandle) {
         if (mService != null) {
@@ -5275,7 +5252,10 @@ public class DevicePolicyManager {
         return getPasswordMinimumLowerCase(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public int getPasswordMinimumLowerCase(@Nullable ComponentName admin, int userHandle) {
         if (mService != null) {
@@ -5366,7 +5346,10 @@ public class DevicePolicyManager {
         return getPasswordMinimumLetters(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public int getPasswordMinimumLetters(@Nullable ComponentName admin, int userHandle) {
         if (mService != null) {
@@ -5457,7 +5440,10 @@ public class DevicePolicyManager {
         return getPasswordMinimumNumeric(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public int getPasswordMinimumNumeric(@Nullable ComponentName admin, int userHandle) {
         if (mService != null) {
@@ -5547,7 +5533,10 @@ public class DevicePolicyManager {
         return getPasswordMinimumSymbols(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public int getPasswordMinimumSymbols(@Nullable ComponentName admin, int userHandle) {
         if (mService != null) {
@@ -5638,7 +5627,10 @@ public class DevicePolicyManager {
         return getPasswordMinimumNonLetter(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public int getPasswordMinimumNonLetter(@Nullable ComponentName admin, int userHandle) {
         if (mService != null) {
@@ -5653,9 +5645,8 @@ public class DevicePolicyManager {
 
     /**
      * Returns minimum PasswordMetrics that satisfies all admin policies.
-     *
-     * @hide
      */
+    @Hide
     public PasswordMetrics getPasswordMinimumMetrics(@UserIdInt int userHandle) {
         return getPasswordMinimumMetrics(userHandle, false);
     }
@@ -5664,9 +5655,8 @@ public class DevicePolicyManager {
      * Returns minimum PasswordMetrics that satisfies all admin policies.
      * If requested, only consider device-wide admin policies and ignore policies set on the
      * managed profile instance (as if the managed profile had separate work challenge).
-     *
-     * @hide
      */
+    @Hide
     public PasswordMetrics getPasswordMinimumMetrics(@UserIdInt int userHandle,
             boolean deviceWideOnly) {
         if (mService != null) {
@@ -5838,7 +5828,10 @@ public class DevicePolicyManager {
         return getPasswordHistoryLength(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     public int getPasswordHistoryLength(@Nullable ComponentName admin, int userHandle) {
@@ -6102,8 +6095,8 @@ public class DevicePolicyManager {
      * necessary (for example, if the DPC has set password complexity requirements on the parent
      * profile DPM instance of a managed profile user, they would apply to the primary user on the
      * device).
-     * @hide
      */
+    @Hide
     @PasswordComplexity
     public int getAggregatedPasswordComplexityForUser(int userId) {
         return getAggregatedPasswordComplexityForUser(userId, false);
@@ -6115,8 +6108,8 @@ public class DevicePolicyManager {
      * profile DPM instance of a managed profile user, they would apply to the primary user on the
      * device). If {@code deviceWideOnly} is {@code true}, ignore policies set on the
      * managed profile DPM instance (as if the managed profile had separate work challenge).
-     * @hide
      */
+    @Hide
     @PasswordComplexity
     public int getAggregatedPasswordComplexityForUser(int userId, boolean deviceWideOnly) {
         if (mService == null) {
@@ -6163,8 +6156,8 @@ public class DevicePolicyManager {
      * the parent user.
      * @param userHandle the user whose password requirement will be checked
      * @param profileUser the profile user whose lockscreen challenge will be unified.
-     * @hide
      */
+    @Hide
     public boolean isPasswordSufficientAfterProfileUnification(int userHandle, int profileUser) {
         if (mService != null) {
             try {
@@ -6207,9 +6200,8 @@ public class DevicePolicyManager {
      * <p>The calling device admin must have requested
      * {@link DeviceAdminInfo#USES_POLICY_WATCH_LOGIN} to be able to call this method; if it has
      * not and it is not the system uid, a security exception will be thrown.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getCurrentFailedPasswordAttempts(int userHandle) {
         if (mService != null) {
@@ -6227,8 +6219,8 @@ public class DevicePolicyManager {
      * Queries whether {@link #RESET_PASSWORD_DO_NOT_ASK_CREDENTIALS_ON_BOOT} flag is set.
      *
      * @return true if RESET_PASSWORD_DO_NOT_ASK_CREDENTIALS_ON_BOOT flag is set.
-     * @hide
      */
+    @Hide
     public boolean getDoNotAskCredentialsOnBoot() {
         if (mService != null) {
             try {
@@ -6310,7 +6302,10 @@ public class DevicePolicyManager {
         return getMaximumFailedPasswordsForWipe(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage
     @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     public int getMaximumFailedPasswordsForWipe(@Nullable ComponentName admin, int userHandle) {
@@ -6332,8 +6327,8 @@ public class DevicePolicyManager {
      * E.g. managed profile user may be wiped as a result of failed primary profile password
      * attempts when using unified challenge. Primary user may be wiped as a result of failed
      * password attempts on the managed profile on an organization-owned device.
-     * @hide Used only by Keyguard
      */
+    @Hide
     @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     public int getProfileWithMinimumFailedPasswordsForWipe(int userHandle) {
         if (mService != null) {
@@ -6637,7 +6632,10 @@ public class DevicePolicyManager {
         return getMaximumTimeToLock(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public long getMaximumTimeToLock(@Nullable ComponentName admin, int userHandle) {
         if (mService != null) {
@@ -6719,7 +6717,10 @@ public class DevicePolicyManager {
         return getRequiredStrongAuthTimeout(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     public long getRequiredStrongAuthTimeout(@Nullable ComponentName admin, @UserIdInt int userId) {
@@ -6746,7 +6747,7 @@ public class DevicePolicyManager {
      */
     public static final int FLAG_EVICT_CREDENTIAL_ENCRYPTION_KEY = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "FLAG_EVICT_" }, value = {
             FLAG_EVICT_CREDENTIAL_ENCRYPTION_KEY
@@ -6977,12 +6978,11 @@ public class DevicePolicyManager {
     /**
      * Internal function for {@link #wipeData(int)}, {@link #wipeData(int, CharSequence)}
      * and {@link #wipeDevice(int)} to call.
-     *
-     * @hide
      * @see #wipeData(int)
      * @see #wipeData(int, CharSequence)
      * @see #wipeDevice(int)
      */
+    @Hide
     private void wipeDataInternal(int flags, @NonNull String wipeReasonForUser,
             boolean factoryReset) {
         if (mService != null) {
@@ -7128,8 +7128,8 @@ public class DevicePolicyManager {
      * @param exclusionList a list of domains to be excluded from the global proxy.
      * @return {@code null} if the proxy was successfully set, or otherwise a {@link ComponentName}
      *            of the device admin that sets the proxy.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public @Nullable ComponentName setGlobalProxy(@NonNull ComponentName admin, Proxy proxySpec,
             List<String> exclusionList ) {
@@ -7164,8 +7164,8 @@ public class DevicePolicyManager {
     /**
      * Build HTTP proxy parameters for {@link IDevicePolicyManager#setGlobalProxy}.
      * @throws IllegalArgumentException Invalid proxySpec
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public Pair<String, String> getProxyParameters(Proxy proxySpec, List<String> exclusionList) {
         InetSocketAddress sa = (InetSocketAddress) proxySpec.address();
@@ -7226,8 +7226,8 @@ public class DevicePolicyManager {
      * Returns the component name setting the global proxy.
      * @return ComponentName object of the device admin that set the global proxy, or {@code null}
      *         if no admin has set the proxy.
-     * @hide
      */
+    @Hide
     public @Nullable ComponentName getGlobalProxyAdmin() {
         if (mService != null) {
             try {
@@ -7330,9 +7330,8 @@ public class DevicePolicyManager {
 
     /**
      * Broadcast action: notify managed provisioning that PO/DO provisioning has completed.
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_PROVISIONING_COMPLETED =
             "android.app.action.PROVISIONING_COMPLETED";
@@ -7341,9 +7340,8 @@ public class DevicePolicyManager {
      * Extra for {@link #ACTION_PROVISIONING_COMPLETED} to indicate the provisioning action that has
      * been completed, this can either be {@link #ACTION_PROVISION_MANAGED_PROFILE},
      * {@link #ACTION_PROVISION_MANAGED_DEVICE}, or {@link #ACTION_PROVISION_MANAGED_USER}.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_PROVISIONING_ACTION =
             "android.app.extra.PROVISIONING_ACTION";
 
@@ -7447,9 +7445,8 @@ public class DevicePolicyManager {
      * <p>
      * Organization-owned managed profile supports disabling additional keyguard features on the
      * parent user as defined in {@link #ORG_OWNED_PROFILE_KEYGUARD_FEATURES_PARENT_ONLY}.
-     *
-     * @hide
      */
+    @Hide
     public static final int NON_ORG_OWNED_PROFILE_KEYGUARD_FEATURES_AFFECT_OWNER =
             DevicePolicyManager.KEYGUARD_DISABLE_TRUST_AGENTS
             | DevicePolicyManager.KEYGUARD_DISABLE_BIOMETRICS;
@@ -7458,9 +7455,8 @@ public class DevicePolicyManager {
      * Keyguard features that when set by the profile owner of an organization-owned managed
      * profile will affect the profile's parent user if set on the managed profile's parent
      * {@link DevicePolicyManager} instance.
-     *
-     * @hide
      */
+    @Hide
     public static final int ORG_OWNED_PROFILE_KEYGUARD_FEATURES_PARENT_ONLY =
             DevicePolicyManager.KEYGUARD_DISABLE_SECURE_CAMERA
                     | DevicePolicyManager.KEYGUARD_DISABLE_SECURE_NOTIFICATIONS
@@ -7470,9 +7466,8 @@ public class DevicePolicyManager {
     /**
      * Keyguard features that when set on a normal or organization-owned managed profile, have
      * the potential to affect the profile's parent user.
-     *
-     * @hide
      */
+    @Hide
     public static final int PROFILE_KEYGUARD_FEATURES_AFFECT_OWNER =
             DevicePolicyManager.NON_ORG_OWNED_PROFILE_KEYGUARD_FEATURES_AFFECT_OWNER
                     | DevicePolicyManager.ORG_OWNED_PROFILE_KEYGUARD_FEATURES_PARENT_ONLY;
@@ -7580,7 +7575,10 @@ public class DevicePolicyManager {
         return getStorageEncryptionStatus(myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage
     public int getStorageEncryptionStatus(int userHandle) {
         if (mService != null) {
@@ -7600,9 +7598,8 @@ public class DevicePolicyManager {
      *
      * Calling with {@code approval} as {@code true} will cancel any ongoing warnings related to
      * this certificate.
-     *
-     * @hide
      */
+    @Hide
     public boolean approveCaCert(String alias, int userHandle, boolean approval) {
         if (mService != null) {
             try {
@@ -7616,9 +7613,8 @@ public class DevicePolicyManager {
 
     /**
      * Check whether a CA certificate has been approved by the device user.
-     *
-     * @hide
      */
+    @Hide
     public boolean isCaCertApproved(String alias, int userHandle) {
         if (mService != null) {
             try {
@@ -8785,8 +8781,8 @@ public class DevicePolicyManager {
 
     /**
      * Service-specific error code used in implementation of {@code setAlwaysOnVpnPackage} methods.
-     * @hide
      */
+    @Hide
     public static final int ERROR_VPN_PACKAGE_NOT_FOUND = 1;
 
     /**
@@ -8904,8 +8900,8 @@ public class DevicePolicyManager {
      * Returns whether the admin has enabled always-on VPN lockdown for the current user.
      *
      * Only callable by the system.
-    * @hide
     */
+    @Hide
     @UserHandleAware
     public boolean isAlwaysOnVpnLockdownEnabled() {
         throwIfParentInstance("isAlwaysOnVpnLockdownEnabled");
@@ -8970,8 +8966,8 @@ public class DevicePolicyManager {
      * or {@code null} if none is set.
      *
      * Only callable by the system.
-     * @hide
      */
+    @Hide
     @UserHandleAware
     public @Nullable String getAlwaysOnVpnPackage() {
         throwIfParentInstance("getAlwaysOnVpnPackage");
@@ -9072,7 +9068,10 @@ public class DevicePolicyManager {
         return getCameraDisabled(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage
     public boolean getCameraDisabled(@Nullable ComponentName admin, int userHandle) {
         if (mService != null) {
@@ -9162,7 +9161,10 @@ public class DevicePolicyManager {
         return getScreenCaptureDisabled(admin, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     public boolean getScreenCaptureDisabled(@Nullable ComponentName admin, int userHandle) {
         if (mService != null) {
             try {
@@ -9208,7 +9210,10 @@ public class DevicePolicyManager {
         return getNearbyNotificationStreamingPolicy(myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     public @NearbyStreamingPolicy int getNearbyNotificationStreamingPolicy(int userId) {
         throwIfParentInstance("getNearbyNotificationStreamingPolicy");
         if (mService == null) {
@@ -9267,7 +9272,10 @@ public class DevicePolicyManager {
         return getNearbyAppStreamingPolicy(myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     public @NearbyStreamingPolicy int getNearbyAppStreamingPolicy(int userId) {
         if (!android.companion.virtualdevice.flags.Flags
                 .nearbyAppStreamingPolicySupportParentProfile()) {
@@ -9417,9 +9425,8 @@ public class DevicePolicyManager {
 
     /**
      * Flags supplied to {@link #setAutoTimePolicy}(ComponentName, int)}.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "AUTO_TIME_" }, value = {
             AUTO_TIME_NOT_CONTROLLED_BY_POLICY,
@@ -9560,9 +9567,8 @@ public class DevicePolicyManager {
 
     /**
      * Flags supplied to {@link #setAutoTimeZonePolicy}(int)}.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "AUTO_TIME_ZONE_" }, value = {
             AUTO_TIME_ZONE_NOT_CONTROLLED_BY_POLICY,
@@ -9628,8 +9634,8 @@ public class DevicePolicyManager {
      * TODO (b/137101239): remove this method in follow-up CL
      * since it's only used for split system user.
      * Called by a device owner to set whether all users created on the device should be ephemeral.
-     * @hide
      */
+    @Hide
     public void setForceEphemeralUsers(
             @NonNull ComponentName admin, boolean forceEphemeralUsers) {
         throwIfParentInstance("setForceEphemeralUsers");
@@ -9647,8 +9653,8 @@ public class DevicePolicyManager {
      * since it's only used for split system user.
      * @return true if all users are created ephemeral.
      * @throws SecurityException if {@code admin} is not a device owner.
-     * @hide
      */
+    @Hide
     public boolean getForceEphemeralUsers(@NonNull ComponentName admin) {
         throwIfParentInstance("getForceEphemeralUsers");
         if (mService != null) {
@@ -9766,7 +9772,10 @@ public class DevicePolicyManager {
                     (query) -> getService().getKeyguardDisabledFeatures(
                             query.first, query.second, isParentInstance()));
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage
     public int getKeyguardDisabledFeatures(@Nullable ComponentName admin, int userHandle) {
         if (mService != null) {
@@ -9776,9 +9785,7 @@ public class DevicePolicyManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void setActiveAdmin(@NonNull ComponentName policyReceiver, boolean refreshing) {
         setActiveAdmin(policyReceiver, refreshing, myUserId());
@@ -9833,8 +9840,8 @@ public class DevicePolicyManager {
     /**
      * Called by a privileged caller holding {@code BIND_DEVICE_ADMIN} permission to retrieve
      * the remove warning for the given device admin.
-     * @hide
      */
+    @Hide
     public void getRemoveWarning(@Nullable ComponentName admin, RemoteCallback result) {
         if (mService != null) {
             try {
@@ -9845,9 +9852,7 @@ public class DevicePolicyManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     public void reportPasswordChanged(PasswordMetrics metrics, @UserIdInt int userId) {
         if (mService != null) {
@@ -9859,9 +9864,7 @@ public class DevicePolicyManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     public void reportFailedPasswordAttempt(int userHandle) {
@@ -9874,9 +9877,7 @@ public class DevicePolicyManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     public void reportSuccessfulPasswordAttempt(int userHandle) {
@@ -9889,9 +9890,7 @@ public class DevicePolicyManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     public void reportFailedBiometricAttempt(int userHandle) {
         if (mService != null) {
@@ -9903,9 +9902,7 @@ public class DevicePolicyManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     public void reportSuccessfulBiometricAttempt(int userHandle) {
         if (mService != null) {
@@ -9919,8 +9916,8 @@ public class DevicePolicyManager {
 
     /**
      * Should be called when keyguard has been dismissed.
-     * @hide
      */
+    @Hide
     public void reportKeyguardDismissed(int userHandle) {
         if (mService != null) {
             try {
@@ -9933,8 +9930,8 @@ public class DevicePolicyManager {
 
     /**
      * Should be called when keyguard view has been shown to the user.
-     * @hide
      */
+    @Hide
     public void reportKeyguardSecured(int userHandle) {
         if (mService != null) {
             try {
@@ -10013,9 +10010,8 @@ public class DevicePolicyManager {
      * context.
      * For apps targeting an SDK version <em>below</em> this, the user of the calling process will
      * be used (Process.myUserHandle()).
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
     public static final long IS_DEVICE_OWNER_USER_AWARE = 307233716L;
@@ -10048,8 +10044,8 @@ public class DevicePolicyManager {
      * calling user.
      *
      * <p>Same as {@link #isDeviceOwnerApp}, but bundled code should use it for clarity.
-     * @hide
      */
+    @Hide
     public boolean isDeviceOwnerAppOnCallingUser(String packageName) {
         return isDeviceOwnerAppOnAnyUserInner(packageName, /* callingUserOnly =*/ true);
     }
@@ -10059,18 +10055,16 @@ public class DevicePolicyManager {
      * user.
      *
      * <p>Requires the MANAGE_USERS permission.
-     *
-     * @hide
      */
+    @Hide
     public boolean isDeviceOwnerAppOnAnyUser(String packageName) {
         return isDeviceOwnerAppOnAnyUserInner(packageName, /* callingUserOnly =*/ false);
     }
 
     /**
      * @return device owner component name, only when it's running on the calling user.
-     *
-     * @hide
      */
+    @Hide
     public ComponentName getDeviceOwnerComponentOnCallingUser() {
         return getDeviceOwnerComponentInner(/* callingUserOnly =*/ true);
     }
@@ -10147,9 +10141,7 @@ public class DevicePolicyManager {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getDeviceOwnerUserId() {
         if (mService != null) {
             try {
@@ -10270,8 +10262,8 @@ public class DevicePolicyManager {
 
     /**
      * The state of managed device provisioning.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
     @IntDef(prefix = { "MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_" }, value = {
             MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED,
@@ -10424,9 +10416,9 @@ public class DevicePolicyManager {
     }
 
     /**
-     * @hide
      * Checks whether the user was already setup.
      */
+    @Hide
     public boolean hasUserSetupCompleted() {
         if (mService != null) {
             try {
@@ -10439,7 +10431,6 @@ public class DevicePolicyManager {
     }
 
     /**
-     * @hide
      * Sets the given component as the profile owner of the given user profile. The package must
      * already be installed. There must not already be a profile owner for this user.
      * Only apps with the MANAGE_PROFILE_AND_DEVICE_OWNERS permission and the shell uid can call
@@ -10453,6 +10444,7 @@ public class DevicePolicyManager {
      * @throws IllegalArgumentException if admin is null, the package isn't installed, or the
      * preconditions mentioned are not met.
      */
+    @Hide
     public boolean setProfileOwner(@NonNull ComponentName admin, int userHandle)
             throws IllegalArgumentException {
         if (mService != null) {
@@ -10672,8 +10664,8 @@ public class DevicePolicyManager {
 
     /**
      * @see #getProfileOwner()
-     * @hide
      */
+    @Hide
     @RequiresPermission(value = android.Manifest.permission.INTERACT_ACROSS_USERS,
             conditional = true)
     public @Nullable ComponentName getProfileOwnerAsUser(@NonNull UserHandle user) {
@@ -10687,9 +10679,7 @@ public class DevicePolicyManager {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public @Nullable ComponentName getProfileOwnerAsUser(final int userId) {
         if (mService != null) {
@@ -10709,9 +10699,9 @@ public class DevicePolicyManager {
 
     /**
      * Returns the configured supervision app if it exists and is the device owner or policy owner.
-     * @hide
      * @deprecated Use {@link android.app.supervision.SupervisionManager} methods instead.
      */
+    @Hide
     @Deprecated
     public @Nullable ComponentName getProfileOwnerOrDeviceOwnerSupervisionComponent(
             @NonNull UserHandle user) {
@@ -10723,9 +10713,9 @@ public class DevicePolicyManager {
 
     /**
      * Checks if the specified component is the supervision component.
-     * @hide
      * @deprecated Use {@link android.app.supervision.SupervisionManager} methods instead.
      */
+    @Hide
     @Deprecated
     public boolean isSupervisionComponent(@NonNull ComponentName who) {
         if (mService != null) {
@@ -10739,11 +10729,11 @@ public class DevicePolicyManager {
     }
 
     /**
-     * @hide
      * @return the human readable name of the organisation associated with this DPM or {@code null}
      *         if one is not set.
      * @throws IllegalArgumentException if the userId is invalid.
      */
+    @Hide
     public @Nullable String getProfileOwnerName() throws IllegalArgumentException {
         if (mService != null) {
             try {
@@ -10810,9 +10800,8 @@ public class DevicePolicyManager {
      * @param pid The process id of the package to be checked.
      * @param uid The uid of the package to be checked.
      * @return whether the package can read the device identifiers.
-     *
-     * @hide
      */
+    @Hide
     public boolean hasDeviceIdentifierAccess(@NonNull String packageName, int pid, int uid) {
         throwIfParentInstance("hasDeviceIdentifierAccess");
         if (packageName == null) {
@@ -11190,8 +11179,8 @@ public class DevicePolicyManager {
      * @see #setDelegatedScopes
      * @see #DELEGATION_APP_RESTRICTIONS
      * @see UserManager#KEY_RESTRICTIONS_PENDING
-     * @hide
      */
+    @Hide
     @WorkerThread
     public void setApplicationRestrictionsBySystem(
             @NonNull String systemEntity, String packageName, Bundle settings) {
@@ -11282,7 +11271,10 @@ public class DevicePolicyManager {
         return getTrustAgentConfiguration(admin, agent, myUserId());
     }
 
-    /** @hide per-user version */
+    /**
+     * per-user version
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     public @Nullable List<PersistableBundle> getTrustAgentConfiguration(
@@ -11372,8 +11364,8 @@ public class DevicePolicyManager {
      * @param userHandle The user for whom to check the caller-id permission
      * @deprecated use {@link #hasManagedProfileCallerIdAccess(UserHandle, String)} and provide the
      * package name requesting access
-     * @hide
      */
+    @Hide
     @Deprecated
     public boolean getCrossProfileCallerIdDisabled(UserHandle userHandle) {
         if (mService != null) {
@@ -11662,8 +11654,8 @@ public class DevicePolicyManager {
      * @param userHandle The user for whom to check the contacts search permission
      * @deprecated use {@link #hasManagedProfileContactsAccess(UserHandle, String)} and provide the
      * package name requesting access
-     * @hide
      */
+    @Hide
     @Deprecated
     public boolean getCrossProfileContactsSearchDisabled(@NonNull UserHandle userHandle) {
         if (mService != null) {
@@ -11679,9 +11671,8 @@ public class DevicePolicyManager {
 
     /**
      * Start Quick Contact on the managed profile for the user, if the policy allows.
-     *
-     * @hide
      */
+    @Hide
     public void startManagedQuickContact(String actualLookupKey, long actualContactId,
             boolean isContactIdIgnored, long directoryId, Intent originalIntent) {
         if (mService != null) {
@@ -11700,8 +11691,8 @@ public class DevicePolicyManager {
      * @param info The subscription to check.
      * @param packageName The package to check against the subscription's group owner.
      * @return whether the subscription is enterprise-managed.
-     * @hide
      */
+    @Hide
     public boolean isSubscriptionEnterpriseManaged(
             @NonNull SubscriptionInfo info, @NonNull String packageName) {
         if (mService != null) {
@@ -11716,8 +11707,8 @@ public class DevicePolicyManager {
 
     /**
      * Start Quick Contact on the managed profile for the user, if the policy allows.
-     * @hide
      */
+    @Hide
     public void startManagedQuickContact(String actualLookupKey, long actualContactId,
             Intent originalIntent) {
         startManagedQuickContact(actualLookupKey, actualContactId, false, Directory.DEFAULT,
@@ -11908,9 +11899,8 @@ public class DevicePolicyManager {
      * @param packageName Accessibility service package name that needs to be checked.
      * @param userHandle user id the admin is running as.
      * @return true if the accessibility service is permitted, otherwise false.
-     *
-     * @hide
      */
+    @Hide
     public boolean isAccessibilityServicePermittedByAdmin(@NonNull ComponentName admin,
             @NonNull String packageName, int userHandle) {
         if (mService != null) {
@@ -12053,9 +12043,8 @@ public class DevicePolicyManager {
      * @param packageName Input method package name that needs to be checked.
      * @param userHandle user id the admin is running as.
      * @return true if the input method is permitted, otherwise false.
-     *
-     * @hide
      */
+    @Hide
     public boolean isInputMethodPermittedByAdmin(@NonNull ComponentName admin,
             @NonNull String packageName, int userHandle) {
         if (mService != null) {
@@ -12109,10 +12098,10 @@ public class DevicePolicyManager {
      * owners that apply to this user. It will also include any system input methods.
      *
      * @return List of input method package names.
-     * @hide
      *
      * @see #setPermittedAccessibilityServices(ComponentName, List)
      */
+    @Hide
     @UserHandleAware
     @RequiresPermission(allOf = {
             INTERACT_ACROSS_USERS_FULL,
@@ -12194,9 +12183,8 @@ public class DevicePolicyManager {
      * receive events for notifications from the given user id. Can only be called by the system uid
      *
      * @see #setPermittedCrossProfileNotificationListeners(ComponentName, List)
-     *
-     * @hide
      */
+    @Hide
     public boolean isNotificationListenerServicePermitted(
             @NonNull String packageName, @UserIdInt int userId) {
         if (mService != null) {
@@ -12276,8 +12264,8 @@ public class DevicePolicyManager {
     /**
      * Flag used by {@link #createAndManageUser} to specify that the user should be created as a
      * demo user.
-     * @hide
      */
+    @Hide
     public static final int MAKE_USER_DEMO = 0x0004;
 
     /**
@@ -12286,9 +12274,7 @@ public class DevicePolicyManager {
      */
     public static final int LEAVE_ALL_SYSTEM_APPS_ENABLED = 0x0010;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = { "SKIP_", "MAKE_USER_", "START_", "LEAVE_" }, value = {
             SKIP_SETUP_WIZARD,
             MAKE_USER_EPHEMERAL,
@@ -12641,8 +12627,8 @@ public class DevicePolicyManager {
      * @throws SecurityException if {@code admin} is not a device or profile owner.
      * @see #setDelegatedScopes
      * @see #DELEGATION_APP_RESTRICTIONS
-     * @hide
      */
+    @Hide
     @WorkerThread
     public @NonNull Bundle getApplicationRestrictionsBySystem(
             @NonNull String systemEntity, @NonNull String packageName) {
@@ -12729,9 +12715,8 @@ public class DevicePolicyManager {
      * @param key  The key of the restriction.
      * @param targetUser  The user to add the restriction on.
      * @throws SecurityException if the caller is not a system service
-     *
-     * @hide
      */
+    @Hide
     public void addUserRestriction(@NonNull String systemEntity,
             @NonNull @UserManager.UserRestrictionKey String key, @UserIdInt int targetUser) {
         if (mService != null) {
@@ -12809,9 +12794,8 @@ public class DevicePolicyManager {
      *                     can be used.
      * @param key The key of the restriction.
      * @throws SecurityException if the caller is not a system service.
-     *
-     * @hide
      */
+    @Hide
     public void addUserRestrictionGlobally(@NonNull String systemEntity,
             @NonNull @UserManager.UserRestrictionKey String key) {
         if (mService != null) {
@@ -12894,9 +12878,8 @@ public class DevicePolicyManager {
      * @param key  The key of the restriction.
      * @param targetUser  The user to clear the restriction from.
      * @throws SecurityException if the caller is not a system service
-     *
-     * @hide
      */
+    @Hide
     public void clearUserRestriction(@NonNull String systemEntity,
             @NonNull @UserManager.UserRestrictionKey String key, @UserIdInt int targetUser) {
         if (mService != null) {
@@ -12921,9 +12904,8 @@ public class DevicePolicyManager {
      *                     choice can be used.
      * @param key The key of the restriction.
      * @throws SecurityException if the caller is not a system service.
-     *
-     * @hide
      */
+    @Hide
     public void clearUserRestrictionGlobally(@NonNull String systemEntity,
             @NonNull @UserManager.UserRestrictionKey String key) {
         if (mService != null) {
@@ -13043,8 +13025,8 @@ public class DevicePolicyManager {
      *                    {@link DevicePolicyManager#POLICY_DISABLE_SCREEN_CAPTURE}.
      * @return Details of admin and user which enforced the restriction for the userId. If
      * restriction is null, profile owner for the user or device owner info is returned.
-     * @hide
      */
+    @Hide
     public @Nullable Bundle getEnforcingAdminAndUserDetails(int userId,
             @Nullable String restriction) {
         if (mService != null) {
@@ -13073,9 +13055,8 @@ public class DevicePolicyManager {
      *                   policy like {@link DevicePolicyManager#POLICY_DISABLE_CAMERA} and
      *                   {@link DevicePolicyManager#POLICY_DISABLE_SCREEN_CAPTURE}. This also works
      *                   for {@link DevicePolicyIdentifiers#MEMORY_TAGGING_POLICY}.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable EnforcingAdmin getEnforcingAdmin(int userId, String identifier) {
         if (mService != null) {
             try {
@@ -13111,8 +13092,8 @@ public class DevicePolicyManager {
      * @throws IllegalArgumentException if {@code devicePolicyIdentifier} is not a recognized policy
      *         identifier or if it corresponds to a policy that requires additional parameters for
      *         its enforcement.
-     * @hide
      */
+    @Hide
     @RequiresPermission(QUERY_ADMIN_POLICY)
     @NonNull
     public PolicyEnforcementInfo getEnforcingAdminsForPolicy(
@@ -13410,8 +13391,8 @@ public class DevicePolicyManager {
      * @see #getAccountTypesWithManagementDisabled()
      * Note that calling this method on the parent profile instance will return the same
      * value as calling it on the main {@code DevicePolicyManager} instance.
-     * @hide
      */
+    @Hide
     @RequiresPermission(value = MANAGE_DEVICE_POLICY_ACCOUNT_MANAGEMENT, conditional = true)
     public @Nullable String[] getAccountTypesWithManagementDisabledAsUser(int userId) {
         return getAccountTypesWithManagementDisabledAsUser(userId, false);
@@ -13419,8 +13400,8 @@ public class DevicePolicyManager {
 
     /**
      * @see #getAccountTypesWithManagementDisabled()
-     * @hide
      */
+    @Hide
     public @Nullable String[] getAccountTypesWithManagementDisabledAsUser(
             int userId, boolean parentInstance) {
         if (mService != null) {
@@ -13892,7 +13873,7 @@ public class DevicePolicyManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @StringDef({
             Settings.System.SCREEN_BRIGHTNESS_MODE,
             Settings.System.SCREEN_BRIGHTNESS,
@@ -15101,9 +15082,8 @@ public class DevicePolicyManager {
      * @param admin Which {@link DeviceAdminReceiver} this request is associated with.
      * @param userHandle user id the admin is running as.
      * @return The message set by {@link #setShortSupportMessage(ComponentName, CharSequence)}
-     *
-     * @hide
      */
+    @Hide
     public @Nullable CharSequence getShortSupportMessageForUser(@NonNull ComponentName admin,
             int userHandle) {
         if (mService != null) {
@@ -15123,9 +15103,8 @@ public class DevicePolicyManager {
      * @param admin Which {@link DeviceAdminReceiver} this request is associated with.
      * @param userHandle user id the admin is running as.
      * @return The message set by {@link #setLongSupportMessage(ComponentName, CharSequence)}
-     *
-     * @hide
      */
+    @Hide
     public @Nullable CharSequence getLongSupportMessageForUser(
             @NonNull ComponentName admin, int userHandle) {
         if (mService != null) {
@@ -15436,9 +15415,8 @@ public class DevicePolicyManager {
     /**
      * Called by the system to obtain a {@link DevicePolicyManager} whose calls act on the parent
      * profile.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull DevicePolicyManager getParentProfileInstance(UserInfo uInfo) {
         mContext.checkSelfPermission(
                 android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
@@ -15499,8 +15477,8 @@ public class DevicePolicyManager {
      * @param userId the user to which {@code packageName} belongs.
      * @return {@code true} if the package is restricted by admin, otherwise {@code false}
      * @throws SecurityException if the caller doesn't run with {@link Process#SYSTEM_UID}
-     * @hide
      */
+    @Hide
     public boolean isMeteredDataDisabledPackageForUser(@NonNull ComponentName admin,
             String packageName, @UserIdInt int userId) {
         throwIfParentInstance("getMeteredDataDisabledForUser");
@@ -15584,7 +15562,6 @@ public class DevicePolicyManager {
     }
 
     /**
-     * @hide
      *
      * Sets the color used for customization.
      *
@@ -15596,6 +15573,7 @@ public class DevicePolicyManager {
      * @deprecated From {@link android.os.Build.VERSION_CODES#R}, the organization color is never
      * used as the background color of the confirm credentials screen.
      */
+    @Hide
     @Deprecated
     public void setOrganizationColorForUser(@ColorInt int color, @UserIdInt int userId) {
         try {
@@ -15628,7 +15606,6 @@ public class DevicePolicyManager {
     }
 
     /**
-     * @hide
      * Retrieve the customization color for a given user.
      *
      * @param userHandle The user id of the user we're interested in.
@@ -15636,6 +15613,7 @@ public class DevicePolicyManager {
      * @deprecated From {@link android.os.Build.VERSION_CODES#R}, the organization color is never
      * used as the background color of the confirm credentials screen.
      */
+    @Hide
     @Deprecated
     public @ColorInt int getOrganizationColorForUser(int userHandle) {
         try {
@@ -15716,9 +15694,8 @@ public class DevicePolicyManager {
      *
      * @param userHandle The user id of the user we're interested in.
      * @return The organization name or {@code null} if none is set.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable CharSequence getOrganizationNameForUser(int userHandle) {
         return mGetOrganizationNameForUserCache.query(userHandle);
     }
@@ -15753,9 +15730,8 @@ public class DevicePolicyManager {
      *
      * @param state to store
      * @param userHandle for user
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)
     public void setUserProvisioningState(@UserProvisioningState int state, int userHandle) {
         if (mService != null) {
@@ -15859,9 +15835,9 @@ public class DevicePolicyManager {
     }
 
     /**
-     * @hide
      * Returns whether target user is affiliated with the device.
      */
+    @Hide
     public boolean isAffiliatedUser(@UserIdInt int userId) {
         try {
             return mService.isAffiliatedUser(userId);
@@ -15871,12 +15847,12 @@ public class DevicePolicyManager {
     }
 
     /**
-     * @hide
      * Returns whether the uninstall for {@code packageName} for the current user is in queue
      * to be started
      * @param packageName the package to check for
      * @return whether the uninstall intent for {@code packageName} is pending
      */
+    @Hide
     public boolean isUninstallInQueue(String packageName) {
         try {
             return mService.isUninstallInQueue(packageName);
@@ -15886,9 +15862,9 @@ public class DevicePolicyManager {
     }
 
     /**
-     * @hide
      * @param packageName the package containing active DAs to be uninstalled
      */
+    @Hide
     public void uninstallPackageWithActiveAdmins(String packageName) {
         try {
             mService.uninstallPackageWithActiveAdmins(packageName);
@@ -17142,8 +17118,8 @@ public class DevicePolicyManager {
      *
      * @see #setCrossProfileCalendarPackages(ComponentName, Set)
      * @see #getCrossProfileCalendarPackages(ComponentName)
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             INTERACT_ACROSS_USERS_FULL,
             permission.INTERACT_ACROSS_USERS
@@ -17174,8 +17150,8 @@ public class DevicePolicyManager {
      *
      * @see #setCrossProfileCalendarPackages(ComponentName, Set)
      * @see #getCrossProfileCalendarPackages(ComponentName)
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             INTERACT_ACROSS_USERS_FULL,
             permission.INTERACT_ACROSS_USERS
@@ -17266,9 +17242,8 @@ public class DevicePolicyManager {
      * @return the combined set of allowlisted package names set via
      * {@link #setCrossProfilePackages(ComponentName, Set)}, {@link com.android.internal.R.array
      * #cross_profile_apps}, and {@link com.android.internal.R.array#vendor_cross_profile_apps}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             INTERACT_ACROSS_USERS_FULL,
             permission.INTERACT_ACROSS_USERS,
@@ -17388,9 +17363,8 @@ public class DevicePolicyManager {
      *
      * @see CalendarContract#startViewCalendarEventInManagedProfile(Context, String, long, long,
      * long, boolean, int)
-     *
-     * @hide
      */
+    @Hide
     public boolean startViewCalendarEventInManagedProfile(long eventId, long start, long end,
             boolean allDay, int flags) {
         throwIfParentInstance("startViewCalendarEventInManagedProfile");
@@ -17408,8 +17382,8 @@ public class DevicePolicyManager {
     /**
      * Service-specific error code used in {@link #setApplicationExemptions(String, Set)} and
      * {@link #getApplicationExemptions(String)}.
-     * @hide
      */
+    @Hide
     public static final int ERROR_PACKAGE_NAME_NOT_FOUND = 1;
 
     /**
@@ -17570,19 +17544,17 @@ public class DevicePolicyManager {
      * Specifies enabled Common Criteria Mode.
      * When the device is in Common Criteria mode, certain device functionalities are tuned to meet
      * the higher security level required by Common Criteria certification.
-     *
-     * @hide
      */
+    @Hide
     public static final int COMMON_CRITERIA_MODE_ENABLED = 0;
 
     /**
      * Specifies disabled Common Criteria Mode.
-     *
-     * @hide
      */
+    @Hide
     public static final int COMMON_CRITERIA_MODE_DISABLED = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"COMMON_CRITERIA_MODE_"},
             value = {COMMON_CRITERIA_MODE_ENABLED, COMMON_CRITERIA_MODE_DISABLED})
@@ -17793,8 +17765,8 @@ public class DevicePolicyManager {
      * Returns {@code true} when {@code userId} has a profile owner that is capable of resetting
      * password in RUNNING_LOCKED state. For that it should have at least one direct boot aware
      * component and have an active password reset token. Can only be called by the system.
-     * @hide
      */
+    @Hide
     public boolean canProfileOwnerResetPasswordWhenLocked(int userId) {
         if (mService != null) {
             try {
@@ -17883,9 +17855,8 @@ public class DevicePolicyManager {
      * Sets the Enterprise ID for the work profile or managed device. This is a requirement for
      * generating an enrollment-specific ID for the device, see
      * {@link #getEnrollmentSpecificId()}.
-     *
-     * @hide
      */
+    @Hide
     public void setOrganizationIdForUser(@NonNull String packageName,
             @NonNull String enterpriseId, @UserIdInt int userId) {
         if (mService == null) {
@@ -18265,8 +18236,8 @@ public class DevicePolicyManager {
 
     /**
      * {@code true} if this device is financed.
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS
@@ -18825,22 +18796,22 @@ public class DevicePolicyManager {
     }
 
     // TODO(b/308755220): Remove once the build is finalised.
+
     /**
      * Returns true if the flag for the onboarding bugreport V2 is enabled.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isOnboardingBugreportV2FlagEnabled() {
         return onboardingBugreportV2Enabled();
     }
 
     // TODO(b/308755220): Remove once the build is finalised.
+
     /**
      * Returns true if the flag for consentless bugreports is enabled.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isOnboardingConsentlessBugreportFlagEnabled() {
         return onboardingConsentlessBugreports();
@@ -18985,9 +18956,8 @@ public class DevicePolicyManager {
 
     /**
      * Possible policy scopes
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "POLICY_SCOPE_" }, value = {
             POLICY_SCOPE_USER,
             POLICY_SCOPE_DEVICE,
@@ -18998,28 +18968,26 @@ public class DevicePolicyManager {
     // LINT.ThenChange(/tools/processors/devicepolicy/proto/policy_metadata.proto:policy_scope)
 
     // LINT.IfChange(resource_type)
+
     /**
      * Indicates that a policy has a device wide effect. There is a single final value that
      * controls what the behaviour of the system should be.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESOURCE_DEVICE_WIDE = 0x0001;
 
     /**
      * Indicates that a policy can have a different effect for each user. The effective value of
      * the policy depends on the user it is queried for.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESOURCE_PER_USER = 0x0002;
     // LINT.ThenChange(/tools/processors/devicepolicy/proto/policy_metadata.proto:resource_type)
 
     /**
      * Possible resource types
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "RESOURCE_DEVICE_" }, value = {
             RESOURCE_DEVICE_WIDE,
             RESOURCE_PER_USER,
@@ -19028,28 +18996,35 @@ public class DevicePolicyManager {
     public @interface ResourceType {}
 
     // LINT.IfChange(dpc_type)
-    /** @hide */
+
+    @Hide
     public static final int NOT_A_DPC = -1;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OWNER = 1;
-    /** @hide */
+
+    @Hide
     public static final int FINANCED_DEVICE_OWNER = 2;
-    /** @hide */
+
+    @Hide
     public static final int MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE = 3;
-    /** @hide */
+
+    @Hide
     public static final int PROFILE_OWNER_ON_USER_0 = 4;
-    /** @hide */
+
+    @Hide
     public static final int MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE = 5;
-    /** @hide */
+
+    @Hide
     public static final int UNAFFILIATED_FULL_USER_PROFILE_OWNER = 6;
-    /** @hide */
+
+    @Hide
     public static final int AFFILIATED_FULL_USER_PROFILE_OWNER = 7;
 
     /**
      * Possible DPC types.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(value = {
             NOT_A_DPC,
             DEVICE_OWNER,

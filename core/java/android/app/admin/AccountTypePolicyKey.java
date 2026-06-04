@@ -20,6 +20,7 @@ import static android.app.admin.PolicyUpdateReceiver.EXTRA_ACCOUNT_TYPE;
 import static android.app.admin.PolicyUpdateReceiver.EXTRA_POLICY_BUNDLE_KEY;
 import static android.app.admin.PolicyUpdateReceiver.EXTRA_POLICY_KEY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -57,9 +58,7 @@ public final class AccountTypePolicyKey extends PolicyKey {
         mAccountType = source.readString();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public AccountTypePolicyKey(String key) {
         super(key);
         mAccountType = null;
@@ -73,18 +72,14 @@ public final class AccountTypePolicyKey extends PolicyKey {
         return mAccountType;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void saveToXml(TypedXmlSerializer serializer) throws IOException {
         serializer.attribute(/* namespace= */ null, ATTR_POLICY_IDENTIFIER, getIdentifier());
         serializer.attribute(/* namespace= */ null, ATTR_ACCOUNT_TYPE, mAccountType);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public AccountTypePolicyKey readFromXml(TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
@@ -94,9 +89,7 @@ public final class AccountTypePolicyKey extends PolicyKey {
         return new AccountTypePolicyKey(policyKey, accountType);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void writeToBundle(Bundle bundle) {
         bundle.putString(EXTRA_POLICY_KEY, getIdentifier());

@@ -16,6 +16,7 @@
 
 package android.text;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.BaseCanvas;
@@ -793,9 +794,8 @@ public class SpannableStringBuilder implements CharSequence, GetChars, Spannable
 
     /**
      * Remove the specified markup object from the buffer.
-     *
-     * @hide
      */
+    @Hide
     public void removeSpan(Object what, int flags) {
         if (mIndexOfSpan == null) return;
         Integer i = mIndexOfSpan.remove(what);
@@ -862,9 +862,8 @@ public class SpannableStringBuilder implements CharSequence, GetChars, Spannable
      * @param sortByInsertionOrder If true the results are sorted by the insertion order.
      * @param <T>
      * @return Array of the spans. Empty array if no results are found.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public <T> T[] getSpans(int queryStart, int queryEnd, @Nullable Class<T> kind,
             boolean sortByInsertionOrder) {
@@ -1233,8 +1232,8 @@ public class SpannableStringBuilder implements CharSequence, GetChars, Spannable
     /**
      * Return a String containing a copy of the chars in this buffer, limited to the
      * [start, end[ range.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public String substring(int start, int end) {
         char[] buf = new char[end - start];
@@ -1416,8 +1415,8 @@ public class SpannableStringBuilder implements CharSequence, GetChars, Spannable
 
     /**
      * Don't call this yourself -- exists for Canvas to use internally.
-     * @hide
      */
+    @Hide
     @Override
     public void drawText(BaseCanvas c, int start, int end, float x, float y, Paint p) {
         checkRange("drawText", start, end);
@@ -1438,8 +1437,8 @@ public class SpannableStringBuilder implements CharSequence, GetChars, Spannable
 
     /**
      * Don't call this yourself -- exists for Canvas to use internally.
-     * @hide
      */
+    @Hide
     @Override
     public void drawTextRun(BaseCanvas c, int start, int end, int contextStart, int contextEnd,
             float x, float y, boolean isRtl, Paint p) {
@@ -1462,8 +1461,8 @@ public class SpannableStringBuilder implements CharSequence, GetChars, Spannable
 
     /**
      * Don't call this yourself -- exists for Paint to use internally.
-     * @hide
      */
+    @Hide
     public float measureText(int start, int end, Paint p) {
         checkRange("measureText", start, end);
 
@@ -1486,8 +1485,8 @@ public class SpannableStringBuilder implements CharSequence, GetChars, Spannable
 
     /**
      * Don't call this yourself -- exists for Paint to use internally.
-     * @hide
      */
+    @Hide
     public int getTextWidths(int start, int end, float[] widths, Paint p) {
         checkRange("getTextWidths", start, end);
 
@@ -1510,8 +1509,8 @@ public class SpannableStringBuilder implements CharSequence, GetChars, Spannable
 
     /**
      * Don't call this yourself -- exists for Paint to use internally.
-     * @hide
      */
+    @Hide
     public float getTextRunAdvances(int start, int end, int contextStart, int contextEnd, boolean isRtl,
             float[] advances, int advancesPos, Paint p) {
 
@@ -1568,7 +1567,7 @@ public class SpannableStringBuilder implements CharSequence, GetChars, Spannable
         return getTextRunCursor(contextStart, contextEnd, dir == 1, offset, cursorOpt, p);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getTextRunCursor(int contextStart, int contextEnd, boolean isRtl, int offset,
             int cursorOpt, Paint p) {

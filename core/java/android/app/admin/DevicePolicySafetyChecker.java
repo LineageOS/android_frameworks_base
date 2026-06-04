@@ -15,6 +15,7 @@
  */
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.admin.DevicePolicyManager.DevicePolicyOperation;
 import android.app.admin.DevicePolicyManager.OperationSafetyReason;
@@ -23,9 +24,8 @@ import com.android.internal.os.IResultReceiver;
 
 /**
  * Interface responsible to check if a {@link DevicePolicyManager} API can be safely executed.
- *
- * @hide
  */
+@Hide
 public interface DevicePolicySafetyChecker {
 
     /**

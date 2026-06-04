@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -59,9 +60,8 @@ public abstract class ContextHint {
 
     /**
      * Enumeration of hint types.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"HINT_TYPE_"},
             value = {
@@ -86,9 +86,8 @@ public abstract class ContextHint {
 
     /**
      * Hint type for {@link BundleHint}.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting public static final int HINT_TYPE_BUNDLE = 1;
 
     /** Hint type for {@link NotificationHint}. */
@@ -125,9 +124,8 @@ public abstract class ContextHint {
 
     /**
      * Object returned when there is an unparceling error.
-     *
-     * @hide
      */
+    @Hide
     private static final @NonNull ContextHint ERROR_HINT =
             new ContextHint(new ConstructorParams.Builder().build()) {
                 @Override
@@ -166,9 +164,8 @@ public abstract class ContextHint {
     /**
      * Internal constructor for generating a new hint. This should be called by subclasses in their
      * public constructors.
-     *
-     * @hide
      */
+    @Hide
     ContextHint(ConstructorParams params) {
         mId = params.mId;
         mTokens = Collections.unmodifiableSet(new HashSet<>(params.mTokens));
@@ -181,9 +178,8 @@ public abstract class ContextHint {
 
     /**
      * Returns the {@link HintType} of this hint.
-     *
-     * @hide
      */
+    @Hide
     @HintType
     public abstract int getHintType();
 
@@ -198,8 +194,8 @@ public abstract class ContextHint {
 
     /**
      * Gets the package that the contents of this hint came from (if available).
-     * @hide
      */
+    @Hide
     @Nullable
     public String getSourcePackageName() {
         return null;
@@ -225,8 +221,8 @@ public abstract class ContextHint {
     /**
      * Gets the package name of the package that published this hint. This is null for hints that
      * have not been published yet.
-     * @hide
      */
+    @Hide
     // TODO(b/516534291): Make this public.
     @Nullable
     public String getPublishingPackage() {
@@ -236,8 +232,8 @@ public abstract class ContextHint {
     /**
      * Gets the time when the hint was published. This is null for hints that have not been
      * published yet.
-     * @hide
      */
+    @Hide
     // TODO(b/516534291): Make this public.
     @Nullable
     public Instant getPublishedTime() {
@@ -248,15 +244,15 @@ public abstract class ContextHint {
     /**
      * Gets the attribution hints used to create this hint. This is empty for hints that have not
      * been published yet.
-     * @hide
      */
+    @Hide
     // TODO(b/516534291): Make this public.
     @NonNull
     public Set<ContextHint> getAttributionHints() {
         return mAttributionHints;
     }
 
-    /** @hide */
+    @Hide
     public Set<RenderToken> getRenderTokens() {
         return mRenderTokens;
     }
@@ -268,9 +264,8 @@ public abstract class ContextHint {
      * Writes data should be used to verify the hint has not been tampered with to a {@link Parcel}.
      *
      * <p>If your hint stores binders or file descriptors, you must override this method
-     *
-     * @hide
      */
+    @Hide
     public void writeToSignatureParcel(@NonNull Parcel dest) {
         dest.writeBundle(toBundle());
     }
@@ -298,7 +293,7 @@ public abstract class ContextHint {
         return b;
     }
 
-    /** @hide */
+    @Hide
     public static String peekAtHintTypeName(Bundle bundle) {
         return bundle.getString(KEY_HINT_TYPE_NAME);
     }
@@ -308,7 +303,7 @@ public abstract class ContextHint {
         return getClass().getSimpleName() + "{" + mId + "}";
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public ContextHint convertToPublishedHint(
             @NonNull String publishingPackage,
@@ -391,9 +386,8 @@ public abstract class ContextHint {
 
     /**
      * Parameters used to create a new {@link ContextHint}.
-     *
-     * @hide
      */
+    @Hide
     static class ConstructorParams {
         private final UUID mId;
         private final Collection<Token> mTokens;

@@ -18,6 +18,7 @@ package android.app.admin;
 import static android.app.admin.DevicePolicyManager.CONTENT_PROTECTION_DISABLED;
 import static android.app.admin.DevicePolicyManager.ContentProtectionPolicy;
 
+import android.annotation.Hide;
 import android.annotation.UserIdInt;
 
 import com.android.server.LocalServices;
@@ -28,9 +29,8 @@ import java.util.Map;
 /**
  * Stores a copy of the set of device policies maintained by {@link DevicePolicyManager} that
  * can be accessed from any place without risking dead locks.
- *
- * @hide
  */
+@Hide
 public abstract class DevicePolicyCache {
     protected DevicePolicyCache() {
     }

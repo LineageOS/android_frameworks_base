@@ -17,6 +17,7 @@
 package android.service.personalcontext.attribution;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.Service;
@@ -84,9 +85,8 @@ public abstract class AttributionHandlerService extends Service {
 
     /**
      * The base {@link Intent} that can be used to bind to the service instance.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public static Intent createBindIntent() {
         return new Intent(SERVICE_INTERFACE);

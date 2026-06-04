@@ -16,6 +16,7 @@
 
 package android.text.method;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
 import android.text.Layout;
@@ -219,7 +220,7 @@ public class ArrowKeyMovementMethod extends BaseMovementMethod implements Moveme
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean leftWord(TextView widget, Spannable buffer) {
         final int selectionEnd = widget.getSelectionEnd();
@@ -228,7 +229,7 @@ public class ArrowKeyMovementMethod extends BaseMovementMethod implements Moveme
         return Selection.moveToPreceding(buffer, wordIterator, isSelecting(buffer));
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean rightWord(TextView widget, Spannable buffer) {
         final int selectionEnd = widget.getSelectionEnd();

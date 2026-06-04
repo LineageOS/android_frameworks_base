@@ -16,6 +16,7 @@
 
 package android.text;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -264,9 +265,7 @@ import java.lang.reflect.Array;
         removeSpan(what, 0 /* flags */);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void removeSpan(Object what, int flags) {
         int count = mSpanCount;
         Object[] spans = mSpans;

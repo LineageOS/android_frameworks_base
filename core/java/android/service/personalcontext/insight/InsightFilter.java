@@ -17,6 +17,7 @@
 package android.service.personalcontext.insight;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -51,7 +52,7 @@ public final class InsightFilter implements Parcelable {
 
     private final Set<String> mAllowedTypes;
 
-    /** @hide */
+    @Hide
     public InsightFilter(Collection<String> allowedTypes) {
         mAllowedTypes = Collections.unmodifiableSet(new HashSet<>(allowedTypes));
     }
@@ -62,7 +63,7 @@ public final class InsightFilter implements Parcelable {
                 Collections.unmodifiableSet((Set<String>) in.readArraySet(/* classLoader= */ null));
     }
 
-    /** @hide */
+    @Hide
     public boolean isInterestedInInsight(ContextInsight insight) {
         // If we allow types, make sure the insight is one of the allowed types.
         if (!mAllowedTypes.isEmpty() && !mAllowedTypes.contains(insight.getInsightTypeName())) {

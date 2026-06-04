@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -63,7 +64,7 @@ public final class BundleHint extends ContextHint {
         mHintTypeName = typeName;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @HintType
     public int getHintType() {
@@ -99,7 +100,7 @@ public final class BundleHint extends ContextHint {
         return super.toString() + ";" + getHintTypeName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToSignatureParcel(@NonNull Parcel dest) {
         dest.writeString(mHintTypeName);

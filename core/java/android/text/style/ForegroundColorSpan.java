@@ -17,6 +17,7 @@
 package android.text.style;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.text.ParcelableSpan;
@@ -64,7 +65,7 @@ public class ForegroundColorSpan extends CharacterStyle
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getSpanTypeIdInternal() {
         return TextUtils.FOREGROUND_COLOR_SPAN;
@@ -80,7 +81,7 @@ public class ForegroundColorSpan extends CharacterStyle
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcelInternal(@NonNull Parcel dest, int flags) {
         dest.writeInt(mColor);

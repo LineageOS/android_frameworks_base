@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -50,9 +51,8 @@ public final class UserInputText implements Parcelable {
 
     /**
      * The type of field in which the user wrote the text.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"FIELD_TYPE_"},
             value = {FIELD_TYPE_UNKNOWN, FIELD_TYPE_SEARCH_BOX})
@@ -81,9 +81,8 @@ public final class UserInputText implements Parcelable {
 
     /**
      * The source of the user input text.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"USER_INPUT_TEXT_SOURCE_"},
             value = {

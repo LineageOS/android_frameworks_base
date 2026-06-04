@@ -17,6 +17,7 @@
 package android.service.personalcontext.insight;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -142,20 +143,20 @@ public final class InsightCollection extends ContextInsight implements Iterable<
         return mInsights.iterator();
     }
 
-    /** @hide */
+    @Hide
     @Override
     @InsightType
     public int getInsightType() {
         return INSIGHT_TYPE_COLLECTION;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void accept(@NonNull InsightVisitor visitor, int index) {
         visitor.visit(this, index);
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public Collection<ContextInsight> getChildren() {

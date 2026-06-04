@@ -20,6 +20,7 @@ import static android.nfc.Flags.FLAG_NFC_STATE_CHANGE_SECURITY_LOG_EVENT_ENABLED
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -56,7 +57,7 @@ public class SecurityLog {
 
     private static final String PROPERTY_LOGGING_ENABLED = "persist.logd.security";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "TAG_" }, value = {
             TAG_ADB_SHELL_INTERACTIVE,
@@ -108,7 +109,7 @@ public class SecurityLog {
     })
     public @interface SecurityLogTag {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "LEVEL_" }, value = {
             LEVEL_INFO,
@@ -666,20 +667,16 @@ public class SecurityLog {
      * Returns if security logging is enabled. Log producers should only write new logs if this is
      * true. Under the hood this is the logical AND of whether device owner exists and whether
      * it enables logging by setting the system property {@link #PROPERTY_LOGGING_ENABLED}.
-     * @hide
      */
+    @Hide
     public static native boolean isLoggingEnabled();
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void setLoggingEnabledProperty(boolean enabled) {
         SystemProperties.set(PROPERTY_LOGGING_ENABLED, enabled ? "true" : "false");
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean getLoggingEnabledProperty() {
         return SystemProperties.getBoolean(PROPERTY_LOGGING_ENABLED, false);
     }
@@ -693,8 +690,8 @@ public class SecurityLog {
 
         /**
          * Constructor used by native classes to generate SecurityEvent instances.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         /* package */ SecurityEvent(byte[] data) {
             this(0, data);
@@ -702,8 +699,8 @@ public class SecurityLog {
 
         /**
          * Constructor used by Parcelable.Creator to generate SecurityEvent instances.
-         * @hide
          */
+        @Hide
         /* package */ SecurityEvent(Parcel source) {
             this(source.readLong(), source.createByteArray());
         }
@@ -735,19 +732,17 @@ public class SecurityLog {
             return mEvent.getData();
         }
 
-        /** @hide */
+        @Hide
         public int getIntegerData(int index) {
             return (Integer) ((Object[]) mEvent.getData())[index];
         }
 
-        /** @hide */
+        @Hide
         public String getStringData(int index) {
             return (String) ((Object[]) mEvent.getData())[index];
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void setId(long id) {
             this.mId = id;
         }
@@ -828,8 +823,8 @@ public class SecurityLog {
          *
          * @param accessingUser which user this security event is to be accessed, must be a
          *     concrete user id.
-         * @hide
          */
+        @Hide
         public SecurityEvent redact(int accessingUser) {
             // Which user the event is associated with, for the purpose of log redaction.
             final int userId;
@@ -925,9 +920,7 @@ public class SecurityLog {
             }
         };
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public boolean equals(@Nullable Object o) {
             if (this == o) return true;
@@ -936,15 +929,13 @@ public class SecurityLog {
             return mEvent.equals(other.mEvent) && mId == other.mId;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public int hashCode() {
             return Objects.hash(mEvent, mId);
         }
 
-        /** @hide */
+        @Hide
         public boolean eventEquals(SecurityEvent other) {
             return other != null && mEvent.equals(other.mEvent);
         }
@@ -955,8 +946,8 @@ public class SecurityLog {
      *
      * @param accessingUser which user will consume the redacted events, or UserHandle.USER_ALL if
      *     redaction should be skipped.
-     * @hide
      */
+    @Hide
     public static void redactEvents(ArrayList<SecurityEvent> logList, int accessingUser) {
         if (accessingUser == UserHandle.USER_ALL) return;
         int end = 0;
@@ -975,22 +966,22 @@ public class SecurityLog {
 
     /**
      * Retrieve all security logs and return immediately.
-     * @hide
      */
+    @Hide
     public static native void readEvents(Collection<SecurityEvent> output) throws IOException;
 
     /**
      * Retrieve all security logs since the given timestamp in nanoseconds and return immediately.
-     * @hide
      */
+    @Hide
     public static native void readEventsSince(long timestamp, Collection<SecurityEvent> output)
             throws IOException;
 
     /**
      * Retrieve all security logs before the last reboot. May return corrupted data due to
      * unreliable pstore.
-     * @hide
      */
+    @Hide
     public static native void readPreviousEvents(Collection<SecurityEvent> output)
             throws IOException;
 
@@ -998,8 +989,8 @@ public class SecurityLog {
      * Retrieve all security logs whose timestamp is equal to or greater than the given timestamp in
      * nanoseconds. This method will block until either the last log earlier than the given
      * timestamp is about to be pruned, or after a 2-hour timeout has passed.
-     * @hide
      */
+    @Hide
     public static native void readEventsOnWrapping(long timestamp, Collection<SecurityEvent> output)
             throws IOException;
 

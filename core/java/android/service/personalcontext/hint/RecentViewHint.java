@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -62,9 +63,8 @@ public final class RecentViewHint extends ContextHint {
 
     /**
      * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     *
-     * @hide
      */
+    @Hide
     RecentViewHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         super(baseParams);
         mCapturedTexts = bundle.getParcelableArrayList(KEY_CAPTURED_TEXTS, CapturedText.class);
@@ -77,7 +77,7 @@ public final class RecentViewHint extends ContextHint {
                 "Bundle must contain source app activity component name");
     }
 
-    /** @hide */
+    @Hide
     @Override
     @HintType
     public int getHintType() {
@@ -105,7 +105,7 @@ public final class RecentViewHint extends ContextHint {
         return mSourceAppActivityComponentName;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     @Override
     public String getSourcePackageName() {

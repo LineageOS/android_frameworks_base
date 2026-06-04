@@ -19,6 +19,7 @@ package android.service.personalcontext.insight;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -70,9 +71,8 @@ public abstract class ContextInsight {
 
     /**
      * Enumeration of insight types.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"INSIGHT_TYPE_"},
             value = {
@@ -93,9 +93,8 @@ public abstract class ContextInsight {
 
     /**
      * Type identifier for {@link BundleInsight}.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static final int INSIGHT_TYPE_BUNDLE = 1;
 
@@ -119,8 +118,8 @@ public abstract class ContextInsight {
 
     /**
      * Object returned when there is an unparcelling error.
-     * @hide
      */
+    @Hide
     @NonNull
     protected static final ContextInsight ERROR_INSIGHT = new ContextInsight(
             new ConstructorParams(
@@ -153,9 +152,8 @@ public abstract class ContextInsight {
     /**
      * Internal constructor for insights. This should be called by subclasses in their public
      * constructors.
-     *
-     * @hide
      */
+    @Hide
     ContextInsight(@NonNull ConstructorParams params) {
         mId = params.mId;
         mOriginHints = Collections.unmodifiableSet(new HashSet<>(params.mOriginHints));
@@ -166,9 +164,8 @@ public abstract class ContextInsight {
 
     /**
      * Returns the {@link InsightType} of this hint.
-     *
-     * @hide
      */
+    @Hide
     @InsightType
     public abstract int getInsightType();
 
@@ -185,9 +182,8 @@ public abstract class ContextInsight {
      * Accepts a visitor.
      *
      * @param visitor The visitor to accept.
-     *
-     * @hide
      */
+    @Hide
     public abstract void accept(@NonNull InsightVisitor visitor, int index);
 
     /**
@@ -195,9 +191,8 @@ public abstract class ContextInsight {
      *
      * @return A collection of child {@link ContextInsight} objects. If there are no children, this
      *     method should return an empty collection, not null.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public Collection<ContextInsight> getChildren() {
         return Collections.emptyList();
@@ -220,8 +215,8 @@ public abstract class ContextInsight {
     /**
      * Gets the {@link RenderToken} from the insight's {@link ContextHint}s. Throws an
      * {@link IllegalStateException} if hints have conflicting {@link RenderToken}s.
-     * @hide
      */
+    @Hide
     @Nullable
     public Set<RenderToken> getRenderTokens() {
         final Set<RenderToken> allRenderTokens = new HashSet<>();
@@ -248,8 +243,8 @@ public abstract class ContextInsight {
 
     /**
      * Make a deep copy of the insight without hints.
-     * @hide
      */
+    @Hide
     @NonNull
     public ContextInsight copyWithoutHints() {
         return ContextInsight.createInsightFromBundle(this.toBundle(/* includeHints= */ false));
@@ -268,9 +263,8 @@ public abstract class ContextInsight {
      * Return the {@link Bundle} representation of this insight's data.
      *
      * @param includeHints whether to include hints in the bundle.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public Bundle toBundle(boolean includeHints) {
         final Bundle b = new Bundle();
@@ -361,16 +355,15 @@ public abstract class ContextInsight {
         return mAttributionDetails != null;
     }
 
-    /** @hide */
+    @Hide
     public AttributionDetails getAttributionDetails() {
         return mAttributionDetails;
     }
 
     /**
      * Parameters used to create a new {@link ContextInsight}.
-     *
-     * @hide
      */
+    @Hide
     static class ConstructorParams {
         private final UUID mId;
         private final Collection<PublishedContextHint> mOriginHints;

@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -39,7 +40,7 @@ import java.util.Objects;
 public final class ManagedSubscriptionsPolicy implements Parcelable {
     private static final String TAG = "ManagedSubscriptionsPolicy";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"TYPE_"}, value = {TYPE_ALL_PERSONAL_SUBSCRIPTIONS,
             TYPE_ALL_MANAGED_SUBSCRIPTIONS})
@@ -132,7 +133,7 @@ public final class ManagedSubscriptionsPolicy implements Parcelable {
         return Objects.hash(mPolicyType);
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public static ManagedSubscriptionsPolicy readFromXml(@NonNull TypedXmlPullParser parser) {
         try {
@@ -147,9 +148,7 @@ public final class ManagedSubscriptionsPolicy implements Parcelable {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void saveToXml(TypedXmlSerializer out) throws IOException {
         out.attributeInt(null, KEY_POLICY_TYPE, mPolicyType);
     }

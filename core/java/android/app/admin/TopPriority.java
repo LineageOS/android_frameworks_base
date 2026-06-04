@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -37,9 +38,7 @@ public final class TopPriority<V> extends ResolutionMechanism<V> {
 
     private final List<Authority> mHighestToLowestPriorityAuthorities;
 
-    /**
-     * @hide
-     */
+    @Hide
     public TopPriority(@NonNull List<Authority> highestToLowestPriorityAuthorities) {
         mHighestToLowestPriorityAuthorities = Objects.requireNonNull(
                 highestToLowestPriorityAuthorities);

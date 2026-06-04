@@ -15,6 +15,8 @@
  */
 
 package android.text;
+import android.annotation.Hide;
+
 
 /**
  * This is the class for text whose content is immutable but to which
@@ -26,11 +28,12 @@ public class SpannableString
 extends SpannableStringInternal
 implements CharSequence, GetChars, Spannable
 {
+
     /**
      * @param source source object to copy from
      * @param ignoreNoCopySpan whether to copy NoCopySpans in the {@code source}
-     * @hide
      */
+    @Hide
     public SpannableString(CharSequence source, boolean ignoreNoCopySpan) {
         super(source, 0, source.length(), ignoreNoCopySpan);
     }

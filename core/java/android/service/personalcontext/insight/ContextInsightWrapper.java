@@ -16,6 +16,7 @@
 
 package android.service.personalcontext.insight;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -27,8 +28,8 @@ import java.util.List;
 
 /**
  * This class wraps a {@link ContextInsight} as a {@link Parcelable}.
- * @hide
  */
+@Hide
 public final class ContextInsightWrapper implements Parcelable {
     @NonNull
     private final ContextInsight mInsight;

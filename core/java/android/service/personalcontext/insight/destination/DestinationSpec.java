@@ -16,6 +16,7 @@
 
 package android.service.personalcontext.insight.destination;
 
+import android.annotation.Hide;
 import android.service.personalcontext.insight.ContextInsight;
 
 /**
@@ -23,8 +24,8 @@ import android.service.personalcontext.insight.ContextInsight;
  *
  * Subclasses for this interface describe how to build a conforming {@link ContextInsight} for a
  * given {@link ContextDestination}.
- * @hide
  */
+@Hide
 public interface DestinationSpec {
     // TODO(b/516534291): Make this public.
 }

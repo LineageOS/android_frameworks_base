@@ -17,6 +17,7 @@
 package android.text.style;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Px;
 import android.graphics.Canvas;
@@ -89,7 +90,7 @@ public interface LineBackgroundSpan extends ParagraphStyle
             return getSpanTypeIdInternal();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public int getSpanTypeIdInternal() {
             return TextUtils.LINE_BACKGROUND_SPAN;
@@ -105,7 +106,7 @@ public interface LineBackgroundSpan extends ParagraphStyle
             writeToParcelInternal(dest, flags);
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void writeToParcelInternal(@NonNull Parcel dest, int flags) {
             dest.writeInt(mColor);

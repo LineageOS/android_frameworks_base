@@ -17,6 +17,7 @@
 package android.text;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -211,7 +212,8 @@ public class PrecomputedText implements Spannable {
 
         // This is public hidden for internal use.
         // For the external developers, use Builder instead.
-        /** @hide */
+
+        @Hide
         public Params(@NonNull TextPaint paint,
                 @NonNull LineBreakConfig lineBreakConfig,
                 @NonNull TextDirectionHeuristic textDir,
@@ -270,7 +272,7 @@ public class PrecomputedText implements Spannable {
             return mLineBreakConfig;
         }
 
-        /** @hide */
+        @Hide
         @IntDef(value = { UNUSABLE, NEED_RECOMPUTE, USABLE })
         @Retention(RetentionPolicy.SOURCE)
         public @interface CheckResultUsableResult {}
@@ -278,25 +280,25 @@ public class PrecomputedText implements Spannable {
         /**
          * Constant for returning value of checkResultUsable indicating that given parameter is not
          * compatible.
-         * @hide
          */
+        @Hide
         public static final int UNUSABLE = 0;
 
         /**
          * Constant for returning value of checkResultUsable indicating that given parameter is not
          * compatible but partially usable for creating new PrecomputedText.
-         * @hide
          */
+        @Hide
         public static final int NEED_RECOMPUTE = 1;
 
         /**
          * Constant for returning value of checkResultUsable indicating that given parameter is
          * compatible.
-         * @hide
          */
+        @Hide
         public static final int USABLE = 2;
 
-        /** @hide */
+        @Hide
         public @CheckResultUsableResult int checkResultUsable(@NonNull TextPaint paint,
                 @NonNull TextDirectionHeuristic textDir, @Layout.BreakStrategy int strategy,
                 @Layout.HyphenationFrequency int frequency, @NonNull LineBreakConfig lbConfig) {
@@ -360,7 +362,7 @@ public class PrecomputedText implements Spannable {
         }
     };
 
-    /** @hide */
+    @Hide
     public static class ParagraphInfo {
         public final @IntRange(from = 0) int paragraphEnd;
         public final @NonNull MeasuredParagraph measured;
@@ -479,7 +481,7 @@ public class PrecomputedText implements Spannable {
         return result.toArray(new ParagraphInfo[result.size()]);
     }
 
-    /** @hide */
+    @Hide
     public static ParagraphInfo[] createMeasuredParagraphs(
             @NonNull CharSequence text, @NonNull Params params,
             @IntRange(from = 0) int start, @IntRange(from = 0) int end, boolean computeLayout,
@@ -546,24 +548,24 @@ public class PrecomputedText implements Spannable {
 
     /**
      * Return the underlying text.
-     * @hide
      */
+    @Hide
     public @NonNull CharSequence getText() {
         return mText;
     }
 
     /**
      * Returns the inclusive start offset of measured region.
-     * @hide
      */
+    @Hide
     public @IntRange(from = 0) int getStart() {
         return mStart;
     }
 
     /**
      * Returns the exclusive end offset of measured region.
-     * @hide
      */
+    @Hide
     public @IntRange(from = 0) int getEnd() {
         return mEnd;
     }
@@ -598,20 +600,20 @@ public class PrecomputedText implements Spannable {
         return mParagraphInfo[paraIndex].paragraphEnd;
     }
 
-    /** @hide */
+    @Hide
     public @NonNull MeasuredParagraph getMeasuredParagraph(@IntRange(from = 0) int paraIndex) {
         return mParagraphInfo[paraIndex].measured;
     }
 
-    /** @hide */
+    @Hide
     public @NonNull ParagraphInfo[] getParagraphInfo() {
         return mParagraphInfo;
     }
 
     /**
      * Returns true if the given TextPaint gives the same result of text layout for this text.
-     * @hide
      */
+    @Hide
     public @Params.CheckResultUsableResult int checkResultUsable(@IntRange(from = 0) int start,
             @IntRange(from = 0) int end, @NonNull TextDirectionHeuristic textDir,
             @NonNull TextPaint paint, @Layout.BreakStrategy int strategy,
@@ -623,7 +625,7 @@ public class PrecomputedText implements Spannable {
         }
     }
 
-    /** @hide */
+    @Hide
     public int findParaIndex(@IntRange(from = 0) int pos) {
         // TODO: Maybe good to remove paragraph concept from PrecomputedText and add substring
         //       layout support to StaticLayout.
@@ -735,8 +737,8 @@ public class PrecomputedText implements Spannable {
      *
      * @param offset an offset of the text.
      * @return a width of the character.
-     * @hide
      */
+    @Hide
     public float getCharWidthAt(@IntRange(from = 0) int offset) {
         Preconditions.checkArgument(0 <= offset && offset < mText.length(), "invalid offset");
         final int paraIndex = findParaIndex(offset);
@@ -749,8 +751,8 @@ public class PrecomputedText implements Spannable {
      * Returns the size of native PrecomputedText memory usage.
      *
      * Note that this is not guaranteed to be accurate. Must be used only for testing purposes.
-     * @hide
      */
+    @Hide
     public int getMemoryUsage() {
         int r = 0;
         for (int i = 0; i < getParagraphCount(); ++i) {

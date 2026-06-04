@@ -15,6 +15,7 @@
  */
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.app.admin.SystemUpdatePolicy.ValidationFailedException;
 import android.util.Log;
 import android.util.Pair;
@@ -79,9 +80,7 @@ public class FreezePeriod {
         return mEnd;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private FreezePeriod(int startDay, int endDay) {
         mStartDay = startDay;
         mStart = dayOfYearToMonthDay(startDay);
@@ -89,20 +88,20 @@ public class FreezePeriod {
         mEnd = dayOfYearToMonthDay(endDay);
     }
 
-    /** @hide */
+    @Hide
     int getLength() {
         return getEffectiveEndDay() - mStartDay + 1;
     }
 
-    /** @hide */
+    @Hide
     boolean isWrapped() {
         return mEndDay < mStartDay;
     }
 
     /**
      * Returns the effective end day, taking wrapping around year-end into consideration
-     * @hide
      */
+    @Hide
     int getEffectiveEndDay() {
         if (!isWrapped()) {
             return mEndDay;
@@ -111,7 +110,7 @@ public class FreezePeriod {
         }
     }
 
-    /** @hide */
+    @Hide
     boolean contains(LocalDate localDate) {
         final int daysOfYear = dayOfYearDisregardLeapYear(localDate);
         if (!isWrapped()) {
@@ -124,7 +123,7 @@ public class FreezePeriod {
         }
     }
 
-    /** @hide */
+    @Hide
     boolean after(LocalDate localDate) {
         return mStartDay > dayOfYearDisregardLeapYear(localDate);
     }
@@ -136,8 +135,8 @@ public class FreezePeriod {
      * include now, the returned dates represents the next future interval.
      * The result will always have the same month and dayOfMonth value as the non-instantiated
      * interval itself.
-     * @hide
      */
+    @Hide
     Pair<LocalDate, LocalDate> toCurrentOrFutureRealDates(LocalDate now) {
         final int nowDays = dayOfYearDisregardLeapYear(now);
         final int startYearAdjustment, endYearAdjustment;
@@ -180,7 +179,7 @@ public class FreezePeriod {
                 + LocalDate.ofYearDay(SENTINEL_YEAR, mEndDay).format(formatter);
     }
 
-    /** @hide */
+    @Hide
     private static MonthDay dayOfYearToMonthDay(int dayOfYear) {
         LocalDate date = LocalDate.ofYearDay(SENTINEL_YEAR, dayOfYear);
         return MonthDay.of(date.getMonth(), date.getDayOfMonth());
@@ -188,8 +187,8 @@ public class FreezePeriod {
 
     /**
      * Treat the supplied date as in a non-leap year and return its day of year.
-     * @hide
      */
+    @Hide
     private static int dayOfYearDisregardLeapYear(LocalDate date) {
         return date.withYear(SENTINEL_YEAR).getDayOfYear();
     }
@@ -197,8 +196,8 @@ public class FreezePeriod {
     /**
      * Compute the number of days between first (inclusive) and second (exclusive),
      * treating all years in between as non-leap.
-     * @hide
      */
+    @Hide
     public static int distanceWithoutLeapYear(LocalDate first, LocalDate second) {
         return dayOfYearDisregardLeapYear(first) - dayOfYearDisregardLeapYear(second)
                 + DAYS_IN_YEAR * (first.getYear() - second.getYear());
@@ -215,8 +214,8 @@ public class FreezePeriod {
      *     1. Interval.startDay in strictly ascending order
      *     2. No two intervals should overlap or touch
      *     3. At most one wrapped Interval remains, and it will be at the end of the list
-     * @hide
      */
+    @Hide
     static List<FreezePeriod> canonicalizePeriods(List<FreezePeriod> intervals) {
         boolean[] taken = new boolean[DAYS_IN_YEAR];
         // First convert the intervals into flat array
@@ -256,9 +255,8 @@ public class FreezePeriod {
      * period cannot exceed {@link SystemUpdatePolicy#FREEZE_PERIOD_MAX_LENGTH} days, and two freeze
      * periods need to be at least {@link SystemUpdatePolicy#FREEZE_PERIOD_MIN_SEPARATION} days
      * apart.
-     *
-     * @hide
      */
+    @Hide
     static void validatePeriods(List<FreezePeriod> periods) {
         List<FreezePeriod> allPeriods = FreezePeriod.canonicalizePeriods(periods);
         if (allPeriods.size() != periods.size()) {
@@ -296,9 +294,8 @@ public class FreezePeriod {
      * Verifies that the current freeze periods are still legal, considering the previous freeze
      * periods the device went through. In particular, when combined with the previous freeze
      * period, the maximum freeze length or the minimum freeze separation should not be violated.
-     *
-     * @hide
      */
+    @Hide
     static void validateAgainstPreviousFreezePeriod(List<FreezePeriod> periods,
             LocalDate prevPeriodStart, LocalDate prevPeriodEnd, LocalDate now) {
         if (periods.size() == 0 || prevPeriodStart == null || prevPeriodEnd == null) {

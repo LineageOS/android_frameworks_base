@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -43,16 +44,12 @@ public abstract class PolicyKey implements Parcelable {
 
     static final String TAG = "PolicyKey";
 
-    /**
-     * @hide
-     */
+    @Hide
     static final String ATTR_POLICY_IDENTIFIER = "policy-identifier";
 
     private final String mIdentifier;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected PolicyKey(@NonNull String identifier) {
         mIdentifier = Objects.requireNonNull(identifier);
     }
@@ -65,9 +62,7 @@ public abstract class PolicyKey implements Parcelable {
         return mIdentifier;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasSameIdentifierAs(PolicyKey other) {
         if (other == null) {
             return false;
@@ -75,9 +70,7 @@ public abstract class PolicyKey implements Parcelable {
         return mIdentifier.equals(other.mIdentifier);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public static PolicyKey readGenericPolicyKeyFromXml(TypedXmlPullParser parser) {
         String identifier = parser.getAttributeValue(
@@ -89,25 +82,19 @@ public abstract class PolicyKey implements Parcelable {
         return new NoArgsPolicyKey(identifier);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void saveToXml(TypedXmlSerializer serializer) throws IOException {
         serializer.attribute(/* namespace= */ null, ATTR_POLICY_IDENTIFIER, mIdentifier);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public PolicyKey readFromXml(TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
         // No need to read anything
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public abstract void writeToBundle(Bundle bundle);
 
     @Override

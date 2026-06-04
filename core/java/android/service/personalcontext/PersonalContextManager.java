@@ -21,6 +21,7 @@ import static java.util.Objects.requireNonNull;
 import android.Manifest;
 import android.annotation.BroadcastBehavior;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
@@ -129,7 +130,7 @@ public final class PersonalContextManager {
     private final IPersonalContextManager mService;
     private final PersonalContextManagerMetadata mMetadata;
 
-    /** @hide */
+    @Hide
     public PersonalContextManager(
             @NonNull Context context, @NonNull IPersonalContextManager service) {
         mContext = context;
@@ -209,19 +210,17 @@ public final class PersonalContextManager {
 
     /**
      * Default operating mode (normal operation - allowlist/permissions enforced).
-     * @hide
      */
+    @Hide
     public static final int OPERATING_MODE_DEFAULT = 0;
 
     /**
      * Test operating mode (test operation - test only components, no allowlist/permissions).
-     * @hide
      */
+    @Hide
     public static final int OPERATING_MODE_TEST = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({OPERATING_MODE_DEFAULT, OPERATING_MODE_TEST})
     @Target(ElementType.TYPE_USE)
     @Retention(RetentionPolicy.SOURCE)
@@ -229,9 +228,8 @@ public final class PersonalContextManager {
 
     /**
      * Sets the current operating mode
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.CHANGE_PERSONAL_CONTEXT_OPERATING_MODE)
     public void setOperatingMode(@OperatingMode int mode) {
         try {
@@ -331,8 +329,8 @@ public final class PersonalContextManager {
      * {@link com.android.server.personalcontext.PersonalContextManagerService}. This value is used
      *                    to route any resulting events and information stemming from this
      *                    {@link ContextInsight} back to the publisher.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS)
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
@@ -378,9 +376,8 @@ public final class PersonalContextManager {
      * @param clientInfo the {@link InsightSurfaceClientInfo} object for the client
      * @param hints a list of {@link ContextHint}s from the client used to trigger a new refiner
      *              workflow
-     *
-     * @hide
      */
+    @Hide
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
     @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_HOST_INSIGHT_SURFACE)
@@ -397,9 +394,8 @@ public final class PersonalContextManager {
      * Unregisters an embedded insight surface client.
      *
      * @param clientInfo of the client to be unregistered
-     *
-     * @hide
      */
+    @Hide
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
     public void unregisterInsightSurfaceClient(@NonNull InsightSurfaceClientInfo clientInfo) {
@@ -429,9 +425,8 @@ public final class PersonalContextManager {
      * Publish hints from an embedded insight surface.
      *
      * @param clientInfo of the client to be unregistered
-     *
-     * @hide
      */
+    @Hide
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
     public void publishInsightSurfaceHints(
@@ -467,9 +462,8 @@ public final class PersonalContextManager {
      *
      * @param oldClientInfo the old {@link InsightSurfaceClientInfo} that needs to be updated
      * @param newClientInfo the new {@link InsightSurfaceClientInfo} that has the updated info
-     *
-     * @hide
      */
+    @Hide
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
     public void updateEmbeddedClientInfo(

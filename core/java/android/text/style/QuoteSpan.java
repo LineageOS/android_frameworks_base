@@ -17,6 +17,7 @@
 package android.text.style;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Px;
@@ -127,9 +128,7 @@ public class QuoteSpan implements LeadingMarginSpan, ParcelableSpan {
         return getSpanTypeIdInternal();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int getSpanTypeIdInternal() {
         return TextUtils.QUOTE_SPAN;
@@ -145,9 +144,7 @@ public class QuoteSpan implements LeadingMarginSpan, ParcelableSpan {
         writeToParcelInternal(dest, flags);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void writeToParcelInternal(Parcel dest, int flags) {
         dest.writeInt(mColor);

@@ -18,6 +18,7 @@ package android.app.admin;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -181,9 +182,8 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
 
     /**
      * Logs the provisioning params using {@link DevicePolicyEventLogger}.
-     *
-     * @hide
      */
+    @Hide
     public void logParams(@NonNull String callerPackage) {
         requireNonNull(callerPackage);
 
@@ -342,9 +342,7 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
         return 0;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public String toString() {
         return "FullyManagedDeviceProvisioningParams{"

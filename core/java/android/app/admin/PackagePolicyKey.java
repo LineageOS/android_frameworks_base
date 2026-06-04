@@ -20,6 +20,7 @@ import static android.app.admin.PolicyUpdateReceiver.EXTRA_PACKAGE_NAME;
 import static android.app.admin.PolicyUpdateReceiver.EXTRA_POLICY_BUNDLE_KEY;
 import static android.app.admin.PolicyUpdateReceiver.EXTRA_POLICY_KEY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -58,9 +59,7 @@ public final class PackagePolicyKey extends PolicyKey {
         mPackageName = source.readString();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public PackagePolicyKey(String key) {
         super(key);
         mPackageName = null;
@@ -74,18 +73,14 @@ public final class PackagePolicyKey extends PolicyKey {
         return mPackageName;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void saveToXml(TypedXmlSerializer serializer) throws IOException {
         serializer.attribute(/* namespace= */ null, ATTR_POLICY_IDENTIFIER, getIdentifier());
         serializer.attribute(/* namespace= */ null, ATTR_PACKAGE_NAME, mPackageName);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public PackagePolicyKey readFromXml(TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
@@ -95,9 +90,7 @@ public final class PackagePolicyKey extends PolicyKey {
         return new PackagePolicyKey(policyKey, packageName);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void writeToBundle(Bundle bundle) {
         bundle.putString(EXTRA_POLICY_KEY, getIdentifier());

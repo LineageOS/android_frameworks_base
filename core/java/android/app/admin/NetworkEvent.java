@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.content.pm.PackageManager;
 import android.os.Parcel;
 import android.os.ParcelFormatException;
@@ -26,9 +27,10 @@ import android.os.Parcelable;
  */
 public abstract class NetworkEvent implements Parcelable {
 
-    /** @hide */
+    @Hide
     static final int PARCEL_TOKEN_DNS_EVENT = 1;
-    /** @hide */
+
+    @Hide
     static final int PARCEL_TOKEN_CONNECT_EVENT = 2;
 
     /** The package name of the UID that performed the query. */
@@ -40,12 +42,12 @@ public abstract class NetworkEvent implements Parcelable {
     /** The id of the event. */
     long mId;
 
-    /** @hide */
+    @Hide
     NetworkEvent() {
         //empty constructor
     }
 
-    /** @hide */
+    @Hide
     NetworkEvent(String packageName, long timestamp) {
         this.mPackageName = packageName;
         this.mTimestamp = timestamp;
@@ -67,7 +69,7 @@ public abstract class NetworkEvent implements Parcelable {
         return mTimestamp;
     }
 
-    /** @hide */
+    @Hide
     public void setId(long id) {
         this.mId = id;
     }

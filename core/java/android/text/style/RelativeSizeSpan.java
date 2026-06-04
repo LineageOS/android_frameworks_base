@@ -17,6 +17,7 @@
 package android.text.style;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.text.ParcelableSpan;
@@ -60,7 +61,7 @@ public class RelativeSizeSpan extends MetricAffectingSpan implements ParcelableS
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getSpanTypeIdInternal() {
         return TextUtils.RELATIVE_SIZE_SPAN;
@@ -76,7 +77,7 @@ public class RelativeSizeSpan extends MetricAffectingSpan implements ParcelableS
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcelInternal(@NonNull Parcel dest, int flags) {
         dest.writeFloat(mProportion);
