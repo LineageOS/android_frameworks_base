@@ -31,12 +31,18 @@ public class TrustTokenUnavailableException extends IllegalStateException {
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = "ERROR_",
-            value = {ERROR_NO_VALID_ANCHOR, ERROR_TOKEN_EXHAUSTED, ERROR_INVALID_TOKENS})
+            value = {
+                ERROR_NO_VALID_ANCHOR,
+                ERROR_TOKEN_EXHAUSTED,
+                ERROR_INVALID_TOKENS,
+                ERROR_ATTESTATION
+            })
     public @interface ErrorCode {}
 
     public static final int ERROR_NO_VALID_ANCHOR = 1;
     public static final int ERROR_TOKEN_EXHAUSTED = 2;
     public static final int ERROR_INVALID_TOKENS = 3;
+    public static final int ERROR_ATTESTATION = 4;
 
     private final @ErrorCode int mErrorCode;
 
