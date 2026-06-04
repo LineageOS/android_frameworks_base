@@ -381,7 +381,7 @@ private fun CardCarouselContent(
                         }
                         val presentation =
                             if (
-                                pageIndex == viewModel.currentIndex ||
+                                pageIndex == carouselState.currentItem ||
                                     !behavior.isCarouselScrollingEnabled
                             ) {
                                 presentationStyle
