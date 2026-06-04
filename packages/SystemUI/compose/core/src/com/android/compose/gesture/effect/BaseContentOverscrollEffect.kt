@@ -48,8 +48,12 @@ import kotlinx.coroutines.launch
 open class BaseContentOverscrollEffect(
     animationScope: CoroutineScope,
     private val animationSpec: AnimationSpec<Float>,
+    private val options: ContentOverscrollEffectOptions,
     distanceConverter: OverscrollDistanceConverter? = null,
 ) : ContentOverscrollEffect {
+
+    override val debugLabel
+        get() = options.debugLabel
 
     private val overscrollAnimation =
         when {
@@ -178,25 +182,45 @@ open class BaseContentOverscrollEffect(
                     stlFlingDelegateUseTargetContent() &&
                         with(overscrollAnimation) { !isRunning && rawDistance.isNonZero }
 
-                // There is a catch: This effect is commonly used together with STL, and STL expects
-                // to be called from inside [performFling], as soons as the gesture ends. To not
-                // change the behavior at the time of this bugfix, the logic...
                 val performFlingVelocity =
                     if (animateOverscrollDistanceToZero) {
-                        // ... animates the overscroll distance concurrently to invoking
-                        // [performFling]...
-                        launch {
-                            overscrollAnimation.animateDistanceToZero(
-                                animationSpec.withVisibilityThreshold(1f),
-                                rawVelocity = velocity.toFloat(),
-                            )
+                        if (options.alwaysConsumeFullFling) {
+                            // this option is used together with STL: STL expects to be called from
+                            // inside [performFling], as soon as the gesture ends. To not change the
+                            // behavior at the time of this bugfix, this logic animates the
+                            // overscroll distance concurrently to invoking [performFling]...
+                            launch {
+                                overscrollAnimation.animateDistanceToZero(
+                                    animationSpec.withVisibilityThreshold(1f),
+                                    rawVelocity = velocity.toFloat(),
+                                )
+                            }
+                            // ... but always consumes all the velocity. That allows STL to make the
+                            // target content decision immediately, and it's already known that
+                            // there won't be velocity left.
+                            // The hidden assumption here is that a fling from within the
+                            // overscroll, no matter how fast, can influence the targetContent
+                            // decision.
+                            Velocity.Zero
+                        } else {
+                            // The regular usecase is to animate to zero with a hard stop at 0, then
+                            // pass the remaining velocity to performFling...
+                            val rawVelocity = velocity.toFloat()
+                            // ... but only if the users gesture is towards zero; whenever the fling
+                            // is further into the overscroll, make sure to end at 0. The rationale
+                            // for this is that a tiny overshoot must not animate the scrollable
+                            // away from the end state.
+                            val stopAtZero =
+                                rawVelocity.sign != overscrollAnimation.rawDistance.sign
+
+                            overscrollAnimation
+                                .animateDistanceToZero(
+                                    animationSpec.withVisibilityThreshold(1f),
+                                    rawVelocity = rawVelocity,
+                                    stopAtZero = stopAtZero,
+                                )
+                                .toVelocity()
                         }
-                        // ... but always consumes all the velocity. That allows STL to make the
-                        // target content decision immediately, and its already known that there
-                        // won't be velocity left.
-                        // The hidden assumption here is that a fling from within the overscroll -
-                        // no mater how fast, can influence the targetContent decision.
-                        Velocity.Zero
                     } else {
                         // In all other cases, pass the fling velocity on as usual.
                         velocity
@@ -298,12 +322,20 @@ private sealed interface OverscrollAnimation {
 
     fun snapToRawDistance(distance: RawDistance)
 
-    /** Animates the distance to zero, with an additional [rawVelocity]. */
+    /**
+     * Animates the distance to zero, with an additional [rawVelocity].
+     *
+     * When [stopAtZero] is true, will animate until it reaches 0, then returns the *remaining*
+     * velocity
+     *
+     * @return the remaining velocity
+     */
     suspend fun animateDistanceToZero(
         animationSpec: AnimationSpec<Float>,
         rawVelocity: Float,
+        stopAtZero: Boolean = false,
         lastFrameTimeNanos: Long = AnimationConstants.UnspecifiedTime,
-    )
+    ): Float
 }
 
 /** Legacy implementation before stlFlingAnimationConsumeOvershoot */
@@ -329,11 +361,16 @@ private class LegacyOverscrollAnimation(private val animationScope: CoroutineSco
     override suspend fun animateDistanceToZero(
         animationSpec: AnimationSpec<Float>,
         rawVelocity: Float,
+        stopAtZero: Boolean,
         lastFrameTimeNanos: Long,
-    ) {
+    ): Float {
         // NOTE: this implements the legacy behavior where the `rawVelocity` parameter is used as
         // the initialVelocity, not an additional velocity.
+
+        // This intentionally ignores stopAtZero - this codepath is not used when stopAtZero is
+        // true.
         animatable.animateTo(0f, animationSpec, initialVelocity = rawVelocity)
+        return 0f
     }
 }
 
@@ -370,24 +407,39 @@ private class InstantResumableAnimation : OverscrollAnimation {
     override suspend fun animateDistanceToZero(
         animationSpec: AnimationSpec<Float>,
         rawVelocity: Float,
+        stopAtZero: Boolean,
         lastFrameTimeNanos: Long,
-    ) {
+    ): Float {
         animationState =
             animationState.copy(
                 lastFrameTimeNanos = lastFrameTimeNanos,
                 velocity = animationState.velocity + rawVelocity,
             )
 
+        val initialSign = animationState.value.sign
         val thisState = animationState
+        var endVelocity = 0f
         thisState.animateTo(0f, animationSpec, sequentialAnimation = true) {
-            if (stlFlingDelegateUseTargetContent() && animationState != thisState) {
-                // when the `animationState` changed underneath, a subsequent [snapToRawDistance] or
-                // [animateVisualDistanceToZero] was called.
+            if (stlFlingDelegateUseTargetContent()) {
+                if (stopAtZero && initialSign != value.sign) {
+                    // Capture and zero-out the end velocity; It's being returned from this
+                    // function, but it must not remain in this state, as it's manually carried
+                    // forward when needed.
 
-                // In this case, abort the animation (no-one is reading the value anymore)
-                cancelAnimation()
+                    endVelocity = animationState.velocity
+                    animationState = animationState.copy(value = 0f, velocity = 0f)
+                }
+                if (animationState != thisState) {
+                    // when the `animationState` changed underneath, a subsequent
+                    // [snapToRawDistance] or
+                    // [animateVisualDistanceToZero] was called.
+
+                    // In this case, abort the animation (no-one is reading the value anymore)
+                    cancelAnimation()
+                }
             }
         }
+        return endVelocity
     }
 }
 
@@ -416,8 +468,9 @@ private class TransformingOverscrollAnimation(converter: OverscrollDistanceConve
     override suspend fun animateDistanceToZero(
         animationSpec: AnimationSpec<Float>,
         rawVelocity: Float,
+        stopAtZero: Boolean,
         lastFrameTimeNanos: Long,
-    ) {
+    ): Float {
         val visualVelocity = rawDistance.toVisualVelocity(rawVelocity)
 
         animationState =
@@ -426,15 +479,28 @@ private class TransformingOverscrollAnimation(converter: OverscrollDistanceConve
                 velocity = animationState.velocity + visualVelocity,
             )
 
+        val initialSign = animationState.value.sign
         val thisState = animationState
+        var endVelocity = 0f
         thisState.animateTo(0f, animationSpec, sequentialAnimation = true) {
-            if (stlFlingDelegateUseTargetContent() && animationState != thisState) {
-                // when the `animationState` changed underneath, a subsequent [snapToRawDistance] or
-                // [animateVisualDistanceToZero] was called.
+            if (stlFlingDelegateUseTargetContent()) {
+                if (stopAtZero && initialSign != value.sign) {
+                    // Capture and zero-out the end velocity; It's being returned from this
+                    // function, but it must not remain in this state, as it's manually carried
+                    // forward when needed.
+                    endVelocity = animationState.velocity
+                    animationState = animationState.copy(value = 0f, velocity = 0f)
+                }
+                if (animationState != thisState) {
+                    // when the `animationState` changed underneath, a subsequent
+                    // [snapToRawDistance] or
+                    // [animateVisualDistanceToZero] was called.
 
-                // In this case, abort the animation (no-one is reading the value anymore)
-                cancelAnimation()
+                    // In this case, abort the animation (no-one is reading the value anymore)
+                    cancelAnimation()
+                }
             }
         }
+        return endVelocity
     }
 }

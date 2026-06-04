@@ -18,7 +18,6 @@ package com.android.compose.gesture.effect
 
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.OverscrollEffect
-import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -44,13 +43,14 @@ import kotlinx.coroutines.CoroutineScope
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun rememberOffsetOverscrollEffect(
-    animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec()
+    animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec(),
+    options: ContentOverscrollEffectOptions = ContentOverscrollEffectOptions.Defaults,
 ): OffsetOverscrollEffect {
     val overscrollDistanceConverter = rememberOverscrollDistanceConverter()
 
     val animationScope = rememberCoroutineScope()
-    return remember(animationScope, animationSpec, overscrollDistanceConverter) {
-        OffsetOverscrollEffect(animationScope, animationSpec, overscrollDistanceConverter)
+    return remember(animationScope, animationSpec, overscrollDistanceConverter, options) {
+        OffsetOverscrollEffect(animationScope, animationSpec, options, overscrollDistanceConverter)
     }
 }
 
@@ -58,7 +58,7 @@ fun rememberOffsetOverscrollEffect(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun rememberOffsetOverscrollEffectFactory(
     animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec()
-): OverscrollFactory {
+): ContentOverscrollFactory {
     val overscrollDistanceConverter = rememberOverscrollDistanceConverter()
     val animationScope = rememberCoroutineScope()
     return remember(animationScope, animationSpec, overscrollDistanceConverter) {
@@ -78,12 +78,15 @@ data class OffsetOverscrollEffectFactory(
     private val animationScope: CoroutineScope,
     private val animationSpec: AnimationSpec<Float>,
     private val distanceConverter: OverscrollDistanceConverter?,
-) : OverscrollFactory {
-    override fun createOverscrollEffect(): OverscrollEffect {
+) : ContentOverscrollFactory {
+    override fun createContentOverscrollEffect(
+        options: ContentOverscrollEffectOptions
+    ): ContentOverscrollEffect {
         return OffsetOverscrollEffect(
             animationScope = animationScope,
             animationSpec = animationSpec,
             distanceConverter = distanceConverter,
+            options = options,
         )
     }
 }
@@ -92,8 +95,9 @@ data class OffsetOverscrollEffectFactory(
 class OffsetOverscrollEffect(
     animationScope: CoroutineScope,
     animationSpec: AnimationSpec<Float>,
+    options: ContentOverscrollEffectOptions = ContentOverscrollEffectOptions.Defaults,
     distanceConverter: OverscrollDistanceConverter? = null,
-) : BaseContentOverscrollEffect(animationScope, animationSpec, distanceConverter) {
+) : BaseContentOverscrollEffect(animationScope, animationSpec, options, distanceConverter) {
     private val useVisualDistance = distanceConverter != null
 
     init {
