@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.util.AttributeSet;
@@ -104,7 +105,7 @@ public class RadioButton extends CompoundButton {
         }
     }
 
-    /** @hide **/
+    @Hide
     @Override
     @NonNull
     protected CharSequence getButtonStateDescription() {

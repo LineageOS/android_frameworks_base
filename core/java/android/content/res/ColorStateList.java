@@ -17,6 +17,7 @@
 package android.content.res;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -443,8 +444,8 @@ public class ColorStateList extends ComplexColor implements Parcelable {
      * attributes.
      *
      * @return whether a theme can be applied to this color state list
-     * @hide only for resource preloading
      */
+    @Hide
     @Override
     @UnsupportedAppUsage
     public boolean canApplyTheme() {
@@ -526,8 +527,8 @@ public class ColorStateList extends ComplexColor implements Parcelable {
      * @return a copy of the color state list with the theme applied, or the
      *         color state list itself if there were no unresolved theme
      *         attributes
-     * @hide only for resource preloading
      */
+    @Hide
     @Override
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ColorStateList obtainForTheme(Theme t) {
@@ -586,8 +587,8 @@ public class ColorStateList extends ComplexColor implements Parcelable {
     /**
      * Return whether the state spec list has at least one item explicitly specifying
      * {@link android.R.attr#state_focused}.
-     * @hide
      */
+    @Hide
     public boolean hasFocusStateSpecified() {
         return StateSet.containsAttribute(mStateSpecs, R.attr.state_focused);
     }
@@ -640,8 +641,8 @@ public class ColorStateList extends ComplexColor implements Parcelable {
      * should not be modified.
      *
      * @return the states in this {@link ColorStateList}
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int[][] getStates() {
         return mStateSpecs;
@@ -652,8 +653,8 @@ public class ColorStateList extends ComplexColor implements Parcelable {
      * should not be modified.
      *
      * @return the colors in this {@link ColorStateList}
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int[] getColors() {
         return mColors;
@@ -669,8 +670,8 @@ public class ColorStateList extends ComplexColor implements Parcelable {
      *
      * @param state the state to search for
      * @return {@code true} if the state if referenced, {@code false} otherwise
-     * @hide Use only as directed. For internal use only.
      */
+    @Hide
     public boolean hasState(int state) {
         final int[][] stateSpecs = mStateSpecs;
         final int specCount = stateSpecs.length;
@@ -731,8 +732,8 @@ public class ColorStateList extends ComplexColor implements Parcelable {
 
     /**
      * @return a factory that can create new instances of this ColorStateList
-     * @hide only for resource preloading
      */
+    @Hide
     public ConstantState<ComplexColor> getConstantState() {
         if (mFactory == null) {
             mFactory = new ColorStateListFactory(this);
@@ -801,7 +802,7 @@ public class ColorStateList extends ComplexColor implements Parcelable {
         }
     };
 
-    /** @hide */
+    @Hide
     public void writeToProto(ProtoOutputStream out) {
         for (int[] states : mStateSpecs) {
             long specToken = out.start(ColorStateListProto.STATE_SPECS);
@@ -815,7 +816,7 @@ public class ColorStateList extends ComplexColor implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static ColorStateList createFromProto(ProtoInputStream in)
             throws Exception {
         List<int[]> stateSpecs = new ArrayList<>();

@@ -17,6 +17,7 @@
 
 package android.util.jar;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 import libcore.io.Streams;
@@ -37,9 +38,8 @@ import java.util.jar.Attributes;
 /**
  * The {@code StrictJarManifest} class is used to obtain attribute information for a
  * {@code StrictJarFile} and its entries.
- *
- * @hide
  */
+@Hide
 public class StrictJarManifest implements Cloneable {
     static final int LINE_LENGTH_LIMIT = 72;
 

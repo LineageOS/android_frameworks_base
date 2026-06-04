@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.app.Service;
 import android.content.Intent;
 import android.content.Intent.FilterComparison;
@@ -126,9 +127,7 @@ public abstract class RemoteViewsService extends Service {
          */
         public boolean hasStableIds();
 
-        /**
-         * @hide
-         */
+        @Hide
         default RemoteViews.RemoteCollectionItems getRemoteCollectionItems(int capSize,
                 int capBitmapSize) {
             Parcel capSizeTestParcel = Parcel.obtain();

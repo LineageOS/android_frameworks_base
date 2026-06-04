@@ -17,14 +17,15 @@
 package android.content.res;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.content.res.Resources.Theme;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Defines an abstract class for the complex color information, like
  * {@link android.content.res.ColorStateList} or {@link android.content.res.GradientColor}
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public abstract class ComplexColor {
     private int mChangingConfigurations;
@@ -42,24 +43,27 @@ public abstract class ComplexColor {
     public abstract int getDefaultColor();
 
     /**
-     * @hide only for resource preloading
-     *
+     * only for resource preloading
      */
+    @Hide
     public abstract ConstantState<ComplexColor> getConstantState();
 
     /**
-     * @hide only for resource preloading
+     * only for resource preloading
      */
+    @Hide
     public abstract boolean canApplyTheme();
 
     /**
-     * @hide only for resource preloading
+     * only for resource preloading
      */
+    @Hide
     public abstract ComplexColor obtainForTheme(Theme t);
 
     /**
-     * @hide only for resource preloading
+     * only for resource preloading
      */
+    @Hide
     final void setBaseChangingConfigurations(int changingConfigurations) {
         mChangingConfigurations = changingConfigurations;
     }

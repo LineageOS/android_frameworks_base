@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
@@ -47,9 +48,8 @@ import java.util.UUID;
  * once it is closed. If you pass back to the owner process an instance
  * it will be read only even in the owning process.
  * </p>
- *
- * @hide
  */
+@Hide
 // TODO(b/498720726): Refactor this class to be implemented entirely in terms of SharedMemory,
 // instead of manually managing the FD and ashmem regions using JNI.
 public final class MemoryIntArray implements Parcelable, Closeable {

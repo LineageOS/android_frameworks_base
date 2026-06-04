@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -30,9 +31,8 @@ import java.util.Arrays;
  * <p>
  * Delays writing indent until first actual write on a newline, enabling indent
  * modification after newline.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class IndentingPrintWriter extends PrintWriter {
     private final String mSingleIndent;
@@ -85,8 +85,8 @@ public class IndentingPrintWriter extends PrintWriter {
      * Overrides the indent set in the constructor for the next printed line.
      *
      * @deprecated Use the "prefix" constructor parameter
-     * @hide
      */
+    @Hide
     @NonNull
     @Deprecated
     public IndentingPrintWriter setIndent(@NonNull String indent) {
@@ -101,8 +101,8 @@ public class IndentingPrintWriter extends PrintWriter {
      * times.
      *
      * @deprecated Use the "prefix" constructor parameter
-     * @hide
      */
+    @Hide
     @NonNull
     @Deprecated
     public IndentingPrintWriter setIndent(int indent) {

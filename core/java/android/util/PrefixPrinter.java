@@ -15,13 +15,14 @@
  */
 
 package android.util;
+import android.annotation.Hide;
+
 
 /**
  * PrefixPrinter is a Printer which prefixes all lines with a given
  * prefix.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class PrefixPrinter implements Printer {
     private final Printer mPrinter;

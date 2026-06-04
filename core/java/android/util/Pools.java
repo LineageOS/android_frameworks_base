@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 /**
@@ -39,9 +40,8 @@ import android.compat.annotation.UnsupportedAppUsage;
  *     . . .
  * }
  * </pre>
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class Pools {
 

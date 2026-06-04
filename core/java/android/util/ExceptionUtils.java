@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.ParcelableException;
@@ -26,9 +27,8 @@ import java.io.IOException;
 
 /**
  * Utility methods for proxying richer exceptions across Binder calls.
- *
- * @hide
  */
+@Hide
 public class ExceptionUtils {
     public static RuntimeException wrap(IOException e) {
         throw new ParcelableException(e);

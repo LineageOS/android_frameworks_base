@@ -17,6 +17,7 @@
 package android.widget;
 
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -315,7 +316,7 @@ public class ImageView extends View {
         return (getBackground() != null && getBackground().getCurrent() != null);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onPopulateAccessibilityEventInternal(AccessibilityEvent event) {
         super.onPopulateAccessibilityEventInternal(event);
@@ -512,7 +513,7 @@ public class ImageView extends View {
         invalidate();
     }
 
-    /** @hide **/
+    @Hide
     @UnsupportedAppUsage
     public Runnable setImageResourceAsync(@DrawableRes int resId) {
         Drawable d = null;
@@ -568,7 +569,7 @@ public class ImageView extends View {
         }
     }
 
-    /** @hide **/
+    @Hide
     @UnsupportedAppUsage
     public Runnable setImageURIAsync(@Nullable Uri uri) {
         if (mResource != 0 || (mUri != uri && (uri == null || mUri == null || !uri.equals(mUri)))) {
@@ -623,7 +624,7 @@ public class ImageView extends View {
         setImageDrawable(icon == null ? null : icon.loadDrawable(mContext));
     }
 
-    /** @hide **/
+    @Hide
     public Runnable setImageIconAsync(@Nullable Icon icon) {
         return new ImageDrawableCallback(icon == null ? null : icon.loadDrawable(mContext), null, 0);
     }
@@ -1545,8 +1546,9 @@ public class ImageView extends View {
     }
 
     /**
-     * @hide Candidate for future API inclusion
+     * Candidate for future API inclusion
      */
+    @Hide
     public final void setXfermode(Xfermode mode) {
         if (mXfermode != mode) {
             mXfermode = mode;
@@ -1722,7 +1724,7 @@ public class ImageView extends View {
         return ImageView.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder stream) {
         super.encodeProperties(stream);
@@ -1737,7 +1739,7 @@ public class ImageView extends View {
         return super.isDefaultFocusHighlightNeeded(background, foreground) && lackFocusState;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onFrameRateHint(@NonNull Drawable source, float fps) {
         // This is the crucial check. An ImageView's primary animated content is

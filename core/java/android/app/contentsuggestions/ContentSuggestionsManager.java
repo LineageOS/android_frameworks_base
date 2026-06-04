@@ -17,6 +17,7 @@
 package android.app.contentsuggestions;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -46,15 +47,15 @@ import java.util.concurrent.Executor;
  */
 @SystemApi
 public final class ContentSuggestionsManager {
+
     /**
      * Key into the extras Bundle passed to {@link #provideContextImage(int, Bundle)}.
      * This can be used to provide the bitmap to
      * {@link android.service.contentsuggestions.ContentSuggestionsService}.
      * The value must be a {@link android.graphics.Bitmap} with the
      * config {@link android.graphics.Bitmap.Config.HARDWARE}.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BITMAP = "android.contentsuggestions.extra.BITMAP";
 
     private static final String TAG = ContentSuggestionsManager.class.getSimpleName();
@@ -70,7 +71,7 @@ public final class ContentSuggestionsManager {
     @NonNull
     private final int mUser;
 
-    /** @hide */
+    @Hide
     public ContentSuggestionsManager(
             @UserIdInt int userId, @Nullable IContentSuggestionsManager service) {
         mService = service;

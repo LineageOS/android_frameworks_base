@@ -17,6 +17,7 @@
 package android.widget;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -1654,9 +1655,8 @@ public final class Magnifier {
      * Used to describe the {@link Surface} rectangle where the magnifier's content is allowed
      * to be copied from. For more details, see method
      * {@link Magnifier.Builder#setSourceBounds(int, int, int, int)}
-     *
-     * @hide
      */
+    @Hide
     @IntDef({SOURCE_BOUND_MAX_IN_SURFACE, SOURCE_BOUND_MAX_VISIBLE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface SourceBound {}

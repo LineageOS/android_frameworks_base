@@ -15,13 +15,13 @@
  */
 
 package android.util;
+import android.annotation.Hide;
+
 
 public class TimeFormatException extends RuntimeException
 {
 
-    /**
-     * @hide
-     */
+    @Hide
     public TimeFormatException(String s)
     {
         super(s);

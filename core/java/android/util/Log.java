@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -78,7 +79,8 @@ import java.util.Objects;
 // Uncomment the following annotation to switch to the Java substitution version.
 @android.ravenwood.annotation.RavenwoodRedirectionClass("Log_ravenwood")
 public final class Log {
-    /** @hide */
+
+    @Hide
     @IntDef({ASSERT, ERROR, WARN, INFO, DEBUG, VERBOSE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Level {}
@@ -115,17 +117,16 @@ public final class Log {
 
     /**
      * Exception class used to capture a stack trace in {@link #wtf}.
-     * @hide
      */
+    @Hide
     public static class TerribleFailure extends Exception {
         TerribleFailure(String msg, Throwable cause) { super(msg, cause); }
     }
 
     /**
      * Interface to handle terrible failures from {@link #wtf}.
-     *
-     * @hide
      */
+    @Hide
     public interface TerribleFailureHandler {
         void onTerribleFailure(String tag, TerribleFailure what, boolean system);
     }
@@ -304,8 +305,8 @@ public final class Log {
     /**
      * Like {@link #wtf(String, String)}, but also writes to the log the full
      * call stack.
-     * @hide
      */
+    @Hide
     public static int wtfStack(@Nullable String tag, @Nullable String msg) {
         return wtf(LOG_ID_MAIN, tag, msg, null, true, false);
     }
@@ -354,9 +355,8 @@ public final class Log {
      * Sets the terrible failure handler, for testing.
      *
      * @return the old handler
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static TerribleFailureHandler setWtfHandler(@NonNull TerribleFailureHandler handler) {
         if (handler == null) {
@@ -409,11 +409,15 @@ public final class Log {
         return println_native(LOG_ID_MAIN, priority, tag, msg);
     }
 
-    /** @hide */ public static final int LOG_ID_MAIN = 0;
-    /** @hide */ public static final int LOG_ID_RADIO = 1;
-    /** @hide */ public static final int LOG_ID_EVENTS = 2;
-    /** @hide */ public static final int LOG_ID_SYSTEM = 3;
-    /** @hide */ public static final int LOG_ID_CRASH = 4;
+    @Hide public static final int LOG_ID_MAIN = 0;
+
+    @Hide public static final int LOG_ID_RADIO = 1;
+
+    @Hide public static final int LOG_ID_EVENTS = 2;
+
+    @Hide public static final int LOG_ID_SYSTEM = 3;
+
+    @Hide public static final int LOG_ID_CRASH = 4;
 
     /**
      * Low-level logging call.
@@ -423,8 +427,8 @@ public final class Log {
      *        the class or activity where the log call occurs.
      * @param msg The message you would like logged.
      * @return A positive value if the message was loggable (see {@link #isLoggable}).
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @android.ravenwood.annotation.RavenwoodRedirect
     public static native int println_native(int bufID, int priority, String tag, String msg);
@@ -461,8 +465,8 @@ public final class Log {
      * up long messages and stacktraces along newlines, but tries to write in large
      * chunks. This is to avoid truncation.
      * @return A positive value if the message was loggable (see {@link #isLoggable}).
-     * @hide
      */
+    @Hide
     public static int printlns(int bufID, int priority, @Nullable String tag, @NonNull String msg,
             @Nullable Throwable tr) {
         ImmediateLogWriter logWriter = new ImmediateLogWriter(bufID, priority, tag);
@@ -514,9 +518,8 @@ public final class Log {
      *
      * <p> For example, {@code UserManager.logDeprecation()} is meant to log callers of that method,
      * so {@code skippedInitialLines} is {@code 2} in that case.
-     *
-     * @hide
      */
+    @Hide
     public static int logStackTrace(int bufID, int priority, String tag, String msg,
             int skippedInitialLines) {
         // TODO(b/432819184): logic below was copied from printlns(); ideally we should refactor
@@ -535,7 +538,7 @@ public final class Log {
         return logWriter.getWritten();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static void logStackTrace(PrintWriter writer, int bufID, int priority, String msg,
             int skippedInitialLines) {

@@ -16,14 +16,16 @@
 
 package android.util;
 
+import android.annotation.Hide;
+
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 
 /**
  * Utility methods for Backup/Restore
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class BackupUtils {
 

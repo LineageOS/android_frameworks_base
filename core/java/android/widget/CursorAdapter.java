@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.WorkerThread;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -40,61 +41,71 @@ import android.view.ViewGroup;
  */
 public abstract class CursorAdapter extends BaseAdapter implements Filterable,
         CursorFilter.CursorFilterClient, ThemedSpinnerAdapter {
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected boolean mDataValid;
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     protected boolean mAutoRequery;
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected Cursor mCursor;
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected Context mContext;
+
     /**
      * Context used for {@link #getDropDownView(int, View, ViewGroup)}.
-     * @hide
      */
+    @Hide
     protected Context mDropDownContext;
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected int mRowIDColumn;
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected ChangeObserver mChangeObserver;
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected DataSetObserver mDataSetObserver;
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     protected CursorFilter mCursorFilter;
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * @hide
      */
+    @Hide
     protected FilterQueryProvider mFilterQueryProvider;
 
     /**

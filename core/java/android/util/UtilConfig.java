@@ -15,12 +15,13 @@
  */
 
 package android.util;
+import android.annotation.Hide;
+
 
 /**
  * Class to configure several of the util classes.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class UtilConfig {
     static boolean sThrowExceptionForUpperArrayOutOfBounds = true;

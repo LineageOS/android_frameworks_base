@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -53,16 +54,14 @@ import java.util.Objects;
  * is thread-safe. The {@link #forceRefresh()} method is synchronous, i.e. it may occupy the
  * current thread while performing an NTP request. All other threads calling {@link #forceRefresh()}
  * will block during that request.
- *
- * @hide
  */
+@Hide
 public abstract class NtpTrustedTime implements TrustedTime {
 
     /**
      * The result of an NTP query. Can be a success or a failure.
-     *
-     * @hide
      */
+    @Hide
     public static class NtpQueryResult {
         private final TimeResult mTimeResult;
         private final String mFailureString;
@@ -100,9 +99,8 @@ public abstract class NtpTrustedTime implements TrustedTime {
 
     /**
      * NTP server configuration.
-     *
-     * @hide
      */
+    @Hide
     public static final class NtpConfig {
 
         @NonNull private final List<URI> mServerUris;
@@ -164,9 +162,8 @@ public abstract class NtpTrustedTime implements TrustedTime {
 
     /**
      * The result of a successful NTP query.
-     *
-     * @hide
      */
+    @Hide
     // Non-final for mocking frameworks
     public static class TimeResult {
         private final long mUnixEpochTimeMillis;

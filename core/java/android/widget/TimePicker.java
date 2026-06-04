@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -76,7 +77,7 @@ public class TimePicker extends FrameLayout {
     @TestApi
     public static final int MODE_CLOCK = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "MODE_" }, value = {
             MODE_SPINNER,
             MODE_CLOCK
@@ -336,7 +337,7 @@ public class TimePicker extends FrameLayout {
         return TimePicker.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean dispatchPopulateAccessibilityEventInternal(AccessibilityEvent event) {
         return mDelegate.dispatchPopulateAccessibilityEvent(event);

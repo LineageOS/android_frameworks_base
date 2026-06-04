@@ -19,6 +19,7 @@ package android.util;
 import static com.android.window.flags.Flags.FLAG_DENSITY_390_API;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -268,8 +269,8 @@ public class DisplayMetrics {
 
     /**
      * Scaling factor to convert a density in DPI units to the density scale.
-     * @hide
      */
+    @Hide
     public static final float DENSITY_DEFAULT_SCALE = 1.0f / DENSITY_DEFAULT;
 
     /**
@@ -277,12 +278,11 @@ public class DisplayMetrics {
      * <p>
      * This value reflects any changes made to the device density. To obtain
      * the device's stable density, use {@link #DENSITY_DEVICE_STABLE}.
-     *
-     * @hide This value should not be used.
      * @deprecated Use {@link #DENSITY_DEVICE_STABLE} to obtain the stable
      *             device density or {@link #densityDpi} to obtain the current
      *             density for a specific display.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static int DENSITY_DEVICE = getDeviceDensity();
@@ -347,9 +347,8 @@ public class DisplayMetrics {
 
     /**
      * If non-null, this will be used to calculate font sizes instead of {@link #scaledDensity}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public FontScaleConverter fontScaleConverter;
 
@@ -365,47 +364,53 @@ public class DisplayMetrics {
     /**
      * The reported display width prior to any compatibility mode scaling
      * being applied.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int noncompatWidthPixels;
+
     /**
      * The reported display height prior to any compatibility mode scaling
      * being applied.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int noncompatHeightPixels;
+
     /**
      * The reported display density prior to any compatibility mode scaling
      * being applied.
-     * @hide
      */
+    @Hide
     public float noncompatDensity;
+
     /**
      * The reported display density prior to any compatibility mode scaling
      * being applied.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int noncompatDensityDpi;
+
     /**
      * The reported scaled density prior to any compatibility mode scaling
      * being applied.
-     * @hide
      */
+    @Hide
     public float noncompatScaledDensity;
+
     /**
      * The reported display xdpi prior to any compatibility mode scaling
      * being applied.
-     * @hide
      */
+    @Hide
     public float noncompatXdpi;
+
     /**
      * The reported display ydpi prior to any compatibility mode scaling
      * being applied.
-     * @hide
      */
+    @Hide
     public float noncompatYdpi;
 
     public DisplayMetrics() {
@@ -475,8 +480,8 @@ public class DisplayMetrics {
      *
      * @param other The display metrics with which to compare.
      * @return True if the display metrics are equal.
-     * @hide
      */
+    @Hide
     public boolean equalsPhysical(DisplayMetrics other) {
         return other != null
                 && widthPixels == other.widthPixels

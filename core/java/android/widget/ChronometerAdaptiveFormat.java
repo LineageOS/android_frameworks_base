@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.icu.text.MeasureFormat;
 import android.icu.util.Measure;
 import android.icu.util.MeasureUnit;
@@ -29,8 +30,8 @@ import java.util.Locale;
 
 /**
  * Adaptive formatter for {@link Chronometer}.
- * @hide
  */
+@Hide
 public class ChronometerAdaptiveFormat {
 
     /**

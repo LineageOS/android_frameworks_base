@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -529,9 +530,10 @@ public class ZoomButtonsController implements View.OnTouchListener {
     }
 
     /**
-     * @hide The ZoomButtonsController implements the OnTouchListener, but this
+     * The ZoomButtonsController implements the OnTouchListener, but this
      *       does not need to be shown in its public API.
      */
+    @Hide
     public boolean onTouch(View v, MotionEvent event) {
         int action = event.getAction();
 

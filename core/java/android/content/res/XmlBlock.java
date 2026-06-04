@@ -20,6 +20,7 @@ import static android.content.res.Resources.ID_NULL;
 import static android.system.OsConstants.EINVAL;
 
 import android.annotation.AnyRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -42,9 +43,8 @@ import java.io.Reader;
 
 /**
  * Wrapper around a compiled XML file.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 @RavenwoodKeepWholeClass
 public final class XmlBlock implements AutoCloseable {

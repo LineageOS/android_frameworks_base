@@ -21,6 +21,7 @@ import static android.view.flags.Flags.FLAG_ENABLE_ARROW_ICON_ON_HOVER_WHEN_CLIC
 
 import android.animation.ObjectAnimator;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -60,16 +61,15 @@ import java.util.Locale;
 
 /**
  * View to show a clock circle picker (with one or two picking circles)
- *
- * @hide
  */
+@Hide
 public class RadialTimePickerView extends View {
     private static final String TAG = "RadialTimePickerView";
 
     public static final int HOURS = 0;
     public static final int MINUTES = 1;
 
-    /** @hide */
+    @Hide
     @IntDef({HOURS, MINUTES})
     @Retention(RetentionPolicy.SOURCE)
     @interface PickerType {}

@@ -18,6 +18,7 @@ package android.widget;
 
 import static android.os.Build.VERSION_CODES.JELLY_BEAN_MR1;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -1150,7 +1151,7 @@ public class ExpandableListView extends ListView {
         return new ExpandableListContextMenuInfo(view, packedPosition, id);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoForItem(
             View view, int position, AccessibilityNodeInfo info) {

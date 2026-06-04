@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.AlertDialog;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -942,7 +943,7 @@ public class VideoView extends SurfaceView
         mSubtitleWidget.setSize(width, height);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setSubtitleWidget(RenderingWidget subtitleWidget) {
         if (mSubtitleWidget == subtitleWidget) {
@@ -984,7 +985,7 @@ public class VideoView extends SurfaceView
         invalidate();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public Looper getSubtitleLooper() {
         return Looper.getMainLooper();

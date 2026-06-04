@@ -31,6 +31,7 @@ import android.annotation.Discouraged;
 import android.annotation.DrawableRes;
 import android.annotation.FontRes;
 import android.annotation.FractionRes;
+import android.annotation.Hide;
 import android.annotation.IntegerRes;
 import android.annotation.LayoutRes;
 import android.annotation.NonNull;
@@ -188,7 +189,7 @@ public class Resources {
     private static final int MAX_THEME_REFS_FLUSH_SIZE = 512;
     private int mThemeRefsNextFlushSize = MIN_THEME_REFS_FLUSH_SIZE;
 
-    /** @hide */
+    @Hide
     private static final Set<Resources> sResourcesHistory = Collections.synchronizedSet(
             Collections.newSetFromMap(
                     new WeakHashMap<>()));
@@ -205,8 +206,8 @@ public class Resources {
      * @param curTheme The current theme, or 0 if not specified.
      * @param targetSdkVersion The target SDK version.
      * @return A theme resource identifier
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static int selectDefaultTheme(int curTheme, int targetSdkVersion) {
         return selectSystemTheme(curTheme, targetSdkVersion,
@@ -216,7 +217,7 @@ public class Resources {
                 com.android.internal.R.style.Theme_DeviceDefault_Light_DarkActionBar);
     }
 
-    /** @hide */
+    @Hide
     public static int selectSystemTheme(int curTheme, int targetSdkVersion, int orig, int holo,
             int dark, int deviceDefault) {
         if (curTheme != ID_NULL) {
@@ -268,7 +269,7 @@ public class Resources {
         }
     }
 
-    /** @hide */
+    @Hide
     public interface UpdateCallbacks extends ResourcesLoader.UpdateCallbacks {
         /**
          * Invoked when a {@link Resources} instance has a {@link ResourcesLoader} added, removed,
@@ -285,8 +286,8 @@ public class Resources {
      * Handler that propagates updates of the {@link Resources} instance to the underlying
      * {@link AssetManager} when the Resources is not registered with a
      * {@link android.app.ResourcesManager}.
-     * @hide
      */
+    @Hide
     public class AssetManagerUpdateHandler implements UpdateCallbacks{
 
         @Override
@@ -334,8 +335,8 @@ public class Resources {
      * @param classLoader class loader for the package used to load custom
      *                    resource classes, may be {@code null} to use system
      *                    class loader
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public Resources(@Nullable ClassLoader classLoader) {
         mClassLoader = classLoader == null ? ClassLoader.getSystemClassLoader() : classLoader;
@@ -365,8 +366,8 @@ public class Resources {
     /**
      * Set the underlying implementation (containing all the resources and caches)
      * and updates all Theme implementations as well.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setImpl(ResourcesImpl impl) {
         if (impl == mResourcesImpl) {
@@ -396,13 +397,13 @@ public class Resources {
 
     /**
      * Sets the locale config that should be used for resource resolution.
-     * @hide
      */
+    @Hide
     public void setLocaleConfig(@NonNull LocaleConfig localeConfig) {
         mResourcesImpl.setLocaleConfig(localeConfig);
     }
 
-    /** @hide */
+    @Hide
     public void setCallbacks(UpdateCallbacks callbacks) {
         if (mCallbacks != null) {
             throw new IllegalStateException("callback already registered");
@@ -411,25 +412,21 @@ public class Resources {
         mCallbacks = callbacks;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public ResourcesImpl getImpl() {
         return mResourcesImpl;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ClassLoader getClassLoader() {
         return mClassLoader;
     }
 
     /**
      * @return the inflater used to create drawable objects
-     * @hide Pending API finalization.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final DrawableInflater getDrawableInflater() {
         if (mDrawableInflater == null) {
@@ -440,18 +437,16 @@ public class Resources {
 
     /**
      * Used by AnimatorInflater.
-     *
-     * @hide
      */
+    @Hide
     public ConfigurationBoundResourceCache<Animator> getAnimatorCache() {
         return mResourcesImpl.getAnimatorCache();
     }
 
     /**
      * Used by AnimatorInflater.
-     *
-     * @hide
      */
+    @Hide
     public ConfigurationBoundResourceCache<StateListAnimator> getStateListAnimatorCache() {
         return mResourcesImpl.getStateListAnimatorCache();
     }
@@ -513,9 +508,7 @@ public class Resources {
         return mResourcesImpl.loadFont(this, value, id);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void preloadFonts(@ArrayRes int id) {
         final TypedArray array = obtainTypedArray(id);
         try {
@@ -1176,9 +1169,7 @@ public class Resources {
         return mResourcesImpl.loadColorStateList(this, value, id, theme);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     public ComplexColor loadComplexColor(@NonNull TypedValue value, int id, @Nullable Theme theme) {
         return mResourcesImpl.loadComplexColor(this, value, id, theme);
@@ -1733,8 +1724,8 @@ public class Resources {
          * @return Returns a TypedArray holding an array of the attribute
          *         values. Be sure to call {@link TypedArray#recycle()}
          *         when done with it.
-         * @hide
          */
+        @Hide
         @NonNull
         @UnsupportedAppUsage
         public TypedArray resolveAttributes(@NonNull int[] values, @NonNull int[] attrs) {
@@ -1770,8 +1761,8 @@ public class Resources {
          * Gets all of the attribute ids associated with this {@link Theme}. For debugging only.
          *
          * @return The int array containing attribute ids associated with this {@link Theme}.
-         * @hide
          */
+        @Hide
         public int[] getAllAttributes() {
             synchronized (mLock) {
                 return mThemeImpl.getAllAttributes();
@@ -1849,9 +1840,7 @@ public class Resources {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public ThemeKey getKey() {
             synchronized (mLock) {
                 return mThemeImpl.getKey();
@@ -1866,9 +1855,8 @@ public class Resources {
          * Parses {@link #getKey()} and returns a String array that holds pairs of
          * adjacent Theme data: resource name followed by whether or not it was
          * forced, as specified by {@link #applyStyle(int, boolean)}.
-         *
-         * @hide
          */
+        @Hide
         @ViewDebug.ExportedProperty(category = "theme", hasAdjacentMapping = true)
         public String[] getTheme() {
             synchronized (mLock) {
@@ -1876,7 +1864,7 @@ public class Resources {
             }
         }
 
-        /** @hide */
+        @Hide
         public void encode(@NonNull ViewHierarchyEncoder encoder) {
             encoder.beginObject(this);
             final String[] properties = getTheme();
@@ -2197,9 +2185,7 @@ public class Resources {
         updateConfiguration(config, metrics, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void updateConfiguration(Configuration config, DisplayMetrics metrics,
                                     CompatibilityInfo compat) {
         mResourcesImpl.updateConfiguration(config, metrics, compat);
@@ -2208,9 +2194,8 @@ public class Resources {
     /**
      * Update the system resources configuration if they have previously
      * been initialized.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void updateSystemConfiguration(Configuration config, DisplayMetrics metrics,
             CompatibilityInfo compat) {
@@ -2242,7 +2227,7 @@ public class Resources {
         return mResourcesImpl.getDisplayMetrics();
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(trackingBug = 176190631)
     public DisplayAdjustments getDisplayAdjustments() {
         return mResourcesImpl.getDisplayAdjustments();
@@ -2250,8 +2235,8 @@ public class Resources {
 
     /**
      * Return {@code true} if the override display adjustments have been set.
-     * @hide
      */
+    @Hide
     public boolean hasOverrideDisplayAdjustments() {
         return false;
     }
@@ -2271,9 +2256,8 @@ public class Resources {
      * smallestScreenWidthDp, screenWidthDp, screenHeightDp, screenLayout, uiMode, keyboard,
      * navigation, touchscreen and colorMode.
      * Please note that this does not return all resource configurations.
-     *
-     * @hide
      */
+    @Hide
     public Configuration[] getResourceConfigurations() {
         return mResourcesImpl.getResourceConfigurations();
     }
@@ -2283,8 +2267,8 @@ public class Resources {
      * The returned object should be treated as read-only.
      *
      * @return compatibility info.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public CompatibilityInfo getCompatibilityInfo() {
         return mResourcesImpl.getCompatibilityInfo();
@@ -2292,8 +2276,8 @@ public class Resources {
 
     /**
      * This is just for testing.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @UnsupportedAppUsage
     public void setCompatibilityInfo(CompatibilityInfo ci) {
@@ -2333,9 +2317,8 @@ public class Resources {
 
     /**
      * Return true if given resource identifier includes a package.
-     *
-     * @hide
      */
+    @Hide
     public static boolean resourceHasPackage(@AnyRes int resid) {
         return (resid >>> 24) != 0;
     }
@@ -2413,9 +2396,8 @@ public class Resources {
      *
      * @throws NotFoundException Throws NotFoundException if there hasn't been a resource
      * resolved yet.
-     *
-     * @hide
      */
+    @Hide
     public String getLastResourceResolution() throws NotFoundException {
         return mResourcesImpl.getLastResourceResolution();
     }
@@ -2535,8 +2517,8 @@ public class Resources {
     /**
      * Start preloading of resource data using this Resources object.  Only
      * for use by the zygote process for loading common system resources.
-     * @hide
      */
+    @Hide
     public final void startPreloading() {
         mResourcesImpl.startPreloading();
     }
@@ -2549,9 +2531,7 @@ public class Resources {
         mResourcesImpl.finishPreloading();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public LongSparseArray<ConstantState> getPreloadedDrawables() {
         return mResourcesImpl.getPreloadedDrawables();
@@ -2611,8 +2591,8 @@ public class Resources {
      * @param usesFeatureFlags whether the xml has read/write feature flags
      * @return a parser for the specified XML file
      * @throws NotFoundException if the file could not be loaded
-     * @hide
      */
+    @Hide
     @NonNull
     @VisibleForTesting
     public XmlResourceParser loadXmlResourceParser(String file, int id, int assetCookie,
@@ -2626,8 +2606,8 @@ public class Resources {
      *
      * @param config the new configuration
      * @return bitmask of config changes
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public int applyConfigChanges(Configuration config) {
         return mResourcesImpl.applyConfigChanges(config);
@@ -2636,9 +2616,8 @@ public class Resources {
     /**
      * Obtains styled attributes from the theme, if available, or unstyled
      * resources if the theme is null.
-     *
-     * @hide
      */
+    @Hide
     public static TypedArray obtainAttributes(
             Resources res, Theme theme, AttributeSet set, int[] attrs) {
         if (theme == null) {
@@ -2660,8 +2639,8 @@ public class Resources {
      *
      * <p>Loaders are listed in increasing precedence order. A loader will override the resources
      * and assets of loaders listed before itself.
-     * @hide
      */
+    @Hide
     @NonNull
     public List<ResourcesLoader> getLoaders() {
         return mResourcesImpl.getAssets().getLoaders();
@@ -2740,8 +2719,8 @@ public class Resources {
      *
      * <p>This should only be called from the UI thread to avoid lock contention when propagating
      * loader changes.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void clearLoaders() {
         synchronized (mUpdateLock) {
@@ -2760,8 +2739,8 @@ public class Resources {
      *
      * These tend to be a few Kbytes, but are frequently in the 20-40K range, and occasionally even
      * larger.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void preloadResources() {
         try {
@@ -2828,15 +2807,15 @@ public class Resources {
 
     /**
      * Clear the cache when the framework resources packages is changed.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static void resetPreloadDrawableStateCache() {
         ResourcesImpl.resetDrawableStateCache();
         preloadResources();
     }
 
-    /** @hide */
+    @Hide
     public void dump(PrintWriter pw, String prefix) {
         pw.println(prefix + "class=" + getClass());
         pw.println(prefix + "resourcesImpl");
@@ -2848,7 +2827,7 @@ public class Resources {
         }
     }
 
-    /** @hide */
+    @Hide
     public static void dumpHistory(PrintWriter pw, String prefix) {
         pw.println(prefix + "history");
         // Putting into a map keyed on the apk assets to deduplicate resources that are different

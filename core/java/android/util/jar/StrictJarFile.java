@@ -17,6 +17,7 @@
 
 package android.util.jar;
 
+import android.annotation.Hide;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
@@ -41,10 +42,9 @@ import libcore.io.Streams;
 /**
  * A subset of the JarFile API implemented as a thin wrapper over
  * system/core/libziparchive.
- *
- * @hide for internal use only. Not API compatible (or as forgiving) as
  *        {@link java.util.jar.JarFile}
  */
+@Hide
 public final class StrictJarFile {
 
     private final long nativeHandle;
@@ -386,7 +386,7 @@ public final class StrictJarFile {
         }
     }
 
-    /** @hide */
+    @Hide
     public static class ZipInflaterInputStream extends InflaterInputStream {
         private final ZipEntry entry;
         private long bytesRead = 0;
@@ -440,9 +440,8 @@ public final class StrictJarFile {
      * collisions.)
      *
      * <p>We could support mark/reset, but we don't currently need them.
-     *
-     * @hide
      */
+    @Hide
     public static class FDStream extends InputStream {
         private final FileDescriptor fd;
         private long endOffset;

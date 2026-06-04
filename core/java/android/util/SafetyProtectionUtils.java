@@ -16,15 +16,15 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.Resources;
 import android.provider.DeviceConfig;
 
 /**
  * Util class for whether we should show the safety protection resources.
- *
- * @hide
  */
+@Hide
 public class SafetyProtectionUtils {
     private static final String SAFETY_PROTECTION_RESOURCES_ENABLED = "safety_protection_enabled";
 
@@ -36,9 +36,8 @@ public class SafetyProtectionUtils {
      * (3) the resources exist (currently the resources only exist on GMS devices)
      *
      * TODO: make this an API in U
-     *
-     * @hide
      */
+    @Hide
     public static boolean shouldShowSafetyProtectionResources(Context context) {
         try {
             return DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_PRIVACY,

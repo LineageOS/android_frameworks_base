@@ -17,6 +17,7 @@
 package android.widget;
 
 import android.annotation.AttrRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StyleRes;
@@ -407,7 +408,7 @@ public class FrameLayout extends ViewGroup {
         return FrameLayout.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
         super.encodeProperties(encoder);

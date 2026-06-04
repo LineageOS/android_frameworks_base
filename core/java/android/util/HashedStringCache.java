@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Environment;
@@ -34,8 +35,8 @@ import java.security.SecureRandom;
  * HashedStringCache provides hashing functionality with an underlying LRUCache and expiring salt.
  * Salt and expiration time are being stored under the tag passed in by the calling package --
  * intended usage is the calling package name.
- * @hide
  */
+@Hide
 public class HashedStringCache {
     private static HashedStringCache sHashedStringCache = null;
     private static final Charset UTF_8 = Charset.forName("UTF-8");
@@ -74,8 +75,8 @@ public class HashedStringCache {
 
     /**
      * @return - instance of the HashedStringCache
-     * @hide
      */
+    @Hide
     public static HashedStringCache getInstance() {
         if (sHashedStringCache == null) {
             sHashedStringCache = new HashedStringCache();
@@ -93,9 +94,8 @@ public class HashedStringCache {
      *                           special value -1 will short-circuit and always return null.
      * @return - HashResult containing the hashed string and the generation of the hash salt, null
      *      if clearText string is empty
-     *
-     * @hide
      */
+    @Hide
     public HashResult hashString(Context context, String tag, String clearText,
             int saltExpirationDays) {
         if (saltExpirationDays == -1 || context == null

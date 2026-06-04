@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.companion.virtualdevice.flags.Flags;
 import android.os.SystemClock;
 import android.view.MotionEvent;
@@ -27,9 +28,8 @@ import com.android.internal.view.menu.ShowableListMenu;
 
 /**
  * Abstract class that forwards touch events to a {@link ShowableListMenu}.
- *
- * @hide
  */
+@Hide
 public abstract class ForwardingListener
         implements View.OnTouchListener, View.OnAttachStateChangeListener {
 

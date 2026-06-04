@@ -15,6 +15,7 @@
  */
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StyleRes;
@@ -114,8 +115,8 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
 
     /**
      * @param presenter Menu presenter used to display popup menu
-     * @hide
      */
+    @Hide
     public void setPresenter(ActionMenuPresenter presenter) {
         mPresenter = presenter;
         mPresenter.setMenuView(this);
@@ -565,13 +566,13 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
         return mPresenter.getOverflowIcon();
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public boolean isOverflowReserved() {
         return mReserveOverflow;
     }
 
-    /** @hide */
+    @Hide
     public void setOverflowReserved(boolean reserveOverflow) {
         mReserveOverflow = reserveOverflow;
     }
@@ -608,24 +609,24 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
         return p != null && p instanceof LayoutParams;
     }
 
-    /** @hide */
+    @Hide
     public LayoutParams generateOverflowButtonLayoutParams() {
         LayoutParams result = generateDefaultLayoutParams();
         result.isOverflowButton = true;
         return result;
     }
 
-    /** @hide */
+    @Hide
     public boolean invokeItem(MenuItemImpl item) {
         return mMenu.performItemAction(item, 0);
     }
 
-    /** @hide */
+    @Hide
     public int getWindowAnimations() {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public void initialize(@Nullable MenuBuilder menu) {
         mMenu = menu;
     }
@@ -656,8 +657,8 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
 
     /**
      * Must be called before the first call to getMenu()
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setMenuCallbacks(MenuPresenter.Callback pcb, MenuBuilder.Callback mcb) {
         mActionMenuPresenterCallback = pcb;
@@ -666,8 +667,8 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
 
     /**
      * Returns the current menu or null if one has not yet been configured.
-     * @hide Internal use only for action bar integration
      */
+    @Hide
     @UnsupportedAppUsage
     public MenuBuilder peekMenu() {
         return mMenu;
@@ -701,7 +702,7 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
         return mPresenter != null && mPresenter.isOverflowMenuShowing();
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public boolean isOverflowMenuShowPending() {
         return mPresenter != null && mPresenter.isOverflowMenuShowPending();
@@ -717,8 +718,9 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
     }
 
     /**
-     * @hide Private LinearLayout (superclass) API. Un-hide if LinearLayout API is made public.
+     * Private LinearLayout (superclass) API. Un-hide if LinearLayout API is made public.
      */
+    @Hide
     @Override
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected boolean hasDividerBeforeChildAt(int childIndex) {
@@ -737,12 +739,12 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
         return result;
     }
 
-    /** @hide */
+    @Hide
     public boolean dispatchPopulateAccessibilityEventInternal(AccessibilityEvent event) {
         return false;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public void setExpandedActionViewsExclusive(boolean exclusive) {
         mPresenter.setExpandedActionViewsExclusive(exclusive);
@@ -789,7 +791,7 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
         }
     }
 
-    /** @hide */
+    @Hide
     public interface ActionMenuChildView {
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public boolean needsDividerBefore();
@@ -797,32 +799,33 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
     }
 
     public static class LayoutParams extends LinearLayout.LayoutParams {
-        /** @hide */
+
+        @Hide
         @ViewDebug.ExportedProperty(category = "layout")
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public boolean isOverflowButton;
 
-        /** @hide */
+        @Hide
         @ViewDebug.ExportedProperty(category = "layout")
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public int cellsUsed;
 
-        /** @hide */
+        @Hide
         @ViewDebug.ExportedProperty(category = "layout")
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public int extraPixels;
 
-        /** @hide */
+        @Hide
         @ViewDebug.ExportedProperty(category = "layout")
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public boolean expandable;
 
-        /** @hide */
+        @Hide
         @ViewDebug.ExportedProperty(category = "layout")
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public boolean preventEdgeOffset;
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public boolean expanded;
 
@@ -844,13 +847,13 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
             isOverflowButton = false;
         }
 
-        /** @hide */
+        @Hide
         public LayoutParams(int width, int height, boolean isOverflowButton) {
             super(width, height);
             this.isOverflowButton = isOverflowButton;
         }
 
-        /** @hide */
+        @Hide
         @Override
         protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
             super.encodeProperties(encoder);

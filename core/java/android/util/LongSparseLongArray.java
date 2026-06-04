@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Parcel;
 
@@ -43,9 +44,8 @@ import com.android.internal.util.Preconditions;
  * <code>keyAt(int)</code> with ascending values of the index will return the
  * keys in ascending order, or the values corresponding to the keys in ascending
  * order in the case of <code>valueAt(int)</code>.</p>
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class LongSparseLongArray implements Cloneable {
     @UnsupportedAppUsage(maxTargetSdk = 28) // The type isn't even public.
@@ -285,9 +285,7 @@ public class LongSparseLongArray implements Cloneable {
         return buffer.toString();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class Parcelling implements
             com.android.internal.util.Parcelling<LongSparseLongArray> {
         @Override

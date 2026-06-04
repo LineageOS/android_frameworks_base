@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.io.IOException;
@@ -27,8 +28,8 @@ import java.util.Objects;
  * {@link Writer} instances.
  *
  * @see https://man7.org/linux/man-pages/man1/tee.1.html
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class TeeWriter extends Writer {
     private final @NonNull Writer[] mWriters;

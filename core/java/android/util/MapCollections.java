@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 import java.lang.reflect.Array;
@@ -29,8 +30,8 @@ import java.util.Set;
 /**
  * Helper for writing standard Java collection interfaces to a data
  * structure like {@link ArrayMap}.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 abstract class MapCollections<K, V> {
     EntrySet mEntrySet;

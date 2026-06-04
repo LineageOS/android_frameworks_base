@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Widget;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -274,8 +275,8 @@ public class Gallery extends AbsSpinner implements GestureDetector.OnGestureList
      * 
      * @param shouldCallback Whether or not to callback on the listener when a
      *            item that is not selected is clicked.
-     * @hide
      */
+    @Hide
     public void setCallbackOnUnselectedItemClick(boolean shouldCallback) {
         mShouldCallbackOnUnselectedItemClick = shouldCallback;
     }
@@ -1423,7 +1424,7 @@ public class Gallery extends AbsSpinner implements GestureDetector.OnGestureList
         return Gallery.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
@@ -1438,7 +1439,7 @@ public class Gallery extends AbsSpinner implements GestureDetector.OnGestureList
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean performAccessibilityActionInternal(int action, Bundle arguments) {
         if (super.performAccessibilityActionInternal(action, arguments)) {

@@ -21,6 +21,7 @@ import static android.text.format.DateUtils.HOUR_IN_MILLIS;
 import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 import static android.text.format.DateUtils.YEAR_IN_MILLIS;
 
+import android.annotation.Hide;
 import android.app.ActivityThread;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.BroadcastReceiver;
@@ -62,9 +63,8 @@ import java.util.Map;
 
 /**
  * Displays a given time in a convenient human-readable foramt.
- *
- * @hide
  */
+@Hide
 @RemoteView
 public class DateTimeView extends TextView {
     private static final int SHOW_TIME = 0;
@@ -410,9 +410,7 @@ public class DateTimeView extends TextView {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void setReceiverHandler(Handler handler) {
         ReceiverInfo ri = sReceiverInfo.get();
         if (ri == null) {

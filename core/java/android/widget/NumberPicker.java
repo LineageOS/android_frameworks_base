@@ -19,6 +19,7 @@ package android.widget;
 import android.annotation.CallSuper;
 import android.annotation.ColorInt;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.Px;
@@ -218,9 +219,7 @@ public class NumberPicker extends LinearLayout {
 
     private static final TwoDigitFormatter sTwoDigitFormatter = new TwoDigitFormatter();
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public static final Formatter getTwoDigitFormatter() {
         return sTwoDigitFormatter;
@@ -544,7 +543,8 @@ public class NumberPicker extends LinearLayout {
      * Interface to listen for the picker scroll state.
      */
     public interface OnScrollListener {
-        /** @hide */
+
+        @Hide
         @IntDef(prefix = { "SCROLL_STATE_" }, value = {
                 SCROLL_STATE_IDLE,
                 SCROLL_STATE_TOUCH_SCROLL,
@@ -1636,7 +1636,7 @@ public class NumberPicker extends LinearLayout {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onResolveDrawables(@ResolvedLayoutDir int layoutDirection) {
         super.onResolveDrawables(layoutDirection);
@@ -1705,7 +1705,7 @@ public class NumberPicker extends LinearLayout {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
         super.onInitializeAccessibilityEventInternal(event);
@@ -2442,9 +2442,7 @@ public class NumberPicker extends LinearLayout {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class CustomEditText extends EditText {
 
         public CustomEditText(Context context, AttributeSet attrs) {

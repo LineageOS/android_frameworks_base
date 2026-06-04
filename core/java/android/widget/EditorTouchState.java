@@ -20,6 +20,7 @@ import static android.widget.Editor.logCursor;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.companion.virtualdevice.flags.Flags;
 import android.view.InputDevice;
@@ -34,9 +35,8 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Helper class used by {@link Editor} to track state for touch events. Ideally the logic here
  * should be replaced with {@link android.view.GestureDetector}.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = PACKAGE)
 public class EditorTouchState {
     private float mLastDownX, mLastDownY;

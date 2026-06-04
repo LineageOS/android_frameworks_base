@@ -19,6 +19,7 @@ package android.content.res;
 import static android.app.WindowConfiguration.ROTATION_UNDEFINED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -130,8 +131,8 @@ public final class CameraCompatibilityInfo implements Parcelable {
 
     /**
      * Whether the lens facing should be overridden.
-     * @hide
      */
+    @Hide
     @SuppressLint("UnflaggedApi")
     public boolean shouldOverrideLensFacingFrontToBack() {
         return mShouldOverrideLensFacingFrontToBack;
@@ -205,8 +206,8 @@ public final class CameraCompatibilityInfo implements Parcelable {
 
         /**
          * Sets whether the lens facing should be overridden.
-         * @hide
          */
+        @Hide
         @NonNull
         @SuppressLint("UnflaggedApi")
         public Builder setShouldOverrideLensFacingFrontToBack(

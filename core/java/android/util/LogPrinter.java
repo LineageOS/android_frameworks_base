@@ -15,6 +15,8 @@
  */
 
 package android.util;
+import android.annotation.Hide;
+
 
 /**
  * Implementation of a {@link android.util.Printer} that sends its output
@@ -45,9 +47,9 @@ public class LogPrinter implements Printer {
     }
 
     /**
-     * @hide
      * Same as above, but buffer is one of the LOG_ID_ constants from android.util.Log.
      */
+    @Hide
     public LogPrinter(int priority, String tag, int buffer) {
         mPriority = priority;
         mTag = tag;

@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
@@ -29,9 +30,8 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
  * update its seq with {@link #getNextSeq}, then send the new info with the new seq to the client.
  * 3. On the client side, when receiving a new info, it should only consume it if it is not stale by
  * checking {@link #isIncomingSeqStale}.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class SequenceUtils {
 

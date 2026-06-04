@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.UptimeMillisLong;
@@ -57,8 +58,8 @@ public class SystemConfigFileCommitEventLogger {
 
     /**
      * Invoked just before the configuration file writing begins.
-     * @hide
      */
+    @Hide
     public void onStartWrite() {
         if (mStartTime == 0) {
             mStartTime = SystemClock.uptimeMillis();
@@ -67,16 +68,16 @@ public class SystemConfigFileCommitEventLogger {
 
     /**
      * Invoked just after the configuration file writing ends.
-     * @hide
      */
+    @Hide
     public void onFinishWrite() {
         writeLogRecord(SystemClock.uptimeMillis() - mStartTime);
     }
 
     /**
      * The actual write of the log record.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @android.ravenwood.annotation.RavenwoodIgnore
     public void writeLogRecord(long durationMs) {

@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -36,9 +37,8 @@ import com.android.internal.view.menu.MenuBuilder;
  *
  * MenuPopupWindow is mostly same as ListPopupWindow, but it has customized
  * behaviors specific to menus,
- *
- * @hide
  */
+@Hide
 public class MenuPopupWindow extends ListPopupWindow implements MenuItemHoverListener {
     private MenuItemHoverListener mHoverListener;
 
@@ -89,9 +89,7 @@ public class MenuPopupWindow extends ListPopupWindow implements MenuItemHoverLis
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class MenuDropDownListView extends DropDownListView {
         final int mAdvanceKey;
         final int mRetreatKey;

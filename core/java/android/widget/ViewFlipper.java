@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -140,9 +141,8 @@ public class ViewFlipper extends ViewAnimator {
      * inspect the inhibited state, and it is only intended to be a override to prevent the
      * ViewFlipper from updating in cases where the system knows the view is not visible, but the
      * view does not.
-     *
-     * @hide
      */
+    @Hide
     public void setInhibited(boolean inhibited) {
         mInhibited = inhibited;
         updateRunning();

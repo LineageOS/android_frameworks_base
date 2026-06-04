@@ -15,6 +15,8 @@
  */
 
 package android.util;
+import android.annotation.Hide;
+
 
 /**
  * Helps control and display a month view of a calendar that has a current
@@ -29,9 +31,8 @@ package android.util;
  * This should be used by anyone who presents a month view to users and wishes
  * to behave consistently with other widgets and apps; if we ever change our
  * mind about when to flip the month, we can change it here only.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class DayOfMonthCursor extends MonthDisplayHelper {
 

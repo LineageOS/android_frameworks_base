@@ -19,6 +19,7 @@ import static android.app.admin.DevicePolicyResources.Drawables.Style.SOLID_COLO
 import static android.app.admin.DevicePolicyResources.Drawables.WORK_PROFILE_ICON_BADGE;
 import static android.app.admin.DevicePolicyResources.UNDEFINED;
 
+import android.annotation.Hide;
 import android.annotation.UserIdInt;
 import android.app.admin.DevicePolicyManager;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -34,9 +35,8 @@ import android.os.UserManager;
 
 /**
  * Utility class to load app drawables with appropriate badging.
- *
- * @hide
  */
+@Hide
 public class IconDrawableFactory {
 
     protected final Context mContext;

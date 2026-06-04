@@ -15,6 +15,7 @@
  */
 package android.util;
 
+import android.annotation.Hide;
 import android.app.ActivityThread;
 import android.content.Context;
 import android.content.res.Resources;
@@ -30,8 +31,8 @@ import android.graphics.drawable.LayerDrawable;
 
 /**
  * Utility class to handle icon treatments (e.g., shadow generation) for the Launcher icons.
- * @hide
  */
+@Hide
 public final class LauncherIcons {
 
     // Percent of actual icon size

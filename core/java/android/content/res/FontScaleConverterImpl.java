@@ -16,6 +16,7 @@
 
 package android.content.res;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.MathUtils;
@@ -29,17 +30,18 @@ import java.util.Arrays;
  * "dp" dimension according to a non-linear curve by interpolating values in a lookup table.
  *
  * @see FontScaleConverter
- * @hide
  */
+@Hide
 // Needs to be public so the Kotlin test can see it
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 @RavenwoodKeepWholeClass
 public class FontScaleConverterImpl implements FontScaleConverter {
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public final float[] mFromSpValues;
-    /** @hide */
+
+    @Hide
     @VisibleForTesting
     public final float[] mToDpValues;
 
@@ -54,8 +56,8 @@ public class FontScaleConverterImpl implements FontScaleConverter {
      * @param toDp array of dimensions in DP that correspond to an SP value in fromSp
      *
      * @throws IllegalArgumentException if the array lengths don't match or are empty
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public FontScaleConverterImpl(@NonNull float[] fromSp, @NonNull float[] toDp) {
         if (fromSp.length != toDp.length || fromSp.length == 0) {
@@ -68,9 +70,8 @@ public class FontScaleConverterImpl implements FontScaleConverter {
 
     /**
      * Convert a dimension in "dp" back to "sp" using the lookup table.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public float convertDpToSp(float dp) {
         return lookupAndInterpolate(dp, mToDpValues, mFromSpValues);
@@ -78,9 +79,8 @@ public class FontScaleConverterImpl implements FontScaleConverter {
 
     /**
      * Convert a dimension in "sp" to "dp" using the lookup table.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public float convertSpToDp(float sp) {
         return lookupAndInterpolate(sp, mFromSpValues, mToDpValues);

@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.Resources;
 import android.icu.util.Calendar;
@@ -231,7 +232,7 @@ class YearPickerView extends ListView {
         return firstChild.getTop();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
         super.onInitializeAccessibilityEventInternal(event);

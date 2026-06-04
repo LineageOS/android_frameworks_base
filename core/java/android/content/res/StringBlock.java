@@ -16,6 +16,7 @@
 
 package android.content.res;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.ActivityThread;
 import android.app.Application;
@@ -59,9 +60,8 @@ import java.util.Arrays;
 
 /**
  * Conveniences for retrieving data out of a compiled string resource.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public final class StringBlock implements Closeable {
     private static final String TAG = "AssetManager";

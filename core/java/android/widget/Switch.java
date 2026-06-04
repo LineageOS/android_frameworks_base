@@ -18,6 +18,7 @@ package android.widget;
 
 import android.animation.ObjectAnimator;
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StyleRes;
@@ -555,7 +556,7 @@ public class Switch extends CompoundButton {
         setTrackDrawable(getContext().getDrawable(resId));
     }
 
-    /** @hide **/
+    @Hide
     public Runnable setTrackResourceAsync(@DrawableRes int resId) {
         Drawable drawable = resId == 0 ? null : getContext().getDrawable(resId);
         return () -> setTrackDrawable(drawable);
@@ -584,7 +585,7 @@ public class Switch extends CompoundButton {
         setTrackDrawable(icon == null ? null : icon.loadDrawable(getContext()));
     }
 
-    /** @hide **/
+    @Hide
     public Runnable setTrackIconAsync(@Nullable Icon icon) {
         Drawable track = icon == null ? null : icon.loadDrawable(getContext());
         return () -> setTrackDrawable(track);
@@ -734,7 +735,7 @@ public class Switch extends CompoundButton {
         setThumbDrawable(getContext().getDrawable(resId));
     }
 
-    /** @hide **/
+    @Hide
     public Runnable setThumbResourceAsync(@DrawableRes int resId) {
         Drawable drawable = resId == 0 ? null : getContext().getDrawable(resId);
         return () -> setThumbDrawable(drawable);
@@ -765,7 +766,7 @@ public class Switch extends CompoundButton {
         setThumbDrawable(icon == null ? null : icon.loadDrawable(getContext()));
     }
 
-    /** @hide **/
+    @Hide
     public Runnable setThumbIconAsync(@Nullable Icon icon) {
         Drawable track = icon == null ? null : icon.loadDrawable(getContext());
         return () -> setThumbDrawable(track);
@@ -1047,7 +1048,7 @@ public class Switch extends CompoundButton {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onPopulateAccessibilityEventInternal(AccessibilityEvent event) {
         super.onPopulateAccessibilityEventInternal(event);
@@ -1244,7 +1245,7 @@ public class Switch extends CompoundButton {
         setChecked(!isChecked());
     }
 
-    /** @hide **/
+    @Hide
     @Override
     @NonNull
     protected CharSequence getButtonStateDescription() {
@@ -1588,7 +1589,7 @@ public class Switch extends CompoundButton {
         return Switch.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void onProvideStructure(@NonNull ViewStructure structure,
             @ViewStructureType int viewFor, int flags) {

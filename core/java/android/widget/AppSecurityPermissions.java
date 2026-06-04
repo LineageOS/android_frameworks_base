@@ -16,6 +16,7 @@
 */
 package android.widget;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
@@ -27,8 +28,8 @@ import com.android.internal.R;
  * Allows the device admin to show certain dialogs. Should be integrated into settings.
  *
  * @deprecated
- * @hide
  */
+@Hide
 @Deprecated
 public class AppSecurityPermissions {
 

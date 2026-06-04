@@ -15,14 +15,15 @@
  */
 package android.util;
 
+import android.annotation.Hide;
+
 import java.util.Arrays;
 import java.util.Objects;
 
 /**
  * Implements a fixed array of {@code int} primitives.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class ImmutableIntArray implements Cloneable {
 

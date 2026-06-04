@@ -15,6 +15,8 @@
  */
 
 package android.util;
+import android.annotation.Hide;
+
 
 /**
  * @deprecated This class is not useful, it just returns the same value for
@@ -22,7 +24,8 @@ package android.util;
  */
 @Deprecated
 public final class Config {
-    /** @hide */ public Config() {}
+
+    @Hide public Config() {}
 
     /**
      * @deprecated Always false.

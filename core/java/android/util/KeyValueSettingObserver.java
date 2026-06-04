@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.content.ContentResolver;
 import android.database.ContentObserver;
 import android.net.Uri;
@@ -33,9 +34,8 @@ import android.os.Handler;
  *
  * <p>To get the most up-to-date parameter values, first call {@link #start()} before accessing the
  * values to start observing changes, and then call {@link #stop()} once finished.
- *
- * @hide
  */
+@Hide
 public abstract class KeyValueSettingObserver {
     private static final String TAG = "KeyValueSettingObserver";
 

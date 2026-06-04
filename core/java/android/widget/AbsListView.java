@@ -22,6 +22,7 @@ import static android.view.flags.Flags.viewVelocityApi;
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.app.ActivityThread;
@@ -763,8 +764,8 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
      *
      * Even though this field is practically final, we cannot make it final because there are apps
      * setting it via reflection and they need to keep working until they target Q.
-     * @hide
      */
+    @Hide
     @NonNull
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123769408)
     @VisibleForTesting
@@ -775,8 +776,8 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
      *
      * Even though this field is practically final, we cannot make it final because there are apps
      * setting it via reflection and they need to keep working until they target Q.
-     * @hide
      */
+    @Hide
     @NonNull
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123768444)
     @VisibleForTesting
@@ -1558,8 +1559,8 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
 
     /**
      * If fast scroll is enabled, then don't draw the vertical scrollbar.
-     * @hide
      */
+    @Hide
     @Override
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected boolean isVerticalScrollBarHidden() {
@@ -1673,9 +1674,8 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
 
     /**
      * Set the listener that will receive notifications only when scroll state changes.
-     *
-     * @hide
      */
+    @Hide
     protected void setOnScrollStateChangeListener(OnScrollListener listener) {
         mOnScrollStateChangeListener = listener;
     }
@@ -1690,7 +1690,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         return AbsListView.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
@@ -1726,7 +1726,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean performAccessibilityActionInternal(int action, Bundle arguments) {
         if (super.performAccessibilityActionInternal(action, arguments)) {
@@ -2350,9 +2350,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         mInLayout = false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected boolean setFrame(int left, int top, int right, int bottom) {
         final boolean changed = super.setFrame(left, top, right, bottom);
@@ -2880,9 +2878,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         return (mGroupFlags & CLIP_TO_PADDING_MASK) == CLIP_TO_PADDING_MASK ? 0 : mPaddingBottom;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void internalSetPadding(int left, int top, int right, int bottom) {
         super.internalSetPadding(left, top, right, bottom);
@@ -4031,7 +4027,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean handleScrollBarDragging(MotionEvent event) {
         // Doesn't support normal scroll bar dragging. Use FastScroller.
@@ -7099,8 +7095,8 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         /**
          * The position the view was removed from when pulled out of the
          * scrap heap.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         int scrappedFromPosition;
 
@@ -7129,7 +7125,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
             super(source);
         }
 
-        /** @hide */
+        @Hide
         @Override
         protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
             super.encodeProperties(encoder);
@@ -7761,7 +7757,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
         super.encodeProperties(encoder);

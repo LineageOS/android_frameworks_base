@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.LocaleList;
 import android.text.Editable;
@@ -32,9 +33,8 @@ import com.android.internal.R;
 /**
  * View to show text input based time picker with hour and minute fields and an optional AM/PM
  * spinner.
- *
- * @hide
  */
+@Hide
 public class TextInputTimePickerView extends RelativeLayout {
     public static final int HOURS = 0;
     public static final int MINUTES = 1;

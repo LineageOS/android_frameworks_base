@@ -16,6 +16,7 @@ package android.content.res;
 
 import android.annotation.ColorRes;
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 
@@ -23,8 +24,8 @@ import java.lang.ref.WeakReference;
 
 /**
  * Version of resources generated for apps targeting <26.
- * @hide
  */
+@Hide
 public class CompatResources extends Resources {
 
     private WeakReference<Context> mContext;
@@ -34,9 +35,7 @@ public class CompatResources extends Resources {
         mContext = new WeakReference<>(null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setContext(Context context) {
         mContext = new WeakReference<>(context);
     }

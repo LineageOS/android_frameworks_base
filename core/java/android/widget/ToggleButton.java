@@ -17,6 +17,7 @@
 package android.widget;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -185,7 +186,7 @@ public class ToggleButton extends CompoundButton {
         return ToggleButton.class.getName();
     }
 
-    /** @hide **/
+    @Hide
     @Override
     @NonNull
     protected CharSequence getButtonStateDescription() {

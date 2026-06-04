@@ -18,6 +18,7 @@ package android.widget;
 
 import static com.android.internal.util.Preconditions.checkState;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.INotificationManager;
 import android.app.ITransientNotificationCallback;
@@ -46,9 +47,8 @@ import java.lang.ref.WeakReference;
 
 /**
  * Class responsible for toast presentation inside app's process and in system UI.
- *
- * @hide
  */
+@Hide
 public class ToastPresenter {
     private static final String TAG = "ToastPresenter";
     private static final String WINDOW_TITLE = "Toast";

@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.appwidget.AppWidgetHostView;
@@ -30,9 +31,8 @@ import java.util.stream.IntStream;
 
 /**
  * List {@link Adapter} backed by a {@link RemoteCollectionItems}.
- *
- * @hide
  */
+@Hide
 class RemoteCollectionItemsAdapter extends BaseAdapter {
 
     private final int mViewTypeCount;
