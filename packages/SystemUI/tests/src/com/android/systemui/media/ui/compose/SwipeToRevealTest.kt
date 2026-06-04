@@ -16,6 +16,7 @@
 
 package com.android.systemui.media.ui.compose
 
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.MotionTest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
+import com.android.systemui.Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE
+import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
+import com.android.systemui.Flags.FLAG_STL_FLING_ANIMATION_CONSUME_OVERSHOOT
+import com.android.systemui.Flags.FLAG_STL_FLING_DYNAMIC_SPRING
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.media.remedia.ui.compose.SwipeToReveal
 import com.google.common.truth.Truth.assertThat
@@ -63,6 +68,12 @@ import platform.test.motion.testing.createGoldenPathManager
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 @MotionTest
+@EnableFlags(
+    FLAG_SCENE_CONTAINER,
+    FLAG_MEDIA_CONTROLS_IN_COMPOSE,
+    FLAG_STL_FLING_DYNAMIC_SPRING,
+    FLAG_STL_FLING_ANIMATION_CONSUME_OVERSHOOT,
+)
 class SwipeToRevealTest : SysuiTestCase() {
     private val RevealContentHeight = 100.dp
     private val RevealContentWidth = 50.dp
