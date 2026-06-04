@@ -20,6 +20,7 @@ import static android.view.WindowManagerImpl.createWindowContextWindowManager;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UiContext;
@@ -49,8 +50,8 @@ import java.lang.ref.Reference;
  * used when a new window is added via {@link android.view.WindowManager#addView}.
  *
  * @see Context#createWindowContext(int, Bundle)
- * @hide
  */
+@Hide
 @UiContext
 public class WindowContext extends ContextWrapper implements WindowProvider,
         ConfigurationDispatcher {

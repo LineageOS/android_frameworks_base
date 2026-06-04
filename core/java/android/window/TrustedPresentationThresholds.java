@@ -17,6 +17,7 @@
 package android.window;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -143,9 +144,7 @@ public final class TrustedPresentationThresholds implements Parcelable {
                 && mStabilityRequirementMs == that.mStabilityRequirementMs;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     TrustedPresentationThresholds(@NonNull Parcel in) {
         mMinAlpha = in.readFloat();
         mMinFractionRendered = in.readFloat();

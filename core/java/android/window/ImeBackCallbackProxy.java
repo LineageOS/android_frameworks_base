@@ -21,6 +21,7 @@ import static android.window.OnBackInvokedDispatcher.PRIORITY_SYSTEM;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -52,8 +53,8 @@ import java.util.ArrayList;
  * registrations and unregistrations to the app process.
  *
  * @see ImeBackCallbackSender
- * @hide
  */
+@Hide
 public class ImeBackCallbackProxy {
 
     private static final String TAG = "ImeBackCallbackProxy";

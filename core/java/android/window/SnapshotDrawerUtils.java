@@ -44,6 +44,7 @@ import static com.android.internal.policy.DecorView.NAVIGATION_BAR_COLOR_VIEW_AT
 import static com.android.internal.policy.DecorView.STATUS_BAR_COLOR_VIEW_ATTRIBUTES;
 import static com.android.internal.policy.DecorView.getNavigationBarRect;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityThread;
@@ -63,16 +64,15 @@ import com.android.internal.policy.DecorView;
 
 /**
  * Utils class to help draw a snapshot on a surface.
- * @hide
  */
+@Hide
 public class SnapshotDrawerUtils {
     private static final String TAG = "SnapshotDrawerUtils";
 
     /**
      * Used to check if toolkitSetFrameRateReadOnly flag is enabled
-     *
-     * @hide
      */
+    @Hide
     private static boolean sToolkitSetFrameRateReadOnlyFlagValue =
             android.view.flags.Flags.toolkitSetFrameRateReadOnly();
 

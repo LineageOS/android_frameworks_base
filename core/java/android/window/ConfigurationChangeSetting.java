@@ -19,6 +19,7 @@ package android.window;
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIVATE;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,9 +39,8 @@ import java.util.Objects;
 /**
  * Represents a setting request that can be applied as part of a batch to avoid multiple
  * configuration updates.
- *
- * @hide
  */
+@Hide
 public abstract class ConfigurationChangeSetting implements Parcelable {
     /* The type of the setting for creating from a parcel. */
     public static final int SETTING_TYPE_UNKNOWN = -1;
@@ -76,9 +76,8 @@ public abstract class ConfigurationChangeSetting implements Parcelable {
      *
      * <p>Creates {@link ConfigurationChangeSetting} objects from a {@link Parcel}, handling
      * system/client processes. System process delegates creation to the server-side implementation.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = PRIVATE)
     public static class CreatorImpl implements Creator<ConfigurationChangeSetting> {
         private final boolean mIsSystem;
@@ -129,18 +128,17 @@ public abstract class ConfigurationChangeSetting implements Parcelable {
      * might be applied sequentially.
      *
      * @param userId The user for which to apply the setting
-     * @hide Only for use within the system server.
      * @see IWindowManager#setConfigurationChangeSettingsForUser(ConfigurationChangeSetting[], int)
      */
+    @Hide
     public void apply(@UserIdInt int userId) {
         // no-op in client process, the apply will be executed in server side.
     }
 
     /**
      * Interface for server side implementation of {@link ConfigurationChangeSetting}.
-     *
-     * @hide Only for use within the system server.
      */
+    @Hide
     public interface ConfigurationChangeSettingInternal {
         /**
          * Create server side {@link ConfigurationChangeSetting} implementation from parcel.
@@ -156,9 +154,8 @@ public abstract class ConfigurationChangeSetting implements Parcelable {
 
     /**
      * Represents a request to change the display density.
-     *
-     * @hide
      */
+    @Hide
     public static class DensitySetting extends ConfigurationChangeSetting {
         protected final int mDisplayId;
         protected final int mDensity;
@@ -167,8 +164,8 @@ public abstract class ConfigurationChangeSetting implements Parcelable {
          * Constructs a {@link DensitySetting}.
          *
          * @param density The new display density.
-         * @hide
          */
+        @Hide
         public DensitySetting(int displayId, int density) {
             super(SETTING_TYPE_DISPLAY_DENSITY);
             mDisplayId = displayId;
@@ -214,9 +211,8 @@ public abstract class ConfigurationChangeSetting implements Parcelable {
 
     /**
      * Represents a request to change the font scale.
-     *
-     * @hide
      */
+    @Hide
     public static class FontScaleSetting extends ConfigurationChangeSetting {
         protected final float mFontScaleFactor;
 
@@ -224,8 +220,8 @@ public abstract class ConfigurationChangeSetting implements Parcelable {
          * Constructs a {@code FontScaleSetting}.
          *
          * @param fontScaleFactor The new font scale factor.
-         * @hide
          */
+        @Hide
         public FontScaleSetting(float fontScaleFactor) {
             super(SETTING_TYPE_FONT_SCALE);
             mFontScaleFactor = fontScaleFactor;

@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -39,9 +40,8 @@ import java.util.function.Function;
  * Exposes {@link #SYSTEM_PARTITIONS} which represents the partitions in which application packages
  * can be installed. The partitions are ordered from most generic (lowest priority) to most specific
  * (greatest priority).
- *
- * @hide
- **/
+ */
+@Hide
 public class PackagePartitions {
     public static final int PARTITION_SYSTEM = 0;
     public static final int PARTITION_VENDOR = 1;

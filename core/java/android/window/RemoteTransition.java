@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.IApplicationThread;
@@ -25,8 +26,8 @@ import android.os.Parcelable;
 /**
  * Represents a remote transition animation and information required to run it (eg. the app thread
  * that needs to be boosted).
- * @hide
  */
+@Hide
 public final class RemoteTransition implements Parcelable {
 
     /** The actual remote-transition interface used to run the transition animation. */
@@ -43,16 +44,16 @@ public final class RemoteTransition implements Parcelable {
 
     /**
      * Constructs with no app thread (animation runs in shell).
-     * @hide
      */
+    @Hide
     public RemoteTransition(@NonNull IRemoteTransition remoteTransition) {
         this(remoteTransition, null /* appThread */, null /* debugName */);
     }
 
     /**
      * Constructs with no app thread (animation runs in shell).
-     * @hide
      */
+    @Hide
     public RemoteTransition(@NonNull IRemoteTransition remoteTransition,
             @Nullable String debugName) {
         this(remoteTransition, null /* appThread */, debugName);
@@ -72,8 +73,8 @@ public final class RemoteTransition implements Parcelable {
      *   The application thread that will be running the remote transition.
      * @param debugName
      *   A name for this that can be used for debugging.
-     * @hide
      */
+    @Hide
     public RemoteTransition(
             @NonNull IRemoteTransition remoteTransition,
             @Nullable IApplicationThread appThread,
@@ -92,8 +93,8 @@ public final class RemoteTransition implements Parcelable {
      *   A name for this that can be used for debugging.
      * @param filter
      *   The filter for this remote transition.
-     * @hide
      */
+    @Hide
     public RemoteTransition(
             @NonNull IRemoteTransition remoteTransition,
             @Nullable IApplicationThread appThread,
@@ -109,16 +110,16 @@ public final class RemoteTransition implements Parcelable {
 
     /**
      * The actual remote-transition interface used to run the transition animation.
-     * @hide
      */
+    @Hide
     public @NonNull IRemoteTransition getRemoteTransition() {
         return mRemoteTransition;
     }
 
     /**
      * The application thread that will be running the remote transition.
-     * @hide
      */
+    @Hide
     public @Nullable IApplicationThread getAppThread() {
         return mAppThread;
     }
@@ -132,16 +133,16 @@ public final class RemoteTransition implements Parcelable {
 
     /**
      * The filter for this remote transition.
-     * @hide
      */
+    @Hide
     public @Nullable TransitionFilter getFilter() {
         return mFilter;
     }
 
     /**
      * The actual remote-transition interface used to run the transition animation.
-     * @hide
      */
+    @Hide
     public @NonNull RemoteTransition setRemoteTransition(@NonNull IRemoteTransition value) {
         mRemoteTransition = value;
         com.android.internal.util.AnnotationValidations.validate(
@@ -151,8 +152,8 @@ public final class RemoteTransition implements Parcelable {
 
     /**
      * The application thread that will be running the remote transition.
-     * @hide
      */
+    @Hide
     public @NonNull RemoteTransition setAppThread(@NonNull IApplicationThread value) {
         mAppThread = value;
         return this;
@@ -168,8 +169,8 @@ public final class RemoteTransition implements Parcelable {
 
     /**
      * The filter for this remote transition.
-     * @hide
      */
+    @Hide
     public @NonNull RemoteTransition setFilter(@Nullable TransitionFilter value) {
         mFilter = value;
         return this;
@@ -207,7 +208,7 @@ public final class RemoteTransition implements Parcelable {
     @Override
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     protected RemoteTransition(@NonNull android.os.Parcel in) {
         // You can override field unparcelling by defining methods like:

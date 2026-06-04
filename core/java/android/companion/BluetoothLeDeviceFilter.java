@@ -23,6 +23,7 @@ import static android.companion.BluetoothDeviceFilterUtils.patternToString;
 import static com.android.internal.util.Preconditions.checkArgument;
 import static com.android.internal.util.Preconditions.checkState;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.bluetooth.BluetoothDevice;
@@ -85,59 +86,59 @@ public final class BluetoothLeDeviceFilter implements DeviceFilter<ScanResult> {
         mRenameBytesReverseOrder = builder.mRenameBytesReverseOrder;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public Pattern getNamePattern() {
         return mNamePattern;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ScanFilter getScanFilter() {
         return mScanFilter;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public byte[] getRawDataFilter() {
         return mRawDataFilter;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public byte[] getRawDataFilterMask() {
         return mRawDataFilterMask;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public String getRenamePrefix() {
         return mRenamePrefix;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public String getRenameSuffix() {
         return mRenameSuffix;
     }
 
-    /** @hide */
+    @Hide
     public int getRenameBytesFrom() {
         return mRenameBytesFrom;
     }
 
-    /** @hide */
+    @Hide
     public int getRenameBytesLength() {
         return mRenameBytesLength;
     }
 
-    /** @hide */
+    @Hide
     public boolean isRenameBytesReverseOrder() {
         return mRenameBytesReverseOrder;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @Nullable
     public String getDeviceDisplayName(ScanResult sr) {
@@ -162,7 +163,7 @@ public final class BluetoothLeDeviceFilter implements DeviceFilter<ScanResult> {
         return sb.append(TextUtils.emptyIfNull(mRenameSuffix)).toString();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean matches(ScanResult scanResult) {
         BluetoothDevice device = scanResult.getDevice();
@@ -176,7 +177,7 @@ public final class BluetoothLeDeviceFilter implements DeviceFilter<ScanResult> {
         return result;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getMediumType() {
         return DeviceFilter.MEDIUM_TYPE_BLUETOOTH_LE;

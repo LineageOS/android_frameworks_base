@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentCallbacks;
 import android.content.ComponentCallbacksController;
@@ -29,9 +30,8 @@ import java.util.Objects;
  * System Context to be used for UI. This Context has resources that can be themed.
  *
  * @see android.app.ActivityThread#getSystemUiContext(int)
- *
- * @hide
  */
+@Hide
 public class SystemUiContext extends ContextWrapper implements ConfigurationDispatcher {
 
     private final ComponentCallbacksController mCallbacksController =

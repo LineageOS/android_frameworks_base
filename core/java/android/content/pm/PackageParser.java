@@ -44,6 +44,7 @@ import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_UNSPECI
 
 import static com.android.internal.pm.pkg.component.ParsedActivityUtils.RECREATE_ON_CONFIG_CHANGES_MASK;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -156,9 +157,8 @@ import java.util.UUID;
  * ParsingPackageUtils and related parsing v2 infrastructure in
  * the core/services parsing subpackages. Or for a quick parse of a provided APK, use
  * {@link PackageManager#getPackageArchiveInfo(String, int)}.
- *
- * @hide
  */
+@Hide
 @Deprecated
 public class PackageParser {
 
@@ -251,12 +251,13 @@ public class PackageParser {
         SAFE_BROADCASTS.add(Intent.ACTION_BOOT_COMPLETED);
     }
 
-    /** @hide */
+    @Hide
     public static final String APK_FILE_EXTENSION = ".apk";
-    /** @hide */
+
+    @Hide
     public static final String APEX_FILE_EXTENSION = ".apex";
 
-    /** @hide */
+    @Hide
     public static class NewPermissionInfo {
         @UnsupportedAppUsage
         public final String name;
@@ -278,8 +279,8 @@ public class PackageParser {
      * If sdkVersion is 0, then this is not a permission that we want to
      * automatically add to older apps, but we do want to allow it to be
      * granted during a platform update.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final PackageParser.NewPermissionInfo NEW_PERMISSIONS[] =
         new PackageParser.NewPermissionInfo[] {
@@ -341,7 +342,7 @@ public class PackageParser {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static class ParseComponentArgs extends ParsePackageItemArgs {
         final String[] sepProcesses;
@@ -2608,8 +2609,8 @@ public class PackageParser {
      * @param outError output array to populate with error, if applicable
      * @return the targetSdkVersion to use at runtime, or -1 if the package is
      *         not compatible with this platform
-     * @hide Exposed for unit testing only.
      */
+    @Hide
     public static int computeTargetSdkVersion(@IntRange(from = 0) int targetVers,
             @Nullable String targetCode, @NonNull String[] platformSdkCodenames,
             @NonNull String[] outError) {
@@ -2672,8 +2673,8 @@ public class PackageParser {
      * @param outError output array to populate with error, if applicable
      * @return the minSdkVersion to use at runtime, or -1 if the package is not
      *         compatible with this platform
-     * @hide Exposed for unit testing only.
      */
+    @Hide
     public static int computeMinSdkVersion(@IntRange(from = 1) int minVers,
             @Nullable String minCode, @IntRange(from = 1) int platformSdkVersion,
             @NonNull String[] platformSdkCodenames, @NonNull String[] outError) {
@@ -4775,8 +4776,8 @@ public class PackageParser {
      * @param configChanges The bit mask of configChanges fetched from AndroidManifest.xml.
      * @param recreateOnConfigChanges The bit mask recreateOnConfigChanges fetched from
      *                                AndroidManifest.xml.
-     * @hide Exposed for unit testing only.
      */
+    @Hide
     public static int getActivityConfigChanges(int configChanges, int recreateOnConfigChanges) {
         return configChanges | ((~recreateOnConfigChanges) & RECREATE_ON_CONFIG_CHANGES_MASK);
     }
@@ -5967,8 +5968,8 @@ public class PackageParser {
 
     /**
      *  A container for signing-related data of an application package.
-     * @hide
      */
+    @Hide
     public static final class SigningDetails implements Parcelable {
 
         @IntDef({SigningDetails.SignatureSchemeVersion.UNKNOWN,
@@ -6815,9 +6816,8 @@ public class PackageParser {
 
         /**
          * Private flags of any split APKs; ordered by parsed splitName.
-         *
-         * @hide
          */
+        @Hide
         public int[] splitPrivateFlags;
 
         public boolean baseHardwareAccelerated;
@@ -7239,52 +7239,52 @@ public class PackageParser {
             return false;
         }
 
-        /** @hide */
+        @Hide
         public boolean isExternal() {
             return applicationInfo.isExternal();
         }
 
-        /** @hide */
+        @Hide
         public boolean isForwardLocked() {
             return false;
         }
 
-        /** @hide */
+        @Hide
         public boolean isOem() {
             return applicationInfo.isOem();
         }
 
-        /** @hide */
+        @Hide
         public boolean isVendor() {
             return applicationInfo.isVendor();
         }
 
-        /** @hide */
+        @Hide
         public boolean isProduct() {
             return applicationInfo.isProduct();
         }
 
-        /** @hide */
+        @Hide
         public boolean isSystemExt() {
             return applicationInfo.isSystemExt();
         }
 
-        /** @hide */
+        @Hide
         public boolean isOdm() {
             return applicationInfo.isOdm();
         }
 
-        /** @hide */
+        @Hide
         public boolean isPrivileged() {
             return applicationInfo.isPrivilegedApp();
         }
 
-        /** @hide */
+        @Hide
         public boolean isSystem() {
             return applicationInfo.isSystemApp();
         }
 
-        /** @hide */
+        @Hide
         public boolean isUpdatedSystemApp() {
             return applicationInfo.isUpdatedSystemApp();
         }
@@ -7790,9 +7790,7 @@ public class PackageParser {
         @UnsupportedAppUsage
         public PermissionGroup group;
 
-        /**
-         * @hide
-         */
+        @Hide
         public Permission(Package owner, @Nullable String backgroundPermission) {
             super(owner);
             info = new PermissionInfo(backgroundPermission);
@@ -7828,7 +7826,7 @@ public class PackageParser {
             dest.writeParcelable(group, flags);
         }
 
-        /** @hide */
+        @Hide
         public boolean isAppOp() {
             return info.isAppOp();
         }
@@ -8642,17 +8640,13 @@ public class PackageParser {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public static void setCompatibilityModeEnabled(boolean compatibilityModeEnabled) {
         sCompatibilityModeEnabled = compatibilityModeEnabled;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void readConfigUseRoundIcon(Resources r) {
         if (r != null) {
             sUseRoundIcon = r.getBoolean(com.android.internal.R.bool.config_useRoundIcon);
@@ -8707,11 +8701,10 @@ public class PackageParser {
     /**
      * Simple interface for loading base Assets and Splits. Used by PackageParser when parsing
      * split APKs.
-     *
-     * @hide
      * @deprecated Do not use. New changes should use
      * {@link android.content.pm.split.SplitAssetLoader} instead.
      */
+    @Hide
     @Deprecated
     private interface SplitAssetLoader extends AutoCloseable {
         AssetManager getBaseAssetManager() throws PackageParserException;
@@ -8729,11 +8722,10 @@ public class PackageParser {
      * needed to make use of it.
      *
      * All inputs and outputs are assumed to be indices into an array of splits.
-     *
-     * @hide
      * @deprecated Do not use. New changes should use
      * {@link android.content.pm.split.SplitDependencyLoader} instead.
      */
+    @Hide
     @Deprecated
     private abstract static class SplitDependencyLoader<E extends Exception> {
         private final @NonNull SparseArray<int[]> mDependencies;
@@ -8946,10 +8938,10 @@ public class PackageParser {
 
     /**
      * Loads the base and split APKs into a single AssetManager.
-     * @hide
      * @deprecated Do not use. New changes should use
      * {@link android.content.pm.split.DefaultSplitAssetLoader} instead.
      */
+    @Hide
     @Deprecated
     private static class DefaultSplitAssetLoader implements SplitAssetLoader {
         private final String mBaseCodePath;
@@ -9030,10 +9022,10 @@ public class PackageParser {
     /**
      * Loads AssetManagers for splits and their dependencies. This SplitAssetLoader implementation
      * is to be used when an application opts-in to isolated split loading.
-     * @hide
      * @deprecated Do not use. New changes should use
      * {@link android.content.pm.split.SplitAssetDependencyLoader} instead.
      */
+    @Hide
     @Deprecated
     private static class SplitAssetDependencyLoader extends
             SplitDependencyLoader<PackageParserException> implements SplitAssetLoader {

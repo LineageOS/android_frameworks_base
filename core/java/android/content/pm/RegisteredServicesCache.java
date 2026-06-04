@@ -17,6 +17,7 @@
 package android.content.pm;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -78,9 +79,8 @@ import java.util.Map;
  * <p>
  * The services are referred to by type V and are made available via the
  * {@link #getServiceInfo} method.
- *
- * @hide
  */
+@Hide
 public abstract class RegisteredServicesCache<V> {
     private static final String TAG = "PackageManager";
     private static final boolean DEBUG = false;
@@ -348,7 +348,7 @@ public abstract class RegisteredServicesCache<V> {
          */
         public final long lastUpdateTime;
 
-        /** @hide */
+        @Hide
         public ServiceInfo(V type, ComponentInfo componentInfo, ComponentName componentName,
                 long lastUpdateTime) {
             this.type = type;
@@ -962,9 +962,8 @@ public abstract class RegisteredServicesCache<V> {
     /**
      * Use the token to make sure the service info caches to be cleared in the different instances.
      * @param <V> The type of the value.
-     *
-     * @hide
      */
+    @Hide
     public static final class ServiceInfoCachesToken<V> {
         public final RegisteredServicesCache<V> mRegisteredServicesCache;
         public final int mUserId;

@@ -16,6 +16,7 @@
 
 package android.companion;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
@@ -23,7 +24,8 @@ import android.annotation.NonNull;
  * transfer process.
  */
 public class CompanionException extends RuntimeException {
-    /** @hide */
+
+    @Hide
     public CompanionException(@NonNull String message) {
         super(message);
     }

@@ -21,6 +21,7 @@ import static android.view.Surface.ROTATION_0;
 import static android.view.View.SYSTEM_UI_FLAG_VISIBLE;
 import static android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.ResourcesManager;
 import android.app.WindowConfiguration;
@@ -52,9 +53,8 @@ import java.util.function.Supplier;
  *     <li>{@link WindowManager#getMaximumWindowMetrics()}</li>
  *     <li>{@link WindowManager#getPossibleMaximumWindowMetrics(int)}</li>
  * </ol>
- *
- * @hide
  */
+@Hide
 public final class WindowMetricsController {
     private final Context mContext;
 

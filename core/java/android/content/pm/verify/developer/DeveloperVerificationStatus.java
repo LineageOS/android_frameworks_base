@@ -17,6 +17,7 @@
 package android.content.pm.verify.developer;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -57,7 +58,7 @@ public final class DeveloperVerificationStatus implements Parcelable {
      */
     public static final int APP_METADATA_VERIFICATION_STATUS_BAD = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"APP_METADATA_VERIFICATION_STATUS_"}, value = {
             APP_METADATA_VERIFICATION_STATUS_UNDEFINED,
             APP_METADATA_VERIFICATION_STATUS_GOOD,

@@ -15,10 +15,10 @@
  */
 
 package android.window;
+import android.annotation.Hide;
 
-/**
- * @hide
- */
+
+@Hide
 public interface TrustedPresentationListener {
 
     void onTrustedPresentationChanged(boolean inTrustedPresentationState);

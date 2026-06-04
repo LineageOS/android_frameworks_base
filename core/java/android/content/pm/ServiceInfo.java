@@ -18,6 +18,7 @@ package android.content.pm;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.RequiresPermission;
 import android.health.connect.HealthPermissions;
@@ -112,22 +113,23 @@ public class ServiceInfo extends ComponentInfo
      * Bit in {@link #flags} indicating if the service should run in the Private Compute Core
      * sandbox.
      * @see android.R.styleable#AndroidManifestService_privateComputeCore
-     * @hide
      */
+    @Hide
     public static final int FLAG_RUN_IN_PCC_SANDBOX = 0x80000;
 
     /**
      * Bit in {@link #flags} indicating if the service is visible to ephemeral applications.
-     * @hide
      */
+    @Hide
     public static final int FLAG_VISIBLE_TO_INSTANT_APP = 0x100000;
 
     /**
-     * @hide Bit in {@link #flags}: If set, this service will only be available
+     * Bit in {@link #flags}: If set, this service will only be available
      * for the system user.
      * Set from the android.R.attr#systemUserOnly attribute.
      * In Sync with {@link ActivityInfo#FLAG_SYSTEM_USER_ONLY}
      */
+    @Hide
     public static final int FLAG_SYSTEM_USER_ONLY = ActivityInfo.FLAG_SYSTEM_USER_ONLY;
 
     /**
@@ -529,9 +531,8 @@ public class ServiceInfo extends ComponentInfo
      * the {@link android.R.attr#foregroundServiceType} attribute.
      * The file management use case which manages files/directories, often involving file I/O
      * across the file system.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(
             value = Manifest.permission.FOREGROUND_SERVICE_FILE_MANAGEMENT
     )
@@ -620,9 +621,8 @@ public class ServiceInfo extends ComponentInfo
 
     /**
      * The max index being used in the definition of foreground service types.
-     *
-     * @hide
      */
+    @Hide
     public static final int FOREGROUND_SERVICE_TYPES_MAX_INDEX = 30;
 
     /**
@@ -634,8 +634,8 @@ public class ServiceInfo extends ComponentInfo
      * The set of flags for foreground service type.
      * The foreground service type is set in {@link android.R.attr#foregroundServiceType}
      * attribute.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "FOREGROUND_SERVICE_TYPE_" }, value = {
             FOREGROUND_SERVICE_TYPE_MANIFEST,
             FOREGROUND_SERVICE_TYPE_NONE,
@@ -662,8 +662,8 @@ public class ServiceInfo extends ComponentInfo
      * The type of foreground service, set in
      * {@link android.R.attr#foregroundServiceType} attribute by ORing flags in
      * {@link ForegroundServiceType}
-     * @hide
      */
+    @Hide
     public @ForegroundServiceType int mForegroundServiceType = FOREGROUND_SERVICE_TYPE_NONE;
 
     public ServiceInfo() {
@@ -686,8 +686,8 @@ public class ServiceInfo extends ComponentInfo
 
     /**
      * Returns whether if the service should run in PCC sandbox
-     * @hide
      */
+    @Hide
     @Override
     public boolean shouldRunInPccSandbox() {
         return (flags & FLAG_RUN_IN_PCC_SANDBOX) != 0;
@@ -697,7 +697,7 @@ public class ServiceInfo extends ComponentInfo
         dump(pw, prefix, DUMP_FLAG_ALL);
     }
 
-    /** @hide */
+    @Hide
     void dump(Printer pw, String prefix, int dumpFlags) {
         super.dumpFront(pw, prefix);
         pw.println(prefix + "permission=" + permission);
@@ -713,9 +713,8 @@ public class ServiceInfo extends ComponentInfo
 
     /**
      * @return The label for the given foreground service type.
-     *
-     * @hide
      */
+    @Hide
     public static String foregroundServiceTypeToLabel(@ForegroundServiceType int type) {
         switch (type) {
             case FOREGROUND_SERVICE_TYPE_MANIFEST:

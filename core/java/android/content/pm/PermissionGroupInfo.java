@@ -18,6 +18,7 @@ package android.content.pm;
 
 import static android.content.res.Resources.ID_NULL;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -94,7 +95,7 @@ public class PermissionGroupInfo extends PackageItemInfo implements Parcelable {
      */
     public static final int FLAG_PERSONAL_INFO = 1<<0;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_PERSONAL_INFO,
     })
@@ -112,9 +113,7 @@ public class PermissionGroupInfo extends PackageItemInfo implements Parcelable {
      */
     public int priority;
 
-    /**
-     * @hide
-     */
+    @Hide
     public PermissionGroupInfo(@StringRes int requestDetailResourceId,
             @StringRes int backgroundRequestResourceId,
             @StringRes int backgroundRequestDetailResourceId) {

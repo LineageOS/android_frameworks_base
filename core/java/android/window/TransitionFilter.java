@@ -20,6 +20,7 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.view.WindowManager.TransitionType;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,9 +36,8 @@ import android.view.WindowManager;
  * A parcelable filter that can be used for rerouting transitions to a remote. This is a local
  * representation so that the transition system doesn't need to make blocking queries over
  * binder.
- *
- * @hide
  */
+@Hide
 public final class TransitionFilter implements Parcelable {
 
     /** The associated requirement doesn't care about the z-order. */
@@ -45,7 +45,7 @@ public final class TransitionFilter implements Parcelable {
     /** The associated requirement only matches the top-most (z-order) container. */
     public static final int CONTAINER_ORDER_TOP = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "CONTAINER_ORDER_" }, value = {
             CONTAINER_ORDER_ANY,
             CONTAINER_ORDER_TOP,
@@ -128,7 +128,7 @@ public final class TransitionFilter implements Parcelable {
         return true;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeIntArray(mTypeSet);
@@ -151,7 +151,7 @@ public final class TransitionFilter implements Parcelable {
                 }
             };
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
@@ -363,7 +363,7 @@ public final class TransitionFilter implements Parcelable {
                     && matchesCookie(request.getTriggerTask());
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeInt(mActivityType);
@@ -396,7 +396,7 @@ public final class TransitionFilter implements Parcelable {
                     }
                 };
 
-        /** @hide */
+        @Hide
         @Override
         public int describeContents() {
             return 0;

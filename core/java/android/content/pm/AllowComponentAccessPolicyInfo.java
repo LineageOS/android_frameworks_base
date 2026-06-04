@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.ArrayList;
@@ -29,10 +30,9 @@ import java.util.List;
  * (and their components) the application is permitted to associate with.
  * This object is immutable and is used by core system services to make
  * security decisions about inter-component communication.
- *
- * @hide
  * @see R.styleable#AndroidManifestAllowComponentAccess
  */
+@Hide
 public final class AllowComponentAccessPolicyInfo {
 
     /**

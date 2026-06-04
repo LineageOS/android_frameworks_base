@@ -17,6 +17,7 @@
 package android.content.pm;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -82,7 +83,7 @@ public class PermissionInfo extends PackageItemInfo implements Parcelable {
      */
     public static final int PROTECTION_INTERNAL = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = { "PROTECTION_" }, value = {
             PROTECTION_NORMAL,
             PROTECTION_DANGEROUS,
@@ -289,7 +290,7 @@ public class PermissionInfo extends PackageItemInfo implements Parcelable {
     @SystemApi
     public static final int PROTECTION_FLAG_KNOWN_SIGNER = 0x8000000;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "PROTECTION_FLAG_" }, value = {
             PROTECTION_FLAG_PRIVILEGED,
             PROTECTION_FLAG_SYSTEM,
@@ -423,7 +424,7 @@ public class PermissionInfo extends PackageItemInfo implements Parcelable {
      */
     public static final int FLAG_INSTALLED = 1<<30;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_COSTS_MONEY,
             FLAG_REMOVED,
@@ -548,7 +549,7 @@ public class PermissionInfo extends PackageItemInfo implements Parcelable {
     public @NonNull Map<String, ValidGeneralPurposeInfo> validGeneralPurposes =
             Collections.emptyMap();
 
-    /** @hide */
+    @Hide
     public static int fixProtectionLevel(int level) {
         if (level == PROTECTION_SIGNATURE_OR_SYSTEM) {
             level = PROTECTION_SIGNATURE | PROTECTION_FLAG_PRIVILEGED;
@@ -562,7 +563,7 @@ public class PermissionInfo extends PackageItemInfo implements Parcelable {
         return level;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static @NonNull String protectionToString(int level) {
         final StringBuilder protLevel = new StringBuilder();
@@ -655,7 +656,7 @@ public class PermissionInfo extends PackageItemInfo implements Parcelable {
         return protLevel.toString();
     }
 
-    /** @hide */
+    @Hide
     public static @NonNull String flagsToString(@Flags int flags) {
         StringBuilder sb = new StringBuilder("[");
         while (flags != 0) {
@@ -692,9 +693,7 @@ public class PermissionInfo extends PackageItemInfo implements Parcelable {
         return sb.append("]").toString();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public PermissionInfo(@Nullable String backgroundPermission) {
         this.backgroundPermission = backgroundPermission;
     }
@@ -799,7 +798,7 @@ public class PermissionInfo extends PackageItemInfo implements Parcelable {
         dest.writeInt(requiresPurposeStringTargetSdkVersion);
     }
 
-    /** @hide */
+    @Hide
     public int calculateFootprint() {
         int size = name.length();
         if (nonLocalizedLabel != null) {
@@ -811,32 +810,32 @@ public class PermissionInfo extends PackageItemInfo implements Parcelable {
         return size;
     }
 
-    /** @hide */
+    @Hide
     public boolean isHardRestricted() {
         return (flags & PermissionInfo.FLAG_HARD_RESTRICTED) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isSoftRestricted() {
         return (flags & PermissionInfo.FLAG_SOFT_RESTRICTED) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isRestricted() {
         return isHardRestricted() || isSoftRestricted();
     }
 
-    /** @hide */
+    @Hide
     public boolean isAllowedInPrivateComputeCore() {
         return (flags & PermissionInfo.FLAG_ALLOWED_IN_PRIVATE_COMPUTE_CORE) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isAppOp() {
         return (protectionLevel & PermissionInfo.PROTECTION_FLAG_APPOP) != 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isRuntime() {
         return getProtection() == PROTECTION_DANGEROUS;
     }

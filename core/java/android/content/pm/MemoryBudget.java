@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -28,8 +29,8 @@ import java.util.Objects;
 
 /**
  * Memory budget information for an application.
- * @hide
  */
+@Hide
 public final class MemoryBudget implements Parcelable {
     public static final int STATE_FOREGROUND = 1;
     public static final int STATE_PERCEPTIBLE = 2;
@@ -64,27 +65,27 @@ public final class MemoryBudget implements Parcelable {
     // the object matches any feature, if the no more specific budget is in the manifest.
     private final @NonNull String mFeature;
 
-    /** @hide */
+    @Hide
     public int getMaxMb() {
         return mMaxMb;
     }
 
-    /** @hide */
+    @Hide
     public @State int getState() {
         return mState;
     }
 
-    /** @hide */
+    @Hide
     public int getAdditionalBytesPerDisplayPixel() {
         return mAdditionalBytesPerDisplayPixel;
     }
 
-    /** @hide */
+    @Hide
     public int getAdditionalMbPerDensity() {
         return mAdditionalMbPerDensity;
     }
 
-    /** @hide */
+    @Hide
     public @NonNull String getFeature() {
         return mFeature;
     }

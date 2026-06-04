@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -34,8 +35,8 @@ import java.util.Objects;
  * Data object of params for TaskFragment related {@link WindowContainerTransaction} operation.
  *
  * @see WindowContainerTransaction#addTaskFragmentOperation(IBinder, TaskFragmentOperation).
- * @hide
  */
+@Hide
 public final class TaskFragmentOperation implements Parcelable {
 
     /**

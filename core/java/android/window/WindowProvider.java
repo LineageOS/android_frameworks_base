@@ -18,6 +18,7 @@ package android.window;
 import static android.view.WindowManager.LayoutParams.INVALID_WINDOW_TYPE;
 import static android.view.WindowManager.LayoutParams.isSubWindowType;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -27,11 +28,11 @@ import android.view.WindowManager.LayoutParams.WindowType;
 /**
  * An interface to provide a non-activity window.
  * Examples are {@link WindowContext} and {@link WindowProviderService}.
- *
- * @hide
  */
+@Hide
 public interface WindowProvider {
-    /** @hide */
+
+    @Hide
     String KEY_IS_WINDOW_PROVIDER_SERVICE = "android.window.WindowProvider.isWindowProviderService";
 
     /**
@@ -43,9 +44,8 @@ public interface WindowProvider {
      * the default display instead.
      * <p>
      * Type: Boolean
-     *
-     * @hide
      */
+    @Hide
     String KEY_REPARENT_TO_DEFAULT_DISPLAY_WITH_DISPLAY_REMOVAL =
             "android.window.WindowProvider.reparentToDefaultDisplayWithDisplayRemoval";
 

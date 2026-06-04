@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.RemoteException;
@@ -25,8 +26,8 @@ import android.os.RemoteException;
  * initialize a data loader binder service (binding and creating it), to return a binder of the data
  * loader binder service and to destroy a data loader binder service.
  * @see com.android.server.pm.DataLoaderManagerService
- * @hide
  */
+@Hide
 public class DataLoaderManager {
     private static final String TAG = "DataLoaderManager";
     private final IDataLoaderManager mService;

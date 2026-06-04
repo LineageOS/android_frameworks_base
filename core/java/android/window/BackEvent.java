@@ -17,6 +17,7 @@
 package android.window;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -39,7 +40,7 @@ public final class BackEvent {
      */
     public static final int EDGE_NONE = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({
             EDGE_LEFT,
             EDGE_RIGHT,
@@ -56,7 +57,7 @@ public final class BackEvent {
     @SwipeEdge
     private final int mSwipeEdge;
 
-    /** @hide */
+    @Hide
     public static BackEvent fromBackMotionEvent(BackMotionEvent backMotionEvent) {
         return new BackEvent(backMotionEvent.getTouchX(), backMotionEvent.getTouchY(),
                 backMotionEvent.getProgress(), backMotionEvent.getSwipeEdge(),

@@ -22,6 +22,7 @@ import static android.view.Surface.FRAME_RATE_CATEGORY_HIGH;
 import static android.view.SurfaceControl.FRAME_RATE_SELECTION_STRATEGY_OVERRIDE_CHILDREN;
 import static android.view.SurfaceControl.FRAME_RATE_SELECTION_STRATEGY_PROPAGATE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -42,9 +43,8 @@ import java.util.function.Supplier;
 /**
  * A helper class to manage performance related hints for a process.  This helper is used for both
  * long-lived and transient hints.
- *
- * @hide
  */
+@Hide
 public class SystemPerformanceHinter {
     private static final String TAG = "SystemPerformanceHinter";
 
@@ -75,8 +75,8 @@ public class SystemPerformanceHinter {
     /**
      * A provider for the root to apply SurfaceControl hints which will be inherited by all children
      * of that root.
-     * @hide
      */
+    @Hide
     public interface DisplayRootProvider {
         /**
          * @return the SurfaceControl to apply hints for the given displayId.
@@ -86,8 +86,8 @@ public class SystemPerformanceHinter {
 
     /**
      * A session where high performance is needed.
-     * @hide
      */
+    @Hide
     public class HighPerfSession implements AutoCloseable {
         private final @HintFlags int hintFlags;
         private final String reason;
@@ -177,8 +177,8 @@ public class SystemPerformanceHinter {
 
     /**
      * Constructor for the hinter.
-     * @hide
      */
+    @Hide
     public SystemPerformanceHinter(@NonNull Context context,
             @Nullable DisplayRootProvider displayRootProvider) {
         this(context, displayRootProvider, null /* transactionSupplier */);
@@ -186,8 +186,8 @@ public class SystemPerformanceHinter {
 
     /**
      * Constructor for the hinter.
-     * @hide
      */
+    @Hide
     public SystemPerformanceHinter(@NonNull Context context,
             @Nullable DisplayRootProvider displayRootProvider,
             @Nullable Supplier<SurfaceControl.Transaction> transactionSupplier) {
@@ -202,8 +202,8 @@ public class SystemPerformanceHinter {
     /**
      * Sets the current ADPF session, required if you are using HINT_ADPF.  It is the responsibility
      * of the caller to manage up the ADPF session.
-     * @hide
      */
+    @Hide
     public void setAdpfSession(PerformanceHintManager.Session adpfSession) {
         mAdpfSession = adpfSession;
     }

@@ -15,6 +15,7 @@
  */
 package android.content.pm.split;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.content.pm.parsing.PackageLite;
@@ -35,9 +36,8 @@ import java.util.BitSet;
  * needed to make use of it.
  *
  * All inputs and outputs are assumed to be indices into an array of splits.
- *
- * @hide
  */
+@Hide
 public abstract class SplitDependencyLoader<E extends Exception> {
     private final @NonNull SparseArray<int[]> mDependencies;
 

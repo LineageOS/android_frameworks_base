@@ -19,6 +19,7 @@ package android.companion;
 
 import static android.text.TextUtils.firstNotEmpty;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.bluetooth.BluetoothDevice;
@@ -38,7 +39,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-/** @hide */
+@Hide
 public class BluetoothDeviceFilterUtils {
     private BluetoothDeviceFilterUtils() {}
 

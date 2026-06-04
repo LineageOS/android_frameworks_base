@@ -15,6 +15,7 @@
  */
 package android.window.sharedsurface;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.ActivityOptions;
 import android.os.Handler;
@@ -34,9 +35,8 @@ import java.util.List;
 
 /**
  * Forward animation filters and animation parameters to system server.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public class SharedAnimationController implements SharedSurfaceDispatcher {
     static final String TAG = SharedAnimationController.class.getSimpleName();
@@ -202,9 +202,7 @@ public class SharedAnimationController implements SharedSurfaceDispatcher {
         });
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public void updateSharedAnimationParams(@NonNull SharedAnimationProvider provider) {
         final IWindowSession session;

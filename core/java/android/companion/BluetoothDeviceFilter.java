@@ -23,6 +23,7 @@ import static android.companion.BluetoothDeviceFilterUtils.matchesServiceUuids;
 import static android.companion.BluetoothDeviceFilterUtils.patternFromString;
 import static android.companion.BluetoothDeviceFilterUtils.patternToString;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.bluetooth.BluetoothDevice;
@@ -66,7 +67,7 @@ public final class BluetoothDeviceFilter implements DeviceFilter<BluetoothDevice
         in.readTypedList(mServiceUuidMasks, ParcelUuid.CREATOR);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean matches(BluetoothDevice device) {
         return matchesAddress(mAddress, device)
@@ -74,38 +75,38 @@ public final class BluetoothDeviceFilter implements DeviceFilter<BluetoothDevice
                 && matchesName(getNamePattern(), device);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String getDeviceDisplayName(BluetoothDevice device) {
         return getDeviceDisplayNameInternal(device);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getMediumType() {
         return DeviceFilter.MEDIUM_TYPE_BLUETOOTH;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public Pattern getNamePattern() {
         return mNamePattern;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public String getAddress() {
         return mAddress;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public List<ParcelUuid> getServiceUuids() {
         return mServiceUuids;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public List<ParcelUuid> getServiceUuidMasks() {
         return mServiceUuidMasks;

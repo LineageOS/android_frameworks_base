@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.util.Log;
 
@@ -24,9 +25,8 @@ import java.util.HashMap;
 
 /**
  * Helper classes to read from and write to Parcel with pooled strings.
- *
- * @hide
  */
+@Hide
 public class PackageParserCacheHelper {
     private PackageParserCacheHelper() {
     }

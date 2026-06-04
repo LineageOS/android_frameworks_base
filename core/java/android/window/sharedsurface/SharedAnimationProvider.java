@@ -16,6 +16,7 @@
 package android.window.sharedsurface;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.RemoteException;
@@ -35,9 +36,8 @@ import java.util.concurrent.Executor;
  * register SharedAnimationFilter, system will check whether the provider can potentially provide
  * the shared surface when a transition occur, and play the transition animation by pre-defined
  * SharedAnimationParams.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(com.android.window.flags.Flags.FLAG_SHARED_SURFACE_TRANSITION_ANIMATION)
 public abstract class SharedAnimationProvider {
     private static final String TAG = SharedAnimationController.TAG;

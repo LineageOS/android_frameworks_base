@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Person;
@@ -35,15 +36,14 @@ import java.util.UUID;
 
 /**
  * A {@link GenericDocument} representation of {@link Person} object.
- *
- * @hide
  */
+@Hide
 public class AppSearchShortcutPerson extends GenericDocument {
 
     /**
      * The name of the schema type for {@link Person} documents.
-     * @hide
      */
+    @Hide
     public static final String SCHEMA_TYPE = "ShortcutPerson";
 
     private static final String KEY_NAME = "name";
@@ -83,7 +83,7 @@ public class AppSearchShortcutPerson extends GenericDocument {
 
             ).build();
 
-    /** @hide */
+    @Hide
     @NonNull
     public static AppSearchShortcutPerson instance(@NonNull final Person person) {
         Objects.requireNonNull(person);
@@ -121,7 +121,7 @@ public class AppSearchShortcutPerson extends GenericDocument {
                 .build();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static class Builder extends GenericDocument.Builder<Builder> {
 
@@ -129,7 +129,7 @@ public class AppSearchShortcutPerson extends GenericDocument {
             super(/*namespace=*/ "", id, SCHEMA_TYPE);
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setName(@Nullable final CharSequence name) {
             if (name != null) {
@@ -138,7 +138,7 @@ public class AppSearchShortcutPerson extends GenericDocument {
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setKey(@Nullable final String key) {
             if (key != null) {
@@ -147,21 +147,21 @@ public class AppSearchShortcutPerson extends GenericDocument {
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setIsBot(final boolean isBot) {
             setPropertyBoolean(KEY_IS_BOT, isBot);
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setIsImportant(final boolean isImportant) {
             setPropertyBoolean(KEY_IS_IMPORTANT, isImportant);
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setIcon(@Nullable final byte[] icon) {
             if (icon != null) {
@@ -170,7 +170,7 @@ public class AppSearchShortcutPerson extends GenericDocument {
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         @Override
         public AppSearchShortcutPerson build() {

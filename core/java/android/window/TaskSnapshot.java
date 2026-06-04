@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -47,8 +48,8 @@ import java.util.function.Consumer;
 
 /**
  * Represents a task snapshot.
- * @hide
  */
+@Hide
 public class TaskSnapshot implements Parcelable {
     private static final String TAG = "TaskSnapshot";
     // Identifier of this snapshot

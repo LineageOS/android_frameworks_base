@@ -18,6 +18,7 @@ package android.window;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -37,9 +38,8 @@ import java.lang.annotation.Retention;
  * detaching from the current attached node. The user must call
  * {@link #attachToDisplayArea(int, int, Bundle)}, call {@link #attachToWindowToken(IBinder)}
  * after that if necessary, and then call {@link #detachIfNeeded()} for release.
- *
- * @hide
  */
+@Hide
 public class WindowContextController {
     private static final boolean DEBUG_ATTACH = false;
     private static final String TAG = "WindowContextController";

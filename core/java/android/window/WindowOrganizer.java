@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -82,8 +83,8 @@ public class WindowOrganizer {
      * @param t The set of window operations that are part of this transition.
      * @return A token identifying the transition. This will be the same as transitionToken if it
      *         was provided.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     @NonNull
     public IBinder startNewTransition(int type, @Nullable WindowContainerTransaction t) {
@@ -97,8 +98,8 @@ public class WindowOrganizer {
     /**
      * Starts an already created transition.
      * @param transitionToken An existing transition to start.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public void startTransition(@NonNull IBinder transitionToken,
             @Nullable WindowContainerTransaction t) {
@@ -113,9 +114,8 @@ public class WindowOrganizer {
      * Finishes a running transition.
      * @param transitionToken The transition to finish. Can't be null.
      * @param t A set of window operations to apply before finishing.
-     *
-     * @hide
      */
+    @Hide
     @SuppressLint("ExecutorRegistration")
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public void finishTransition(@NonNull IBinder transitionToken,
@@ -129,8 +129,8 @@ public class WindowOrganizer {
 
     /**
      * Register an ITransitionPlayer to handle transition animations.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public void registerTransitionPlayer(@NonNull ITransitionPlayer player) {
         try {
@@ -142,8 +142,8 @@ public class WindowOrganizer {
 
     /**
      * Unregister a previously-registered ITransitionPlayer.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public void unregisterTransitionPlayer(@NonNull ITransitionPlayer player) {
         try {
@@ -155,8 +155,8 @@ public class WindowOrganizer {
 
     /**
      * @see TransitionMetrics
-     * @hide
      */
+    @Hide
     public static ITransitionMetricsReporter getTransitionMetricsReporter() {
         try {
             return getWindowOrganizerController().getTransitionMetricsReporter();
@@ -169,8 +169,8 @@ public class WindowOrganizer {
      * Use WM's transaction-queue instead of Shell's independent one. This is necessary
      * if WM and Shell need to coordinate transactions (eg. for shell transitions).
      * @return true if successful, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean shareTransactionQueue() {
         final IBinder wmApplyToken;
         try {

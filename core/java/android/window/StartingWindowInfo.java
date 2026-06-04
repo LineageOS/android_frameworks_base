@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,38 +36,40 @@ import android.view.WindowManager;
 /**
  * Information you can retrieve about a starting window of a particular task that is currently
  * start in the system.
- * @hide
  */
+@Hide
 public final class StartingWindowInfo implements Parcelable {
+
     /**
      * Prefer nothing or not care the type of starting window.
-     * @hide
      */
+    @Hide
     public static final int STARTING_WINDOW_TYPE_NONE = 0;
+
     /**
      * Prefer splash screen starting window.
-     * @hide
      */
+    @Hide
     public static final int STARTING_WINDOW_TYPE_SPLASH_SCREEN = 1;
+
     /**
      * Prefer snapshot starting window.
-     * @hide
      */
+    @Hide
     public static final int STARTING_WINDOW_TYPE_SNAPSHOT = 2;
+
     /**
      * Prefer solid color splash screen starting window.
-     * @hide
      */
+    @Hide
     public static final int STARTING_WINDOW_TYPE_SOLID_COLOR_SPLASH_SCREEN = 3;
 
-    /** @hide **/
+    @Hide
     public static final int STARTING_WINDOW_TYPE_LEGACY_SPLASH_SCREEN = 4;
 
     public static final int STARTING_WINDOW_TYPE_WINDOWLESS = 5;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = "STARTING_WINDOW_TYPE_", value = {
             STARTING_WINDOW_TYPE_NONE,
             STARTING_WINDOW_TYPE_SPLASH_SCREEN,
@@ -93,21 +96,19 @@ public final class StartingWindowInfo implements Parcelable {
     /**
      * The {@link ActivityInfo} of the target activity which to create the starting window.
      * It can be null if the info is the same as the top in task info.
-     * @hide
      */
+    @Hide
     @Nullable
     public ActivityInfo targetActivityInfo;
 
     /**
      * LayoutParams of MainWindow
-     * @hide
      */
+    @Hide
     @Nullable
     public WindowManager.LayoutParams mainWindowLayoutParams;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = "TYPE_PARAMETER_", value = {
             TYPE_PARAMETER_NEW_TASK,
             TYPE_PARAMETER_TASK_SWITCH,
@@ -123,32 +124,38 @@ public final class StartingWindowInfo implements Parcelable {
 
     /**
      * The parameters of the starting window...
-     * @hide
      */
+    @Hide
     public static final int TYPE_PARAMETER_NEW_TASK = 0x00000001;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_PARAMETER_TASK_SWITCH = 0x00000002;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_PARAMETER_PROCESS_RUNNING = 0x00000004;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_PARAMETER_ALLOW_TASK_SNAPSHOT = 0x00000008;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_PARAMETER_ACTIVITY_CREATED = 0x00000010;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_PARAMETER_USE_SOLID_COLOR_SPLASH_SCREEN = 0x00000020;
+
     /**
      * The parameter which indicates if the activity has finished drawing.
-     * @hide
      */
+    @Hide
     public static final int TYPE_PARAMETER_ACTIVITY_DRAWN = 0x00000040;
+
     /**
      * Application will receive the
      * {@link
      * android.window.SplashScreen.OnExitAnimationListener#onSplashScreenExit(SplashScreenView)}
      * callback, even when the splash screen only shows a solid color.
-     *
-     * @hide
      */
+    @Hide
     public static final int TYPE_PARAMETER_ALLOW_HANDLE_SOLID_COLOR_SCREEN = 0x00000080;
 
     /**
@@ -159,39 +166,39 @@ public final class StartingWindowInfo implements Parcelable {
     /**
      * Application has set Window_windowSplashScreenBehavior to
      * SPLASH_SCREEN_BEHAVIOR_ICON_PREFERRED.
-     * @hide
      */
+    @Hide
     public static final int TYPE_PARAMETER_APP_PREFERS_ICON = 0x00000200;
 
     /**
      * Application is allowed to use the legacy splash screen
-     * @hide
      */
+    @Hide
     public static final int TYPE_PARAMETER_LEGACY_SPLASH_SCREEN = 0x80000000;
 
     /**
      * The parameters which effect the starting window type.
      * @see android.window.StartingWindowInfo.StartingTypeParams
-     * @hide
      */
+    @Hide
     public int startingWindowTypeParameter;
 
     /**
      * Specifies a theme for the splash screen.
-     * @hide
      */
+    @Hide
     public int splashScreenThemeResId;
 
     /**
      * Is keyguard occluded on default display.
-     * @hide
      */
+    @Hide
     public boolean isKeyguardOccluded = false;
 
     /**
      * TaskSnapshot.
-     * @hide
      */
+    @Hide
     public TaskSnapshot taskSnapshot;
 
     @InsetsType public int requestedVisibleTypes = WindowInsets.Type.defaultVisible();

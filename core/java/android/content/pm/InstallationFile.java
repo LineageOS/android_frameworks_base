@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -34,8 +35,8 @@ public final class InstallationFile {
 
     /**
      * Constructor, internal use only
-     * @hide
      */
+    @Hide
     public InstallationFile(@PackageInstaller.FileLocation int location, @NonNull String name,
             long lengthBytes, @Nullable byte[] metadata, @Nullable byte[] signature) {
         mParcel = new InstallationFileParcel();
@@ -88,7 +89,7 @@ public final class InstallationFile {
         return mParcel.signature;
     }
 
-    /** @hide */
+    @Hide
     public @NonNull InstallationFileParcel getData() {
         return mParcel;
     }

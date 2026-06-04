@@ -18,6 +18,7 @@ package android.window;
 
 import static android.view.WindowManager.LayoutParams.WindowType;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread;
@@ -42,8 +43,8 @@ import com.android.internal.annotations.VisibleForTesting;
 /**
  * Singleton controller to manage the attached {@link WindowTokenClient}s, and to dispatch
  * corresponding window configuration change from server side.
- * @hide
  */
+@Hide
 public class WindowTokenClientController {
 
     private static final String TAG = WindowTokenClientController.class.getSimpleName();

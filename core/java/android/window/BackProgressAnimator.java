@@ -20,6 +20,7 @@ import static android.window.BackEvent.EDGE_NONE;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.FloatProperty;
@@ -36,9 +37,8 @@ import com.android.internal.dynamicanimation.animation.SpringForce;
  * The back gesture's latest touch point and committal state determines the final position of
  * the spring. The continuous movement of the spring is used to produce {@link BackEvent}s with
  * smoothly transitioning progress values.
- *
- * @hide
  */
+@Hide
 public class BackProgressAnimator implements DynamicAnimation.OnAnimationUpdateListener {
     /**
      *  A factor to scale the input progress by, so that it works better with the spring.

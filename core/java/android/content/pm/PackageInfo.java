@@ -18,6 +18,7 @@ package android.content.pm;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -68,12 +69,12 @@ public class PackageInfo implements Parcelable {
     public int versionCode;
 
     /**
-     * @hide
      * The major version number of this package, as specified by the &lt;manifest&gt;
      * tag's {@link android.R.styleable#AndroidManifest_versionCode versionCodeMajor}
      * attribute.
      * @see #getLongVersionCode()
      */
+    @Hide
     public int versionCodeMajor;
 
     /**
@@ -98,9 +99,10 @@ public class PackageInfo implements Parcelable {
     }
 
     /**
-     * @hide Internal implementation for composing a minor and major version code in to
+     * Internal implementation for composing a minor and major version code in to
      * a single long version code.
      */
+    @Hide
     public static long composeLongVersionCode(int major, int minor) {
         return (((long) major) << 32) | (((long) minor) & 0xffffffffL);
     }
@@ -271,8 +273,8 @@ public class PackageInfo implements Parcelable {
     /**
      * The time at which the app was archived for the user.  Units are as
      * per {@link System#currentTimeMillis()}.
-     * @hide
      */
+    @Hide
     @CurrentTimeMillisLong
     private long mArchiveTimeMillis;
 
@@ -387,8 +389,8 @@ public class PackageInfo implements Parcelable {
     /**
      * Constant corresponding to <code>auto</code> in
      * the {@link android.R.attr#installLocation} attribute.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int INSTALL_LOCATION_UNSPECIFIED = -1;
 
@@ -420,17 +422,15 @@ public class PackageInfo implements Parcelable {
 
     /**
      * Whether or not the package is a stub and should be replaced by a full version of the app.
-     *
-     * @hide
      */
+    @Hide
     public boolean isStub;
 
     /**
      * Whether the app is included when the device is booted into a minimal state. Set through the
      * non-namespaced "coreApp" attribute of the manifest tag.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean coreApp;
 
@@ -442,21 +442,21 @@ public class PackageInfo implements Parcelable {
      * deselected.
      *
      * This restriction is not handled by the framework itself.
-     * @hide
      */
+    @Hide
     public boolean requiredForAllUsers;
 
     /**
      * The restricted account authenticator type that is used by this application.
-     * @hide
      */
+    @Hide
     @Nullable
     public String restrictedAccountType;
 
     /**
      * The required account type without which this application will not function.
-     * @hide
      */
+    @Hide
     @Nullable
     public String requiredAccountType;
 
@@ -464,8 +464,8 @@ public class PackageInfo implements Parcelable {
      * What package, if any, this package will overlay.
      *
      * Package name of target package, or null.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Nullable
     public String overlayTarget;
@@ -474,26 +474,25 @@ public class PackageInfo implements Parcelable {
      * The name of the overlayable set of elements package, if any, this package will overlay.
      *
      * Overlayable name defined within the target package, or null.
-     * @hide
      */
+    @Hide
     @Nullable
     public String targetOverlayableName;
 
     /**
      * The overlay category, if any, of this package
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public String overlayCategory;
 
-    /** @hide */
+    @Hide
     public int overlayPriority;
 
     /**
      * Whether the overlay is static, meaning it cannot be enabled/disabled at runtime.
-     * @hide
      */
+    @Hide
     public boolean mOverlayIsStatic;
 
     /**
@@ -502,9 +501,8 @@ public class PackageInfo implements Parcelable {
      * <p>
      * This property is the compile-time equivalent of
      * {@link android.os.Build.VERSION#SDK_INT Build.VERSION.SDK_INT}.
-     *
-     * @hide For platform use only; we don't expect developers to need to read this value.
      */
+    @Hide
     public int compileSdkVersion;
 
     /**
@@ -513,9 +511,8 @@ public class PackageInfo implements Parcelable {
      * <p>
      * This property is the compile-time equivalent of
      * {@link android.os.Build.VERSION#CODENAME Build.VERSION.CODENAME}.
-     *
-     * @hide For platform use only; we don't expect developers to need to read this value.
      */
+    @Hide
     @Nullable
     public String compileSdkVersionCodename;
 
@@ -526,8 +523,8 @@ public class PackageInfo implements Parcelable {
 
     /**
      * Whether this is an active APEX package.
-     * @hide
      */
+    @Hide
     public boolean isActiveApex;
 
     /**
@@ -547,8 +544,8 @@ public class PackageInfo implements Parcelable {
 
     /**
      * Returns true if the package is a valid Runtime Overlay package.
-     * @hide
      */
+    @Hide
     public boolean isOverlayPackage() {
         return overlayTarget != null;
     }
@@ -556,8 +553,8 @@ public class PackageInfo implements Parcelable {
     /**
      * Returns true if the package is a valid static Runtime Overlay package. Static overlays
      * are not updatable outside of a system update and are safe to load in the system process.
-     * @hide
      */
+    @Hide
     public boolean isStaticOverlayPackage() {
         return overlayTarget != null && mOverlayIsStatic;
     }
@@ -571,9 +568,7 @@ public class PackageInfo implements Parcelable {
         return mArchiveTimeMillis;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setArchiveTimeMillis(@CurrentTimeMillisLong long value) {
         mArchiveTimeMillis = value;
     }
@@ -591,9 +586,7 @@ public class PackageInfo implements Parcelable {
         return mApexPackageName;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setApexPackageName(@Nullable String apexPackageName) {
         mApexPackageName = apexPackageName;
     }
@@ -607,9 +600,7 @@ public class PackageInfo implements Parcelable {
         return mIsAppMetadataVerified;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setIsAppMetadataVerified(boolean isVerified) {
         mIsAppMetadataVerified = isVerified;
     }

@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
@@ -23,9 +24,7 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.UserHandle;
 
-/**
- * @hide
- */
+@Hide
 public class LauncherActivityInfoInternal implements Parcelable {
     @UnsupportedAppUsage
     @NonNull private ActivityInfo mActivityInfo;

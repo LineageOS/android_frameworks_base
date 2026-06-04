@@ -17,6 +17,7 @@
 package android.window;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.os.SystemProperties;
 import android.util.MathUtils;
 import android.view.MotionEvent;
@@ -25,8 +26,8 @@ import java.io.PrintWriter;
 
 /**
  * Helper class to record the touch location for gesture and generate back events.
- * @hide
  */
+@Hide
 public class BackTouchTracker {
     private static final String PREDICTIVE_BACK_LINEAR_DISTANCE_PROP =
             "persist.wm.debug.predictive_back_linear_distance";

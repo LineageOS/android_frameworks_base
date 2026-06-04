@@ -23,6 +23,7 @@ import static android.window.ConfigurationHelper.shouldUpdateResources;
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 
 import android.annotation.AnyThread;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -54,9 +55,8 @@ import java.lang.ref.WeakReference;
  *
  * @see WindowContext
  * @see android.view.IWindowManager#attachWindowContextToDisplayArea
- *
- * @hide
  */
+@Hide
 public class WindowTokenClient extends Binder {
     private static final String TAG = WindowTokenClient.class.getSimpleName();
 

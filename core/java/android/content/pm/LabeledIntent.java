@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.os.Parcel;
@@ -167,7 +168,7 @@ public class LabeledIntent extends Intent {
         dest.writeInt(mIcon);
     }
 
-    /** @hide */
+    @Hide
     protected LabeledIntent(Parcel in) {
         readFromParcel(in);
     }

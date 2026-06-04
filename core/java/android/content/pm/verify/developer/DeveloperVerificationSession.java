@@ -17,6 +17,7 @@
 package android.content.pm.verify.developer;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -55,9 +56,7 @@ public final class DeveloperVerificationSession implements Parcelable {
      */
     public static final int DEVELOPER_VERIFICATION_INCOMPLETE_NETWORK_UNAVAILABLE = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"DEVELOPER_VERIFICATION_INCOMPLETE_"}, value = {
             DEVELOPER_VERIFICATION_INCOMPLETE_UNKNOWN,
             DEVELOPER_VERIFICATION_INCOMPLETE_NETWORK_UNAVAILABLE,
@@ -69,8 +68,8 @@ public final class DeveloperVerificationSession implements Parcelable {
     /**
      * The developer verification is bypassed because of an unspecified reason. This field is
      * reserved and must not be used when reporting a developer verification bypass.
-     * @hide
      */
+    @Hide
     public static final int DEVELOPER_VERIFICATION_BYPASSED_REASON_UNSPECIFIED = 0;
     /**
      * The developer verification is bypassed because the installation was initiated from the
@@ -105,9 +104,7 @@ public final class DeveloperVerificationSession implements Parcelable {
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE_ADB)
     public static final int FLAG_VERIFICATION_FORCED_ON_ADB = 0x00000002;
 
-    /**
-     * @hide
-     */
+    @Hide
     @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE_ADB)
     @IntDef(flag = true, prefix = {"FLAG_VERIFICATION_"}, value = {
             FLAG_VERIFICATION_IS_ADB,
@@ -143,8 +140,8 @@ public final class DeveloperVerificationSession implements Parcelable {
 
     /**
      * Constructor used by the system to describe the details of a developer verification session.
-     * @hide
      */
+    @Hide
     public DeveloperVerificationSession(int id, int installSessionId, @NonNull String packageName,
             @NonNull Uri stagedPackageUri, @NonNull SigningInfo signingInfo,
             @NonNull List<SharedLibraryInfo> declaredLibraries,
@@ -158,8 +155,8 @@ public final class DeveloperVerificationSession implements Parcelable {
 
     /**
      * Constructor used by the system to describe the details of a developer verification session.
-     * @hide
      */
+    @Hide
     public DeveloperVerificationSession(int id, int installSessionId, @NonNull String packageName,
             @NonNull Uri stagedPackageUri, @NonNull SigningInfo signingInfo,
             @NonNull List<SharedLibraryInfo> declaredLibraries,

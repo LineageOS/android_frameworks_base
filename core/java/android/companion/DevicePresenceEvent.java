@@ -17,6 +17,7 @@
 package android.companion;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,7 +39,7 @@ import java.util.Objects;
  */
 public final class DevicePresenceEvent implements Parcelable {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"EVENT"}, value = {
             EVENT_BLE_APPEARED,
             EVENT_BLE_DISAPPEARED,

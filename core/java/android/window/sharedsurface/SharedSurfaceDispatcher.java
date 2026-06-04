@@ -16,14 +16,14 @@
 package android.window.sharedsurface;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.ActivityOptions;
 
 /**
  * Dispatch to register SharedSurfaceProvider
- *
- * @hide
  */
+@Hide
 @FlaggedApi(com.android.window.flags.Flags.FLAG_SHARED_SURFACE_TRANSITION_ANIMATION)
 public interface SharedSurfaceDispatcher {
     /**
@@ -36,9 +36,7 @@ public interface SharedSurfaceDispatcher {
      */
     void removeSharedAnimationProvider(@NonNull SharedAnimationProvider provider);
 
-    /**
-     * @hide
-     */
+    @Hide
     default ActivityOptions.SharedSurfaceAnimationInfo createSharedSurfaceAnimationInfo(
             @NonNull SharedAnimationProvider provider) {
         return null;

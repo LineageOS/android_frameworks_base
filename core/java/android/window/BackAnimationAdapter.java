@@ -18,6 +18,7 @@ package android.window;
 
 import static android.view.Display.INVALID_DISPLAY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -26,9 +27,8 @@ import java.util.ArrayList;
 
 /**
  * Object that describes how to run a remote back animation.
- *
- * @hide
  */
+@Hide
 public class BackAnimationAdapter implements Parcelable {
     /** The display id where the back gesture is started. */
     public int mOriginDisplayId = INVALID_DISPLAY;

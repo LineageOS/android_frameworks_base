@@ -15,11 +15,13 @@
  */
 
 package android.window;
+import android.annotation.Hide;
+
 
 /**
  * An interface to track task snapshot changes.
- * @hide
  */
+@Hide
 public abstract class TaskSnapshotListener {
     /**
      * Called when a task snapshot got updated.

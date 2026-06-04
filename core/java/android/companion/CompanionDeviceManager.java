@@ -30,6 +30,7 @@ import static android.graphics.drawable.Icon.TYPE_URI_ADAPTIVE_BITMAP;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -123,7 +124,7 @@ public final class CompanionDeviceManager {
     private static final String TAG = "CDM_CompanionDeviceManager";
     private static final int ICON_TARGET_SIZE = 24;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"RESULT_"}, value = {
             RESULT_OK,
             RESULT_CANCELED,
@@ -177,37 +178,33 @@ public final class CompanionDeviceManager {
      * Requesting applications will receive the String in {@link Callback#onFailure} if the
      * association dialog is explicitly declined by the users. E.g. press the Don't allow
      * button.
-     *
-     * @hide
      */
+    @Hide
     public static final String REASON_USER_REJECTED = "user_rejected";
 
     /**
      * Requesting applications will receive the String in {@link Callback#onFailure} if there's
      * no devices found after 20 seconds.
-     *
-     * @hide
      */
+    @Hide
     public static final String REASON_DISCOVERY_TIMEOUT = "discovery_timeout";
 
     /**
      * Requesting applications will receive the String in {@link Callback#onFailure} if there's
      * an internal error.
-     *
-     * @hide
      */
+    @Hide
     public static final String REASON_INTERNAL_ERROR = "internal_error";
 
     /**
      * Requesting applications will receive the String in {@link Callback#onFailure} if the
      * association dialog is implicitly cancelled. E.g. phone is locked, switch to
      * another app or press outside the dialog.
-     *
-     * @hide
      */
+    @Hide
     public static final String REASON_CANCELED = "canceled";
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_CALL_METADATA,
             FLAG_TASK_CONTINUITY,
@@ -261,19 +258,19 @@ public final class CompanionDeviceManager {
 
     /**
      * The feature name for task continuity manager.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
     public static final String FEATURE_TASK_CONTINUITY = "task_continuity_manager";
 
     /**
      * The feature name for the CrossDeviceSync.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
     public static final String FEATURE_CROSS_DEVICE_SYNC = "cross_device_sync";
 
-    /** @hide */
+    @Hide
     @StringDef(prefix = { "FEATURE_" }, value = {
             FEATURE_TASK_CONTINUITY,
             FEATURE_CROSS_DEVICE_SYNC,
@@ -307,17 +304,17 @@ public final class CompanionDeviceManager {
 
     /**
      * Key for the decrypted payload in the bundle returned by {@link #decryptPayload(byte[])}.
-     * @hide
      */
+    @Hide
     public static final String KEY_PAYLOAD = "payload";
 
     /**
      * Key for the device ID in the bundle returned by {@link #decryptPayload(byte[])}.
-     * @hide
      */
+    @Hide
     public static final String KEY_DEVICE_ID = "deviceId";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "MESSAGE_", value = {MESSAGE_ONEWAY_PCC, MESSAGE_REQUEST_PING,
             MESSAGE_ONEWAY_PING, MESSAGE_REQUEST_REMOTE_AUTHENTICATION,
@@ -334,83 +331,82 @@ public final class CompanionDeviceManager {
     @SystemApi
     @RequiresPermission(ACCESS_COMPANION_MESSAGE_PCC)
     public static final int MESSAGE_ONEWAY_PCC = 0x43806767; // +PCC
+
     /**
      * Test message type without a designated callback.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_REQUEST_PING = 0x63807378; // ?PIN
+
     /**
      * Test message type without a response.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_ONEWAY_PING = 0x43807378; // +PIN
+
     /**
      * Message header assigned to the remote authentication handshakes.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_REQUEST_REMOTE_AUTHENTICATION = 0x63827765; // ?RMA
+
     /**
      * Message header assigned to the telecom context sync metadata.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_REQUEST_CONTEXT_SYNC = 0x63678883; // ?CXS
+
     /**
      * Message header assigned to task continuity messages.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_ONEWAY_TASK_CONTINUITY = 0x43678884; // +TSK
+
     /**
      * Message header assigned to the permission restore request.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_REQUEST_PERMISSION_RESTORE = 0x63826983; // ?RES
+
     /**
      * Message header assigned to local metadata update broadcast message.
      * CDM will automatically broadcast the metadata update to paired devices. This symbol serves
      * as a reference to prevent message type conflicts and should not be used by external services.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_REQUEST_METADATA_UPDATE = 0x63776885; // ?MDU
+
     /**
      * Message header assigned to the trusted devices verification request.
-     *
-     * @hide
      */
+    @Hide
     public static final int MESSAGE_REQUEST_TRUSTED_DEVICE = 0x63846886; // ?TDV
+
     /**
      * Message header assigned to the one-way message sent from the wearable device.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_ONEWAY_FROM_WEARABLE = 0x43708287; // +FRW
+
     /**
      * Message header assigned to the one-way message sent to the wearable device.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_ONEWAY_TO_WEARABLE = 0x43847987; // +TOW
 
     /**
      * Message header assigned to the one-way message sent to the CrossDeviceSync system app.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_ONEWAY_CROSS_DEVICE_SYNC = 0x43676883; // +CDS
 
@@ -558,7 +554,7 @@ public final class CompanionDeviceManager {
     @GuardedBy("mTransports")
     private final SparseArray<Transport> mTransports = new SparseArray<>();
 
-    /** @hide */
+    @Hide
     public CompanionDeviceManager(
             @Nullable ICompanionDeviceManager service, @NonNull Context context) {
         mService = service;
@@ -818,9 +814,7 @@ public final class CompanionDeviceManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void enablePermissionsSync(int associationId) {
         if (mService == null) {
             Log.w(TAG, "CompanionDeviceManager service is not available.");
@@ -834,9 +828,7 @@ public final class CompanionDeviceManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void disablePermissionsSync(int associationId) {
         if (mService == null) {
             Log.w(TAG, "CompanionDeviceManager service is not available.");
@@ -850,9 +842,7 @@ public final class CompanionDeviceManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public PermissionSyncRequest getPermissionSyncRequest(int associationId) {
         if (mService == null) {
             Log.w(TAG, "CompanionDeviceManager service is not available.");
@@ -875,9 +865,8 @@ public final class CompanionDeviceManager {
      * @return the encrypted payload.
      * @throws SecurityException if the device is not trusted.
      * @see AssociationInfo#isTrusted()
-     *
-     * @hide
      */
+    @Hide
     @NonNull public byte[] encryptPayload(@NonNull byte[] payload, @NonNull DeviceId device) {
         if (mService == null) {
             Log.w(TAG, "CompanionDeviceManager service is not available.");
@@ -899,9 +888,8 @@ public final class CompanionDeviceManager {
      *         this payload.
      * @throws SecurityException if the device is not trusted.
      * @see AssociationInfo#isTrusted()
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public Bundle decryptPayload(@NonNull byte[] payload) {
         if (mService == null) {
@@ -1144,9 +1132,8 @@ public final class CompanionDeviceManager {
 
     /**
      * Per-user version of {@link #getAllAssociations()}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_COMPANION_DEVICES)
     @NonNull
     public List<AssociationInfo> getAllAssociations(@UserIdInt int userId) {
@@ -1223,9 +1210,8 @@ public final class CompanionDeviceManager {
     /**
      * Per-user version of
      * {@link #addOnAssociationsChangedListener(Executor, OnAssociationsChangedListener)}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_COMPANION_DEVICES)
     public void addOnAssociationsChangedListener(
             @NonNull Executor executor, @NonNull OnAssociationsChangedListener listener,
@@ -1287,8 +1273,8 @@ public final class CompanionDeviceManager {
      * @param listener Called when a transport is attached or detached. Contains the updated list of
      *                 associations which have connected transports.
      * @see com.android.server.companion.transport.Transport
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public void addOnTransportsChangedListener(
             @NonNull @CallbackExecutor Executor executor,
@@ -1314,9 +1300,8 @@ public final class CompanionDeviceManager {
      * Removes the registered listener for any changes to the list of attached transports.
      *
      * @see com.android.server.companion.transport.Transport
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public void removeOnTransportsChangedListener(
             @NonNull Consumer<List<AssociationInfo>> listener) {
@@ -1346,8 +1331,8 @@ public final class CompanionDeviceManager {
      * Returns the list of all associations with transports that are currently attached.
      *
      * @return the list of associations
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public List<AssociationInfo> getAllAssociationsWithTransports() {
         if (mService == null) {
@@ -1465,8 +1450,8 @@ public final class CompanionDeviceManager {
      * @param executor The executor which will be used to invoke the listener.
      * @param listener Called when a transport reports an event.
      * @see com.android.server.companion.transport.Transport
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public void addOnTransportEventListener(
             @NonNull @CallbackExecutor Executor executor,
@@ -1495,8 +1480,8 @@ public final class CompanionDeviceManager {
     /**
      * Removes the registered listener for transport events.
      * @see com.android.server.companion.transport.Transport
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public void removeOnTransportEventListener(int associationId,
             @NonNull Consumer<Integer> listener) {
@@ -1537,8 +1522,8 @@ public final class CompanionDeviceManager {
      *                    identify and manage the listener.
      * @param executor The executor on which to deliver the callback.
      * @param listener The listener that will receive the events.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
     @RequiresPermission(android.Manifest.permission.USE_COMPANION_TRANSPORTS)
     public void setOnDevicePresenceEventListener(
@@ -1576,8 +1561,8 @@ public final class CompanionDeviceManager {
      * @param serviceName The unique name that was used to {@link #setOnDevicePresenceEventListener(
      *                    int[], String, Executor, Consumer)
      *                    register the listener}.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
     @RequiresPermission(android.Manifest.permission.USE_COMPANION_TRANSPORTS)
     public void removeOnDevicePresenceEventListener(@NonNull String serviceName) {
@@ -1934,9 +1919,8 @@ public final class CompanionDeviceManager {
      *
      * @throws DeviceNotAssociatedException if the given device was not previously associated with
      * this app
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @RequiresPermission(android.Manifest.permission.DELIVER_COMPANION_MESSAGES)
     public void dispatchMessage(int messageId, int associationId, @NonNull byte[] message)
@@ -2255,8 +2239,8 @@ public final class CompanionDeviceManager {
      *                      of the companion device recorded by CompanionDeviceManager
      * @throws DeviceNotAssociatedException Exception if the companion device is not associated
      * @deprecated Use {@link #startSystemDataTransfer(int, Executor, OutcomeReceiver)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UserHandleAware
     public void startSystemDataTransfer(int associationId) throws DeviceNotAssociatedException {
@@ -2315,8 +2299,8 @@ public final class CompanionDeviceManager {
      * Checks whether the calling companion application is currently bound.
      *
      * @return true if application is bound, false otherwise
-     * @hide
      */
+    @Hide
     @UserHandleAware
     public boolean isCompanionApplicationBound() {
         if (mService == null) {
@@ -2440,9 +2424,8 @@ public final class CompanionDeviceManager {
     /**
      * Per-user variant of {@link CompanionDeviceManager#getAssociationByDeviceId(DeviceId)}
      * for internal system use.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.ACCESS_COMPANION_INFO)
     @Nullable
     public AssociationInfo getAssociationByDeviceId(@UserIdInt int userId,
@@ -2464,9 +2447,8 @@ public final class CompanionDeviceManager {
      * @param userId The user id of the user for which this metadata is set.
      * @param feature The feature name for this metadata.
      * @param value The bundle containing feature-relevant metadata.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
     @RequiresPermission(android.Manifest.permission.MANAGE_COMPANION_DEVICES)
     public void setLocalMetadata(@UserIdInt int userId, @NonNull @FeatureName String feature,
@@ -2491,9 +2473,8 @@ public final class CompanionDeviceManager {
      * Queries the locally stored device metadata.
      *
      * @param userId The user id of the user whose metadata is being queried.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
     @RequiresPermission(android.Manifest.permission.MANAGE_COMPANION_DEVICES)
     @NonNull
@@ -2663,8 +2644,8 @@ public final class CompanionDeviceManager {
      *
      * @param associationId id of the device association
      * @return {@code true} if the device is present, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.Manifest.permission.MANAGE_COMPANION_DEVICES")
     public boolean isDevicePresent(int associationId) {
         if (mService == null) {

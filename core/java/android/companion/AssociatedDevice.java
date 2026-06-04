@@ -16,6 +16,7 @@
 
 package android.companion;
 
+import android.annotation.Hide;
 import android.bluetooth.BluetoothDevice;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -40,7 +41,7 @@ public final class AssociatedDevice implements Parcelable {
 
     @NonNull private final Parcelable mDevice;
 
-    /** @hide */
+    @Hide
     public AssociatedDevice(@NonNull Parcelable device) {
         mDevice = device;
     }

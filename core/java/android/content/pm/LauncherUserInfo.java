@@ -17,6 +17,7 @@
 package android.content.pm;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Bundle;
 import android.os.Flags;
@@ -120,9 +121,7 @@ public final class LauncherUserInfo implements Parcelable {
                 }
             };
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final class Builder {
         private final String mUserType;
 
