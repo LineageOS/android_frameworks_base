@@ -29,6 +29,7 @@ import android.util.proto.ProtoOutputStream;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.inputmethod.Flags;
 
 import java.lang.annotation.Retention;
 
@@ -155,6 +156,13 @@ final class SoftInputWindow extends Dialog {
                 // Normal scenario.  Nothing to worry about.
                 try {
                     super.show();
+                    if (Flags.requestApplyInsetsOnShow()) {
+                        // The input view or candidates view might be created after WMS
+                        // dispatches the initial insets, causing them to miss the dispatch.
+                        // Explicitly requesting insets here ensures that the newly created view
+                        // hierarchy receives the latest cached insets when the window is shown.
+                        getWindow().getDecorView().requestApplyInsets();
+                    }
                     updateWindowState(WindowState.SHOWN_AT_LEAST_ONCE);
                 } catch (WindowManager.BadTokenException
                          | WindowManager.InvalidDisplayException e) {
