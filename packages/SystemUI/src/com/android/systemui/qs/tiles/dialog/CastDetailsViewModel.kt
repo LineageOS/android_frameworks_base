@@ -44,6 +44,7 @@ constructor(
     MediaRouteChooserContentManager.Delegate,
     MediaRouteControllerContentManager.Delegate,
     TileDetailsViewModel {
+    override val requiresAsyncLoading: Boolean = true
     private var detailsViewTitle by
         mutableStateOf(context.getString(R.string.quick_settings_cast_detail_title))
     private var detailsViewSubTitle by

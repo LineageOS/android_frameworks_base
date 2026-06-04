@@ -18,13 +18,13 @@ package com.android.systemui.qs.tiles.dialog
 
 import android.content.Context
 import android.database.DataSetObserver
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ListAdapter
 import android.widget.ListView
 import android.widget.TextView
+import androidx.asynclayoutinflater.view.AsyncLayoutInflater
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,9 +35,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -53,8 +59,20 @@ private val TILE_DETAILS_HORIZONTAL_PADDING = SystemUiR.dimen.tile_details_horiz
 private val TILE_DETAILS_BOTTOM_PADDING = SystemUiR.dimen.tile_details_bottom_padding
 private val MAX_CAST_LIST_HEIGHT = 5000.dp
 
+/**
+ * Displays the content for the Cast details dialog.
+ *
+ * @param castDetailsViewModel The ViewModel managing the state and view binding for this content.
+ * @param onContentReady Callback invoked when the content is initially updated and ready to be
+ *   displayed. This callback is shared between CastChooserView and CastControllerView. Since these
+ *   views are mutually exclusive and never display simultaneously, sharing onContentReady() is
+ *   safe.
+ */
 @Composable
-fun CastDetailsContent(castDetailsViewModel: CastDetailsViewModel) {
+fun CastDetailsContent(
+    castDetailsViewModel: CastDetailsViewModel,
+    onContentReady: () -> Unit = {},
+) {
     // The view can be in two states: showing the device chooser or the connected device
     // controller. `viewUpdateKey` is a state that is used to update this ui, when the user
     // disconnects from a device or connects to a new one.
@@ -69,7 +87,7 @@ fun CastDetailsContent(castDetailsViewModel: CastDetailsViewModel) {
         }
 
         Box(modifier = Modifier.padding(bottom = dimensionResource(TILE_DETAILS_BOTTOM_PADDING))) {
-            CastChooserView(contentManager, castDetailsViewModel)
+            CastChooserView(contentManager, castDetailsViewModel, onContentReady)
         }
         return
     }
@@ -87,7 +105,7 @@ fun CastDetailsContent(castDetailsViewModel: CastDetailsViewModel) {
             painter = rememberDrawablePainter(castDetailsViewModel.deviceIcon),
             contentDescription = null,
         )
-        CastControllerView(contentManager)
+        CastControllerView(contentManager, onContentReady)
         CastControllerDisconnectButton(contentManager)
     }
 }
@@ -96,76 +114,124 @@ fun CastDetailsContent(castDetailsViewModel: CastDetailsViewModel) {
 fun CastChooserView(
     contentManager: MediaRouteChooserContentManager,
     castDetailsViewModel: CastDetailsViewModel,
+    onContentReady: () -> Unit,
 ) {
-    var dataObserver: DataSetObserver? = null
-    var adapter: ListAdapter? = null
+    val context = LocalContext.current
+    val onContentReadyCallback by rememberUpdatedState(onContentReady)
+    val state = rememberAsyncDetailsLookaheadState()
 
-    AndroidView(
-        // Use heightIn on this AndroidView to ensure it measures to a non-zero height that works
-        // within the scrollable area in the `TileDetails`.
-        modifier =
-            Modifier.fillMaxWidth()
-                .heightIn(max = MAX_CAST_LIST_HEIGHT)
-                .testTag(CastDetailsViewModel.CHOOSER_VIEW_TEST_TAG),
-        factory = { context ->
-            // Inflate with the existing dialog xml layout
-            val view =
-                LayoutInflater.from(context).inflate(R.layout.media_route_chooser_dialog, null)
-            (view as? LinearLayout)?.showDividers = LinearLayout.SHOW_DIVIDER_NONE
-            contentManager.bindViews(view)
-            contentManager.onAttachedToWindow()
+    var inflatedView by remember { mutableStateOf<View?>(null) }
+    LaunchedEffect(context) {
+        AsyncLayoutInflater(context).inflate(R.layout.media_route_chooser_dialog, null) { view, _, _
+            ->
+            inflatedView = view
+        }
+    }
 
-            val listView = view.findViewById<ListView>(R.id.media_route_list)
-            (listView.layoutParams as? LinearLayout.LayoutParams)?.apply {
-                weight = 0.0f
-                height = ViewGroup.LayoutParams.WRAP_CONTENT
-                listView.layoutParams = this
-            }
+    if (inflatedView != null) {
+        AndroidView(
+            // Use heightIn on this AndroidView to ensure it measures to a non-zero height that
+            // works
+            // within the scrollable area in the `TileDetails`.
+            modifier =
+                Modifier.fillMaxWidth()
+                    .heightIn(max = MAX_CAST_LIST_HEIGHT)
+                    .then(state.modifier)
+                    .testTag(CastDetailsViewModel.CHOOSER_VIEW_TEST_TAG),
+            factory = { _ ->
+                val view = inflatedView!!
+                view.addOnLayoutChangeListener(state.layoutListener)
+                (view as? LinearLayout)?.showDividers = LinearLayout.SHOW_DIVIDER_NONE
+                contentManager.bindViews(view)
+                contentManager.onAttachedToWindow()
 
-            customizeView(listView)
-
-            // Hide the subtitle TextView in the empty view.
-            val emptyViewSubtitle = view.findViewById<TextView>(R.id.empty_subtitle)
-            emptyViewSubtitle.visibility = View.GONE
-
-            // Listen to the adapter data change and `customizeView` when changes occur.
-            adapter = listView.adapter
-            dataObserver =
-                object : DataSetObserver() {
-                    override fun onChanged() {
-                        super.onChanged()
-                        if (adapter?.count != 0) {
-                            castDetailsViewModel.setMediaRouteDeviceSubTitle("")
-                        }
-                        customizeView(listView)
-                    }
+                val listView = view.findViewById<ListView>(R.id.media_route_list)
+                (listView.layoutParams as? LinearLayout.LayoutParams)?.apply {
+                    weight = 0.0f
+                    height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    listView.layoutParams = this
                 }
-            adapter?.registerDataSetObserver(dataObserver)
 
-            view
-        },
-        onRelease = {
-            contentManager.onDetachedFromWindow()
-            adapter?.unregisterDataSetObserver(dataObserver)
-        },
-    )
+                customizeView(listView)
+
+                // Hide the subtitle TextView in the empty view.
+                val emptyViewSubtitle = view.findViewById<TextView>(R.id.empty_subtitle)
+                emptyViewSubtitle.visibility = View.GONE
+
+                // Listen to the adapter data change and `customizeView` when changes occur.
+                val adapter = listView.adapter
+                val dataObserver =
+                    object : DataSetObserver() {
+                        override fun onChanged() {
+                            super.onChanged()
+                            if (adapter?.count != 0) {
+                                castDetailsViewModel.setMediaRouteDeviceSubTitle("")
+                            }
+                            customizeView(listView)
+                        }
+                    }
+                adapter?.registerDataSetObserver(dataObserver)
+                listView.tag = Pair(adapter, dataObserver)
+
+                state.isContentReady = true
+                onContentReadyCallback()
+
+                view
+            },
+            onRelease = { view ->
+                view.removeOnLayoutChangeListener(state.layoutListener)
+                contentManager.onDetachedFromWindow()
+                val listView = view.findViewById<ListView>(R.id.media_route_list)
+                val (adapter, observer) =
+                    listView?.tag as? Pair<ListAdapter?, DataSetObserver?> ?: Pair(null, null)
+                adapter?.unregisterDataSetObserver(observer)
+            },
+        )
+    }
 }
 
 @Composable
-fun CastControllerView(contentManager: MediaRouteControllerContentManager) {
-    AndroidView(
-        modifier = Modifier.fillMaxWidth().testTag(CastDetailsViewModel.CONTROLLER_VIEW_TEST_TAG),
-        factory = { context ->
-            // Inflate with the existing dialog xml layout
-            val view =
-                LayoutInflater.from(context).inflate(R.layout.media_route_controller_dialog, null)
-            contentManager.bindViews(view)
-            contentManager.onAttachedToWindow()
+fun CastControllerView(
+    contentManager: MediaRouteControllerContentManager,
+    onContentReady: () -> Unit,
+) {
+    val context = LocalContext.current
+    val onContentReadyCallback by rememberUpdatedState(onContentReady)
+    val state = rememberAsyncDetailsLookaheadState()
 
-            view
-        },
-        onRelease = { contentManager.onDetachedFromWindow() },
-    )
+    var inflatedView by remember { mutableStateOf<View?>(null) }
+    LaunchedEffect(context) {
+        AsyncLayoutInflater(context).inflate(R.layout.media_route_controller_dialog, null) {
+            view,
+            _,
+            _ ->
+            inflatedView = view
+        }
+    }
+
+    if (inflatedView != null) {
+        AndroidView(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .then(state.modifier)
+                    .testTag(CastDetailsViewModel.CONTROLLER_VIEW_TEST_TAG),
+            factory = { _ ->
+                val view = inflatedView!!
+                view.addOnLayoutChangeListener(state.layoutListener)
+                contentManager.bindViews(view)
+                contentManager.onAttachedToWindow()
+
+                state.isContentReady = true
+                onContentReadyCallback()
+
+                view
+            },
+            onRelease = {
+                it.removeOnLayoutChangeListener(state.layoutListener)
+                contentManager.onDetachedFromWindow()
+            },
+        )
+    }
 }
 
 @Composable

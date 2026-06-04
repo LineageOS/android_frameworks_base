@@ -266,7 +266,7 @@ private fun MapTileDetailsContent(
             BluetoothDetailsContent(tileDetailsViewModel.detailsContentViewModel, onContentReady)
 
         is ModesDetailsViewModel -> ModesDetailsContent(tileDetailsViewModel)
-        is CastDetailsViewModel -> CastDetailsContent(tileDetailsViewModel)
+        is CastDetailsViewModel -> CastDetailsContent(tileDetailsViewModel, onContentReady)
         is AudioDetailsViewModel -> AudioDetailsContent(tileDetailsViewModel)
     }
 }
