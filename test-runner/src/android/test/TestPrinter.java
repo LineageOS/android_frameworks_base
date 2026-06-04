@@ -16,6 +16,7 @@
 
 package android.test;
 
+import android.annotation.Hide;
 import android.util.Log;
 import junit.framework.Test;
 import junit.framework.TestListener;
@@ -29,9 +30,8 @@ import java.util.Set;
  * probably will not need to create or extend this class or call its methods manually.
  * See the full {@link android.test} package description for information about
  * getting test results.
- *
- * @hide Not needed for 1.0 SDK.
  */
+@Hide
 @Deprecated
 class TestPrinter implements TestListener {
 

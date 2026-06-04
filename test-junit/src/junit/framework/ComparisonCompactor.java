@@ -1,9 +1,12 @@
 package junit.framework;
 
 // android-changed add @hide
+import android.annotation.Hide;
+
 /**
- * @hide not needed for public API
+ * not needed for public API
  */
+@Hide
 public class ComparisonCompactor {
 
 	private static final String ELLIPSIS= "...";

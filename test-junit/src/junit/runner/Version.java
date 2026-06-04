@@ -1,5 +1,7 @@
 package junit.runner;
 
+import android.annotation.Hide;
+
 /**
  * This class defines the current version of JUnit
  */
@@ -13,7 +15,8 @@ public class Version {
 	}
 
 	// android-changed
-	/** @hide - not needed for public API */
+
+	@Hide
 	public static void main(String[] args) {
 		System.out.println(id());
 	}

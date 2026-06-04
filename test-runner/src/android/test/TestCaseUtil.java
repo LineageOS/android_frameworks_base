@@ -16,6 +16,8 @@
 
 package android.test;
 
+import android.annotation.Hide;
+
 import java.util.ArrayList;
 import junit.framework.Test;
 import junit.framework.TestCase;
@@ -31,9 +33,10 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * @hide - This is part of a framework that is under development and should not be used for
+ * - This is part of a framework that is under development and should not be used for
  * active development.
  */
+@Hide
 @Deprecated
 public class TestCaseUtil {
 

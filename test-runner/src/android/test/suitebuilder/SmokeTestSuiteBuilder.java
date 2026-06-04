@@ -16,11 +16,12 @@
 
 package android.test.suitebuilder;
 
+import android.annotation.Hide;
+
 /**
  * A suite builder that runs smoke tests.
- * 
- * @hide Not needed for 1.0 SDK.
  */
+@Hide
 public class SmokeTestSuiteBuilder extends TestSuiteBuilder {
 
     public SmokeTestSuiteBuilder(Class clazz) {

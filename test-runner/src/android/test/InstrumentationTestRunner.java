@@ -18,6 +18,7 @@ package android.test;
 
 import static android.test.suitebuilder.TestPredicates.hasAnnotation;
 
+import android.annotation.Hide;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.os.Bundle;
@@ -176,13 +177,16 @@ import java.util.List;
 @Deprecated
 public class InstrumentationTestRunner extends Instrumentation implements TestSuiteProvider {
 
-    /** @hide */
+    @Hide
     static final String ARGUMENT_TEST_CLASS = "class";
-    /** @hide */
+
+    @Hide
     private static final String ARGUMENT_TEST_PACKAGE = "package";
-    /** @hide */
+
+    @Hide
     private static final String ARGUMENT_TEST_SIZE_PREDICATE = "size";
-    /** @hide */
+
+    @Hide
     static final String ARGUMENT_DELAY_MSEC = "delay_msec";
 
     private static final String SMALL_SUITE = "small";
@@ -190,9 +194,11 @@ public class InstrumentationTestRunner extends Instrumentation implements TestSu
     private static final String LARGE_SUITE = "large";
 
     private static final String ARGUMENT_LOG_ONLY = "log";
-    /** @hide */
+
+    @Hide
     static final String ARGUMENT_ANNOTATION = "annotation";
-    /** @hide */
+
+    @Hide
     static final String ARGUMENT_NOT_ANNOTATION = "notAnnotation";
 
     private static final Predicate<TestMethod> SELECT_SMALL = hasAnnotation(SmallTest.class);

@@ -16,6 +16,7 @@
 
 package android.test.mock;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ContentProvider;
@@ -89,13 +90,13 @@ public class MockContentResolver extends ContentResolver {
         mProviders.put(name, provider);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected IContentProvider acquireProvider(Context context, String name) {
         return acquireExistingProvider(context, name);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected IContentProvider acquireExistingProvider(Context context, String name) {
 
@@ -112,25 +113,25 @@ public class MockContentResolver extends ContentResolver {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean releaseProvider(IContentProvider provider) {
         return true;
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected IContentProvider acquireUnstableProvider(Context c, String name) {
         return acquireProvider(c, name);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean releaseUnstableProvider(IContentProvider icp) {
         return releaseProvider(icp);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void unstableProviderDied(IContentProvider icp) {
     }
