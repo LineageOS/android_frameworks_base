@@ -25,6 +25,7 @@ import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_RECENTS;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -86,9 +87,8 @@ import java.util.function.IntConsumer;
 
 /**
  * An internal representation of a virtual device.
- *
- * @hide
  */
+@Hide
 public class VirtualDeviceInternal {
 
     private final Context mContext;

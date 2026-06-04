@@ -16,6 +16,7 @@
 
 package android.companion.virtual.computercontrol;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -39,9 +40,8 @@ import java.util.Set;
  *
  * <p>This structure provides a hierarchical and categorical representation of the current visible
  * UI state, containing the visible windows and their respective visible UI hierarchies.</p>
- *
- * @hide
  */
+@Hide
 public final class ComputerControlUiSnapshot {
 
     private final List<WindowNode> mWindows;

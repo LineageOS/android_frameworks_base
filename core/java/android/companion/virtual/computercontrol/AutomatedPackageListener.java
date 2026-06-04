@@ -16,6 +16,7 @@
 
 package android.companion.virtual.computercontrol;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.UserHandle;
 
@@ -24,9 +25,8 @@ import java.util.List;
 /**
  * Listener to get notified when the packages being automated within a
  * {@link ComputerControlSession} changes.
- *
- * @hide
  */
+@Hide
 // TODO(b/442624418): Move to LauncherApps.Callback
 public interface AutomatedPackageListener {
     /**

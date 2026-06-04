@@ -16,14 +16,15 @@
 
 package android.companion.virtual.computercontrol;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 import java.util.Objects;
 
 /**
  * State definitions for {@link LifecycleStateTracker}.
- * @hide
  */
+@Hide
 public sealed interface LifecycleState {
 
     /** The active state, where the agent can see and interact with the session contents. */

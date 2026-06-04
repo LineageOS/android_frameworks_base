@@ -18,6 +18,7 @@ package android.app.appfunctions;
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -170,9 +171,8 @@ public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, P
      * Property name for the app function's package name hash.
      *
      * <p>This is preserved by platform and can only be populated by the indexer.
-     *
-     * @hide
      */
+    @Hide
     public static final String PROPERTY_PACKAGE_NAME_HASH = "packageNameHash";
 
     @IntDef({SCOPE_GLOBAL, SCOPE_ACTIVITY})
@@ -182,28 +182,26 @@ public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, P
 
     /**
      * A static app function executed using {@link android.app.appfunctions.AppFunctionService}.
-     *
-     * @hide
      */
+    @Hide
     public static final int APP_FUNCTION_TYPE_STATIC = 0;
+
     /**
      * A dynamic app function registered globally.
-     *
-     * @hide
      */
+    @Hide
     public static final int APP_FUNCTION_TYPE_DYNAMIC_GLOBAL = 1;
+
     /**
      * A dynamic app function registered within an activity's context.
-     *
-     * @hide
      */
+    @Hide
     public static final int APP_FUNCTION_TYPE_DYNAMIC_ACTIVITY = 2;
 
     /**
      * The type of an app function.
-     *
-     * @hide
      */
+    @Hide
     @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.SOURCE)
     @android.annotation.IntDef({
         APP_FUNCTION_TYPE_STATIC,
@@ -216,17 +214,15 @@ public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, P
      * Internal property which stores service name which should be used to execute App Function.
      * {@link #DYNAMIC_APP_FUNCTIONS_SERVICE_NAME} is set for app functions implemented using {@link
      * AppFunctionManager#registerAppFunction}.
-     *
-     * @hide
      */
+    @Hide
     public static final String PROPERTY_SERVICE_NAME = "serviceName";
 
     /**
      * Expected value for {@link #PROPERTY_SERVICE_NAME} in case AppFunction is implemented using
      * {@link AppFunctionManager#registerAppFunction}.
-     *
-     * @hide
      */
+    @Hide
     public static final String DYNAMIC_APP_FUNCTIONS_SERVICE_NAME = "@null";
 
     @NonNull
@@ -400,7 +396,7 @@ public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, P
         return new AppFunctionSchemaMetadata(category, name, version);
     }
 
-    /** @hide */
+    @Hide
     public static final class Builder {
         private final GenericDocument mStaticDocument;
         private final AppFunctionPackageMetadata mPackageMetadata;

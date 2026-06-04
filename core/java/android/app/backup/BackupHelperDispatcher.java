@@ -16,6 +16,7 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.ParcelFileDescriptor;
@@ -26,7 +27,7 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** @hide */
+@Hide
 public class BackupHelperDispatcher {
     private static final String TAG = "BackupHelperDispatcher";
 

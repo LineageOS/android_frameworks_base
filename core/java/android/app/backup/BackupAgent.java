@@ -18,6 +18,7 @@ package android.app.backup;
 
 import android.annotation.BytesLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -141,13 +142,13 @@ public abstract class BackupAgent extends ContextWrapper {
     private static final boolean DEBUG = false;
     private static final int DEFAULT_BACKUP_DESTINATION = BackupDestination.CLOUD;
 
-    /** @hide */
+    @Hide
     public static final int RESULT_SUCCESS = 0;
 
-    /** @hide */
+    @Hide
     public static final int RESULT_ERROR = -1;
 
-    /** @hide */
+    @Hide
     public static final int TYPE_EOF = 0;
 
     /**
@@ -161,10 +162,10 @@ public abstract class BackupAgent extends ContextWrapper {
      */
     public static final int TYPE_DIRECTORY = 2;
 
-    /** @hide */
+    @Hide
     public static final int TYPE_SYMLINK = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"TYPE_"},
             value = {TYPE_EOF, TYPE_FILE, TYPE_DIRECTORY, TYPE_SYMLINK})
@@ -189,9 +190,8 @@ public abstract class BackupAgent extends ContextWrapper {
     /**
      * Flag for {@link RestoreSet#backupTransportFlags} to indicate if restore should be skipped for
      * apps that have already been launched.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_SKIP_RESTORE_FOR_LAUNCHED_APPS = 1 << 2;
 
     /**
@@ -206,12 +206,11 @@ public abstract class BackupAgent extends ContextWrapper {
      * FullBackupDataOutput#getTransportFlags()} only.
      *
      * <p>Used for internal testing only. Do not check this flag in production code.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_FAKE_CLIENT_SIDE_ENCRYPTION_ENABLED = 1 << 31;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             flag = true,
@@ -267,9 +266,8 @@ public abstract class BackupAgent extends ContextWrapper {
      * <p>The logger instance had been created by the system with the correct {@link
      * BackupRestoreEventLogger.OperationType} that corresponds to the operation the {@code
      * BackupAgent} is currently handling.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public BackupRestoreEventLogger getBackupRestoreEventLogger() {
         return mLogger;
@@ -285,7 +283,7 @@ public abstract class BackupAgent extends ContextWrapper {
      */
     public void onCreate() {}
 
-    /** @hide */
+    @Hide
     public void onCreate(UserHandle user) {
         mUser = user;
         onCreate();
@@ -293,8 +291,8 @@ public abstract class BackupAgent extends ContextWrapper {
 
     /**
      * @deprecated Use {@link BackupAgent#onCreate(UserHandle, int, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void onCreate(UserHandle user, @BackupDestination int backupDestination) {
         mBackupDestination = backupDestination;
@@ -302,7 +300,7 @@ public abstract class BackupAgent extends ContextWrapper {
         onCreate(user);
     }
 
-    /** @hide */
+    @Hide
     public void onCreate(
             UserHandle user,
             @BackupDestination int backupDestination,
@@ -400,8 +398,8 @@ public abstract class BackupAgent extends ContextWrapper {
      * android.os.ParcelFileDescriptor)}.
      *
      * @param excludedKeys A list of keys to be excluded from restore.
-     * @hide
      */
+    @Hide
     public void onRestore(
             BackupDataInput data,
             long appVersionCode,
@@ -627,7 +625,7 @@ public abstract class BackupAgent extends ContextWrapper {
         return Collections.unmodifiableSet(excludedDirs);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public IncludeExcludeRules getIncludeExcludeRules(FullBackup.BackupScheme backupScheme)
             throws IOException, XmlPullParserException {
@@ -890,8 +888,8 @@ public abstract class BackupAgent extends ContextWrapper {
      * process.
      *
      * @param systemExcludes An optional list of excludes.
-     * @hide
      */
+    @Hide
     protected final void fullBackupFileTree(
             String packageName,
             String domain,
@@ -1108,9 +1106,8 @@ public abstract class BackupAgent extends ContextWrapper {
     /**
      * Only specialized platform agents should overload this entry point to support restores to
      * non-app locations.
-     *
-     * @hide
      */
+    @Hide
     protected void onRestoreFile(
             ParcelFileDescriptor data,
             long size,
@@ -1207,9 +1204,8 @@ public abstract class BackupAgent extends ContextWrapper {
 
     /**
      * Clears all pending logs currently stored in the agent's event logger.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public final void clearBackupRestoreEventLogger() {
         if (mLogger != null) {
@@ -1312,14 +1308,14 @@ public abstract class BackupAgent extends ContextWrapper {
 
     // ----- Core implementation -----
 
-    /** @hide */
+    @Hide
     public final IBinder onBind() {
         return mBinder;
     }
 
     private final IBinder mBinder = new BackupServiceBinder().asBinder();
 
-    /** @hide */
+    @Hide
     public void attach(Context context) {
         attachBaseContext(context);
     }
@@ -1928,13 +1924,13 @@ public abstract class BackupAgent extends ContextWrapper {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static class IncludeExcludeRules {
         private final Map<String, Set<PathWithRequiredFlags>> mManifestIncludeMap;
         private final Set<PathWithRequiredFlags> mManifestExcludeSet;
 
-        /** @hide */
+        @Hide
         public IncludeExcludeRules(
                 Map<String, Set<PathWithRequiredFlags>> manifestIncludeMap,
                 Set<PathWithRequiredFlags> manifestExcludeSet) {
@@ -1942,7 +1938,7 @@ public abstract class BackupAgent extends ContextWrapper {
             mManifestExcludeSet = manifestExcludeSet;
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public static IncludeExcludeRules emptyRules() {
             return new IncludeExcludeRules(Collections.emptyMap(), new ArraySet<>());
@@ -1956,13 +1952,13 @@ public abstract class BackupAgent extends ContextWrapper {
             return mManifestExcludeSet;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public int hashCode() {
             return Objects.hash(mManifestIncludeMap, mManifestExcludeSet);
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean equals(@Nullable Object object) {
             if (this == object) {

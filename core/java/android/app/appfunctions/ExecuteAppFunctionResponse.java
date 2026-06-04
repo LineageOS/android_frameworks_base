@@ -17,6 +17,7 @@
 package android.app.appfunctions;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.appfunctions.flags.Flags;
 import android.app.appsearch.GenericDocument;
@@ -178,9 +179,8 @@ public final class ExecuteAppFunctionResponse implements Parcelable {
 
     /**
      * Returns the size of the response in bytes.
-     *
-     * @hide
      */
+    @Hide
     public int getResponseDataSize() {
         return mResultDocumentWrapper.getDataSize() + mExtras.getSize();
     }

@@ -17,6 +17,7 @@
 package android.hardware;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.flags.Flags;
 import android.util.IntArray;
@@ -158,8 +159,8 @@ public final class DisplayLuts {
 
         /**
          * @return the size of the lut for each dimension
-         * @hide
          */
+        @Hide
         public int getSize() {
             return mSize;
         }
@@ -277,16 +278,12 @@ public final class DisplayLuts {
         addEntry(second);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean valid() {
         return mEntries.size() > 0;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public float[] getLutBuffers() {
         float[] buffer = new float[mTotalLength];
 
@@ -297,16 +294,12 @@ public final class DisplayLuts {
         return buffer;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int[] getOffsets() {
         return mOffsets.toArray();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int[] getLutSizes() {
         int[] sizes = new int[mEntries.size()];
         for (int i = 0; i < mEntries.size(); i++) {
@@ -315,9 +308,7 @@ public final class DisplayLuts {
         return sizes;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int[] getLutDimensions() {
         int[] dimensions = new int[mEntries.size()];
         for (int i = 0; i < mEntries.size(); i++) {
@@ -326,9 +317,7 @@ public final class DisplayLuts {
         return dimensions;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int[] getLutSamplingKeys() {
         int[] samplingKeys = new int[mEntries.size()];
         for (int i = 0; i < mEntries.size(); i++) {

@@ -16,6 +16,7 @@
 
 package android.hardware;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -65,9 +66,8 @@ public class SensorAdditionalInfo {
     /**
      * Typical values of additional information type. The set of values is subject to extension in
      * newer versions and vendors have the freedom of define their own custom values.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_FRAME_BEGIN,
             TYPE_FRAME_END,
@@ -184,8 +184,8 @@ public class SensorAdditionalInfo {
      * vector sensor fusion.
      *
      * float[3]: strength (uT), declination and inclination angle (rad).
-     * @hide
      */
+    @Hide
     public static final int TYPE_LOCAL_GEOMAGNETIC_FIELD = 0x30000;
 
     /**
@@ -194,8 +194,8 @@ public class SensorAdditionalInfo {
      * Additional info to sensor hardware for accelerometer calibration.
      *
      * float: gravitational acceleration norm in m/s^2.
-     * @hide
      */
+    @Hide
     public static final int TYPE_LOCAL_GRAVITY = 0x30001;
 
     /**
@@ -205,8 +205,8 @@ public class SensorAdditionalInfo {
      *
      * int32_t: dock state following definition of {@link android.content.Intent#EXTRA_DOCK_STATE}.
      *          Undefined values are ignored.
-     * @hide
      */
+    @Hide
     public static final int TYPE_DOCK_STATE = 0x30002;
 
     /**
@@ -218,8 +218,8 @@ public class SensorAdditionalInfo {
      *
      * int32_t: 1 or 0, denoting device is in or out of high performance mode, respectively.
      *          Other values are ignored.
-     * @hide
      */
+    @Hide
     public static final int TYPE_HIGH_PERFORMANCE_MODE = 0x30003;
 
     /**
@@ -230,18 +230,19 @@ public class SensorAdditionalInfo {
      * after 1 minute from start, even if an explicit stop is not received.
      *
      * int32_t: 1 for calibration start, 0 for stop, other values are ignored.
-     * @hide
      */
+    @Hide
     public static final int TYPE_MAGNETIC_FIELD_CALIBRATION = 0x30004;
 
     /**
      * Custom sensor info: array of float values interpreted by sensor based on the type
      * Any type between TYPE_CUSTOM_INFO <= info_type < TYPE_DEBUG_INFO may be
      * used to send custom sensor info.
-     * @hide
      */
+    @Hide
     public static final int TYPE_CUSTOM_INFO = 0x10000000;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_DEBUG_INFO  = 0x40000000;
 
     SensorAdditionalInfo(
@@ -253,7 +254,7 @@ public class SensorAdditionalInfo {
         floatValues = aFloatValues;
     }
 
-    /** @hide */
+    @Hide
     public static SensorAdditionalInfo createLocalGeomagneticField(
             float strength, float declination, float inclination) {
         if (strength < 10 || strength > 100 // much beyond extreme values on earth
@@ -266,7 +267,8 @@ public class SensorAdditionalInfo {
                 null, TYPE_LOCAL_GEOMAGNETIC_FIELD, 0,
                 null, new float[] { strength, declination, inclination});
     }
-    /** @hide */
+
+    @Hide
     public static SensorAdditionalInfo createCustomInfo(Sensor aSensor, int type, float[] data) {
         if (type < TYPE_CUSTOM_INFO || type >= TYPE_DEBUG_INFO || aSensor == null) {
             throw new IllegalArgumentException(

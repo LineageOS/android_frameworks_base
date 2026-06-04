@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -23,8 +24,8 @@ import android.os.Parcelable;
 /**
  * The internal class for storing the component info for a subsystem of the biometric sensor,
  * as defined in {@link android.hardware.biometrics.common.ComponentInfo}.
- * @hide
  */
+@Hide
 public class ComponentInfoInternal implements Parcelable {
 
     @NonNull public final String componentId;
@@ -35,16 +36,14 @@ public class ComponentInfoInternal implements Parcelable {
 
     /**
      * Constructs a {@link ComponentInfoInternal} from another instance.
-     * @hide
      */
+    @Hide
     public static ComponentInfoInternal from(@NonNull ComponentInfoInternal comp) {
         return new ComponentInfoInternal(comp.componentId, comp.hardwareVersion,
                 comp.firmwareVersion, comp.serialNumber, comp.softwareVersion);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ComponentInfoInternal(@NonNull String componentId, @NonNull String hardwareVersion,
             @NonNull String firmwareVersion, @NonNull String serialNumber,
             @NonNull String softwareVersion) {

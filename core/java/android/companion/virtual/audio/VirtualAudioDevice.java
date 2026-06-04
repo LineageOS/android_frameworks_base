@@ -16,6 +16,7 @@
 
 package android.companion.virtual.audio;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -62,9 +63,8 @@ public final class VirtualAudioDevice implements Closeable {
 
     /**
      * Interface to be notified when {@link #close()} is called.
-     *
-     * @hide
      */
+    @Hide
     public interface CloseListener {
         /**
          * Notifies when {@link #close()} is called.
@@ -81,9 +81,7 @@ public final class VirtualAudioDevice implements Closeable {
     @Nullable
     private VirtualAudioSession mOngoingSession;
 
-    /**
-     * @hide
-     */
+    @Hide
     public VirtualAudioDevice(Context context, IVirtualDevice virtualDevice,
             @NonNull VirtualDisplay virtualDisplay, @Nullable Executor executor,
             @Nullable AudioConfigurationChangeCallback callback, @Nullable CloseListener listener) {

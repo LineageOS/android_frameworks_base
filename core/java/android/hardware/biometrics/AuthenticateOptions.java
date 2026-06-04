@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -25,9 +26,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Common authentication options that are exposed across all modalities.
- *
- * @hide
  */
+@Hide
 public interface AuthenticateOptions  {
 
     /** The user id for this operation. */

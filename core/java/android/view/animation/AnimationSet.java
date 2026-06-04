@@ -16,6 +16,7 @@
 
 package android.view.animation;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.RectF;
@@ -175,9 +176,7 @@ public class AnimationSet extends Animation {
         super.setStartOffset(startOffset);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean hasAlpha() {
         if (mDirty) {
@@ -332,9 +331,7 @@ public class AnimationSet extends Animation {
         return duration;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void initializeInvalidateRegion(int left, int top, int right, int bottom) {
         final RectF region = mPreviousRegion;
         region.set(left, top, right, bottom);
@@ -365,8 +362,8 @@ public class AnimationSet extends Animation {
      * component animations.
      *
      * @see android.view.animation.Animation#getTransformationAt
-     * @hide
      */
+    @Hide
     @Override
     public void getTransformationAt(float interpolatedTime, Transformation t) {
         final Transformation temp = mTempTransformation;
@@ -506,9 +503,7 @@ public class AnimationSet extends Animation {
         restoreChildrenStartOffset();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void restoreChildrenStartOffset() {
         final long[] offsets = mStoredOffsets;
         if (offsets == null) return;
@@ -539,7 +534,7 @@ public class AnimationSet extends Animation {
         return (mFlags & PROPERTY_CHANGE_BOUNDS_MASK) == PROPERTY_CHANGE_BOUNDS_MASK;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @WindowInsets.Side.InsetsSide
     public int getExtensionEdges() {

@@ -16,6 +16,7 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.os.ParcelFileDescriptor;
 import com.android.server.backup.Flags;
 import android.annotation.FlaggedApi;
@@ -94,7 +95,7 @@ public class BackupAgentHelper extends BackupAgent {
         mDispatcher.performDelayedRestore(data, (int) appVersionCode, newState, request);
     }
 
-    /** @hide */
+    @Hide
     public BackupHelperDispatcher getDispatcher() {
         return mDispatcher;
     }

@@ -16,6 +16,7 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -55,26 +56,23 @@ public final class BackupRestoreEventLogger {
     /**
      * Max number of unique data types for which an instance of this logger can store info. Attempts
      * to use more distinct data type values will be rejected.
-     *
-     * @hide
      */
+    @Hide
     public static final int DATA_TYPES_ALLOWED = 150;
 
     /**
      * Denotes that the annotated element identifies a data type as required by the logging methods
      * of {@code BackupRestoreEventLogger}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     public @interface BackupRestoreDataType {}
 
     /**
      * Denotes that the annotated element identifies an error type as required by the logging
      * methods of {@code BackupRestoreEventLogger}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     public @interface BackupRestoreError {}
 
@@ -87,9 +85,8 @@ public final class BackupRestoreEventLogger {
      *                      {@link OperationType}. Attempts to use logging methods that don't match
      *                      the specified operation type will be rejected (e.g. use backup methods
      *                      for a restore logger and vice versa).
-     *
-     * @hide
      */
+    @Hide
     public BackupRestoreEventLogger(@OperationType int operationType) {
         mOperationType = operationType;
 
@@ -217,9 +214,8 @@ public final class BackupRestoreEventLogger {
     /**
      * Get the contents of this logger. This method should only be used by B&R code in Android
      * Framework.
-     *
-     * @hide
      */
+    @Hide
     public List<DataTypeResult> getLoggingResults() {
         return new ArrayList<>(mResults.values());
     }
@@ -227,9 +223,8 @@ public final class BackupRestoreEventLogger {
     /**
      * Get the operation type for which this logger was created. This method should only be used
      * by B&R code in Android Framework.
-     *
-     * @hide
      */
+    @Hide
     @OperationType
     public int getOperationType() {
         return mOperationType;
@@ -237,9 +232,8 @@ public final class BackupRestoreEventLogger {
 
     /**
      * Clears data logged. This method should only be used by B&R code in Android Framework.
-     *
-     * @hide
      */
+    @Hide
     public void clearData() {
         mResults.clear();
 
@@ -325,7 +319,7 @@ public final class BackupRestoreEventLogger {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String toString(DataTypeResult result) {
         Objects.requireNonNull(result, "result cannot be null");
         StringBuilder string = new StringBuilder("type=").append(result.mDataType)

@@ -15,10 +15,10 @@
  */
 
 package android.hardware.display;
+import android.annotation.Hide;
 
-/**
- * @hide
- */
+
+@Hide
 public final class DisplayedContentSamplingAttributes {
     private int mPixelFormat;
     private int mDataspace;

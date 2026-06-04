@@ -16,6 +16,7 @@
 
 package android.app.appfunctions;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -25,9 +26,8 @@ import java.util.Objects;
 
 /**
  * An internal {@link AppFunctionSearchSpec} that provides additional caller information.
- *
- * @hide
  */
+@Hide
 public final class AppFunctionAidlSearchSpec implements Parcelable {
     public static final Creator<AppFunctionAidlSearchSpec> CREATOR =
             new Creator<AppFunctionAidlSearchSpec>() {

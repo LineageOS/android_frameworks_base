@@ -16,6 +16,7 @@
 
 package android.hardware.display;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -57,7 +58,7 @@ public final class HdrConversionMode implements Parcelable {
      */
     public static final int HDR_CONVERSION_FORCE = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"HDR_CONVERSION"}, value = {
             HDR_CONVERSION_PASSTHROUGH,
             HDR_CONVERSION_SYSTEM,

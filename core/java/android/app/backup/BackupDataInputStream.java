@@ -16,6 +16,7 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import java.io.IOException;
@@ -47,7 +48,7 @@ public class BackupDataInputStream extends InputStream {
     BackupDataInput mData;
     byte[] mOneByte;
 
-    /** @hide */
+    @Hide
     BackupDataInputStream(BackupDataInput data) {
         mData = data;
     }

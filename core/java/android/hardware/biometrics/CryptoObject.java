@@ -19,6 +19,7 @@ package android.hardware.biometrics;
 import static android.hardware.biometrics.Flags.FLAG_ADD_KEY_AGREEMENT_CRYPTO_OBJECT;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.security.identity.IdentityCredential;
@@ -35,8 +36,8 @@ import javax.crypto.Mac;
  * A wrapper class for the crypto objects supported by BiometricPrompt and FingerprintManager.
  * Currently the framework supports {@link Signature}, {@link Cipher}, {@link Mac},
  * {@link KeyAgreement}, {@link IdentityCredential}, and {@link PresentationSession} objects.
- * @hide
  */
+@Hide
 public class CryptoObject {
     private final Object mCrypto;
 
@@ -155,9 +156,9 @@ public class CryptoObject {
     }
 
     /**
-     * @hide
      * @return the opId associated with this object or 0 if none
      */
+    @Hide
     public long getOpId() {
         if (mCrypto == null) {
             return 0;

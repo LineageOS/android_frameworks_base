@@ -26,6 +26,7 @@ import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANA
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.appsearch.AppSearchManager;
@@ -63,9 +64,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Helper class containing utilities for {@link AppFunctionManager}.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(FLAG_ENABLE_APP_FUNCTION_MANAGER)
 public class AppFunctionManagerHelper {
     private static final String TAG = "AppFunctionManagerHelper";
@@ -371,8 +371,8 @@ public class AppFunctionManagerHelper {
      * @param targetPackage the package name of the app function's owner
      * @param executor executor the executor to run the request
      * @param callback the callback to receive the function enabled check result
-     * @hide
      */
+    @Hide
     public static void isAppFunctionEnabled(
             @NonNull String functionIdentifier,
             @NonNull String targetPackage,
@@ -546,9 +546,8 @@ public class AppFunctionManagerHelper {
 
     /**
      * Throws when the app function is not found.
-     *
-     * @hide
      */
+    @Hide
     public static class AppFunctionNotFoundException extends RuntimeException {
         public AppFunctionNotFoundException(@NonNull String errorMessage) {
             super(errorMessage);
@@ -557,9 +556,8 @@ public class AppFunctionManagerHelper {
 
     /**
      * Returns result codes from throwable.
-     *
-     * @hide
      */
+    @Hide
     static @AppFunctionException.ErrorCode int executionExceptionToErrorCode(@NonNull Throwable t) {
         if (t instanceof IllegalArgumentException) {
             return AppFunctionException.ERROR_INVALID_ARGUMENT;

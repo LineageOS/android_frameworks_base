@@ -16,6 +16,7 @@
 
 package android.hardware.display;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -46,8 +47,10 @@ public final class BrightnessChangeEvent implements Parcelable {
      *  does not have access to usage stats see {@link android.app.usage.UsageStatsManager} */
     public final String packageName;
 
-    /** User id of of the user running when brightness was changed.
-     * @hide */
+    /**
+     * User id of of the user running when brightness was changed.
+     */
+    @Hide
     public final int userId;
 
     /** The unique id of the screen on which the brightness was changed */
@@ -128,7 +131,7 @@ public final class BrightnessChangeEvent implements Parcelable {
     public final long colorSampleDuration;
 
 
-    /** @hide */
+    @Hide
     private BrightnessChangeEvent(float brightness, long timeStamp, String packageName,
             int userId, String uniqueDisplayId, float[] luxValues, long[] luxTimestamps,
             float batteryLevel, float powerBrightnessFactor, boolean nightMode,
@@ -156,7 +159,7 @@ public final class BrightnessChangeEvent implements Parcelable {
         this.colorSampleDuration = colorSampleDuration;
     }
 
-    /** @hide */
+    @Hide
     public BrightnessChangeEvent(BrightnessChangeEvent other, boolean redactPackage) {
         this.brightness = other.brightness;
         this.timeStamp = other.timeStamp;
@@ -264,7 +267,7 @@ public final class BrightnessChangeEvent implements Parcelable {
                 + "}";
     }
 
-    /** @hide */
+    @Hide
     public static class Builder {
         private float mBrightness;
         private long mTimeStamp;

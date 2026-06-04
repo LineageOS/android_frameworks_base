@@ -16,6 +16,7 @@
 
 package android.view.animation;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -34,27 +35,32 @@ public class TranslateAnimation extends Animation {
     private int mFromYType = ABSOLUTE;
     private int mToYType = ABSOLUTE;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     protected float mFromXValue = 0.0f;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     protected float mToXValue = 0.0f;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     protected float mFromYValue = 0.0f;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     protected float mToYValue = 0.0f;
 
-    /** @hide */
+    @Hide
     protected float mFromXDelta;
-    /** @hide */
+
+    @Hide
     protected float mToXDelta;
-    /** @hide */
+
+    @Hide
     protected float mFromYDelta;
-    /** @hide */
+
+    @Hide
     protected float mToYDelta;
 
     private int mWidth;
@@ -189,18 +195,16 @@ public class TranslateAnimation extends Animation {
 
     /**
      * Checks whether or not the translation is exclusively an x axis translation.
-     *
-     * @hide
      */
+    @Hide
     public boolean isXAxisTransition() {
         return mFromXDelta - mToXDelta != 0 && mFromYDelta - mToYDelta == 0;
     }
 
     /**
      * Checks whether or not the translation is a full width x axis slide in or out translation.
-     *
-     * @hide
      */
+    @Hide
     public boolean isFullWidthTranslate() {
         boolean isXAxisSlideTransition =
                 isSlideInLeft() || isSlideOutRight() || isSlideInRight() || isSlideOutLeft();

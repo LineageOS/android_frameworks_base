@@ -16,10 +16,11 @@
 
 package android.view.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.proto.ProtoOutputStream;
 
-/** @hide */
+@Hide
 public interface DumpableInputConnection {
 
     /**

@@ -16,6 +16,7 @@
 
 package android.companion.virtual.computercontrol;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AppInteractionAttribution;
@@ -30,9 +31,8 @@ import java.util.Objects;
 
 /**
  * Parameters for creating a {@link ComputerControlSession}.
- *
- * @hide
  */
+@Hide
 public final class ComputerControlSessionParams implements Parcelable {
 
     public static final int MAX_TARGET_PACKAGES = 6;

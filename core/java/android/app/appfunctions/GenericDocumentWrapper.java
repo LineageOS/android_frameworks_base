@@ -16,6 +16,7 @@
 
 package android.app.appfunctions;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.appsearch.GenericDocument;
 import android.os.Parcel;
@@ -37,10 +38,9 @@ import java.util.Objects;
  * <p>This class performs lazy unparcelling. The `GenericDocument` is only unparcelled from the
  * underlying `Parcel` when {@link #getValue()} is called. This optimization allows the system
  * server to pass through the generic document, without unparcel and parcel it.
- *
- * @hide
  * @see Parcel#writeBlob(byte[])
  */
+@Hide
 public final class GenericDocumentWrapper implements Parcelable {
     @Nullable
     @GuardedBy("mLock")

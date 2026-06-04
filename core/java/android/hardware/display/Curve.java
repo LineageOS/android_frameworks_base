@@ -16,10 +16,11 @@
 
 package android.hardware.display;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/** @hide */
+@Hide
 public final class Curve implements Parcelable {
     private final float[] mX;
     private final float[] mY;

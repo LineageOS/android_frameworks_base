@@ -16,6 +16,7 @@
 package android.app.backup;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -62,7 +63,7 @@ public final class DelayedRestoreRequest implements Parcelable {
      */
     public static final int TYPE_MANAGED_PROFILE_PROVISIONED = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"TYPE_"},

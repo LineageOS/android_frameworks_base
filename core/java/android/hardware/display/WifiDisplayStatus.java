@@ -16,6 +16,7 @@
 
 package android.hardware.display;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -29,9 +30,8 @@ import java.util.Arrays;
  * <p>
  * This object is immutable.
  * </p>
- *
- * @hide
  */
+@Hide
 public final class WifiDisplayStatus implements Parcelable {
     private final int mFeatureState;
     private final int mScanState;

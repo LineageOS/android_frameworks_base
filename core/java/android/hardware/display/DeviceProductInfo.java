@@ -19,6 +19,7 @@ package android.hardware.display;
 import static com.android.graphics.surfaceflinger.flags.Flags.FLAG_PARSE_EDID_VERSION_AND_INPUT_TYPE_V2;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -38,7 +39,8 @@ import java.util.Objects;
  * product information about the intermediate device.
  */
 public final class DeviceProductInfo implements Parcelable {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = {"CONNECTION_TO_SINK_"}, value = {
             CONNECTION_TO_SINK_UNKNOWN,
             CONNECTION_TO_SINK_BUILT_IN,
@@ -48,7 +50,7 @@ public final class DeviceProductInfo implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ConnectionToSinkType { }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"VIDEO_INPUT_TYPE_"},
             value = {VIDEO_INPUT_TYPE_UNKNOWN, VIDEO_INPUT_TYPE_ANALOG, VIDEO_INPUT_TYPE_DIGITAL})
     @Retention(RetentionPolicy.SOURCE)
@@ -91,7 +93,7 @@ public final class DeviceProductInfo implements Parcelable {
     private final EdidStructureMetadata mEdidStructureMetadata;
     private final @VideoInputType int mVideoInputType;
 
-    /** @hide */
+    @Hide
     public DeviceProductInfo(String name, String manufacturerPnpId, String productId,
             Integer modelYear, ManufactureDate manufactureDate, int connectionToSinkType,
             EdidStructureMetadata edidStructureMetadata, @VideoInputType int videoInputType) {
@@ -390,9 +392,8 @@ public final class DeviceProductInfo implements Parcelable {
     /**
      * @return Manufacture date. Typically exactly one of model year or manufacture
      * date will be present.
-     *
-     * @hide
      */
+    @Hide
     public ManufactureDate getManufactureDate() {
         return mManufactureDate;
     }
@@ -490,9 +491,8 @@ public final class DeviceProductInfo implements Parcelable {
 
     /**
      * Stores information about the date of manufacture.
-     *
-     * @hide
      */
+    @Hide
     public static class ManufactureDate implements Parcelable {
         private final Integer mWeek;
         private final Integer mYear;

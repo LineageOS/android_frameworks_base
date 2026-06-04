@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -23,8 +24,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Interface for handling state changes in biometric sensors.
- * @hide
  */
+@Hide
 public abstract class BiometricStateListener extends IBiometricStateListener.Stub {
     // Operation has not started yet.
     public static final int STATE_IDLE = 0;

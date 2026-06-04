@@ -16,6 +16,7 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.app.backup.DelayedRestoreRequest;
@@ -23,9 +24,8 @@ import android.os.IBinder;
 
 /**
  * Local system service interface for {@link com.android.server.backup.BackupManagerService}.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public interface BackupManagerInternal {
 
     /**
@@ -45,8 +45,8 @@ public interface BackupManagerInternal {
      *
      * @param userId            User id for which the action should be performed.
      * @param request           The DelayedRestoreRequest to trigger.
-     * @hide
      */
+    @Hide
     void onDelayedRestoreConditionMetForUser(int userId, DelayedRestoreRequest request);
 
     /**
@@ -68,7 +68,7 @@ public interface BackupManagerInternal {
      *
      * @param userId The user id for which the cached data should be cleared.
      * @param packageName The package name for which the cached data should be cleared.
-     * @hide
      */
+    @Hide
     void onDelayedRestoreCachedDataExpiredForUser(int userId, @NonNull String packageName);
 }

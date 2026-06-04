@@ -17,6 +17,7 @@
 package android.hardware.display;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -148,9 +149,8 @@ public final class BrightnessCorrection implements Parcelable {
      *
      * @param serializer
      *      The XML serializer.
-     *
-     * @hide
      */
+    @Hide
     public void saveToXml(TypedXmlSerializer serializer) throws IOException {
         mImplementation.saveToXml(serializer);
     }
@@ -165,9 +165,8 @@ public final class BrightnessCorrection implements Parcelable {
      *      The parser failed to read the XML file.
      * @throws XmlPullParserException
      *      The parser failed to parse the XML file.
-     *
-     * @hide
      */
+    @Hide
     public static BrightnessCorrection loadFromXml(TypedXmlPullParser parser) throws IOException,
             XmlPullParserException {
         final int depth = parser.getDepth();

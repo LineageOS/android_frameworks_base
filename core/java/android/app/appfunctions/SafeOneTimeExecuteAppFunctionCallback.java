@@ -16,6 +16,7 @@
 
 package android.app.appfunctions;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.IBinder;
@@ -31,9 +32,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * A wrapper of IExecuteAppFunctionCallback which swallows the {@link RemoteException}. This
  * callback is intended for one-time use only. Subsequent calls to onResult() or onError() will be
  * ignored.
- *
- * @hide
  */
+@Hide
 public class SafeOneTimeExecuteAppFunctionCallback {
     private static final String TAG = "SafeOneTimeExecuteApp";
 

@@ -18,6 +18,7 @@ package android.view.inputmethod;
 
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -70,7 +71,8 @@ import java.util.List;
  * which is what clients use to communicate with the input method.
  */
 public interface InputMethod {
-    /** @hide **/
+
+    @Hide
     public static final String TAG = "InputMethod";
     /**
      * This is the interface name that a service implementing an input
@@ -102,8 +104,8 @@ public interface InputMethod {
      * IPC endpoint to do some other privileged operations.
      *
      * @param params Contains parameters to initialize the {@link InputMethodService}.
-     * @hide
      */
+    @Hide
     @MainThread
     default void initializeInternal(@NonNull IInputMethod.InitParams params) {
         attachToken(params.token);
@@ -114,9 +116,8 @@ public interface InputMethod {
      *
      * @param requestInfo information needed to create an {@link InlineSuggestionsRequest}.
      * @param cb {@link IInlineSuggestionsRequestCallback} used to pass back the request object.
-     *
-     * @hide
      */
+    @Hide
     default void onCreateInlineSuggestionsRequest(InlineSuggestionsRequestInfo requestInfo,
             IInlineSuggestionsRequestCallback cb) {
         try {
@@ -217,8 +218,8 @@ public interface InputMethod {
      * @see #startInput(InputConnection, EditorInfo)
      * @see #restartInput(InputConnection, EditorInfo)
      * @see EditorInfo
-     * @hide
      */
+    @Hide
     @MainThread
     default void dispatchStartInput(@Nullable InputConnection inputConnection,
             @NonNull IInputMethod.StartInputParams params) {
@@ -233,8 +234,8 @@ public interface InputMethod {
      * Notifies that {@link InputMethodNavButtonFlags} have been updated.
      *
      * @param navButtonFlags The new {@link InputMethodNavButtonFlags}.
-     * @hide
      */
+    @Hide
     @MainThread
     default void onNavButtonFlagsChanged(@InputMethodNavButtonFlags int navButtonFlags) {
     }
@@ -300,8 +301,8 @@ public interface InputMethod {
      * Request that any soft input part of the input method be shown to the user.
      *
      * @param statsToken the token tracking the current IME request.
-     * @hide
      */
+    @Hide
     @MainThread
     default void showSoftInputWithToken(@NonNull ImeTracker.Token statsToken) {
         showSoftInput(InputMethod.SHOW_EXPLICIT /* flags */, null /* resultReceiver */);
@@ -325,8 +326,8 @@ public interface InputMethod {
      * Request that any soft input part of the input method be hidden from the user.
      *
      * @param statsToken the token tracking the current IME request.
-     * @hide
      */
+    @Hide
     @MainThread
     default void hideSoftInputWithToken(@NonNull ImeTracker.Token statsToken) {
         hideSoftInput(0 /* flags */, null /* resultReceiver */);
@@ -368,8 +369,8 @@ public interface InputMethod {
      * @param isConnectionlessForDelegation whether the connectionless handwriting session is for
      *     delegation. If true, the recognised text should be saved and can later be committed by
      *     {@link #commitHandwritingDelegationTextIfAvailable}.
-     * @hide
      */
+    @Hide
     default void canStartStylusHandwriting(int requestId,
             @Nullable IConnectionlessHandwritingCallback connectionlessCallback,
             @Nullable CursorAnchorInfo cursorAnchorInfo, boolean isConnectionlessForDelegation) {
@@ -379,16 +380,16 @@ public interface InputMethod {
     /**
      * This method is called when the user tapped or clicked an {@link android.widget.Editor}.
      * @param toolType {@link android.view.MotionEvent#getToolType(int)} used for clicking editor.
-     * @hide
      */
+    @Hide
     default void updateEditorToolType(int toolType) {
         // intentionally empty
     }
 
     /**
      * Start stylus handwriting session.
-     * @hide
      */
+    @Hide
     default void startStylusHandwriting(
             int requestId, @NonNull InputChannel channel, @Nullable List<MotionEvent> events) {
         // intentionally empty
@@ -397,9 +398,8 @@ public interface InputMethod {
     /**
      * Commits recognised text that was previously saved from a connectionless handwriting session
      * for delegation.
-     *
-     * @hide
      */
+    @Hide
     default void commitHandwritingDelegationTextIfAvailable() {
         // intentionally empty
     }
@@ -407,41 +407,40 @@ public interface InputMethod {
     /**
      * Discards recognised text that was previously saved from a connectionless handwriting session
      * for delegation.
-     *
-     * @hide
      */
+    @Hide
     default void discardHandwritingDelegationText() {
         // intentionally empty
     }
 
     /**
      * Initialize Ink window early-on.
-     * @hide
      */
+    @Hide
     default void initInkWindow() {
         // intentionally empty
     }
 
     /**
      * Finish stylus handwriting session.
-     * @hide
      */
+    @Hide
     default void finishStylusHandwriting() {
         // intentionally empty
     }
 
     /**
      * Remove stylus handwriting window.
-     * @hide
      */
+    @Hide
     default void removeStylusHandwritingWindow() {
         // intentionally empty
     }
 
     /**
      * Set a stylus idle-timeout after which handwriting {@code InkWindow} will be removed.
-     * @hide
      */
+    @Hide
     default void setStylusWindowIdleTimeoutForTest(@DurationMillisLong long timeout) {
         // intentionally empty
     }

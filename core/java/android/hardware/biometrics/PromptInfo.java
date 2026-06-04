@@ -17,6 +17,7 @@
 package android.hardware.biometrics;
 
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -31,8 +32,8 @@ import java.util.List;
 
 /**
  * Contains the information set/requested by the caller of the {@link BiometricPrompt}
- * @hide
  */
+@Hide
 public class PromptInfo implements Parcelable {
     @DrawableRes private int mLogoRes;
     @Nullable private Bitmap mLogoBitmap;

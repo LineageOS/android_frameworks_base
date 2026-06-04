@@ -17,6 +17,7 @@
 package android.companion.virtual.sensor;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -48,17 +49,13 @@ public final class VirtualSensor implements Parcelable {
     // Only one additional info frame set at a time.
     private final Object mAdditionalInfoLock = new Object();
 
-    /**
-     * @hide
-     */
+    @Hide
     public VirtualSensor(int handle, int type, String name, IVirtualDevice virtualDevice,
             IBinder token) {
         this(handle, type, name, /*flags=*/0, virtualDevice, token);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public VirtualSensor(int handle, int type, String name, int flags, IVirtualDevice virtualDevice,
             IBinder token) {
         mHandle = handle;

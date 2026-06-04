@@ -16,13 +16,14 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.app.backup.FullBackup.BackupScheme.PathWithRequiredFlags;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.Collection;
 
-/** @hide */
+@Hide
 public class BackupUtils {
 
     private BackupUtils() {}

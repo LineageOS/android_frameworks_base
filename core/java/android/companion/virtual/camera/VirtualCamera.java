@@ -17,6 +17,7 @@
 package android.companion.virtual.camera;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -67,8 +68,8 @@ public final class VirtualCamera implements Closeable {
      *
      * @param virtualDevice The Binder object representing this camera in the server.
      * @param config Configuration for the new virtual camera
-     * @hide
      */
+    @Hide
     public VirtualCamera(
             @NonNull IVirtualDevice virtualDevice,
             @NonNull String cameraId,
@@ -78,7 +79,7 @@ public final class VirtualCamera implements Closeable {
         mConfig = Objects.requireNonNull(config);
     }
 
-    /** @hide */
+    @Hide
     public static boolean isSupported() {
         if (!Flags.virtualCameraSupportApi()) {
             throw new UnsupportedOperationException(

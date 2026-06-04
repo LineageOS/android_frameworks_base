@@ -17,6 +17,7 @@
 package android.hardware.display;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -135,8 +136,8 @@ public final class BrightnessConfiguration implements Parcelable {
 
     /**
      * Returns description string.
-     * @hide
      */
+    @Hide
     public String getDescription() {
         return mDescription;
     }
@@ -339,9 +340,8 @@ public final class BrightnessConfiguration implements Parcelable {
      *
      * @param serializer
      *      The XML serializer.
-     *
-     * @hide
      */
+    @Hide
     public void saveToXml(@NonNull TypedXmlSerializer serializer) throws IOException {
         serializer.startTag(null, TAG_BRIGHTNESS_CURVE);
         if (mDescription != null) {
@@ -403,9 +403,8 @@ public final class BrightnessConfiguration implements Parcelable {
      *      The parser failed to read the XML file.
      * @throws XmlPullParserException
      *      The parser failed to parse the XML file.
-     *
-     * @hide
      */
+    @Hide
     public static BrightnessConfiguration loadFromXml(@NonNull TypedXmlPullParser parser)
             throws IOException, XmlPullParserException {
         String description = null;

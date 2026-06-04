@@ -16,6 +16,7 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -23,11 +24,11 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Annotations related to Android Backup&Restore.
- *
- * @hide
  */
+@Hide
 public class BackupAnnotations {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         OperationType.UNKNOWN,
@@ -43,9 +44,8 @@ public class BackupAnnotations {
     /**
      * Denotes where the backup data is going (e.g. to the cloud or directly to the other device)
      * during backup or where it is coming from during restore.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         BackupDestination.CLOUD,

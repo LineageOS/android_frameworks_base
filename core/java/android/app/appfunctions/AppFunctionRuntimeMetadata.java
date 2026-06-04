@@ -22,6 +22,7 @@ import static android.app.appfunctions.AppFunctionManager.APP_FUNCTION_STATE_ENA
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.appfunctions.AppFunctionManager.EnabledState;
@@ -37,9 +38,8 @@ import java.util.Objects;
  *
  * <p>This is a temporary solution for app function indexing, as later we would like to index the
  * actual function signature entity class shape instead of just the schema info.
- *
- * @hide
  */
+@Hide
 // TODO(b/357551503): Link to canonical docs rather than duplicating once they
 // are available.
 @FlaggedApi(FLAG_ENABLE_APP_FUNCTION_MANAGER)

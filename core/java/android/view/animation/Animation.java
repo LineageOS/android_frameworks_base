@@ -18,6 +18,7 @@ package android.view.animation;
 
 import android.annotation.AnimRes;
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.InterpolatorRes;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -336,9 +337,7 @@ public abstract class Animation implements Cloneable {
         mMore = mOneMoreTime = false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void detach() {
         if (mStarted && !mEnded) {
@@ -380,9 +379,8 @@ public abstract class Animation implements Cloneable {
 
     /**
      * Sets the handler used to invoke listeners.
-     *
-     * @hide
      */
+    @Hide
     public void setListenerHandler(Handler handler) {
         if (mListenerHandler == null) {
             mOnStart = new Runnable() {
@@ -689,8 +687,8 @@ public abstract class Animation implements Cloneable {
      *
      * @param showWallpaper Whether the wallpaper should be shown during the animation.
      * @attr ref android.R.styleable#Animation_detachWallpaper
-     * @hide
      */
+    @Hide
     public void setShowWallpaper(boolean showWallpaper) {
         mShowWallpaper = showWallpaper;
     }
@@ -702,8 +700,8 @@ public abstract class Animation implements Cloneable {
      * @param hasRoundedCorners Whether the window should have rounded corners or not.
      * @attr ref android.R.styleable#Animation_hasRoundedCorners
      * @see com.android.internal.policy.ScreenDecorationsUtils#getWindowCornerRadius(Resources)
-     * @hide
      */
+    @Hide
     public void setHasRoundedCorners(boolean hasRoundedCorners) {
         mHasRoundedCorners = hasRoundedCorners;
     }
@@ -865,8 +863,8 @@ public abstract class Animation implements Cloneable {
      * @return If run as a window animation, returns whether the wallpaper will be shown behind
      *         during the animation.
      * @attr ref android.R.styleable#Animation_showWallpaper
-     * @hide
      */
+    @Hide
     public boolean getShowWallpaper() {
         return mShowWallpaper;
     }
@@ -875,17 +873,16 @@ public abstract class Animation implements Cloneable {
      * @return if a window animation should have rounded corners or not.
      *
      * @attr ref android.R.styleable#Animation_hasRoundedCorners
-     * @hide
      */
+    @Hide
     public boolean hasRoundedCorners() {
         return mHasRoundedCorners;
     }
 
     /**
      * @return the edges to which outsets should be applied if run as a windoow animation.
-     *
-     * @hide
      */
+    @Hide
     @WindowInsets.Side.InsetsSide
     public int getExtensionEdges() {
         return 0x0;
@@ -991,8 +988,8 @@ public abstract class Animation implements Cloneable {
      *                       end.
      * @param outTransformation A transformation object that is provided by the
      *        caller and will be filled in by the animation.
-     * @hide
      */
+    @Hide
     public void getTransformationAt(float normalizedTime, Transformation outTransformation) {
         final float interpolatedTime = mInterpolator.getInterpolation(normalizedTime);
         applyTransformation(interpolatedTime, outTransformation);
@@ -1202,9 +1199,8 @@ public abstract class Animation implements Cloneable {
      * @param bottom
      * @param invalidate
      * @param transformation
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void getInvalidateRegion(int left, int top, int right, int bottom,
             RectF invalidate, Transformation transformation) {
@@ -1234,9 +1230,8 @@ public abstract class Animation implements Cloneable {
      * @param top
      * @param right
      * @param bottom
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void initializeInvalidateRegion(int left, int top, int right, int bottom) {
         final RectF region = mPreviousRegion;
@@ -1261,9 +1256,8 @@ public abstract class Animation implements Cloneable {
 
     /**
      * Return true if this animation changes the view's alpha property.
-     *
-     * @hide
      */
+    @Hide
     public boolean hasAlpha() {
         return false;
     }

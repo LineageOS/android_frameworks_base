@@ -15,10 +15,10 @@
  */
 
 package android.hardware.display;
+import android.annotation.Hide;
 
-/**
- * @hide
- */
+
+@Hide
 public final class DisplayedContentSample {
     private long mNumFrames;
     private long[] mSamplesComponent0;

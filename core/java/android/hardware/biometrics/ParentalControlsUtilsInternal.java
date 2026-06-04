@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.DevicePolicyManager;
@@ -29,8 +30,8 @@ import android.provider.Settings;
 /**
  * "Base" functionality. For settings-specific functionality (which may rely on this base
  * functionality), see {@link com.android.settings.biometrics.ParentalControlsUtils}
- * @hide
  */
+@Hide
 public class ParentalControlsUtilsInternal {
 
     private static final String TEST_ALWAYS_REQUIRE_CONSENT_PACKAGE =

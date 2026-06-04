@@ -17,6 +17,7 @@
 package android.companion.virtual.computercontrol;
 
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -28,9 +29,8 @@ import java.util.Map;
 /**
  * Automation consent manager for {@link ComputerControlSession}. To be used to manage which agent
  * application can automate which target applications.
- *
- * @hide
  */
+@Hide
 public interface ComputerControlConsentManager {
 
     /**
@@ -51,7 +51,7 @@ public interface ComputerControlConsentManager {
      */
     int NOT_ALLOWED = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {""}, value = {
             ALLOWED,
             DEFAULT,

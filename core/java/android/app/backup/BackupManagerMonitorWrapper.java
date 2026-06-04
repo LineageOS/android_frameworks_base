@@ -16,6 +16,7 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Bundle;
 import android.os.RemoteException;
@@ -29,9 +30,8 @@ import com.android.internal.annotations.VisibleForTesting;
  * The caller implements {@link BackupManagerMonitor} and passes it into framework APIs that run on
  * the caller's process. Those framework APIs will then wrap it around this class when doing the
  * actual IPC.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public class BackupManagerMonitorWrapper extends IBackupManagerMonitor.Stub {
     @Nullable

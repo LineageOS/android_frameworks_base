@@ -16,6 +16,7 @@
 
 package android.view.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
 import android.inputmethodservice.InputMethodService;
@@ -142,9 +143,8 @@ public interface InputMethodSession {
      * @param event the event that may need verification.
      * @return {@code true} if {@link KeyEvent} should be verified for authenticity before
      * dispatch, {@code false} otherwise.
-     *
-     * @hide
      */
+    @Hide
     default boolean onShouldVerifyKeyEvent(@NonNull KeyEvent event) {
         return false;
     }
@@ -216,8 +216,8 @@ public interface InputMethodSession {
 
     /**
      * Notify IME directly to remove surface as it is no longer visible.
-     * @hide
      */
+    @Hide
     public void removeImeSurface();
 
     /**
@@ -230,8 +230,8 @@ public interface InputMethodSession {
      * @param inputConnection specifies which {@link InputConnection} is being updated.
      * @param sessionId the ID to be specified to
      *                       {@link com.android.internal.inputmethod.InputConnectionCommandHeader}.
-     * @hide
      */
+    @Hide
     default void invalidateInputInternal(EditorInfo editorInfo,
             IRemoteInputConnection inputConnection, int sessionId) {
     }

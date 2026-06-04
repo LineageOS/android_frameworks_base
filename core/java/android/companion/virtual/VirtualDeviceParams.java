@@ -23,6 +23,7 @@ import static java.util.concurrent.TimeUnit.MICROSECONDS;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -67,7 +68,7 @@ import java.util.concurrent.Executor;
 @SystemApi
 public final class VirtualDeviceParams implements Parcelable {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "LOCK_STATE_",
             value = {LOCK_STATE_DEFAULT, LOCK_STATE_ALWAYS_UNLOCKED})
     @Retention(RetentionPolicy.SOURCE)
@@ -85,7 +86,7 @@ public final class VirtualDeviceParams implements Parcelable {
      */
     public static final int LOCK_STATE_ALWAYS_UNLOCKED = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "ACTIVITY_POLICY_",
             value = {ACTIVITY_POLICY_DEFAULT_ALLOWED, ACTIVITY_POLICY_DEFAULT_BLOCKED})
     @Retention(RetentionPolicy.SOURCE)
@@ -110,7 +111,7 @@ public final class VirtualDeviceParams implements Parcelable {
     @Deprecated
     public static final int ACTIVITY_POLICY_DEFAULT_BLOCKED = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "NAVIGATION_POLICY_",
         value = {NAVIGATION_POLICY_DEFAULT_ALLOWED, NAVIGATION_POLICY_DEFAULT_BLOCKED})
     @Retention(RetentionPolicy.SOURCE)
@@ -135,7 +136,7 @@ public final class VirtualDeviceParams implements Parcelable {
     @Deprecated
     public static final int NAVIGATION_POLICY_DEFAULT_BLOCKED = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "DEVICE_POLICY_",  value = {DEVICE_POLICY_INVALID, DEVICE_POLICY_DEFAULT,
             DEVICE_POLICY_CUSTOM})
     @Retention(RetentionPolicy.SOURCE)
@@ -165,8 +166,8 @@ public final class VirtualDeviceParams implements Parcelable {
     /**
      * Any relevant component must be able to interpret the correct meaning of a custom policy for
      * a given policy type.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "POLICY_TYPE_", value = {POLICY_TYPE_SENSORS, POLICY_TYPE_AUDIO,
             POLICY_TYPE_RECENTS, POLICY_TYPE_ACTIVITY, POLICY_TYPE_CLIPBOARD, POLICY_TYPE_CAMERA,
             POLICY_TYPE_BLOCKED_ACTIVITY, POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS,
@@ -179,8 +180,8 @@ public final class VirtualDeviceParams implements Parcelable {
      * Policy types that can be dynamically changed during the virtual device's lifetime.
      *
      * @see VirtualDeviceManager.VirtualDevice#setDevicePolicy
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "POLICY_TYPE_", value = {POLICY_TYPE_RECENTS, POLICY_TYPE_ACTIVITY,
             POLICY_TYPE_CLIPBOARD, POLICY_TYPE_BLOCKED_ACTIVITY})
     @Retention(RetentionPolicy.SOURCE)
@@ -191,8 +192,8 @@ public final class VirtualDeviceParams implements Parcelable {
      * Policy types that can be dynamically changed for a specific display.
      *
      * @see VirtualDeviceManager.VirtualDevice#setDevicePolicy(int, int, int)
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "POLICY_TYPE_", value = {POLICY_TYPE_RECENTS, POLICY_TYPE_ACTIVITY})
     @Retention(RetentionPolicy.SOURCE)
     @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
@@ -488,9 +489,8 @@ public final class VirtualDeviceParams implements Parcelable {
      *
      * <p>If empty (default), this field should be ignored and only the other constraints should be
      * applied.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public Set<UserHandle> getAllowedUsers() {
         return Collections.unmodifiableSet(mAllowedUsers);
@@ -629,8 +629,8 @@ public final class VirtualDeviceParams implements Parcelable {
 
     /**
      * Returns all device policies.
-     * @hide
      */
+    @Hide
     public @NonNull SparseIntArray getDevicePolicies() {
         return mDevicePolicies;
     }
@@ -647,8 +647,8 @@ public final class VirtualDeviceParams implements Parcelable {
     /**
      * Returns the callback to get notified about changes in the sensor listeners or sensor direct
      * channel configuration.
-     * @hide
      */
+    @Hide
     @Nullable
     public IVirtualSensorCallback getVirtualSensorCallback() {
         return mVirtualSensorCallback;
@@ -804,8 +804,8 @@ public final class VirtualDeviceParams implements Parcelable {
 
     /**
      * Dumps debugging information about the VirtualDeviceParams
-     * @hide
      */
+    @Hide
     public void dump(PrintWriter pw, String prefix) {
         pw.println(prefix + "mName=" + mName);
         pw.println(prefix + "mLockState=" + mLockState);
@@ -1050,9 +1050,8 @@ public final class VirtualDeviceParams implements Parcelable {
          *
          * <p>If set to empty (default), this field is ignored and only the other constraints will
          * be applied.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setAllowedUsers(@NonNull Set<UserHandle> allowedUsers) {
             mAllowedUsers = Objects.requireNonNull(allowedUsers);

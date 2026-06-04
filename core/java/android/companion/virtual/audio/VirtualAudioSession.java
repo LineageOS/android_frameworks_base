@@ -16,6 +16,7 @@
 
 package android.companion.virtual.audio;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -48,9 +49,8 @@ import java.util.concurrent.Executor;
 /**
  * Manages an ongiong audio session in which audio can be captured (recorded) and/or
  * injected from a remote device.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public final class VirtualAudioSession extends IAudioRoutingCallback.Stub implements
         UserRestrictionsCallback, Closeable {
@@ -79,9 +79,8 @@ public final class VirtualAudioSession extends IAudioRoutingCallback.Stub implem
 
     /**
      * Class to receive {@link IAudioConfigChangedCallback} callbacks from service.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static final class AudioConfigChangedCallback extends IAudioConfigChangedCallback.Stub {
         private final Executor mExecutor;
@@ -166,14 +165,14 @@ public final class VirtualAudioSession extends IAudioRoutingCallback.Stub implem
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     @Nullable
     public AudioConfigChangedCallback getAudioConfigChangedListener() {
         return mAudioConfigChangedCallback;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     @Nullable
     public AudioCapture getAudioCapture() {
@@ -182,7 +181,7 @@ public final class VirtualAudioSession extends IAudioRoutingCallback.Stub implem
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     @Nullable
     public AudioInjection getAudioInjection() {
@@ -373,7 +372,7 @@ public final class VirtualAudioSession extends IAudioRoutingCallback.Stub implem
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public IntArray getReroutedAppUids() {
         synchronized (mLock) {

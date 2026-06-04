@@ -18,6 +18,7 @@ package android.app.ambientcontext;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -51,12 +52,12 @@ import java.util.function.Consumer;
 @SystemApi
 @SystemService(Context.AMBIENT_CONTEXT_SERVICE)
 public final class AmbientContextManager {
+
     /**
      * The bundle key for the service status query result, used in
      * {@code RemoteCallback#sendResult}.
-     *
-     * @hide
      */
+    @Hide
     public static final String STATUS_RESPONSE_BUNDLE_KEY =
             "android.app.ambientcontext.AmbientContextStatusBundleKey";
 
@@ -98,7 +99,7 @@ public final class AmbientContextManager {
      */
     public static final int STATUS_ACCESS_DENIED = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATUS_" }, value = {
             STATUS_UNKNOWN,
             STATUS_SUCCESS,
@@ -129,9 +130,7 @@ public final class AmbientContextManager {
     private final Context mContext;
     private final IAmbientContextManager mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public AmbientContextManager(Context context, IAmbientContextManager service) {
         mContext = context;
         mService = service;
@@ -339,9 +338,8 @@ public final class AmbientContextManager {
      * it will return {@link AmbientContextManager#STATUS_SERVICE_UNAVAILABLE}
      * After registerObserver succeeds and when the service detects an event, the service will
      * trigger {@link AmbientContextCallback#onEvents(List)}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.ACCESS_AMBIENT_CONTEXT_EVENT)
     public void registerObserver(
             @NonNull AmbientContextEventRequest request,

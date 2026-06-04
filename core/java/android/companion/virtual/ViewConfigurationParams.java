@@ -18,6 +18,7 @@ package android.companion.virtual;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -38,9 +39,7 @@ import java.util.Objects;
 @FlaggedApi(Flags.FLAG_VIEWCONFIGURATION_APIS)
 public final class ViewConfigurationParams implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int INVALID_VALUE = -1;
 
     private final int mTouchSlopPixels;

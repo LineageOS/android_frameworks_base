@@ -16,6 +16,7 @@
 
 package android.view.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -100,8 +101,8 @@ public final class InputContentInfo implements Parcelable {
 
     /**
      * @return {@code true} if all the fields are valid.
-     * @hide
      */
+    @Hide
     public boolean validate() {
         return validateInternal(mContentUri, mDescription, mLinkUri, false /* throwException */);
     }
@@ -189,8 +190,8 @@ public final class InputContentInfo implements Parcelable {
      * <p>TODO(yukawa): Come up with an idea to make {@link InputContentInfo} immutable.</p>
      *
      * @param token special URI token obtained from the system.
-     * @hide
      */
+    @Hide
     public void setUriToken(IInputContentUriToken token) {
         if (mUriToken != null) {
             throw new IllegalStateException("URI token is already set");

@@ -18,6 +18,7 @@ package android.app.backup;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -143,9 +144,8 @@ public class BackupManager {
     /**
      * Intent extra when any subsidiary backup-related UI is launched from Settings:  does
      * device policy or configuration permit backup operations to run at all?
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BACKUP_SERVICES_AVAILABLE = "backup_services_available";
 
     /**
@@ -183,10 +183,11 @@ public class BackupManager {
     private Context mContext;
 
     /**
-     * @hide Making this package private is not sufficient for the test to access it, that's because
+     * Making this package private is not sufficient for the test to access it, that's because
      * the test is in the same package but is loaded with a different class loader. Package
      * private members are not accessible across class loaders. So we make it public and @hide it.
      */
+    @Hide
     @UnsupportedAppUsage
     @VisibleForTesting
     public static IBackupManager sService;
@@ -267,9 +268,8 @@ public class BackupManager {
      * same as the user the caller is running under.
      * @param userId The user to back up
      * @param packageName The package name identifying the application to back up.
-     *
-     * @hide
      */
+    @Hide
     public static void dataChangedForUser(int userId, String packageName) {
         checkServiceBinder();
         if (sService != null) {
@@ -440,8 +440,8 @@ public class BackupManager {
      * If this change is enabled, the {@code BACKUP} permission needed for
      * {@code isBackupServiceActive()} will be enforced on the service end
      * rather than client-side in {@link BackupManager}.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.R)
     public static final long IS_BACKUP_SERVICE_ACTIVE_ENFORCE_PERMISSION_IN_SERVICE = 158482162;

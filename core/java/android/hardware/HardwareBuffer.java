@@ -17,6 +17,7 @@
 package android.hardware;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.LongDef;
@@ -48,7 +49,8 @@ import java.lang.annotation.RetentionPolicy;
  * For more information, see the NDK documentation for <code>AHardwareBuffer</code>.
  */
 public final class HardwareBuffer implements Parcelable, AutoCloseable {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "RGB", "BLOB", "YCBCR_", "D_", "DS_", "S_" }, value = {
             RGBA_8888,
@@ -241,7 +243,7 @@ public final class HardwareBuffer implements Parcelable, AutoCloseable {
 
     private final CloseGuard mCloseGuard = CloseGuard.get();
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @LongDef(flag = true, value = {USAGE_CPU_READ_RARELY, USAGE_CPU_READ_OFTEN,
             USAGE_CPU_WRITE_RARELY, USAGE_CPU_WRITE_OFTEN, USAGE_GPU_SAMPLED_IMAGE,
@@ -367,21 +369,19 @@ public final class HardwareBuffer implements Parcelable, AutoCloseable {
     }
 
     /**
-     * @hide
      * Returns a <code>HardwareBuffer</code> instance from <code>GraphicBuffer</code>
      *
      * @param graphicBuffer A GraphicBuffer to be wrapped as HardwareBuffer
      * @return A <code>HardwareBuffer</code> instance.
      */
+    @Hide
     @NonNull
     public static HardwareBuffer createFromGraphicBuffer(@NonNull GraphicBuffer graphicBuffer) {
         long nativeObject = nCreateFromGraphicBuffer(graphicBuffer);
         return new HardwareBuffer(nativeObject);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private static NativeAllocationRegistry getRegistry(long size) {
         final long func = nGetNativeFinalizer();
         final Class cls = HardwareBuffer.class;
@@ -472,9 +472,9 @@ public final class HardwareBuffer implements Parcelable, AutoCloseable {
     }
 
     /**
-     * @hide
      * Sets SMPTE 2094-50 as a property of the HardwareBuffer.
      */
+    @Hide
     public void setSmpte2094_50(@NonNull byte[] metadata, int offset, int length) {
         checkClosed("setSmpte2094_50");
 
@@ -497,9 +497,9 @@ public final class HardwareBuffer implements Parcelable, AutoCloseable {
     }
 
     /**
-     * @hide
      * Clears SMPTE 2094-50 as a property of the HardwareBuffer.
      */
+    @Hide
     public void clearSmpte2094_50() {
         checkClosed("setSmpte2094_50");
         nSetSmpte2094_50(mNativeObject, null, 0, 0);

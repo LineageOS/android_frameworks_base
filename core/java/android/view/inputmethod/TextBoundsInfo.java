@@ -16,6 +16,7 @@
 
 package android.view.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -82,7 +83,7 @@ public final class TextBoundsInfo implements Parcelable {
     public static final int FLAG_LINE_IS_RTL = 1 << 3;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "FLAG_", flag = true, value = {
             FLAG_CHARACTER_WHITESPACE,
             FLAG_CHARACTER_LINEFEED,
@@ -974,8 +975,8 @@ public final class TextBoundsInfo implements Parcelable {
      *
      * @see TextBoundsInfoResult
      * @see InputConnection#requestTextBoundsInfo(RectF, Executor, Consumer)
-     * @hide
      */
+    @Hide
     @NonNull
     public Bundle toBundle() {
         final Bundle bundle = new Bundle();
@@ -984,7 +985,7 @@ public final class TextBoundsInfo implements Parcelable {
 
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public static TextBoundsInfo createFromBundle(@Nullable Bundle bundle) {
         if (bundle == null) return null;

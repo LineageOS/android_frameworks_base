@@ -17,6 +17,7 @@
 package android.hardware.biometrics;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -27,9 +28,8 @@ import java.util.Objects;
  * This class contains enrollment information. It keeps track of the modality type (e.g.
  * fingerprint, face) and corresponding {@link BiometricEnrollmentStatus}. This is for
  * internal use in {@link com.android.server.biometrics.AuthService}, so it has to be parcelable.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_MOVE_FM_API_TO_BM)
 public final class BiometricEnrollmentStatusInternal implements Parcelable {
     @BiometricManager.BiometricModality

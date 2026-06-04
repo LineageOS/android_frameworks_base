@@ -16,6 +16,7 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.app.WallpaperManager;
 import android.content.Context;
 import android.os.Environment;
@@ -31,9 +32,8 @@ import java.io.IOException;
  * We no longer back up wallpapers with this helper, but we do need to process restores
  * of legacy backup payloads.  We just take the restored image as-is and apply it as the
  * system wallpaper using the public "set the wallpaper" API.
- *
- * @hide
  */
+@Hide
 public class WallpaperBackupHelper extends FileBackupHelperBase implements BackupHelper {
     private static final String TAG = "WallpaperBackupHelper";
     private static final boolean DEBUG = false;

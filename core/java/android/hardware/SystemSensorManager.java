@@ -24,6 +24,7 @@ import static android.content.Context.DEVICE_ID_DEFAULT;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.hardware.flags.Flags.suspendSensorEventDeliveryOnFrozenPid;
 
+import android.annotation.Hide;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceParams;
 import android.compat.Compatibility;
@@ -64,9 +65,8 @@ import java.util.Optional;
 /**
  * Sensor manager implementation that communicates with the built-in
  * system sensors.
- *
- * @hide
  */
+@Hide
 public class SystemSensorManager extends SensorManager {
     //TODO: disable extra logging before release
     private static final boolean DEBUG_DYNAMIC_SENSOR = true;
@@ -160,7 +160,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public SystemSensorManager(Context context, Looper mainLooper) {
         synchronized (sLock) {
             if (!sNativeClassInited) {
@@ -196,7 +196,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public List<Sensor> getSensorList(int type) {
         final int deviceId = mContext.getDeviceId();
@@ -236,7 +236,7 @@ public class SystemSensorManager extends SensorManager {
         return list;
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected List<Sensor> getFullSensorList() {
         final int deviceId = mContext.getDeviceId();
@@ -258,13 +258,13 @@ public class SystemSensorManager extends SensorManager {
         return fullList;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public Sensor getSensorByHandle(int sensorHandle) {
         return mHandleToSensor.get(sensorHandle);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected List<Sensor> getFullDynamicSensorList() {
         // only set up broadcast receiver if the application tries to find dynamic sensors or
@@ -274,7 +274,7 @@ public class SystemSensorManager extends SensorManager {
         return mFullDynamicSensorsList;
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean registerListenerImpl(SensorEventListener listener, Sensor sensor,
             int delayUs, Handler handler, int maxBatchReportLatencyUs, int reservedFlags) {
@@ -338,7 +338,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void unregisterListenerImpl(SensorEventListener listener, Sensor sensor) {
         // Trigger Sensors should use the cancelTriggerSensor call.
@@ -363,7 +363,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean requestTriggerSensorImpl(TriggerEventListener listener, Sensor sensor) {
         if (sensor == null) throw new IllegalArgumentException("sensor cannot be null");
@@ -398,7 +398,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean cancelTriggerSensorImpl(TriggerEventListener listener, Sensor sensor,
             boolean disable) {
@@ -663,7 +663,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     protected void registerDynamicSensorCallbackImpl(
             DynamicSensorCallback callback, Handler handler) {
         if (DEBUG_DYNAMIC_SENSOR) {
@@ -684,7 +684,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     protected void unregisterDynamicSensorCallbackImpl(
             DynamicSensorCallback callback) {
         if (DEBUG_DYNAMIC_SENSOR) {
@@ -740,7 +740,7 @@ public class SystemSensorManager extends SensorManager {
         return changed;
     }
 
-    /** @hide */
+    @Hide
     protected int configureDirectChannelImpl(
             SensorDirectChannel channel, Sensor sensor, int rate) {
         if (!channel.isOpen()) {
@@ -779,7 +779,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     protected SensorDirectChannel createDirectChannelImpl(
             MemoryFile memoryFile, HardwareBuffer hardwareBuffer) {
         int deviceId = mContext.getDeviceId();
@@ -850,7 +850,7 @@ public class SystemSensorManager extends SensorManager {
         return new SensorDirectChannel(this, id, type, size);
     }
 
-    /** @hide */
+    @Hide
     protected void destroyDirectChannelImpl(SensorDirectChannel channel) {
         if (channel != null) {
             nativeDestroyDirectChannel(mNativeInstance, channel.getNativeHandle());

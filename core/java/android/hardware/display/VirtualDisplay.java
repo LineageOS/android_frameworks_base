@@ -15,6 +15,7 @@
  */
 package android.hardware.display;
 
+import android.annotation.Hide;
 import android.view.Display;
 import android.view.Surface;
 
@@ -58,9 +59,7 @@ public final class VirtualDisplay {
         return mSurface;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public IVirtualDisplayCallback getToken() {
         return mToken;
     }

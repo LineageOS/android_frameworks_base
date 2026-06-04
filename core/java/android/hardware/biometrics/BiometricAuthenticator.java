@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.hardware.biometrics.BiometricPrompt.AuthenticationResultType;
 import android.os.CancellationSignal;
@@ -27,45 +28,43 @@ import java.util.concurrent.Executor;
 
 /**
  * This is the common interface that all biometric authentication classes should implement.
- * @hide
  */
+@Hide
 public interface BiometricAuthenticator {
 
     /**
      * No biometric methods or nothing has been enrolled.
      * Move/expose these in BiometricPrompt if we ever want to allow applications to "denylist"
      * modalities when calling authenticate().
-     * @hide
      */
+    @Hide
     int TYPE_NONE = 0;
 
     /**
      * Constant representing credential (PIN, pattern, or password).
-     * @hide
      */
+    @Hide
     int TYPE_CREDENTIAL = 1 << 0;
 
     /**
      * Constant representing fingerprint.
-     * @hide
      */
+    @Hide
     int TYPE_FINGERPRINT = 1 << 1;
 
     /**
      * Constant representing iris.
-     * @hide
      */
+    @Hide
     int TYPE_IRIS = 1 << 2;
 
     /**
      * Constant representing face.
-     * @hide
      */
+    @Hide
     int TYPE_FACE = 1 << 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     int TYPE_ANY_BIOMETRIC = TYPE_FINGERPRINT | TYPE_IRIS | TYPE_FACE;
 
     @IntDef(flag = true, value = {
@@ -80,8 +79,8 @@ public interface BiometricAuthenticator {
 
     /**
      * Container for biometric data
-     * @hide
      */
+    @Hide
     abstract class Identifier implements Parcelable {
         private CharSequence mName;
         private int mBiometricId;
@@ -139,9 +138,7 @@ public interface BiometricAuthenticator {
         private @AuthenticationResultType int mAuthenticationType;
         private int mUserId;
 
-        /**
-         * @hide
-         */
+        @Hide
         public AuthenticationResult() { }
 
         /**
@@ -150,8 +147,8 @@ public interface BiometricAuthenticator {
          * @param authenticationType
          * @param identifier
          * @param userId
-         * @hide
          */
+        @Hide
         public AuthenticationResult(CryptoObject crypto,
                 @AuthenticationResultType int authenticationType, Identifier identifier,
                 int userId) {
@@ -185,16 +182,16 @@ public interface BiometricAuthenticator {
          * Obtain the biometric identifier associated with this operation. Applications are strongly
          * discouraged from associating specific identifiers with specific applications or
          * operations.
-         * @hide
          */
+        @Hide
         public Identifier getId() {
             return mIdentifier;
         }
 
         /**
          * Obtain the userId for which this biometric was authenticated.
-         * @hide
          */
+        @Hide
         public int getUserId() {
             return mUserId;
         }
@@ -231,8 +228,8 @@ public interface BiometricAuthenticator {
 
         /**
          * Called when a biometric has been acquired, but hasn't been processed yet.
-         * @hide
          */
+        @Hide
         public void onAuthenticationAcquired(int acquireInfo) {}
     }
 }

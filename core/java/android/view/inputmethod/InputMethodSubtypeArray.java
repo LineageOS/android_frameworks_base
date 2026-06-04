@@ -16,6 +16,7 @@
 
 package android.view.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.BadParcelableException;
@@ -41,9 +42,8 @@ import java.util.zip.GZIPOutputStream;
  * <li>Lazily unmarshalling objects</li>
  * <li>Caching the marshalled data when appropriate</li>
  * </ul>
- *
- * @hide
  */
+@Hide
 public class InputMethodSubtypeArray {
     private final static String TAG = "InputMethodSubtypeArray";
 

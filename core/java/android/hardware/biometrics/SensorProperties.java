@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
@@ -51,9 +52,7 @@ public class SensorProperties {
      */
     public static final int STRENGTH_STRONG = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({STRENGTH_CONVENIENCE, STRENGTH_WEAK, STRENGTH_STRONG})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Strength {}
@@ -68,9 +67,7 @@ public class SensorProperties {
         @NonNull private final String mSerialNumber;
         @NonNull private final String mSoftwareVersion;
 
-        /**
-         * @hide
-         */
+        @Hide
         public ComponentInfo(@NonNull String componentId, @NonNull String hardwareVersion,
                 @NonNull String firmwareVersion, @NonNull String serialNumber,
                 @NonNull String softwareVersion) {
@@ -124,8 +121,8 @@ public class SensorProperties {
 
         /**
          * Constructs a {@link ComponentInfo} from the internal parcelable representation.
-         * @hide
          */
+        @Hide
         public static ComponentInfo from(ComponentInfoInternal internalComp) {
             return new ComponentInfo(internalComp.componentId, internalComp.hardwareVersion,
                     internalComp.firmwareVersion, internalComp.serialNumber,
@@ -137,9 +134,7 @@ public class SensorProperties {
     @Strength private final int mSensorStrength;
     private final List<ComponentInfo> mComponentInfo;
 
-    /**
-     * @hide
-     */
+    @Hide
     public SensorProperties(int sensorId, @Strength int sensorStrength,
             List<ComponentInfo> componentInfo) {
         mSensorId = sensorId;
@@ -172,8 +167,8 @@ public class SensorProperties {
 
     /**
      * Constructs a {@link SensorProperties} from the internal parcelable representation.
-     * @hide
      */
+    @Hide
     public static SensorProperties from(SensorPropertiesInternal internalProp) {
         final List<ComponentInfo> componentInfo = new ArrayList<>();
         for (ComponentInfoInternal internalComp : internalProp.componentInfo) {

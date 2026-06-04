@@ -15,13 +15,14 @@
  */
 
 package android.hardware.sidekick;
+import android.annotation.Hide;
+
 
 
 /**
  * Sidekick local system service interface.
- *
- * @hide Only for use within the system server, and maybe by Clockwork Home.
  */
+@Hide
 public abstract class SidekickInternal {
 
     /**

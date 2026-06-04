@@ -18,6 +18,7 @@ package android.hardware.display;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.graphics.Rect;
@@ -33,9 +34,8 @@ import java.util.Objects;
  * This information is used by the input system to translate touch input from
  * physical display coordinates into logical display coordinates.
  * </p>
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public final class DisplayViewport {
 
     // Viewport constants defined in InputReader.h.
