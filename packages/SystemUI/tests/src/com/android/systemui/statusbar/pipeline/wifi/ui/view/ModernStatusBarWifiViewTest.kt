@@ -19,14 +19,13 @@ package com.android.systemui.statusbar.pipeline.wifi.ui.view
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.platform.test.annotations.EnableFlags
-import android.testing.AndroidTestingRunner
-import android.testing.TestableLooper
-import android.testing.TestableLooper.RunWithLooper
 import android.testing.ViewUtils
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
-import androidx.test.filters.SmallTest
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.MediumTest
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.res.R
@@ -49,21 +48,22 @@ import com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.LocationBasedWi
 import com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.WifiViewModel
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 
-@SmallTest
-@RunWith(AndroidTestingRunner::class)
-@RunWithLooper(setAsMainLooper = true)
+@MediumTest
+@RunWith(AndroidJUnit4::class)
 class ModernStatusBarWifiViewTest : SysuiTestCase() {
     private val kosmos = testKosmos()
-
-    private lateinit var testableLooper: TestableLooper
+    private var view: ModernStatusBarWifiView? = null
 
     private val tableLogBuffer = logcatTableLogBuffer(kosmos, "ModernStatusBarWifiViewTest")
     @Mock private lateinit var connectivityConstants: ConnectivityConstants
@@ -79,7 +79,6 @@ class ModernStatusBarWifiViewTest : SysuiTestCase() {
         MockitoAnnotations.initMocks(this)
         // To ensure testable resources are being used.
         context.orCreateTestableResources
-        testableLooper = TestableLooper.get(this)
 
         connectivityRepository = kosmos.connectivityRepository.fake
         wifiRepository = FakeWifiRepository()
@@ -98,80 +97,92 @@ class ModernStatusBarWifiViewTest : SysuiTestCase() {
         viewModel = viewModelForLocation(viewModelCommon, StatusBarLocation.HOME)
     }
 
+    @After
+    fun tearDown() {
+        view?.let {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                if (it.isAttachedToWindow) {
+                    ViewUtils.detachView(it)
+                }
+            }
+        }
+    }
+
     // Note: The following tests are more like integration tests, since they stand up a full
     // [WifiViewModel] and test the interactions between the view, view-binder, and view-model.
 
     @Test
     fun setVisibleState_icon_iconShownDotHidden() {
-        val view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+            view!!.setVisibleState(STATE_ICON, /* animate= */ false)
+        }
 
-        view.setVisibleState(STATE_ICON, /* animate= */ false)
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
-
-        assertThat(view.getIconGroupView().visibility).isEqualTo(View.VISIBLE)
-        assertThat(view.getDotView().visibility).isEqualTo(View.GONE)
-
-        ViewUtils.detachView(view)
+        assertThat(view!!.getIconGroupView().visibility).isEqualTo(View.VISIBLE)
+        assertThat(view!!.getDotView().visibility).isEqualTo(View.GONE)
     }
 
     @Test
     fun setVisibleState_dot_iconHiddenDotShown() {
-        val view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+            view!!.setVisibleState(STATE_DOT, /* animate= */ false)
+        }
 
-        view.setVisibleState(STATE_DOT, /* animate= */ false)
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
-
-        assertThat(view.getIconGroupView().visibility).isEqualTo(View.INVISIBLE)
-        assertThat(view.getDotView().visibility).isEqualTo(View.VISIBLE)
-
-        ViewUtils.detachView(view)
+        assertThat(view!!.getIconGroupView().visibility).isEqualTo(View.INVISIBLE)
+        assertThat(view!!.getDotView().visibility).isEqualTo(View.VISIBLE)
     }
 
     @Test
     fun setVisibleState_hidden_iconAndDotHidden() {
-        val view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+            view!!.setVisibleState(STATE_HIDDEN, /* animate= */ false)
+        }
 
-        view.setVisibleState(STATE_HIDDEN, /* animate= */ false)
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
-
-        assertThat(view.getIconGroupView().visibility).isEqualTo(View.INVISIBLE)
-        assertThat(view.getDotView().visibility).isEqualTo(View.INVISIBLE)
-
-        ViewUtils.detachView(view)
+        assertThat(view!!.getIconGroupView().visibility).isEqualTo(View.INVISIBLE)
+        assertThat(view!!.getDotView().visibility).isEqualTo(View.INVISIBLE)
     }
 
     /* Regression test for b/296864006. When STATE_HIDDEN we need to ensure the wifi view width
      * would not break the StatusIconContainer translation calculation. */
     @Test
     fun setVisibleState_hidden_keepWidth() {
-        val view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
-
-        view.setVisibleState(STATE_ICON, /* animate= */ false)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+            view!!.setVisibleState(STATE_ICON, /* animate= */ false)
+        }
 
         // get the view width when it's in visible state
-        ViewUtils.attachView(view)
-        val lp = view.layoutParams
-        lp.width = ViewGroup.LayoutParams.WRAP_CONTENT
-        lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
-        view.layoutParams = lp
-        testableLooper.processAllMessages()
-        val currentWidth = view.width
+        blockUntilAttached(view!!)
 
-        view.setVisibleState(STATE_HIDDEN, /* animate= */ false)
-        testableLooper.processAllMessages()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val lp = view!!.layoutParams
+            lp.width = ViewGroup.LayoutParams.WRAP_CONTENT
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+            view!!.layoutParams = lp
+        }
+        waitForIdleSync()
+        val currentWidth = view!!.width
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view!!.setVisibleState(STATE_HIDDEN, /* animate= */ false)
+        }
+        waitForIdleSync()
 
         // the view width when STATE_HIDDEN should be at least the width when STATE_ICON. Because
         // when STATE_HIDDEN the invisible dot view width might be larger than group view width,
         // then the wifi view width would be enlarged.
-        assertThat(view.width).isAtLeast(currentWidth)
-
-        ViewUtils.detachView(view)
+        assertThat(view!!.width).isAtLeast(currentWidth)
     }
 
     @Test
@@ -179,14 +190,14 @@ class ModernStatusBarWifiViewTest : SysuiTestCase() {
         wifiRepository.setIsWifiEnabled(false)
         wifiRepository.setWifiNetwork(WifiNetworkModel.Active.of(level = 2))
 
-        val view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+        }
 
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
-        assertThat(view.isIconVisible).isFalse()
-
-        ViewUtils.detachView(view)
+        assertThat(view!!.isIconVisible).isFalse()
     }
 
     @Test
@@ -194,54 +205,64 @@ class ModernStatusBarWifiViewTest : SysuiTestCase() {
         wifiRepository.setIsWifiEnabled(true)
         wifiRepository.setWifiNetwork(WifiNetworkModel.Active.of(level = 2))
 
-        val view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+        }
 
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
-        assertThat(view.isIconVisible).isTrue()
-
-        ViewUtils.detachView(view)
+        assertThat(view!!.isIconVisible).isTrue()
     }
 
     @Test
     fun onDarkChanged_iconHasNewColor() {
-        val view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+        }
+
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
         val color = 0x12345678
         val contrast = 0x12344321
-        view.onDarkChangedWithContrast(arrayListOf(), color, contrast)
-        testableLooper.processAllMessages()
 
-        assertThat(view.getIconView().imageTintList).isEqualTo(ColorStateList.valueOf(color))
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view!!.onDarkChangedWithContrast(arrayListOf(), color, contrast)
+        }
+        waitForIdleSync()
 
-        ViewUtils.detachView(view)
+        assertThat(view!!.getIconView().imageTintList).isEqualTo(ColorStateList.valueOf(color))
     }
 
     @Test
     fun setStaticDrawableColor_iconHasNewColor() {
-        val view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+        }
+
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
         val color = 0x23456789
         val contrast = 0x12344321
-        view.setStaticDrawableColor(color, contrast)
-        testableLooper.processAllMessages()
 
-        assertThat(view.getIconView().imageTintList).isEqualTo(ColorStateList.valueOf(color))
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view!!.setStaticDrawableColor(color, contrast)
+        }
+        waitForIdleSync()
 
-        ViewUtils.detachView(view)
+        assertThat(view!!.getIconView().imageTintList).isEqualTo(ColorStateList.valueOf(color))
     }
 
     @Test
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
     fun configChanged_dimensionsWithNewValues_flagEnabled_dimensionsUpdated() {
-        val view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
-        val iconView = view.getIconView()
-        val group = view.getIconGroupView()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view = ModernStatusBarWifiView.constructAndBind(context, SLOT_NAME, viewModel)
+        }
+        val iconView = view!!.getIconView()
+        val group = view!!.getIconGroupView()
         val initialHeight =
             context.resources.getDimensionPixelSize(R.dimen.status_bar_wifi_signal_height_updated)
         val initialMargin =
@@ -249,9 +270,11 @@ class ModernStatusBarWifiViewTest : SysuiTestCase() {
                 R.dimen.status_bar_wifi_signal_horizontal_margin
             )
 
-        overrideResource(R.dimen.status_bar_wifi_signal_height_updated, initialHeight + 10)
-        overrideResource(R.dimen.status_bar_wifi_signal_horizontal_margin, initialMargin + 10)
-        view.onConfigurationChanged(Configuration())
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            overrideResource(R.dimen.status_bar_wifi_signal_height_updated, initialHeight + 10)
+            overrideResource(R.dimen.status_bar_wifi_signal_horizontal_margin, initialMargin + 10)
+            view!!.onConfigurationChanged(Configuration())
+        }
 
         assertThat(iconView.layoutParams.height).isEqualTo(initialHeight + 10)
         val newMarginLp = group.layoutParams as ViewGroup.MarginLayoutParams
@@ -269,6 +292,39 @@ class ModernStatusBarWifiViewTest : SysuiTestCase() {
 
     private fun View.getDotView(): View {
         return this.requireViewById(R.id.status_bar_dot)
+    }
+
+    /**
+     * Blocks the test thread until the view is attached.
+     *
+     * Because these tests run on the Instrumentation thread rather than the UI thread (no
+     *
+     * @RunWithLooper), we can safely block the test thread while the main looper processes the
+     *   attach callbacks triggered by ViewUtils.attachView on the UI thread.
+     *
+     * This avoids deadlocking the virtual loopers/main thread on slow emulators. See b/513716197
+     * and b/513688467.
+     */
+    private fun blockUntilAttached(view: View) {
+        val latch = CountDownLatch(1)
+        val listener =
+            object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    latch.countDown()
+                }
+
+                override fun onViewDetachedFromWindow(v: View) {}
+            }
+        view.addOnAttachStateChangeListener(listener)
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { ViewUtils.attachView(view) }
+
+        try {
+            val attached = latch.await(15, TimeUnit.SECONDS)
+            assertThat(attached).isTrue()
+        } finally {
+            view.removeOnAttachStateChangeListener(listener)
+        }
     }
 }
 
