@@ -746,12 +746,22 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         val displayId = wmHelper.getWindow(innerHelper)?.displayId ?: DEFAULT_DISPLAY
         val task = wmHelper.currentState.wmState.getTaskForActivity(innerHelper)
             ?: error("Unable to find task for $innerHelper")
-        val startX = task.bounds.centerX()
-        // Click a little under the top to prevent opening the notification shade.
-        val startY = task.bounds.top + 30
+
+        val inputLayerName = "Handle Input Layer of task ${task.taskId}"
+        // Input going to app handle is intercepted by an extra input layer added in
+        // AppHandleViewHolder. To better ensure that input is handled correctly, wait for input
+        // layer on top of task availability.
+        wmHelper.StateSyncBuilder()
+            .add("Waiting for handle input layer window to be visible") { dump ->
+                dump.wmState.windowStates.any { it.title.contains(inputLayerName) && it.isVisible }
+            }
+            .waitForAndVerify()
+        val inputLayerWindow = wmHelper.currentState.wmState.windowStates.first {
+            it.title.contains(inputLayerName)
+        }
 
         // Click on the app handle coordinates.
-        device.click(startX, startY)
+        device.click(inputLayerWindow.frame.centerX(), inputLayerWindow.frame.centerY())
         wmHelper.StateSyncBuilder().withAppTransitionIdle(displayId).waitForAndVerify()
     }
 
