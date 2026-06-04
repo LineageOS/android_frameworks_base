@@ -29,8 +29,6 @@ import android.animation.ValueAnimator;
 import android.animation.ValueAnimator.AnimatorUpdateListener;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.app.Notification;
-import android.app.PendingIntent;
 import android.content.res.Resources;
 import android.graphics.RectF;
 import android.os.Handler;
@@ -764,6 +762,8 @@ public class SwipeHelper implements Gefingerpoken, Dumpable {
                         dismissChild(mTouchedView, velocity,
                                 !swipedFastEnough() /* useAccelerateInterpolator */);
                     } else {
+                        mCallback.onSwipeNotDismissed(
+                                mTouchedView, getDismissGestureRejectionReason(ev));
                         mCallback.onMagneticInteractionEnd(mTouchedView, /* dismissing = */ false,
                                 velocity);
                         mCallback.onDragCancelled(mTouchedView);
@@ -808,11 +808,7 @@ public class SwipeHelper implements Gefingerpoken, Dumpable {
     }
 
     public boolean isDismissGesture(MotionEvent ev) {
-        float translation = getTranslation(mTouchedView);
-        return ev.getActionMasked() == MotionEvent.ACTION_UP
-                && !mFalsingManager.isUnlockingDisabled()
-                && !isFalseGesture() && isSwipeDismissible()
-                && mCallback.canChildBeDismissedInDirection(mTouchedView, translation > 0);
+        return getDismissGestureRejectionReason(ev) == null;
     }
 
     /** Can the swipe gesture on the touched view be considered as a dismiss intention */
@@ -830,6 +826,32 @@ public class SwipeHelper implements Gefingerpoken, Dumpable {
             falsingDetected = falsingDetected && !mTouchAboveFalsingThreshold;
         }
         return falsingDetected;
+    }
+
+    /**
+     * @hide
+     */
+    @Nullable
+    public String getDismissGestureRejectionReason(MotionEvent ev) {
+        float translation = getTranslation(mTouchedView);
+        if (ev.getActionMasked() != MotionEvent.ACTION_UP) {
+            return "not_action_up";
+        }
+        if (mFalsingManager.isUnlockingDisabled()) {
+            return "unlocking_disabled";
+        }
+        if (isFalseGesture()) {
+            return "false_gesture";
+        }
+        if (!isSwipeDismissible()) {
+            return "not_swipe_dismissible: "
+                    + mCallback.getMagneticViewRejectionReason(
+                            mTouchedView, getVelocity(mVelocityTracker));
+        }
+        if (!mCallback.canChildBeDismissedInDirection(mTouchedView, translation > 0)) {
+            return "cannot_be_dismissed_in_direction";
+        }
+        return null;
     }
 
     protected boolean swipedFastEnough() {
@@ -1004,6 +1026,11 @@ public class SwipeHelper implements Gefingerpoken, Dumpable {
          */
         boolean isMagneticViewDismissible(View view, float endVelocity);
 
+        /** Get the reason why a magnetic view was not dismissible. */
+        default String getMagneticViewRejectionReason(View view, float endVelocity) {
+            return "unknown";
+        }
+
         /**
          * Get the direction in which a magnetic view was detached.
          *
@@ -1073,5 +1100,11 @@ public class SwipeHelper implements Gefingerpoken, Dumpable {
          */
         default void onChildNotDismissed(
                 View v, boolean animationCancelled, boolean viewWasRemoved) {}
+
+        /**
+         * Called when a swipe action is not considered as a dismiss gesture. Note that: it is added
+         * for logging.
+         */
+        default void onSwipeNotDismissed(View v, String reason) {}
     }
 }

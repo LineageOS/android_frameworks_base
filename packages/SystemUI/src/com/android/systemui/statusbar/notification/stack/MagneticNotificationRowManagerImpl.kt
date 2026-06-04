@@ -399,6 +399,23 @@ constructor(
         }
     }
 
+    override fun getMagneticRowSwipeRejectionReason(
+        row: ExpandableNotificationRow,
+        endVelocity: Float,
+    ): String? {
+        if (!row.isSwipedTarget()) return "not_swiped_target"
+        val isEndVelocityLargeEnough = abs(endVelocity) >= dismissVelocity
+        val shouldSnapBack =
+            isEndVelocityLargeEnough && detachDirectionEstimator.direction != sign(endVelocity)
+
+        return when (currentState) {
+            State.IDLE -> "idle"
+            State.TARGETS_SET -> "targets_set"
+            State.PULLING -> if (isEndVelocityLargeEnough) null else "pulling_velocity_too_low"
+            State.DETACHED -> if (!shouldSnapBack) null else "detached_should_snap_back"
+        }
+    }
+
     override fun getDetachDirection(row: ExpandableNotificationRow): Int =
         if (row.isSwipedTarget()) {
             detachDirectionEstimator.direction.toInt()
