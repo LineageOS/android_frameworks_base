@@ -26,6 +26,9 @@ java_defaults {
     srcs: [
         "java/android/content/type/DefaultMimeMapFactory.java",
     ],
+    libs: [
+        "framework-annotations-lib",
+    ],
     sdk_version: "core_platform",
 }
 

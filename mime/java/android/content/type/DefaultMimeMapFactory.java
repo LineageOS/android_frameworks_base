@@ -16,6 +16,8 @@
 
 package android.content.type;
 
+import android.annotation.Hide;
+
 import libcore.content.type.MimeMap;
 
 import java.io.BufferedReader;
@@ -33,9 +35,8 @@ import java.util.function.Function;
  *
  * This default mapping is loaded from data files that start with some mappings
  * recognized by IANA plus some custom extensions and overrides.
- *
- * @hide
  */
+@Hide
 public class DefaultMimeMapFactory {
 
     private DefaultMimeMapFactory() {
@@ -54,9 +55,8 @@ public class DefaultMimeMapFactory {
     /**
      * Creates a {@link MimeMap} instance whose resources are loaded from the
      * InputStreams looked up in {@code resourceSupplier}.
-     *
-     * @hide
      */
+    @Hide
     public static MimeMap create(Function<String, InputStream> resourceSupplier) {
         MimeMap.Builder builder = MimeMap.builder();
         // The files loaded here must be in minimized format with lines of the
