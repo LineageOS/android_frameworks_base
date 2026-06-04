@@ -812,7 +812,7 @@ package android.app.cloudsearch {
 
 package android.app.contentsafety {
 
-  @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public class ContentSafetyAppService extends android.app.Service {
+  @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public abstract class ContentSafetyAppService extends android.app.Service {
     method public void onServiceBound(@Nullable android.content.Intent);
   }
 
