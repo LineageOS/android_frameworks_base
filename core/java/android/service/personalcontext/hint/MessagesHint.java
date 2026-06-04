@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -60,9 +61,8 @@ public final class MessagesHint extends ContextHint {
 
     /**
      * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     *
-     * @hide
      */
+    @Hide
     MessagesHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         super(baseParams);
         mPackageName = bundle.getString(KEY_PACKAGE_NAME);
@@ -71,7 +71,7 @@ public final class MessagesHint extends ContextHint {
         requireNonNull(mChatMessages, "Bundle must contain chat messages list");
     }
 
-    /** @hide */
+    @Hide
     @Override
     @HintType
     public int getHintType() {

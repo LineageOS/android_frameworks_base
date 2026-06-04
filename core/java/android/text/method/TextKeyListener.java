@@ -16,6 +16,7 @@
 
 package android.text.method;
 
+import android.annotation.Hide;
 import android.app.compat.CompatChanges;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -347,7 +348,7 @@ public class TextKeyListener extends BaseKeyListener implements SpanWatcher {
                         | (physical ? SHOW_PASSWORD_PHYSICAL : 0);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public int getPrefs(Context context) {
         synchronized (this) {

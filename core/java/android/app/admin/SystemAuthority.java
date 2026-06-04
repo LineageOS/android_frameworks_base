@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -24,9 +25,8 @@ import java.util.Objects;
 
 /**
  * Class used to identify the authority of the {@link EnforcingAdmin} for system.
- *
- * @hide
  */
+@Hide
 public final class SystemAuthority extends Authority {
 
     private final String mSystemEntity;

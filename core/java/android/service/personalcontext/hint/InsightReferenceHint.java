@@ -17,6 +17,7 @@
 package android.service.personalcontext.hint;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -44,9 +45,8 @@ public final class InsightReferenceHint extends ContextHint {
 
     /**
      * Creates a new {@link InsightReferenceHint}.
-     *
-     * @hide
      */
+    @Hide
     public InsightReferenceHint(ContextInsight insight) {
         super(new ConstructorParams.Builder().build());
 
@@ -55,9 +55,8 @@ public final class InsightReferenceHint extends ContextHint {
 
     /**
      * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     *
-     * @hide
      */
+    @Hide
     InsightReferenceHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         super(baseParams);
 
@@ -70,7 +69,7 @@ public final class InsightReferenceHint extends ContextHint {
         return mInsightId;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @HintType
     public int getHintType() {

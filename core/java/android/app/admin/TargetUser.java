@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -83,9 +84,7 @@ public final class TargetUser {
 
     private final int mUserId;
 
-    /**
-     * @hide
-     */
+    @Hide
     public TargetUser(int userId) {
         mUserId = userId;
     }

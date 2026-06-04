@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -49,8 +50,8 @@ public final class CallHint extends ContextHint {
 
     /**
      * Enumeration of call modalities.
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"MODALITY_"},
             value = {
@@ -116,7 +117,7 @@ public final class CallHint extends ContextHint {
         return mParticipants;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @HintType
     public int getHintType() {

@@ -16,6 +16,7 @@
 
 package android.text.style;
 
+import android.annotation.Hide;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.os.Parcel;
@@ -28,9 +29,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
  * This class serves as a parcelable placeholder for the {@link ReplacementSpan}.
  *
  * It is used to replace ReplacementSpans in {@link AccessibilityNodeInfo#setText(CharSequence)}.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class AccessibilityReplacementSpan extends ReplacementSpan
         implements ParcelableSpan {

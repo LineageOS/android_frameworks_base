@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -74,9 +75,8 @@ public final class PackagePolicy implements Parcelable {
     public static final int PACKAGE_POLICY_ALLOWLIST = 3;
 
     /**
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"PACKAGE_POLICY_"}, value = {
             PACKAGE_POLICY_BLOCKLIST,
@@ -145,8 +145,8 @@ public final class PackagePolicy implements Parcelable {
      * @param packageName  the name of the package to test
      * @param systemPackages list of packages identified as system packages
      * @return true if the package is allowed, false if the package is denied
-     * @hide
      */
+    @Hide
     public boolean isPackageAllowed(@NonNull String packageName,
             @NonNull Set<String> systemPackages) {
         if (mPolicyType == PACKAGE_POLICY_BLOCKLIST) {

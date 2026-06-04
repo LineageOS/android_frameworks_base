@@ -19,6 +19,7 @@ package android.app.admin;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -44,8 +45,8 @@ public final class MultiuserManagedUserProvisioningParams {
      * Constructs a new {@link MultiuserManagedUserProvisioningParams} object.
      *
      * @param transport The transport representation of the params.
-     * @hide
      */
+    @Hide
     public MultiuserManagedUserProvisioningParams(
             @NonNull MultiuserManagedUserProvisioningParamsTransport transport) {
         this.mTransport = transport;
@@ -53,9 +54,8 @@ public final class MultiuserManagedUserProvisioningParams {
 
     /**
      * Returns the transport representation of the params.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull MultiuserManagedUserProvisioningParamsTransport getTransportParams() {
         return mTransport;
     }
@@ -73,9 +73,8 @@ public final class MultiuserManagedUserProvisioningParams {
 
     /**
      * Logs the provisioning params using {@link DevicePolicyEventLogger}.
-     *
-     * @hide
      */
+    @Hide
     public void logParams(@NonNull String callerPackage) {
         requireNonNull(callerPackage);
 

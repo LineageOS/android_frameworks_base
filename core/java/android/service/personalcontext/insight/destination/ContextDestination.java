@@ -16,6 +16,7 @@
 
 package android.service.personalcontext.insight.destination;
 
+import android.annotation.Hide;
 import android.os.BadParcelableException;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -32,9 +33,8 @@ import java.util.UUID;
  * generate an insight, it is provided with a list of available {@link ContextDestination}s. Each
  * destination provides a {@link DestinationSpec} class. This class includes documentation on the
  * expected type and structure of the generated insight.
- *
- * @hide
  */
+@Hide
 public final class ContextDestination implements Parcelable {
     // TODO(b/516534291): Make this public.
 
@@ -43,7 +43,7 @@ public final class ContextDestination implements Parcelable {
     private final UUID mId;
     private final Class<? extends DestinationSpec> mDestinationSpecClass;
 
-    /** @hide */
+    @Hide
     public ContextDestination(Class<? extends DestinationSpec> destinationSpecClass) {
         mId = UUID.randomUUID();
         mDestinationSpecClass = destinationSpecClass;

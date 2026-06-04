@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 
@@ -25,9 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * @hide
- */
+@Hide
 public class ListOfStringPolicyValue extends PolicyValue<List<String>> {
     @NonNull
     public static final Creator<ListOfStringPolicyValue> CREATOR =

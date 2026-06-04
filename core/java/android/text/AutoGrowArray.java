@@ -16,6 +16,7 @@
 
 package android.text;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 
@@ -27,9 +28,8 @@ import libcore.util.EmptyArray;
  * Implements a growing array of int primitives.
  *
  * These arrays are NOT thread safe.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class AutoGrowArray {
     private static final int MIN_CAPACITY_INCREMENT = 12;

@@ -16,6 +16,7 @@
 
 package android.service.personalcontext.understander;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.service.personalcontext.insight.ContextInsight;
@@ -30,8 +31,8 @@ import java.util.Map;
 
 /**
  * Response data type for IUnderstander#understand.
- * @hide
  */
+@Hide
 public final class UnderstandCallbackResponse implements Parcelable {
     final Map<ContextDestination, ContextInsight> mInsights;
 

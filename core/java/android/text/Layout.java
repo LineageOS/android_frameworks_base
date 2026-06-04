@@ -23,6 +23,7 @@ import static com.android.text.flags.Flags.FLAG_USE_BOUNDS_FOR_WIDTH;
 import android.annotation.ColorInt;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -81,7 +82,7 @@ public abstract class Layout {
     @VisibleForTesting
     static final float HIGH_CONTRAST_TEXT_BACKGROUND_CORNER_RADIUS_FACTOR = 0.5f;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "BREAK_STRATEGY_" }, value = {
             LineBreaker.BREAK_STRATEGY_SIMPLE,
             LineBreaker.BREAK_STRATEGY_HIGH_QUALITY,
@@ -110,7 +111,7 @@ public abstract class Layout {
      */
     public static final int BREAK_STRATEGY_BALANCED = LineBreaker.BREAK_STRATEGY_BALANCED;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "HYPHENATION_FREQUENCY_" }, value = {
             HYPHENATION_FREQUENCY_NORMAL,
             HYPHENATION_FREQUENCY_NORMAL_FAST,
@@ -166,7 +167,7 @@ public abstract class Layout {
     private static final ParagraphStyle[] NO_PARA_SPANS =
         ArrayUtils.emptyArray(ParagraphStyle.class);
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "JUSTIFICATION_MODE_" }, value = {
             LineBreaker.JUSTIFICATION_MODE_NONE,
             LineBreaker.JUSTIFICATION_MODE_INTER_WORD,
@@ -256,9 +257,8 @@ public abstract class Layout {
     /**
      * Return how wide a layout must be in order to display the
      * specified text slice with one line per paragraph.
-     *
-     * @hide
      */
+    @Hide
     public static float getDesiredWidth(CharSequence source, int start, int end, TextPaint paint,
             TextDirectionHeuristic textDir) {
         return getDesiredWidthWithLimit(source, start, end, paint, textDir, Float.MAX_VALUE, false);
@@ -269,8 +269,8 @@ public abstract class Layout {
      * specified text slice with one line per paragraph.
      *
      * If the measured width exceeds given limit, returns limit value instead.
-     * @hide
      */
+    @Hide
     public static float getDesiredWidthWithLimit(CharSequence source, int start, int end,
             TextPaint paint, TextDirectionHeuristic textDir, float upperLimit,
             boolean useBoundsForWidth) {
@@ -351,9 +351,8 @@ public abstract class Layout {
      * @param rightIndents a visually right margins
      * @param justificationMode a justification mode
      * @param lineBreakConfig a line break config
-     *
-     * @hide
      */
+    @Hide
     protected Layout(
             CharSequence text,
             TextPaint paint,
@@ -598,8 +597,9 @@ public abstract class Layout {
     }
 
     /**
-     * @hide public for Editor.java
+     * public for Editor.java
      */
+    @Hide
     public void drawWithoutText(
             @NonNull Canvas canvas,
             @Nullable List<Path> highlightPaths,
@@ -615,8 +615,9 @@ public abstract class Layout {
     }
 
     /**
-     * @hide public for Editor.java
+     * public for Editor.java
      */
+    @Hide
     public void drawHighlights(
             @NonNull Canvas canvas,
             @Nullable List<Path> highlightPaths,
@@ -776,9 +777,7 @@ public abstract class Layout {
         return right - left - indentWidth;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void drawText(Canvas canvas, int firstLine, int lastLine) {
         int previousLineBottom = getLineTop(firstLine);
@@ -956,9 +955,7 @@ public abstract class Layout {
         TextLine.recycle(tl);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void drawBackground(
             @NonNull Canvas canvas,
@@ -1193,8 +1190,8 @@ public abstract class Layout {
     /**
      * @param canvas
      * @return The range of lines that need to be drawn, possibly empty.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public long getLineRangeForDraw(Canvas canvas) {
         int dtop, dbottom;
@@ -1296,9 +1293,8 @@ public abstract class Layout {
      * Return the total height of this layout.
      *
      * @param cap if true and max lines is set, returns the height of the layout at the max lines.
-     *
-     * @hide
      */
+    @Hide
     public int getHeight(boolean cap) {
         return getHeight();
     }
@@ -1462,27 +1458,24 @@ public abstract class Layout {
 
     /**
      * Returns the start hyphen edit for a line.
-     *
-     * @hide
      */
+    @Hide
     public @Paint.StartHyphenEdit int getStartHyphenEdit(int line) {
         return Paint.START_HYPHEN_EDIT_NO_EDIT;
     }
 
     /**
      * Returns the end hyphen edit for a line.
-     *
-     * @hide
      */
+    @Hide
     public @Paint.EndHyphenEdit int getEndHyphenEdit(int line) {
         return Paint.END_HYPHEN_EDIT_NO_EDIT;
     }
 
     /**
      * Returns the left indent for a line.
-     *
-     * @hide
      */
+    @Hide
     public int getIndentAdjust(int line, Alignment alignment) {
         return 0;
     }
@@ -1492,8 +1485,8 @@ public abstract class Layout {
      * are at different run levels (and thus there's a split caret).
      * @param offset the offset
      * @return true if at a level boundary
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isLevelBoundary(int offset) {
         int line = getLineForOffset(offset);
@@ -1552,8 +1545,8 @@ public abstract class Layout {
      * Returns the range of the run that the character at offset belongs to.
      * @param offset the offset
      * @return The range of the run
-     * @hide
      */
+    @Hide
     public long getRunRange(int offset) {
         int line = getLineForOffset(offset);
         Directions dirs = getLineDirections(line);
@@ -1598,8 +1591,8 @@ public abstract class Layout {
      *
      * @returns true if offset is at the BiDi level transition point and trailing BiDi level is
      *          higher than previous BiDi level. See above for the detail.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean primaryIsTrailingPrevious(int offset) {
         int line = getLineForOffset(offset);
@@ -1655,8 +1648,8 @@ public abstract class Layout {
      * #primaryIsTrailingPrevious for all offsets on a line.
      * @param line The line giving the offsets we compute the information for
      * @return The array of results, indexed from 0, where 0 corresponds to the line start offset
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean[] primaryIsTrailingPreviousAllLineOffsets(int line) {
         int lineStart = getLineStart(line);
@@ -1702,8 +1695,8 @@ public abstract class Layout {
     /**
      * Get the primary horizontal position for the specified text offset, but
      * optionally clamp it so that it doesn't exceed the width of the layout.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public float getPrimaryHorizontal(int offset, boolean clamped) {
         boolean trailing = primaryIsTrailingPrevious(offset);
@@ -1722,8 +1715,8 @@ public abstract class Layout {
     /**
      * Get the secondary horizontal position for the specified text offset, but
      * optionally clamp it so that it doesn't exceed the width of the layout.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public float getSecondaryHorizontal(int offset, boolean clamped) {
         boolean trailing = primaryIsTrailingPrevious(offset);
@@ -2278,9 +2271,8 @@ public abstract class Layout {
      * @param line the line used to find the closest offset
      * @param horiz the horizontal position used to find the closest offset
      * @param primary whether to use the primary position or secondary position to find the offset
-     *
-     * @hide
      */
+    @Hide
     public int getOffsetForHorizontal(int line, float horiz, boolean primary) {
         // TODO: use Paint.getOffsetForAdvance to avoid binary search
         final int lineEndOffset = getLineEnd(line);
@@ -2895,8 +2887,8 @@ public abstract class Layout {
      * {@link #getSpacingAdd()} and {@link #getSpacingMultiplier()}. Default value is {@code zero}.
      *
      * @param line the index of the line, the value should be equal or greater than {@code zero}
-     * @hide
      */
+    @Hide
     public int getLineExtra(@IntRange(from = 0) int line) {
         return 0;
     }
@@ -2998,8 +2990,8 @@ public abstract class Layout {
     /**
      * Determine whether we should clamp cursor position. Currently it's
      * only robust for left-aligned displays.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean shouldClampCursor(int line) {
         // Only clamp cursor position in left-aligned displays.
@@ -3143,9 +3135,9 @@ public abstract class Layout {
      * @param end      the ending index of the selection
      * @param consumer the {@link SelectionRectangleConsumer} which will receive the generated
      *                 rectangles. It will be called every time a rectangle is generated.
-     * @hide
      * @see #getSelectionPath(int, int, Path)
      */
+    @Hide
     public final void getSelection(int start, int end, final SelectionRectangleConsumer consumer) {
         if (start == end) {
             return;
@@ -3351,9 +3343,7 @@ public abstract class Layout {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public static class TabStops {
         private float[] mStops;
@@ -3532,6 +3522,7 @@ public abstract class Layout {
      * text within the layout of a line.
      */
     public static class Directions {
+
         /**
          * Directions represents directional runs within a line of text. Runs are pairs of ints
          * listed in visual order, starting from the leading margin.  The first int of each pair is
@@ -3540,14 +3531,12 @@ public abstract class Layout {
          * accessed by masking with RUN_LENGTH_MASK.  The level is in the higher bits, accessed by
          * shifting by RUN_LEVEL_SHIFT and masking by RUN_LEVEL_MASK. To simply test for an RTL
          * direction, test the bit using RUN_RTL_FLAG, if set then the direction is rtl.
-         * @hide
          */
+        @Hide
         @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
         public int[] mDirections;
 
-        /**
-         * @hide
-         */
+        @Hide
         @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
         public Directions(int[] dirs) {
             mDirections = dirs;
@@ -3555,9 +3544,8 @@ public abstract class Layout {
 
         /**
          * Returns number of BiDi runs.
-         *
-         * @hide
          */
+        @Hide
         public @IntRange(from = 0) int getRunCount() {
             return mDirections.length / 2;
         }
@@ -3567,8 +3555,8 @@ public abstract class Layout {
          *
          * @param runIndex the index of the BiDi run
          * @return the start offset of the BiDi run.
-         * @hide
          */
+        @Hide
         public @IntRange(from = 0) int getRunStart(@IntRange(from = 0) int runIndex) {
             return mDirections[runIndex * 2];
         }
@@ -3582,8 +3570,8 @@ public abstract class Layout {
          *
          * @param runIndex the index of the BiDi run
          * @return the length of the BiDi run.
-         * @hide
          */
+        @Hide
         public @IntRange(from = 0) int getRunLength(@IntRange(from = 0) int runIndex) {
             return mDirections[runIndex * 2 + 1] & RUN_LENGTH_MASK;
         }
@@ -3593,8 +3581,8 @@ public abstract class Layout {
          *
          * @param runIndex the index of the BiDi run
          * @return the BiDi level of this run.
-         * @hide
          */
+        @Hide
         @IntRange(from = 0)
         public int getRunLevel(int runIndex) {
             return (mDirections[runIndex * 2 + 1] >>> RUN_LEVEL_SHIFT) & RUN_LEVEL_MASK;
@@ -3605,8 +3593,8 @@ public abstract class Layout {
          *
          * @param runIndex the index of the BiDi run
          * @return true if the BiDi run is RTL.
-         * @hide
          */
+        @Hide
         public boolean isRunRtl(int runIndex) {
             return (mDirections[runIndex * 2 + 1] & RUN_RTL_FLAG) != 0;
         }
@@ -3745,7 +3733,7 @@ public abstract class Layout {
 
     private TextLine.LineInfo mLineInfo = null;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "DIR_" }, value = {
             DIR_LEFT_TO_RIGHT,
             DIR_RIGHT_TO_LEFT
@@ -3771,29 +3759,31 @@ public abstract class Layout {
         ALIGN_NORMAL,
         ALIGN_OPPOSITE,
         ALIGN_CENTER,
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage
         ALIGN_LEFT,
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage
         ALIGN_RIGHT,
     }
 
     private static final float TAB_INCREMENT = 20;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     @UnsupportedAppUsage
     public static final Directions DIRS_ALL_LEFT_TO_RIGHT =
         new Directions(new int[] { 0, RUN_LENGTH_MASK });
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     @UnsupportedAppUsage
     public static final Directions DIRS_ALL_RIGHT_TO_LEFT =
         new Directions(new int[] { 0, RUN_LENGTH_MASK | RUN_RTL_FLAG });
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "TEXT_SELECTION_LAYOUT_" }, value = {
             TEXT_SELECTION_LAYOUT_RIGHT_TO_LEFT,
@@ -3801,12 +3791,13 @@ public abstract class Layout {
     })
     public @interface TextSelectionLayout {}
 
-    /** @hide */
+    @Hide
     public static final int TEXT_SELECTION_LAYOUT_RIGHT_TO_LEFT = 0;
-    /** @hide */
+
+    @Hide
     public static final int TEXT_SELECTION_LAYOUT_LEFT_TO_RIGHT = 1;
 
-    /** @hide */
+    @Hide
     @FunctionalInterface
     public interface SelectionRectangleConsumer {
         /**

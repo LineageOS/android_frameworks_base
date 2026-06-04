@@ -17,6 +17,7 @@ package android.app.admin;
 
 import static android.app.admin.DevicePolicyManager.isValidOperationSafetyReason;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.app.admin.DevicePolicyManager.DevicePolicyOperation;
@@ -69,7 +70,7 @@ public final class UnsafeStateException extends IllegalStateException implements
         return Arrays.asList(mReason);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String getMessage() {
         return DevicePolicyManager.operationSafetyReasonToString(mReason);

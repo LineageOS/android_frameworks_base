@@ -20,6 +20,7 @@ import static org.xmlpull.v1.XmlPullParser.END_DOCUMENT;
 import static org.xmlpull.v1.XmlPullParser.END_TAG;
 import static org.xmlpull.v1.XmlPullParser.TEXT;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -71,7 +72,7 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
     private static final String TAG_EXCLUDED_UIDS = "excluded_uids";
     private static final String ATTR_VALUE = "value";
 
-    /** @hide */
+    @Hide
     public static final PreferentialNetworkServiceConfig DEFAULT =
             (new PreferentialNetworkServiceConfig.Builder()).build();
 
@@ -100,7 +101,7 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
      */
     public static final int PREFERENTIAL_NETWORK_ID_5 = 5;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "PREFERENTIAL_NETWORK_ID_" }, value = {
             PREFERENTIAL_NETWORK_ID_1,
@@ -473,9 +474,7 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
         return intArray;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static PreferentialNetworkServiceConfig getPreferentialNetworkServiceConfig(
             TypedXmlPullParser parser, String tag) throws XmlPullParserException, IOException  {
         int outerDepthDAM = parser.getDepth();
@@ -513,9 +512,7 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
         return resultBuilder.build();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void writeToXml(@NonNull TypedXmlSerializer out) throws IOException {
         out.startTag(null, TAG_PREFERENTIAL_NETWORK_SERVICE_CONFIG);
         writeAttributeValueToXml(out, TAG_CONFIG_ENABLED, isEnabled());
@@ -531,9 +528,7 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
         out.endTag(null, TAG_PREFERENTIAL_NETWORK_SERVICE_CONFIG);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void dump(IndentingPrintWriter pw) {
         pw.print("networkId=");
         pw.println(mNetworkId);

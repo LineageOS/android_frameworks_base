@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -119,8 +120,8 @@ public final class DeviceAdminInfo implements Parcelable {
      *
      * <p>To control this policy, the device admin must have a "set-global-proxy"
      * tag in the "uses-policies" section of its meta-data.
-     * @hide
      */
+    @Hide
     public static final int USES_POLICY_SETS_GLOBAL_PROXY = 5;
 
     /**
@@ -193,15 +194,13 @@ public final class DeviceAdminInfo implements Parcelable {
      */
     public static final int HEADLESS_DEVICE_OWNER_MODE_SINGLE_USER = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({HEADLESS_DEVICE_OWNER_MODE_UNSUPPORTED, HEADLESS_DEVICE_OWNER_MODE_AFFILIATED,
             HEADLESS_DEVICE_OWNER_MODE_SINGLE_USER})
     @Retention(RetentionPolicy.SOURCE)
     public @interface HeadlessDeviceOwnerMode {}
 
-    /** @hide */
+    @Hide
     public static class PolicyInfo {
         public final int ident;
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
@@ -311,15 +310,15 @@ public final class DeviceAdminInfo implements Parcelable {
             throws XmlPullParserException, IOException {
         this(context, resolveInfo.activityInfo);
     }
+
     /**
      * Constructor.
      *
      * @param context The Context in which we are parsing the device admin.
      * @param activityInfo The ActivityInfo returned from the package manager about
      * this device admin's component.
-     *
-     * @hide
      */
+    @Hide
     public DeviceAdminInfo(Context context, ActivityInfo activityInfo)
             throws XmlPullParserException, IOException {
         mActivityInfo = activityInfo;
@@ -484,12 +483,12 @@ public final class DeviceAdminInfo implements Parcelable {
     }
 
     /**
-     * @hide
      * Load user-visible description associated with this device admin. The description is trimmed
      * to 1024 characters by leveraging {@link ComponentInfo#loadDescription(PackageManager)}.
      *
      * @param pm Supply a PackageManager used to load the device admin's resources.
      */
+    @Hide
     public CharSequence loadDescriptionSafe(@NonNull PackageManager pm) throws NotFoundException {
         return mActivityInfo.loadDescription(pm);
     }
@@ -549,7 +548,7 @@ public final class DeviceAdminInfo implements Parcelable {
         return mHeadlessDeviceOwnerMode;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ArrayList<PolicyInfo> getUsedPolicies() {
         ArrayList<PolicyInfo> res = new ArrayList<PolicyInfo>();
@@ -562,13 +561,13 @@ public final class DeviceAdminInfo implements Parcelable {
         return res;
     }
 
-    /** @hide */
+    @Hide
     public void writePoliciesToXml(TypedXmlSerializer out)
             throws IllegalArgumentException, IllegalStateException, IOException {
         out.attributeInt(null, "flags", mUsesPolicies);
     }
 
-    /** @hide */
+    @Hide
     public void readPoliciesFromXml(TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
         mUsesPolicies = parser.getAttributeInt(null, "flags");

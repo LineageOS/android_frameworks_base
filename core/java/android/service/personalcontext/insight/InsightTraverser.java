@@ -16,6 +16,7 @@
 
 package android.service.personalcontext.insight;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.Slog;
 
@@ -27,9 +28,8 @@ import android.util.Slog;
  * maximum depth to prevent stack overflows.
  *
  * <p>Visitors are provided an index indicating the order in which they were traversed.
- *
- * @hide
  */
+@Hide
 public final class InsightTraverser {
     private static final String TAG = "InsightTraverser";
     private static final int DEFAULT_MAX_DEPTH = 10;

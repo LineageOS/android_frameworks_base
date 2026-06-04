@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.ComponentName;
@@ -58,9 +59,8 @@ public final class UserInputHint extends ContextHint {
 
     /**
      * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     *
-     * @hide
      */
+    @Hide
     UserInputHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         super(baseParams);
         mUserInputText = bundle.getParcelable(KEY_USER_INPUT_TEXT, UserInputText.class);
@@ -72,7 +72,7 @@ public final class UserInputHint extends ContextHint {
                 "Bundle must contain source app activity component name");
     }
 
-    /** @hide */
+    @Hide
     @Override
     @HintType
     public int getHintType() {
@@ -94,7 +94,7 @@ public final class UserInputHint extends ContextHint {
         return mSourceAppActivityComponentName;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     @Override
     public String getSourcePackageName() {

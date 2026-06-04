@@ -19,6 +19,7 @@ package android.text.style;
 import static com.android.text.flags.Flags.FLAG_NO_BREAK_NO_HYPHENATION_SPAN;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.text.LineBreakConfig;
 import android.os.Parcel;
@@ -116,13 +117,13 @@ public final class LineBreakConfigSpan implements ParcelableSpan {
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getSpanTypeIdInternal() {
         return TextUtils.LINE_BREAK_CONFIG_SPAN;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcelInternal(@NonNull Parcel dest, int flags) {
         dest.writeParcelable(mLineBreakConfig, flags);

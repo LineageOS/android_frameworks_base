@@ -16,15 +16,14 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 
 import java.util.Objects;
 
-/**
- * @hide
- */
+@Hide
 public final class LongPolicyValue extends PolicyValue<Long> {
 
     /**

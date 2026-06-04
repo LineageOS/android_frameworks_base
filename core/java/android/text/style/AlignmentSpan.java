@@ -16,6 +16,7 @@
 
 package android.text.style;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.text.Layout;
@@ -76,7 +77,7 @@ public interface AlignmentSpan extends ParagraphStyle {
             return getSpanTypeIdInternal();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public int getSpanTypeIdInternal() {
             return TextUtils.ALIGNMENT_SPAN;
@@ -92,7 +93,7 @@ public interface AlignmentSpan extends ParagraphStyle {
             writeToParcelInternal(dest, flags);
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void writeToParcelInternal(@NonNull Parcel dest, int flags) {
             dest.writeString(mAlignment.name());

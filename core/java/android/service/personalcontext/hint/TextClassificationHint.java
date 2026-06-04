@@ -18,6 +18,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.Bundle;
 import android.service.personalcontext.Flags;
@@ -43,9 +44,8 @@ public class TextClassificationHint extends ContextHint {
 
     /**
      * Creates a new {@link TextClassificationHint}
-     *
-     * @hide
      */
+    @Hide
     TextClassificationHint(
             @NonNull ConstructorParams baseParams,
             @NonNull TextClassification.Request textClassificationRequest,
@@ -57,9 +57,8 @@ public class TextClassificationHint extends ContextHint {
 
     /**
      * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     *
-     * @hide
      */
+    @Hide
     TextClassificationHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         super(baseParams);
         mTextClassificationSessionId =
@@ -73,7 +72,7 @@ public class TextClassificationHint extends ContextHint {
                         "Bundle must contain classification request");
     }
 
-    /** @hide */
+    @Hide
     @Override
     @HintType
     public int getHintType() {

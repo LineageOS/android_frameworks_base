@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.app.admin.DevicePolicyManager.OperationSafetyReason;
 
 /**
@@ -25,9 +26,8 @@ import android.app.admin.DevicePolicyManager.OperationSafetyReason;
  * Maintenance note: if you need to expose information from DPMS to lower level services such as
  * PM/UM/AM/etc, then exposing it from DevicePolicyManagerInternal is not safe because it may cause
  * lock order inversion. Consider using {@link DevicePolicyCache} instead.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public interface DevicePolicyManagerLiteInternal {
 
     /**

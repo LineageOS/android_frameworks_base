@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -47,9 +48,7 @@ public class DevicePolicyResourcesManager {
     private final Context mContext;
     private final IDevicePolicyManager mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected DevicePolicyResourcesManager(Context context, IDevicePolicyManager service) {
         mContext = context;
         mService = service;

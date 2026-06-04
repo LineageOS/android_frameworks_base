@@ -19,6 +19,7 @@ package android.service.personalcontext.embedded;
 import static android.service.personalcontext.embedded.ClientUpdateException.UPDATE_ERROR_DECLINED_BY_VISUALIZER;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.content.Context;
 import android.os.Bundle;
@@ -56,8 +57,8 @@ public class InsightSurfaceSession implements AutoCloseable {
 
     /**
      * Create a new {@link InsightSurfaceSession}.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public InsightSurfaceSession(
             Context context,

@@ -17,6 +17,7 @@
 package android.service.personalcontext.embedded;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -35,10 +36,11 @@ import java.lang.annotation.RetentionPolicy;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class ClientUpdateException  extends RuntimeException implements Parcelable {
+
     /**
      * Error code associated with the client update failures.
-     * @hide
      */
+    @Hide
     @IntDef(
             value = {
                     UPDATE_ERROR_UNKNOWN,

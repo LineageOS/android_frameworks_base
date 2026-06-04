@@ -21,6 +21,7 @@ import static com.android.text.flags.Flags.FLAG_USE_BOUNDS_FOR_WIDTH;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -162,9 +163,8 @@ public class StaticLayout extends Layout {
          * @param start The index of the start of the text
          * @param end The index + 1 of the end of the text
          * @return this builder, useful for chaining
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setText(@NonNull CharSequence source, int start, int end) {
             mText = source;
@@ -178,9 +178,8 @@ public class StaticLayout extends Layout {
          *
          * @param paint The base paint used for layout
          * @return this builder, useful for chaining
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setPaint(@NonNull TextPaint paint) {
             mPaint = paint;
@@ -192,9 +191,8 @@ public class StaticLayout extends Layout {
          *
          * @param width The width in pixels
          * @return this builder, useful for chaining
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setWidth(@IntRange(from = 0) int width) {
             mWidth = width;
@@ -408,9 +406,8 @@ public class StaticLayout extends Layout {
         /**
          * Sets whether the line spacing should be applied for the last line. Default value is
          * {@code false}.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         /* package */ Builder setAddLastLineLineSpacing(boolean value) {
             mAddLastLineLineSpacing = value;
@@ -491,8 +488,8 @@ public class StaticLayout extends Layout {
          * Internal API that tells underlying line breaker that calculating bounding boxes even if
          * the line break is performed with advances. This is useful for DynamicLayout internal
          * implementation because it uses bounding box as well as advances.
-         * @hide
          */
+        @Hide
         public Builder setCalculateBounds(boolean value) {
             mCalculateBounds = value;
             return this;
@@ -684,9 +681,9 @@ public class StaticLayout extends Layout {
     }
 
     /**
-     * @hide
      * @deprecated Use {@link Builder} instead.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 117521430)
     public StaticLayout(CharSequence source, int bufstart, int bufend,
@@ -1439,9 +1436,7 @@ public class StaticLayout extends Layout {
         return mLines[mColumns * line + TOP];
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int getLineExtra(int line) {
         return mLines[mColumns * line + EXTRA];
@@ -1504,8 +1499,8 @@ public class StaticLayout extends Layout {
      *
      * @param lineNumber a line number
      * @return A start hyphen edit value.
-     * @hide
      */
+    @Hide
     @Override
     public @Paint.StartHyphenEdit int getStartHyphenEdit(int lineNumber) {
         return unpackStartHyphenEdit(mLines[mColumns * lineNumber + HYPHEN] & HYPHEN_MASK);
@@ -1516,16 +1511,14 @@ public class StaticLayout extends Layout {
      *
      * @param lineNumber a line number
      * @return An end hyphen edit value.
-     * @hide
      */
+    @Hide
     @Override
     public @Paint.EndHyphenEdit int getEndHyphenEdit(int lineNumber) {
         return unpackEndHyphenEdit(mLines[mColumns * lineNumber + HYPHEN] & HYPHEN_MASK);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int getIndentAdjust(int line, Alignment align) {
         if (align == Alignment.ALIGN_LEFT) {
@@ -1587,9 +1580,8 @@ public class StaticLayout extends Layout {
      * Return the total height of this layout.
      *
      * @param cap if true and max lines is set, returns the height of the layout at the max lines.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public int getHeight(boolean cap) {
         if (cap && mLineCount > mMaximumVisibleLineCount && mMaxLineHeight == -1

@@ -16,6 +16,7 @@
 package android.service.personalcontext.insight;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.os.Bundle;
@@ -47,9 +48,8 @@ public final class PublishedContextInsight {
      * Default constructor for {@link PublishedContextInsight}
      * @param insight the {@link ContextInsight} being published
      * @param publisherComponentId the component id of the publisher
-     *
-     * @hide
      */
+    @Hide
     public PublishedContextInsight(@NonNull ContextInsight insight,
             @NonNull UUID publisherComponentId) {
         mInsight = insight;

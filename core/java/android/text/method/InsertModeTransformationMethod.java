@@ -16,6 +16,7 @@
 
 package android.text.method;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -56,8 +57,8 @@ import java.lang.reflect.Array;
  * If " abc" is inserted to the original text at index 5,
  *   the new original text: "Hello abc world"
  *   the new transformed text: "hello abc\n\n world", and the highlight range will be [5, 11).
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class InsertModeTransformationMethod implements TransformationMethod, TextWatcher {
     /** The start offset of the highlight range in the original text, inclusive. */

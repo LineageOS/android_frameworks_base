@@ -15,6 +15,7 @@
  */
 package android.text.method;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Rect;
@@ -30,9 +31,8 @@ import java.util.regex.Pattern;
 
 /**
  * Transforms source text into an translated string.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class TranslationTransformationMethod implements TransformationMethod2 {
 

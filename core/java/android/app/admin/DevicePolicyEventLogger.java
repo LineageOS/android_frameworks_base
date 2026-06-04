@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.stats.devicepolicy.nano.StringList;
@@ -44,8 +45,8 @@ import java.util.Objects;
  * </pre></code>
  *
  * @see StatsLog
- * @hide
  */
+@Hide
 public class DevicePolicyEventLogger {
     private final int mEventId;
     private int mIntValue;

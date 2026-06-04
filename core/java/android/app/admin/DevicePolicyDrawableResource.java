@@ -17,6 +17,7 @@
 package android.app.admin;
 
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -144,9 +145,8 @@ public final class DevicePolicyDrawableResource implements Parcelable {
 
     /**
      * Returns the {@link ParcelableResource} of the drawable.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ParcelableResource getResource() {
         return mResource;

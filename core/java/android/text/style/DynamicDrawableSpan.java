@@ -18,6 +18,7 @@ package android.text.style;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -90,8 +91,8 @@ public abstract class DynamicDrawableSpan extends ReplacementSpan {
 
     /**
      * Defines acceptable alignment types.
-     * @hide
      */
+    @Hide
     @Retention(SOURCE)
     @IntDef(prefix = { "ALIGN_" }, value = {
             ALIGN_BOTTOM,

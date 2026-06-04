@@ -19,6 +19,7 @@ package android.app.admin;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -49,8 +50,8 @@ public final class PackageIdentifier {
    * Constructs a new {@link PackageIdentifier} object from a transport object.
    *
    * @param transport the transport object.
-   * @hide
    */
+  @Hide
   public PackageIdentifier(@NonNull PackageIdentifierTransport transport) {
     Objects.requireNonNull(transport);
     mPackageName = transport.packageName;
@@ -58,9 +59,8 @@ public final class PackageIdentifier {
 
   /**
    * Returns the transport representation of the params.
-   *
-   * @hide
    */
+  @Hide
   public @NonNull PackageIdentifierTransport createTransport() {
     PackageIdentifierTransport transport = new PackageIdentifierTransport();
     transport.packageName = mPackageName;

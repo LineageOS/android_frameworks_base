@@ -19,6 +19,7 @@ package android.app.admin;
 import static android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -40,9 +41,8 @@ public class ProvisioningException extends AndroidException {
     /**
      * Service-specific code for {@link DevicePolicyManager#provisionMultiuserManagedDevice}:
      * Indicates a successful provisioning.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
     public static final int ERROR_OK = -1;
 
@@ -122,9 +122,8 @@ public class ProvisioningException extends AndroidException {
      * Service-specific error codes for {@link DevicePolicyManager#createAndProvisionManagedProfile}
      * and {@link DevicePolicyManager#provisionFullyManagedDevice} indicating all the errors
      * during provisioning.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "ERROR_" }, value = {
             ERROR_UNKNOWN, ERROR_PRE_CONDITION_FAILED,

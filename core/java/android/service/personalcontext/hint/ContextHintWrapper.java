@@ -17,6 +17,7 @@
 package android.service.personalcontext.hint;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -31,9 +32,8 @@ import java.util.Objects;
 
 /**
  * Wrapper for parceling/unparceling {@link ContextHint}.
- *
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class ContextHintWrapper implements Parcelable {
     private final ContextHint mContextHint;

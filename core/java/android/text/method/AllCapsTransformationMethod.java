@@ -15,6 +15,7 @@
  */
 package android.text.method;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -30,9 +31,8 @@ import java.util.Locale;
 
 /**
  * Transforms source text into an ALL CAPS string, locale-aware.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class AllCapsTransformationMethod implements TransformationMethod2 {
     private static final String TAG = "AllCapsTransformationMethod";

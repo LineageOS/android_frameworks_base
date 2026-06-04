@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -61,7 +62,7 @@ public final class PublishedContextHint {
 
     private final ContextHint mHint;
 
-    /** @hide */
+    @Hide
     public PublishedContextHint(ContextHint hint) {
         mHint = requireNonNull(hint);
     }
@@ -136,9 +137,8 @@ public final class PublishedContextHint {
     /**
      * Utility method to unwrap a collection of {@link PublishedContextHint} into a list of
      * {@link ContextHint}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static List<ContextHint> unwrapList(
             @NonNull Collection<PublishedContextHint> wrappers) {
@@ -148,9 +148,8 @@ public final class PublishedContextHint {
     /**
      * Utility method to unwrap a collection of {@link PublishedContextHint} into a collection
      * of {@link ContextHint}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static <T extends Collection<ContextHint>> T unwrapInto(
             @NonNull Collection<PublishedContextHint> wrappers,
@@ -171,7 +170,7 @@ public final class PublishedContextHint {
         private @Nullable String mOriginatingPackageName = "android";
         private final @Nullable Set<RenderToken> mRenderTokens = new HashSet<>();
 
-        /** @hide */
+        @Hide
         public Builder(
                 @NonNull ContextHintWrapper contextHintWrapper, @NonNull SecretKeySpec secretKey) {
             mHint = requireNonNull(contextHintWrapper.getContextHint());

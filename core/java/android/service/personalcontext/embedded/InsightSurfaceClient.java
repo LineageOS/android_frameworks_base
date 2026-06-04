@@ -20,6 +20,7 @@ import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.RequiresPermission;
 import android.annotation.StyleRes;
@@ -145,7 +146,7 @@ public class InsightSurfaceClient implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"REGISTRATION_STATE_"},
             value = {
@@ -508,8 +509,8 @@ public class InsightSurfaceClient implements AutoCloseable {
 
     /**
      * Return the {@link InsightSurfaceClientInfo} for this client.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public InsightSurfaceClientInfo getClientInfo() {
         return mClientInfo;
@@ -518,8 +519,8 @@ public class InsightSurfaceClient implements AutoCloseable {
     /**
      * Update the {@link InsightSurfaceClientInfo} with the given
      * {@link InsightSurfaceClientUpdate}. Returns the old {@link InsightSurfaceClientInfo}.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public InsightSurfaceClientInfo updateClientInfo(InsightSurfaceClientUpdate update) {
         final InsightSurfaceClientInfo oldClientInfo = mClientInfo;

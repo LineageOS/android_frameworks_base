@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -42,9 +43,7 @@ public final class PolicyState<V> implements Parcelable {
     private PolicyValue<V> mCurrentResolvedPolicy;
     private ResolutionMechanism<V> mResolutionMechanism;
 
-    /**
-     * @hide
-     */
+    @Hide
     public PolicyState(
             @NonNull LinkedHashMap<EnforcingAdmin, PolicyValue<V>> policiesSetByAdmins,
             PolicyValue<V> currentEnforcedPolicy,

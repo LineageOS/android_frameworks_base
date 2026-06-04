@@ -17,6 +17,7 @@
 package android.service.personalcontext.refiner;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.app.Service;
@@ -91,7 +92,7 @@ public abstract class HintRefinerService extends Service {
     private UUID mComponentId = null;
     private Executor mBinderExecutor = null;
 
-    /** @hide */
+    @Hide
     @NonNull
     public final UUID getComponentId() {
         if (mComponentId == null) {

@@ -16,6 +16,7 @@
 
 package android.text.style;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -257,7 +258,7 @@ public class TextAppearanceSpan extends MetricAffectingSpan implements Parcelabl
                 /* fontVariationSettings= */ src.readString());
     }
 
-    /** @hide */
+    @Hide
     public TextAppearanceSpan(@Nullable String familyName, int style, int textSize,
             @Nullable ColorStateList textColor, @Nullable ColorStateList textColorLink,
             @Nullable Typeface typeface,
@@ -293,7 +294,7 @@ public class TextAppearanceSpan extends MetricAffectingSpan implements Parcelabl
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     public int getSpanTypeIdInternal() {
         return TextUtils.TEXT_APPEARANCE_SPAN;
     }
@@ -306,7 +307,7 @@ public class TextAppearanceSpan extends MetricAffectingSpan implements Parcelabl
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     public void writeToParcelInternal(Parcel dest, int flags) {
         dest.writeString(mFamilyName);
         dest.writeInt(mStyle);
@@ -589,12 +590,12 @@ public class TextAppearanceSpan extends MetricAffectingSpan implements Parcelabl
                 + '}';
     }
 
-    /** @hide */
+    @Hide
     public boolean hasElegantTextHeight() {
         return mHasElegantTextHeight;
     }
 
-    /** @hide */
+    @Hide
     public boolean hasLetterSpacing() {
         return mHasLetterSpacing;
     }

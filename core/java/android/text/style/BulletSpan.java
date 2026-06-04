@@ -17,6 +17,7 @@
 package android.text.style;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -120,9 +121,7 @@ public class BulletSpan implements LeadingMarginSpan, ParcelableSpan {
         this(gapWidth, color, true, bulletRadius);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public BulletSpan(int gapWidth, @ColorInt int color, boolean wantColor,
             @IntRange(from = 0) int bulletRadius) {
         mGapWidth = gapWidth;
@@ -146,7 +145,7 @@ public class BulletSpan implements LeadingMarginSpan, ParcelableSpan {
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getSpanTypeIdInternal() {
         return TextUtils.BULLET_SPAN;
@@ -162,7 +161,7 @@ public class BulletSpan implements LeadingMarginSpan, ParcelableSpan {
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcelInternal(@NonNull Parcel dest, int flags) {
         dest.writeInt(mGapWidth);
@@ -205,8 +204,8 @@ public class BulletSpan implements LeadingMarginSpan, ParcelableSpan {
 
     /**
      * @return true if the bullet should apply the color.
-     * @hide
      */
+    @Hide
     public boolean getWantColor() {
         return mWantColor;
     }

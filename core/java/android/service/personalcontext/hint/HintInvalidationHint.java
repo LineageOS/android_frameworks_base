@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -58,9 +59,8 @@ public final class HintInvalidationHint extends ContextHint {
 
     /**
      * Creates a new {@link HintInvalidationHint}.
-     *
-     * @hide
      */
+    @Hide
     HintInvalidationHint(
             @NonNull ConstructorParams baseParams, @NonNull UUID invalidatedHintId) {
         super(baseParams);
@@ -69,16 +69,15 @@ public final class HintInvalidationHint extends ContextHint {
 
     /**
      * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     *
-     * @hide
      */
+    @Hide
     HintInvalidationHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         this(
                 baseParams,
                 UUID.fromString(bundle.getString(KEY_HINT_ID)));
     }
 
-    /** @hide */
+    @Hide
     @Override
     @HintType
     public int getHintType() {

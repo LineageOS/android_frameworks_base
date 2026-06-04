@@ -19,6 +19,7 @@ package android.text.style;
 import static android.view.inputmethod.Flags.FLAG_WRITING_TOOLS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.text.ParcelableSpan;
@@ -46,7 +47,7 @@ public final class NoWritingToolsSpan implements ParcelableSpan {
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getSpanTypeIdInternal() {
         return TextUtils.NO_WRITING_TOOLS_SPAN;
@@ -62,7 +63,7 @@ public final class NoWritingToolsSpan implements ParcelableSpan {
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcelInternal(@NonNull Parcel dest, int flags) {
     }

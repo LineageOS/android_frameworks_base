@@ -16,6 +16,7 @@
 
 package android.text.method;
 
+import android.annotation.Hide;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Rect;
@@ -274,17 +275,18 @@ implements TransformationMethod, TextWatcher
         private CharSequence mSource;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static class Visible extends Handler implements UpdateLayout, Runnable {
-        /** @hide */
+
+        @Hide
         public Visible(Spannable sp, PasswordTransformationMethod ptm) {
             mText = sp;
             mTransformer = ptm;
             postAtTime(this, SystemClock.uptimeMillis() + 1500);
         }
 
-        /** @hide */
+        @Hide
         public void run() {
             mText.removeSpan(this);
         }

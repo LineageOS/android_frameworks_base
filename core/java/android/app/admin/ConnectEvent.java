@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -37,7 +38,7 @@ public final class ConnectEvent extends NetworkEvent implements Parcelable {
     /** The destination port number. */
     private final int mPort;
 
-    /** @hide */
+    @Hide
     public ConnectEvent(String ipAddress, int port, String packageName, long timestamp) {
         super(packageName, timestamp);
         this.mIpAddress = ipAddress;

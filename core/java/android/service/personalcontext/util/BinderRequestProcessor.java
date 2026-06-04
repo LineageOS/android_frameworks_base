@@ -16,6 +16,7 @@
 
 package android.service.personalcontext.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
@@ -29,8 +30,8 @@ import java.util.concurrent.Executor;
 /**
  * This class helps properly manage binder requests across PersonalContext in a consistent fashion.
  * @param <T> The type of entity that should be made available to request, most often the service.
- * @hide
  */
+@Hide
 public class BinderRequestProcessor<T> {
     private static final String TAG = "BinderRequestProcessor";
 

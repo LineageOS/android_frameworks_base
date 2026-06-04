@@ -17,6 +17,7 @@
 package android.service.personalcontext.hint;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -145,9 +146,8 @@ public abstract class ContentCaptureConversationEvent {
 
     /**
      * Writes the event data to a {@link Bundle}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public Bundle toBundle() {
         final Bundle bundle = toBundleBase();
@@ -188,9 +188,8 @@ public abstract class ContentCaptureConversationEvent {
 
     /**
      * Unbundles a conversation event into the correct subclass of event based on the event type.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static ContentCaptureConversationEvent fromBundle(@NonNull Bundle bundle) {
         final int eventType = bundle.getInt(KEY_EVENT_TYPE);

@@ -19,6 +19,7 @@ package android.service.personalcontext.insight;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -83,14 +84,14 @@ public final class HintInvalidationInsight extends ContextInsight {
                 && mInvalidationHint.getOriginatingPackage().equals(hint.getOriginatingPackage());
     }
 
-    /** @hide */
+    @Hide
     @Override
     @InsightType
     public int getInsightType() {
         return INSIGHT_TYPE_HINT_INVALIDATION;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void accept(@NonNull InsightVisitor visitor, int index) {
         visitor.visit(this, index);

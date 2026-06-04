@@ -17,6 +17,7 @@
 package android.service.personalcontext.embedded;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.service.personalcontext.Flags;
@@ -32,10 +33,11 @@ import java.lang.annotation.RetentionPolicy;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public class InsightSurfaceSessionException extends Exception {
+
     /**
      * Client error codes.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"ERROR_"},
             value = {
                     ERROR_FAILED_TO_CREATE_SESSION

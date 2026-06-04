@@ -16,6 +16,7 @@
 package android.service.personalcontext.insight;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.service.personalcontext.Flags;
@@ -29,8 +30,8 @@ import java.util.List;
 /**
  * This class is a wrapper around {@link PublishedContextInsight} that allows it be transported as
  * a {@link Parcelable}.
- * @hide
  */
+@Hide
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class PublishedContextInsightWrapper implements Parcelable {
 

@@ -19,6 +19,7 @@ package android.service.personalcontext.insight.interaction;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -48,7 +49,7 @@ public final class ReturnHintReport implements Parcelable {
     private final InsightReferenceHint mInsightReferenceHint;
     private final List<RenderToken> mRenderTokens;
 
-    /** @hide */
+    @Hide
     public ReturnHintReport(@NonNull ActionableInsight insight) {
         mInsightReferenceHint = new InsightReferenceHint(insight);
         mRenderTokens = new ArrayList<>(requireNonNull(insight.getRenderTokens()));
@@ -86,12 +87,12 @@ public final class ReturnHintReport implements Parcelable {
         }
     };
 
-    /** @hide */
+    @Hide
     public InsightReferenceHint getInsightReferenceHint() {
         return mInsightReferenceHint;
     }
 
-    /** @hide */
+    @Hide
     public List<RenderToken> getRenderTokens() {
         return mRenderTokens;
     }

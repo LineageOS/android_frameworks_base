@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -35,9 +36,8 @@ import java.util.function.Consumer;
  * Maintenance note: if you need to expose information from DPMS to lower level services such as
  * PM/UM/AM/etc, then exposing it from DevicePolicyManagerInternal is not safe because it may cause
  * lock order inversion. Consider using {@link DevicePolicyCache} instead.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class DevicePolicyManagerInternal {
 
     /**
@@ -190,9 +190,8 @@ public abstract class DevicePolicyManagerInternal {
      * {@link DevicePolicyManager#setCrossProfilePackages(ComponentName, Set)} and
      * {@link com.android.internal.R.array#cross_profile_apps} and
      * {@link com.android.internal.R.array#vendor_cross_profile_apps}
-     *
-     * @hide
      */
+    @Hide
     public abstract List<String> getAllCrossProfilePackages(int userId);
 
     /**
@@ -200,9 +199,8 @@ public abstract class DevicePolicyManagerInternal {
      * cross-profile without being explicitly enabled by the admin, via {@link
      * com.android.internal.R.array#cross_profile_apps} and {@link
      * com.android.internal.R.array#vendor_cross_profile_apps}.
-     *
-     * @hide
      */
+    @Hide
     public abstract List<String> getDefaultCrossProfilePackages();
 
     /**

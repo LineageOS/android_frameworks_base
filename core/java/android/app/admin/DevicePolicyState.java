@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -34,9 +35,7 @@ import java.util.Objects;
 public final class DevicePolicyState implements Parcelable {
     private final Map<UserHandle, Map<PolicyKey, PolicyState<?>>> mPolicies;
 
-    /**
-     * @hide
-     */
+    @Hide
     public DevicePolicyState(Map<UserHandle, Map<PolicyKey, PolicyState<?>>> policies) {
         mPolicies = Objects.requireNonNull(policies);
     }

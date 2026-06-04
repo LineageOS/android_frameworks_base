@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -107,9 +108,8 @@ public class AutofillInlineRequestHint extends ContextHint {
 
     /**
      * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     *
-     * @hide
      */
+    @Hide
     AutofillInlineRequestHint(@NonNull ConstructorParams baseParams, Bundle bundle) {
         super(baseParams);
         mSessionId = bundle.getInt(KEY_SESSION_ID);
@@ -131,7 +131,7 @@ public class AutofillInlineRequestHint extends ContextHint {
         mFillEventHistory = bundle.getParcelable(KEY_FILL_EVENT_HISTORY, FillEventHistory.class);
     }
 
-    /** @hide */
+    @Hide
     @Override
     @HintType
     public int getHintType() {
@@ -189,9 +189,8 @@ public class AutofillInlineRequestHint extends ContextHint {
     /**
      * Returns a {@link AugmentedAutofillProxyImpl} used to request additional autofill information
      * from the augmented autofill service.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public AugmentedAutofillProxy getAugmentedAutofillProxy() {
         return mAugmentedAutofillProxy;
@@ -206,7 +205,7 @@ public class AutofillInlineRequestHint extends ContextHint {
         return mFillEventHistory;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToSignatureParcel(@NonNull Parcel dest) {
         dest.writeInt(mSessionId);

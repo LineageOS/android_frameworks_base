@@ -17,6 +17,7 @@
 package android.service.personalcontext;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -45,8 +46,8 @@ public final class Token implements Parcelable {
 
     /**
      * Creates a new {@link Token}.
-     * @hide
      */
+    @Hide
     public Token() {
         mId = ID_SEQUENCE.incrementAndGet();
     }

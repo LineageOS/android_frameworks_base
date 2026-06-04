@@ -25,6 +25,7 @@ import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_UNTRUSTED_A
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.PolicyIdentifier;
@@ -59,9 +60,8 @@ public class AdvancedSecurityOverrides {
 
     /**
      * Possible values for {@link #UNTRUSTED_APPS}.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"UNTRUSTED_APPS_"},

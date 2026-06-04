@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.SuppressLint;
 import android.annotation.TestApi;
 import android.os.Parcelable;
@@ -29,8 +30,7 @@ import android.os.Parcelable;
 @SuppressLint({"ParcelNotFinal", "ParcelCreator"})
 @TestApi
 public abstract class ResolutionMechanism<V> implements Parcelable {
-    /**
-     * @hide
-     */
+
+    @Hide
     ResolutionMechanism(){}
 }
