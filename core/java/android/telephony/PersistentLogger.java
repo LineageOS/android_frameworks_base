@@ -16,14 +16,14 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * A persistent logging client. Intended for persisting critical debug logs in situations where
  * standard Android logcat logs may not be retained long enough.
- *
- * @hide
  */
+@Hide
 public class PersistentLogger {
     private final PersistentLoggerBackend mPersistentLoggerBackend;
 

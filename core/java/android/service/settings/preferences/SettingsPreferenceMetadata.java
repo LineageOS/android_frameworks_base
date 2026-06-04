@@ -17,6 +17,7 @@
 package android.service.settings.preferences;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SuppressLint;
 import android.content.Intent;
@@ -102,8 +103,8 @@ public final class SettingsPreferenceMetadata implements Parcelable {
     /**
      * Returns the breadcrumbs (navigation context) of Preference.
      * <p>May be empty.
-     * @hide restrict to platform; may be opened wider in the future
      */
+    @Hide
     @NonNull
     public List<String> getBreadcrumbs() {
         return mBreadcrumbs;
@@ -186,7 +187,7 @@ public final class SettingsPreferenceMetadata implements Parcelable {
         return mExtras;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             NO_SENSITIVITY,
             EXPECT_POST_CONFIRMATION,
@@ -259,13 +260,13 @@ public final class SettingsPreferenceMetadata implements Parcelable {
         mExtras = Objects.requireNonNullElseGet(in.readBundle(), Bundle::new);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString8(mKey);
@@ -361,8 +362,8 @@ public final class SettingsPreferenceMetadata implements Parcelable {
 
         /**
          * Sets the preference breadcrumbs (navigation context).
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setBreadcrumbs(@NonNull List<String> breadcrumbs) {
             mBreadcrumbs = breadcrumbs;

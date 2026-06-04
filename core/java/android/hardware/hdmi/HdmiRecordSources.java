@@ -16,6 +16,7 @@
 
 package android.hardware.hdmi;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.util.Log;
@@ -118,35 +119,48 @@ public final class HdmiRecordSources {
     /**
      * Digital broadcast general types
      */
-    /** @hide */
+
+    @Hide
     public static final int DIGITAL_BROADCAST_TYPE_ARIB = 0x0;
-    /** @hide */
+
+    @Hide
     public static final int DIGITAL_BROADCAST_TYPE_ATSC = 0x1;
-    /** @hide */
+
+    @Hide
     public static final int DIGITAL_BROADCAST_TYPE_DVB = 0x2;
 
     /**
      * Digital broadcast specific types
      */
-    /** @hide */
+
+    @Hide
     public static final int DIGITAL_BROADCAST_TYPE_ARIB_BS = 0x8;
-    /** @hide */
+
+    @Hide
     public static final int DIGITAL_BROADCAST_TYPE_ARIB_CS = 0x9;
-    /** @hide */
+
+    @Hide
     public static final int DIGITAL_BROADCAST_TYPE_ARIB_T = 0xA;
-    /** @hide */
+
+    @Hide
     public static final int DIGITAL_BROADCAST_TYPE_ATSC_CABLE = 0x10;
-    /** @hide */
+
+    @Hide
     public static final int DIGITAL_BROADCAST_TYPE_ATSC_SATELLITE = 0x11;
-    /** @hide */
+
+    @Hide
     public static final int DIGITAL_BROADCAST_TYPE_ATSC_TERRESTRIAL = 0x12;
-    /** @hide */
+
+    @Hide
     public static final int DIGITAL_BROADCAST_TYPE_DVB_C = 0x18;
-    /** @hide */
+
+    @Hide
     public static final int DIGITAL_BROADCAST_TYPE_DVB_S = 0x19;
-    /** @hide */
+
+    @Hide
     public static final int DIGITAL_BROADCAST_TYPE_DVB_S2 = 0x1A;
-    /** @hide */
+
+    @Hide
     public static final int DIGITAL_BROADCAST_TYPE_DVB_T = 0x1B;
 
     /** Channel number formats. */
@@ -169,8 +183,8 @@ public final class HdmiRecordSources {
      * <li>service id: 2bytes
      * <li>original network id: 2bytes
      * </ul>
-     * @hide
      */
+    @Hide
     public static final class AribData implements DigitalServiceIdentification {
         /** The transport_stream_ID of the transport stream carrying the required service */
         private final int mTransportStreamId;
@@ -204,8 +218,8 @@ public final class HdmiRecordSources {
      * <li>program number: 2bytes
      * <li>reserved: 2bytes
      * </ul>
-     * @hide
      */
+    @Hide
     public static final class AtscData implements DigitalServiceIdentification {
         /** The transport_stream_ID of the transport stream carrying the required service */
         private final int mTransportStreamId;
@@ -232,8 +246,8 @@ public final class HdmiRecordSources {
      * <li>service id: 2bytes
      * <li>original network id: 2bytes
      * </ul>
-     * @hide
      */
+    @Hide
     public static final class DvbData implements DigitalServiceIdentification {
         /** The transport_stream_ID of the transport stream carrying the required service */
         private final int mTransportStreamId;
@@ -301,8 +315,8 @@ public final class HdmiRecordSources {
      * <li>minor number: 16bits
      * <li>reserved: 2bytes
      * </ul>
-     * @hide
      */
+    @Hide
     public static final class DigitalChannelData implements DigitalServiceIdentification {
         /** Identifies the logical or virtual channel number of a service. */
         private final ChannelIdentifier mChannelIdentifier;
@@ -350,8 +364,8 @@ public final class HdmiRecordSources {
      *            <li>{@link #DIGITAL_BROADCAST_TYPE_DVB_S2}
      *            <li>{@link #DIGITAL_BROADCAST_TYPE_DVB_T}
      *            </ul>
-     * @hide
      */
+    @Hide
     public static DigitalServiceSource ofDigitalChannelId(int broadcastSystem,
             DigitalChannelData data) {
         if (data == null) {
@@ -392,8 +406,8 @@ public final class HdmiRecordSources {
      *            <li>{@link #DIGITAL_BROADCAST_TYPE_ARIB_CS}
      *            <li>{@link #DIGITAL_BROADCAST_TYPE_ARIB_T}
      *            </ul>
-     * @hide
      */
+    @Hide
     @Nullable
     public static DigitalServiceSource ofArib(int aribType, AribData data) {
         if (data == null) {
@@ -423,8 +437,8 @@ public final class HdmiRecordSources {
      *            <li>{@link #DIGITAL_BROADCAST_TYPE_ATSC_SATELLITE}
      *            <li>{@link #DIGITAL_BROADCAST_TYPE_ATSC_TERRESTRIAL}
      *            </ul>
-     * @hide
      */
+    @Hide
     @Nullable
     public static DigitalServiceSource ofAtsc(int atscType, AtscData data) {
         if (data == null) {
@@ -455,8 +469,8 @@ public final class HdmiRecordSources {
      *            <li>{@link #DIGITAL_BROADCAST_TYPE_DVB_S2}
      *            <li>{@link #DIGITAL_BROADCAST_TYPE_DVB_T}
      *            </ul>
-     * @hide
      */
+    @Hide
     @Nullable
     public static DigitalServiceSource ofDvb(int dvbType, DvbData data) {
         if (data == null) {
@@ -533,35 +547,48 @@ public final class HdmiRecordSources {
     /**
      * Analogue broadcast types.
      */
-    /** @hide */
+
+    @Hide
     public static final int ANALOGUE_BROADCAST_TYPE_CABLE = 0x0;
-    /** @hide */
+
+    @Hide
     public static final int ANALOGUE_BROADCAST_TYPE_SATELLITE = 0x1;
-    /** @hide */
+
+    @Hide
     public static final int ANALOGUE_BROADCAST_TYPE_TERRESTRIAL = 0x2;
 
     /**
      * Broadcast system values.
      */
-    /** @hide */
+
+    @Hide
     public static final int BROADCAST_SYSTEM_PAL_BG = 0;
-    /** @hide */
+
+    @Hide
     public static final int BROADCAST_SYSTEM_SECAM_LP = 1;
-    /** @hide */
+
+    @Hide
     public static final int BROADCAST_SYSTEM_PAL_M = 2;
-    /** @hide */
+
+    @Hide
     public static final int BROADCAST_SYSTEM_NTSC_M = 3;
-    /** @hide */
+
+    @Hide
     public static final int BROADCAST_SYSTEM_PAL_I = 4;
-    /** @hide */
+
+    @Hide
     public static final int BROADCAST_SYSTEM_SECAM_DK = 5;
-    /** @hide */
+
+    @Hide
     public static final int BROADCAST_SYSTEM_SECAM_BG = 6;
-    /** @hide */
+
+    @Hide
     public static final int BROADCAST_SYSTEM_SECAM_L = 7;
-    /** @hide */
+
+    @Hide
     public static final int BROADCAST_SYSTEM_PAL_DK = 8;
-    /** @hide */
+
+    @Hide
     public static final int BROADCAST_SYSTEM_PAL_OTHER_SYSTEM = 31;
 
     /**
@@ -570,8 +597,8 @@ public final class HdmiRecordSources {
      * @param broadcastType
      * @param frequency
      * @param broadcastSystem
-     * @hide
      */
+    @Hide
     @Nullable
     public static AnalogueServiceSource ofAnalogue(int broadcastType, int frequency,
             int broadcastSystem){
@@ -642,12 +669,13 @@ public final class HdmiRecordSources {
     // ---------------------------------------------------------------------------------------------
     // ---- External plug data ---------------------------------------------------------------------
     // ---------------------------------------------------------------------------------------------
+
     /**
      * Creates {@link ExternalPlugData} of external plug type.
      *
      * @param plugNumber plug number. It should be in range of [1, 255]
-     * @hide
      */
+    @Hide
     public static ExternalPlugData ofExternalPlug(int plugNumber) {
         if (plugNumber < 1 || plugNumber > 255) {
             Log.w(TAG, "Invalid plug number[1-255]" + plugNumber);
@@ -685,12 +713,13 @@ public final class HdmiRecordSources {
     // ---------------------------------------------------------------------------------------------
     // ---- External physical address --------------------------------------------------------------
     // ---------------------------------------------------------------------------------------------
+
     /**
      * Creates {@link ExternalPhysicalAddress} of external physical address.
      *
      * @param physicalAddress
-     * @hide
      */
+    @Hide
     public static ExternalPhysicalAddress ofExternalPhysicalAddress(int physicalAddress) {
         if ((physicalAddress & ~0xFFFF) != 0) {
             Log.w(TAG, "Invalid physical address:" + physicalAddress);

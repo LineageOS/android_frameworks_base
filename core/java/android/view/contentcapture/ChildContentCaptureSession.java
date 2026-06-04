@@ -15,6 +15,7 @@
  */
 package android.view.contentcapture;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -32,16 +33,15 @@ import java.util.ArrayList;
 /**
  * A session that is explicitly created by the app (and hence is a descendant of
  * {@link MainContentCaptureSession}).
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public final class ChildContentCaptureSession extends ContentCaptureSession {
 
     @NonNull
     private final ContentCaptureSession mParent;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public ChildContentCaptureSession(@NonNull ContentCaptureSession parent,
             @NonNull ContentCaptureContext clientContext) {

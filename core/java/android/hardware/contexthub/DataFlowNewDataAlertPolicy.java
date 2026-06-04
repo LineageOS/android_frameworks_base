@@ -18,6 +18,7 @@ package android.hardware.contexthub;
 
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -68,7 +69,7 @@ public final class DataFlowNewDataAlertPolicy {
     /** Alert a consumer when the state of a data flow changes in a streaming manner. */
     public static final int POLICY_TYPE_STREAMING = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = "POLICY_TYPE_",
@@ -163,19 +164,19 @@ public final class DataFlowNewDataAlertPolicy {
         return new DataFlowNewDataAlertPolicy(POLICY_TYPE_STREAMING, 0);
     }
 
-    /** @hide */
+    @Hide
     public DataFlowNewDataAlertPolicy(@PolicyType int policyType, int data) {
         mPolicyType = policyType;
         mData = data;
     }
 
-    /** @hide */
+    @Hide
     @PolicyType
     public int getPolicyType() {
         return mPolicyType;
     }
 
-    /** @hide */
+    @Hide
     public int getData() {
         return mData;
     }

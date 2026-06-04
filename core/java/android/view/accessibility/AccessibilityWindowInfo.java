@@ -17,6 +17,7 @@
 package android.view.accessibility;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -102,15 +103,20 @@ public final class AccessibilityWindowInfo implements Parcelable {
     public static final int TYPE_WINDOW_CONTROL = 7;
 
     /* Special values for window IDs */
-    /** @hide */
+
+    @Hide
     public static final int ACTIVE_WINDOW_ID = Integer.MAX_VALUE;
-    /** @hide */
+
+    @Hide
     public static final int UNDEFINED_CONNECTION_ID = -1;
-    /** @hide */
+
+    @Hide
     public static final int UNDEFINED_WINDOW_ID = -1;
-    /** @hide */
+
+    @Hide
     public static final int ANY_WINDOW_ID = -2;
-    /** @hide */
+
+    @Hide
     public static final int PICTURE_IN_PICTURE_ACTION_REPLACER_WINDOW_ID = -3;
 
     private static final int BOOLEAN_PROPERTY_ACTIVE = 1 << 0;
@@ -178,9 +184,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * Sets the title of the window.
      *
      * @param title The title.
-     *
-     * @hide
      */
+    @Hide
     public void setTitle(CharSequence title) {
         mTitle = title;
     }
@@ -203,9 +208,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * Sets the type of the window.
      *
      * @param type The type
-     *
-     * @hide
      */
+    @Hide
     public void setType(int type) {
         mType = type;
     }
@@ -225,9 +229,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * with greater layer appear on top of windows with lesser layer.
      *
      * @param layer The window layer.
-     *
-     * @hide
      */
+    @Hide
     public void setLayer(int layer) {
         mLayer = layer;
     }
@@ -275,9 +278,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * Sets the anchor node's ID.
      *
      * @param anchorId The anchor's accessibility id in its window.
-     *
-     * @hide
      */
+    @Hide
     public void setAnchorId(long anchorId) {
         mAnchorId = anchorId;
     }
@@ -299,7 +301,7 @@ public final class AccessibilityWindowInfo implements Parcelable {
                 mParentId, mAnchorId, true, 0, null);
     }
 
-    /** @hide */
+    @Hide
     public void setPictureInPicture(boolean pictureInPicture) {
         setBooleanProperty(BOOLEAN_PROPERTY_PICTURE_IN_PICTURE, pictureInPicture);
     }
@@ -330,9 +332,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * Sets the parent window id.
      *
      * @param parentId The parent id.
-     *
-     * @hide
      */
+    @Hide
     public void setParentId(int parentId) {
         mParentId = parentId;
     }
@@ -434,9 +435,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * Sets the unique window id.
      *
      * @param id The window id.
-     *
-     * @hide
      */
+    @Hide
     public void setId(int id) {
         mId = id;
     }
@@ -445,9 +445,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * Gets the task ID.
      *
      * @return The task ID.
-     *
-     * @hide
      */
+    @Hide
     public int getTaskId() {
         return mTaskId;
     }
@@ -456,9 +455,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * Sets the task ID.
      *
      * @param taskId The task ID.
-     *
-     * @hide
      */
+    @Hide
     public void setTaskId(int taskId) {
         mTaskId = taskId;
     }
@@ -468,9 +466,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * this instance can send requests to the system.
      *
      * @param connectionId The connection id.
-     *
-     * @hide
      */
+    @Hide
     public void setConnectionId(int connectionId) {
         mConnectionId = connectionId;
     }
@@ -488,9 +485,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * Sets the touchable region of this window in the screen.
      *
      * @param region The window region.
-     *
-     * @hide
      */
+    @Hide
     public void setRegionInScreen(Region region) {
         mRegionInScreen.set(region);
     }
@@ -530,9 +526,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * and the user is not touching any window.
      *
      * @param active Whether this is the active window.
-     *
-     * @hide
      */
+    @Hide
     public void setActive(boolean active) {
         setBooleanProperty(BOOLEAN_PROPERTY_ACTIVE, active);
     }
@@ -550,9 +545,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * Sets if this window has input focus.
      *
      * @param focused Whether has input focus.
-     *
-     * @hide
      */
+    @Hide
     public void setFocused(boolean focused) {
         setBooleanProperty(BOOLEAN_PROPERTY_FOCUSED, focused);
     }
@@ -570,9 +564,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * Sets if this window has accessibility focus.
      *
      * @param focused Whether has accessibility focus.
-     *
-     * @hide
      */
+    @Hide
     public void setAccessibilityFocused(boolean focused) {
         setBooleanProperty(BOOLEAN_PROPERTY_ACCESSIBILITY_FOCUSED, focused);
     }
@@ -608,9 +601,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * Adds a child window.
      *
      * @param childId The child window id.
-     *
-     * @hide
      */
+    @Hide
     public void addChild(int childId) {
         if (mChildIds == null) {
             mChildIds = new LongArray();
@@ -622,9 +614,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * Sets the display Id.
      *
      * @param displayId The display id.
-     *
-     * @hide
      */
+    @Hide
     public void setDisplayId(int displayId) {
         mDisplayId = displayId;
     }
@@ -645,9 +636,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      *
      * @param transitionTime The timestamp from {@link SystemClock#uptimeMillis()} at which the
      *                       transition happens.
-     *
-     * @hide
      */
+    @Hide
     @UptimeMillisLong
     public void setTransitionTimeMillis(long transitionTime) {
         mTransitionTime = transitionTime;
@@ -668,9 +658,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * Sets the locales of the window. Locales are populated by the view root by default.
      *
      * @param locales The {@link android.os.LocaleList}.
-     *
-     * @hide
      */
+    @Hide
     public void setLocales(@NonNull LocaleList locales) {
         mLocales = locales;
     }
@@ -1028,9 +1017,7 @@ public final class AccessibilityWindowInfo implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String typeToString(int type) {
         switch (type) {
             case TYPE_APPLICATION: {
@@ -1067,9 +1054,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * @param other The new state.
      * @return A set of flags showing how the window has changes, or 0 if the two states are the
      * same.
-     *
-     * @hide
      */
+    @Hide
     @WindowsChangeTypes
     public int differenceFrom(AccessibilityWindowInfo other) {
         if (other.mId != mId) {
@@ -1132,9 +1118,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
     /**
      * Transfers a sparsearray with lists having {@link AccessibilityWindowInfo}s across an IPC.
      * The key of this sparsearray is display Id.
-     *
-     * @hide
      */
+    @Hide
     public static final class WindowListSparseArray
             extends SparseArray<List<AccessibilityWindowInfo>> implements Parcelable {
 

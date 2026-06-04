@@ -16,6 +16,7 @@
 
 package android.app.admin.metadata;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.PackageIdentifier;
@@ -25,9 +26,8 @@ import java.util.Set;
 
 /**
  * Class that contains static information about a package policy.
- *
- * @hide
  */
+@Hide
 public class PackagePolicyMetadata extends PolicyMetadata<PackageIdentifier> {
 
     public PackagePolicyMetadata(

@@ -18,6 +18,7 @@ package android.hardware.contexthub;
 
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -558,7 +559,8 @@ public final class DataFlowSource implements AutoCloseable {
      * @param event The event to notify for this source.
      * @return true if the event was handled, false otherwise.
      */
-    /** @hide */
+
+    @Hide
     boolean onNotificationCallback(int event) {
         synchronized (mNotificationLock) {
             if (event == DataFlowCallback.SOURCE_EVENT_WRITABLE && mNotificationFuture != null) {
@@ -572,9 +574,8 @@ public final class DataFlowSource implements AutoCloseable {
 
     /**
      * Package-private implementation of {@link #close()}.
-     *
-     * @hide
      */
+    @Hide
     /* package */ void closeInternal() {
         if (mClosed) {
             return;

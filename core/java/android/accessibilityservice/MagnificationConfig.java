@@ -17,6 +17,7 @@
 package android.accessibilityservice;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -65,7 +66,7 @@ public final class MagnificationConfig implements Parcelable {
      */
     public static final int MAGNIFICATION_MODE_WINDOW = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"MAGNIFICATION_MODE"}, value = {
             MAGNIFICATION_MODE_DEFAULT,
             MAGNIFICATION_MODE_FULLSCREEN,

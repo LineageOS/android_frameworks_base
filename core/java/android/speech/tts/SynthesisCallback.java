@@ -15,6 +15,7 @@
  */
 package android.speech.tts;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.media.AudioFormat;
@@ -39,7 +40,7 @@ import java.lang.annotation.RetentionPolicy;
  */
 public interface SynthesisCallback {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         AudioFormat.ENCODING_PCM_8BIT,

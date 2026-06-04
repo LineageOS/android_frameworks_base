@@ -25,6 +25,7 @@ import static android.os.Trace.TRACE_TAG_PACKAGE_MANAGER;
 import static android.util.apk.ApkSignatureSchemeV3Verifier.APK_SIGNATURE_SCHEME_V32_BLOCK_ID;
 import static android.util.apk.ApkSignatureSchemeV4Verifier.APK_SIGNATURE_SCHEME_DEFAULT;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.pm.Signature;
 import android.content.pm.SigningDetails;
@@ -67,9 +68,8 @@ import java.util.zip.ZipEntry;
 /**
  * Facade class that takes care of the details of APK verification on
  * behalf of ParsingPackageUtils.
- *
- * @hide for internal use only.
  */
+@Hide
 public class ApkSignatureVerifier {
 
     private static final String LOG_TAG = "ApkSignatureVerifier";
@@ -191,8 +191,8 @@ public class ApkSignatureVerifier {
      * Verifies the provided APK using all allowed signing schemas.
      * @return the certificates associated with each signer and content digests.
      * @param verifyFull whether to verify all contents of this APK or just collect certificates.
-     * @hide
      */
+    @Hide
     public static ParseResult<SigningDetailsWithDigests> verifySignaturesInternal(ParseInput input,
             String apkPath, @SignatureSchemeVersion int minSignatureSchemeVersion,
             boolean verifyFull) {
@@ -206,8 +206,8 @@ public class ApkSignatureVerifier {
      * @return the certificates associated with each signer and content digests.
      * @param verifyFull whether to verify all contents of this APK or just collect certificates.
      * @param fsvMetaSupplier supplier for getting the path of APK's system partition side-car.
-     * @hide
      */
+    @Hide
     public static ParseResult<SigningDetailsWithDigests> verifySignaturesInternal(ParseInput input,
             String apkPath, @SignatureSchemeVersion int minSignatureSchemeVersion,
             boolean verifyFull, Supplier<File> fsvMetaSupplier, InitAppScanMetrics metrics) {
@@ -745,8 +745,8 @@ public class ApkSignatureVerifier {
 
     /**
      * Extended signing details.
-     * @hide for internal use only.
      */
+    @Hide
     public static class SigningDetailsWithDigests {
         public final SigningDetails signingDetails;
 

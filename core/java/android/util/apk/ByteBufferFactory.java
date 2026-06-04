@@ -16,12 +16,14 @@
 
 package android.util.apk;
 
+import android.annotation.Hide;
+
 import java.nio.ByteBuffer;
 
 /**
  * Provider of {@link ByteBuffer} instances.
- * @hide
  */
+@Hide
 public interface ByteBufferFactory {
     /** Initiates a {@link ByteBuffer} with the given size. */
     ByteBuffer create(int capacity);

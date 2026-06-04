@@ -18,6 +18,7 @@ package android.transition;
 
 import android.animation.Animator;
 import android.animation.ObjectAnimator;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -36,9 +37,8 @@ import android.widget.TextView;
  * {@link TextView#setTextColor(android.content.res.ColorStateList)
  * color} of the text for target TextViews. If the color changes between
  * scenes, the color change is animated.
- *
- * @hide
  */
+@Hide
 public class Recolor extends Transition {
 
     private static final String PROPNAME_BACKGROUND = "android:recolor:background";

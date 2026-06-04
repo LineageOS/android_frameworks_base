@@ -16,6 +16,7 @@
 
 package android.flags;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.RemoteException;
@@ -40,8 +41,8 @@ import java.util.Set;
  * what flags are available to be used on release builds.
  *
  * TODO(b/279054964): A lot. This is skeleton code right now.
- * @hide
  */
+@Hide
 public class FeatureFlags {
     private static final String TAG = "FeatureFlags";
     private static FeatureFlags sInstance;

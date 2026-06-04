@@ -35,6 +35,7 @@ import static android.view.contentcapture.ContentCaptureHelper.sDebug;
 import static android.view.contentcapture.ContentCaptureHelper.sVerbose;
 import static android.view.contentcapture.ContentCaptureManager.RESULT_CODE_FALSE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -82,9 +83,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Main session associated with a context.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public final class MainContentCaptureSession extends ContentCaptureSession {
 
@@ -126,9 +126,8 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     /**
      * Direct interface to the service binder object - it's used to send the events, including the
      * last ones (when the session is finished)
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @Nullable
     public IContentCaptureDirectManager mDirectServiceInterface;
@@ -143,7 +142,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     @Nullable
     private IBinder mShareableActivityToken;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @Nullable
     public ComponentName mComponentName;
@@ -153,18 +152,16 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
      *
      * Because it is not guaranteed that the events will be enqueued from a single thread, the
      * implementation must be thread-safe to prevent unexpected behaviour.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @Nullable
     public final ConcurrentLinkedQueue<ContentCaptureEvent> mEventProcessQueue;
 
     /**
      * List of events held to be sent to the {@link ContentCaptureService} as a batch.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @Nullable
     public ArrayList<ContentCaptureEvent> mEvents;
@@ -188,7 +185,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     @NonNull
     private final SessionStateReceiver mSessionStateReceiver;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @Nullable
     public ContentProtectionEventProcessor mContentProtectionEventProcessor;
@@ -231,7 +228,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PROTECTED)
     public MainContentCaptureSession(
             @NonNull ContentCaptureManager.StrippedContext context,
@@ -384,8 +381,8 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
      *
      * @param resultCode session state
      * @param binder handle to {@code IContentCaptureDirectManager}
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     public void onSessionStarted(int resultCode, @Nullable IBinder binder) {
         checkOnContentCaptureThread();
@@ -430,7 +427,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     public void sendEvent(@NonNull ContentCaptureEvent event) {
         sendEvent(event, /* forceFlush= */ false);
@@ -702,7 +699,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         flush(reason);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     @Override
     public void flush(@FlushReason int reason) {
@@ -833,7 +830,8 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
 
     // TODO(b/122454205): once we support multiple sessions, we might need to move some of these
     // clearings out.
-    /** @hide */
+
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     public void resetSession(int newState) {
         checkOnContentCaptureThread();

@@ -16,6 +16,7 @@
 
 package android.service.dreams;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -28,9 +29,8 @@ import java.util.Objects;
 
 /**
  * Represents a dream item within the dream playlist.
- *
- * @hide
  */
+@Hide
 public final class DreamItem implements Parcelable {
     @NonNull public final ComponentName componentName;
     @Nullable public final ComponentName settingsActivity;

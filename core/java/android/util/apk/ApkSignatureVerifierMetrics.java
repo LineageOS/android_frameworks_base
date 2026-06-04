@@ -19,6 +19,7 @@ package android.util.apk;
 import static android.util.apk.ApkSignatureSchemeV3Verifier.APK_SIGNATURE_SCHEME_V32_BLOCK_ID;
 import static android.util.apk.ApkSignatureSchemeV3Verifier.APK_SIGNATURE_SCHEME_V3_BLOCK_ID;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.content.pm.SigningDetails.SignatureSchemeMinorVersion;
 import android.content.pm.SigningDetails.SignatureSchemeVersion;
@@ -31,9 +32,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Logs metrics for APK signature verification.
- *
- * @hide
  */
+@Hide
 public class ApkSignatureVerifierMetrics {
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"VERIFICATION_"}, value = {

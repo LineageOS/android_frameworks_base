@@ -25,6 +25,7 @@ import static android.view.contentcapture.flags.Flags.FLAG_CONTENT_INTERACTION_A
 
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -90,7 +91,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
     @FlaggedApi(FLAG_CCAPI_NEXT_ENABLED)
     public static final int VERSION_2 = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"VERSION_"}, value = {
             VERSION_1,
             VERSION_2
@@ -100,137 +101,132 @@ public abstract class ContentCaptureSession implements AutoCloseable {
 
     /**
      * Name of the {@link IResultReceiver} extra used to pass the binder interface to the service.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BINDER = "binder";
 
     /**
      * Name of the {@link IResultReceiver} extra used to pass the content capture enabled state.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_ENABLED_STATE = "enabled";
 
     /**
      * Initial state, when there is no session.
-     *
-     * @hide
      */
+    @Hide
     // NOTE: not prefixed by STATE_ so it's not printed on getStateAsString()
     public static final int UNKNOWN_STATE = 0x0;
 
     /**
      * Service's startSession() was called, but server didn't confirm it was created yet.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_WAITING_FOR_SERVER = 0x1;
 
     /**
      * Session is active.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_ACTIVE = 0x2;
 
     /**
      * Session is disabled because there is no service for this user.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_DISABLED = 0x4;
 
     /**
      * Session is disabled because its id already existed on server.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_DUPLICATED_ID = 0x8;
 
     /**
      * Session is disabled because service is not set for user.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_NO_SERVICE = 0x10;
 
     /**
      * Session is disabled by FLAG_SECURE
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_FLAG_SECURE = 0x20;
 
     /**
      * Session is disabled manually by the specific app
      * (through {@link ContentCaptureManager#setContentCaptureEnabled(boolean)}).
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_BY_APP = 0x40;
 
     /**
      * Session is disabled because session start was never replied.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_NO_RESPONSE = 0x80;
 
     /**
      * Session is disabled because an internal error.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_INTERNAL_ERROR = 0x100;
 
     /**
      * Session is disabled because service didn't allowlist package or activity.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_NOT_WHITELISTED = 0x200;
 
     /**
      * Session is disabled because the service died.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_SERVICE_DIED = 0x400;
 
     /**
      * Session is disabled because the service package is being udpated.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_SERVICE_UPDATING = 0x800;
 
     /**
      * Session is enabled, after the service died and came back to live.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_SERVICE_RESURRECTED = 0x1000;
 
     private static final int INITIAL_CHILDREN_CAPACITY = 5;
 
-    /** @hide */
+    @Hide
     public static final int FLUSH_REASON_FULL = 1;
-    /** @hide */
+
+    @Hide
     public static final int FLUSH_REASON_VIEW_ROOT_ENTERED = 2;
-    /** @hide */
+
+    @Hide
     public static final int FLUSH_REASON_SESSION_STARTED = 3;
-    /** @hide */
+
+    @Hide
     public static final int FLUSH_REASON_SESSION_FINISHED = 4;
-    /** @hide */
+
+    @Hide
     public static final int FLUSH_REASON_IDLE_TIMEOUT = 5;
-    /** @hide */
+
+    @Hide
     public static final int FLUSH_REASON_TEXT_CHANGE_TIMEOUT = 6;
-    /** @hide */
+
+    @Hide
     public static final int FLUSH_REASON_SESSION_CONNECTED = 7;
-    /** @hide */
+
+    @Hide
     public static final int FLUSH_REASON_FORCE_FLUSH = 8;
-    /** @hide */
+
+    @Hide
     public static final int FLUSH_REASON_VIEW_TREE_APPEARING = 9;
-    /** @hide */
+
+    @Hide
     public static final int FLUSH_REASON_VIEW_TREE_APPEARED = 10;
 
     /**
@@ -242,7 +238,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
     @EnabledSince(targetSdkVersion = UPSIDE_DOWN_CAKE)
     static final long NOTIFY_NODES_DISAPPEAR_NOW_SENDS_TREE_EVENTS = 258825825L;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"FLUSH_REASON_"},
             value = {
@@ -267,7 +263,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
      */
     private volatile boolean mDestroyed;
 
-    /** @hide */
+    @Hide
     @Nullable
     protected final int mId;
 
@@ -291,12 +287,12 @@ public abstract class ContentCaptureSession implements AutoCloseable {
     @GuardedBy("mLock")
     private ArrayList<ContentCaptureSession> mChildren;
 
-    /** @hide */
+    @Hide
     protected ContentCaptureSession() {
         this(getRandomSessionId());
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public ContentCaptureSession(int id) {
         Preconditions.checkArgument(id != NO_SESSION_ID);
@@ -309,7 +305,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
         mClientContext = Objects.requireNonNull(initialContext);
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     protected abstract ContentCaptureSession getMainCaptureSession();
 
@@ -336,7 +332,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
         return mContentCaptureSessionId;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public int getId() {
         return mId;
@@ -364,7 +360,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
         return child;
     }
 
-    /** @hide */
+    @Hide
     protected abstract ContentCaptureSession newChild(@NonNull ContentCaptureContext context);
 
     /**
@@ -436,7 +432,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
 
     abstract void onDestroy();
 
-    /** @hide */
+    @Hide
     @Override
     public void close() {
         destroy();
@@ -467,7 +463,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
         internalNotifyViewAppeared(mId, (ViewStructureImpl) node);
     }
 
-    /** @hide */
+    @Hide
     protected abstract void internalNotifyViewAppeared(
             int sessionId, @NonNull ViewNode.ViewStructureImpl node);
 
@@ -493,7 +489,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
         internalNotifyViewDisappeared(mId, id);
     }
 
-    /** @hide */
+    @Hide
     protected abstract void internalNotifyViewDisappeared(int sessionId, @NonNull AutofillId id);
 
     /**
@@ -583,7 +579,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
         internalNotifyViewTextChanged(mId, id, text);
     }
 
-    /** @hide */
+    @Hide
     protected abstract void internalNotifyViewTextChanged(int sessionId, @NonNull AutofillId id,
             @Nullable CharSequence text);
 
@@ -602,7 +598,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
         internalNotifyViewInsetsChanged(mId, viewInsets);
     }
 
-    /** @hide */
+    @Hide
     protected abstract void internalNotifyViewInsetsChanged(int sessionId,
             @NonNull Insets viewInsets);
 
@@ -637,7 +633,7 @@ public abstract class ContentCaptureSession implements AutoCloseable {
         internalNotifySessionFlushEvent(mId);
     }
 
-    /** @hide */
+    @Hide
     protected abstract void internalNotifySessionFlushEvent(int sessionId);
 
     /**
@@ -654,17 +650,17 @@ public abstract class ContentCaptureSession implements AutoCloseable {
         internalNotifyContentInteractionEvent(mId, autofillId);
     }
 
-    /** @hide */
+    @Hide
     protected abstract void internalNotifyContentInteractionEvent(int sessionId,
             AutofillId autofillId);
 
 
-    /** @hide */
+    @Hide
     public void notifyViewTreeEvent(boolean started) {
         internalNotifyViewTreeEvent(mId, started);
     }
 
-    /** @hide */
+    @Hide
     protected abstract void internalNotifyViewTreeEvent(int sessionId, boolean started);
 
     /**
@@ -742,20 +738,20 @@ public abstract class ContentCaptureSession implements AutoCloseable {
     /**
      * A handy internal version checker. If we ever add a new version, make sure to check the
      * callers of this function that they are not using this information to mean "not version 2".
-     * @hide
      */
+    @Hide
     public boolean isContentCaptureVersion1() {
         return getContentCaptureVersion() == VERSION_1;
     }
 
-    /** @hide */
+    @Hide
     public abstract void notifyWindowBoundsChanged(int sessionId, @NonNull Rect bounds);
 
-    /** @hide */
+    @Hide
     public abstract void notifyContentCaptureEvents(
             @NonNull SparseArray<ArrayList<Object>> contentCaptureEvents);
 
-    /** @hide */
+    @Hide
     public abstract void notifyContentCaptureInteractionEvents(
             @NonNull SparseArray<ArrayList<Object>> contentCaptureInteractionEvents);
 
@@ -879,14 +875,14 @@ public abstract class ContentCaptureSession implements AutoCloseable {
         return Integer.toString(mId);
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     protected static String getStateAsString(int state) {
         return state + " (" + (state == UNKNOWN_STATE ? "UNKNOWN"
                 : DebugUtils.flagsToString(ContentCaptureSession.class, "STATE_", state)) + ")";
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static String getFlushReasonAsString(@FlushReason int reason) {
         switch (reason) {

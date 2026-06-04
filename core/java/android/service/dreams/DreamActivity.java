@@ -16,6 +16,7 @@
 
 package android.service.dreams;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.Activity;
 import android.content.Intent;
@@ -41,9 +42,8 @@ import com.android.internal.annotations.VisibleForTesting;
  * activities on screen. The switch to DreamActivity should be transparent to the screensaver
  * application, i.e. the application will still use DreamService APIs and not notice that the
  * system is using an activity behind the scenes.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class DreamActivity extends Activity {
     static final String EXTRA_CALLBACK = "binder";

@@ -15,14 +15,15 @@
  */
 
 package android.flags;
+import android.annotation.Hide;
+
 
 /**
  * A flag for which the value may be different from one read to the next.
  *
  * @param <T> The type of value that this flag stores. E.g. Boolean or String.
- *
- * @hide
  */
+@Hide
 public interface DynamicFlag<T> extends Flag<T> {
     @Override
     default boolean isDynamic() {

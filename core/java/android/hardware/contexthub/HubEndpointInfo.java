@@ -17,6 +17,7 @@
 package android.hardware.contexthub;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -58,13 +59,13 @@ public final class HubEndpointInfo implements Parcelable {
         private final long mEndpointId;
         private final long mHubId;
 
-        /** @hide */
+        @Hide
         public HubEndpointIdentifier(long hubId, long endpointId) {
             mEndpointId = endpointId;
             mHubId = hubId;
         }
 
-        /** @hide */
+        @Hide
         public HubEndpointIdentifier(android.hardware.contexthub.EndpointId halEndpointId) {
             mEndpointId = halEndpointId.id;
             mHubId = halEndpointId.hubId;
@@ -83,9 +84,8 @@ public final class HubEndpointInfo implements Parcelable {
         /**
          * Create an invalid endpoint id, to represent endpoint that are not yet registered with the
          * HAL.
-         *
-         * @hide
          */
+        @Hide
         public static HubEndpointIdentifier invalid() {
             return new HubEndpointIdentifier(
                     android.hardware.contexthub.HubInfo.HUB_ID_INVALID,
@@ -133,7 +133,7 @@ public final class HubEndpointInfo implements Parcelable {
     /** This endpoint is a generic endpoint served by a hub (not from a nanoapp). */
     public static final int TYPE_HUB_ENDPOINT = 5;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         TYPE_FRAMEWORK,
@@ -157,7 +157,7 @@ public final class HubEndpointInfo implements Parcelable {
     private final android.hardware.contexthub.EndpointInfo.SharedDataSupportVersion
             mSharedDataSupportVersion;
 
-    /** @hide */
+    @Hide
     public HubEndpointInfo(android.hardware.contexthub.EndpointInfo endpointInfo) {
         mId = new HubEndpointIdentifier(endpointInfo.id.hubId, endpointInfo.id.id);
         mType = endpointInfo.type;
@@ -172,7 +172,7 @@ public final class HubEndpointInfo implements Parcelable {
         mSharedDataSupportVersion = endpointInfo.sharedDataSupportVersion;
     }
 
-    /** @hide */
+    @Hide
     public HubEndpointInfo(
             String name,
             int version,

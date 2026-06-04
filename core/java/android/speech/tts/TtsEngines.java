@@ -17,6 +17,7 @@ package android.speech.tts;
 
 import static android.provider.Settings.Secure.getString;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -57,9 +58,8 @@ import java.util.MissingResourceException;
  * are a part of the system image.
  *
  * This class is thread-safe/
- *
- * @hide
  */
+@Hide
 public class TtsEngines {
     private static final String TAG = "TtsEngines";
     private static final boolean DBG = false;

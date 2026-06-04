@@ -16,6 +16,7 @@
 
 package android.app.admin.metadata;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.PolicyIdentifier;
@@ -27,8 +28,8 @@ import java.util.List;
  * be generic, the policy metadata is generic for lists.
  *
  * @param <T> The type of elements stored in the list.
- * @hide
  */
+@Hide
 public class ListPolicyMetadata<T> extends PolicyMetadata<List<T>> {
     @NonNull private final PolicyMetadata<T> mElementMetadata;
     private final boolean mEmptyListAllowed;

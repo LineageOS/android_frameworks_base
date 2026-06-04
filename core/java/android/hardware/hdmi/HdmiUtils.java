@@ -16,6 +16,7 @@
 
 package android.hardware.hdmi;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -23,9 +24,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Various utilities related to HDMI CEC.
- *
- * @hide
  */
+@Hide
 public final class HdmiUtils {
     /**
      * Return value of {@link #getLocalPortFromPhysicalAddress(int, int)}
@@ -82,62 +82,60 @@ public final class HdmiUtils {
         return port;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({HDMI_RELATIVE_POSITION_UNKNOWN, HDMI_RELATIVE_POSITION_DIRECTLY_BELOW,
             HDMI_RELATIVE_POSITION_BELOW, HDMI_RELATIVE_POSITION_SAME,
             HDMI_RELATIVE_POSITION_DIRECTLY_ABOVE, HDMI_RELATIVE_POSITION_ABOVE,
             HDMI_RELATIVE_POSITION_SIBLING, HDMI_RELATIVE_POSITION_DIFFERENT_BRANCH})
     public @interface HdmiAddressRelativePosition {}
+
     /**
      * HDMI relative position is not determined.
-     *
-     * @hide
      */
+    @Hide
     public static final int HDMI_RELATIVE_POSITION_UNKNOWN = 0;
+
     /**
      * HDMI relative position: directly blow the device.
-     *
-     * @hide
      */
+    @Hide
     public static final int HDMI_RELATIVE_POSITION_DIRECTLY_BELOW = 1;
+
     /**
      * HDMI relative position: indirectly below the device.
-     *
-     * @hide
      */
+    @Hide
     public static final int HDMI_RELATIVE_POSITION_BELOW = 2;
+
     /**
      * HDMI relative position: the same device.
-     *
-     * @hide
      */
+    @Hide
     public static final int HDMI_RELATIVE_POSITION_SAME = 3;
+
     /**
      * HDMI relative position: directly above the device.
-     *
-     * @hide
      */
+    @Hide
     public static final int HDMI_RELATIVE_POSITION_DIRECTLY_ABOVE = 4;
+
     /**
      * HDMI relative position: indirectly above the device.
-     *
-     * @hide
      */
+    @Hide
     public static final int HDMI_RELATIVE_POSITION_ABOVE = 5;
+
     /**
      * HDMI relative position: directly below a same device.
-     *
-     * @hide
      */
+    @Hide
     public static final int HDMI_RELATIVE_POSITION_SIBLING = 6;
+
     /**
      * HDMI relative position: different branch.
-     *
-     * @hide
      */
+    @Hide
     public static final int HDMI_RELATIVE_POSITION_DIFFERENT_BRANCH = 7;
 
     private static final int NPOS = -1;

@@ -17,6 +17,7 @@
 package android.transition;
 
 import android.animation.TimeInterpolator;
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.util.AndroidRuntimeException;
@@ -420,9 +421,7 @@ public class TransitionSet extends Transition {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void createAnimators(ViewGroup sceneRoot, TransitionValuesMaps startValues,
             TransitionValuesMaps endValues, ArrayList<TransitionValues> startValuesList,
@@ -446,9 +445,7 @@ public class TransitionSet extends Transition {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void runAnimators() {
         if (mTransitions.isEmpty()) {
@@ -516,7 +513,7 @@ public class TransitionSet extends Transition {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void pause(View sceneRoot) {
         super.pause(sceneRoot);
@@ -526,7 +523,7 @@ public class TransitionSet extends Transition {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void resume(View sceneRoot) {
         super.resume(sceneRoot);
@@ -536,7 +533,7 @@ public class TransitionSet extends Transition {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void cancel() {
         super.cancel();
@@ -546,7 +543,7 @@ public class TransitionSet extends Transition {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     void forceToEnd(ViewGroup sceneRoot) {
         super.forceToEnd(sceneRoot);

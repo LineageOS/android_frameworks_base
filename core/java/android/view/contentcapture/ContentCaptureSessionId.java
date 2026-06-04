@@ -16,6 +16,7 @@
 
 package android.view.contentcapture;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -34,16 +35,13 @@ public final class ContentCaptureSessionId implements Parcelable {
      * Creates a new instance.
      *
      * @param value The internal value.
-     *
-     * @hide
      */
+    @Hide
     public ContentCaptureSessionId(@NonNull int value) {
         mValue = value;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getValue() {
         return mValue;
     }
@@ -78,7 +76,7 @@ public final class ContentCaptureSessionId implements Parcelable {
     }
 
 
-    /** @hide */
+    @Hide
     // TODO(b/111276913): dump to proto as well
     public void dump(PrintWriter pw) {
         pw.print(mValue);

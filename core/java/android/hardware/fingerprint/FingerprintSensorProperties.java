@@ -16,6 +16,7 @@
 
 package android.hardware.fingerprint;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.hardware.biometrics.ComponentInfoInternal;
@@ -28,47 +29,32 @@ import java.util.List;
 
 /**
  * Container for fingerprint sensor properties.
- * @hide
  */
+@Hide
 public class FingerprintSensorProperties extends SensorProperties {
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int TYPE_UNKNOWN = 0;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int TYPE_REAR = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int TYPE_UDFPS_ULTRASONIC = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int TYPE_UDFPS_OPTICAL = 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int TYPE_POWER_BUTTON = 4;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int TYPE_HOME_BUTTON = 5;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int TYPE_STANDALONE = 6;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({TYPE_UNKNOWN,
             TYPE_REAR,
             TYPE_UDFPS_ULTRASONIC,
@@ -83,8 +69,8 @@ public class FingerprintSensorProperties extends SensorProperties {
 
     /**
      * Constructs a {@link FingerprintSensorProperties} from the internal parcelable representation.
-     * @hide
      */
+    @Hide
     public static FingerprintSensorProperties from(
             FingerprintSensorPropertiesInternal internalProp) {
         final List<ComponentInfo> componentInfo = new ArrayList<>();
@@ -97,9 +83,7 @@ public class FingerprintSensorProperties extends SensorProperties {
                 internalProp.sensorType);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public FingerprintSensorProperties(int sensorId, int sensorStrength,
             @NonNull List<ComponentInfo> componentInfo, @SensorType int sensorType) {
         super(sensorId, sensorStrength, componentInfo);
@@ -107,9 +91,9 @@ public class FingerprintSensorProperties extends SensorProperties {
     }
 
     /**
-     * @hide
      * @return The sensor's type.
      */
+    @Hide
     @SensorType
     public int getSensorType() {
         return mSensorType;

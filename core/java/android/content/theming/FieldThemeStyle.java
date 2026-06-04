@@ -17,13 +17,14 @@
 package android.content.theming;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-/** @hide */
+@Hide
 @FlaggedApi(android.server.Flags.FLAG_ENABLE_THEME_SERVICE)
 public final class FieldThemeStyle extends ThemeSettingsField<Integer, String> {
     private static final @ThemeStyle.Type List<Integer> sValidStyles = Arrays.asList(

@@ -16,6 +16,7 @@
 
 package android.util.apk;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 import java.security.cert.Certificate;
@@ -26,9 +27,8 @@ import java.util.List;
  * A class encapsulating the result from the source stamp verifier
  *
  * <p>It indicates whether the source stamp is verified or not, and the source stamp certificate.
- *
- * @hide
  */
+@Hide
 public final class SourceStampVerificationResult {
 
     private final boolean mPresent;

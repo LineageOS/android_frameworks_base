@@ -15,6 +15,7 @@
  */
 package android.view.autofill;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -22,9 +23,8 @@ import android.content.AutofillOptions;
 
 /**
  * Autofill Manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class AutofillManagerInternal {
 
     /**

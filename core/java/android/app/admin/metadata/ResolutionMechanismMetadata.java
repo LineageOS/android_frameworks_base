@@ -16,6 +16,7 @@
 
 package android.app.admin.metadata;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.ArrayList;
@@ -24,9 +25,8 @@ import java.util.List;
 /**
  * Abstract class to identify a resolution mechanism that is used to resolve the enforced policy
  * when being set by multiple admins.
- *
- * @hide
  */
+@Hide
 public abstract class ResolutionMechanismMetadata<T> {
 
     public static final class MostRestrictive<T> extends ResolutionMechanismMetadata<T> {

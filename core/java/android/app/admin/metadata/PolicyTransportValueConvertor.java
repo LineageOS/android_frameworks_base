@@ -18,6 +18,7 @@ package android.app.admin.metadata;
 
 import static java.util.stream.Collectors.toList;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.admin.PackageIdentifier;
 import android.app.admin.PolicyIdentifier;
@@ -31,8 +32,8 @@ import java.util.List;
  * policy.
  *
  * @param <T> What value kind this convertor works on
- * @hide
  */
+@Hide
 public abstract class PolicyTransportValueConvertor<T> {
     private static final PolicyTransportValueConvertor<Boolean> BOOLEAN_CONVERTOR =
             new PolicyTransportValueConvertor<>() {

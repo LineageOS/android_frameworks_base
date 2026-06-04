@@ -16,6 +16,7 @@
 
 package android.security.keystore.recovery;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -29,9 +30,8 @@ import java.util.Objects;
 
 /**
  * The certificate path of the recovery service.
- *
- * @hide
  */
+@Hide
 public final class RecoveryCertPath implements Parcelable {
 
     private static final String CERT_PATH_ENCODING = "PkiPath";

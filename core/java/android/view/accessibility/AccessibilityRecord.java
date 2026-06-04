@@ -18,6 +18,7 @@ package android.view.accessibility;
 
 import static com.android.internal.util.CollectionUtils.isEmpty;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -64,7 +65,8 @@ import java.util.List;
  * @see AccessibilityNodeInfo
  */
 public class AccessibilityRecord {
-    /** @hide */
+
+    @Hide
     protected static final boolean DEBUG_CONCISE_TOSTRING = false;
 
     private static final int UNDEFINED = -1;
@@ -175,8 +177,8 @@ public class AccessibilityRecord {
      * Set the source node ID directly
      *
      * @param sourceNodeId The source node Id
-     * @hide
      */
+    @Hide
     public void setSourceNodeId(long sourceNodeId) {
         mSourceNodeId = sourceNodeId;
     }
@@ -239,9 +241,8 @@ public class AccessibilityRecord {
      * Sets the window id.
      *
      * @param windowId The window id.
-     *
-     * @hide
      */
+    @Hide
     public void setWindowId(int windowId) {
         mSourceWindowId = windowId;
     }
@@ -275,18 +276,16 @@ public class AccessibilityRecord {
      * the window, and not {@link #getWindowId()}. That method is the public APIs used by
      * AccessibilityServices which may result in inaccurate results if used for internal node or
      * window lookup logic.
-     *
-     * @hide
      */
+    @Hide
     public int getRealWindowId() {
         return mSourceWindowId;
     }
 
     /**
      * Sets the id of the window that embeds this event's window.
-     *
-     * @hide
      */
+    @Hide
     public void setEmbeddingHostWindowId(int windowId) {
         mEmbeddingHostWindowId = windowId;
     }
@@ -406,9 +405,8 @@ public class AccessibilityRecord {
      *
      * @return True if the source is important for accessibility,
      *        false otherwise.
-     *
-     * @hide
      */
+    @Hide
     public boolean isImportantForAccessibility() {
         return getBooleanProperty(PROPERTY_IMPORTANT_FOR_ACCESSIBILITY);
     }
@@ -420,8 +418,8 @@ public class AccessibilityRecord {
      *                                  false otherwise.
      *
      * @throws IllegalStateException If called from an AccessibilityService.
-     * @hide
      */
+    @Hide
     public void setImportantForAccessibility(boolean importantForAccessibility) {
         enforceNotSealed();
         setBooleanProperty(PROPERTY_IMPORTANT_FOR_ACCESSIBILITY, importantForAccessibility);
@@ -429,16 +427,16 @@ public class AccessibilityRecord {
 
     /**
      * @see AccessibilityEvent#isAccessibilityDataSensitive
-     * @hide
      */
+    @Hide
     boolean isAccessibilityDataSensitive() {
         return getBooleanProperty(PROPERTY_ACCESSIBILITY_DATA_SENSITIVE);
     }
 
     /**
      * @see AccessibilityEvent#setAccessibilityDataSensitive
-     * @hide
      */
+    @Hide
     void setAccessibilityDataSensitive(boolean accessibilityDataSensitive) {
         enforceNotSealed();
         setBooleanProperty(PROPERTY_ACCESSIBILITY_DATA_SENSITIVE, accessibilityDataSensitive);
@@ -794,9 +792,8 @@ public class AccessibilityRecord {
      * Gets the id of the source node.
      *
      * @return The id.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public long getSourceNodeId() {
         return mSourceNodeId;
@@ -807,9 +804,8 @@ public class AccessibilityRecord {
      * this instance can send requests to the system.
      *
      * @param connectionId The connection id.
-     *
-     * @hide
      */
+    @Hide
     public void setConnectionId(int connectionId) {
         enforceNotSealed();
         mConnectionId = connectionId;
@@ -819,9 +815,8 @@ public class AccessibilityRecord {
      * Sets if this instance is sealed.
      *
      * @param sealed Whether is sealed.
-     *
-     * @hide
      */
+    @Hide
     public void setSealed(boolean sealed) {
         mSealed = sealed;
     }

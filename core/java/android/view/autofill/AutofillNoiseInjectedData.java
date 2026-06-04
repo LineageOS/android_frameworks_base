@@ -19,6 +19,7 @@ package android.view.autofill;
 import static android.service.autofill.Flags.FLAG_STRING_REBUILD_API;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.os.Parcel;
@@ -59,7 +60,7 @@ public final class AutofillNoiseInjectedData implements Parcelable {
     private final byte mRetainedBitMask;
     private final @NonNull byte[] mNoiseInjectedPayload;
 
-    /** @hide */
+    @Hide
     public AutofillNoiseInjectedData(byte retainedBitMask, @NonNull byte[] noiseInjectedPayload) {
         mRetainedBitMask = retainedBitMask;
         mNoiseInjectedPayload = noiseInjectedPayload;

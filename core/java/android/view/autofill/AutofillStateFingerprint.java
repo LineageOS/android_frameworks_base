@@ -18,6 +18,7 @@ package android.view.autofill;
 
 import static android.view.autofill.Helper.sDebug;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -38,8 +39,8 @@ import java.util.Set;
 
 /**
  * This class manages and stores the autofillable views fingerprints for use in relayout situations.
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public final class AutofillStateFingerprint {
 

@@ -15,14 +15,15 @@
  */
 package android.hardware.fingerprint;
 
+import android.annotation.Hide;
 import android.hardware.biometrics.BiometricAuthenticator;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * Container for fingerprint metadata.
- * @hide
  */
+@Hide
 public final class Fingerprint extends BiometricAuthenticator.Identifier {
     private int mGroupId;
 

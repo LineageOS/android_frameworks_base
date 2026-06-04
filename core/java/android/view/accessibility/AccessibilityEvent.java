@@ -17,6 +17,7 @@
 package android.view.accessibility;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -435,7 +436,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
 
     private static final boolean DEBUG = Log.isLoggable(LOG_TAG, Log.DEBUG) && Build.IS_DEBUGGABLE;
 
-    /** @hide */
+    @Hide
     public static final boolean DEBUG_ORIGIN = false;
 
     /**
@@ -984,7 +985,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
     @FlaggedApi(Flags.FLAG_A11Y_TEXT_CHANGE_TYPES_API)
     public static final int TEXT_CHANGE_TYPE_CONVERSION_SUGGESTION_SELECTED_BY_IME = 1 << 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "WINDOWS_CHANGE_" }, value = {
             WINDOWS_CHANGE_ADDED,
@@ -1001,7 +1002,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
     })
     public @interface WindowsChangeTypes {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             flag = true,
@@ -1028,7 +1029,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
             })
     public @interface ContentChangeTypes {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             flag = true,
@@ -1041,7 +1042,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
             })
     public @interface SpeechStateChangeTypes {}
 
-    /** @hide */
+    @Hide
     @FlaggedApi(Flags.FLAG_A11Y_TEXT_CHANGE_TYPES_API)
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -1055,7 +1056,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
             })
     public @interface TextChangeTypes {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             flag = true,
@@ -1143,9 +1144,8 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      * Can be inspected(e.g. printed) from an
      * {@link android.accessibilityservice.AccessibilityService} to trace where particular events
      * are being dispatched from.
-     *
-     * @hide
      */
+    @Hide
     public StackTraceElement[] originStackTrace = null;
 
     private ArrayList<AccessibilityRecord> mRecords;
@@ -1210,9 +1210,8 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      * Sets if this instance is sealed.
      *
      * @param sealed Whether is sealed.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void setSealed(boolean sealed) {
         super.setSealed(sealed);
@@ -1434,7 +1433,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
         return mWindowChangeTypes;
     }
 
-    /** @hide  */
+    @Hide
     public void setWindowChanges(@WindowsChangeTypes int changes) {
         mWindowChangeTypes = changes;
     }
@@ -1633,9 +1632,8 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      * @param windowChangeTypes The changes to populate
      * @return An instance of a TYPE_WINDOWS_CHANGED, populated with the requested fields and with
      *         importantForAccessibility set to {@code true}.
-     *
-     * @hide
      */
+    @Hide
     public static AccessibilityEvent obtainWindowsChangedEvent(
             int displayId, int windowId, int windowChangeTypes) {
         final AccessibilityEvent event = new AccessibilityEvent(TYPE_WINDOWS_CHANGED);
@@ -1702,9 +1700,8 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
 
     /**
      * Clears the state of this instance.
-     *
-     * @hide
      */
+    @Hide
     @Override
     protected void clear() {
         super.clear();

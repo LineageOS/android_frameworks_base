@@ -16,6 +16,7 @@
 
 package android.accessibilityservice;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.graphics.Path;
@@ -345,8 +346,8 @@ public final class GestureDescription {
          * stroke in a future gesture.
          *
          * @return the ID of this stroke
-         * @hide
          */
+        @Hide
         public int getId() {
             return mId;
         }
@@ -390,8 +391,8 @@ public final class GestureDescription {
          * Get the ID of the stroke that this one will continue.
          *
          * @return The ID of the stroke that this stroke continues, or 0 if no such stroke exists.
-         * @hide
          */
+        @Hide
         public int getContinuedStrokeId() {
             return mContinuedStrokeId;
         }
@@ -422,9 +423,8 @@ public final class GestureDescription {
 
     /**
      * The location of a finger for gesture dispatch
-     *
-     * @hide
      */
+    @Hide
     public static class TouchPoint implements Parcelable {
         private static final int FLAG_IS_START_OF_PATH = 0x01;
         private static final int FLAG_IS_END_OF_PATH = 0x02;
@@ -504,9 +504,8 @@ public final class GestureDescription {
 
     /**
      * A step along a gesture. Contains all of the touch points at a particular time
-     *
-     * @hide
      */
+    @Hide
     public static class GestureStep implements Parcelable {
         public long timeSinceGestureStart;
         public int numTouchPoints;
@@ -558,9 +557,8 @@ public final class GestureDescription {
 
     /**
      * Class to convert a GestureDescription to a series of GestureSteps.
-     *
-     * @hide
      */
+    @Hide
     public static class MotionEventGenerator {
         /* Lazily-created scratch memory for processing touches */
         private static TouchPoint[] sCurrentTouchPoints;

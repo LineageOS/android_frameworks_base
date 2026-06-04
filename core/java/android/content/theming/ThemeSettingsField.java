@@ -19,12 +19,12 @@ package android.content.theming;
 
 import android.annotation.FlaggedApi;
 
+import android.annotation.Hide;
+
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
-/**
- * @hide
- */
+@Hide
 @FlaggedApi(android.server.Flags.FLAG_ENABLE_THEME_SERVICE)
 public abstract class ThemeSettingsField<T, J> {
 

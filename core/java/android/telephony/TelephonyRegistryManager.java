@@ -17,6 +17,7 @@ package android.telephony;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresFeature;
@@ -118,7 +119,7 @@ public class TelephonyRegistryManager {
                 ICarrierConfigChangeListener>
             mCarrierConfigChangeListenerMap = new ConcurrentHashMap<>();
 
-    /** @hide **/
+    @Hide
     public TelephonyRegistryManager(@NonNull Context context) {
         mContext = context;
         if (sRegistry == null) {
@@ -138,8 +139,8 @@ public class TelephonyRegistryManager {
      * @param listener an instance of {@link OnSubscriptionsChangedListener} with
      * {@link OnSubscriptionsChangedListener#onSubscriptionsChanged()} overridden.
      * @param executor the executor that will execute callbacks.
-     * @hide
      */
+    @Hide
     public void addOnSubscriptionsChangedListener(
             @NonNull SubscriptionManager.OnSubscriptionsChangedListener listener,
             @NonNull Executor executor) {
@@ -174,8 +175,8 @@ public class TelephonyRegistryManager {
      * invoke the listener fails.
      *
      * @param listener that is to be unregistered.
-     * @hide
      */
+    @Hide
     public void removeOnSubscriptionsChangedListener(
             @NonNull SubscriptionManager.OnSubscriptionsChangedListener listener) {
         if (mSubscriptionChangedListenerMap.get(listener) == null) {
@@ -200,8 +201,8 @@ public class TelephonyRegistryManager {
      * {@link SubscriptionManager.OnOpportunisticSubscriptionsChangedListener} with
      *                 onOpportunisticSubscriptionsChanged overridden.
      * @param executor an Executor that will execute callbacks.
-     * @hide
      */
+    @Hide
     public void addOnOpportunisticSubscriptionsChangedListener(
             @NonNull SubscriptionManager.OnOpportunisticSubscriptionsChangedListener listener,
             @NonNull Executor executor) {
@@ -242,8 +243,8 @@ public class TelephonyRegistryManager {
      * listener fails.
      *
      * @param listener that is to be unregistered.
-     * @hide
      */
+    @Hide
     public void removeOnOpportunisticSubscriptionsChangedListener(
             @NonNull SubscriptionManager.OnOpportunisticSubscriptionsChangedListener listener) {
         if (mOpportunisticSubscriptionChangedListenerMap.get(listener) == null) {
@@ -274,8 +275,8 @@ public class TelephonyRegistryManager {
      * @param listener Listener providing callback
      * @param events Events
      * @param notifyNow Whether to notify instantly
-     * @hide
      */
+    @Hide
     public void listenFromListener(int subId, @NonNull boolean renounceFineLocationAccess,
             @NonNull boolean renounceCoarseLocationAccess, @NonNull String pkg,
             @NonNull String featureId, @NonNull PhoneStateListener listener,
@@ -341,8 +342,8 @@ public class TelephonyRegistryManager {
      * @param active Whether the carrier network change is or shortly will be
      * active. Set this value to true to begin showing alternative UI and false to stop.
      * @see TelephonyManager#hasCarrierPrivileges
-     * @hide
      */
+    @Hide
     public void notifyCarrierNetworkChange(boolean active) {
         try {
             sRegistry.notifyCarrierNetworkChange(active);
@@ -366,8 +367,8 @@ public class TelephonyRegistryManager {
      * @param subId the subscription of the carrier network.
      * @param active Whether the carrier network change is or shortly will be active.
      * @see TelephonyManager#hasCarrierPrivileges
-     * @hide
      */
+    @Hide
     public void notifyCarrierNetworkChange(int phoneId, int subId, boolean active) {
         try {
             sRegistry.notifyCarrierNetworkChangeForPhoneAndSubId(phoneId, subId, active);
@@ -394,8 +395,8 @@ public class TelephonyRegistryManager {
      *              to true to begin showing alternative UI and false to stop.
      * @see TelephonyManager#hasCarrierPrivileges
      * TODO(b/418794900): Remove when all call sites are migrated.
-     * @hide
      */
+    @Hide
     public void notifyCarrierNetworkChange(int subscriptionId, boolean active) {
         try {
             sRegistry.notifyCarrierNetworkChangeForPhoneAndSubId(
@@ -414,8 +415,8 @@ public class TelephonyRegistryManager {
      * @param subId for which call state changed.
      * @param state latest call state. e.g, offhook, ringing
      * @param incomingNumber incoming phone number.
-     * @hide
      */
+    @Hide
     public void notifyCallStateChanged(int slotIndex, int subId, @CallState int state,
             @Nullable String incomingNumber) {
         try {
@@ -447,8 +448,8 @@ public class TelephonyRegistryManager {
 
     /**
      * Notify {@link SubscriptionInfo} change.
-     * @hide
      */
+    @Hide
     public void notifySubscriptionInfoChanged() {
         try {
             sRegistry.notifySubscriptionInfoChanged();
@@ -460,8 +461,8 @@ public class TelephonyRegistryManager {
 
     /**
      * Notify opportunistic {@link SubscriptionInfo} change.
-     * @hide
      */
+    @Hide
     public void notifyOpportunisticSubscriptionInfoChanged() {
         try {
             sRegistry.notifyOpportunisticSubscriptionInfoChanged();
@@ -478,8 +479,8 @@ public class TelephonyRegistryManager {
      * subId is invalid.
      * @param subId for which the service state changed.
      * @param state service state e.g, in service, out of service or roaming status.
-     * @hide
      */
+    @Hide
     public void notifyServiceStateChanged(int slotIndex, int subId, @NonNull ServiceState state) {
         try {
             sRegistry.notifyServiceStateForPhoneId(slotIndex, subId, state);
@@ -496,8 +497,8 @@ public class TelephonyRegistryManager {
      * subId is invalid.
      * @param subId for which the signalstrength changed.
      * @param signalStrength e.g, signalstrength level {@see SignalStrength#getLevel()}
-     * @hide
      */
+    @Hide
     public void notifySignalStrengthChanged(int slotIndex, int subId,
             @NonNull SignalStrength signalStrength) {
         try {
@@ -517,8 +518,8 @@ public class TelephonyRegistryManager {
      * @param subId for which message waiting indicator changed.
      * @param msgWaitingInd {@code true} indicates there is message-waiting indicator, {@code false}
      * otherwise.
-     * @hide
      */
+    @Hide
     public void notifyMessageWaitingChanged(int slotIndex, int subId, boolean msgWaitingInd) {
         try {
             sRegistry.notifyMessageWaitingChangedForPhoneId(slotIndex, subId, msgWaitingInd);
@@ -534,8 +535,8 @@ public class TelephonyRegistryManager {
      * @param subId for which call forwarding status changed.
      * @param callForwardInd {@code true} indicates there is call forwarding, {@code false}
      * otherwise.
-     * @hide
      */
+    @Hide
     public void notifyCallForwardingChanged(int subId, boolean callForwardInd) {
         try {
             sRegistry.notifyCallForwardingChangedForSubscriber(subId, callForwardInd);
@@ -551,8 +552,8 @@ public class TelephonyRegistryManager {
      * @param subId for which data activity state changed.
      * @param dataActivityType indicates the latest data activity type e.g. {@link
      * TelephonyManager#DATA_ACTIVITY_IN}
-     * @hide
      */
+    @Hide
     public void notifyDataActivityChanged(int subId, @DataActivityType int dataActivityType) {
         try {
             sRegistry.notifyDataActivityForSubscriber(subId, dataActivityType);
@@ -570,8 +571,8 @@ public class TelephonyRegistryManager {
      * @param subId for which data activity state changed.
      * @param dataActivityType indicates the latest data activity type e.g. {@link
      * TelephonyManager#DATA_ACTIVITY_IN}
-     * @hide
      */
+    @Hide
     public void notifyDataActivityChanged(int slotIndex, int subId,
             @DataActivityType int dataActivityType) {
         try {
@@ -592,8 +593,8 @@ public class TelephonyRegistryManager {
      *
      * @see PreciseDataConnectionState
      * @see TelephonyManager#DATA_DISCONNECTED
-     * @hide
      */
+    @Hide
     public void notifyDataConnectionForSubscriber(int slotIndex, int subId,
             @NonNull PreciseDataConnectionState preciseState) {
         try {
@@ -613,8 +614,8 @@ public class TelephonyRegistryManager {
      * @param subId for which call quality state changed.
      * @param callQuality Information about call quality e.g, call quality level
      * @param networkType associated with this data connection. e.g, LTE
-     * @hide
      */
+    @Hide
     public void notifyCallQualityChanged(int slotIndex, int subId, @NonNull CallQuality callQuality,
         @NetworkType int networkType) {
         try {
@@ -635,8 +636,8 @@ public class TelephonyRegistryManager {
      * {@link CarrierConfigManager#KEY_VOICE_RTP_THRESHOLDS_JITTER_INT}
      *
      * @param status media quality status
-     * @hide
      */
+    @Hide
     public void notifyMediaQualityStatusChanged(
             int slotIndex, int subId, @NonNull MediaQualityStatus status) {
         try {
@@ -653,8 +654,8 @@ public class TelephonyRegistryManager {
      * @param slotIndex for which emergency number list changed. Can be derived from subId except
      * when subId is invalid.
      * @param subId for which emergency number list changed.
-     * @hide
      */
+    @Hide
     public void notifyEmergencyNumberList( int slotIndex, int subId) {
         try {
             sRegistry.notifyEmergencyNumberList(slotIndex, subId);
@@ -689,8 +690,8 @@ public class TelephonyRegistryManager {
      * @param phoneId Sender phone ID.
      * @param subId Sender subscription ID.
      * @param emergencyNumber Emergency number.
-     * @hide
      */
+    @Hide
     public void notifyOutgoingEmergencySms(int phoneId, int subId,
             @NonNull EmergencyNumber emergencyNumber) {
         try {
@@ -708,8 +709,8 @@ public class TelephonyRegistryManager {
      * subId is invalid.
      * @param subId for which radio power state changed.
      * @param radioPowerState the current modem radio state.
-     * @hide
      */
+    @Hide
     public void notifyRadioPowerStateChanged(int slotIndex, int subId,
             @RadioPowerState int radioPowerState) {
         try {
@@ -724,8 +725,8 @@ public class TelephonyRegistryManager {
      * Notify {@link PhoneCapability} changed.
      *
      * @param phoneCapability the capability of the modem group.
-     * @hide
      */
+    @Hide
     public void notifyPhoneCapabilityChanged(@NonNull PhoneCapability phoneCapability) {
         try {
             sRegistry.notifyPhoneCapabilityChanged(phoneCapability);
@@ -738,14 +739,15 @@ public class TelephonyRegistryManager {
     /**
      * Sim activation type: voice
      * @see #notifyVoiceActivationStateChanged
-     * @hide
      */
+    @Hide
     public static final int SIM_ACTIVATION_TYPE_VOICE = 0;
+
     /**
      * Sim activation type: data
      * @see #notifyDataActivationStateChanged
-     * @hide
      */
+    @Hide
     public static final int SIM_ACTIVATION_TYPE_DATA = 1;
 
     /**
@@ -756,8 +758,8 @@ public class TelephonyRegistryManager {
      * when subId is invalid.
      * @param subId for which data activation state changed.
      * @param activationState sim activation state e.g, activated.
-     * @hide
      */
+    @Hide
     public void notifyDataActivationStateChanged(int slotIndex, int subId,
             @SimActivationState int activationState) {
         try {
@@ -777,8 +779,8 @@ public class TelephonyRegistryManager {
      * subId is invalid.
      * @param subId for which voice activation state changed.
      * @param activationState sim activation state e.g, activated.
-     * @hide
      */
+    @Hide
     public void notifyVoiceActivationStateChanged(int slotIndex, int subId,
             @SimActivationState int activationState) {
         try {
@@ -798,8 +800,8 @@ public class TelephonyRegistryManager {
      * when subId is invalid.
      * @param subId for which mobile data state has changed.
      * @param state {@code true} indicates mobile data is enabled/on. {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public void notifyUserMobileDataStateChanged(int slotIndex, int subId, boolean state) {
         try {
             sRegistry.notifyUserMobileDataStateChangedForPhoneId(slotIndex, subId, state);
@@ -817,8 +819,8 @@ public class TelephonyRegistryManager {
      * when the device is in emergency-only mode.
      * @param subscriptionId Subscription id for which display network info has changed.
      * @param telephonyDisplayInfo The display info.
-     * @hide
      */
+    @Hide
     public void notifyDisplayInfoChanged(int slotIndex, int subscriptionId,
             @NonNull TelephonyDisplayInfo telephonyDisplayInfo) {
         try {
@@ -834,8 +836,8 @@ public class TelephonyRegistryManager {
      *
      * @param subId for which ims call disconnect.
      * @param imsReasonInfo the reason for ims call disconnect.
-     * @hide
      */
+    @Hide
     public void notifyImsDisconnectCause(int subId, @NonNull ImsReasonInfo imsReasonInfo) {
         try {
             sRegistry.notifyImsDisconnectCause(subId, imsReasonInfo);
@@ -851,8 +853,8 @@ public class TelephonyRegistryManager {
      *
      * @param subId for which srvcc state changed.
      * @param state srvcc state
-     * @hide
      */
+    @Hide
     public void notifySrvccStateChanged(int subId, @SrvccState int state) {
         try {
             sRegistry.notifySrvccStateChanged(subId, state);
@@ -875,8 +877,8 @@ public class TelephonyRegistryManager {
      * @param imsServiceTypes Array of IMS call service type for ringing, foreground &
      *                        background calls.
      * @param imsCallTypes Array of IMS call type for ringing, foreground & background calls.
-     * @hide
      */
+    @Hide
     public void notifyPreciseCallState(int slotIndex, int subId,
             @Annotation.PreciseCallStates int[] callStates, String[] imsCallIds,
             @Annotation.ImsCallServiceType int[] imsServiceTypes,
@@ -900,8 +902,8 @@ public class TelephonyRegistryManager {
      * @param cause {@link DisconnectCause} for the disconnected call.
      * @param preciseCause {@link android.telephony.PreciseDisconnectCause} for the disconnected
      * call.
-     * @hide
      */
+    @Hide
     public void notifyDisconnectCause(int slotIndex, int subId, @DisconnectCauses int cause,
             @PreciseDisconnectCauses int preciseCause) {
         try {
@@ -917,8 +919,8 @@ public class TelephonyRegistryManager {
      *
      * <p>To be compatible with {@link TelephonyRegistry}, use {@link CellIdentity} which is
      * parcelable, and convert to CellLocation in client code.
-     * @hide
      */
+    @Hide
     public void notifyCellLocation(int subId, @NonNull CellIdentity cellLocation) {
         try {
             sRegistry.notifyCellLocationForSubscriber(subId, cellLocation);
@@ -934,8 +936,8 @@ public class TelephonyRegistryManager {
      *
      * @param subId for which cellinfo changed.
      * @param cellInfo A list of cellInfo associated with the given subscription.
-     * @hide
      */
+    @Hide
     public void notifyCellInfoChanged(int subId, @NonNull List<CellInfo> cellInfo) {
         try {
             sRegistry.notifyCellInfoForSubscriber(subId, cellInfo);
@@ -947,8 +949,8 @@ public class TelephonyRegistryManager {
     /**
      * Notify that the active data subscription ID has changed.
      * @param activeDataSubId The new subscription ID for active data
-     * @hide
      */
+    @Hide
     public void notifyActiveDataSubIdChanged(int activeDataSubId) {
         try {
             sRegistry.notifyActiveDataSubIdChanged(activeDataSubId);
@@ -978,8 +980,8 @@ public class TelephonyRegistryManager {
      *        For UMTS, if a combined attach succeeds for PS only, then the GMM cause code shall be
      *        included as an additionalCauseCode. For LTE (ESM), cause codes are in
      *        TS 24.301 9.9.4.4. Integer.MAX_VALUE if this value is unused.
-     * @hide
      */
+    @Hide
     public void notifyRegistrationFailed(int slotIndex, int subId,
             @NonNull CellIdentity cellIdentity, @NonNull String chosenPlmn,
             int domain, int causeCode, int additionalCauseCode) {
@@ -997,8 +999,8 @@ public class TelephonyRegistryManager {
      * @param slotIndex for the phone object that got updated barring info.
      * @param subId for which the BarringInfo changed.
      * @param barringInfo updated BarringInfo.
-     * @hide
      */
+    @Hide
     public void notifyBarringInfoChanged(
             int slotIndex, int subId, @NonNull BarringInfo barringInfo) {
         try {
@@ -1015,8 +1017,8 @@ public class TelephonyRegistryManager {
      * @param slotIndex for which physical channel configs changed.
      * @param subId the subId
      * @param configs a list of {@link PhysicalChannelConfig}, the configs of physical channel.
-     * @hide
      */
+    @Hide
     public void notifyPhysicalChannelConfigForSubscriber(int slotIndex, int subId,
             List<PhysicalChannelConfig> configs) {
         try {
@@ -1033,8 +1035,8 @@ public class TelephonyRegistryManager {
      * @param enabled True if data is enabled, otherwise disabled.
      * @param reason Reason for data enabled/disabled. See {@code REASON_*} in
      * {@link TelephonyManager}.
-     * @hide
      */
+    @Hide
     public void notifyDataEnabled(int slotIndex, int subId, boolean enabled,
             @TelephonyManager.DataEnabledReason int reason) {
         try {
@@ -1052,8 +1054,8 @@ public class TelephonyRegistryManager {
      * @param subId for which allowed network types changed.
      * @param reason an allowed network type reasons.
      * @param allowedNetworkType an allowed network type bitmask value.
-     * @hide
      */
+    @Hide
     public void notifyAllowedNetworkTypesChanged(int slotIndex, int subId,
             int reason, long allowedNetworkType) {
         try {
@@ -1070,8 +1072,8 @@ public class TelephonyRegistryManager {
      * @param slotIndex for the phone object that gets the updated link capacity estimate
      * @param subId for subscription that gets the updated link capacity estimate
      * @param linkCapacityEstimateList a list of {@link  LinkCapacityEstimate}
-     * @hide
      */
+    @Hide
     public void notifyLinkCapacityEstimateChanged(int slotIndex, int subId,
             List<LinkCapacityEstimate> linkCapacityEstimateList) {
         try {
@@ -1086,8 +1088,8 @@ public class TelephonyRegistryManager {
      * Notify external listeners that the subscriptions supporting simultaneous cellular calling
      * have changed.
      * @param subIds The new set of subIds supporting simultaneous cellular calling.
-     * @hide
      */
+    @Hide
     public void notifySimultaneousCellularCallingSubscriptionsChanged(
             @NonNull Set<Integer> subIds) {
         try {
@@ -1106,8 +1108,8 @@ public class TelephonyRegistryManager {
      *                           non-terrestrial network or was connected within the
      *                           {CarrierConfigManager#KEY_SATELLITE_CONNECTION_HYSTERESIS_SEC_INT}
      *                           duration, {code false} otherwise.
-     * @hide
      */
+    @Hide
     public void notifyCarrierRoamingNtnModeChanged(int subId, boolean active) {
         try {
             sRegistry.notifyCarrierRoamingNtnModeChanged(subId, active);
@@ -1133,9 +1135,8 @@ public class TelephonyRegistryManager {
      * and the hysteresis timer defined by {@link CarrierConfigManager
      * #KEY_CARRIER_SUPPORTED_SATELLITE_NOTIFICATION_HYSTERESIS_SEC_INT} is expired. </li>
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public void notifyCarrierRoamingNtnEligibleStateChanged(int subId, boolean eligible) {
         try {
             sRegistry.notifyCarrierRoamingNtnEligibleStateChanged(subId, eligible);
@@ -1148,8 +1149,8 @@ public class TelephonyRegistryManager {
     /**
      * Notify external listeners that carrier roaming non-terrestrial available services changed.
      * @param availableServices The list of the supported services.
-     * @hide
      */
+    @Hide
     public void notifyCarrierRoamingNtnAvailableServicesChanged(
             int subId, @NetworkRegistrationInfo.ServiceType int[] availableServices) {
         try {
@@ -1165,8 +1166,8 @@ public class TelephonyRegistryManager {
      * signal strength changed.
      * @param subId subscription ID.
      * @param ntnSignalStrength non-terrestrial network signal strength.
-     * @hide
      */
+    @Hide
     public final void notifyCarrierRoamingNtnSignalStrengthChanged(int subId,
             @NonNull NtnSignalStrength ntnSignalStrength) {
         try {
@@ -1185,8 +1186,8 @@ public class TelephonyRegistryManager {
      *                         {@code false} if purchase mode ends.
      * @param purchaseModeState State of the purchase mode. Network setup, teardown and Purchase
      *                          Mode active or inactive. Inactive by default.
-     * @hide
      */
+    @Hide
     public void notifySatellitePurchaseModeChanged(int subId, boolean isEnabled,
             @TelephonyManager.SatellitePurchaseModeState int purchaseModeState) {
         try {
@@ -1202,8 +1203,8 @@ public class TelephonyRegistryManager {
      * @param slotIndex for the phone object that got updated
      * @param subId for which the security algorithm changed
      * @param update details of the security algorithm update
-     * @hide
      */
+   @Hide
     public void notifySecurityAlgorithmsChanged(
             int slotIndex, int subId, SecurityAlgorithmUpdate update) {
         try {
@@ -1219,8 +1220,8 @@ public class TelephonyRegistryManager {
      * @param slotIndex for the phone object that the disclosure applies to
      * @param subId for which the disclosure applies to
      * @param disclosure details of the identifier disclosure
-     * @hide
      */
+    @Hide
     public void notifyCellularIdentifierDisclosedChanged(
             int slotIndex, int subId, CellularIdentifierDisclosure disclosure) {
         try {
@@ -1239,8 +1240,8 @@ public class TelephonyRegistryManager {
      * @param subId for which the emergency mode changed.
      * @param type the emergency type of emergency mode change.
      *             See {@link TelephonyManager.DomainSelectionEmergencyType}.
-     * @hide
      */
+    @Hide
     public void notifyDomainSelectionEmergencyModeEntered(int slotIndex, int subId,
             @TelephonyManager.DomainSelectionEmergencyType int type) {
         try {
@@ -1259,8 +1260,8 @@ public class TelephonyRegistryManager {
      * @param subId for which the emergency mode changed.
      * @param type the emergency type of emergency mode change.
      *             See {@link TelephonyManager.DomainSelectionEmergencyType}.
-     * @hide
      */
+    @Hide
     public void notifyDomainSelectionEmergencyModeExited(int slotIndex, int subId,
             @TelephonyManager.DomainSelectionEmergencyType int type) {
         try {
@@ -1277,8 +1278,8 @@ public class TelephonyRegistryManager {
      * @param slotIndex for the phone object that the event applies to
      * @param subId for which the event applies to
      * @param events details of the network security event
-     * @hide
      */
+    @Hide
     public void notifyNetworkSecurityEvents(
             int slotIndex, int subId, Set<NetworkSecurityEvent> events) {
         try {
@@ -1293,8 +1294,8 @@ public class TelephonyRegistryManager {
      * Processes potential event changes from the provided {@link TelephonyCallback}.
      *
      * @param telephonyCallback callback for monitoring callback changes to the telephony state.
-     * @hide
      */
+    @Hide
     public @NonNull Set<Integer> getEventsFromCallback(
             @NonNull TelephonyCallback telephonyCallback) {
         Set<Integer> eventList = new ArraySet<>();
@@ -1633,8 +1634,8 @@ public class TelephonyRegistryManager {
      * may encounter an {@link IllegalStateException} when trying to register more callbacks.
      *
      * @param callback The {@link TelephonyCallback} object to register.
-     * @hide
      */
+    @Hide
     public void registerTelephonyCallback(boolean renounceFineLocationAccess,
             boolean renounceCoarseLocationAccess,
             @NonNull @CallbackExecutor Executor executor,
@@ -1663,8 +1664,8 @@ public class TelephonyRegistryManager {
      * Unregister an existing {@link TelephonyCallback}.
      *
      * @param callback The {@link TelephonyCallback} object to unregister.
-     * @hide
      */
+    @Hide
     public void unregisterTelephonyCallback(int subId, String pkgName, String attributionTag,
             @NonNull TelephonyCallback callback, boolean notifyNow) {
         try {
@@ -1687,8 +1688,8 @@ public class TelephonyRegistryManager {
      *
      * @param executor The {@link Executor} where the {@code listener} will be invoked
      * @param listener The listener to monitor the satellite state change
-     * @hide
      */
+    @Hide
     public void addSatelliteStateChangeListener(@NonNull @CallbackExecutor Executor executor,
             @NonNull SatelliteStateChangeListener listener) {
         if (listener == null || executor == null) {
@@ -1721,8 +1722,8 @@ public class TelephonyRegistryManager {
      * satellite state has changed.
      *
      * @param listener The listener previously registered with addSatelliteStateChangeListener.
-     * @hide
      */
+    @Hide
     public void removeSatelliteStateChangeListener(@NonNull SatelliteStateChangeListener listener) {
         if (listener == null) {
             throw new IllegalArgumentException("listener must be non-null");
@@ -1747,8 +1748,8 @@ public class TelephonyRegistryManager {
      * Notify the registrants that the satellite state has changed.
      *
      * @param isEnabled True if the satellite modem is enabled, false otherwise
-     * @hide
      */
+    @Hide
     public void notifySatelliteStateChanged(boolean isEnabled) {
         try {
             sRegistry.notifySatelliteStateChanged(isEnabled);
@@ -1833,8 +1834,8 @@ public class TelephonyRegistryManager {
      * @param logicalSlotIndex The SIM slot to listen on
      * @param executor The executor where {@code listener} will be invoked
      * @param callback The callback to register
-     * @hide
      */
+    @Hide
     public void addCarrierPrivilegesCallback(
             int logicalSlotIndex,
             @NonNull @CallbackExecutor Executor executor,
@@ -1868,8 +1869,8 @@ public class TelephonyRegistryManager {
      * Unregisters a {@link CarrierPrivilegesCallback}.
      *
      * @param callback The callback to unregister
-     * @hide
      */
+    @Hide
     public void removeCarrierPrivilegesCallback(@NonNull CarrierPrivilegesCallback callback) {
         if (callback == null) {
             throw new IllegalArgumentException("listener must be non-null");
@@ -1894,8 +1895,8 @@ public class TelephonyRegistryManager {
      * @param logicalSlotIndex The SIM slot the change occurred on
      * @param privilegedPackageNames The updated set of packages names with carrier privileges
      * @param privilegedUids The updated set of UIDs with carrier privileges
-     * @hide
      */
+    @Hide
     public void notifyCarrierPrivilegesChanged(
             int logicalSlotIndex,
             @NonNull Set<String> privilegedPackageNames,
@@ -1920,8 +1921,8 @@ public class TelephonyRegistryManager {
      * @param logicalSlotIndex the SIM slot the change occurred on
      * @param packageName the package name of the changed {@link CarrierService}
      * @param uid the UID of the changed {@link CarrierService}
-     * @hide
      */
+    @Hide
     public void notifyCarrierServiceChanged(int logicalSlotIndex, @Nullable String packageName,
             int uid) {
         try {
@@ -1937,8 +1938,8 @@ public class TelephonyRegistryManager {
      *
      * @param executor The executor on which the callback will be executed.
      * @param listener The CarrierConfigChangeListener to be registered with.
-     * @hide
      */
+    @Hide
     public void addCarrierConfigChangedListener(
             @NonNull @CallbackExecutor Executor executor,
             @NonNull CarrierConfigManager.CarrierConfigChangeListener listener) {
@@ -1978,8 +1979,8 @@ public class TelephonyRegistryManager {
      * Unregister to stop the notification when carrier configurations changed.
      *
      * @param listener The CarrierConfigChangeListener to be unregistered with.
-     * @hide
      */
+    @Hide
     public void removeCarrierConfigChangedListener(
             @NonNull CarrierConfigManager.CarrierConfigChangeListener listener) {
         Objects.requireNonNull(listener, "Listener should be non-null.");
@@ -2008,8 +2009,8 @@ public class TelephonyRegistryManager {
      *                          {@link TelephonyManager#UNKNOWN_CARRIER_ID}.
      * @param specificCarrierId The optional specific carrier Id, may be {@link
      *                          TelephonyManager#UNKNOWN_CARRIER_ID}.
-     * @hide
      */
+    @Hide
     public void notifyCarrierConfigChanged(int slotIndex, int subId, int carrierId,
             int specificCarrierId) {
         // Only validate slotIndex, all others are optional and allowed to be invalid
@@ -2032,8 +2033,8 @@ public class TelephonyRegistryManager {
      *             See {@link TelephonyManager.EmergencyCallbackModeType}.
      * @param durationMillis is the number of milliseconds remaining in the emergency callback
      *                        mode.
-     * @hide
      */
+    @Hide
     public void notifyCallbackModeStarted(int phoneId, int subId,
             @TelephonyManager.EmergencyCallbackModeType int type, long durationMillis) {
         try {
@@ -2053,8 +2054,8 @@ public class TelephonyRegistryManager {
      *             See {@link TelephonyManager.EmergencyCallbackModeType}.
      * @param durationMillis is the number of milliseconds remaining in the emergency callback
      *                        mode.
-     * @hide
      */
+    @Hide
     public void notifyCallbackModeRestarted(int phoneId, int subId,
             @TelephonyManager.EmergencyCallbackModeType int type, long durationMillis) {
         try {
@@ -2074,8 +2075,8 @@ public class TelephonyRegistryManager {
      *             See {@link TelephonyManager.EmergencyCallbackModeType}.
      * @param reason for changing callback mode.
      *             See {@link TelephonyManager.EmergencyCallbackModeStopReason}.
-     * @hide
      */
+    @Hide
     public void notifyCallbackModeStopped(int phoneId, int subId,
             @TelephonyManager.EmergencyCallbackModeType int type,
             @TelephonyManager.EmergencyCallbackModeStopReason int reason) {

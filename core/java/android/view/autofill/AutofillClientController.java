@@ -16,6 +16,7 @@
 
 package android.view.autofill;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
@@ -43,9 +44,8 @@ import java.util.List;
 
 /**
  * A controller to manage the autofill requests for the {@link Activity}.
- *
- * @hide
  */
+@Hide
 public final class AutofillClientController implements AutofillManager.AutofillClient, Dumpable {
 
     private static final String TAG = "AutofillClientController";
@@ -90,9 +90,8 @@ public final class AutofillClientController implements AutofillManager.AutofillC
 
     /**
      * Whether to apply relayout fixes.
-     *
-     * @hide
      */
+    @Hide
     public boolean isRelayoutFixEnabled() {
         AutofillManager autofillManager = getAutofillManager();
         if (autofillManager == null) {

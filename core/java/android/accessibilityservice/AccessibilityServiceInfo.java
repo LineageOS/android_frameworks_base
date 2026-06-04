@@ -21,6 +21,7 @@ import static android.accessibilityservice.util.AccessibilityUtils.loadSafeAnima
 import static android.content.pm.PackageManager.FEATURE_FINGERPRINT;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -413,7 +414,7 @@ public class AccessibilityServiceInfo implements Parcelable {
      */
     public static final int FLAG_INPUT_METHOD_EDITOR = 1 << 15;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_FORCE_DIRECT_BOOT_AWARE = 1 << 16;
 
     /**
@@ -457,7 +458,7 @@ public class AccessibilityServiceInfo implements Parcelable {
     public String[] packageNames;
 
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FEEDBACK_" }, value = {
             FEEDBACK_AUDIBLE,
             FEEDBACK_GENERIC,
@@ -528,9 +529,8 @@ public class AccessibilityServiceInfo implements Parcelable {
      * Whether or not the service has crashed and is awaiting restart. Only valid from {@link
      * android.view.accessibility.AccessibilityManager#getInstalledAccessibilityServiceList()},
      * because that is populated from the internal list of running services.
-     *
-     * @hide
      */
+    @Hide
     public boolean crashed;
 
     /**
@@ -618,16 +618,15 @@ public class AccessibilityServiceInfo implements Parcelable {
 
     /**
      * Whether the service is for accessibility.
-     *
-     * @hide
      */
+    @Hide
     private boolean mIsAccessibilityTool = false;
 
     /**
      * {@link InputDevice} sources which may send {@link android.view.MotionEvent}s.
      * @see #setMotionEventSources(int)
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "SOURCE_" }, value = {
             InputDevice.SOURCE_MOUSE,
             InputDevice.SOURCE_STYLUS,
@@ -700,9 +699,8 @@ public class AccessibilityServiceInfo implements Parcelable {
      * @param context Context for accessing resources.
      * @throws XmlPullParserException If a XML parsing error occurs.
      * @throws IOException If a XML parsing error occurs.
-     *
-     * @hide
      */
+    @Hide
     public AccessibilityServiceInfo(ResolveInfo resolveInfo, Context context)
             throws XmlPullParserException, IOException {
         ServiceInfo serviceInfo = resolveInfo.serviceInfo;
@@ -839,9 +837,8 @@ public class AccessibilityServiceInfo implements Parcelable {
 
     /**
      * Resets all dynamically configurable properties to their default values.
-     *
-     * @hide
      */
+    @Hide
     // LINT.IfChange(dynamic_property_reset)
     public void resetDynamicallyConfigurableProperties() {
         eventTypes = mDynamicPropertyDefaults.mEventTypesDefault;
@@ -872,9 +869,8 @@ public class AccessibilityServiceInfo implements Parcelable {
      *
      * @param platformCompat The platform compat service to check the compatibility change.
      * @param other The info from which to update the properties.
-     *
-     * @hide
      */
+    @Hide
     // LINT.IfChange(dynamic_property_update)
     public void updateDynamicallyConfigurableProperties(IPlatformCompat platformCompat,
             AccessibilityServiceInfo other) {
@@ -912,16 +908,12 @@ public class AccessibilityServiceInfo implements Parcelable {
         return mResolveInfo.serviceInfo.applicationInfo.targetSdkVersion > Build.VERSION_CODES.Q;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setComponentName(@NonNull ComponentName component) {
         mComponentName = component;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setResolveInfo(@NonNull ResolveInfo resolveInfo) {
         mResolveInfo = resolveInfo;
     }
@@ -981,9 +973,8 @@ public class AccessibilityServiceInfo implements Parcelable {
      * Gets the animated image resource id.
      *
      * @return The animated image resource id.
-     *
-     * @hide
      */
+    @Hide
     public int getAnimatedImageRes() {
         return mAnimatedImageRes;
     }
@@ -997,9 +988,8 @@ public class AccessibilityServiceInfo implements Parcelable {
      * </p>
      * @return The animated image drawable, or null if the resource is invalid or the image
      * exceed the screen size.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Drawable loadAnimatedImage(@NonNull Context context)  {
         if (mAnimatedImageRes == /* invalid */ 0) {
@@ -1053,9 +1043,8 @@ public class AccessibilityServiceInfo implements Parcelable {
      * @see #CAPABILITY_CAN_CONTROL_MAGNIFICATION
      * @see #CAPABILITY_CAN_PERFORM_GESTURES
      * @see #CAPABILITY_CAN_TAKE_SCREENSHOT
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setCapabilities(int capabilities) {
         mCapabilities = capabilities;
@@ -1244,9 +1233,8 @@ public class AccessibilityServiceInfo implements Parcelable {
      *    {@link AccessibilityService#SERVICE_META_DATA meta-data}.</strong>
      * </p>
      * @return The localized and restricted html description.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public String loadHtmlDescription(@NonNull PackageManager packageManager) {
         if (mHtmlDescriptionRes == /* invalid */ 0) {
@@ -1316,7 +1304,7 @@ public class AccessibilityServiceInfo implements Parcelable {
         return mInteractiveUiTimeout;
     }
 
-    /** @hide */
+    @Hide
     public boolean isDirectBootAware() {
         return ((flags & FLAG_FORCE_DIRECT_BOOT_AWARE) != 0)
                 || mResolveInfo.serviceInfo.directBootAware;
@@ -1356,7 +1344,7 @@ public class AccessibilityServiceInfo implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public final boolean isWithinParcelableSize() {
         final Parcel parcel = Parcel.obtain();
         writeToParcel(parcel, 0);
@@ -1682,19 +1670,19 @@ public class AccessibilityServiceInfo implements Parcelable {
     }
 
     /**
-     * @hide
      * @return The list of {@link CapabilityInfo} objects.
      * @deprecated The version that takes a context works better.
      */
+    @Hide
     public List<CapabilityInfo> getCapabilityInfos() {
         return getCapabilityInfos(null);
     }
 
     /**
-     * @hide
      * @param context A valid context
      * @return The list of {@link CapabilityInfo} objects.
      */
+    @Hide
     public List<CapabilityInfo> getCapabilityInfos(Context context) {
         if (mCapabilities == 0) {
             return Collections.emptyList();
@@ -1755,9 +1743,8 @@ public class AccessibilityServiceInfo implements Parcelable {
         return context.getPackageManager().hasSystemFeature(FEATURE_FINGERPRINT)
                 && context.getSystemService(FingerprintManager.class).isHardwareDetected();
     }
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final class CapabilityInfo {
         public final int capability;
         public final int titleResId;

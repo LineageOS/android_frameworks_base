@@ -16,6 +16,7 @@
 
 package android.util.apk;
 
+import android.annotation.Hide;
 import android.content.pm.PackageManager;
 import android.content.pm.SigningDetails.SignatureSchemeVersion;
 import android.os.SystemClock;
@@ -26,9 +27,8 @@ import com.android.internal.util.FrameworkStatsLog;
  * A helper class to collect and log boot-time package scan metrics.
  * This class is instantiated at the server layer, passed down to the verification stack
  * to collect verification telemetry, and finalized/logged at the server layer.
- *
- * @hide for internal use only.
  */
+@Hide
 public final class InitAppScanMetrics {
 
     // Fast-track verification status enums

@@ -16,6 +16,7 @@
 
 package android.content.integrity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.HashMap;
@@ -30,9 +31,8 @@ import java.util.Objects;
  * to the rule evaluation engine to evaluate the metadata against the rules.
  *
  * <p>Instances of this class are immutable.
- *
- * @hide
  */
+@Hide
 public final class AppInstallMetadata {
     private final String mPackageName;
     // Raw string encoding for the SHA-256 hash of the certificate of the app.

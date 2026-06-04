@@ -15,6 +15,7 @@
  */
 package android.hardware.hdmi;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Handler;
@@ -31,9 +32,8 @@ import com.android.internal.annotations.VisibleForTesting.Visibility;
  *
  * <p>HdmiAudioSystemClient provides methods that control, get information from TV/Display device
  * connected through HDMI bus.
- *
- * @hide
  */
+@Hide
 public final class HdmiAudioSystemClient extends HdmiClient {
     private static final String TAG = "HdmiAudioSystemClient";
 
@@ -60,9 +60,8 @@ public final class HdmiAudioSystemClient extends HdmiClient {
 
     /**
      * Callback interface used to get the set System Audio Mode result.
-     *
-     * @hide
      */
+    @Hide
     public interface SetSystemAudioModeCallback {
         /**
          * Called when the input was changed.
@@ -72,7 +71,7 @@ public final class HdmiAudioSystemClient extends HdmiClient {
         void onComplete(int result);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getDeviceType() {
         return HdmiDeviceInfo.DEVICE_AUDIO_SYSTEM;
@@ -83,9 +82,8 @@ public final class HdmiAudioSystemClient extends HdmiClient {
      *
      * According to HDMI CEC specification, an audio system can report its audio status when System
      * Audio Mode is on, so that the TV can display the audio status of external amplifier.
-     *
-     * @hide
      */
+    @Hide
     public void sendReportAudioStatusCecCommand(boolean isMuteAdjust, int volume, int maxVolume,
             boolean isMute) {
         if (isMuteAdjust) {
@@ -138,9 +136,8 @@ public final class HdmiAudioSystemClient extends HdmiClient {
      *
      * @param state true to set System Audio Mode on. False to set off.
      * @param callback callback offer the setting result.
-     *
-     * @hide
      */
+    @Hide
     public void setSystemAudioMode(boolean state, @NonNull SetSystemAudioModeCallback callback) {
         // TODO(b/217509829): implement this when needed.
     }
@@ -150,9 +147,8 @@ public final class HdmiAudioSystemClient extends HdmiClient {
      * a setSystemAudioMode on message to the HDMI CEC system without querying Active Source or
      * TV supporting System Audio Control or not. This is to get volume control passthrough
      * from STB even if TV does not support it.
-     *
-     * @hide
      */
+    @Hide
     public void setSystemAudioModeOnForAudioOnlySource() {
         try {
             mService.setSystemAudioModeOnForAudioOnlySource();

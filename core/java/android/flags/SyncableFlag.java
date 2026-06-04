@@ -16,13 +16,12 @@
 
 package android.flags;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/**
- * @hide
- */
+@Hide
 public final class SyncableFlag implements Parcelable {
     private final String mNamespace;
     private final String mName;

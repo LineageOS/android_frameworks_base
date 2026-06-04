@@ -18,6 +18,7 @@ package android.content.integrity;
 
 import static com.android.internal.util.Preconditions.checkArgument;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -40,7 +41,7 @@ import java.util.Objects;
 @VisibleForTesting
 public final class Rule implements Parcelable {
 
-    /** @hide */
+    @Hide
     @IntDef(
             value = {
                 DENY,

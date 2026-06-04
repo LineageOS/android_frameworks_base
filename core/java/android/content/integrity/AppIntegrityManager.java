@@ -16,6 +16,7 @@
 
 package android.content.integrity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
@@ -57,7 +58,7 @@ public class AppIntegrityManager {
 
     IAppIntegrityManager mManager;
 
-    /** @hide */
+    @Hide
     public AppIntegrityManager(IAppIntegrityManager manager) {
         mManager = manager;
     }

@@ -16,6 +16,7 @@
 
 package android.accounts;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -31,9 +32,7 @@ public class AccountAuthenticatorResponse implements Parcelable {
 
     private IAccountAuthenticatorResponse mAccountAuthenticatorResponse;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public AccountAuthenticatorResponse(IAccountAuthenticatorResponse response) {
         mAccountAuthenticatorResponse = response;

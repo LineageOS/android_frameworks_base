@@ -18,6 +18,7 @@ package android.transition;
 
 import android.animation.Animator;
 import android.animation.ObjectAnimator;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.view.View;
@@ -26,9 +27,8 @@ import android.view.ViewGroup;
 /**
  * This transition captures the rotation property of targets before and after
  * the scene change and animates any changes.
- *
- * @hide
  */
+@Hide
 public class Rotate extends Transition {
 
     private static final String PROPNAME_ROTATION = "android:rotate:rotation";

@@ -16,6 +16,7 @@
 
 package android.view.accessibility;
 
+import android.annotation.Hide;
 import android.view.View;
 
 /**
@@ -24,9 +25,8 @@ import android.view.View;
  *
  * <p>Exceptions: {@link AccessibilityNodeInfo.SelectionPosition#getView}: any substantial changes
  * to AccessibilityNodeIdManager should require revisiting this usage.
- *
- * @hide
  */
+@Hide
 public final class AccessibilityNodeIdManager {
     private WeakSparseArray<View> mIdsToViews = new WeakSparseArray<View>();
     private static AccessibilityNodeIdManager sIdManager;

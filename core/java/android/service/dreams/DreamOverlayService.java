@@ -17,6 +17,7 @@
 package android.service.dreams;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -205,9 +206,8 @@ public abstract class DreamOverlayService extends Service {
 
     /**
      * This constructor allows providing an executor to run callbacks on.
-     *
-     * @hide
      */
+    @Hide
     public DreamOverlayService(@NonNull Executor executor) {
         mExecutor = executor;
     }
@@ -249,15 +249,15 @@ public abstract class DreamOverlayService extends Service {
     /**
      * This method is overridden by implementations to handle when the dream has been requested
      * to wakeup.
-     * @hide
      */
+    @Hide
     public void onWakeUp() {}
 
     /**
      * This method is overridden by implementations to handle when the dream is coming to the front
      * (after having lost focus to something on top of it).
-     * @hide
      */
+    @Hide
     public void onComeToFront() {}
 
     /**
@@ -284,8 +284,8 @@ public abstract class DreamOverlayService extends Service {
     /**
      * Called to inform the dream to redirect waking to this overlay rather than exiting.
      * @param redirect {@code true} if waking up should be redirected. {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public final void redirectWake(boolean redirect) {
         mCurrentRedirectToWake = redirect;
 
@@ -299,9 +299,8 @@ public abstract class DreamOverlayService extends Service {
     /**
      * Invoked when the dream has requested to exit. This is only called if the dream overlay
      * has explicitly requested exits to be redirected via {@link #redirectWake(boolean)}.
-     *
-     * @hide
      */
+    @Hide
     public void onWakeRequested() {
     }
 
@@ -331,8 +330,8 @@ public abstract class DreamOverlayService extends Service {
 
     /**
      * Returns the active dream component.
-     * @hide
      */
+    @Hide
     public final ComponentName getDreamComponent() {
         if (mCurrentClient == null) {
             throw new IllegalStateException("requested dream component when no dream active");

@@ -19,6 +19,7 @@ package android.accessibilityservice;
 import static android.accessibilityservice.util.AccessibilityUtils.getFilteredHtmlText;
 import static android.accessibilityservice.util.AccessibilityUtils.loadSafeAnimatedImage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -46,9 +47,8 @@ import java.io.IOException;
  * when the user activates the shortcut when it is configured to point at this target.
  *
  * @see Intent#CATEGORY_ACCESSIBILITY_SHORTCUT_TARGET
- *
- * @hide
  */
+@Hide
 public final class AccessibilityShortcutInfo {
     private static final String TAG_ACCESSIBILITY_SHORTCUT = "accessibility-shortcut-target";
 
@@ -230,9 +230,8 @@ public final class AccessibilityShortcutInfo {
      * Gets the animated image resource id.
      *
      * @return The animated image resource id.
-     *
-     * @hide
      */
+    @Hide
     public int getAnimatedImageRes() {
         return mAnimatedImageRes;
     }
@@ -242,9 +241,8 @@ public final class AccessibilityShortcutInfo {
      *
      * @return The animated image drawable, or null if the resource is invalid or the image
      * exceed the screen size.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Drawable loadAnimatedImage(@NonNull Context context) {
         if (mAnimatedImageRes == /* invalid */ 0) {
@@ -259,9 +257,8 @@ public final class AccessibilityShortcutInfo {
      * It filters the <img> tag which do not meet the custom specification and the <a> tag.
      *
      * @return The localized and restricted html description.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public String loadHtmlDescription(@NonNull PackageManager packageManager) {
         final String htmlDescription = loadResourceString(packageManager, mActivityInfo,

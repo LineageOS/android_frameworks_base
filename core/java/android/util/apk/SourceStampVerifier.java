@@ -25,6 +25,7 @@ import static android.util.apk.ApkSigningBlockUtils.isSupportedSignatureAlgorith
 import static android.util.apk.ApkSigningBlockUtils.readLengthPrefixedByteArray;
 import static android.util.apk.ApkSigningBlockUtils.verifyProofOfRotationStruct;
 
+import android.annotation.Hide;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.jar.StrictJarFile;
@@ -69,9 +70,8 @@ import java.util.zip.ZipEntry;
  *
  * <p>The APK contents hash is signed using the stamp key, and is saved as part of the signing
  * block.
- *
- * @hide for internal use only.
  */
+@Hide
 public abstract class SourceStampVerifier {
 
     private static final String TAG = "SourceStampVerifier";

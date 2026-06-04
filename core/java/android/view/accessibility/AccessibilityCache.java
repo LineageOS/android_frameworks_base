@@ -19,6 +19,7 @@ package android.view.accessibility;
 
 import static android.view.accessibility.AccessibilityNodeInfo.FOCUS_ACCESSIBILITY;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Build;
 import android.os.SystemClock;
@@ -34,8 +35,8 @@ import java.util.List;
 /**
  * Cache for AccessibilityWindowInfos and AccessibilityNodeInfos.
  * It is updated when windows change or nodes change.
- * @hide
  */
+@Hide
 public class AccessibilityCache {
 
     private static final String LOG_TAG = "AccessibilityCache";

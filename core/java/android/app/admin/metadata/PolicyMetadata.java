@@ -16,6 +16,7 @@
 
 package android.app.admin.metadata;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.admin.PolicyIdentifier;
@@ -26,8 +27,8 @@ import java.util.Set;
  * Class that contains static information about a policy.
  *
  * @param <T> The type for this policy.
- * @hide
  */
+@Hide
 public abstract class PolicyMetadata<T> {
     @NonNull private final PolicyIdentifier<T> mId;
     @NonNull private final Set<Integer> mAllowedScopes;

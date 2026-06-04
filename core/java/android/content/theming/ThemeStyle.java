@@ -23,6 +23,7 @@ import static java.lang.annotation.ElementType.PARAMETER;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
@@ -41,9 +42,7 @@ public final class ThemeStyle {
         // Utility class
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({
             SPRITZ,
             TONAL_SPOT,
@@ -198,8 +197,8 @@ public final class ThemeStyle {
      *
      * @param style The theme style.
      * @return The number of seeds required (e.g., 2 for CMF, 1 for others).
-     * @hide
      */
+    @Hide
     public static int getRequiredSeedCount(@Type int style) {
         return style == CMF ? 2 : 1;
     }

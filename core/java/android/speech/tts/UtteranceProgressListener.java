@@ -2,6 +2,7 @@
 
 package android.speech.tts;
 
+import android.annotation.Hide;
 import android.media.AudioFormat;
 
 /**
@@ -151,9 +152,8 @@ public abstract class UtteranceProgressListener {
 
     /**
      * Wraps an old deprecated OnUtteranceCompletedListener with a shiny new progress listener.
-     *
-     * @hide
      */
+    @Hide
     static UtteranceProgressListener from(
             final TextToSpeech.OnUtteranceCompletedListener listener) {
         return new UtteranceProgressListener() {

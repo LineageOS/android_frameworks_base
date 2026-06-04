@@ -18,6 +18,7 @@ package android.hardware.contexthub;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -71,9 +72,8 @@ public class HubEndpoint {
     /**
      * Constants describing the outcome of operations through HubEndpoints (like opening/closing of
      * sessions or stopping of endpoints).
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = {"REASON_"},
@@ -880,7 +880,7 @@ public class HubEndpoint {
         mEpollLooper = looper;
     }
 
-    /** @hide */
+    @Hide
     public void register(IContextHubService service) {
         try {
             IContextHubEndpoint serviceToken =
@@ -910,7 +910,7 @@ public class HubEndpoint {
         }
     }
 
-    /** @hide */
+    @Hide
     public void unregister() {
         try {
             synchronized (mLock) {
@@ -934,7 +934,7 @@ public class HubEndpoint {
         }
     }
 
-    /** @hide */
+    @Hide
     public void openSession(HubEndpointInfo destinationInfo, @Nullable String serviceDescriptor) {
         HubEndpointSession newSession;
         try {
@@ -959,7 +959,7 @@ public class HubEndpoint {
         }
     }
 
-    /** @hide */
+    @Hide
     public void closeSession(HubEndpointSession session) {
         synchronized (mLock) {
             if (!mActiveSessions.contains(session.getId())) {
@@ -1224,9 +1224,8 @@ public class HubEndpoint {
 
         /**
          * Set the version for the endpoint. Default is 0.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setVersion(int version) {
             mVersion = version;
@@ -1386,7 +1385,7 @@ public class HubEndpoint {
      * ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      */
 
-    /** @hide */
+    @Hide
     ContextHubTransaction<Void> shareDataFlow(
             @NonNull SharedDataRegion region,
             @NonNull DataFlowInfo dataFlowInfo,
@@ -1502,7 +1501,7 @@ public class HubEndpoint {
         return transaction;
     }
 
-    /** @hide */
+    @Hide
     int sourcePush(
             @NonNull SharedDataRegion region, @NonNull DataFlowData data, boolean allOrNothing) {
         List<ByteBuffer> buffers = data.getBuffers();
@@ -1531,7 +1530,7 @@ public class HubEndpoint {
         }
     }
 
-    /** @hide */
+    @Hide
     boolean sourceFull(@NonNull SharedDataRegion region) {
         synchronized (mNativeLock) {
             if (mNativeHandle == 0) {
@@ -1541,7 +1540,7 @@ public class HubEndpoint {
         }
     }
 
-    /** @hide */
+    @Hide
     int sourceSize(@NonNull SharedDataRegion region) {
         synchronized (mNativeLock) {
             if (mNativeHandle == 0) {
@@ -1551,7 +1550,7 @@ public class HubEndpoint {
         }
     }
 
-    /** @hide */
+    @Hide
     void updateSinkPolicy(
             @NonNull SharedDataRegion region,
             @NonNull HubEndpointInfo sinkInfo,
@@ -1572,7 +1571,7 @@ public class HubEndpoint {
         }
     }
 
-    /** @hide */
+    @Hide
     void removeOffloadSink(@NonNull SharedDataRegion region, @NonNull HubEndpointInfo sinkInfo) {
         synchronized (mNativeLock) {
             if (mNativeHandle == 0) {
@@ -1586,7 +1585,7 @@ public class HubEndpoint {
         }
     }
 
-    /** @hide */
+    @Hide
     void removeHostDataFlow(
             @NonNull Optional<Integer> dataFlowId, @NonNull Optional<Integer> regionId) {
         // TODO(b/460528144): Separate the unregistration and unmapping steps into separate methods
@@ -1635,7 +1634,8 @@ public class HubEndpoint {
      * @throws IllegalStateException if {@code this} is not registered with the {@code
      * ContextHubService}
      */
-    /** @hide */
+
+    @Hide
     @Nullable
     DataFlowData sinkRequestData(
             @NonNull DataFlowSink sink,
@@ -1688,7 +1688,7 @@ public class HubEndpoint {
         }
     }
 
-    /** @hide */
+    @Hide
     void sinkSyncToSource(@NonNull DataFlowSink sink, int offset) {
         try {
             synchronized (mNativeLock) {
@@ -1708,7 +1708,7 @@ public class HubEndpoint {
         }
     }
 
-    /** @hide */
+    @Hide
     boolean sinkSourceCanOverwriteReadPosition(@NonNull DataFlowSink sink) {
         try {
             synchronized (mNativeLock) {
@@ -1724,7 +1724,7 @@ public class HubEndpoint {
         }
     }
 
-    /** @hide */
+    @Hide
     int sinkSize(@NonNull DataFlowSink sink) {
         try {
             synchronized (mNativeLock) {
@@ -1740,7 +1740,7 @@ public class HubEndpoint {
         }
     }
 
-    /** @hide */
+    @Hide
     void removeSink(DataFlowId dataFlowId, boolean notifySource) {
         synchronized (mNativeLock) {
             if (mNativeHandle == 0) {

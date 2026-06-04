@@ -19,6 +19,7 @@ import static android.view.contentcapture.ContentCaptureManager.NO_SESSION_ID;
 import static android.view.contentcapture.flags.Flags.deprecateSetContentCaptureEnabled;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -86,7 +87,7 @@ public final class ContentCaptureContext implements Parcelable {
 
 
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_DISABLED_BY_APP,
             FLAG_DISABLED_BY_FLAG_SECURE,
@@ -115,7 +116,7 @@ public final class ContentCaptureContext implements Parcelable {
     // Fields below are set by the service upon "delivery" and are not marshalled in the parcel
     private int mParentSessionId = NO_SESSION_ID;
 
-    /** @hide */
+    @Hide
     public ContentCaptureContext(@Nullable ContentCaptureContext clientContext,
             @NonNull ActivityId activityId, @NonNull ComponentName componentName, int displayId,
             IBinder windowToken, int flags) {
@@ -147,7 +148,7 @@ public final class ContentCaptureContext implements Parcelable {
         mWindowToken = null;
     }
 
-    /** @hide */
+    @Hide
     public ContentCaptureContext(@Nullable ContentCaptureContext original, int extraFlags) {
         mHasClientContext = original.mHasClientContext;
         mExtras = original.mExtras;
@@ -214,7 +215,7 @@ public final class ContentCaptureContext implements Parcelable {
                 : new ContentCaptureSessionId(mParentSessionId);
     }
 
-    /** @hide */
+    @Hide
     public void setParentSessionId(int parentSessionId) {
         mParentSessionId = parentSessionId;
     }
@@ -324,9 +325,7 @@ public final class ContentCaptureContext implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     // TODO(b/111276913): dump to proto as well
     public void dump(PrintWriter pw) {
         if (mComponentName != null) {

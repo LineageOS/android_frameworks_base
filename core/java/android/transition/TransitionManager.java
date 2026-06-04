@@ -16,6 +16,7 @@
 
 package android.transition;
 
+import android.annotation.Hide;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -89,9 +90,8 @@ public class TransitionManager {
      * an {@link AutoTransition} instance.
      *
      * @param transition The default transition to be used for scene changes.
-     *
-     * @hide pending later changes
      */
+    @Hide
     public void setDefaultTransition(Transition transition) {
         sDefaultTransition = transition;
     }
@@ -102,9 +102,8 @@ public class TransitionManager {
      *
      * @return The current default transition.
      * @see #setDefaultTransition(Transition)
-     *
-     * @hide pending later changes
      */
+    @Hide
     public static Transition getDefaultTransition() {
         return sDefaultTransition;
     }

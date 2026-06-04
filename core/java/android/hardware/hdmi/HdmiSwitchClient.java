@@ -16,6 +16,7 @@
 package android.hardware.hdmi;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.hardware.hdmi.HdmiControlManager.ControlCallbackResult;
@@ -63,9 +64,8 @@ public class HdmiSwitchClient extends HdmiClient {
      *
      * @param logicalAddress logical address of the device to select
      * @param listener listener to get the result with
-     *
-     * @hide
      */
+    @Hide
     public void selectDevice(int logicalAddress, @NonNull OnSelectListener listener) {
         Objects.requireNonNull(listener);
         try {
@@ -101,8 +101,8 @@ public class HdmiSwitchClient extends HdmiClient {
      * @param logicalAddress logical address of the device to select
      * @param listener       listener to get the result with
      * @deprecated Please use {@link HdmiClient#selectDevice} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void selectDevice(
             int logicalAddress,
@@ -160,10 +160,9 @@ public class HdmiSwitchClient extends HdmiClient {
      *
      * @return list of {@link HdmiDeviceInfo} for connected CEC devices. Empty list is returned if
      *     there is none.
-     *
-     * @hide
      * @deprecated Please use {@link HdmiControlManager#getConnectedDevices()} instead.
      */
+    @Hide
     @Deprecated
     public List<HdmiDeviceInfo> getDeviceList() {
         try {

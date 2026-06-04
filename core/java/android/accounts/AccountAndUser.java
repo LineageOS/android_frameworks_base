@@ -16,14 +16,14 @@
 
 package android.accounts;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 
 /**
  * Used to store the Account and the UserId this account is associated with.
- *
- * @hide
  */
+@Hide
 public class AccountAndUser {
     @UnsupportedAppUsage
     public Account account;

@@ -29,6 +29,7 @@ import android.accessibilityservice.AccessibilityShortcutInfo;
 import android.annotation.CallbackExecutor;
 import android.annotation.ColorInt;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -110,61 +111,65 @@ public final class AccessibilityManager {
 
     private static final String LOG_TAG = "AccessibilityManager";
 
-    /** @hide */
+    @Hide
     public static final int STATE_FLAG_ACCESSIBILITY_ENABLED = 1 /* << 0 */;
 
-    /** @hide */
+    @Hide
     public static final int STATE_FLAG_TOUCH_EXPLORATION_ENABLED = 1 << 1;
 
-    /** @hide */
+    @Hide
     public static final int STATE_FLAG_HIGH_TEXT_CONTRAST_ENABLED = 1 << 2;
 
-    /** @hide */
+    @Hide
     public static final int STATE_FLAG_DISPATCH_DOUBLE_TAP = 1 << 3;
 
-    /** @hide */
+    @Hide
     public static final int STATE_FLAG_REQUEST_MULTI_FINGER_GESTURES = 1 << 4;
 
-    /** @hide */
+    @Hide
     public static final int STATE_FLAG_TRACE_A11Y_INTERACTION_CONNECTION_ENABLED = 1 << 8;
-    /** @hide */
+
+    @Hide
     public static final int STATE_FLAG_TRACE_A11Y_INTERACTION_CONNECTION_CB_ENABLED = 1 << 9;
-    /** @hide */
+
+    @Hide
     public static final int STATE_FLAG_TRACE_A11Y_INTERACTION_CLIENT_ENABLED = 1 << 10;
-    /** @hide */
+
+    @Hide
     public static final int STATE_FLAG_TRACE_A11Y_SERVICE_ENABLED = 1 << 11;
-    /** @hide */
+
+    @Hide
     public static final int STATE_FLAG_AUDIO_DESCRIPTION_BY_DEFAULT_ENABLED = 1 << 12;
 
-    /** @hide */
+    @Hide
     public static final int DALTONIZER_DISABLED = -1;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int DALTONIZER_SIMULATE_MONOCHROMACY = 0;
 
-    /** @hide */
+    @Hide
     public static final int DALTONIZER_CORRECT_DEUTERANOMALY = 12;
 
-    /** @hide */
+    @Hide
     public static final int AUTOCLICK_DELAY_WITH_INDICATOR_DEFAULT = 1000;
 
-    /** @hide */
+    @Hide
     public static final int AUTOCLICK_CURSOR_AREA_SIZE_DEFAULT = 60;
 
-    /** @hide */
+    @Hide
     public static final int AUTOCLICK_CURSOR_AREA_SIZE_MIN = 20;
 
-    /** @hide */
+    @Hide
     public static final int AUTOCLICK_CURSOR_AREA_SIZE_MAX = 100;
 
-    /** @hide */
+    @Hide
     public static final int AUTOCLICK_CURSOR_AREA_INCREMENT_SIZE = 20;
 
-    /** @hide */
+    @Hide
     public static final boolean AUTOCLICK_IGNORE_MINOR_CURSOR_MOVEMENT_DEFAULT = false;
 
-    /** @hide */
+    @Hide
     public static final boolean AUTOCLICK_REVERT_TO_LEFT_CLICK_DEFAULT = true;
 
     /**
@@ -176,29 +181,28 @@ public final class AccessibilityManager {
      * <p>
      * Output: Nothing.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_CHOOSE_ACCESSIBILITY_BUTTON =
             "com.android.internal.intent.action.CHOOSE_ACCESSIBILITY_BUTTON";
 
-    /** @hide */
+    @Hide
     public static final int FLASH_REASON_CALL = 1;
 
-    /** @hide */
+    @Hide
     public static final int FLASH_REASON_ALARM = 2;
 
-    /** @hide */
+    @Hide
     public static final int FLASH_REASON_NOTIFICATION = 3;
 
-    /** @hide */
+    @Hide
     public static final int FLASH_REASON_PREVIEW = 4;
 
     /**
      * Annotations for content flag of UI.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "FLAG_CONTENT_" }, value = {
             FLAG_CONTENT_ICONS,
@@ -209,8 +213,8 @@ public final class AccessibilityManager {
 
     /**
      * Annotations for reason of Flash notification.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "FLASH_REASON_" }, value = {
             FLASH_REASON_CALL,
@@ -408,9 +412,8 @@ public final class AccessibilityManager {
 
     /**
      * Policy to inject behavior into the accessibility manager.
-     *
-     * @hide
      */
+    @Hide
     public interface AccessibilityPolicy {
         /**
          * Checks whether accessibility is enabled.
@@ -511,9 +514,8 @@ public final class AccessibilityManager {
      * Get an AccessibilityManager instance (create one if necessary).
      *
      * @param context Context in which this manager operates.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static AccessibilityManager getInstance(Context context) {
         synchronized (sInstanceSync) {
@@ -546,9 +548,8 @@ public final class AccessibilityManager {
      * @param context A {@link Context}.
      * @param service An interface to the backing service.
      * @param userId User id under which to run.
-     *
-     * @hide
      */
+    @Hide
     public AccessibilityManager(Context context, IAccessibilityManager service, int userId) {
         // Constructor can't be chained because we can't create an instance of an inner class
         // before calling another constructor.
@@ -570,9 +571,8 @@ public final class AccessibilityManager {
      * @param userId User id under which to run.
      * @param serviceConnect {@code true} to connect the service or
      *                       {@code false} not to connect the service.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public AccessibilityManager(Context context, Handler handler, IAccessibilityManager service,
             int userId, boolean serviceConnect) {
@@ -587,17 +587,15 @@ public final class AccessibilityManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public IAccessibilityManagerClient getClient() {
         return mClient;
     }
 
     /**
      * Unregisters the IAccessibilityManagerClient from the backing service
-     * @hide
      */
+    @Hide
     public boolean removeClient() {
         synchronized (mLock) {
             IAccessibilityManager service = getServiceLocked();
@@ -613,9 +611,7 @@ public final class AccessibilityManager {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public Handler.Callback getCallback() {
         return mCallback;
@@ -932,8 +928,8 @@ public final class AccessibilityManager {
 
     /**
      * @see #getEnabledAccessibilityServiceList(int)
-     * @hide
      */
+    @Hide
     public List<AccessibilityServiceInfo> getEnabledAccessibilityServiceList(
             int feedbackTypeFlags, int userId) {
         final IAccessibilityManager service;
@@ -989,8 +985,8 @@ public final class AccessibilityManager {
     /**
      * Returns whether the user must be shown the AccessibilityService warning dialog
      * before the AccessibilityService (or any shortcut for the service) can be enabled.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
     public boolean isAccessibilityServiceWarningRequired(@NonNull AccessibilityServiceInfo info) {
         final IAccessibilityManager service;
@@ -1146,8 +1142,8 @@ public final class AccessibilityManager {
      * Does nothing if the same callback is already registered.
      *
      * @param callback The callback to be registered
-     * @hide
      */
+    @Hide
     public void registerUserInitializationCompleteCallback(
             @NonNull IUserInitializationCompleteCallback callback) {
         IAccessibilityManager service;
@@ -1168,8 +1164,8 @@ public final class AccessibilityManager {
      * Unregisters callback for when user initialization has completed.
      *
      * @param callback The callback to be unregistered
-     * @hide
      */
+    @Hide
     public void unregisterUserInitializationCompleteCallback(
             @NonNull IUserInitializationCompleteCallback callback) {
         IAccessibilityManager service;
@@ -1213,9 +1209,8 @@ public final class AccessibilityManager {
      * Specifies whether the current accessibility request comes from an
      * {@link AccessibilityService} with the {@link AccessibilityServiceInfo#isAccessibilityTool}
      * property set to true.
-     *
-     * @hide
      */
+    @Hide
     public void setRequestFromAccessibilityTool(boolean requestFromAccessibilityTool) {
         mRequestFromAccessibilityTool = requestFromAccessibilityTool;
     }
@@ -1313,9 +1308,8 @@ public final class AccessibilityManager {
 
     /**
      * Gets accessibility interaction connection tracing enabled state.
-     *
-     * @hide
      */
+    @Hide
     public boolean isA11yInteractionConnectionTraceEnabled() {
         synchronized (mLock) {
             return ((mAccessibilityTracingState
@@ -1325,9 +1319,8 @@ public final class AccessibilityManager {
 
     /**
      * Gets accessibility interaction connection callback tracing enabled state.
-     *
-     * @hide
      */
+    @Hide
     public boolean isA11yInteractionConnectionCBTraceEnabled() {
         synchronized (mLock) {
             return ((mAccessibilityTracingState
@@ -1337,9 +1330,8 @@ public final class AccessibilityManager {
 
     /**
      * Gets accessibility interaction client tracing enabled state.
-     *
-     * @hide
      */
+    @Hide
     public boolean isA11yInteractionClientTraceEnabled() {
         synchronized (mLock) {
             return ((mAccessibilityTracingState
@@ -1349,9 +1341,8 @@ public final class AccessibilityManager {
 
     /**
      * Gets accessibility service tracing enabled state.
-     *
-     * @hide
      */
+    @Hide
     public boolean isA11yServiceTraceEnabled() {
         synchronized (mLock) {
             return ((mAccessibilityTracingState
@@ -1364,9 +1355,8 @@ public final class AccessibilityManager {
      *
      * @param id The ID of interest
      * @return The list of preparers, or {@code null} if there are none.
-     *
-     * @hide
      */
+    @Hide
     public List<AccessibilityRequestPreparer> getRequestPreparersForAccessibilityId(int id) {
         if (mRequestPreparerLists == null) {
             return null;
@@ -1378,17 +1368,16 @@ public final class AccessibilityManager {
      * Set the currently performing accessibility action in views.
      *
      * @param actionId the action id of {@link AccessibilityNodeInfo.AccessibilityAction}.
-     * @hide
      */
+    @Hide
     public void notifyPerformingAction(int actionId) {
         mPerformingAction = actionId;
     }
 
     /**
      * Get the id of {@link AccessibilityNodeInfo.AccessibilityAction} currently being performed.
-     *
-     * @hide
      */
+    @Hide
     public int getPerformingAction() {
         return mPerformingAction;
     }
@@ -1456,9 +1445,8 @@ public final class AccessibilityManager {
      * Sets the {@link AccessibilityPolicy} controlling this manager.
      *
      * @param policy The policy.
-     *
-     * @hide
      */
+    @Hide
     public void setAccessibilityPolicy(@Nullable AccessibilityPolicy policy) {
         synchronized (mLock) {
             mAccessibilityPolicy = policy;
@@ -1470,8 +1458,8 @@ public final class AccessibilityManager {
      *
      * @return True if accessibility volume is active (i.e. some service has requested it). False
      * otherwise.
-     * @hide
      */
+    @Hide
     public boolean isAccessibilityVolumeStreamActive() {
         List<AccessibilityServiceInfo> serviceInfos =
                 getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK);
@@ -1488,8 +1476,8 @@ public final class AccessibilityManager {
      *
      * @param keyCode The key code of the gesture
      * @return {@code true} if accessibility consumes the event. {@code false} if not.
-     * @hide
      */
+    @Hide
     public boolean sendFingerprintGesture(int keyCode) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -1536,9 +1524,8 @@ public final class AccessibilityManager {
 
     /**
      * Associate the connection between the host View and the embedded SurfaceControlViewHost.
-     *
-     * @hide
      */
+    @Hide
     public void associateEmbeddedHierarchy(@NonNull IBinder host, @NonNull IBinder embedded) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -1557,9 +1544,8 @@ public final class AccessibilityManager {
     /**
      * Disassociate the connection between the host View and the embedded SurfaceControlViewHost.
      * The given token could be either from host side or embedded side.
-     *
-     * @hide
      */
+    @Hide
     public void disassociateEmbeddedHierarchy(@NonNull IBinder token) {
         if (token == null) {
             return;
@@ -1631,8 +1617,8 @@ public final class AccessibilityManager {
      *
      * @return The info corresponding to the installed service, or {@code null} if no such service
      * is installed.
-     * @hide
      */
+    @Hide
     public AccessibilityServiceInfo getInstalledServiceInfoWithComponentName(
             ComponentName componentName) {
         final List<AccessibilityServiceInfo> installedServiceInfos =
@@ -1653,9 +1639,8 @@ public final class AccessibilityManager {
      * @param windowToken The window token to which a connection is added.
      * @param leashToken The leash token to which a connection is added.
      * @param connection The connection.
-     *
-     * @hide
      */
+    @Hide
     public int addAccessibilityInteractionConnection(IWindow windowToken, IBinder leashToken,
             String packageName, IAccessibilityInteractionConnection connection) {
         final IAccessibilityManager service;
@@ -1679,9 +1664,8 @@ public final class AccessibilityManager {
     /**
      * Removed an accessibility interaction connection interface for a given window.
      * @param windowToken The window token to which a connection is removed.
-     *
-     * @hide
      */
+    @Hide
     public void removeAccessibilityInteractionConnection(IWindow windowToken) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -1712,8 +1696,8 @@ public final class AccessibilityManager {
      * @param targetName The flattened {@link ComponentName} string or the class name of a system
      *        class implementing a supported accessibility feature, or {@code null} if there's no
      *        specified target.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
     public void performAccessibilityShortcut(
             int displayId, @UserShortcutType int shortcutType, @Nullable String targetName) {
@@ -1737,8 +1721,8 @@ public final class AccessibilityManager {
      *
      * @throws SecurityException if the app does not hold the
      *                           {@link Manifest.permission#MANAGE_ACCESSIBILITY} permission
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
     public void enableShortcutsForTargets(boolean enable,
             @UserShortcutType int shortcutTypes, @NonNull Set<String> targets,
@@ -1766,9 +1750,9 @@ public final class AccessibilityManager {
      * @return a map of a feature's component name, and its provided tile's component name. The
      * returned map's keys and values are not null. If a feature doesn't provide a tile, it won't
      * have an entry in this map.
-     * @hide
      * @see ShortcutConstants.A11Y_FEATURE_TO_FRAMEWORK_TILE
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
     @NonNull
     public Map<ComponentName, ComponentName> getA11yFeatureToTileMap(@UserIdInt int userId) {
@@ -1864,8 +1848,8 @@ public final class AccessibilityManager {
      * or a gesture shortcut input has been performed.
      *
      * @param displayId The logical display id.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.STATUS_BAR_SERVICE)
     public void notifyAccessibilityButtonClicked(int displayId) {
         notifyAccessibilityButtonClicked(displayId, null);
@@ -1879,8 +1863,8 @@ public final class AccessibilityManager {
      * @param targetName The flattened {@link ComponentName} string or the class name of a system
      *        class implementing a supported accessibility feature, or {@code null} if there's no
      *        specified target.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.STATUS_BAR_SERVICE)
     public void notifyAccessibilityButtonClicked(int displayId, @Nullable String targetName) {
         final IAccessibilityManager service;
@@ -1904,8 +1888,8 @@ public final class AccessibilityManager {
      * The current shortcut type is determined by the current navigation mode.
      *
      * @param displayId The id of the display to show the dialog on.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.STATUS_BAR_SERVICE)
     public void notifyAccessibilityButtonLongClicked(int displayId) {
         final IAccessibilityManager service;
@@ -1928,8 +1912,8 @@ public final class AccessibilityManager {
      *
      * @param shown {@code true} if the accessibility button is visible within the system
      *                  navigation area, {@code false} otherwise
-     * @hide
      */
+    @Hide
     public void notifyAccessibilityButtonVisibilityChanged(boolean shown) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -1951,9 +1935,8 @@ public final class AccessibilityManager {
      *
      * @param connection The connection to handle the actions. Set to {@code null} to avoid
      * affecting the actions.
-     *
-     * @hide
      */
+    @Hide
     public void setPictureInPictureActionReplacingConnection(
             @Nullable IAccessibilityInteractionConnection connection) {
         final IAccessibilityManager service;
@@ -1975,8 +1958,8 @@ public final class AccessibilityManager {
      *
      * @param shortcutType The shortcut type.
      * @return The list of shortcut target names.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
     @NonNull
     public List<String> getAccessibilityShortcutTargets(
@@ -2030,8 +2013,8 @@ public final class AccessibilityManager {
      * @param context The context of the application.
      * @param userId The user id.
      * @return A list with {@link AccessibilityShortcutInfo}s.
-     * @hide
      */
+    @Hide
     @NonNull
     public List<AccessibilityShortcutInfo> getInstalledAccessibilityShortcutListAsUser(
             @NonNull Context context, @UserIdInt int userId) {
@@ -2086,8 +2069,8 @@ public final class AccessibilityManager {
      * Sets an {@link IMagnificationConnection} that manipulates magnification in SystemUI.
      *
      * @param connection The connection that manipulates magnification in SystemUI.
-     * @hide
      */
+    @Hide
     public void setMagnificationConnection(@Nullable
             IMagnificationConnection connection) {
         final IAccessibilityManager service;
@@ -2137,8 +2120,8 @@ public final class AccessibilityManager {
      *
      * @param isEnabled The system audio captioning enabled state.
      * @param userId The user Id.
-     * @hide
      */
+    @Hide
     public void setSystemAudioCaptioningEnabled(boolean isEnabled, int userId) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -2159,8 +2142,8 @@ public final class AccessibilityManager {
      *
      * @param userId The user Id.
      * @return the system audio caption UI enabled state.
-     * @hide
      */
+    @Hide
     public boolean isSystemAudioCaptioningUiEnabled(int userId) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -2181,8 +2164,8 @@ public final class AccessibilityManager {
      *
      * @param isEnabled The system audio captioning UI enabled state.
      * @param userId The user Id.
-     * @hide
      */
+    @Hide
     public void setSystemAudioCaptioningUiEnabled(boolean isEnabled, int userId) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -2206,8 +2189,8 @@ public final class AccessibilityManager {
      * @param displayId The display id of the window.
      * @param windowId  The id of the window.
      * @param attributes The accessibility window attributes.
-     * @hide
      */
+    @Hide
     public void setAccessibilityWindowAttributes(int displayId, int windowId,
             AccessibilityWindowAttributes attributes) {
         final IAccessibilityManager service;
@@ -2353,8 +2336,8 @@ public final class AccessibilityManager {
      * @param reason The triggering reason of flash notification.
      * @param reasonPkg The package that trigger the flash notification.
      * @return {@code true} if flash notification works properly.
-     * @hide
      */
+    @Hide
     public boolean startFlashNotificationEvent(@NonNull Context context,
             @FlashNotificationReason int reason, @Nullable String reasonPkg) {
         final IAccessibilityManager service;
@@ -2380,8 +2363,8 @@ public final class AccessibilityManager {
      * @param info The accessibility service info to check.
      * @param userId The user id.
      * @return {@code true} if it's allowed, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isAccessibilityServiceTargetAllowed(AccessibilityServiceInfo info, int userId) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -2405,8 +2388,8 @@ public final class AccessibilityManager {
      * @param info The accessibility service info to check.
      * @param userId The user id.
      * @return {@code true} if it sends the intent, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean sendRestrictedDialogIntent(AccessibilityServiceInfo info, int userId) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -2458,8 +2441,8 @@ public final class AccessibilityManager {
      * Note: this method notifies only the listeners of this single instance.
      * AccessibilityManagerService is responsible for calling this method on all of
      * its AccessibilityManager clients in order to notify all listeners.
-     * @hide
      */
+    @Hide
     public void notifyAccessibilityStateChanged() {
         final boolean isEnabled;
         final ArrayMap<AccessibilityStateChangeListener, Handler> listeners;
@@ -2638,8 +2621,8 @@ public final class AccessibilityManager {
      * </p>
      *
      * @return The transformation spec
-     * @hide
      */
+    @Hide
     public IAccessibilityManager.WindowTransformationSpec getWindowTransformationSpec(
             int windowId) {
         final IAccessibilityManager service;
@@ -2659,9 +2642,8 @@ public final class AccessibilityManager {
     /**
      * Attaches a {@link android.view.SurfaceControl} containing an accessibility overlay to the
      * specified display.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.INTERNAL_SYSTEM_WINDOW)
     public void attachAccessibilityOverlayToDisplay(
             int displayId, @NonNull SurfaceControl surfaceControl) {
@@ -2686,8 +2668,8 @@ public final class AccessibilityManager {
      * @param userId            The userId of the user attempts to change the qs panel.
      * @param tileComponentNames A list of Accessibility feature's TileServices' component names
      *                           and the a11y platform tiles' component names
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.STATUS_BAR_SERVICE)
     public void notifyQuickSettingsTilesChanged(
             @UserIdInt int userId, List<ComponentName> tileComponentNames) {
@@ -2709,8 +2691,8 @@ public final class AccessibilityManager {
      * Turns on Magnification and zooms in.
      *
      * @param displayId which display enabling Magnification
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
     public void enableMagnificationAndZoomIn(int displayId) {
         final IAccessibilityManager service;

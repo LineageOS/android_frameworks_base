@@ -16,6 +16,7 @@
 
 package android.service.dreams;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -30,18 +31,16 @@ import java.util.Objects;
 
 /**
  * Encapsulates the state of allowed dreams and the currently active dream.
- *
- * @hide
  */
+@Hide
 public final class DreamPlaylist implements Parcelable {
     /** The index used when no dream is currently active. */
     public static final int NO_ACTIVE_DREAM_INDEX = -1;
 
     /**
      * An empty playlist.
-     *
-     * @hide
      */
+    @Hide
     public static final DreamPlaylist EMPTY =
             new DreamPlaylist(Collections.emptyList(), NO_ACTIVE_DREAM_INDEX);
 

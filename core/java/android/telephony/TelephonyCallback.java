@@ -19,6 +19,7 @@ package android.telephony;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -78,6 +79,7 @@ import java.util.stream.Collectors;
 @WeaklyReferencedCallback
 public class TelephonyCallback {
     private static final String LOG_TAG = "TelephonyCallback";
+
     /**
      * Experiment flag to set the per-pid registration limit for TelephonyCallback
      *
@@ -89,16 +91,16 @@ public class TelephonyCallback {
      * TelephonyRegistry runs under are exempt from this limit.
      *
      * If the value of the flag is less than 1, enforcement of the limit will be disabled.
-     * @hide
      */
+    @Hide
     public static final String FLAG_PER_PID_REGISTRATION_LIMIT =
             "phone_state_listener_per_pid_registration_limit";
 
     /**
      * Default value for the per-pid registration limit.
      * See {@link #FLAG_PER_PID_REGISTRATION_LIMIT}.
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_PER_PID_REGISTRATION_LIMIT = 50;
 
     /**
@@ -109,9 +111,8 @@ public class TelephonyCallback {
      * This limit is enforced via an {@link IllegalStateException} thrown from
      * {@link TelephonyManager#registerTelephonyCallback} when the offending process attempts to
      * register one too many callbacks.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     public static final long PHONE_STATE_LISTENER_LIMIT_CHANGE_ID = 150880553L;
 
@@ -126,9 +127,8 @@ public class TelephonyCallback {
      *
      * With this change enabled, re-registration of an already-registered listener will result in
      * an {@link IllegalStateException}.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     public static final long PREVENT_CALLBACK_REREGISTRATION = 433336412L;
 
@@ -551,9 +551,8 @@ public class TelephonyCallback {
      * Event to norify the Anbr information from Radio to Ims.
      *
      * @see ImsCallSessionImplBase#callSessionNotifyAnbr.
-     *
-     * @hide
      */
+    @Hide
     public static final int EVENT_TRIGGER_NOTIFY_ANBR = 38;
 
     /**
@@ -681,9 +680,8 @@ public class TelephonyCallback {
      *
      * @see DomainSelectionEmergencyModeListener#onEmergencyModeEntered(int, int, int)
      * @see DomainSelectionEmergencyModeListener#onEmergencyModeExited(int, int, int)
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_DOMAIN_SELECTION_EMERGENCY_MODE_NOTIFICATION)
     @RequiresPermission(Manifest.permission.READ_BASIC_PHONE_STATE)
     public static final int EVENT_DOMAIN_SELECTION_EMERGENCY_MODE_CHANGED = 49;
@@ -692,16 +690,13 @@ public class TelephonyCallback {
      * Event for listening to satellite purchase mode changes.
      *
      * @see SatellitePurchaseModeListener
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
     @RequiresPermission(Manifest.permission.READ_BASIC_PHONE_STATE)
     public static final int EVENT_SATELLITE_PURCHASE_MODE_CHANGED = 50;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"EVENT_"}, value = {
             EVENT_SERVICE_STATE_CHANGED,
             EVENT_SIGNAL_STRENGTH_CHANGED,
@@ -758,9 +753,7 @@ public class TelephonyCallback {
     public @interface TelephonyEvent {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     //TODO: The maxTargetSdk should be S if the build time tool updates it.
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public IPhoneStateListener callback;
@@ -768,9 +761,7 @@ public class TelephonyCallback {
     // Lock to prevent race conditions during registration/unregistration.
     private final Object mLock = new Object();
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void init(@NonNull @CallbackExecutor Executor executor) {
         Objects.requireNonNull(executor, "TelephonyCallback Executor must be non-null");
@@ -785,9 +776,7 @@ public class TelephonyCallback {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void close() {
         synchronized (mLock) {
@@ -1869,9 +1858,8 @@ public class TelephonyCallback {
      * Note: This listener is only available when AP domain selection is enabled.
      * If the domain selection is not enabled, even if this listener is registered,
      * the callbacks will not be called when an emergency call/SMS is made.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_DOMAIN_SELECTION_EMERGENCY_MODE_NOTIFICATION)
     public interface DomainSelectionEmergencyModeListener {
         /**
@@ -1934,9 +1922,8 @@ public class TelephonyCallback {
 
     /**
      * Interface for satellite purchase mode listener.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_SATELLITE_UPSELL_26Q4)
     public interface SatellitePurchaseModeListener {
         /**

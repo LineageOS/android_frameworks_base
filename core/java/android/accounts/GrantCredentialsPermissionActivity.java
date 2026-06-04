@@ -15,6 +15,7 @@
  */
 package android.accounts;
 
+import android.annotation.Hide;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -35,9 +36,7 @@ import com.android.internal.R;
 
 import java.io.IOException;
 
-/**
- * @hide
- */
+@Hide
 public class GrantCredentialsPermissionActivity extends Activity implements View.OnClickListener {
     public static final String EXTRAS_ACCOUNT = "account";
     public static final String EXTRAS_AUTH_TOKEN_TYPE = "authTokenType";
