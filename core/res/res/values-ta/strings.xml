@@ -76,17 +76,55 @@
     <string name="CLIRDefaultOnNextCallOff" msgid="5036749051007098105">"அழைப்பாளர் ஐடி ஆனது வரையறுக்கப்பட்டது என்பதற்கு இயல்பாக அமைக்கப்பட்டது. அடுத்த அழைப்பு: வரையறுக்கப்படவில்லை"</string>
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"அழைப்பாளர் ஐடி ஆனது வரையறுக்கப்படவில்லை என்பதற்கு இயல்பாக அமைக்கப்பட்டது. அடுத்த அழைப்பு: வரையறுக்கப்பட்டது"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"அழைப்பாளர் ஐடி ஆனது வரையறுக்கப்படவில்லை என்பதற்கு இயல்பாக அமைக்கப்பட்டது. அடுத்த அழைப்பு: வரையறுக்கப்படவில்லை"</string>
-    <string name="page_size_compat_apk_warning" msgid="2297836366674721648">"இந்த ஆப்ஸ் 16 KB இணக்கமானது அல்ல. APK சீரமைவைச் சரிபார்க்க முடியவில்லை. பக்க அளவுடனான இணக்கத்தன்மைப் பயன்முறையைப் பயன்படுத்தி இந்த ஆப்ஸ் செயல்படும். சிறந்த இணக்கத்தன்மைக்கு, ஆப்ஸை 16 KB ஆதரவுடன் ரீ-கம்பைல் செய்யவும். கூடுதல் தகவல்களுக்கு, &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; பக்கத்தைப் பார்க்கவும். &lt;br&gt;&lt;br&gt; பின்வரும் லைப்ரரிகள் 16 KB உடன் சீரமைக்கப்படவில்லை: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_elf_warning" msgid="8613720928493005883">"இந்த ஆப்ஸ் 16 KB இணக்கமானது அல்ல. ELF சீரமைவைச் சரிபார்க்க முடியவில்லை. பக்க அளவுடனான இணக்கத்தன்மைப் பயன்முறையைப் பயன்படுத்தி இந்த ஆப்ஸ் செயல்படும். சிறந்த இணக்கத்தன்மைக்கு, ஆப்ஸை 16 KB ஆதரவுடன் ரீ-கம்பைல் செய்யவும். கூடுதல் தகவல்களுக்கு, &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; பக்கத்தைப் பார்க்கவும். &lt;br&gt;&lt;br&gt; பின்வரும் லைப்ரரிகள் 16 KB உடன் சீரமைக்கப்படவில்லை: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_warning" msgid="9034695801295605229">"இந்த ஆப்ஸ் 16 KB இணக்கமானது அல்ல. APK மற்றும் ELF சீரமைவுகளைச் சரிபார்க்க முடியவில்லை. பக்க அளவுடனான இணக்கத்தன்மைப் பயன்முறையைப் பயன்படுத்தி இந்த ஆப்ஸ் செயல்படும். சிறந்த இணக்கத்தன்மைக்கு, ஆப்ஸை 16 KB ஆதரவுடன் ரீ-கம்பைல் செய்யவும். கூடுதல் தகவல்களுக்கு, &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; பக்கத்தைப் பார்க்கவும். &lt;br&gt;&lt;br&gt; பின்வரும் லைப்ரரிகள் 16 KB உடன் சீரமைக்கப்படவில்லை: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_warning_4kb" msgid="5676451039424864495">"இது தற்போது பரிசோதனையில் உள்ள பிழைதிருத்தக்கூடிய ஆப்ஸ் என்பதால் இந்த எச்சரிக்கை காட்டப்படுகிறது. நீங்கள் டெவெலப்பர் இல்லையென்றால் இதை டெவெலப்பரிடம் புகாரளித்து, பிழைதிருத்தம் செய்ய முடியாத ஆப்ஸைக் கேளுங்கள். &lt;br&gt;&lt;br&gt; இந்த ஆப்ஸ் 16 KB இணக்கமானது அல்ல. APK சீரமைவைச் சரிபார்க்க முடியவில்லை. &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; பக்கத்தில் உள்ள வழிமுறைகளைப் பின்பற்றவும் &lt;br&gt;&lt;br&gt; பின்வரும் லைப்ரரிகள் 16 KBயில் சீரமைக்கப்படவில்லை: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_elf_warning_4kb" msgid="5005239480522831311">"இது தற்போது பரிசோதனையில் உள்ள பிழைதிருத்தக்கூடிய ஆப்ஸ் என்பதால் இந்த எச்சரிக்கை காட்டப்படுகிறது. நீங்கள் டெவெலப்பர் இல்லையென்றால் இதை டெவெலப்பரிடம் புகாரளித்து, பிழைதிருத்தம் செய்ய முடியாத ஆப்ஸைக் கேளுங்கள். &lt;br&gt;&lt;br&gt; இந்த ஆப்ஸ் 16 KB இணக்கமானது அல்ல. ELF சீரமைவைச் சரிபார்க்க முடியவில்லை. &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; பக்கத்தில் உள்ள வழிமுறைகளைப் பின்பற்றவும் &lt;br&gt;&lt;br&gt; பின்வரும் லைப்ரரிகள் 16 KBயில் சீரமைக்கப்படவில்லை: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_warning_4kb" msgid="997926487776340721">"இது தற்போது பரிசோதனையில் உள்ள பிழைதிருத்தக்கூடிய ஆப்ஸ் என்பதால் இந்த எச்சரிக்கை காட்டப்படுகிறது. நீங்கள் டெவெலப்பர் இல்லையென்றால் இதை டெவெலப்பரிடம் புகாரளித்து, பிழைதிருத்தம் செய்ய முடியாத ஆப்ஸைக் கேளுங்கள். &lt;br&gt;&lt;br&gt; இந்த ஆப்ஸ் 16 KB இணக்கமானது அல்ல. APK மற்றும் ELF சீரமைவுகளைச் சரிபார்க்க முடியவில்லை. &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; பக்கத்தில் உள்ள வழிமுறைகளைப் பின்பற்றவும். &lt;br&gt;&lt;br&gt; பின்வரும் லைப்ரரிகள் 16 KB உடன் சீரமைக்கப்படவில்லை: &lt;br&gt;&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_prefix (1999553663223109323) -->
+    <skip />
+    <!-- no translation found for page_size_compat_common_explanation (6274547928180676246) -->
+    <skip />
+    <!-- no translation found for page_size_compat_common_explanation_4kb (8911939503501387192) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_warning (6862669603583208412) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_warning (1235582717794947281) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_warning (3355363890086372207) -->
+    <skip />
+    <!-- no translation found for page_size_compat_relro_warning (1261545497373235163) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_warning (2999273389278262911) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_warning (8071900174833663065) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_warning (2325651063951300698) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_warning_4kb (8924255751741476697) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_warning_4kb (7757065007089022281) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_warning_4kb (2511747738703103456) -->
+    <skip />
+    <!-- no translation found for page_size_compat_relro_warning_4kb (7152736009664506501) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_warning_4kb (2463178229347300472) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_warning_4kb (2085430022537823228) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_warning_4kb (4316987855378851972) -->
+    <skip />
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"மீண்டும் காட்டாதே"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Android ஆப்ஸ் இணக்கத்தன்மை"</string>
-    <string name="page_size_compat_elf_not_aligned" msgid="4404128993555194313">"&amp;#8226; %1$s : ஏற்றுவதற்கான பகுதி சீரமைக்கப்படவில்லை&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_load_not_aligned (4813359134489756641) -->
+    <skip />
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s : சுருக்கப்படாத லைப்ரரி சீரமைக்கப்படவில்லை&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_not_aligned" msgid="7140216083697701972">"&amp;#8226; %1$s : ஏற்றுவதற்கான பகுதியும் சுருக்கப்படாத லைப்ரரியும் சீரமைக்கப்படவில்லை&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_relro_not_aligned (1660018249706443534) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_not_aligned (5537823891248452057) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_not_aligned (4058715443494230011) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_not_aligned (8699826364780345787) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_not_aligned (7365638393631290287) -->
+    <skip />
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : அறியப்படாத பிழை&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"சேவை ஒதுக்கப்படவில்லை."</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"அழைப்பாளர் ஐடி அமைப்பை மாற்ற முடியாது."</string>
