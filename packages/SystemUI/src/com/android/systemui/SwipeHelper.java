@@ -367,13 +367,11 @@ public class SwipeHelper implements Gefingerpoken, Dumpable {
                         if (mTouchedView instanceof ExpandableNotificationRow row) {
                             mTouchedView = mCallback.getSwipeTarget(row);
                         }
-                        if (mCallback.canChildBeDragged(mTouchedView)) {
-                            mIsSwiping = true;
-                            mCallback.setMagneticAndRoundableTargets(mTouchedView);
-                            mCallback.onBeginDrag(mTouchedView);
-                            mInitialTouchPos = getPos(ev);
-                            mTranslation = getTranslation(mTouchedView);
-                        }
+                        mIsSwiping = true;
+                        mCallback.setMagneticAndRoundableTargets(mTouchedView);
+                        mCallback.onBeginDrag(mTouchedView);
+                        mInitialTouchPos = getPos(ev);
+                        mTranslation = getTranslation(mTouchedView);
                         cancelLongPress();
                     } else if (ev.getClassification() == MotionEvent.CLASSIFICATION_DEEP_PRESS
                                     && mHandler.hasCallbacks(mPerformLongPress)) {
@@ -1085,11 +1083,6 @@ public class SwipeHelper implements Gefingerpoken, Dumpable {
         default int getConstrainSwipeStartPosition() {
             return 0;
         }
-
-        /**
-         * @return If true, the given view is draggable.
-         */
-        default boolean canChildBeDragged(@NonNull View animView) { return true; }
 
         /** The density scale has changed */
         void onDensityScaleChange(float density);
