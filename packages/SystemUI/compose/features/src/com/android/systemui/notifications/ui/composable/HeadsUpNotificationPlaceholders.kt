@@ -140,28 +140,7 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
                 }
             }
         }
-    } else { // Flags.umoHeadsUp() is false
-        if (umoHunVm != null) {
-            // TODO(b/515404864): Remove Media composable if unneeded when flag is false.
-            Media(
-                viewModelFactory = umoHunVm.mediaViewModelFactory,
-                presentationStyle = MediaPresentationStyle.Default,
-                behavior =
-                    MediaUiBehavior(
-                        isCarouselDismissible = false,
-                        isCarouselScrollingEnabled = false,
-                    ),
-                onDismissed = { /* TODO(449675584): Support dismissal */ },
-                location = Media.Location.STATUS_BAR_POPUP,
-                expansion = { 1f },
-                modifier =
-                    Modifier.onPlaced { coords: LayoutCoordinates ->
-                            val rawBounds = coords.rawBoundsInWindow()
-                            umoHunVm.setBounds(rawBounds)
-                        }
-                        .onUnplaced { umoHunVm.setBounds(null) },
-            )
-        }
+    } else { // Flags.umoHeadsUp() is false so we do not need Media here
         Box(
             modifier =
                 modifier
